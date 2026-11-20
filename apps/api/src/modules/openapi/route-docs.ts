@@ -1086,6 +1086,13 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'EnvDimensionsDTO',
   },
+  'POST /api/v1/projects/{projectId}/env-dimensions/rename': {
+    tag: 'Runs',
+    summary:
+      'Rename an environment list or one of its values (lists, runs, suite templates, views)',
+    success: 200,
+    response: 'RenameEnvResultDTO',
+  },
   'POST /api/v1/projects/{projectId}/env-dimensions/normalize-runs': {
     tag: 'Runs',
     summary: 'Respell the environment of every run to the lists and add the values found in runs',

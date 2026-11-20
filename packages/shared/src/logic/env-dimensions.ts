@@ -128,3 +128,134 @@ export function valuesFor(
     )
     .map((v) => v.value);
 }
+
+// ------------------------------------------------------------------------------------ renaming
+
+/** What to rename: a whole list (its label) or one value of a list. */
+export type EnvRename =
+  | { kind: 'list'; from: string; to: string }
+  | { kind: 'value'; list: string; from: string; to: string };
+
+export type EnvRenameError = 'LIST_NOT_FOUND' | 'VALUE_NOT_FOUND' | 'NAME_TAKEN' | 'SAME_NAME';
+
+/**
+ * The lists after a rename, or why it cannot be done. Renaming a list also renames the `parent`
+ * of the lists that depend on it; renaming a value also renames it as the parent of the values of
+ * the dependent lists. Names compare like {@link envKey}; a change of case only is allowed.
+ */
+export function renameInDimensions(
+  dimensions: readonly EnvDimension[],
+  rename: EnvRename,
+): { dimensions: EnvDimension[] } | { error: EnvRenameError } {
+  const to = tidy(rename.to);
+  const dims = dimensions.map((d) => ({ ...d, values: d.values.map((v) => ({ ...v })) }));
+  if (rename.kind === 'list') {
+    const from = envKey(rename.from);
+    const dim = dims.find((d) => envKey(d.label) === from);
+    if (!dim) return { error: 'LIST_NOT_FOUND' };
+    if (dim.label === to) return { error: 'SAME_NAME' };
+    if (envKey(to) !== from && dims.some((d) => envKey(d.label) === envKey(to)))
+      return { error: 'NAME_TAKEN' };
+    for (const d of dims) if (d.parent !== null && envKey(d.parent) === from) d.parent = to;
+    dim.label = to;
+    return { dimensions: dims };
+  }
+  const dim = dims.find((d) => envKey(d.label) === envKey(rename.list));
+  if (!dim) return { error: 'LIST_NOT_FOUND' };
+  const from = envKey(rename.from);
+  const hits = dim.values.filter((v) => envKey(v.value) === from);
+  if (hits.length === 0) return { error: 'VALUE_NOT_FOUND' };
+  if (hits.every((v) => v.value === to)) return { error: 'SAME_NAME' };
+  if (
+    envKey(to) !== from &&
+    hits.some((h) =>
+      dim.values.some(
+        (v) =>
+          envKey(v.value) === envKey(to) &&
+          (v.parent === null ? null : envKey(v.parent)) ===
+            (h.parent === null ? null : envKey(h.parent)),
+      ),
+    )
+  )
+    return { error: 'NAME_TAKEN' };
+  for (const v of hits) v.value = to;
+  for (const d of dims) {
+    if (d.parent === null || envKey(d.parent) !== envKey(dim.label)) continue;
+    for (const v of d.values) if (v.parent !== null && envKey(v.parent) === from) v.parent = to;
+  }
+  return { dimensions: dims };
+}
+
+/** A run environment after a rename; `changed` = whether any entry was rewritten. */
+export function renameInEntries(
+  entries: readonly EnvEntryDTO[],
+  rename: EnvRename,
+): { entries: EnvEntryDTO[]; changed: boolean } {
+  const to = tidy(rename.to);
+  let changed = false;
+  const out = entries.map((e) => {
+    if (rename.kind === 'list') {
+      if (envKey(e.label) !== envKey(rename.from) || e.label === to) return { ...e };
+      changed = true;
+      return { ...e, label: to };
+    }
+    if (
+      envKey(e.label) !== envKey(rename.list) ||
+      envKey(e.value) !== envKey(rename.from) ||
+      e.value === to
+    )
+      return { ...e };
+    changed = true;
+    return { ...e, value: to };
+  });
+  return { entries: out, changed };
+}
+
+/** Environment labels of a suite template after a list rename (values are not in templates). */
+export function renameInTemplate(
+  labels: readonly string[],
+  rename: EnvRename,
+): { labels: string[]; changed: boolean } {
+  if (rename.kind !== 'list') return { labels: [...labels], changed: false };
+  const to = tidy(rename.to);
+  let changed = false;
+  const out = labels.map((l) => {
+    if (envKey(l) !== envKey(rename.from) || l === to) return l;
+    changed = true;
+    return to;
+  });
+  return { labels: out, changed };
+}
+
+/** A saved summary view (`rows`, `cols`, `filters` keyed by list label) after a rename. */
+export function renameInSummaryView<
+  T extends { rows: string | null; cols: string | null; filters: Record<string, string[]> },
+>(config: T, rename: EnvRename): { config: T; changed: boolean } {
+  const to = tidy(rename.to);
+  let changed = false;
+  if (rename.kind === 'list') {
+    const swap = (key: string | null) => {
+      if (key === null || envKey(key) !== envKey(rename.from) || key === to) return key;
+      changed = true;
+      return to;
+    };
+    const filters: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(config.filters)) filters[swap(k) ?? k] = v;
+    return {
+      config: { ...config, rows: swap(config.rows), cols: swap(config.cols), filters },
+      changed,
+    };
+  }
+  const filters: Record<string, string[]> = {};
+  for (const [k, values] of Object.entries(config.filters)) {
+    filters[k] =
+      envKey(k) !== envKey(rename.list)
+        ? values
+        : values.map((v) => {
+            if (envKey(v) !== envKey(rename.from) || v === to) return v;
+            changed = true;
+            return to;
+          });
+  }
+  return { config: { ...config, filters }, changed };
+}

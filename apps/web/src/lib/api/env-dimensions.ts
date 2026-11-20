@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { EnvDimensionsDTO, EnvDimensionsInput, NormalizeRunsResultDTO } from '@tmt/shared';
+import type {
+  EnvDimensionsDTO,
+  EnvDimensionsInput,
+  NormalizeRunsResultDTO,
+  RenameEnvInput,
+  RenameEnvResultDTO,
+} from '@tmt/shared';
 import { api } from './client';
 import { qk } from './keys';
 
@@ -33,6 +39,24 @@ export function useNormalizeRuns(projectId: number) {
         qc.invalidateQueries({ queryKey: qk.envDimensions(projectId) }),
         qc.invalidateQueries({ queryKey: qk.runs(projectId) }),
         qc.invalidateQueries({ queryKey: qk.plans(projectId) }),
+      ]);
+    },
+  });
+}
+
+/** Renames a list or a value in the lists, every run, the suite templates and saved views. */
+export function useRenameEnv(projectId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RenameEnvInput) =>
+      api.post<RenameEnvResultDTO>(`/projects/${projectId}/env-dimensions/rename`, body),
+    onSuccess: async (data) => {
+      qc.setQueryData(qk.envDimensions(projectId), { dimensions: data.dimensions });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.runs(projectId) }),
+        qc.invalidateQueries({ queryKey: qk.plans(projectId) }),
+        qc.invalidateQueries({ queryKey: qk.suites(projectId) }),
+        qc.invalidateQueries({ queryKey: qk.reports(projectId) }),
       ]);
     },
   });

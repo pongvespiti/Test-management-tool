@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import type { EnvDimensionsDTO, NormalizeRunsResultDTO, PlanDTO, RunDTO } from '@tmt/shared';
+import type {
+  EnvDimensionsDTO,
+  NormalizeRunsResultDTO,
+  PlanDTO,
+  RenameEnvResultDTO,
+  RunDTO,
+} from '@tmt/shared';
 import {
   createCase,
   createProject,
@@ -151,5 +157,96 @@ describe('environment lists', () => {
     expect(errorCode(await viewer.get(`/projects/999999/env-dimensions`))).toBe(
       'PROJECT_NOT_FOUND',
     );
+  });
+
+  it('renames a list and a value in the lists, runs, suite templates and saved views', async () => {
+    await t.prisma.db.suite.update({
+      where: { id: suiteId },
+      data: { envTemplate: ['Platform', 'OS ver'] },
+    });
+    const r = expectBody<RunDTO>(
+      await run('R4', [
+        { label: 'Platform', value: 'iOS' },
+        { label: 'OS ver', value: '18' },
+      ]),
+      201,
+    );
+    const view = await t.prisma.db.savedView.create({
+      data: {
+        projectId: plan.projectId,
+        name: 'By platform',
+        shared: true,
+        config: { rows: 'Platform', cols: null, filters: { Platform: ['iOS'] } },
+      },
+    });
+
+    // Only leads; unknown names and clashes are refused.
+    expect(
+      errorCode(
+        await tester.post(`${P}/env-dimensions/rename`, {
+          kind: 'list',
+          from: 'Platform',
+          to: 'X',
+        }),
+      ),
+    ).toBe('FORBIDDEN');
+    expect(
+      errorCode(
+        await lead.post(`${P}/env-dimensions/rename`, { kind: 'list', from: 'Theme', to: 'X' }),
+      ),
+    ).toBe('ENV_LIST_NOT_FOUND');
+    expect(
+      errorCode(
+        await lead.post(`${P}/env-dimensions/rename`, {
+          kind: 'list',
+          from: 'Platform',
+          to: 'os ver',
+        }),
+      ),
+    ).toBe('ENV_NAME_TAKEN');
+
+    const list = expectBody<RenameEnvResultDTO>(
+      await lead.post(`${P}/env-dimensions/rename`, { kind: 'list', from: 'Platform', to: 'OS' }),
+      200,
+    );
+    expect(list.dimensions.map((d) => [d.label, d.parent])).toEqual([
+      ['OS', null],
+      ['OS ver', 'OS'],
+    ]);
+    expect(list.updatedRuns).toBeGreaterThanOrEqual(1);
+    expect(list).toMatchObject({ updatedSuites: 1, updatedViews: 1 });
+
+    const value = expectBody<RenameEnvResultDTO>(
+      await lead.post(`${P}/env-dimensions/rename`, {
+        kind: 'value',
+        list: 'OS',
+        from: 'iOS',
+        to: 'iPadOS',
+      }),
+      200,
+    );
+    expect(value.dimensions[0]!.values.map((v) => v.value)).toContain('iPadOS');
+    expect(
+      errorCode(
+        await lead.post(`${P}/env-dimensions/rename`, {
+          kind: 'value',
+          list: 'OS',
+          from: 'Symbian',
+          to: 'X',
+        }),
+      ),
+    ).toBe('ENV_VALUE_NOT_FOUND');
+
+    const after = expectBody<RunDTO>(await lead.get(`${P}/runs/${r.id}`), 200);
+    expect(after.environment).toEqual([
+      { label: 'OS', value: 'iPadOS' },
+      { label: 'OS ver', value: '18' },
+    ]);
+    const suite = await t.prisma.db.suite.findUniqueOrThrow({ where: { id: suiteId } });
+    expect(suite.envTemplate).toEqual(['OS', 'OS ver']);
+    const saved = await t.prisma.db.savedView.findUniqueOrThrow({ where: { id: view.id } });
+    expect(saved.config).toEqual({ rows: 'OS', cols: null, filters: { OS: ['iPadOS'] } });
+    const lists = expectBody<EnvDimensionsDTO>(await viewer.get(`${P}/env-dimensions`), 200);
+    expect(lists.dimensions[1]!.values.find((v) => v.value === '18')?.parent).toBe('iPadOS');
   });
 });

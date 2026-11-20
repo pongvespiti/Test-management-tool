@@ -376,3 +376,18 @@ export const envDimensionsSchema = z
     });
   });
 export type EnvDimensionsInput = z.infer<typeof envDimensionsSchema>;
+
+/**
+ * `POST …/env-dimensions/rename` — renames a list (its label) or one value of a list in the lists,
+ * in every run environment, in suite environment templates and in saved summary views.
+ */
+export const renameEnvSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('list'), from: requiredLine(100), to: requiredLine(100) }),
+  z.object({
+    kind: z.literal('value'),
+    list: requiredLine(100),
+    from: requiredLine(200),
+    to: requiredLine(200),
+  }),
+]);
+export type RenameEnvInput = z.infer<typeof renameEnvSchema>;

@@ -1204,6 +1204,14 @@ export interface CoverageRowDTO {
 }
 
 /** Lists of values behind the environment labels of the project's runs. */
+/** Result of renaming an environment list or value. */
+export interface RenameEnvResultDTO {
+  dimensions: EnvDimension[];
+  updatedRuns: number;
+  updatedSuites: number;
+  updatedViews: number;
+}
+
 export interface EnvDimensionsDTO {
   dimensions: EnvDimension[];
 }
