@@ -21,9 +21,18 @@ import { toAttentionItem } from './dashboard.mapper.js';
 import { PACE_DAYS, readinessOf } from './readiness.js';
 import { retestQueue } from './retest.js';
 import { addDays, localDate, startOfLocalDay } from '../reports/report-dates.js';
+import { TraceabilityService } from '../reports/traceability.service.js';
+import { DUE_SOON_DAYS } from '../notifications/notifications.service.js';
+import {
+  dueRunsOf,
+  requirementsSummary,
+  topicsOf,
+  type DashboardRunRow,
+} from './dashboard-extras.js';
 
 const ATTENTION_LIMIT = 10;
 const OPEN_DEFECT_LIMIT = 10;
+const DUE_RUN_LIMIT = 10;
 
 /** Picks the dashboard release: the requested one (422 BAD_RELEASE), else newest active, else newest. */
 export function pickRelease(releases: Release[], releaseId: number | undefined): Release | null {
@@ -96,7 +105,45 @@ export class DashboardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
+    private readonly traceability: TraceabilityService,
   ) {}
+
+  /** Runs of the plans in scope with their suite, due date and result counts. */
+  private async runRows(planIds: number[]): Promise<DashboardRunRow[]> {
+    if (planIds.length === 0) return [];
+    const runs = await this.prisma.db.testRun.findMany({
+      where: { planId: { in: planIds } },
+      include: {
+        plan: { select: { id: true, docNo: true, status: true } },
+        suite: { select: { id: true, name: true, topic: true, sortOrder: true } },
+      },
+      orderBy: [
+        { suite: { sortOrder: 'asc' } },
+        { suiteId: 'asc' },
+        { sortOrder: 'asc' },
+        { id: 'asc' },
+      ],
+    });
+    const counts = await countsByRun(
+      this.prisma.db,
+      runs.map((r) => r.id),
+    );
+    return runs.map((r) => ({
+      id: r.id,
+      code: r.code,
+      scenario: r.scenario,
+      planId: r.plan.id,
+      planDocNo: r.plan.docNo,
+      planCompleted: r.plan.status === 'completed',
+      suiteId: r.suite.id,
+      suiteName: r.suite.name,
+      suiteTopic: r.suite.topic,
+      suiteOrder: r.suite.sortOrder,
+      testerId: r.testerId,
+      dueDate: dateOnly(r.dueDate),
+      counts: counts.get(r.id) ?? emptyCounts(),
+    }));
+  }
 
   /** Untested work left in the not-completed plans and how much was tested in the last 7 days. */
   private async readiness(
@@ -196,6 +243,13 @@ export class DashboardService {
     );
 
     const builds = await buildSummaries(db, release);
+    const today = localDate(now, this.config.reportTimezone);
+    const runs = await this.runRows(planRows.map((p) => p.id));
+    const testers = await loadUserRefs(
+      db,
+      runs.map((r) => r.testerId),
+    );
+    const trace = await this.traceability.traceability(projectId, release?.id);
     return {
       release: release ? toReleaseDTO(release) : null,
       releases: releases.map(toReleaseDTO),
@@ -220,6 +274,9 @@ export class DashboardService {
       plans,
       attention: attentionRows.map((r) => toAttentionItem(r, users, linked.get(r.id)?.[0] ?? null)),
       openDefects: await buildDefectListItems(db, openRows),
+      topics: topicsOf(runs, today),
+      dueRuns: dueRunsOf(runs, testers, today, DUE_SOON_DAYS, DUE_RUN_LIMIT),
+      requirements: requirementsSummary(trace),
     };
   }
 }

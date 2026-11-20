@@ -4,7 +4,6 @@ import type { RetestCaseDTO, RetestItemDTO } from '@tmt/shared';
 import { Hammer } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { EmptyState } from '@/components/common/empty-state';
 import { MonoId } from '@/components/common/mono-id';
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/features/reports/report-ui';
@@ -33,20 +32,25 @@ export function RetestCard({
   canCreate: boolean;
 }) {
   const [target, setTarget] = useState<RetestTarget | null>(null);
+  // Nothing to retest: one quiet line instead of a full card.
+  if (items.length === 0 && total === 0) {
+    return (
+      <p className="flex items-center gap-2 rounded-xl border bg-card px-5 py-3 text-sm text-muted-foreground shadow-xs">
+        <Hammer aria-hidden className="size-4" strokeWidth={1.8} />
+        <span>
+          <span className="font-semibold text-foreground">Waiting for retest:</span> no resolved
+          defect is waiting for a retest on its fix build.
+        </span>
+      </p>
+    );
+  }
   return (
     <SectionCard
       title="Waiting for retest"
       subtitle="Resolved defects with a fix build whose failed cases are not tested on that build yet."
       flush
     >
-      {items.length === 0 ? (
-        <EmptyState
-          compact
-          icon={<Hammer className="size-6" strokeWidth={1.6} />}
-          title="No fixes are waiting for a retest"
-          description="Set “Fixed in build” and resolve a defect: its failed cases show up here until they are tested on that build."
-        />
-      ) : (
+      {items.length === 0 ? null : (
         <ul>
           {items.map((item) => (
             <RetestRow

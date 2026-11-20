@@ -10,6 +10,11 @@ import {
 import { createPrismaMock } from '../../../test/unit/prisma-mock.js';
 import { toAttentionItem } from './dashboard.mapper.js';
 import { DashboardService, openDefectsWhere, pickRelease } from './dashboard.service.js';
+import type { TraceabilityService } from '../reports/traceability.service.js';
+
+const noTrace = {
+  traceability: () => Promise.resolve({ rows: [], casesWithoutReference: 0, totalCases: 0 }),
+} as unknown as TraceabilityService;
 
 describe('dashboard', () => {
   const releases = [
@@ -86,7 +91,7 @@ describe('dashboard', () => {
     ] as never);
     db.$queryRaw.mockResolvedValue([{ total: 20, remaining: 8, minutes: 80, recent: 14 }] as never);
     // 2026-11-11 10:00 in Bangkok.
-    const d = await new DashboardService(prisma, unitConfig()).get(
+    const d = await new DashboardService(prisma, unitConfig(), noTrace).get(
       10,
       undefined,
       new Date('2026-11-11T03:00:00Z'),
@@ -142,7 +147,7 @@ describe('dashboard', () => {
     db.defect.findMany.mockResolvedValue([]);
     db.defectLink.findMany.mockResolvedValue([]);
     db.runCase.findMany.mockResolvedValue([]);
-    const d = await new DashboardService(prisma, unitConfig()).get(10);
+    const d = await new DashboardService(prisma, unitConfig(), noTrace).get(10);
     expect(db.$queryRaw).not.toHaveBeenCalled();
     expect(d.readiness).toMatchObject({ state: 'no_cases', total: 0, remaining: 0 });
   });
@@ -172,7 +177,7 @@ describe('dashboard', () => {
         : []) as never);
     db.defect.findMany.mockResolvedValue([]);
     db.user.findMany.mockResolvedValue([]);
-    const d = await new DashboardService(prisma, unitConfig()).get(10, 2);
+    const d = await new DashboardService(prisma, unitConfig(), noTrace).get(10, 2);
     expect(db.build.findMany.mock.calls[0]![0]!.where).toEqual({ releaseId: 2 });
     expect(d.builds.map((b) => [b.build.name, b.runCount, b.openDefects])).toEqual([
       ['1.1.7(2.0.0)', 2, 2],

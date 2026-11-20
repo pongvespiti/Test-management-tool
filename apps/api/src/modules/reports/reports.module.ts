@@ -14,6 +14,6 @@ import { TraceabilityService } from './traceability.service.js';
 @Module({
   controllers: [ReportsController, SavedViewsController],
   providers: [ReportsService, TraceabilityService, CompareService, SavedViewsService],
-  exports: [ReportsService],
+  exports: [ReportsService, TraceabilityService],
 })
 export class ReportsModule {}

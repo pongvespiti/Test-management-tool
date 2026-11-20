@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Button
             variant="ghost"
             size="icon"
-            className="sm:hidden"
+            className="lg:hidden"
             aria-label="Open navigation"
             onClick={() => setMobileOpen(true)}
           >
@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <aside className="no-print fixed top-[61px] bottom-0 left-0 z-30 hidden w-60 border-r bg-sidebar sm:block">
+      <aside className="no-print fixed top-[61px] bottom-0 left-0 z-30 hidden w-60 border-r bg-sidebar lg:block">
         <AppSidebar />
       </aside>
 
@@ -79,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <main className="pt-[61px] sm:pl-60 print:p-0">
+      <main className="pt-[61px] lg:pl-60 print:p-0">
         <div className="max-w-[1680px] p-[clamp(16px,2.5vw,28px)] pb-12">{children}</div>
       </main>
     </div>

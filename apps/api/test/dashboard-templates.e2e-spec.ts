@@ -34,6 +34,7 @@ import {
 
 let t: TestApp;
 let leadId: number;
+let testerId: number;
 let lead: Client;
 let tester: Client;
 let viewer: Client;
@@ -43,7 +44,7 @@ let team: { userId: number; role: ProjectRole }[] = [];
 beforeAll(async () => {
   t = await createTestApp();
   leadId = (await createUser(t.prisma, 'lead')).id;
-  const testerId = (await createUser(t.prisma, 'tester')).id;
+  testerId = (await createUser(t.prisma, 'tester')).id;
   const viewerId = (await createUser(t.prisma, 'viewer')).id;
   lead = await login(t, 'lead');
   tester = await login(t, 'tester');
@@ -77,9 +78,25 @@ describe('dashboard', () => {
     rActive = await rel('Current', 'active', '2026-06-01');
     await rel('Next', 'planned', '2026-12-01');
 
-    const suite = await createSuite(t, pid, { name: 'S', prefix: 'S' });
+    const suite = await createSuite(t, pid, { name: 'S', prefix: 'S', topic: 'Unit operation' });
+    const cases = [];
     for (const title of ['one', 'two', 'three', 'four']) {
-      await createCase(t, suite, leadId, { title, summaryGroup: 'G' });
+      cases.push(await createCase(t, suite, leadId, { title, summaryGroup: 'G' }));
+    }
+    // REQ-1: case one (NG) → failing; REQ-2: case three (OK) → passing; REQ-3: no case.
+    for (const [key, caseIds] of [
+      ['REQ-1', [cases[0]!.id]],
+      ['REQ-2', [cases[2]!.id]],
+      ['REQ-3', []],
+    ] as const) {
+      await t.prisma.db.requirement.create({
+        data: {
+          projectId: pid,
+          key,
+          title: key,
+          cases: { create: caseIds.map((testCaseId) => ({ testCaseId })) },
+        },
+      });
     }
     const plan = expectBody<PlanDTO>(
       await tester.post(`${P}/plans`, {
@@ -91,7 +108,12 @@ describe('dashboard', () => {
     );
     await tester.post(`${P}/plans`, { docNo: 'DSH-OLD', title: 'Old plan', releaseId: rOld.id });
     const run = expectBody<RunDTO>(
-      await tester.post(`${P}/plans/${plan.id}/runs`, { suiteId: suite.id, code: 'KR' }),
+      await tester.post(`${P}/plans/${plan.id}/runs`, {
+        suiteId: suite.id,
+        code: 'KR',
+        dueDate: '2026-01-02',
+        testerId,
+      }),
       201,
     );
     const rcs = expectBody<RunCaseDTO[]>(await viewer.get(`${P}/runs/${run.id}/cases`), 200);
@@ -148,6 +170,38 @@ describe('dashboard', () => {
       defect: { key: ngDefectKey },
     });
     expect(d.attention.find((a) => a.status === 'ok_cond')!.defect).toBeNull();
+  });
+
+  it('shows progress per topic, overdue runs and requirement coverage', async () => {
+    const d = expectBody<DashboardDTO>(await viewer.get(`${P}/dashboard`), 200);
+    expect(d.topics).toEqual([
+      {
+        topic: 'Unit operation',
+        suites: 1,
+        runs: 1,
+        counts: expect.objectContaining({ ng: 1, ok_cond: 1, ok: 1, untested: 1 }),
+        state: 'in_progress',
+        dueDate: '2026-01-02',
+        overdue: true,
+      },
+    ]);
+    expect(d.dueRuns.total).toBe(1);
+    expect(d.dueRuns.items[0]).toMatchObject({
+      code: 'KR',
+      planDocNo: 'DSH-1',
+      topic: 'Unit operation',
+      dueDate: '2026-01-02',
+      tester: { id: testerId },
+    });
+    expect(d.dueRuns.items[0]!.daysLeft).toBeLessThan(0);
+    expect(d.requirements).toEqual({
+      total: 3,
+      passing: 1,
+      failing: 1,
+      inProgress: 0,
+      notCovered: 1,
+      needsReview: 0,
+    });
   });
 
   it('switches release on request and validates it', async () => {

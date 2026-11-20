@@ -144,6 +144,67 @@ describe('DashboardPage', () => {
     expect(await within(trend).findByText(/40 run cases in scope/)).toBeInTheDocument();
   });
 
+  it('shows requirement coverage, progress by topic and the runs that are due', async () => {
+    stubDashboard();
+    renderWithProviders(<DashboardPage />, { project: makeProject({ myRole: 'lead' }) });
+    const kpis = await screen.findByRole('region', { name: 'Key figures' });
+    expect(kpis).toHaveTextContent('Requirements covered18 / 20');
+    expect(kpis).toHaveTextContent('14 passing · 2 failing · 2 in progress · 2 not covered');
+    expect(kpis).toHaveTextContent('1 changed — review the cases');
+    expect(within(kpis).getByRole('link', { name: 'Traceability' })).toHaveAttribute(
+      'href',
+      '/projects/3/reports?tab=traceability&release=5',
+    );
+
+    const topics = screen.getByRole('region', { name: 'Progress by test topic' });
+    const unit = within(topics).getByRole('row', { name: /Unit operation/ });
+    expect(unit).toHaveTextContent('2 suites · 3 runs');
+    expect(unit).toHaveTextContent('70%');
+    expect(unit).toHaveTextContent('In progressOverdue');
+    expect(unit).toHaveTextContent('Oct 18, 2026');
+    expect(within(topics).getByRole('row', { name: /Modbus system/ })).toHaveTextContent('Done');
+    expect(within(topics).getByRole('link', { name: 'Team' })).toHaveAttribute(
+      'href',
+      '/projects/3/team?release=5',
+    );
+
+    const due = screen.getByRole('region', { name: 'Due soon & overdue runs' });
+    expect(within(due).getByRole('link', { name: 'KR_01 Unit operation' })).toHaveAttribute(
+      'href',
+      '/projects/3/runs/21',
+    );
+    expect(due).toHaveTextContent('26TR-TEAM-10-001 · AP mode · iOS · Alice Tester · 40% done');
+    expect(due).toHaveTextContent('Overdue by 2 days');
+    expect(due).toHaveTextContent('No tester');
+    expect(due).toHaveTextContent('Due today');
+    expect(due).toHaveTextContent('Showing 2 of 3 runs');
+  });
+
+  it('hides the Team link from testers and explains empty topic and due lists', async () => {
+    stubDashboard({
+      'GET /projects/3/dashboard': makeDashboard({
+        topics: [],
+        dueRuns: { total: 0, items: [] },
+        requirements: {
+          total: 0,
+          passing: 0,
+          failing: 0,
+          inProgress: 0,
+          notCovered: 0,
+          needsReview: 0,
+        },
+      }),
+    });
+    renderWithProviders(<DashboardPage />, tester);
+    const topics = await screen.findByRole('region', { name: 'Progress by test topic' });
+    expect(within(topics).getByText('No runs yet')).toBeInTheDocument();
+    expect(within(topics).queryByRole('link', { name: 'Team' })).not.toBeInTheDocument();
+    expect(screen.getByText('Nothing is due')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Key figures' })).toHaveTextContent(
+      'Requirements covered—No requirements yet',
+    );
+  });
+
   it('asks the reports for the release of the dashboard', async () => {
     const api = stubDashboard();
     renderWithProviders(<DashboardPage />, tester);

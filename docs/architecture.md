@@ -59,7 +59,7 @@ from the others.
 | `modules/dimensions`                               | environment dimension lists of a project (Platform → OS ver / Mobile model), stored with the project      |
 | `modules/requirements`                             | requirements table, Excel import, read-only Jira import/refresh, links to cases                           |
 | `modules/sessions`                                 | exploratory sessions: charter, time box, notes timeline, linked defects                                   |
-| `modules/dashboard`                                | release overview, results per build, release readiness, waiting-for-retest queue                          |
+| `modules/dashboard`                                | release overview, results per build, readiness, retest queue, topics, due runs, requirement coverage      |
 | `modules/topics`                                   | progress by topic → suite → run in a release (whole team or one person), handing suites to a person       |
 | `modules/my-work`                                  | cases waiting for the signed-in user and a day/week summary of their results                              |
 | `modules/notifications`                            | in-app notifications: assignment, due soon / overdue, retest, changed requirement                         |

@@ -668,6 +668,50 @@ export interface DashboardDTO {
   plans: PlanDTO[];
   attention: AttentionItemDTO[];
   openDefects: DefectListItem[];
+  /** Progress per test topic (`Suite.topic`, else the suite name) of the plans in scope. */
+  topics: DashboardTopicDTO[];
+  /** Runs of open plans that are past their due date or due within `DUE_SOON_DAYS`, not done. */
+  dueRuns: { total: number; items: DashboardDueRunDTO[] };
+  /** Requirements of the table with their latest results in scope (release or project). */
+  requirements: DashboardRequirementsDTO;
+}
+
+export interface DashboardTopicDTO {
+  topic: string;
+  suites: number;
+  runs: number;
+  counts: StatusCounts;
+  state: TopicState;
+  /** Earliest due date of its runs that are not done (`YYYY-MM-DD`). */
+  dueDate: string | null;
+  overdue: boolean;
+}
+
+export interface DashboardDueRunDTO {
+  id: number;
+  code: string;
+  scenario: string | null;
+  planId: number;
+  planDocNo: string;
+  topic: string;
+  tester: UserRef | null;
+  dueDate: string;
+  /** Calendar days from today to the due date; negative = overdue. */
+  daysLeft: number;
+  counts: StatusCounts;
+}
+
+/**
+ * Status of each requirement from the latest results of its cases: not covered (no case), failing
+ * (a case NG or blocked), in progress (a case untested or never run), else passing.
+ */
+export interface DashboardRequirementsDTO {
+  total: number;
+  passing: number;
+  failing: number;
+  inProgress: number;
+  notCovered: number;
+  needsReview: number;
 }
 
 // ---------------------------------------------------------------- my work

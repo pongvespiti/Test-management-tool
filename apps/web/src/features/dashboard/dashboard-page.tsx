@@ -42,6 +42,7 @@ import { periodOf, releaseLabel } from './dashboard-format';
 import { KpiTiles } from './kpi-tiles';
 import { ReadinessCard } from './readiness-card';
 import { RetestCard } from './retest-card';
+import { DueRunsCard, TopicsCard } from './topics-card';
 
 const TREND_DAYS = 14;
 const LINK = 'text-sm font-semibold text-primary hover:underline';
@@ -152,9 +153,32 @@ function Dashboard() {
 
       <Refreshing active={!dashboard.data}>
         <div className="flex flex-col gap-6">
-          <KpiTiles kpis={data.kpis} />
+          <KpiTiles
+            kpis={data.kpis}
+            requirements={data.requirements}
+            projectId={projectId}
+            releaseId={releaseId}
+          />
 
           <ReadinessCard projectId={projectId} releaseId={releaseId} data={data} />
+
+          <div className="grid items-stretch gap-6 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-7">
+              <TopicsCard
+                projectId={projectId}
+                releaseId={releaseId}
+                topics={data.topics}
+                canSeeTeam={can('viewTeam')}
+              />
+            </div>
+            <div className="min-w-0 xl:col-span-5">
+              <DueRunsCard
+                projectId={projectId}
+                total={data.dueRuns.total}
+                items={data.dueRuns.items}
+              />
+            </div>
+          </div>
 
           <SectionCard
             title={release ? 'Test plans in this release' : 'Test plans'}

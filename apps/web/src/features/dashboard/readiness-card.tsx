@@ -71,16 +71,22 @@ export function ReadinessCard({
       )}
       <p className="mt-4 border-t border-divider pt-3 text-sm text-muted-foreground">
         Also in the way:{' '}
-        <Link
-          href={`${routes.defects(projectId)}${toQueryString({
-            release: releaseId,
-            status: OPEN_DEFECT_STATUSES.join(','),
-            severity: 'critical,major',
-          })}`}
-          className={link}
-        >
-          {blockers} critical or major open defects
-        </Link>
+        {blockers > 0 ? (
+          <Link
+            href={`${routes.defects(projectId)}${toQueryString({
+              release: releaseId,
+              status: OPEN_DEFECT_STATUSES.join(','),
+              severity: 'critical,major',
+            })}`}
+            className={link}
+          >
+            {blockers} critical or major open defects
+          </Link>
+        ) : (
+          <span>
+            <span className="font-semibold text-foreground">0</span> critical or major open defects
+          </span>
+        )}
         {' · '}
         <span>
           <span className="font-semibold text-foreground">{kpis.counts.ng}</span> NG results
