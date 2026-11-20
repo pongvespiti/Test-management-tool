@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/layout/logo';
+import { CreatorCredit } from '@/components/layout/creator-credit';
 import { Card, CardContent } from '@/components/ui/card';
 
 /** Centered card on the grey page background, used by the login and password pages. */
@@ -27,6 +28,7 @@ export function AuthCard({
             {children}
           </CardContent>
         </Card>
+        <CreatorCredit className="text-center" />
       </div>
     </div>
   );

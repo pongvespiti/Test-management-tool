@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useOptionalProject } from '@/providers/project-provider';
+import { CreatorCredit } from './creator-credit';
 import { isNavItemActive, navSections, type NavSection } from './nav-config';
 
 function SidebarSection({
@@ -75,6 +76,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
             onNavigate={onNavigate}
           />
         ))}
+        <CreatorCredit className="mt-6 px-3" />
       </nav>
     </ScrollArea>
   );

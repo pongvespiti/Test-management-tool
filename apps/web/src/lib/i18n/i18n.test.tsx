@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { screen } from '@testing-library/react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { UserMenu } from '@/components/layout/user-menu';
+import { CreatorCredit } from '@/components/layout/creator-credit';
 import { PageHeader } from '@/components/common/page-header';
 import { projectNav } from '@/components/layout/nav-config';
 import { openUrl } from '@/features/cases/test-utils';
@@ -107,5 +108,16 @@ describe('user manual link', () => {
     await again.user.click(screen.getByRole('button', { name: /Account menu/ }));
     await screen.findByRole('menuitem', { name: 'Change password' });
     expect(screen.queryByRole('menuitem', { name: 'User manual' })).not.toBeInTheDocument();
+  });
+});
+
+describe('creator credit', () => {
+  it('names the creator of the system in both languages', async () => {
+    const { unmount } = renderWithProviders(<CreatorCredit />, as());
+    expect(screen.getByText('Created by Panupong Songserm')).toBeInTheDocument();
+    unmount();
+    window.localStorage.setItem('tmt.locale', 'th');
+    renderWithProviders(<CreatorCredit />, as());
+    expect(await screen.findByText('ผู้คิดค้นระบบ Panupong Songserm')).toBeInTheDocument();
   });
 });
