@@ -17,7 +17,7 @@ export const TH: Readonly<Record<string, string>> = {
   'Test plans': 'แผนการทดสอบ',
   'Test plan': 'แผนการทดสอบ',
   'Test run': 'รอบการทดสอบ',
-  'Run report': 'รายงานรอบการทดสอบ',
+  'Test run report': 'รายงานรอบการทดสอบ',
   Exploratory: 'การทดสอบเชิงสำรวจ',
   'Exploratory sessions': 'การทดสอบเชิงสำรวจ',
   Session: 'เซสชัน',
@@ -44,6 +44,7 @@ export const TH: Readonly<Record<string, string>> = {
   Users: 'ผู้ใช้',
   Notifications: 'การแจ้งเตือน',
   'API tokens': 'โทเคน API',
+  'User manual': 'คู่มือการใช้งาน',
   'REST API': 'REST API',
   'Not found': 'ไม่พบหน้านี้',
   // Notifications (bell and page)

@@ -45,7 +45,7 @@ export function BuildsCard({
           <TableHeader>
             <TableRow>
               <TableHead>Build</TableHead>
-              <TableHead className="w-[90px]">Runs</TableHead>
+              <TableHead className="w-[100px]">Test runs</TableHead>
               <TableHead className="min-w-[230px]">Results</TableHead>
               <TableHead className="w-[130px]">Open defects</TableHead>
             </TableRow>

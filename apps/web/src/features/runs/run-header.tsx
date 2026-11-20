@@ -124,7 +124,7 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
             <Button asChild variant="outline">
               <Link href={routes.runReport(projectId, run.id)}>
                 <FileChartColumn />
-                Run report
+                Test run report
               </Link>
             </Button>
             <Button variant="outline" loading={downloading} onClick={() => void download()}>
@@ -164,7 +164,7 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
             {actions.onEdit && (
               <Button variant="outline" onClick={actions.onEdit}>
                 <Pencil />
-                Edit run
+                Edit test run
               </Button>
             )}
           </>

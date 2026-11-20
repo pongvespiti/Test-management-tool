@@ -145,6 +145,12 @@ describe('PlansPage', () => {
     await user.clear(docNo);
     await user.type(docNo, '26TR-TEAM-11-003');
     await user.type(within(dialog).getByRole('textbox', { name: 'Purpose' }), 'To confirm');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Test reports' }));
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'One report per sub-topic (a sheet per test run)',
+      }),
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Create test plan' }));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/plans/9'));
     expect(api.find('POST', '/projects/3/plans')[1]!.body).toEqual({
@@ -156,6 +162,7 @@ describe('PlansPage', () => {
       testMethod: '',
       judgementCriteria: '',
       rawDataPath: '',
+      reportMode: 'per_suite',
       startDate: '',
       dueDate: '',
     });

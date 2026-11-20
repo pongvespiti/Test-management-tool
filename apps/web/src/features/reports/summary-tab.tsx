@@ -302,7 +302,7 @@ function GroupTable({ data, projectId }: { data: SummaryDTO; projectId: number }
           return (
             <TableRow key={row}>
               <TableCell className="pl-5 align-top">
-                <div className="font-medium">{data.rows ? valueLabel(row) : 'All runs'}</div>
+                <div className="font-medium">{data.rows ? valueLabel(row) : 'All test runs'}</div>
                 <RunLinks cell={cell} projectId={projectId} />
               </TableCell>
               <TableCell className="text-right align-top">{cell.runs.length}</TableCell>
@@ -322,7 +322,7 @@ function GroupTable({ data, projectId }: { data: SummaryDTO; projectId: number }
 
 /** Row value × column value; each cell shows the pass rate, the counts and the runs behind it. */
 function Matrix({ data, projectId }: { data: SummaryDTO; projectId: number }) {
-  const rowName = data.rows ? dimensionLabel(data, data.rows) : 'All runs';
+  const rowName = data.rows ? dimensionLabel(data, data.rows) : 'All test runs';
   const colName = dimensionLabel(data, data.cols ?? '');
   const lookup = new Map(data.cells.map((c) => [`${c.row}\u0000${c.col}`, c]));
   return (
@@ -344,7 +344,7 @@ function Matrix({ data, projectId }: { data: SummaryDTO; projectId: number }) {
           {data.rowValues.map((row) => (
             <TableRow key={row}>
               <TableCell className="pl-5 align-top font-medium">
-                {data.rows ? valueLabel(row) : 'All runs'}
+                {data.rows ? valueLabel(row) : 'All test runs'}
               </TableCell>
               {data.colValues.map((col) => {
                 const cell = lookup.get(`${row}\u0000${col}`);

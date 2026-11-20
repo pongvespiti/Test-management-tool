@@ -36,6 +36,11 @@ export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 export const PLAN_STATUSES = ['draft', 'in_progress', 'completed'] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
+/** How the test reports of a plan are cut: one per run (sub-topic × configuration) or one per suite
+ * (sub-topic) with a sheet per run. */
+export const REPORT_MODES = ['per_run', 'per_suite'] as const;
+export type ReportMode = (typeof REPORT_MODES)[number];
+
 export const JUDGEMENTS = ['pass', 'pass_with_condition', 'not_pass'] as const;
 export type Judgement = (typeof JUDGEMENTS)[number];
 

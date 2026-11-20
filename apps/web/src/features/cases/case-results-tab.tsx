@@ -37,7 +37,7 @@ export function CaseResultsTab({ caseId }: { caseId: number }) {
         <Table className="min-w-[520px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="px-2">Plan / run</TableHead>
+              <TableHead className="px-2">Plan / test run</TableHead>
               <TableHead className="w-[110px] px-2">Result</TableHead>
               <TableHead className="px-2">Actual result</TableHead>
               <TableHead className="w-[140px] px-2">Executed</TableHead>

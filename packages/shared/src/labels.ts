@@ -7,6 +7,7 @@ import type {
   DeviceKind,
   DeviceStatus,
   Judgement,
+  ReportMode,
   NotificationKind,
   StandRequestKind,
   StandRequestStatus,
@@ -55,6 +56,11 @@ export const JUDGEMENT_LABELS: Record<Judgement, string> = {
   pass: 'PASS',
   pass_with_condition: 'PASS WITH CONDITION',
   not_pass: 'NOT PASS',
+};
+
+export const REPORT_MODE_LABELS: Record<ReportMode, string> = {
+  per_run: 'One report per test run (sub-topic × configuration)',
+  per_suite: 'One report per sub-topic (a sheet per test run)',
 };
 
 export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {

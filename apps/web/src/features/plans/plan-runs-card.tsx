@@ -21,7 +21,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { JudgementBadge } from '@/components/common/badges';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
@@ -58,12 +58,15 @@ import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { NewRunForm } from './new-run-form';
+import { planOutline } from './plan-outline';
 import { envSummary } from './plan-utils';
 import { DuplicateRunForm, EditRunForm, RerunForm } from './run-forms';
 
 const LOCKED = 'The plan is completed — reopen it to change runs';
 /** Environment values shown in the table; the tooltip lists all of them. */
 const ENV_SHOWN = 2;
+/** Columns of the runs table (topic and suite rows span them all). */
+const COLUMNS = 7;
 
 interface Props {
   plan: PlanDTO;
@@ -112,7 +115,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         <span tabIndex={locked ? 0 : undefined} className="inline-flex">
           <Button onClick={() => creator.open(true)} disabled={!editable}>
             <Plus />
-            New run
+            New test run
           </Button>
         </span>
       </TooltipTrigger>
@@ -123,7 +126,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
   return (
     <SectionCard
       title="Test runs (configurations)"
-      subtitle="Each run executes a suite on one configuration — its Test ID"
+      subtitle="Topics and sub-topics (suites) of the plan; each test run executes a suite on one configuration — its Test ID"
       actions={newRunButton}
       flush
     >
@@ -139,7 +142,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         <EmptyState
           compact
           icon={<Play className="size-6" strokeWidth={1.6} />}
-          title="No runs yet"
+          title="No test runs yet"
           description="Add a run for each configuration you test: pick a suite, filter its cases and record the test environment."
           action={newRunButton}
         />
@@ -147,8 +150,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         <Table className="min-w-[960px]">
           <TableHeader>
             <TableRow className={HEAD_ROW}>
-              <TableHead className={cn(TH, 'pl-5')}>Run</TableHead>
-              <TableHead className={TH}>Suite</TableHead>
+              <TableHead className={cn(TH, 'pl-5')}>Test ID</TableHead>
               <TableHead className={TH}>Environment</TableHead>
               <TableHead className={TH}>Tester · date</TableHead>
               <TableHead className={cn(TH, 'min-w-[190px]')}>Results</TableHead>
@@ -160,25 +162,61 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {list.map((run) => (
-              <RunRow
-                key={run.id}
-                run={run}
-                projectId={projectId}
-                canWrite={canWrite}
-                canDelete={canDelete}
-                locked={locked}
-                onEdit={() => editor.open(run)}
-                onDuplicate={() => duplicator.open(run)}
-                onRerun={() => rerunner.open(run)}
-                onDelete={() => onDelete(run)}
-              />
+            {planOutline(list).map((topic) => (
+              <Fragment key={topic.topic ?? `suite-${topic.suites[0]!.suite.id}`}>
+                {topic.topic !== null && (
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableCell colSpan={COLUMNS} className="py-2 pl-5 text-sm font-bold">
+                      {topic.number}. {topic.topic}
+                    </TableCell>
+                  </TableRow>
+                )}
+                {topic.suites.map((s) => (
+                  <Fragment key={s.suite.id}>
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell
+                        colSpan={COLUMNS}
+                        className={cn(
+                          'py-2 text-sm font-semibold',
+                          topic.topic === null ? 'pl-5' : 'pl-9',
+                        )}
+                      >
+                        {s.number}
+                        {topic.topic === null ? '.' : ''} {s.suite.name}{' '}
+                        <MonoId className="ml-1 text-muted-foreground">{s.suite.prefix}</MonoId>
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
+                          {pluralize(s.runs.length, 'test run')}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                    {s.runs.map((run) => (
+                      <RunRow
+                        key={run.id}
+                        run={run}
+                        projectId={projectId}
+                        canWrite={canWrite}
+                        canDelete={canDelete}
+                        locked={locked}
+                        indent={topic.topic !== null}
+                        onEdit={() => editor.open(run)}
+                        onDuplicate={() => duplicator.open(run)}
+                        onRerun={() => rerunner.open(run)}
+                        onDelete={() => onDelete(run)}
+                      />
+                    ))}
+                  </Fragment>
+                ))}
+              </Fragment>
             ))}
           </TableBody>
         </Table>
       )}
 
-      <RunDialog open={creator.opened} onClose={creator.close} title={`New run · ${plan.docNo}`}>
+      <RunDialog
+        open={creator.opened}
+        onClose={creator.close}
+        title={`New test run · ${plan.docNo}`}
+      >
         <NewRunForm
           key={creator.key}
           projectId={projectId}
@@ -191,7 +229,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       <RunDialog
         open={editor.opened}
         onClose={editor.close}
-        title={editor.target ? `Edit run ${editor.target.code}` : 'Edit run'}
+        title={editor.target ? `Edit test run ${editor.target.code}` : 'Edit test run'}
       >
         {editor.target && (
           <EditRunForm
@@ -205,7 +243,9 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       <RunDialog
         open={duplicator.opened}
         onClose={duplicator.close}
-        title={duplicator.target ? `Duplicate run ${duplicator.target.code}` : 'Duplicate run'}
+        title={
+          duplicator.target ? `Duplicate test run ${duplicator.target.code}` : 'Duplicate test run'
+        }
       >
         {duplicator.target && (
           <DuplicateRunForm
@@ -273,6 +313,8 @@ interface RunRowProps {
   canWrite: boolean;
   canDelete: boolean;
   locked: boolean;
+  /** Under a topic: indented one more level. */
+  indent: boolean;
   onEdit: () => void;
   onDuplicate: () => void;
   onRerun: () => void;
@@ -285,6 +327,7 @@ function RunRow({
   canWrite,
   canDelete,
   locked,
+  indent,
   onEdit,
   onDuplicate,
   onRerun,
@@ -297,7 +340,12 @@ function RunRow({
 
   return (
     <TableRow>
-      <TableCell className="max-w-[220px] py-3 pl-5 align-top whitespace-normal">
+      <TableCell
+        className={cn(
+          'max-w-[240px] py-3 align-top whitespace-normal',
+          indent ? 'pl-[52px]' : 'pl-9',
+        )}
+      >
         <Link href={href} className="font-mono text-sm font-semibold text-primary hover:underline">
           {run.code}
         </Link>
@@ -319,10 +367,6 @@ function RunRow({
             Re-run of {run.sourceRun.code}
           </Link>
         )}
-      </TableCell>
-      <TableCell className="max-w-[180px] py-3 align-top whitespace-normal">
-        <p className="text-sm">{run.suite.name}</p>
-        <MonoId className="text-muted-foreground">{run.suite.prefix}</MonoId>
       </TableCell>
       <TableCell className="max-w-[200px] py-3 align-top whitespace-normal">
         {filledEnv.length === 0 ? (
@@ -409,7 +453,7 @@ function RunRow({
             <DropdownMenuItem asChild>
               <Link href={routes.runReport(projectId, run.id)}>
                 <FileText />
-                Run report
+                Test run report
               </Link>
             </DropdownMenuItem>
             {canWrite && (
@@ -422,7 +466,7 @@ function RunRow({
                 )}
                 <DropdownMenuItem onSelect={onEdit} disabled={locked}>
                   <Pencil />
-                  Edit run…
+                  Edit test run…
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onDuplicate} disabled={locked}>
                   <Copy />
@@ -439,7 +483,7 @@ function RunRow({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onDelete} disabled={locked}>
                   <Trash2 />
-                  Delete run
+                  Delete test run
                 </DropdownMenuItem>
               </>
             )}

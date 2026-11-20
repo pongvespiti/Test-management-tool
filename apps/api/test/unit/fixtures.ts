@@ -182,6 +182,7 @@ export function planRow(overrides: Partial<TestPlan> = {}): TestPlan {
     testMethod: null,
     judgementCriteria: null,
     rawDataPath: null,
+    reportMode: 'per_run',
     startDate: null,
     dueDate: null,
     overallJudgement: null,

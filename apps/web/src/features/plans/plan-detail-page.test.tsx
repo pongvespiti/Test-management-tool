@@ -131,7 +131,7 @@ describe('PlanDetailPage', () => {
     renderWithProviders(<PlanDetailPage />, as('viewer'));
     await screen.findByRole('heading', { level: 1, name: 'Unit operation test — ACU18' });
     expect(screen.getByRole('button', { name: 'Export report' })).toBeInTheDocument();
-    for (const name of ['Edit', 'Complete & lock results', 'More plan actions', 'New run'])
+    for (const name of ['Edit', 'Complete & lock results', 'More plan actions', 'New test run'])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit test overview' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Overall judgement' })).not.toBeInTheDocument();

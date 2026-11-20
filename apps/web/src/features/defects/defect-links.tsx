@@ -50,7 +50,7 @@ export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: b
             <TableRow>
               <TableHead className="w-[100px] px-2">Result</TableHead>
               <TableHead className="px-2">Test case</TableHead>
-              <TableHead className="w-[190px] px-2">Plan / run</TableHead>
+              <TableHead className="w-[190px] px-2">Plan / test run</TableHead>
               {canEdit && (
                 <TableHead className="w-11 px-2">
                   <span className="sr-only">Actions</span>
@@ -222,7 +222,7 @@ function LinkResultForm({ defect, onDone }: { defect: DefectDTO; onDone: () => v
         <ComboboxSelect
           id={`${id}-run`}
           placeholder={
-            planId ? (runs.isPending ? 'Loading…' : 'Choose a run') : 'Choose a plan first'
+            planId ? (runs.isPending ? 'Loading…' : 'Choose a test run') : 'Choose a plan first'
           }
           emptyText="No runs"
           options={runOptions}

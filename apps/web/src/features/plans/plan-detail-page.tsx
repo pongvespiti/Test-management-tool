@@ -267,7 +267,7 @@ function PlanDetail({ plan }: { plan: PlanDTO }) {
         title={plan.title}
         subtitle={[
           plan.release ? `Release ${plan.release.name}` : 'No release',
-          suites ?? 'No runs yet',
+          suites ?? 'No test runs yet',
           `Created ${formatDate(plan.createdAt)}${plan.createdBy ? ` by ${plan.createdBy.displayName}` : ''}`,
         ].join(' · ')}
         actions={actions}

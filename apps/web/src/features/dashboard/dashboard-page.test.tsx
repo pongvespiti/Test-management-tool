@@ -197,7 +197,7 @@ describe('DashboardPage', () => {
     });
     renderWithProviders(<DashboardPage />, tester);
     const topics = await screen.findByRole('region', { name: 'Progress by test topic' });
-    expect(within(topics).getByText('No runs yet')).toBeInTheDocument();
+    expect(within(topics).getByText('No test runs yet')).toBeInTheDocument();
     expect(within(topics).queryByRole('link', { name: 'Team' })).not.toBeInTheDocument();
     expect(screen.getByText('Nothing is due')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Key figures' })).toHaveTextContent(

@@ -87,7 +87,7 @@ function esc(v: string | number): string {
 
 /** Table as CSV: a row per row value; with columns, a pair of columns (runs, pass rate) per value. */
 export function summaryCsv(data: SummaryDTO): string {
-  const rowName = data.rows ? dimensionLabel(data, data.rows) : 'All runs';
+  const rowName = data.rows ? dimensionLabel(data, data.rows) : 'All test runs';
   const lines: string[] = [];
   if (!data.cols) {
     lines.push(

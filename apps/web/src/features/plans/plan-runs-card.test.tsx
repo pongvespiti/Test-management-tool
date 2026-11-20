@@ -47,6 +47,34 @@ describe('PlanRunsCard', () => {
     expect(await screen.findByText('1.1.7(2.0.0)')).toBeInTheDocument();
   });
 
+  it('lists the runs under numbered topics and sub-topics', async () => {
+    stubRuns({
+      'GET /projects/3/plans/7/runs': [
+        makeRun(),
+        makeRun({
+          id: 22,
+          code: 'APP_01',
+          suite: {
+            id: 2,
+            name: 'App install/update',
+            prefix: 'APP',
+            fieldDefs: [],
+            topic: 'Mobile application',
+            sortOrder: 0,
+          },
+        }),
+      ],
+    });
+    renderCard();
+    const rows = (await screen.findAllByRole('row')).map((r) => r.textContent ?? '');
+    const at = (text: string) => rows.findIndex((r) => r.startsWith(text));
+    expect(at('1. Mobile application')).toBeGreaterThan(0);
+    expect(at('1.1 App install/update')).toBe(at('1. Mobile application') + 1);
+    expect(at('2. System')).toBeGreaterThan(at('APP_01'));
+    expect(at('2.1 Unit operation test')).toBe(at('2. System') + 1);
+    expect(at('KR_01')).toBe(at('2. System') + 2);
+  });
+
   it('chooses a build of the plan release when creating and editing a run', async () => {
     const api = stubRuns({
       'GET /projects/3/builds': [
@@ -57,16 +85,14 @@ describe('PlanRunsCard', () => {
       'PATCH /projects/3/runs/21': makeRun({ build: { id: 7, name: '1.1.7(1.0.0)' } }),
     });
     const { user } = renderCard();
-    await user.click(await screen.findByRole('button', { name: 'New run' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New run · 26TR-TEAM-10-001' });
+    await user.click(await screen.findByRole('button', { name: 'New test run' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New test run · 26TR-TEAM-10-001' });
     await waitFor(() =>
-      expect(within(dialog).getByRole('textbox', { name: 'Run code (Test ID)' })).toHaveValue(
-        'UOT_01',
-      ),
+      expect(within(dialog).getByRole('textbox', { name: 'Test ID' })).toHaveValue('UOT_01'),
     );
     await user.click(within(dialog).getByRole('combobox', { name: 'Build' }));
     await user.click(await screen.findByRole('option', { name: '1.1.7(2.0.0)' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Create run' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create test run' }));
     await waitFor(() => expect(api.find('POST', '/projects/3/plans/7/runs')).toHaveLength(1));
     expect(api.find('POST', '/projects/3/plans/7/runs')[0]!.body).toMatchObject({ buildId: 8 });
     // The builds offered are those of the plan's release.
@@ -82,11 +108,11 @@ describe('PlanRunsCard', () => {
       'PATCH /projects/3/runs/21': makeRun({ build: { id: 7, name: '1.1.7(1.0.0)' } }),
     });
     const { user } = renderCard();
-    await openRunAction(user, 'Edit run…');
-    const edit = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
+    await openRunAction(user, 'Edit test run…');
+    const edit = await screen.findByRole('dialog', { name: 'Edit test run KR_01' });
     await user.click(within(edit).getByRole('combobox', { name: 'Build' }));
     await user.click(await screen.findByRole('option', { name: '1.1.7(1.0.0)' }));
-    await user.click(within(edit).getByRole('button', { name: 'Save run' }));
+    await user.click(within(edit).getByRole('button', { name: 'Save test run' }));
     await waitFor(() => expect(api.find('PATCH', '/projects/3/runs/21')).toHaveLength(1));
     expect(api.find('PATCH', '/projects/3/runs/21')[0]!.body).toMatchObject({ buildId: 7 });
   });
@@ -100,14 +126,12 @@ describe('PlanRunsCard', () => {
           : makeRun({ id: 30, code: 'UOT_01', counts: counts({ untested: 4 }) }),
     });
     const { user } = renderCard();
-    await user.click(await screen.findByRole('button', { name: 'New run' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New run · 26TR-TEAM-10-001' });
+    await user.click(await screen.findByRole('button', { name: 'New test run' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New test run · 26TR-TEAM-10-001' });
 
     // The only suite is preselected: its prefix gives the code, its template the environment.
     await waitFor(() =>
-      expect(within(dialog).getByRole('textbox', { name: 'Run code (Test ID)' })).toHaveValue(
-        'UOT_01',
-      ),
+      expect(within(dialog).getByRole('textbox', { name: 'Test ID' })).toHaveValue('UOT_01'),
     );
     expect(within(dialog).getByText(/12 cases in the suite/)).toBeInTheDocument();
     await waitFor(() =>
@@ -121,12 +145,12 @@ describe('PlanRunsCard', () => {
     await user.click(await screen.findByRole('option', { name: /smoke/ }));
     await user.keyboard('{Escape}');
 
-    await user.click(within(dialog).getByRole('button', { name: 'Create run' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create test run' }));
     expect(
       await within(dialog).findByText(/No test cases match these filters/),
     ).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole('button', { name: 'Create run' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create test run' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.find('POST', '/projects/3/plans/7/runs')[1]!.body).toEqual({
       suiteId: 1,
@@ -152,20 +176,18 @@ describe('PlanRunsCard', () => {
       'POST /projects/3/plans/7/runs': apiError(409, 'RUN_CODE_TAKEN'),
     });
     const { user } = renderCard();
-    await user.click(await screen.findByRole('button', { name: 'New run' }));
+    await user.click(await screen.findByRole('button', { name: 'New test run' }));
     const dialog = await screen.findByRole('dialog');
     await waitFor(() =>
-      expect(within(dialog).getByRole('textbox', { name: 'Run code (Test ID)' })).toHaveValue(
-        'UOT_01',
-      ),
+      expect(within(dialog).getByRole('textbox', { name: 'Test ID' })).toHaveValue('UOT_01'),
     );
     await user.click(within(dialog).getByRole('checkbox', { name: 'Ready' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Create run' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create test run' }));
     expect(await within(dialog).findByText('Choose at least one status')).toBeInTheDocument();
     expect(api.find('POST', '/projects/3/plans/7/runs')).toHaveLength(0);
 
     await user.click(within(dialog).getByRole('checkbox', { name: 'In review' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Create run' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create test run' }));
     expect(
       await within(dialog).findByText('Another run in this plan uses this code'),
     ).toBeInTheDocument();
@@ -178,8 +200,8 @@ describe('PlanRunsCard', () => {
     const api = stubRuns({ 'PATCH /projects/3/runs/21': makeRun({ judgement: 'pass' }) });
     const { user } = renderCard();
     expect(await screen.findByText('Suggested: NOT PASS')).toBeInTheDocument();
-    await openRunAction(user, 'Edit run…');
-    const dialog = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
+    await openRunAction(user, 'Edit test run…');
+    const dialog = await screen.findByRole('dialog', { name: 'Edit test run KR_01' });
     await user.click(within(dialog).getByRole('button', { name: 'Use' }));
     expect(
       within(within(dialog).getByRole('group', { name: 'Run judgement' })).getByRole('button', {
@@ -188,7 +210,7 @@ describe('PlanRunsCard', () => {
     ).toHaveAttribute('aria-pressed', 'true');
     await user.click(within(dialog).getByRole('button', { name: 'PASS' }));
     await user.type(within(dialog).getByRole('textbox', { name: 'Remark' }), 'Fan noise checked');
-    await user.click(within(dialog).getByRole('button', { name: 'Save run' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save test run' }));
     await waitFor(() => expect(api.find('PATCH', '/projects/3/runs/21')).toHaveLength(1));
     expect(api.find('PATCH', '/projects/3/runs/21')[0]!.body).toEqual({
       code: 'KR_01',
@@ -210,15 +232,15 @@ describe('PlanRunsCard', () => {
     });
     const { user } = renderCard();
     await openRunAction(user, 'Duplicate for a new configuration…');
-    const dialog = await screen.findByRole('dialog', { name: 'Duplicate run KR_01' });
+    const dialog = await screen.findByRole('dialog', { name: 'Duplicate test run KR_01' });
     expect(within(dialog).getByText(/same 10 cases as/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('textbox', { name: 'New run code (Test ID)' })).toHaveValue(
+    expect(within(dialog).getByRole('textbox', { name: 'Test ID of the copy' })).toHaveValue(
       'KR_02',
     );
     const phone = within(dialog).getByRole('textbox', { name: 'Value of Phone' });
     await user.clear(phone);
     await user.type(phone, 'Pixel 9');
-    await user.click(within(dialog).getByRole('button', { name: 'Duplicate run' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Duplicate test run' }));
     await waitFor(() => expect(api.find('POST', '/projects/3/runs/21/duplicate')).toHaveLength(1));
     expect(api.find('POST', '/projects/3/runs/21/duplicate')[0]!.body).toEqual({
       code: 'KR_02',
@@ -240,7 +262,7 @@ describe('PlanRunsCard', () => {
     const { user } = renderCard();
     await openRunAction(user, 'Re-run NG / blocked…');
     const dialog = await screen.findByRole('dialog', { name: 'Re-run KR_01' });
-    expect(within(dialog).getByRole('textbox', { name: 'Re-run code (Test ID)' })).toHaveValue(
+    expect(within(dialog).getByRole('textbox', { name: 'Test ID of the re-run' })).toHaveValue(
       'KR_01_R1',
     );
     expect(within(dialog).getByText('1 case will be copied into the re-run.')).toBeInTheDocument();
@@ -266,7 +288,7 @@ describe('PlanRunsCard', () => {
   it('lets a lead delete a run after confirmation', async () => {
     const api = stubRuns({ 'DELETE /projects/3/runs/21': undefined });
     const { user } = renderCard('lead');
-    await openRunAction(user, 'Delete run');
+    await openRunAction(user, 'Delete test run');
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent('Its 10 cases and 9 recorded results are deleted with it.');
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
@@ -276,17 +298,17 @@ describe('PlanRunsCard', () => {
   it('locks the run actions of a completed plan', async () => {
     stubRuns();
     const { user } = renderCard('lead', makePlan({ status: 'completed' }));
-    expect(await screen.findByRole('button', { name: 'New run' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'New test run' })).toBeDisabled();
     await user.click(await screen.findByRole('button', { name: 'Actions for run KR_01' }));
-    expect(await screen.findByRole('menuitem', { name: 'Edit run…' })).toHaveAttribute(
+    expect(await screen.findByRole('menuitem', { name: 'Edit test run…' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
-    expect(screen.getByRole('menuitem', { name: 'Delete run' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Delete test run' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
-    expect(screen.getByRole('menuitem', { name: 'Run report' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Test run report' })).toHaveAttribute(
       'href',
       '/projects/3/runs/21/report',
     );
@@ -298,7 +320,7 @@ describe('PlanRunsCard', () => {
   it('shows the actions viewers may use and an empty state', async () => {
     stubRuns({ 'GET /projects/3/plans/7/runs': [] });
     renderCard('viewer');
-    expect(await screen.findByText('No runs yet')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'New run' })).not.toBeInTheDocument();
+    expect(await screen.findByText('No test runs yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New test run' })).not.toBeInTheDocument();
   });
 });

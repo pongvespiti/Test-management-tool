@@ -34,7 +34,7 @@ import { fieldDefsOf } from '../library/library.mapper.js';
 export type RunEstimate = RunDTO['estimate'];
 
 /** Suite fields shown in a RunDTO. */
-export type RunSuite = Pick<Suite, 'id' | 'name' | 'prefix' | 'fieldDefs'>;
+export type RunSuite = Pick<Suite, 'id' | 'name' | 'prefix' | 'fieldDefs' | 'topic' | 'sortOrder'>;
 
 /** Environment entries of a run (`[{ label, value }]`). */
 export function envOf(run: Pick<TestRun, 'environment'>): EnvEntryDTO[] {
@@ -85,6 +85,8 @@ export function toRunDTO(
       name: suite.name,
       prefix: suite.prefix,
       fieldDefs: fieldDefsOf(suite),
+      topic: suite.topic,
+      sortOrder: suite.sortOrder,
     },
     code: run.code,
     scenario: run.scenario,
@@ -204,6 +206,7 @@ export function toPlanDTO(
     testMethod: p.testMethod,
     judgementCriteria: p.judgementCriteria,
     rawDataPath: p.rawDataPath,
+    reportMode: p.reportMode,
     startDate: dateOnly(p.startDate),
     dueDate: dateOnly(p.dueDate),
     overallJudgement: p.overallJudgement,

@@ -142,8 +142,19 @@ describe('test plans', () => {
       status: 'draft',
       release: { id: release.id },
       templateId: null,
+      reportMode: 'per_run',
       runs: [],
     });
+    // How the reports are cut: set on create, changed later, validated.
+    const perSuite = expectBody<PlanDTO>(
+      await tester.patch(`${P}/plans/${plan.id}`, { reportMode: 'per_suite' }),
+      200,
+    );
+    expect(perSuite.reportMode).toBe('per_suite');
+    expect(
+      (await tester.post(`${P}/plans`, { docNo: 'X-8', title: 'x', reportMode: 'per_page' }))
+        .status,
+    ).toBe(400);
     const dup = await tester.post(`${P}/plans`, { docNo, title: 'Again' });
     expect(dup.status).toBe(409);
     expect(errorCode(dup)).toBe('DOC_NO_TAKEN');

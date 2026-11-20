@@ -17,7 +17,7 @@ describe('RunPage', () => {
       'href',
       '/projects/3/plans/2',
     );
-    expect(screen.getByRole('link', { name: 'Run report' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Test run report' })).toHaveAttribute(
       'href',
       '/projects/3/runs/7/report',
     );
@@ -250,7 +250,7 @@ describe('RunPage', () => {
     expect(await screen.findByRole('heading', { name: 'Wi-Fi pairing' })).toBeInTheDocument();
     expect(screen.getByText('Pairing fails')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save & next' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit run' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit test run' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /^Select/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create defect from this result' })).toBeNull();
@@ -262,7 +262,7 @@ describe('RunPage', () => {
     expect(await screen.findByText('Read-only')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Fan speed' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save & next' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit run' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit test run' })).not.toBeInTheDocument();
   });
 
   it('opens the case in a drawer on small screens, where the shortcuts still work', async () => {

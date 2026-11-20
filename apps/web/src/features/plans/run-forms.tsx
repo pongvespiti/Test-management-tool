@@ -119,14 +119,7 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormAlert message={formError} title="Run not saved" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            control={form.control}
-            name="code"
-            label="Run code (Test ID)"
-            mono
-            required
-            autoFocus
-          />
+          <TextField control={form.control} name="code" label="Test ID" mono required autoFocus />
           <TextField control={form.control} name="scenario" label="Scenario / configuration" />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
           <BuildField
@@ -164,7 +157,7 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
         />
         <TextareaField control={form.control} name="judgementNote" label="Judgement explanation" />
         <TextareaField control={form.control} name="remark" label="Remark" />
-        <FormButtons onCancel={onDone} submitLabel="Save run" loading={update.isPending} />
+        <FormButtons onCancel={onDone} submitLabel="Save test run" loading={update.isPending} />
       </form>
     </Form>
   );
@@ -248,7 +241,7 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
           <TextField
             control={form.control}
             name="code"
-            label="New run code (Test ID)"
+            label="Test ID of the copy"
             mono
             required
             autoFocus
@@ -273,7 +266,11 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
           }
           errorOf={(i, part) => errorAt(form.formState.errors, `environment.${i}.${part}`)}
         />
-        <FormButtons onCancel={onDone} submitLabel="Duplicate run" loading={duplicate.isPending} />
+        <FormButtons
+          onCancel={onDone}
+          submitLabel="Duplicate test run"
+          loading={duplicate.isPending}
+        />
       </form>
     </Form>
   );
@@ -373,7 +370,7 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
           <TextField
             control={form.control}
             name="code"
-            label="Re-run code (Test ID)"
+            label="Test ID of the re-run"
             mono
             required
             autoFocus

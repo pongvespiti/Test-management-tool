@@ -70,7 +70,7 @@ const WORKBOOK: Record<string, string> = {
 };
 
 const RUN: Record<string, string> = {
-  code: 'Run code (Test ID)',
+  code: 'Test ID',
   scenario: 'Scenario',
   tester: 'Tester',
   testedDate: 'Tested date',

@@ -47,6 +47,7 @@ export function makePlan(overrides: Partial<PlanDTO> = {}): PlanDTO {
     testMethod: null,
     judgementCriteria: null,
     rawDataPath: 'N:\\TEAM\\raw',
+    reportMode: 'per_run',
     startDate: null,
     dueDate: null,
     overallJudgement: null,
@@ -89,7 +90,14 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     planTitle: 'Unit operation test — ACU18',
     planStatus: 'in_progress',
     planReleaseId: 4,
-    suite: { id: 1, name: 'Unit operation test', prefix: 'UOT', fieldDefs: [] },
+    suite: {
+      id: 1,
+      name: 'Unit operation test',
+      prefix: 'UOT',
+      fieldDefs: [],
+      topic: 'System',
+      sortOrder: 1,
+    },
     code: 'KR_01',
     scenario: 'AP mode · iOS',
     environment: [

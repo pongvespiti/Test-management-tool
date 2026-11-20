@@ -59,7 +59,7 @@ export function TopicsCard({
         <EmptyState
           compact
           icon={<Layers className="size-6" strokeWidth={1.6} />}
-          title="No runs yet"
+          title="No test runs yet"
           description="Each run belongs to a suite; suites with the same topic are counted together."
         />
       ) : (

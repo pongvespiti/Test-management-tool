@@ -7,6 +7,7 @@ import {
   DEFECT_STATUSES,
   EXECUTED_STATUSES,
   JUDGEMENTS,
+  REPORT_MODES,
   JUNIT_MATCH_MODES,
   JUNIT_SKIPPED_AS,
   MATRIX_GROUP_BY,
@@ -40,6 +41,8 @@ export const createPlanSchema = z.object({
   testMethod: optionalText(8000),
   judgementCriteria: optionalText(8000),
   rawDataPath: optionalText(1000),
+  /** How the test reports are cut (default: one per run). */
+  reportMode: z.enum(REPORT_MODES).optional(),
   /** Planned first and last day of testing; start must not be after due (422 BAD_DATES). */
   startDate: optionalDate,
   dueDate: optionalDate,

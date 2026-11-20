@@ -27,6 +27,7 @@ import type {
   StandRequestKind,
   StandRequestStatus,
   PlanStatus,
+  ReportMode,
   ProjectRole,
   ReleaseStatus,
   ResultSource,
@@ -366,6 +367,7 @@ export interface PlanDTO {
   testMethod: string | null;
   judgementCriteria: string | null;
   rawDataPath: string | null;
+  reportMode: ReportMode;
   /** Planned first and last day of testing (YYYY-MM-DD). */
   startDate: string | null;
   dueDate: string | null;
@@ -392,7 +394,16 @@ export interface RunDTO {
   planStatus: PlanStatus;
   /** Release of the plan: the run's build is chosen among its builds. */
   planReleaseId: number | null;
-  suite: { id: number; name: string; prefix: string; fieldDefs: FieldDef[] };
+  suite: {
+    id: number;
+    name: string;
+    prefix: string;
+    fieldDefs: FieldDef[];
+    /** Topic of the suite (heading in the test plan); null = none. */
+    topic: string | null;
+    /** Position of the suite in the library (orders the topics and suites of a plan). */
+    sortOrder: number;
+  };
   code: string;
   scenario: string | null;
   environment: EnvEntryDTO[];

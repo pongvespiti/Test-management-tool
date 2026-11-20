@@ -89,3 +89,23 @@ describe('language switch', () => {
     }
   });
 });
+
+describe('user manual link', () => {
+  it('shows the manual of MANUAL_URL in a new tab, and nothing without one', async () => {
+    const { user, unmount } = renderWithProviders(
+      <UserMenu manualUrl="https://manual.example/tmt" />,
+      as(),
+    );
+    await user.click(screen.getByRole('button', { name: /Account menu/ }));
+    const link = await screen.findByRole('menuitem', { name: 'User manual' });
+    expect(link).toHaveAttribute('href', 'https://manual.example/tmt');
+    expect(link).toHaveAttribute('target', '_blank');
+    await user.keyboard('{Escape}');
+    unmount();
+
+    const again = renderWithProviders(<UserMenu />, as());
+    await again.user.click(screen.getByRole('button', { name: /Account menu/ }));
+    await screen.findByRole('menuitem', { name: 'Change password' });
+    expect(screen.queryByRole('menuitem', { name: 'User manual' })).not.toBeInTheDocument();
+  });
+});

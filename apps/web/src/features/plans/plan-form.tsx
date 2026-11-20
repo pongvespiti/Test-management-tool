@@ -1,6 +1,12 @@
 'use client';
 
-import { createPlanSchema, type PlanDTO } from '@tmt/shared';
+import {
+  createPlanSchema,
+  REPORT_MODE_LABELS,
+  REPORT_MODES,
+  type PlanDTO,
+  type ReportMode,
+} from '@tmt/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -53,6 +59,7 @@ export interface PlanFormValues {
   testMethod: string;
   judgementCriteria: string;
   rawDataPath: string;
+  reportMode: ReportMode;
   startDate: string | null;
   dueDate: string | null;
 }
@@ -70,6 +77,7 @@ export function planFormValues(
     testMethod: plan?.testMethod ?? '',
     judgementCriteria: plan?.judgementCriteria ?? '',
     rawDataPath: plan?.rawDataPath ?? '',
+    reportMode: plan?.reportMode ?? 'per_run',
     startDate: plan?.startDate ?? null,
     dueDate: plan?.dueDate ?? null,
   };
@@ -86,6 +94,7 @@ export function planBody(v: PlanFormValues) {
     testMethod: v.testMethod,
     judgementCriteria: v.judgementCriteria,
     rawDataPath: v.rawDataPath,
+    reportMode: v.reportMode,
     startDate: v.startDate ?? '',
     dueDate: v.dueDate ?? '',
   };
@@ -291,6 +300,33 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             )}
           />
         </div>
+        <FormField
+          control={form.control}
+          name="reportMode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Test reports</FormLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <FormControl>
+                  <SelectTrigger className="w-full" aria-label="Test reports">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {REPORT_MODES.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {REPORT_MODE_LABELS[m]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                How the test reports of this plan are cut when exported
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={() => onDone()}>
             Cancel

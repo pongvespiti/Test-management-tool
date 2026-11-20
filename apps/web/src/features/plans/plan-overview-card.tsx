@@ -1,6 +1,6 @@
 'use client';
 
-import { updatePlanSchema, type PlanDTO } from '@tmt/shared';
+import { REPORT_MODE_LABELS, updatePlanSchema, type PlanDTO } from '@tmt/shared';
 import { Pencil } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
@@ -163,6 +163,10 @@ export function PlanOverviewCard({ plan, projectId, editable, lockedReason }: Pr
           <Term>Judgement criteria</Term>
           <Detail>
             <MultilineText value={plan.judgementCriteria} empty="Not set" />
+          </Detail>
+          <Term>Test reports</Term>
+          <Detail>
+            <p className="text-sm">{REPORT_MODE_LABELS[plan.reportMode]}</p>
           </Detail>
           <Term>Raw data</Term>
           <Detail>

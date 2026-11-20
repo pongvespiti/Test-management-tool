@@ -109,10 +109,10 @@ export function RunReportPage() {
     return (
       <>
         <PageHeader
-          title="Run report"
+          title="Test run report"
           breadcrumbs={[
             { label: 'Test plans', href: routes.plans(projectId) },
-            { label: 'Run report' },
+            { label: 'Test run report' },
           ]}
         />
         <div className="flex max-w-[560px] flex-col gap-4">
@@ -189,7 +189,7 @@ function Report({ report: r }: { report: RunReportDTO }) {
         </div>
       </div>
 
-      <article className={styles.sheet} aria-label="Run report">
+      <article className={styles.sheet} aria-label="Test run report">
         <div className={styles.titleblock}>
           <div>
             <div className={styles.muted}>

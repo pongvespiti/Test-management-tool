@@ -16,7 +16,14 @@ import { ProjectSwitcher } from './project-switcher';
 import { UserMenu } from './user-menu';
 
 /** Header (61px) + left navigation (240px) + content, as in the approved mockup. */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  manualUrl = null,
+}: {
+  children: ReactNode;
+  /** Link of the user manual (MANUAL_URL); null = no link in the account menu. */
+  manualUrl?: string | null;
+}) {
   const pathname = usePathname();
   // Technicians work only on the test stands: no project switcher or case search.
   const { isTechnician } = useAuth();
@@ -57,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="ml-auto flex items-center gap-2">
             <NotificationBell />
-            <UserMenu />
+            <UserMenu manualUrl={manualUrl} />
           </div>
         </div>
       </header>

@@ -184,7 +184,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           <TextField
             control={form.control}
             name="code"
-            label="Run code (Test ID)"
+            label="Test ID"
             placeholder="e.g. KR_01"
             mono
             required
@@ -335,7 +335,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
 
         <FormButtons
           onCancel={() => onDone()}
-          submitLabel="Create run"
+          submitLabel="Create test run"
           loading={create.isPending}
         />
       </form>

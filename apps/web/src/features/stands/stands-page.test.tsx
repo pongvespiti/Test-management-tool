@@ -364,11 +364,11 @@ describe('Test stands page', () => {
     await screen.findByRole('heading', { name: 'Zone A' });
     await user.click(screen.getByRole('radio', { name: 'ไทย' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('สแตนด์ทดสอบ');
-    expect(screen.getByRole('button', { name: /จอง stand/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /จองสแตนด์/ })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'การจอง' })).toBeInTheDocument();
-    const a1 = screen.getByRole('button', { name: 'Stand L1/A-1: ACU-25' });
+    const a1 = screen.getByRole('button', { name: 'สแตนด์ L1/A-1: ACU-25' });
     expect(a1).toHaveTextContent('ผู้รับผิดชอบ: Ann');
-    expect(screen.getByRole('button', { name: 'Stand L1/A-2: ว่าง' })).toHaveTextContent(
+    expect(screen.getByRole('button', { name: 'สแตนด์ L1/A-2: ว่าง' })).toHaveTextContent(
       /ACU-60 ถึง \d+ /,
     );
     await user.click(screen.getByRole('radio', { name: 'English' }));

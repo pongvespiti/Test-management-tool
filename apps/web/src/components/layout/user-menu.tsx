@@ -1,6 +1,6 @@
 'use client';
 
-import { Braces, Check, KeyRound, Languages, LogOut, Ticket, Users } from 'lucide-react';
+import { BookOpen, Braces, Check, KeyRound, Languages, LogOut, Ticket, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -13,14 +13,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { initials } from '@/lib/format';
-import { LOCALES, LOCALE_LABELS, useLocale } from '@/lib/i18n';
+import { LOCALES, LOCALE_LABELS, useLocale, useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
 
-export function UserMenu() {
+/** Account menu; `manualUrl` adds a "User manual" link (opens in a new tab). */
+export function UserMenu({ manualUrl = null }: { manualUrl?: string | null }) {
   const { user, isAdmin, logout } = useAuth();
   const router = useRouter();
   const { locale, setLocale } = useLocale();
+  const t = useT();
   if (!user) return null;
 
   return (
@@ -44,6 +46,14 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {manualUrl && (
+          <DropdownMenuItem asChild>
+            <a href={manualUrl} target="_blank" rel="noopener noreferrer">
+              <BookOpen />
+              {t('User manual')}
+            </a>
+          </DropdownMenuItem>
+        )}
         {isAdmin && (
           <DropdownMenuItem asChild>
             <Link href={routes.adminUsers}>

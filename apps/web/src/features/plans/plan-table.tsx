@@ -57,7 +57,7 @@ export function PlanTable({
           <TableHead className={cn(TH, 'pl-5')}>Test plan</TableHead>
           {showRelease && <TableHead className={TH}>Release</TableHead>}
           <TableHead className={TH}>
-            {runs === 'chips' ? 'Runs (configurations)' : 'Runs'}
+            {runs === 'chips' ? 'Test runs (configurations)' : 'Runs'}
           </TableHead>
           <TableHead className={cn(TH, 'min-w-[230px]')}>Progress</TableHead>
           <TableHead className={TH}>Judgement</TableHead>
@@ -95,7 +95,7 @@ export function PlanTable({
               </TableCell>
               <TableCell className="min-w-[230px] py-3 align-top">
                 {total === 0 ? (
-                  <span className="text-sm text-muted-foreground">No runs yet</span>
+                  <span className="text-sm text-muted-foreground">No test runs yet</span>
                 ) : (
                   <StackedProgress counts={p.counts} showPercent showSummary />
                 )}

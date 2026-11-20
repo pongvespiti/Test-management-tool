@@ -46,7 +46,7 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Fan speed' });
-    await user.click(screen.getByRole('button', { name: 'Edit run' }));
+    await user.click(screen.getByRole('button', { name: 'Edit test run' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
     const code = within(dialog).getByLabelText('Test ID');
     await user.clear(code);
@@ -82,7 +82,7 @@ describe('run dialogs', () => {
   it('validates the run form', async () => {
     const { user, api } = renderRun();
     await screen.findByRole('heading', { name: 'Fan speed' });
-    await user.click(screen.getByRole('button', { name: 'Edit run' }));
+    await user.click(screen.getByRole('button', { name: 'Edit test run' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
     await user.clear(within(dialog).getByLabelText('Test ID'));
     await user.clear(within(dialog).getByLabelText('Environment label 1'));

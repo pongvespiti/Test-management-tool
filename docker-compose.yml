@@ -71,6 +71,7 @@ services:
     environment:
       API_URL: http://api:4000
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-tmt_session}
+      MANUAL_URL: ${MANUAL_URL:-}
     depends_on:
       api:
         condition: service_healthy

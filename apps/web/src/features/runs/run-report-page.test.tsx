@@ -131,7 +131,7 @@ function renderReport(runId = '7', handlers: Record<string, unknown> = {}) {
 describe('RunReportPage', () => {
   it('renders the run information, counts, sections, defects and details', async () => {
     renderReport();
-    const sheet = await screen.findByRole('article', { name: 'Run report' });
+    const sheet = await screen.findByRole('article', { name: 'Test run report' });
     expect(within(sheet).getByRole('heading', { level: 1 })).toHaveTextContent(
       'Run KR_01 — Korea model (suggested: NOT PASS)',
     );
@@ -161,7 +161,7 @@ describe('RunReportPage', () => {
   it('prints and marks the page for the print layout while open', async () => {
     const print = jest.spyOn(window, 'print').mockImplementation(() => undefined);
     const { user, unmount } = renderReport();
-    await screen.findByRole('article', { name: 'Run report' });
+    await screen.findByRole('article', { name: 'Test run report' });
     expect(document.body).toHaveClass('printReport');
     await user.click(screen.getByRole('button', { name: 'Print / Save as PDF' }));
     expect(print).toHaveBeenCalled();
@@ -178,7 +178,7 @@ describe('RunReportPage', () => {
     const { user, api } = renderReport('7', {
       'GET /projects/3/runs/7/report.xlsx': apiError(500, 'EXPORT_FAILED', 'Export failed'),
     });
-    await screen.findByRole('article', { name: 'Run report' });
+    await screen.findByRole('article', { name: 'Test run report' });
     await user.click(screen.getByRole('button', { name: 'Download Excel' }));
     await waitFor(() =>
       expect(error).toHaveBeenCalledWith('Could not download the Excel report', expect.anything()),

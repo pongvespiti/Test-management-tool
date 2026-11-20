@@ -44,6 +44,7 @@ in the proxy with its own error page.
 | `POSTGRES_PASSWORD`                       | long random letters and digits (`openssl rand -hex 24`) | the database password; compose refuses to start without it                     |
 | `APP_SECRET`                              | 32+ random characters (`openssl rand -hex 32`)          | encrypts the Jira token; keep a copy with the backups                          |
 | `WEB_ORIGINS` / `PUBLIC_URL`              | the URL people open, e.g. `http://tmt.company.local`    | other origins are refused for changes; links in Jira use it                    |
+| `MANUAL_URL` (web)                        | link of the user manual (optional)                      | adds "User manual" to the account menu; only http(s) links are used            |
 | `COOKIE_SECURE`                           | `true` with HTTPS, `false` on plain HTTP                | a Secure cookie is never sent over HTTP, so sign-in would fail                 |
 | `TRUST_PROXY`                             | `true` only behind your own reverse proxy (above)       | otherwise anyone could choose the address the sign-in limit counts             |
 | `SWAGGER_ENABLED`                         | `false`                                                 | hides the public API page; the signed-in REST API docs still work              |

@@ -104,6 +104,15 @@ enum PlanStatus {
   @@map("plan_status")
 }
 
+/// How the test reports of a plan are cut: one per run (sub-topic × configuration) or one per
+/// suite (sub-topic) with a sheet per run.
+enum ReportMode {
+  per_run
+  per_suite
+
+  @@map("report_mode")
+}
+
 enum Judgement {
   pass
   pass_with_condition
@@ -657,6 +666,7 @@ model TestPlan {
   dueDate           DateTime?  @map("due_date") @db.Date
   overallJudgement  Judgement? @map("overall_judgement")
   judgementNote     String?    @map("judgement_note")
+  reportMode        ReportMode @default(per_run) @map("report_mode")
   status            PlanStatus @default(draft)
   completedAt       DateTime?  @map("completed_at") @db.Timestamptz(6)
   completedById     Int?       @map("completed_by_id")
