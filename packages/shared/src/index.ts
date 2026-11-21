@@ -25,3 +25,5 @@ export * from './schemas/devices';
 export * from './schemas/notifications';
 export * from './schemas/stands';
 export * from './logic/messages';
+export * from './schemas/topic-summary';
+export * from './logic/topic-summary';

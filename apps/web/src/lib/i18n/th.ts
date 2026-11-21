@@ -73,4 +73,5 @@ export const TH: Readonly<Record<string, string>> = {
   'Stand request': 'คำขอช่าง',
   'Stand request update': 'อัปเดตคำขอช่าง',
   'Created by': 'ผู้คิดค้นระบบ',
+  'Summary report': 'รายงานสรุปผล',
 };

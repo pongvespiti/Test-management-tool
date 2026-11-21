@@ -521,6 +521,27 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     response: 'xlsx test report',
     produces: 'xlsx',
   },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/topic-summary': {
+    tag: 'Plans',
+    summary: 'Summary report of one topic (all its test runs, grouped A, B, C …)',
+    notes:
+      '`columns` = summary | section | type; `groupBy` = an environment list that splits each suite; `refPlanId` adds the same topic of an earlier plan.',
+    success: 200,
+    response: 'TopicSummaryDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/topic-summary.xlsx': {
+    tag: 'Plans',
+    summary: 'Topic summary report workbook (Summary sheet, reference sheet)',
+    success: 200,
+    response: 'xlsx topic summary report',
+    produces: 'xlsx',
+  },
+  'PUT /api/v1/projects/{projectId}/plans/{planId}/topic-summary/notes': {
+    tag: 'Plans',
+    summary: 'Save the texts of a topic summary report (purpose, method, criteria, scope, remarks)',
+    success: 200,
+    response: 'TopicNotesDTO',
+  },
   'PUT /api/v1/projects/{projectId}/plans/{planId}/signed-copy': {
     tag: 'Plans',
     summary: 'Attach the signed report (allowed on completed plans)',

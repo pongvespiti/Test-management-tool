@@ -8,6 +8,7 @@ import {
   Lock,
   LockOpen,
   Pencil,
+  Sheet,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -201,6 +202,14 @@ function PlanDetail({ plan }: { plan: PlanDTO }) {
         <FileSpreadsheet />
         Export report
       </Button>
+      {plan.runs.length > 0 && (
+        <Button asChild variant="outline">
+          <Link href={routes.topicSummary(projectId, plan.id)}>
+            <Sheet />
+            Summary reports
+          </Link>
+        </Button>
+      )}
       {canWrite && (
         <Tooltip>
           <TooltipTrigger asChild>

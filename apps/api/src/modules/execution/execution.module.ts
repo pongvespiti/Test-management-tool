@@ -8,6 +8,8 @@ import { RunChangesService } from './run-changes.service.js';
 import { RunReportService } from './run-report.service.js';
 import { RunsController } from './runs.controller.js';
 import { RunsService } from './runs.service.js';
+import { TopicSummaryController } from './topic-summary.controller.js';
+import { TopicSummaryService } from './topic-summary.service.js';
 
 /**
  * Test execution: plans (doc numbers, complete/reopen, sign-off), runs (create from library
@@ -16,8 +18,15 @@ import { RunsService } from './runs.service.js';
  */
 @Module({
   imports: [DimensionsModule],
-  controllers: [PlansController, RunsController, ResultsController],
-  providers: [PlansService, RunsService, RunChangesService, ResultsService, RunReportService],
+  controllers: [PlansController, TopicSummaryController, RunsController, ResultsController],
+  providers: [
+    PlansService,
+    RunsService,
+    RunChangesService,
+    ResultsService,
+    RunReportService,
+    TopicSummaryService,
+  ],
   exports: [PlansService, RunsService, ResultsService],
 })
 export class ExecutionModule {}

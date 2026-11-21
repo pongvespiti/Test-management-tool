@@ -44,6 +44,8 @@ export const qk = {
   docNoSuggestion: (projectId: number) => ['plans', projectId, 'doc-no'] as const,
   matrix: (projectId: number, planId: number, groupBy: string) =>
     ['plans', projectId, 'one', planId, 'matrix', groupBy] as const,
+  topicSummary: (projectId: number, planId: number, params: object) =>
+    ['plans', projectId, 'one', planId, 'topic-summary', params] as const,
   planRuns: (projectId: number, planId: number) =>
     ['plans', projectId, 'one', planId, 'runs'] as const,
 

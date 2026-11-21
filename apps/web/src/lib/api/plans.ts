@@ -12,6 +12,9 @@ import type {
   MatrixDTO,
   MatrixGroupBy,
   PlanDTO,
+  TopicNotesDTO,
+  TopicNotesInput,
+  TopicSummaryDTO,
   updatePlanSchema,
 } from '@tmt/shared';
 import { safeFileName } from '@tmt/shared';
@@ -174,4 +177,63 @@ export function useDeleteSignedCopy(projectId: number) {
       api.delete(`/projects/${projectId}/plans/${planId}/signed-copy`),
     onSuccess: invalidate,
   });
+}
+
+/** Query of the topic summary report (see `topicSummaryQuerySchema`). */
+export interface TopicSummaryParams {
+  topic: string;
+  columns: MatrixGroupBy;
+  groupBy: string | null;
+  refPlanId: number | null;
+}
+
+function topicSummaryQuery(p: TopicSummaryParams) {
+  return {
+    topic: p.topic || undefined,
+    columns: p.columns,
+    groupBy: p.groupBy ?? undefined,
+    refPlanId: p.refPlanId ?? undefined,
+  };
+}
+
+/** Summary report of one topic of a plan (all its test runs, grouped A, B, C …). */
+export function useTopicSummary(
+  projectId: number,
+  planId: number,
+  params: TopicSummaryParams | null,
+) {
+  return useQuery({
+    queryKey: qk.topicSummary(projectId, planId, params ?? {}),
+    queryFn: () =>
+      api.get<TopicSummaryDTO>(
+        `/projects/${projectId}/plans/${planId}/topic-summary`,
+        topicSummaryQuery(params!),
+      ),
+    enabled: params !== null,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Saves the texts of a topic summary report for this plan. */
+export function useSaveTopicNotes(projectId: number, planId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TopicNotesInput) =>
+      api.put<TopicNotesDTO>(`/projects/${projectId}/plans/${planId}/topic-summary/notes`, body),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ['plans', projectId, 'one', planId, 'topic-summary'] }),
+  });
+}
+
+/** Downloads the topic summary report as an Excel workbook. */
+export function downloadTopicSummary(
+  projectId: number,
+  plan: Pick<PlanDTO, 'id' | 'docNo'>,
+  params: TopicSummaryParams,
+) {
+  return downloadFile(
+    `/projects/${projectId}/plans/${plan.id}/topic-summary.xlsx`,
+    topicSummaryQuery(params),
+    `${safeFileName(`${plan.docNo} ${params.topic} summary`, 'topic-summary')}.xlsx`,
+  );
 }

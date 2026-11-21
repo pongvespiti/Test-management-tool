@@ -1,0 +1,693 @@
+'use client';
+
+import {
+  MATRIX_GROUP_BY,
+  TOPIC_JUDGEMENT_LABELS,
+  type MatrixGroupBy,
+  type PlanDTO,
+  type TopicJudgement,
+  type TopicNotesDTO,
+  type TopicSummaryDTO,
+  type TopicSummaryGroup,
+  type TopicSummaryPartDTO,
+  type TopicTotals,
+} from '@tmt/shared';
+import { ClipboardX, FileSpreadsheet, Info, Pencil } from 'lucide-react';
+import Link from 'next/link';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useId, useState } from 'react';
+import { MatrixCellBadge } from '@/components/common/badges';
+import { EmptyState } from '@/components/common/empty-state';
+import { ErrorAlert, Spinner } from '@/components/common/error-alert';
+import { MultilineText } from '@/components/common/multiline-text';
+import { PageHeader, type Crumb } from '@/components/common/page-header';
+import { StatusPill } from '@/components/common/status-pill';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { HEAD_ROW, Refreshing, SectionCard, TH } from '@/features/reports/report-ui';
+import { ApiError } from '@/lib/api/client';
+import {
+  downloadTopicSummary,
+  usePlan,
+  usePlans,
+  useSaveTopicNotes,
+  useTopicSummary,
+  type TopicSummaryParams,
+} from '@/lib/api/plans';
+import { formatDateTime, formatNumber } from '@/lib/format';
+import { toId } from '@/lib/forms';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
+import { useProject } from '@/providers/project-provider';
+import { oneOf } from './plan-utils';
+
+const NONE = '__none__';
+
+export const COLUMN_LABELS: Record<MatrixGroupBy, string> = {
+  summary: 'Summary group of the cases',
+  section: 'Section',
+  type: 'Case type (Normal / Abnormal)',
+};
+
+const JUDGEMENT_TONES: Record<TopicJudgement, { fg: string; bg: string }> = {
+  pass: { fg: '#2B8A3E', bg: '#EBFBEE' },
+  not_pass: { fg: '#C92A2A', bg: '#FFF5F5' },
+  in_progress: { fg: '#E67700', bg: '#FFF9DB' },
+  not_started: { fg: '#495057', bg: '#F1F3F5' },
+};
+
+const NOTE_FIELDS = [
+  { key: 'purpose', label: 'Purpose' },
+  { key: 'method', label: 'Test method' },
+  { key: 'criteria', label: 'Judgement criteria' },
+  { key: 'scope', label: 'Test scope' },
+  { key: 'remarks', label: 'Remarks & raw data' },
+] as const;
+type NoteKey = (typeof NOTE_FIELDS)[number]['key'];
+type NoteDraft = Record<NoteKey, string>;
+
+function JudgementPill({ judgement }: { judgement: TopicJudgement }) {
+  return (
+    <StatusPill tone={JUDGEMENT_TONES[judgement]}>{TOPIC_JUDGEMENT_LABELS[judgement]}</StatusPill>
+  );
+}
+
+function percent(rate: number | null): string {
+  return rate === null ? '—' : `${(rate * 100).toFixed(1)}%`;
+}
+
+/** Summary report of one topic (or sub-topic) of a test plan: every test run of it, as the team's sheet. */
+export function TopicSummaryPage() {
+  const { projectId } = useProject();
+  const params = useParams<{ planId?: string | string[] }>();
+  const raw = params?.planId;
+  const planId = toId(Array.isArray(raw) ? raw[0] : raw);
+  const plan = usePlan(projectId, planId);
+
+  if (planId === null || plan.isError) {
+    const notFound =
+      planId === null || (plan.error instanceof ApiError && plan.error.status === 404);
+    return (
+      <>
+        <PageHeader
+          title="Summary report"
+          breadcrumbs={[{ label: 'Test plans', href: routes.plans(projectId) }]}
+        />
+        {notFound ? (
+          <Card>
+            <EmptyState
+              icon={<ClipboardX className="size-6" strokeWidth={1.6} />}
+              title="Test plan not found"
+              description="It may have been deleted, or the link is wrong."
+            />
+          </Card>
+        ) : (
+          <ErrorAlert error={plan.error} onRetry={() => void plan.refetch()} />
+        )}
+      </>
+    );
+  }
+  if (!plan.data)
+    return (
+      <div className="flex justify-center py-10">
+        <Spinner />
+      </div>
+    );
+  return <TopicSummary plan={plan.data} />;
+}
+
+function useSummaryParams(): [TopicSummaryParams, (patch: Partial<TopicSummaryParams>) => void] {
+  const search = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const value: TopicSummaryParams = {
+    topic: search.get('topic') ?? '',
+    columns: oneOf(MATRIX_GROUP_BY, search.get('columns')) ?? 'summary',
+    groupBy: search.get('groupBy') || null,
+    refPlanId: toId(search.get('ref') ?? undefined),
+  };
+  const set = (patch: Partial<TopicSummaryParams>) => {
+    const next = { ...value, ...patch };
+    const q = new URLSearchParams();
+    if (next.topic) q.set('topic', next.topic);
+    if (next.columns !== 'summary') q.set('columns', next.columns);
+    if (next.groupBy) q.set('groupBy', next.groupBy);
+    if (next.refPlanId) q.set('ref', String(next.refPlanId));
+    router.replace(`${pathname}?${q.toString()}`, { scroll: false });
+  };
+  return [value, set];
+}
+
+function TopicSummary({ plan }: { plan: PlanDTO }) {
+  const { projectId, can } = useProject();
+  const [params, setParams] = useSummaryParams();
+  const summary = useTopicSummary(projectId, plan.id, plan.runs.length > 0 ? params : null);
+  const plans = usePlans(projectId);
+  const [exporting, setExporting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const data = summary.data;
+  const editable = can('writePlans') && plan.status !== 'completed';
+
+  const crumbs: Crumb[] = [
+    { label: 'Test plans', href: routes.plans(projectId) },
+    {
+      label: <span className="font-mono">{plan.docNo}</span>,
+      href: routes.plan(projectId, plan.id),
+    },
+    { label: 'Summary report' },
+  ];
+
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      await downloadTopicSummary(projectId, plan, {
+        ...params,
+        topic: data?.topic ?? params.topic,
+      });
+    } catch (err) {
+      notifyError(err, 'Could not export the summary report');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  if (plan.runs.length === 0) {
+    return (
+      <>
+        <PageHeader title="Summary report" breadcrumbs={crumbs} />
+        <Card>
+          <EmptyState
+            icon={<ClipboardX className="size-6" strokeWidth={1.6} />}
+            title="No test runs yet"
+            description="Add test runs to the plan; the summary report is built from their results."
+          />
+        </Card>
+      </>
+    );
+  }
+
+  const otherPlans = (plans.data ?? []).filter((p) => p.id !== plan.id);
+
+  return (
+    <>
+      <PageHeader
+        title={data ? `${data.topic} — summary report` : 'Summary report'}
+        eyebrow={<span className="font-mono">Doc no. {plan.docNo}</span>}
+        subtitle={`${plan.title}${plan.release ? ` · ${plan.release.name}` : ''} — every test run of the topic, one row per run and one column per function`}
+        breadcrumbs={crumbs}
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => void onExport()}
+            loading={exporting}
+            disabled={!data}
+          >
+            {!exporting && <FileSpreadsheet />}
+            Export Excel
+          </Button>
+        }
+      />
+
+      <div className="flex flex-col gap-4">
+        <SectionCard title="Report settings">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Field label="Topic">
+              <Select
+                value={data?.topic ?? params.topic}
+                onValueChange={(topic) => setParams({ topic })}
+              >
+                <SelectTrigger aria-label="Topic" className="w-full">
+                  <SelectValue placeholder="Choose a topic" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(data?.scopes ?? [{ value: params.topic, number: '', level: 1 as const }]).map(
+                    (s) => (
+                      <SelectItem key={s.value} value={s.value}>
+                        <span className={cn(s.level === 2 && 'pl-4')}>
+                          {s.number ? `${s.number}${s.level === 1 ? '.' : ''} ` : ''}
+                          {s.value}
+                        </span>
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Function columns from">
+              <Select
+                value={params.columns}
+                onValueChange={(v) => setParams({ columns: v as MatrixGroupBy })}
+              >
+                <SelectTrigger aria-label="Function columns from" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MATRIX_GROUP_BY.map((g) => (
+                    <SelectItem key={g} value={g}>
+                      {COLUMN_LABELS[g]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Split into groups by">
+              <Select
+                value={params.groupBy ?? NONE}
+                onValueChange={(v) => setParams({ groupBy: v === NONE ? null : v })}
+              >
+                <SelectTrigger aria-label="Split into groups by" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>Suite only</SelectItem>
+                  {[
+                    ...new Set([
+                      ...(data?.groupByOptions ?? []),
+                      ...(params.groupBy ? [params.groupBy] : []),
+                    ]),
+                  ].map((o) => (
+                    <SelectItem key={o} value={o}>
+                      Suite + {o}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Reference (earlier step)">
+              <Select
+                value={params.refPlanId ? String(params.refPlanId) : NONE}
+                onValueChange={(v) => setParams({ refPlanId: v === NONE ? null : Number(v) })}
+              >
+                <SelectTrigger aria-label="Reference plan" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>No reference</SelectItem>
+                  {otherPlans.map((p) => (
+                    <SelectItem key={p.id} value={String(p.id)}>
+                      {p.docNo} · {p.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </SectionCard>
+
+        {summary.isPending ? (
+          <div className="flex justify-center py-10">
+            <Spinner />
+          </div>
+        ) : summary.isError ? (
+          <ErrorAlert error={summary.error} onRetry={() => void summary.refetch()} />
+        ) : data ? (
+          <Refreshing active={summary.isPlaceholderData}>
+            <div className="flex flex-col gap-4">
+              <OverviewCard data={data} editable={editable} onEdit={() => setEditing(true)} />
+              <PartView part={data.current} heading="Overall result" projectId={projectId} />
+              {data.reference && (
+                <PartView
+                  part={data.reference}
+                  heading={`Reference — ${data.reference.plan.docNo} · ${data.reference.plan.title}`}
+                  note="Results of an earlier test plan for reference only; not part of the overall result."
+                  projectId={projectId}
+                />
+              )}
+            </div>
+          </Refreshing>
+        ) : null}
+      </div>
+
+      {data && (
+        <NotesDialog
+          open={editing}
+          onClose={() => setEditing(false)}
+          projectId={projectId}
+          planId={plan.id}
+          topic={data.topic}
+          notes={data.notes}
+        />
+      )}
+    </>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-sm font-medium">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function OverviewCard({
+  data,
+  editable,
+  onEdit,
+}: {
+  data: TopicSummaryDTO;
+  editable: boolean;
+  onEdit: () => void;
+}) {
+  const n = data.notes;
+  const facts: [string, string][] = [
+    ...(data.current.builds.length
+      ? ([['Build', data.current.builds.join(', ')]] as [string, string][])
+      : []),
+    ...data.current.commonEnvironment.map((e): [string, string] => [e.label, e.value]),
+  ];
+  return (
+    <SectionCard
+      title="Test overview"
+      subtitle={
+        n.updatedAt
+          ? `Saved ${formatDateTime(n.updatedAt)}${n.updatedBy ? ` by ${n.updatedBy.displayName}` : ''}`
+          : 'Texts of the report; a new test plan starts from the last ones saved for this topic'
+      }
+      actions={
+        editable && (
+          <Button variant="outline" onClick={onEdit}>
+            <Pencil />
+            Edit texts
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {n.copiedFrom && (
+          <div className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm">
+            <Info aria-hidden className="mt-0.5 size-[18px] shrink-0 text-primary" />
+            <span>
+              Copied from {n.copiedFrom.docNo} · {n.copiedFrom.title}.{' '}
+              {editable ? 'Check them and save to keep them for this plan.' : ''}
+            </span>
+          </div>
+        )}
+        {facts.length > 0 && (
+          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+            {facts.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="font-semibold text-muted-foreground">{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="grid gap-4 md:grid-cols-2">
+          {NOTE_FIELDS.map((f) => (
+            <div key={f.key}>
+              <p className="mb-1 text-sm font-semibold text-muted-foreground">{f.label}</p>
+              <MultilineText value={n[f.key] || null} empty="Not written yet" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </SectionCard>
+  );
+}
+
+function TotalsCells({ t, strong = false }: { t: TopicTotals; strong?: boolean }) {
+  const cls = cn('text-right tabular-nums', strong && 'font-semibold');
+  return (
+    <>
+      <TableCell className={cls}>{formatNumber(t.configs)}</TableCell>
+      <TableCell className={cls}>{formatNumber(t.checkpoints)}</TableCell>
+      <TableCell className={cls}>{formatNumber(t.pass)}</TableCell>
+      <TableCell className={cn(cls, t.ng > 0 && 'text-destructive')}>
+        {formatNumber(t.ng)}
+      </TableCell>
+      <TableCell className={cls}>{formatNumber(t.na)}</TableCell>
+      <TableCell className={cls}>{formatNumber(t.nt)}</TableCell>
+      <TableCell className={cls}>{formatNumber(t.open)}</TableCell>
+      <TableCell className={cls}>{percent(t.passRate)}</TableCell>
+      <TableCell>
+        <JudgementPill judgement={t.judgement} />
+      </TableCell>
+    </>
+  );
+}
+
+function PartView({
+  part,
+  heading,
+  note,
+  projectId,
+}: {
+  part: TopicSummaryPartDTO;
+  heading: string;
+  note?: string;
+  projectId: number;
+}) {
+  if (part.groups.length === 0) {
+    return (
+      <SectionCard title={heading} subtitle={note}>
+        <p className="text-sm text-muted-foreground">
+          No test runs of this topic in {part.plan.docNo}.
+        </p>
+      </SectionCard>
+    );
+  }
+  return (
+    <>
+      <SectionCard title={heading} subtitle={note} flush>
+        <div className="overflow-x-auto">
+          <Table className="min-w-max">
+            <TableHeader>
+              <TableRow className={HEAD_ROW}>
+                <TableHead className={cn(TH, 'pl-5')}>Test group</TableHead>
+                {['Configs', 'Checkpoints', 'Pass', 'NG', 'N/A', 'N/T', 'Open', 'Pass rate'].map(
+                  (h) => (
+                    <TableHead key={h} className={cn(TH, 'text-right')}>
+                      {h}
+                    </TableHead>
+                  ),
+                )}
+                <TableHead className={TH}>Judgement</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {part.groups.map((g) => (
+                <TableRow key={g.letter}>
+                  <TableCell className="pl-5">
+                    <a
+                      href={`#group-${part.plan.id}-${g.letter}`}
+                      className="text-primary hover:underline"
+                    >
+                      {g.letter}. {g.title}
+                    </a>
+                  </TableCell>
+                  <TotalsCells t={g.totals} />
+                </TableRow>
+              ))}
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableCell className="pl-5 font-semibold">Total</TableCell>
+                <TotalsCells t={part.totals} strong />
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+        <p className="px-5 py-3 text-xs text-muted-foreground">
+          Pass rate = Pass ÷ (Pass + NG). Open = blocked, in progress or untested functions.
+        </p>
+      </SectionCard>
+      {part.groups.map((g) => (
+        <GroupTable key={g.letter} group={g} part={part} projectId={projectId} />
+      ))}
+    </>
+  );
+}
+
+function GroupTable({
+  group: g,
+  part,
+  projectId,
+}: {
+  group: TopicSummaryGroup;
+  part: TopicSummaryPartDTO;
+  projectId: number;
+}) {
+  const hasBuild = part.builds.length > 0;
+  return (
+    <div id={`group-${part.plan.id}-${g.letter}`} className="scroll-mt-20">
+      <SectionCard
+        title={`${g.letter}. ${g.title}`}
+        subtitle={`${g.rows.length} test run${g.rows.length === 1 ? '' : 's'} · ${g.columns.length} function${g.columns.length === 1 ? '' : 's'}`}
+        actions={<JudgementPill judgement={g.totals.judgement} />}
+        flush
+      >
+        <div className="overflow-x-auto">
+          <Table className="min-w-max">
+            <TableHeader>
+              <TableRow className={HEAD_ROW}>
+                <TableHead className={cn(TH, 'sticky left-0 z-[1] pl-5')}>Test ID</TableHead>
+                {g.envLabels.map((l) => (
+                  <TableHead key={l} className={TH}>
+                    {l}
+                  </TableHead>
+                ))}
+                {hasBuild && <TableHead className={TH}>Build</TableHead>}
+                {g.columns.map((c) => (
+                  <TableHead
+                    key={c}
+                    className={cn(
+                      TH,
+                      'h-auto min-w-[84px] py-2 text-center align-bottom leading-4 whitespace-normal',
+                    )}
+                  >
+                    {c}
+                  </TableHead>
+                ))}
+                <TableHead className={cn(TH, 'text-center')}>Result</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {g.rows.map((r) => (
+                <TableRow key={r.run.id} className="hover:bg-transparent">
+                  <TableHead scope="row" className="sticky left-0 z-[1] bg-card pl-5 font-normal">
+                    <Link
+                      href={routes.run(projectId, r.run.id)}
+                      className="font-mono text-sm font-semibold text-primary hover:underline"
+                    >
+                      {r.run.code}
+                    </Link>
+                  </TableHead>
+                  {r.env.map((v, i) => (
+                    <TableCell key={g.envLabels[i] ?? i} className="whitespace-nowrap">
+                      {v ?? '—'}
+                    </TableCell>
+                  ))}
+                  {hasBuild && (
+                    <TableCell className="whitespace-nowrap">{r.build ?? '—'}</TableCell>
+                  )}
+                  {r.cells.map((cell, i) => (
+                    <TableCell key={g.columns[i] ?? i} className="text-center">
+                      <MatrixCellBadge cell={cell} />
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-center">
+                    <MatrixCellBadge cell={r.overall} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </SectionCard>
+    </div>
+  );
+}
+
+function NotesDialog({
+  open,
+  onClose,
+  projectId,
+  planId,
+  topic,
+  notes,
+}: {
+  open: boolean;
+  onClose: () => void;
+  projectId: number;
+  planId: number;
+  topic: string;
+  notes: TopicNotesDTO;
+}) {
+  const save = useSaveTopicNotes(projectId, planId);
+  const formId = useId();
+  const [draft, setDraft] = useState<NoteDraft | null>(null);
+  const [shownFor, setShownFor] = useState<boolean>(false);
+  if (open !== shownFor) {
+    setShownFor(open);
+    if (open)
+      setDraft({
+        purpose: notes.purpose,
+        method: notes.method,
+        criteria: notes.criteria,
+        scope: notes.scope,
+        remarks: notes.remarks,
+      });
+  }
+
+  const submit = async () => {
+    if (!draft) return;
+    try {
+      await save.mutateAsync({ topic, ...draft });
+      notifySuccess('Report texts saved.');
+      onClose();
+    } catch (err) {
+      notifyError(err, 'Could not save the texts');
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[640px]">
+        <DialogHeader>
+          <DialogTitle>Texts of the {topic} summary report</DialogTitle>
+          <DialogDescription>
+            Saved for this test plan. The next test plan of this topic starts from these texts.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          id={formId}
+          className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          {NOTE_FIELDS.map((f) => (
+            <div key={f.key} className="grid gap-1.5">
+              <Label htmlFor={`${formId}-${f.key}`}>{f.label}</Label>
+              <Textarea
+                id={`${formId}-${f.key}`}
+                rows={3}
+                maxLength={4000}
+                value={draft?.[f.key] ?? ''}
+                onChange={(e) => {
+                  const value = e.currentTarget.value;
+                  setDraft((d) => (d ? { ...d, [f.key]: value } : d));
+                }}
+              />
+            </div>
+          ))}
+        </form>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} loading={save.isPending}>
+            Save texts
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

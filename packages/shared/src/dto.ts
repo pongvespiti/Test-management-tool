@@ -37,6 +37,7 @@ import type {
   SessionStatus,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
+import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
 
 export interface Paged<T> {
   items: T[];
@@ -1763,4 +1764,37 @@ export interface TechnicianWorkDTO {
   requests: StandRequestDTO[];
   /** Stand changes the technician made by hand or by import, newest first. */
   events: StandEventDTO[];
+}
+
+// ---------------------------------------------------------------- topic summary report
+
+export interface TopicNotesDTO {
+  purpose: string;
+  method: string;
+  criteria: string;
+  scope: string;
+  remarks: string;
+  /** Set when no texts were saved for this plan yet and these come from an earlier plan. */
+  copiedFrom: { planId: number; docNo: string; title: string } | null;
+  updatedAt: string | null;
+  updatedBy: UserRef | null;
+}
+
+export interface TopicSummaryPartDTO extends TopicSummaryPart {
+  plan: { id: number; docNo: string; title: string; release: NamedRef | null };
+}
+
+export interface TopicSummaryDTO {
+  topic: string;
+  /** Topics and sub-topics (suites) of the plan in outline order, for the picker. */
+  scopes: TopicScope[];
+  columns: MatrixGroupBy;
+  groupBy: string | null;
+  /** Environment lists used by the runs of the topic (choices for `groupBy`). */
+  groupByOptions: string[];
+  project: { id: number; key: string; name: string };
+  current: TopicSummaryPartDTO;
+  reference: TopicSummaryPartDTO | null;
+  notes: TopicNotesDTO;
+  generatedAt: string;
 }

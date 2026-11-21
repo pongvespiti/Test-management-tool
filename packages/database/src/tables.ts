@@ -16,6 +16,7 @@ export const ALL_TABLES = [
   'requirement_cases',
   'requirements',
   'saved_views',
+  'topic_report_notes',
   'defect_links',
   'defects',
   'run_case_results',

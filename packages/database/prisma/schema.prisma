@@ -270,6 +270,7 @@ model User {
   attachments          Attachment[]
   reportTemplates      ReportTemplate[]
   plansCreated         TestPlan[]           @relation("PlanCreatedBy")
+  topicNotesUpdated    TopicReportNote[]    @relation("TopicNoteUpdatedBy")
   plansCompleted       TestPlan[]           @relation("PlanCompletedBy")
   runsCreated          TestRun[]            @relation("RunCreatedBy")
   runsTested           TestRun[]            @relation("RunTester")
@@ -366,6 +367,7 @@ model Project {
   attachments     Attachment[]
   reportTemplates ReportTemplate[]
   plans           TestPlan[]
+  topicNotes      TopicReportNote[]
   defects         Defect[]
   comments        Comment[]
   imports         Import[]
@@ -684,10 +686,37 @@ model TestPlan {
   signedCopy  Attachment?     @relation("PlanSignedCopy", fields: [signedCopyId], references: [id], onDelete: SetNull)
   createdBy   User?           @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   runs        TestRun[]
+  topicNotes  TopicReportNote[]
 
   @@unique([projectId, docNo])
   @@index([projectId, releaseId])
   @@map("test_plans")
+}
+
+/// Texts of a topic summary report (one per plan and topic); a new plan starts from the latest one.
+model TopicReportNote {
+  id          Int      @id @default(autoincrement())
+  projectId   Int      @map("project_id")
+  planId      Int      @map("plan_id")
+  /// Topic as shown (Suite.topic, else the suite name).
+  topic       String
+  /// Lower-case trimmed topic, for matching across plans.
+  topicKey    String   @map("topic_key")
+  purpose     String   @default("")
+  method      String   @default("")
+  criteria    String   @default("")
+  scope       String   @default("")
+  remarks     String   @default("")
+  updatedById Int?     @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan      TestPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  updatedBy User?    @relation("TopicNoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([planId, topicKey])
+  @@index([projectId, topicKey])
+  @@map("topic_report_notes")
 }
 
 /// One execution of a suite in a plan (one device / configuration / "Test ID").

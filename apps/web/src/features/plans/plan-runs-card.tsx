@@ -18,6 +18,7 @@ import {
   Play,
   Plus,
   Repeat,
+  Sheet,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -168,6 +169,10 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableCell colSpan={COLUMNS} className="py-2 pl-5 text-sm font-bold">
                       {topic.number}. {topic.topic}
+                      <SummaryLink
+                        href={routes.topicSummary(projectId, plan.id, topic.topic)}
+                        topic={topic.topic}
+                      />
                     </TableCell>
                   </TableRow>
                 )}
@@ -187,6 +192,10 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
                         <span className="ml-2 text-xs font-normal text-muted-foreground">
                           {pluralize(s.runs.length, 'test run')}
                         </span>
+                        <SummaryLink
+                          href={routes.topicSummary(projectId, plan.id, s.suite.name)}
+                          topic={s.suite.name}
+                        />
                       </TableCell>
                     </TableRow>
                     {s.runs.map((run) => (
@@ -491,5 +500,19 @@ function RunRow({
         </DropdownMenu>
       </TableCell>
     </TableRow>
+  );
+}
+
+/** Opens the summary report of a topic or sub-topic (all its test runs). */
+function SummaryLink({ href, topic }: { href: string; topic: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={`Summary report of ${topic}`}
+      className="ml-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+    >
+      <Sheet aria-hidden className="size-3.5" />
+      Summary report
+    </Link>
   );
 }
