@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { PlanDTO, ProjectRole } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { apiError, mockApi, userRef, type ApiCall } from '@/features/cases/test-utils';
+import { apiError, mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
 import { mockRouter, setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
-import { MATRIX_GROUP_KEY } from './plan-matrix-card';
 import { PlanDetailPage } from './plan-detail-page';
-import { makeMatrix, makePlan, makeRun, makeTemplate } from './test-fixtures';
+import { makeSummary } from '@/features/reports/test-fixtures';
+import { counts, makeMatrix, makePlan, makeRun, makeTemplate } from './test-fixtures';
+
+const summaryRun = { id: 21, planId: 7, code: 'KR_01' };
 
 const completed = (overrides: Partial<PlanDTO> = {}) =>
   makePlan({
@@ -63,10 +65,16 @@ describe('PlanDetailPage', () => {
     expect(row).toHaveTextContent('+1 more');
     expect(row).toHaveTextContent('88.9%');
 
-    const matrix = screen.getByRole('region', { name: 'Summary matrix' });
-    expect(await within(matrix).findByText('Pass')).toBeInTheDocument();
-    expect(within(matrix).getByText('NG')).toBeInTheDocument();
-    expect(within(matrix).getByRole('columnheader', { name: 'Timer' })).toBeInTheDocument();
+    // The summary lives in its own tab now.
+    expect(screen.queryByRole('region', { name: 'Summary matrix' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Summary report' })).toHaveAttribute(
+      'href',
+      '/projects/3/plans/7/summary',
+    );
+    expect(screen.getByRole('link', { name: 'Plan & test runs' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
 
     expect(screen.getByRole('button', { name: 'Export report' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled();
@@ -334,18 +342,35 @@ describe('PlanDetailPage', () => {
     });
   });
 
-  it('groups the summary matrix and remembers the choice', async () => {
-    const api = stubPlan();
-    const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
-    const matrix = await screen.findByRole('region', { name: 'Summary matrix' });
-    await within(matrix).findByText('Pass');
-    await user.click(within(matrix).getByRole('combobox', { name: 'Group results by' }));
-    await user.click(await screen.findByRole('option', { name: 'Section' }));
-    expect(await within(matrix).findByRole('columnheader', { name: 'Wi-Fi' })).toBeInTheDocument();
-    expect(
-      api.find('GET', '/projects/3/plans/7/matrix').map((c) => c.query.get('groupBy')),
-    ).toEqual(['summary', 'section']);
-    expect(window.localStorage.getItem(MATRIX_GROUP_KEY)).toBe('section');
+  it('shows the summary report tab as Test ID × function with the worst result', async () => {
+    openUrl('/projects/3/plans/7/summary');
+    const api = stubPlan(makePlan(), {
+      'GET /projects/3/plans': [makePlan()],
+      'GET /projects/3/reports/views': [],
+      'GET /projects/3/reports/summary': makeSummary({
+        rows: ['@run'],
+        cols: ['@function'],
+        rowValues: [['KR_01']],
+        colValues: [['Power'], ['Timer']],
+        cells: [
+          { row: ['KR_01'], col: ['Power'], counts: counts({ ok: 2 }), runs: [summaryRun] },
+          { row: ['KR_01'], col: ['Timer'], counts: counts({ ok: 1, ng: 1 }), runs: [summaryRun] },
+        ],
+      }),
+    });
+    renderWithProviders(<PlanDetailPage view="summary" />, as('viewer'));
+    expect(await screen.findByRole('link', { name: 'Summary report' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await screen.findByRole('columnheader', { name: 'Timer' })).toBeInTheDocument();
+    expect(screen.getByText('NG')).toBeInTheDocument();
+    const q = api.find('GET', '/projects/3/reports/summary')[0]!.query;
+    expect(q.get('planId')).toBe('7');
+    expect(q.getAll('rows')).toEqual(['@run']);
+    expect(q.getAll('cols')).toEqual(['@function']);
+    // The plan page itself is not shown on this tab.
+    expect(screen.queryByRole('button', { name: 'New test run' })).not.toBeInTheDocument();
   });
 
   it('says when the plan does not exist', async () => {

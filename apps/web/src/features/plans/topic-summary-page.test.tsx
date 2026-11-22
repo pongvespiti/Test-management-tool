@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { ProjectRole, TopicSummaryDTO, TopicSummaryPartDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { mockApi, userRef, type ApiCall } from '@/features/cases/test-utils';
-import { mockRouter, setNavigation } from '@/test/mocks/next-navigation';
+import { mockApi, openUrl, urlParams, userRef, type ApiCall } from '@/features/cases/test-utils';
+import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { makePlan } from './test-fixtures';
-import { TopicSummaryPage } from './topic-summary-page';
+import { PlanDetailPage } from './plan-detail-page';
 
 const totals = (o: Partial<TopicSummaryPartDTO['totals']> = {}) => ({
   configs: 1,
@@ -124,20 +124,17 @@ function stub(data: TopicSummaryDTO = summary()) {
 
 const as = (role: ProjectRole) => ({ project: makeProject({ myRole: role }) });
 
-describe('TopicSummaryPage', () => {
-  beforeEach(() =>
-    setNavigation({
-      pathname: '/projects/3/plans/7/summary',
-      search: '?topic=Unit+operation&groupBy=Group',
-      params: { planId: '7' },
-    }),
-  );
+describe('Summary report — team form', () => {
+  beforeEach(() => {
+    setNavigation({ params: { planId: '7' } });
+    openUrl('/projects/3/plans/7/summary?mode=form&topic=Unit+operation&groupBy=Group');
+  });
 
   it('shows the overall result and one table per group with the functions as columns', async () => {
     const api = stub();
-    renderWithProviders(<TopicSummaryPage />, as('tester'));
+    renderWithProviders(<PlanDetailPage view="summary" />, as('tester'));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Unit operation — summary report' }),
+      await screen.findByRole('heading', { level: 2, name: 'Unit operation — team form' }),
     ).toBeInTheDocument();
     const call = api.find('GET', '/projects/3/plans/7/topic-summary')[0]!;
     expect(call.query.get('topic')).toBe('Unit operation');
@@ -165,27 +162,30 @@ describe('TopicSummaryPage', () => {
 
   it('changes the settings through the address and adds a reference plan', async () => {
     stub();
-    const { user } = renderWithProviders(<TopicSummaryPage />, as('viewer'));
-    await screen.findByRole('heading', { level: 1, name: 'Unit operation — summary report' });
+    const { user } = renderWithProviders(<PlanDetailPage view="summary" />, as('viewer'));
+    await screen.findByRole('heading', { level: 2, name: 'Unit operation — team form' });
     expect(screen.queryByRole('button', { name: 'Edit texts' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('combobox', { name: 'Topic' }));
     await user.click(await screen.findByRole('option', { name: '1.1 Room AC' }));
-    expect(mockRouter.replace.mock.lastCall?.[0]).toBe(
-      '/projects/3/plans/7/summary?topic=Room+AC&groupBy=Group',
-    );
+    expect(urlParams()).toEqual({ mode: 'form', topic: 'Room AC', groupBy: 'Group' });
 
+    // Back on the first topic (the navigation mock does not follow the address bar).
+    openUrl('/projects/3/plans/7/summary?mode=form&topic=Unit+operation&groupBy=Group');
     await user.click(screen.getByRole('combobox', { name: 'Reference plan' }));
     await user.click(await screen.findByRole('option', { name: '26TR-TEAM-07-044 · Step 1.1.4' }));
-    expect(mockRouter.replace.mock.lastCall?.[0]).toBe(
-      '/projects/3/plans/7/summary?topic=Unit+operation&groupBy=Group&ref=6',
-    );
+    expect(urlParams()).toEqual({
+      mode: 'form',
+      topic: 'Unit operation',
+      groupBy: 'Group',
+      ref: '6',
+    });
   });
 
   it('shows the reference plan below the current results', async () => {
-    setNavigation({ search: '?topic=Unit+operation&ref=6' });
+    openUrl('/projects/3/plans/7/summary?topic=Unit+operation&ref=6');
     stub();
-    renderWithProviders(<TopicSummaryPage />, as('viewer'));
+    renderWithProviders(<PlanDetailPage view="summary" />, as('viewer'));
     expect(
       await screen.findByRole('region', { name: 'Reference — 26TR-TEAM-07-044 · Step 1.1.6' }),
     ).toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('TopicSummaryPage', () => {
 
   it('lets a tester save the texts of the report', async () => {
     const api = stub();
-    const { user } = renderWithProviders(<TopicSummaryPage />, as('tester'));
+    const { user } = renderWithProviders(<PlanDetailPage view="summary" />, as('tester'));
     await user.click(await screen.findByRole('button', { name: 'Edit texts' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Texts of the Unit operation summary report',
@@ -216,7 +216,7 @@ describe('TopicSummaryPage', () => {
 
   it('downloads the Excel workbook with the same settings', async () => {
     const api = stub();
-    const { user } = renderWithProviders(<TopicSummaryPage />, as('viewer'));
+    const { user } = renderWithProviders(<PlanDetailPage view="summary" />, as('viewer'));
     await user.click(await screen.findByRole('button', { name: 'Export Excel' }));
     await waitFor(() =>
       expect(api.find('GET', '/projects/3/plans/7/topic-summary.xlsx')).toHaveLength(1),

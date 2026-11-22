@@ -229,20 +229,20 @@ export function renameInTemplate(
 
 /** A saved summary view (`rows`, `cols`, `filters` keyed by list label) after a rename. */
 export function renameInSummaryView<
-  T extends { rows: string | null; cols: string | null; filters: Record<string, string[]> },
+  T extends { rows: string[]; cols: string[]; filters: Record<string, string[]> },
 >(config: T, rename: EnvRename): { config: T; changed: boolean } {
   const to = tidy(rename.to);
   let changed = false;
   if (rename.kind === 'list') {
-    const swap = (key: string | null) => {
-      if (key === null || envKey(key) !== envKey(rename.from) || key === to) return key;
+    const swap = (key: string) => {
+      if (envKey(key) !== envKey(rename.from) || key === to) return key;
       changed = true;
       return to;
     };
     const filters: Record<string, string[]> = {};
-    for (const [k, v] of Object.entries(config.filters)) filters[swap(k) ?? k] = v;
+    for (const [k, v] of Object.entries(config.filters)) filters[swap(k)] = v;
     return {
-      config: { ...config, rows: swap(config.rows), cols: swap(config.cols), filters },
+      config: { ...config, rows: config.rows.map(swap), cols: config.cols.map(swap), filters },
       changed,
     };
   }

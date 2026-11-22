@@ -8,7 +8,6 @@ import {
   Lock,
   LockOpen,
   Pencil,
-  Sheet,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -37,21 +36,27 @@ import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes, toQueryString } from '@/lib/routes';
 import { PLAN_STATUS_TONES } from '@/lib/status';
+import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { ExportDialog } from './export-dialog';
 import { PlanFormDialog } from './plan-form';
 import { PlanJudgementCard } from './plan-judgement-card';
-import { PlanMatrixCard } from './plan-matrix-card';
 import { PlanOverviewCard } from './plan-overview-card';
 import { PlanRunsCard } from './plan-runs-card';
 import { PlanStatusPill } from './plan-status-pill';
 import { suiteNamesOf, suitesLabel } from './plan-utils';
 import { SignOffCard } from './sign-off-card';
+import { SummaryReport } from '@/features/reports/summary-report';
 
 const LOCKED_HINT = 'Completed plans are locked — reopen the plan to change it';
 
-/** Test plan: header + actions, sign-off, overview, judgement, runs and the summary matrix. */
-export function PlanDetailPage() {
+export type PlanView = 'runs' | 'summary';
+
+/**
+ * Test plan: header + actions, then two tabs — the plan (sign-off, overview, judgement, test runs)
+ * and its summary report (any dimensions, or the team form by topic).
+ */
+export function PlanDetailPage({ view = 'runs' }: { view?: PlanView }) {
   const { projectId } = useProject();
   const params = useParams<{ planId?: string | string[] }>();
   const raw = params?.planId;
@@ -94,10 +99,10 @@ export function PlanDetailPage() {
         <Spinner />
       </div>
     );
-  return <PlanDetail plan={plan.data} />;
+  return <PlanDetail plan={plan.data} view={view} />;
 }
 
-function PlanDetail({ plan }: { plan: PlanDTO }) {
+function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
   const { projectId, can } = useProject();
   const router = useRouter();
   const editor = useModalTarget<true>();
@@ -202,14 +207,7 @@ function PlanDetail({ plan }: { plan: PlanDTO }) {
         <FileSpreadsheet />
         Export report
       </Button>
-      {plan.runs.length > 0 && (
-        <Button asChild variant="outline">
-          <Link href={routes.topicSummary(projectId, plan.id)}>
-            <Sheet />
-            Summary reports
-          </Link>
-        </Button>
-      )}
+
       {canWrite && (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -282,51 +280,55 @@ function PlanDetail({ plan }: { plan: PlanDTO }) {
         actions={actions}
       />
 
-      <div className="flex flex-col gap-6">
-        {locked && (
-          <Alert className="bg-secondary">
-            <Lock />
-            <AlertTitle>Completed — results are locked</AlertTitle>
-            <AlertDescription className="text-foreground">
-              <p>
-                Completed {formatDateTime(plan.completedAt)}
-                {plan.completedBy ? ` by ${plan.completedBy.displayName}` : ''}
-              </p>
-              <p>
-                Runs, results and plan details can no longer be changed
-                {can('reopenPlan')
-                  ? ' — reopen the plan to make changes.'
-                  : ' — ask a lead to reopen the plan if something must change.'}
-              </p>
-            </AlertDescription>
-          </Alert>
-        )}
+      <PlanTabs projectId={projectId} planId={plan.id} view={view} />
 
-        <SignOffCard plan={plan} projectId={projectId} canWrite={canWrite} />
+      {view === 'summary' ? (
+        <SummaryReport projectId={projectId} releaseId={null} planId={plan.id} inPlan />
+      ) : (
+        <div className="flex flex-col gap-6">
+          {locked && (
+            <Alert className="bg-secondary">
+              <Lock />
+              <AlertTitle>Completed — results are locked</AlertTitle>
+              <AlertDescription className="text-foreground">
+                <p>
+                  Completed {formatDateTime(plan.completedAt)}
+                  {plan.completedBy ? ` by ${plan.completedBy.displayName}` : ''}
+                </p>
+                <p>
+                  Runs, results and plan details can no longer be changed
+                  {can('reopenPlan')
+                    ? ' — reopen the plan to make changes.'
+                    : ' — ask a lead to reopen the plan if something must change.'}
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
 
-        <div className="grid items-stretch gap-6 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-7">
-            <PlanOverviewCard
-              plan={plan}
-              projectId={projectId}
-              editable={editable}
-              lockedReason={canWrite && locked ? LOCKED_HINT : undefined}
-            />
+          <SignOffCard plan={plan} projectId={projectId} canWrite={canWrite} />
+
+          <div className="grid items-stretch gap-6 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-7">
+              <PlanOverviewCard
+                plan={plan}
+                projectId={projectId}
+                editable={editable}
+                lockedReason={canWrite && locked ? LOCKED_HINT : undefined}
+              />
+            </div>
+            <div className="min-w-0 lg:col-span-5">
+              <PlanJudgementCard plan={plan} projectId={projectId} editable={editable} />
+            </div>
           </div>
-          <div className="min-w-0 lg:col-span-5">
-            <PlanJudgementCard plan={plan} projectId={projectId} editable={editable} />
-          </div>
+
+          <PlanRunsCard
+            plan={plan}
+            editable={editable}
+            canWrite={canWrite}
+            canDelete={can('deletePlans')}
+          />
         </div>
-
-        <PlanRunsCard
-          plan={plan}
-          editable={editable}
-          canWrite={canWrite}
-          canDelete={can('deletePlans')}
-        />
-
-        <PlanMatrixCard plan={plan} />
-      </div>
+      )}
 
       <PlanFormDialog
         open={editor.opened}
@@ -341,5 +343,40 @@ function PlanDetail({ plan }: { plan: PlanDTO }) {
         onClose={exporter.close}
       />
     </>
+  );
+}
+
+/** Tabs of the plan page; each is its own address so the summary can be linked. */
+function PlanTabs({
+  projectId,
+  planId,
+  view,
+}: {
+  projectId: number;
+  planId: number;
+  view: PlanView;
+}) {
+  const tabs: { value: PlanView; label: string; href: string }[] = [
+    { value: 'runs', label: 'Plan & test runs', href: routes.plan(projectId, planId) },
+    { value: 'summary', label: 'Summary report', href: routes.topicSummary(projectId, planId) },
+  ];
+  return (
+    <nav aria-label="Test plan views" className="mb-6 flex gap-1 border-b">
+      {tabs.map((t) => (
+        <Link
+          key={t.value}
+          href={t.href}
+          aria-current={view === t.value ? 'page' : undefined}
+          className={cn(
+            '-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+            view === t.value
+              ? 'border-primary text-primary'
+              : 'border-transparent text-muted-foreground hover:text-foreground',
+          )}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

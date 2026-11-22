@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { TopicSummaryPage } from '@/features/plans/topic-summary-page';
+import { PlanDetailPage } from '@/features/plans/plan-detail-page';
 
 export const metadata: Metadata = { title: 'Summary report' };
 
 export default function Page() {
   return (
     <Suspense>
-      <TopicSummaryPage />
+      <PlanDetailPage view="summary" />
     </Suspense>
   );
 }

@@ -245,7 +245,7 @@ describe('environment lists', () => {
     const suite = await t.prisma.db.suite.findUniqueOrThrow({ where: { id: suiteId } });
     expect(suite.envTemplate).toEqual(['OS', 'OS ver']);
     const saved = await t.prisma.db.savedView.findUniqueOrThrow({ where: { id: view.id } });
-    expect(saved.config).toEqual({ rows: 'OS', cols: null, filters: { OS: ['iPadOS'] } });
+    expect(saved.config).toEqual({ rows: ['OS'], cols: [], filters: { OS: ['iPadOS'] } });
     const lists = expectBody<EnvDimensionsDTO>(await viewer.get(`${P}/env-dimensions`), 200);
     expect(lists.dimensions[1]!.values.find((v) => v.value === '18')?.parent).toBe('iPadOS');
   });

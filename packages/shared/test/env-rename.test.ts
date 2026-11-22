@@ -138,10 +138,14 @@ describe('renaming in stored data', () => {
   });
 
   it('rewrites saved summary views', () => {
-    const config = { rows: 'Appearance', cols: '@build', filters: { Appearance: ['Dark'] } };
+    const config = {
+      rows: ['Platform', 'Appearance'],
+      cols: ['@build'],
+      filters: { Appearance: ['Dark'] },
+    };
     expect(renameInSummaryView(config, { kind: 'list', from: 'Appearance', to: 'Theme' })).toEqual({
       changed: true,
-      config: { rows: 'Theme', cols: '@build', filters: { Theme: ['Dark'] } },
+      config: { rows: ['Platform', 'Theme'], cols: ['@build'], filters: { Theme: ['Dark'] } },
     });
     expect(
       renameInSummaryView(config, { kind: 'value', list: 'Appearance', from: 'dark', to: 'Night' })

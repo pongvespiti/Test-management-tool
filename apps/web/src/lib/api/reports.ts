@@ -101,8 +101,10 @@ export function useTraceabilityReport(projectId: number, scope: { releaseId?: nu
 
 /** What the summary shows: a dimension down the rows and across, and the values kept. */
 export interface SummaryView {
-  rows: string | null;
-  cols: string | null;
+  /** Dimensions down the rows, outer first. */
+  rows: string[];
+  /** Dimensions across the columns, outer first. */
+  cols: string[];
   filters: SummaryFilters;
 }
 
@@ -110,8 +112,8 @@ export interface SummaryView {
 export function summaryQuery(scope: ReportScope, view: SummaryView): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(reportScopeParams(scope))) params.set(k, String(v));
-  if (view.rows) params.set('rows', view.rows);
-  if (view.cols) params.set('cols', view.cols);
+  for (const r of view.rows) params.append('rows', r);
+  for (const c of view.cols) params.append('cols', c);
   for (const f of filtersToParams(view.filters)) params.append('f', f);
   return params.toString();
 }

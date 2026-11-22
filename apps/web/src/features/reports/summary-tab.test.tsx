@@ -16,19 +16,57 @@ function stub(extra: Record<string, unknown> = {}) {
     'GET /projects/3/plans': [makePlan()],
     'GET /projects/3/releases': [makeRelease()],
     'GET /projects/3/reports/summary': (c: ApiCall) =>
-      c.query.get('cols') === 'Unit model'
+      c.query.getAll('cols').includes('Unit model')
         ? makeSummary({
-            rows: 'Platform',
-            cols: 'Unit model',
-            rowValues: ['Android', 'iOS'],
-            colValues: ['A', 'B'],
+            rows: ['Platform'],
+            cols: ['Unit model'],
+            rowValues: [['Android'], ['iOS']],
+            colValues: [['A'], ['B']],
             cells: [
-              { row: 'Android', col: 'A', counts: counts({ ok: 3, ng: 1 }), runs: [run(1)] },
-              { row: 'Android', col: 'B', counts: counts({ ok: 4 }), runs: [run(3)] },
-              { row: 'iOS', col: 'A', counts: counts({ ok: 2, blocked: 1 }), runs: [run(2)] },
+              { row: ['Android'], col: ['A'], counts: counts({ ok: 3, ng: 1 }), runs: [run(1)] },
+              { row: ['Android'], col: ['B'], counts: counts({ ok: 4 }), runs: [run(3)] },
+              { row: ['iOS'], col: ['A'], counts: counts({ ok: 2, blocked: 1 }), runs: [run(2)] },
             ],
           })
-        : makeSummary({ rows: c.query.get('rows') }),
+        : c.query.getAll('rows').length === 2
+          ? makeSummary({
+              rows: ['Unit model', 'Platform'],
+              rowValues: [
+                ['A', 'Android'],
+                ['A', 'iOS'],
+                ['B', 'Android'],
+              ],
+              cells: [
+                {
+                  row: ['A', 'Android'],
+                  col: [],
+                  counts: counts({ ok: 3, ng: 1 }),
+                  runs: [run(1)],
+                },
+                {
+                  row: ['A', 'iOS'],
+                  col: [],
+                  counts: counts({ ok: 2, blocked: 1 }),
+                  runs: [run(2)],
+                },
+                { row: ['B', 'Android'], col: [], counts: counts({ ok: 4 }), runs: [run(3)] },
+              ],
+            })
+          : c.query.getAll('rows').length === 1
+            ? makeSummary({
+                rows: ['Platform'],
+                rowValues: [['Android'], ['iOS']],
+                cells: [
+                  {
+                    row: ['Android'],
+                    col: [],
+                    counts: counts({ ok: 7, ng: 1 }),
+                    runs: [run(1), run(3)],
+                  },
+                  { row: ['iOS'], col: [], counts: counts({ ok: 2, blocked: 1 }), runs: [run(2)] },
+                ],
+              })
+            : makeSummary(),
     'GET /projects/3/reports/views': [],
     ...extra,
   });
@@ -48,7 +86,10 @@ describe('Summary tab', () => {
     const api = stub();
     renderWithProviders(<ReportsPage />, as());
     expect(await screen.findByText('Results of all runs')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Summary report' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(tile('Runs')).toHaveTextContent('3All runs in the scope');
     expect(tile('Pass rate')).toHaveTextContent('80%');
     expect(tile('Run cases')).toHaveTextContent('16');
@@ -60,15 +101,15 @@ describe('Summary tab', () => {
     const { user, rerender } = renderWithProviders(<ReportsPage />, as());
     await screen.findByText('Results of all runs');
 
-    await user.click(screen.getByRole('combobox', { name: 'Group rows by' }));
+    await user.click(screen.getByRole('combobox', { name: 'Add to rows' }));
     await user.click(await screen.findByRole('option', { name: 'Platform' }));
     followUrl();
     rerender(<ReportsPage />);
     await screen.findByText('Results by Platform');
-    expect(urlParams()).toEqual({ tab: 'summary', rows: 'Platform' });
-    expect(lastQuery(api).get('rows')).toBe('Platform');
+    expect(urlParams()).toEqual({ tab: 'summary', rows: 'Platform', dims: '1' });
+    expect(lastQuery(api).getAll('rows')).toEqual(['Platform']);
 
-    await user.click(screen.getByRole('combobox', { name: 'Group columns by' }));
+    await user.click(screen.getByRole('combobox', { name: 'Add to columns' }));
     await user.click(await screen.findByRole('option', { name: 'Unit model' }));
     followUrl();
     rerender(<ReportsPage />);
@@ -76,7 +117,7 @@ describe('Summary tab', () => {
 
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row');
-    expect(rows[0]).toHaveTextContent('Platform \\ Unit model');
+    expect(rows[0]).toHaveTextContent('PlatformAB');
     expect(rows[1]).toHaveTextContent('Android75%');
     expect(rows[1]).toHaveTextContent('100%');
     expect(rows[2]).toHaveTextContent('iOS67%');
@@ -84,6 +125,37 @@ describe('Summary tab', () => {
       'href',
       '/projects/3/runs/2',
     );
+  });
+
+  it('nests several dimensions on the rows, shows the worst result, and removes one', async () => {
+    openUrl('/projects/3/reports?tab=summary&rows=Unit+model&rows=Platform');
+    const api = stub();
+    const { user, rerender } = renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByText('Results by Unit model × Platform')).toBeInTheDocument();
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent(/^AAndroid1/);
+    // The outer value is not repeated on the next row.
+    expect(rows[2]).toHaveTextContent(/^iOS1/);
+    expect(rows[3]).toHaveTextContent(/^BAndroid1/);
+
+    await user.click(screen.getByRole('radio', { name: 'Result' }));
+    followUrl();
+    rerender(<ReportsPage />);
+    expect(urlParams()).toMatchObject({ show: 'result' });
+    expect(await screen.findByRole('columnheader', { name: 'Result' })).toBeInTheDocument();
+    expect(screen.getAllByText('NG').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Unit model from rows' }));
+    followUrl();
+    rerender(<ReportsPage />);
+    await waitFor(() => expect(lastQuery(api).getAll('rows')).toEqual(['Platform']));
+  });
+
+  it('asks for a test plan before the team form', async () => {
+    openUrl('/projects/3/reports?tab=summary&mode=form');
+    stub();
+    renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByText('Choose a test plan')).toBeInTheDocument();
   });
 
   it('filters by the values picked and can clear them', async () => {
@@ -156,7 +228,7 @@ describe('Summary tab', () => {
     expect(api.find('POST', '/projects/3/reports/views')[0]!.body).toEqual({
       name: 'Unit A by platform',
       shared: true,
-      config: { rows: 'Platform', cols: null, filters: { 'Unit model': ['A'] } },
+      config: { rows: ['Platform'], cols: [], filters: { 'Unit model': ['A'] } },
     });
   });
 });

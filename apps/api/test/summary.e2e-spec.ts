@@ -134,11 +134,29 @@ describe('GET reports/summary', () => {
   it('groups by platform and topic', async () => {
     const q = new URLSearchParams({ rows: 'Platform', cols: '@topic' });
     const s = expectBody<SummaryDTO>(await viewer.get(`${P}/reports/summary?${q}`), 200);
-    expect(s.rowValues).toEqual(['Android', 'iOS']);
-    expect(s.colValues).toEqual(['Adapter operation test', 'Unit operation test']);
-    const android = s.cells.find((c) => c.row === 'Android' && c.col === 'Unit operation test')!;
+    expect(s.rowValues).toEqual([['Android'], ['iOS']]);
+    expect(s.colValues).toEqual([['Adapter operation test'], ['Unit operation test']]);
+    const android = s.cells.find(
+      (c) => c.row[0] === 'Android' && c.col[0] === 'Unit operation test',
+    )!;
     expect(android.counts).toMatchObject({ ok: 3, ng: 1 });
     expect(android.runs.map((r) => r.code)).toEqual(['R1']);
+  });
+
+  it('nests several dimensions and splits runs into functions', async () => {
+    const q = new URLSearchParams();
+    q.append('rows', 'Platform');
+    q.append('rows', 'OS ver');
+    q.append('cols', '@function');
+    const s = expectBody<SummaryDTO>(await viewer.get(`${P}/reports/summary?${q}`), 200);
+    expect(s.rows).toEqual(['Platform', 'OS ver']);
+    expect(s.rowValues.every((r) => r.length === 2)).toBe(true);
+    expect(s.colValues.length).toBeGreaterThan(0);
+    expect(s.totals.runs).toBe(3);
+    expect(s.totals.counts).toMatchObject({ ok: 9, ng: 1, blocked: 1, untested: 1 });
+    expect(s.dimensions.map((d) => d.key)).toEqual(
+      expect.arrayContaining(['@suite', '@run', '@function']),
+    );
   });
 
   it('filters and narrows the other dimensions', async () => {
@@ -147,7 +165,7 @@ describe('GET reports/summary', () => {
     const s = expectBody<SummaryDTO>(await viewer.get(`${P}/reports/summary?${q}`), 200);
     expect(s.totals.runs).toBe(2);
     expect(s.scopeRuns).toBe(3);
-    expect(s.rowValues).toEqual(['14', '15']);
+    expect(s.rowValues).toEqual([['14'], ['15']]);
     const os = s.dimensions.find((d) => d.key === 'OS ver')!;
     expect(os.options.map((o) => o.value)).toEqual(['14', '15']);
   });
@@ -164,7 +182,7 @@ describe('GET reports/summary', () => {
 });
 
 describe('saved views', () => {
-  const config = { rows: 'Platform', cols: null, filters: { 'Unit model': ['A'] } };
+  const config = { rows: ['Platform'], cols: [], filters: { 'Unit model': ['A'] } };
 
   it('keeps a private view for its owner only and a shared one for everybody', async () => {
     const mine = expectBody<SavedViewDTO>(
@@ -176,7 +194,7 @@ describe('saved views', () => {
       await lead.post(`${P}/reports/views`, {
         name: 'Release board',
         shared: true,
-        config: { rows: '@topic', cols: 'Platform', filters: {} },
+        config: { rows: ['@topic', 'Unit model'], cols: ['Platform'], filters: {} },
       }),
       201,
     );

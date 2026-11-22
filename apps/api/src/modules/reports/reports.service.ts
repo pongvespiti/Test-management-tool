@@ -4,7 +4,9 @@ import {
   defectKey,
   envKey,
   displayId,
+  addCounts,
   countsFromRows,
+  emptyCounts,
   paramsToFilters,
   type CoverageRowDTO,
   type DefectReportDTO,
@@ -298,46 +300,66 @@ export class ReportsService {
   async summary(projectId: number, q: ReportSummaryQuery): Promise<SummaryDTO> {
     const db = this.prisma.db;
     const plan = planWhere(await this.resolveScope(projectId, q));
-    const [runs, grouped, project] = await Promise.all([
+    const [runs, project] = await Promise.all([
       db.testRun.findMany({
         where: { plan },
-        orderBy: { id: 'asc' },
+        orderBy: [{ planId: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           planId: true,
           code: true,
           environment: true,
-          suite: { select: { topic: true } },
+          suite: { select: { name: true, topic: true } },
           plan: { select: { release: { select: { name: true } } } },
           build: { select: { name: true } },
         },
       }),
-      db.runCase.groupBy({
-        by: ['runId', 'status'],
-        where: { run: { plan } },
-        _count: { _all: true },
-      }),
       db.project.findUniqueOrThrow({ where: { id: projectId }, select: { envDimensions: true } }),
     ]);
-    const countsByRun = new Map<number, { status: string; count: number }[]>();
+    const runIds = runs.map((r) => r.id);
+    // Counts per run, function and status; functions in the order of their first case.
+    const grouped =
+      runIds.length === 0
+        ? []
+        : await db.$queryRaw<{ runId: number; fn: string; status: string; n: number }[]>`
+            SELECT run_id AS "runId",
+                   COALESCE(NULLIF(summary_group, ''), section_path[1], '(No section)') AS fn,
+                   status::text AS status,
+                   count(*)::int AS n,
+                   min(sort_order) AS ord
+              FROM run_cases
+             WHERE run_id = ANY(${runIds}::int[])
+             GROUP BY 1, 2, 3
+             ORDER BY 1, min(sort_order), 2`;
+    const byRun = new Map<number, Map<string, { status: string; count: number }[]>>();
     for (const g of grouped) {
-      const list = countsByRun.get(g.runId) ?? [];
-      list.push({ status: g.status, count: g._count._all });
-      countsByRun.set(g.runId, list);
+      const fns = byRun.get(g.runId) ?? new Map<string, { status: string; count: number }[]>();
+      const list = fns.get(g.fn) ?? [];
+      list.push({ status: g.status, count: g.n });
+      fns.set(g.fn, list);
+      byRun.set(g.runId, fns);
     }
-    const rows: SummaryRun[] = runs.map((r) => ({
-      id: r.id,
-      planId: r.planId,
-      code: r.code,
-      environment: envOf(r),
-      topic: r.suite.topic,
-      release: r.plan.release?.name ?? null,
-      build: r.build?.name ?? null,
-      counts: countsFromRows(countsByRun.get(r.id) ?? []),
-    }));
+    const rows: SummaryRun[] = runs.map((r) => {
+      const fns = [...(byRun.get(r.id) ?? new Map()).entries()].map(([name, list]) => ({
+        name,
+        counts: countsFromRows(list),
+      }));
+      return {
+        id: r.id,
+        planId: r.planId,
+        code: r.code,
+        environment: envOf(r),
+        topic: r.suite.topic,
+        suite: r.suite.name,
+        release: r.plan.release?.name ?? null,
+        build: r.build?.name ?? null,
+        counts: fns.reduce((sum, f) => addCounts(sum, f.counts), emptyCounts()),
+        functions: fns,
+      };
+    });
     return summaryOf(rows, {
-      rows: q.rows ?? null,
-      cols: q.cols ?? null,
+      rows: q.rows,
+      cols: q.cols,
       filters: paramsToFilters(q.f),
       labelOrder: dimensionsOf(project.envDimensions).map((d) => d.label),
     });

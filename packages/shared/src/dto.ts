@@ -1394,7 +1394,7 @@ export interface SummaryOptionDTO {
 
 /** A dimension the summary can filter or group by (environment label or built-in). */
 export interface SummaryDimensionDTO {
-  /** Environment label, or `@topic` / `@release` / `@build`. */
+  /** Environment label, or a built-in: `@topic`, `@suite`, `@run`, `@function`, `@release`, `@build`. */
   key: string;
   label: string;
   builtin: boolean;
@@ -1409,19 +1409,20 @@ export interface SummaryRunRefDTO {
 }
 
 export interface SummaryCellDTO {
-  /** Value on the row dimension ('' = not set or no row dimension). */
-  row: string;
-  col: string;
+  /** Values on the row dimensions, outer first ('' = not set); [] when no row dimension. */
+  row: string[];
+  col: string[];
   counts: StatusCounts;
   runs: SummaryRunRefDTO[];
 }
 
 export interface SummaryDTO {
   dimensions: SummaryDimensionDTO[];
-  rows: string | null;
-  cols: string | null;
-  rowValues: string[];
-  colValues: string[];
+  rows: string[];
+  cols: string[];
+  /** Value combinations present, in order (each as long as `rows` / `cols`). */
+  rowValues: string[][];
+  colValues: string[][];
   cells: SummaryCellDTO[];
   totals: { counts: StatusCounts; runs: number };
   /** Runs in the scope before the filters. */
@@ -1544,7 +1545,7 @@ export interface SavedViewDTO {
   /** Shared views are visible to everyone in the project. */
   shared: boolean;
   owner: UserRef | null;
-  config: { rows: string | null; cols: string | null; filters: Record<string, string[]> };
+  config: { rows: string[]; cols: string[]; filters: Record<string, string[]> };
   createdAt: string;
 }
 

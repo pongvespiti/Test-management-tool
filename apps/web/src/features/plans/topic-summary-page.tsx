@@ -14,13 +14,11 @@ import {
 } from '@tmt/shared';
 import { ClipboardX, FileSpreadsheet, Info, Pencil } from 'lucide-react';
 import Link from 'next/link';
-import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useId, useState } from 'react';
 import { MatrixCellBadge } from '@/components/common/badges';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { MultilineText } from '@/components/common/multiline-text';
-import { PageHeader, type Crumb } from '@/components/common/page-header';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -50,10 +48,8 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { HEAD_ROW, Refreshing, SectionCard, TH } from '@/features/reports/report-ui';
-import { ApiError } from '@/lib/api/client';
 import {
   downloadTopicSummary,
-  usePlan,
   usePlans,
   useSaveTopicNotes,
   useTopicSummary,
@@ -64,6 +60,7 @@ import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { useProject } from '@/providers/project-provider';
 import { oneOf } from './plan-utils';
 
@@ -102,50 +99,8 @@ function percent(rate: number | null): string {
   return rate === null ? '—' : `${(rate * 100).toFixed(1)}%`;
 }
 
-/** Summary report of one topic (or sub-topic) of a test plan: every test run of it, as the team's sheet. */
-export function TopicSummaryPage() {
-  const { projectId } = useProject();
-  const params = useParams<{ planId?: string | string[] }>();
-  const raw = params?.planId;
-  const planId = toId(Array.isArray(raw) ? raw[0] : raw);
-  const plan = usePlan(projectId, planId);
-
-  if (planId === null || plan.isError) {
-    const notFound =
-      planId === null || (plan.error instanceof ApiError && plan.error.status === 404);
-    return (
-      <>
-        <PageHeader
-          title="Summary report"
-          breadcrumbs={[{ label: 'Test plans', href: routes.plans(projectId) }]}
-        />
-        {notFound ? (
-          <Card>
-            <EmptyState
-              icon={<ClipboardX className="size-6" strokeWidth={1.6} />}
-              title="Test plan not found"
-              description="It may have been deleted, or the link is wrong."
-            />
-          </Card>
-        ) : (
-          <ErrorAlert error={plan.error} onRetry={() => void plan.refetch()} />
-        )}
-      </>
-    );
-  }
-  if (!plan.data)
-    return (
-      <div className="flex justify-center py-10">
-        <Spinner />
-      </div>
-    );
-  return <TopicSummary plan={plan.data} />;
-}
-
 function useSummaryParams(): [TopicSummaryParams, (patch: Partial<TopicSummaryParams>) => void] {
-  const search = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
+  const [search, setSearch] = useUrlSearchParams();
   const value: TopicSummaryParams = {
     topic: search.get('topic') ?? '',
     columns: oneOf(MATRIX_GROUP_BY, search.get('columns')) ?? 'summary',
@@ -154,17 +109,24 @@ function useSummaryParams(): [TopicSummaryParams, (patch: Partial<TopicSummaryPa
   };
   const set = (patch: Partial<TopicSummaryParams>) => {
     const next = { ...value, ...patch };
-    const q = new URLSearchParams();
-    if (next.topic) q.set('topic', next.topic);
-    if (next.columns !== 'summary') q.set('columns', next.columns);
-    if (next.groupBy) q.set('groupBy', next.groupBy);
-    if (next.refPlanId) q.set('ref', String(next.refPlanId));
-    router.replace(`${pathname}?${q.toString()}`, { scroll: false });
+    setSearch((prev) => {
+      const q = new URLSearchParams(prev);
+      for (const k of ['topic', 'columns', 'groupBy', 'ref']) q.delete(k);
+      if (next.topic) q.set('topic', next.topic);
+      if (next.columns !== 'summary') q.set('columns', next.columns);
+      if (next.groupBy) q.set('groupBy', next.groupBy);
+      if (next.refPlanId) q.set('ref', String(next.refPlanId));
+      return q;
+    });
   };
   return [value, set];
 }
 
-function TopicSummary({ plan }: { plan: PlanDTO }) {
+/**
+ * Summary report of one topic (or sub-topic) of a test plan in the team's form: every test run of
+ * it, groups A, B, C …, overall result, report texts, a reference plan and the Excel file.
+ */
+export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
   const { projectId, can } = useProject();
   const [params, setParams] = useSummaryParams();
   const summary = useTopicSummary(projectId, plan.id, plan.runs.length > 0 ? params : null);
@@ -173,15 +135,6 @@ function TopicSummary({ plan }: { plan: PlanDTO }) {
   const [editing, setEditing] = useState(false);
   const data = summary.data;
   const editable = can('writePlans') && plan.status !== 'completed';
-
-  const crumbs: Crumb[] = [
-    { label: 'Test plans', href: routes.plans(projectId) },
-    {
-      label: <span className="font-mono">{plan.docNo}</span>,
-      href: routes.plan(projectId, plan.id),
-    },
-    { label: 'Summary report' },
-  ];
 
   const onExport = async () => {
     setExporting(true);
@@ -199,16 +152,13 @@ function TopicSummary({ plan }: { plan: PlanDTO }) {
 
   if (plan.runs.length === 0) {
     return (
-      <>
-        <PageHeader title="Summary report" breadcrumbs={crumbs} />
-        <Card>
-          <EmptyState
-            icon={<ClipboardX className="size-6" strokeWidth={1.6} />}
-            title="No test runs yet"
-            description="Add test runs to the plan; the summary report is built from their results."
-          />
-        </Card>
-      </>
+      <Card>
+        <EmptyState
+          icon={<ClipboardX className="size-6" strokeWidth={1.6} />}
+          title="No test runs yet"
+          description="Add test runs to the plan; the summary report is built from their results."
+        />
+      </Card>
     );
   }
 
@@ -216,26 +166,22 @@ function TopicSummary({ plan }: { plan: PlanDTO }) {
 
   return (
     <>
-      <PageHeader
-        title={data ? `${data.topic} — summary report` : 'Summary report'}
-        eyebrow={<span className="font-mono">Doc no. {plan.docNo}</span>}
-        subtitle={`${plan.title}${plan.release ? ` · ${plan.release.name}` : ''} — every test run of the topic, one row per run and one column per function`}
-        breadcrumbs={crumbs}
-        actions={
-          <Button
-            variant="outline"
-            onClick={() => void onExport()}
-            loading={exporting}
-            disabled={!data}
-          >
-            {!exporting && <FileSpreadsheet />}
-            Export Excel
-          </Button>
-        }
-      />
-
       <div className="flex flex-col gap-4">
-        <SectionCard title="Report settings">
+        <SectionCard
+          title={data ? `${data.topic} — team form` : 'Team form'}
+          subtitle="Every test run of a topic or sub-topic: groups A, B, C …, one column per function, as the team's summary sheet"
+          actions={
+            <Button
+              variant="outline"
+              onClick={() => void onExport()}
+              loading={exporting}
+              disabled={!data}
+            >
+              {!exporting && <FileSpreadsheet />}
+              Export Excel
+            </Button>
+          }
+        >
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Field label="Topic">
               <Select

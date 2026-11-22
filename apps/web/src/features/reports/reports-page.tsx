@@ -38,14 +38,14 @@ import {
 } from './report-format';
 import { ReopensTab } from './reopens-tab';
 import { ScheduleTab } from './schedule-tab';
-import { SummaryTab } from './summary-tab';
+import { SummaryReport } from './summary-report';
 import { TraceabilityTab } from './traceability-tab';
 import { TrendTab } from './trend-tab';
 import { WorkloadTab } from './workload-tab';
 
 const TAB_ITEMS: { value: ReportTab; label: string; icon: ReactNode }[] = [
   { value: 'trend', label: 'Trend', icon: <ChartLine /> },
-  { value: 'summary', label: 'Summary', icon: <Grid3x3 /> },
+  { value: 'summary', label: 'Summary report', icon: <Grid3x3 /> },
   { value: 'schedule', label: 'Schedule', icon: <CalendarRange /> },
   { value: 'workload', label: 'Workload', icon: <Users /> },
   { value: 'defects', label: 'Defects', icon: <Bug /> },
@@ -109,7 +109,7 @@ function Reports() {
     <>
       <PageHeader
         title="Reports"
-        subtitle={`${project.name} · trend, summary by environment, workload, defects, releases, coverage and traceability`}
+        subtitle={`${project.name} · trend, summary report, workload, defects, releases, coverage and traceability`}
       />
       <Tabs
         value={tab}
@@ -172,7 +172,7 @@ function Reports() {
           <TrendTab projectId={projectId} scope={scope} days={days} />
         </TabsContent>
         <TabsContent value="summary">
-          <SummaryTab projectId={projectId} releaseId={releaseId} planId={planId} />
+          <SummaryReport projectId={projectId} releaseId={releaseId} planId={planId} />
         </TabsContent>
         <TabsContent value="schedule">
           <ScheduleTab projectId={projectId} releaseId={releaseId} />
