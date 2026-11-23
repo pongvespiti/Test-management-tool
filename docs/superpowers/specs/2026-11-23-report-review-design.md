@@ -1,6 +1,6 @@
 # Test report review: approval, comments, manager rights — design
 
-Status: draft for the owner's approval (2026-11-23).
+Status: approved by the owner (2026-11-23), with pictures in comments, test plan review and the locked-plan rule below.
 
 ## Why
 
@@ -121,6 +121,41 @@ Goal: the review happens in TMT, next to the report, and everyone sees the same 
   edits (runs keep their snapshot), renaming or reordering suites.
 - **Renamed topic:** status and comments are keyed by plan + topic name; after renaming a suite or
   its topic the report starts as a new draft and the old thread is no longer shown (rare; accepted).
+
+## What real review comments look like (owner's examples, 2026-11-23)
+
+The owner shared a chat thread where a manager reviewed one step's test plan and two summary
+reports (after export, in a chat app). The kinds of comment:
+
+1. **Points at a spot with a screenshot** — a picture of the device table with a callout
+   "please add model X", or of the approval box "make this box bigger".
+2. **Asks for more test data** — add a model to the list and test it (= a new run → the report
+   changes → goes back to review, goal 3).
+3. **Asks about the test plan document**, not a topic report — "the project name must contain the
+   version". The test plan is reviewed too.
+4. **Asks about the layout / template** — the legend of a custom template had no N/A row while the
+   results used N/A; the box size. (The built-in Team form legend already lists N/A, N/T,
+   Blocked; a custom template needs its own fix. `${project.name} ${release.name}` gives a
+   project name with the version.)
+5. **The tester answers "fixed" with a screenshot of the corrected page.**
+
+Changes to the design from this:
+
+- **Pictures in comments:** a comment and a reply can carry pasted / attached images
+  (the attachment store already supports `entity_type = comment`). The comment card shows them
+  as thumbnails that open full size.
+- **The test plan document is reviewed too:** the Test plan tab gets the same status line
+  (Draft / Approved / Waiting for review), Approve button and comments card. Its status is one
+  more `topic_report_notes`-like row keyed by the plan with the reserved topic key `@plan`
+  (no clash with suite names, which cannot start with `@`). A change to any test plan row, any run
+  of the plan, or the plan header sends it back to review. Its export carries the status in
+  `${plan.reviewStatus}`, `${plan.approvedBy}`, `${plan.approvedAt}`.
+
+## Locked plans (owner's choice)
+
+After **Complete & lock plan**, reports and the test plan can still be commented on, comments can be
+marked fixed, and they can be approved or un-approved. Their texts and test plan rows can **not** be
+edited (409 `PLAN_LOCKED`, as for runs). To change them, a lead reopens the plan first.
 
 ## Left to the builder
 
