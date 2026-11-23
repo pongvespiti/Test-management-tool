@@ -1,7 +1,18 @@
 'use client';
 
 import type { CommentDTO, PlanDTO, ReportReviewDTO } from '@tmt/shared';
-import { CheckCircle2, ImagePlus, MessageSquare, Reply, RotateCcw, Trash2, X } from 'lucide-react';
+import {
+  Brush,
+  CheckCircle2,
+  ImagePlus,
+  MapPin,
+  MessageSquare,
+  Reply,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { AnnotateDialog } from '@/features/collab/annotate-dialog';
 import { useId, useRef, useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { QueryState } from '@/components/common/error-alert';
@@ -37,10 +48,16 @@ export function ReportComments({
   plan,
   topic,
   review,
+  anchorLabel,
+  onJump,
 }: {
   plan: PlanDTO;
   topic: string;
   review: ReportReviewDTO | undefined;
+  /** Name of the table cell a comment points at (test plan); null when the cell is gone. */
+  anchorLabel?: (anchor: string) => string | null;
+  /** Scrolls to the cell of a comment. */
+  onJump?: (anchor: string) => void;
 }) {
   const { projectId, can } = useProject();
   const reviewId = review?.id ?? null;
@@ -80,6 +97,8 @@ export function ReportComments({
                   replies={list.filter((r) => r.parentId === c.id)}
                   planId={plan.id}
                   mayComment={mayComment}
+                  where={c.anchor ? (anchorLabel?.(c.anchor) ?? 'A removed cell') : null}
+                  onJump={c.anchor && onJump ? () => onJump(c.anchor!) : undefined}
                 />
               ))}
             </ul>
@@ -96,11 +115,15 @@ function Thread({
   replies,
   planId,
   mayComment,
+  where,
+  onJump,
 }: {
   comment: CommentDTO;
   replies: CommentDTO[];
   planId: number;
   mayComment: boolean;
+  where: string | null;
+  onJump?: () => void;
 }) {
   const { projectId } = useProject();
   const resolve = useResolveComment(projectId, planId);
@@ -120,6 +143,16 @@ function Thread({
       aria-label={`Comment by ${comment.author?.displayName ?? 'Deleted user'}`}
       className={cn('rounded-lg border px-3 py-2.5', fixed && 'bg-muted/40')}
     >
+      {where && (
+        <button
+          type="button"
+          className="mb-1 flex items-center gap-1 text-xs text-primary hover:underline"
+          onClick={onJump}
+        >
+          <MapPin className="size-3" aria-hidden />
+          {where}
+        </button>
+      )}
       <CommentItem
         comment={comment}
         actions={
@@ -274,18 +307,23 @@ function Pictures({ commentId }: { commentId: number }) {
  * New comment or reply: text plus pictures (picked or pasted with Ctrl+V). The review row is
  * created on the first comment of a report.
  */
-function Composer({
+export function Composer({
   plan,
   topic,
   reviewId,
   parentId,
+  anchor,
   onDone,
+  autoFocus,
 }: {
   plan?: PlanDTO;
   topic?: string;
   reviewId: number | null;
   parentId?: number;
+  /** Cell of the test plan table the new comment points at. */
+  anchor?: string;
   onDone?: () => void;
+  autoFocus?: boolean;
 }) {
   const { projectId } = useProject();
   const id = useId();
@@ -295,6 +333,7 @@ function Composer({
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<{ file: Blob; name: string }[]>([]);
   const [busy, setBusy] = useState(false);
+  const [drawing, setDrawing] = useState<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
 
   const submit = async () => {
@@ -310,6 +349,7 @@ function Composer({
         entityId: target,
         body: text,
         ...(parentId !== undefined && { parentId }),
+        ...(anchor !== undefined && { anchor }),
       });
       for (const f of files) {
         await upload.mutateAsync({
@@ -334,6 +374,7 @@ function Composer({
     <div className="flex flex-col gap-1.5">
       <Textarea
         id={`${id}-body`}
+        autoFocus={autoFocus}
         aria-label={label}
         placeholder={`${label}… (paste a screenshot, Ctrl+Enter to send)`}
         rows={2}
@@ -367,6 +408,13 @@ function Composer({
             >
               {f.name}
               <IconButton
+                label={`Draw on ${f.name}`}
+                className="size-5"
+                onClick={() => setDrawing(i)}
+              >
+                <Brush className="size-3" />
+              </IconButton>
+              <IconButton
                 label={`Remove ${f.name}`}
                 className="size-5"
                 onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
@@ -377,6 +425,18 @@ function Composer({
           ))}
         </ul>
       )}
+      <AnnotateDialog
+        image={drawing === null ? null : (files[drawing]?.file ?? null)}
+        onClose={() => setDrawing(null)}
+        onDone={(png) => {
+          setFiles((prev) =>
+            prev.map((f, j) =>
+              j === drawing ? { file: png, name: f.name.replace(/\.\w+$/, '') + '-marked.png' } : f,
+            ),
+          );
+          setDrawing(null);
+        }}
+      />
       <div className="flex justify-end gap-2">
         <input
           ref={picker}

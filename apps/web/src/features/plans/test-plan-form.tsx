@@ -15,6 +15,7 @@ import {
   Copy,
   EyeOff,
   FileSpreadsheet,
+  MessageSquarePlus,
   Pencil,
   Plus,
   Trash2,
@@ -51,7 +52,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
-import { attachmentUrl } from '@/lib/api/collab';
+import { attachmentUrl, useComments } from '@/lib/api/collab';
 import { usePlans } from '@/lib/api/plans';
 import { usePlanReviews } from '@/lib/api/reviews';
 import { useEditTestPlan, useTestPlan, type TestPlanEdit } from '@/lib/api/test-plan';
@@ -59,7 +60,7 @@ import { formatDate } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
-import { ReportComments } from './report-comments';
+import { Composer, ReportComments } from './report-comments';
 import { ReviewBar, ReviewPill } from './review-bar';
 import { TestPlanRowDialog } from './test-plan-row-dialog';
 
@@ -70,6 +71,31 @@ const RESULT_TONES: Record<string, { fg: string; bg: string }> = {
   'IN PROGRESS': { fg: '#E67700', bg: '#FFF9DB' },
 };
 const GREY = 'bg-[#D9D9D9]/70';
+
+const FIELD_LABELS = {
+  subTopic: 'Sub topic',
+  purpose: 'Purpose',
+  category: 'Test category',
+  environment: 'Test environment',
+  device: 'Device under test',
+  pic: 'PIC',
+  result: 'Result',
+  docNo: 'Doc No.',
+  remark: 'Remark',
+} as const;
+
+/** Number of open comments on a cell. */
+function OpenCount({ n }: { n: number }) {
+  if (n === 0) return null;
+  return (
+    <span
+      className="absolute top-1 right-1 rounded-full bg-[#F59F00] px-1.5 text-[10px] font-bold text-white"
+      aria-label={`${n} open comment${n > 1 ? 's' : ''}`}
+    >
+      {n}
+    </span>
+  );
+}
 
 function Generated() {
   return (
@@ -111,16 +137,45 @@ export function TestPlanFormView({
   editable: boolean;
   onExport: () => void;
 }) {
-  const { projectId } = useProject();
+  const { projectId, can } = useProject();
   const doc = useTestPlan(projectId, plan.id);
   const edit = useEditTestPlan(projectId, plan.id);
   const reviews = usePlanReviews(projectId, plan.id);
   const [editing, setEditing] = useState<TestPlanItemDTO | null>(null);
   const [copying, setCopying] = useState(false);
+  const [reviewMode, setReviewMode] = useState(false);
+  const [cellComment, setCellComment] = useState<{ anchor: string; label: string } | null>(null);
   const reviewOf = (topic: string) =>
     reviews.data?.find((r) => r.topic.toLowerCase() === topic.toLowerCase());
   const planReview = reviewOf(PLAN_REVIEW_TOPIC);
   const topics = doc.data?.topics ?? [];
+  const comments = useComments(projectId, 'topic_report', planReview?.id ?? null);
+  const openByAnchor = new Map<string, number>();
+  for (const c of comments.data ?? []) {
+    if (c.anchor && c.parentId === null && !c.resolvedAt)
+      openByAnchor.set(c.anchor, (openByAnchor.get(c.anchor) ?? 0) + 1);
+  }
+  const openAt = (anchor: string) => openByAnchor.get(anchor) ?? 0;
+  const anchorLabel = (anchor: string): string | null => {
+    const topicMatch = /^topic:(\d+)$/.exec(anchor);
+    if (topicMatch) {
+      const t = topics.find((x) => x.id === Number(topicMatch[1]));
+      return t ? `Topic ${t.no} ${t.name}` : null;
+    }
+    const m = /^row:(\d+):(\w+)$/.exec(anchor);
+    const r = m && topics.flatMap((t) => t.rows).find((x) => x.id === Number(m[1]));
+    return r && m
+      ? `${r.no} ${r.subTopic} · ${FIELD_LABELS[m[2] as keyof typeof FIELD_LABELS] ?? m[2]}`
+      : null;
+  };
+  const jumpTo = (anchor: string) => {
+    const el = document.querySelector<HTMLElement>(`[data-anchor="${anchor}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    el.animate?.([{ outline: '3px solid #F59F00' }, { outline: '3px solid transparent' }], {
+      duration: 1600,
+    });
+  };
 
   const run = async (e: TestPlanEdit, done?: string) => {
     try {
@@ -161,7 +216,17 @@ export function TestPlanFormView({
         subtitle="The document of this step: click a row to edit it. Grey rows are not tested in this step; their data is kept for the next steps."
         actions={
           <>
-            {editable && (
+            {can('commentReports') && (
+              <Button
+                variant={reviewMode ? 'secondary' : 'outline'}
+                aria-pressed={reviewMode}
+                onClick={() => setReviewMode((v) => !v)}
+              >
+                <MessageSquarePlus />
+                {reviewMode ? 'Review mode: click a cell' : 'Review mode'}
+              </Button>
+            )}
+            {editable && !reviewMode && (
               <>
                 <Button variant="outline" onClick={() => setCopying(true)}>
                   <Copy />
@@ -236,6 +301,9 @@ export function TestPlanFormView({
                     onEdit={setEditing}
                     run={run}
                     reviewOf={reviewOf}
+                    reviewMode={reviewMode}
+                    openAt={openAt}
+                    onCell={(anchor, label) => setCellComment({ anchor, label })}
                   />
                 ))}
               </TableBody>
@@ -243,7 +311,34 @@ export function TestPlanFormView({
           </div>
         )}
       </SectionCard>
-      <ReportComments plan={plan} topic={PLAN_REVIEW_TOPIC} review={planReview} />
+      <ReportComments
+        plan={plan}
+        topic={PLAN_REVIEW_TOPIC}
+        review={planReview}
+        anchorLabel={anchorLabel}
+        onJump={jumpTo}
+      />
+      <Dialog open={cellComment !== null} onOpenChange={(o) => !o && setCellComment(null)}>
+        <DialogContent className="sm:max-w-[560px]">
+          <DialogHeader>
+            <DialogTitle>Comment on {cellComment?.label}</DialogTitle>
+            <DialogDescription>
+              The cell stays yellow until the comment is marked fixed. Add a picture and draw on it
+              to point at the spot.
+            </DialogDescription>
+          </DialogHeader>
+          {cellComment && (
+            <Composer
+              plan={plan}
+              topic={PLAN_REVIEW_TOPIC}
+              reviewId={planReview?.id ?? null}
+              anchor={cellComment.anchor}
+              autoFocus
+              onDone={() => setCellComment(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
       <TestPlanRowDialog
         row={editing}
         suites={doc.data?.suites ?? []}
@@ -275,6 +370,9 @@ function TopicRows({
   onEdit,
   run,
   reviewOf,
+  reviewMode,
+  openAt,
+  onCell,
 }: {
   topic: TestPlanTopicDTO;
   first: boolean;
@@ -283,6 +381,9 @@ function TopicRows({
   onEdit: (row: TestPlanItemDTO) => void;
   run: (e: TestPlanEdit, done?: string) => Promise<boolean>;
   reviewOf: (topic: string) => Parameters<typeof ReviewPill>[0]['review'];
+  reviewMode: boolean;
+  openAt: (anchor: string) => number;
+  onCell: (anchor: string, label: string) => void;
 }) {
   const span = Math.max(1, t.rows.length);
   const topicCells = (
@@ -290,9 +391,19 @@ function TopicRows({
       <TableCell rowSpan={span} className="pl-5 align-middle font-semibold">
         {t.no}
       </TableCell>
-      <TableCell rowSpan={span} className="max-w-[180px] align-middle whitespace-normal">
+      <TableCell
+        rowSpan={span}
+        data-anchor={`topic:${t.id}`}
+        className={cn(
+          'relative max-w-[180px] align-middle whitespace-normal',
+          openAt(`topic:${t.id}`) > 0 && 'bg-[#FFF3BF]',
+          reviewMode && 'cursor-crosshair',
+        )}
+        onClick={reviewMode ? () => onCell(`topic:${t.id}`, `Topic ${t.no} ${t.name}`) : undefined}
+      >
         <div className="font-semibold">{t.name}</div>
-        {editable && (
+        <OpenCount n={openAt(`topic:${t.id}`)} />
+        {editable && !reviewMode && (
           <div className="mt-1 flex flex-wrap gap-0.5">
             <IconButton
               label={`Rename topic ${t.name}`}
@@ -364,6 +475,24 @@ function TopicRows({
         const grey = r.notTested && GREY;
         const cell = cn('align-top whitespace-pre-line', grey, editable && 'cursor-pointer');
         const open = editable ? () => onEdit(r) : undefined;
+        // Review mode: a click comments on the cell; otherwise it edits the row.
+        const cellProps = (field: keyof typeof FIELD_LABELS, extra: string) => {
+          const anchor = `row:${r.id}:${field}`;
+          return {
+            'data-anchor': anchor,
+            className: cn(
+              cell,
+              'relative',
+              extra,
+              openAt(anchor) > 0 && 'bg-[#FFF3BF]',
+              reviewMode &&
+                'cursor-crosshair hover:outline-2 hover:-outline-offset-2 hover:outline-[#F59F00]',
+            ),
+            onClick: reviewMode
+              ? () => onCell(anchor, `${r.no} ${r.subTopic} · ${FIELD_LABELS[field]}`)
+              : open,
+          };
+        };
         return (
           <TableRow
             key={r.id}
@@ -374,47 +503,53 @@ function TopicRows({
             <TableCell className={cell} onClick={open}>
               {r.no}
             </TableCell>
-            <TableCell
-              className={cn(cell, 'max-w-[200px] font-medium whitespace-normal')}
-              onClick={open}
-            >
+            <TableCell {...cellProps('subTopic', 'max-w-[200px] font-medium whitespace-normal')}>
               {r.subTopic}
               {r.notTested && (
                 <div className="text-[11px] font-semibold">Not tested in this step</div>
               )}
+              <OpenCount n={openAt(`row:${r.id}:subTopic`)} />
             </TableCell>
-            <TableCell className={cn(cell, 'max-w-[240px] text-sm')} onClick={open}>
+            <TableCell {...cellProps('purpose', 'max-w-[240px] text-sm')}>
               {r.purpose || <span className="text-muted-foreground">—</span>}
+              <OpenCount n={openAt(`row:${r.id}:purpose`)} />
             </TableCell>
-            <TableCell className={cn(cell, 'max-w-[220px] text-sm')} onClick={open}>
+            <TableCell {...cellProps('category', 'max-w-[220px] text-sm')}>
               {r.category}
+              <OpenCount n={openAt(`row:${r.id}:category`)} />
             </TableCell>
-            <TableCell className={cn(cell, 'max-w-[240px] text-xs')} onClick={open}>
+            <TableCell {...cellProps('environment', 'max-w-[240px] text-xs')}>
               {r.environment}
               <Pictures list={r.pictures.environment} />
+              <OpenCount n={openAt(`row:${r.id}:environment`)} />
             </TableCell>
-            <TableCell className={cn(cell, 'max-w-[300px] text-xs')} onClick={open}>
+            <TableCell {...cellProps('device', 'max-w-[300px] text-xs')}>
               {r.shown.device}
               {!r.device && r.shown.device && <Generated />}
               <Pictures list={r.pictures.device} />
+              <OpenCount n={openAt(`row:${r.id}:device`)} />
             </TableCell>
-            <TableCell className={cn(cell, 'text-sm whitespace-normal')} onClick={open}>
+            <TableCell {...cellProps('pic', 'text-sm whitespace-normal')}>
               {r.shown.pic}
               {!r.pic && r.shown.pic && <Generated />}
+              <OpenCount n={openAt(`row:${r.id}:pic`)} />
             </TableCell>
-            <TableCell className={cell} onClick={open}>
+            <TableCell {...cellProps('result', '')}>
               {r.shown.result && (
                 <StatusPill tone={RESULT_TONES[r.shown.result] ?? { fg: '#495057', bg: '#F1F3F5' }}>
                   {r.shown.result}
                 </StatusPill>
               )}
               {!r.result && r.shown.result && <Generated />}
+              <OpenCount n={openAt(`row:${r.id}:result`)} />
             </TableCell>
-            <TableCell className={cn(cell, 'font-mono text-xs')} onClick={open}>
+            <TableCell {...cellProps('docNo', 'font-mono text-xs')}>
               {r.shown.docNo}
+              <OpenCount n={openAt(`row:${r.id}:docNo`)} />
             </TableCell>
-            <TableCell className={cn(cell, 'max-w-[180px] text-sm')} onClick={open}>
+            <TableCell {...cellProps('remark', 'max-w-[180px] text-sm')}>
               {r.remark}
+              <OpenCount n={openAt(`row:${r.id}:remark`)} />
             </TableCell>
             <TableCell className={cn('align-top', grey)}>
               <ReviewPill review={reviewOf(r.subTopic)} />

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { ProjectRole, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
+import { makeComment, mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { PlanDetailPage } from './plan-detail-page';
@@ -101,9 +101,24 @@ function stub(doc: TestPlanDocDTO = DOC) {
         approvedBy: userRef(6, 'Manager Bob'),
         approvedAt: '2026-11-24T02:00:00.000Z',
       }),
-      draftReview('@plan'),
+      draftReview('@plan', { id: 50 }),
     ],
     'GET /projects/3/plans/7/test-plan': doc,
+    'POST /projects/3/plans/7/reviews': draftReview('@plan', { id: 50 }),
+    'GET /projects/3/comments': (c: ApiCall) =>
+      c.query.get('entityId') === '50'
+        ? [
+            makeComment({
+              id: 70,
+              entityType: 'topic_report',
+              entityId: 50,
+              anchor: 'row:12:pic',
+              body: 'Who is TEAM?',
+            }),
+          ]
+        : [],
+    'POST /projects/3/comments': (c: ApiCall) => makeComment({ ...(c.body as object), id: 71 }),
+    'GET /projects/3/attachments': [],
     'PATCH /projects/3/plans/7/test-plan/rows/11': doc,
     'PATCH /projects/3/plans/7/test-plan/rows/21': doc,
     'POST /projects/3/plans/7/test-plan/rows/12/move': doc,
@@ -180,5 +195,32 @@ describe('Test plan tab (own table)', () => {
         fromPlanId: 6,
       }),
     );
+  });
+
+  it('comments on a cell in review mode; open comments make the cell yellow', async () => {
+    const api = stub();
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
+    const special = await screen.findByRole('row', { name: '1.2 Special mode' });
+    const pic = await within(special).findByLabelText('1 open comment');
+    expect(pic.closest('td')).toHaveClass('bg-[#FFF3BF]');
+    expect(
+      await screen.findByRole('button', { name: '1.2 Special mode · PIC' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Review mode' }));
+    const first = screen.getByRole('row', { name: '1.1 Unit operation test' });
+    await user.click(within(first).getByText('Alice Tester'));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Comment on 1.1 Unit operation test · PIC',
+    });
+    await user.type(within(dialog).getByLabelText('Add a comment'), 'Use the team name');
+    await user.click(within(dialog).getByRole('button', { name: 'Comment' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/comments')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/comments')[0]!.body).toEqual({
+      entityType: 'topic_report',
+      entityId: 50,
+      body: 'Use the team name',
+      anchor: 'row:11:pic',
+    });
   });
 });

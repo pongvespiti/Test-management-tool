@@ -228,4 +228,36 @@ describe('row marks', () => {
     const after = expectBody<TestPlanDocDTO>(await tester.patch(base, { remark: 'x' }), 200);
     expect(after.topics[0]!.rows[0]).toMatchObject({ leadReviewed: null, managerReviewed: null });
   });
+
+  it('keeps the cell a comment points at; replies have none', async () => {
+    const review = await reviewOf('@plan');
+    const c = expectBody<{ id: number; anchor: string | null }>(
+      await manager.post(`${P}/comments`, {
+        entityType: 'topic_report',
+        entityId: review.id,
+        body: 'Who is the PIC?',
+        anchor: 'row:1:pic',
+      }),
+      201,
+    );
+    expect(c.anchor).toBe('row:1:pic');
+    const reply = expectBody<{ anchor: string | null }>(
+      await tester.post(`${P}/comments`, {
+        entityType: 'topic_report',
+        entityId: review.id,
+        body: 'TEAM',
+        parentId: c.id,
+        anchor: 'row:1:pic',
+      }),
+      201,
+    );
+    expect(reply.anchor).toBeNull();
+    const bad = await manager.post(`${P}/comments`, {
+      entityType: 'topic_report',
+      entityId: review.id,
+      body: 'x',
+      anchor: '<script>',
+    });
+    expect(bad.status).toBe(400);
+  });
 });
