@@ -142,16 +142,33 @@ export function useMatrix(projectId: number, planId: number | null, groupBy: Mat
   });
 }
 
+/** Part of the plan a test report covers: the whole plan, one topic / sub-topic, or one run. */
+export type ExportScope = { topic?: string; runId?: number };
+
 /** Downloads the test report (controlled Excel form). `templateId` 0/undefined = default. */
 export function downloadPlanExport(
   projectId: number,
   plan: Pick<PlanDTO, 'id' | 'docNo' | 'title'>,
   templateId?: number,
+  scope: ExportScope = {},
 ) {
   return downloadFile(
     `/projects/${projectId}/plans/${plan.id}/export.xlsx`,
+    { templateId, topic: scope.topic, runId: scope.runId },
+    `${safeFileName(`${plan.docNo} ${scope.topic ?? plan.title}`, 'test-report')}.xlsx`,
+  );
+}
+
+/** Downloads the test plan form (topics, devices, results, report numbers). 0 = built-in layout. */
+export function downloadTestPlan(
+  projectId: number,
+  plan: Pick<PlanDTO, 'id' | 'title'>,
+  templateId: number,
+) {
+  return downloadFile(
+    `/projects/${projectId}/plans/${plan.id}/test-plan.xlsx`,
     { templateId },
-    `${safeFileName(`${plan.docNo} ${plan.title}`, 'test-report')}.xlsx`,
+    `${safeFileName(`Test plan ${plan.title}`, 'test-plan')}.xlsx`,
   );
 }
 

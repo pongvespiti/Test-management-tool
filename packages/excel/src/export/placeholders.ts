@@ -37,6 +37,8 @@ export interface PlaceholderReference {
   dimensions: string[];
   /** Exploratory sessions of the release, any sheet: `${table:sessions.<field>}`. */
   sessions: string[];
+  /** Topics and sub-topics of the plan (test plan form), any sheet: `${table:topics.<field>}`. */
+  topics: string[];
 }
 
 const WORKBOOK_FIELDS = [
@@ -52,6 +54,16 @@ const WORKBOOK_FIELDS = [
   'plan.overallJudgement',
   'plan.judgementNote',
   'plan.status',
+  'report.scope',
+  'report.topic',
+  'report.docNo',
+  'report.purpose',
+  'report.method',
+  'report.criteria',
+  'report.testScope',
+  'report.remarks',
+  'report.judgement',
+  'report.runs',
   'today',
 ];
 const RUN_FIELDS = [
@@ -97,6 +109,23 @@ const REQUIREMENT_FIELDS = [
   ...COUNT_FIELDS,
 ];
 const DIMENSION_FIELDS = ['dimension', 'value', 'runs', ...COUNT_FIELDS];
+const TOPIC_FIELDS = [
+  'no',
+  'topic',
+  'topicAll',
+  'subNo',
+  'subTopic',
+  'purpose',
+  'category',
+  'method',
+  'criteria',
+  'devices',
+  'pic',
+  'result',
+  'docNo',
+  'remark',
+  'runs',
+];
 const SESSION_FIELDS = [
   'key',
   'title',
@@ -142,6 +171,7 @@ export function placeholderReference(
     requirements: REQUIREMENT_FIELDS.map((f) => wrap(`table:requirements.${f}`)),
     dimensions: DIMENSION_FIELDS.map((f) => wrap(`table:dimensions.${f}`)),
     sessions: SESSION_FIELDS.map((f) => wrap(`table:sessions.${f}`)),
+    topics: TOPIC_FIELDS.map((f) => wrap(`table:topics.${f}`)),
   };
 }
 
@@ -160,6 +190,7 @@ export function isKnownPlaceholder(inner: string, reference?: PlaceholderReferen
       ...reference.requirements,
       ...reference.dimensions,
       ...reference.sessions,
+      ...reference.topics,
     ];
     if (all.includes(`\${${inner}}`)) return true;
   }
@@ -185,6 +216,7 @@ export function isKnownPlaceholder(inner: string, reference?: PlaceholderReferen
   if (collection === 'requirements') return REQUIREMENT_FIELDS.includes(field);
   if (collection === 'dimensions') return DIMENSION_FIELDS.includes(field);
   if (collection === 'sessions') return SESSION_FIELDS.includes(field);
+  if (collection === 'topics') return TOPIC_FIELDS.includes(field);
   return false;
 }
 

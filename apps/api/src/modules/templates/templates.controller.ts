@@ -17,6 +17,7 @@ import { ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { PlaceholderReference } from '@tmt/excel';
 import {
   exportQuerySchema,
+  testPlanExportQuerySchema,
   templateFieldsSchema,
   updateTemplateSchema,
   type TemplateCheckDTO,
@@ -138,7 +139,13 @@ export class PlanExportController {
   /** Test report from the Excel template (ADR-002). */
   @Get(':planId/export.xlsx')
   @ProjectPermission('export')
-  @ApiErrorCodes('PLAN_NOT_FOUND', 'TEMPLATE_NOT_FOUND', 'TEMPLATE_INVALID')
+  @ApiErrorCodes(
+    'PLAN_NOT_FOUND',
+    'TEMPLATE_NOT_FOUND',
+    'TEMPLATE_INVALID',
+    'TOPIC_NOT_FOUND',
+    'RUN_NOT_FOUND',
+  )
   @ApiProduces(XLSX_MIME)
   async export(
     @CurrentProject() ctx: ProjectContext,
@@ -146,7 +153,25 @@ export class PlanExportController {
     @Query({ schema: exportQuerySchema }) q: z.infer<typeof exportQuerySchema>,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const { fileName, buffer } = await this.exports.export(ctx, planId, q.templateId);
+    const { fileName, buffer } = await this.exports.export(ctx, planId, q.templateId, {
+      topic: q.topic,
+      runId: q.runId,
+    });
+    return xlsxDownload(res, fileName, buffer);
+  }
+
+  /** Test plan form (topics, sub-topics, devices, results, report numbers). */
+  @Get(':planId/test-plan.xlsx')
+  @ProjectPermission('export')
+  @ApiErrorCodes('PLAN_NOT_FOUND', 'TEMPLATE_NOT_FOUND', 'TEMPLATE_INVALID')
+  @ApiProduces(XLSX_MIME)
+  async testPlan(
+    @CurrentProject() ctx: ProjectContext,
+    @Param('planId', ID) planId: number,
+    @Query({ schema: testPlanExportQuerySchema }) q: z.infer<typeof testPlanExportQuerySchema>,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { fileName, buffer } = await this.exports.testPlan(ctx, planId, q.templateId);
     return xlsxDownload(res, fileName, buffer);
   }
 }

@@ -303,7 +303,7 @@ describe('PlanDetailPage', () => {
       });
       const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
       await user.click(await screen.findByRole('button', { name: 'Export report' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Export test report' });
+      const dialog = await screen.findByRole('dialog', { name: 'Export' });
       expect(await within(dialog).findByRole('radio', { name: /Default form/ })).toBeChecked();
       expect(within(dialog).getByRole('link', { name: 'Manage templates' })).toHaveAttribute(
         'href',
@@ -312,13 +312,48 @@ describe('PlanDetailPage', () => {
       await user.click(within(dialog).getByRole('radio', { name: /Customer form/ }));
       await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
       await waitFor(() =>
-        expect(
-          screen.queryByRole('dialog', { name: 'Export test report' }),
-        ).not.toBeInTheDocument(),
+        expect(screen.queryByRole('dialog', { name: 'Export' })).not.toBeInTheDocument(),
       );
       const call = api.find('GET', '/projects/3/plans/7/export.xlsx')[0]!;
       expect(call.query.get('templateId')).toBe('6');
+      // Report mode "one report per test run": the first run is chosen.
+      expect(call.query.get('runId')).toBe('21');
       expect(URL.createObjectURL).toHaveBeenCalled();
+    });
+
+    it('exports one topic, or the test plan form with the built-in layout', async () => {
+      const api = stubPlan(makePlan({ reportMode: 'per_suite' }), {
+        'GET /projects/3/templates': templates,
+        'GET /projects/3/plans/7/export.xlsx': () => new Response('xlsx'),
+        'GET /projects/3/plans/7/test-plan.xlsx': () => new Response('xlsx'),
+      });
+      const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
+      await user.click(await screen.findByRole('button', { name: 'Export report' }));
+      let dialog = await screen.findByRole('dialog', { name: 'Export' });
+      await within(dialog).findByRole('radio', { name: /Default form/ });
+      // Report mode "one report per sub-topic": the first sub-topic is chosen.
+      await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
+      await waitFor(() =>
+        expect(api.find('GET', '/projects/3/plans/7/export.xlsx')).toHaveLength(1),
+      );
+      expect(api.find('GET', '/projects/3/plans/7/export.xlsx')[0]!.query.get('topic')).toBe(
+        'Unit operation test',
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Export report' }));
+      dialog = await screen.findByRole('dialog', { name: 'Export' });
+      await user.click(within(dialog).getByRole('combobox', { name: 'What to export' }));
+      await user.click(await screen.findByRole('option', { name: /Test plan form/ }));
+      expect(
+        within(dialog).getByRole('radio', { name: /Built-in test plan layout/ }),
+      ).toBeChecked();
+      await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
+      await waitFor(() =>
+        expect(api.find('GET', '/projects/3/plans/7/test-plan.xlsx')).toHaveLength(1),
+      );
+      expect(
+        api.find('GET', '/projects/3/plans/7/test-plan.xlsx')[0]!.query.get('templateId'),
+      ).toBe('0');
     });
 
     it('explains a failed export in the dialog', async () => {
@@ -332,7 +367,7 @@ describe('PlanDetailPage', () => {
       });
       const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
       await user.click(await screen.findByRole('button', { name: 'Export report' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Export test report' });
+      const dialog = await screen.findByRole('dialog', { name: 'Export' });
       await within(dialog).findByRole('radio', { name: /Default form/ });
       await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
       expect(

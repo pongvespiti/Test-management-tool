@@ -1770,6 +1770,8 @@ export interface TechnicianWorkDTO {
 // ---------------------------------------------------------------- topic summary report
 
 export interface TopicNotesDTO {
+  /** Document number of the topic's test report; never copied from an earlier plan. */
+  docNo: string;
   purpose: string;
   method: string;
   criteria: string;

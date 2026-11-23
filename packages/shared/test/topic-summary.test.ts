@@ -152,6 +152,7 @@ describe('topic summary', () => {
     expect(topicSummaryQuerySchema.safeParse({ topic: '' }).success).toBe(false);
     expect(topicNotesSchema.parse({ topic: 'U', purpose: 'P' })).toEqual({
       topic: 'U',
+      docNo: '',
       purpose: 'P',
       method: '',
       criteria: '',

@@ -264,6 +264,7 @@ describe('topic summary report', () => {
   it('saves the texts for the plan and offers them to the next plan of the topic', async () => {
     const body = {
       topic: 'unit operation',
+      docNo: 'TR-05-UO',
       purpose: 'Confirm unit operation',
       method: 'Operate from the app',
       remarks: 'Raw data on the share',
@@ -274,6 +275,7 @@ describe('topic summary report', () => {
       200,
     );
     expect(saved).toMatchObject({
+      docNo: 'TR-05-UO',
       purpose: 'Confirm unit operation',
       criteria: '',
       copiedFrom: null,
@@ -286,6 +288,8 @@ describe('topic summary report', () => {
       200,
     );
     expect(next.notes).toMatchObject({
+      // The document number belongs to that plan's report: not copied.
+      docNo: '',
       purpose: 'Confirm unit operation',
       copiedFrom: { planId: step5.id, docNo: 'TR-05' },
       updatedAt: null,
@@ -293,6 +297,7 @@ describe('topic summary report', () => {
     const own = expectBody<TopicNotesDTO>(
       await lead.put(`${P}/plans/${step6.id}/topic-summary/notes`, {
         ...body,
+        docNo: 'TR-06-UO',
         purpose: 'Confirm 1.1.6',
       }),
       200,
@@ -373,5 +378,57 @@ describe('topic summary report', () => {
     );
     expect(formulas.some((f) => f.formula.startsWith('COUNTIF(') && f.result === 1)).toBe(true);
     expect(formulas.some((f) => f.formula.startsWith('IF(') && f.result === 'NOT PASS')).toBe(true);
+  });
+
+  it('exports the test report of one topic, of one run, and the test plan form', async () => {
+    const sheetsOf = async (url: string) => {
+      const res = await binary(viewer.get(url));
+      expect(res.status).toBe(200);
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(res.body as never);
+      return { wb, name: String(res.headers['content-disposition']) };
+    };
+    // One sub-topic: a sheet per run of that suite only.
+    const topic = await sheetsOf(`${P}/plans/${step6.id}/export.xlsx?topic=room%20ac`);
+    const names = topic.wb.worksheets.map((w) => w.name);
+    expect(names).toEqual(expect.arrayContaining(['RA_01', 'RA_02', 'RA_03']));
+    expect(names).not.toContain('APU_03');
+    expect(names).not.toContain('INS_01');
+    // A topic: every suite of it, and the file is named after its report number.
+    const whole = await sheetsOf(`${P}/plans/${step6.id}/export.xlsx?topic=Unit%20operation`);
+    expect(whole.wb.worksheets.map((w) => w.name)).toEqual(
+      expect.arrayContaining(['RA_01', 'APU_03']),
+    );
+    expect(whole.name).toContain('TR-06-UO Unit operation.xlsx');
+    // One run.
+    const runs = expectBody<RunDTO[]>(await viewer.get(`${P}/plans/${step6.id}/runs`), 200);
+    const apuRun = runs.find((r) => r.code === 'APU_03')!;
+    const one = await sheetsOf(`${P}/plans/${step6.id}/export.xlsx?runId=${apuRun.id}`);
+    const oneNames = one.wb.worksheets.map((w) => w.name);
+    expect(oneNames).toContain('APU_03');
+    expect(oneNames).not.toContain('RA_01');
+    expect(errorCode(await viewer.get(`${P}/plans/${step6.id}/export.xlsx?topic=Nope`))).toBe(
+      'TOPIC_NOT_FOUND',
+    );
+    expect(
+      errorCode(await viewer.get(`${P}/plans/${step5.id}/export.xlsx?runId=${apuRun.id}`)),
+    ).toBe('RUN_NOT_FOUND');
+
+    // Test plan form (built-in layout): one row per sub-topic with result and report number.
+    const plan = await sheetsOf(`${P}/plans/${step6.id}/test-plan.xlsx`);
+    const ws = plan.wb.getWorksheet('TestPlan')!;
+    const rows: string[][] = [];
+    ws.eachRow((row) => {
+      const vals: string[] = [];
+      row.eachCell((c) => vals.push(String(c.value ?? '')));
+      rows.push(vals);
+    });
+    const flat = rows.map((r) => r.join(' | '));
+    expect(flat.some((r) => r.includes('Sub topic') && r.includes('Device under test'))).toBe(true);
+    const roomAc = flat.find((r) => r.includes('Room AC'))!;
+    expect(roomAc).toContain('1.1');
+    expect(roomAc).toContain('NOT PASS');
+    expect(roomAc).toContain('RA_02: Regression / iOS / v4');
+    expect(flat.find((r) => r.includes('App install'))).toContain('NOT STARTED');
   });
 });

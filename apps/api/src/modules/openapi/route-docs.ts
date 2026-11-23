@@ -516,7 +516,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'GET /api/v1/projects/{projectId}/plans/{planId}/export.xlsx': {
     tag: 'Plans',
     summary: 'Test report from the Excel template (ADR-002)',
-    notes: '`templateId` 0/omitted = the plan template, else the project default, else built-in.',
+    notes:
+      '`templateId` 0/omitted = the plan template, else the project default, else built-in. `topic` = one topic or sub-topic (a sheet per run), `runId` = one test run.',
     success: 200,
     response: 'xlsx test report',
     produces: 'xlsx',
@@ -541,6 +542,14 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Save the texts of a topic summary report (purpose, method, criteria, scope, remarks)',
     success: 200,
     response: 'TopicNotesDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan.xlsx': {
+    tag: 'Plans',
+    summary: 'Test plan form: topics, sub-topics, devices, results and report numbers',
+    notes: '`templateId` 0/omitted = built-in layout, else that template (`${table:topics.*}`).',
+    success: 200,
+    response: 'xlsx test plan',
+    produces: 'xlsx',
   },
   'PUT /api/v1/projects/{projectId}/plans/{planId}/signed-copy': {
     tag: 'Plans',

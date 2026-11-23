@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -87,7 +88,7 @@ const NOTE_FIELDS = [
   { key: 'remarks', label: 'Remarks & raw data' },
 ] as const;
 type NoteKey = (typeof NOTE_FIELDS)[number]['key'];
-type NoteDraft = Record<NoteKey, string>;
+type NoteDraft = Record<NoteKey | 'docNo', string>;
 
 function JudgementPill({ judgement }: { judgement: TopicJudgement }) {
   return (
@@ -324,6 +325,7 @@ function OverviewCard({
 }) {
   const n = data.notes;
   const facts: [string, string][] = [
+    ...(n.docNo ? ([['Document No.', n.docNo]] as [string, string][]) : []),
     ...(data.current.builds.length
       ? ([['Build', data.current.builds.join(', ')]] as [string, string][])
       : []),
@@ -573,6 +575,7 @@ function NotesDialog({
     setShownFor(open);
     if (open)
       setDraft({
+        docNo: notes.docNo,
         purpose: notes.purpose,
         method: notes.method,
         criteria: notes.criteria,
@@ -609,6 +612,22 @@ function NotesDialog({
             void submit();
           }}
         >
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${formId}-docNo`}>Document No. of this report</Label>
+            <Input
+              id={`${formId}-docNo`}
+              maxLength={60}
+              placeholder="e.g. 26TR-TEAM-11-047"
+              value={draft?.docNo ?? ''}
+              onChange={(e) => {
+                const value = e.currentTarget.value;
+                setDraft((d) => (d ? { ...d, docNo: value } : d));
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              Shown in the test plan form and on the exported report of this topic.
+            </p>
+          </div>
           {NOTE_FIELDS.map((f) => (
             <div key={f.key} className="grid gap-1.5">
               <Label htmlFor={`${formId}-${f.key}`}>{f.label}</Label>

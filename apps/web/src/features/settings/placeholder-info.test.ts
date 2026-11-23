@@ -94,6 +94,7 @@ describe('suggestPlaceholder', () => {
     requirements: ['${table:requirements.status}'],
     dimensions: [],
     sessions: [],
+    topics: [],
   };
 
   it('suggests the closest known placeholder for a small typo', () => {
@@ -115,6 +116,7 @@ describe('suggestPlaceholder', () => {
         requirements: [],
         dimensions: [],
         sessions: [],
+        topics: [],
       }),
     ).toBeNull();
   });

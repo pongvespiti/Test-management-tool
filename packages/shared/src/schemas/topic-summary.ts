@@ -25,6 +25,8 @@ const noteText = z.string().max(4000).default('');
 /** Texts of the report; saved for this plan and offered to the next plan of the same topic. */
 export const topicNotesSchema = z.object({
   topic: requiredLine(200),
+  /** Document number of this topic's test report (e.g. 26TR-TEAM-11-047); listed in the test plan. */
+  docNo: z.string().trim().max(60).default(''),
   purpose: noteText,
   method: noteText,
   criteria: noteText,

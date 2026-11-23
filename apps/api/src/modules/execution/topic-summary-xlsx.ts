@@ -352,6 +352,7 @@ export async function topicSummaryWorkbook(
   const valueTo = signFirst - 2;
   let row = 5;
   const info: [string, string][] = [
+    ...(data.notes.docNo ? ([['Document No.', data.notes.docNo]] as [string, string][]) : []),
     ['Project', data.project.name],
     ['Test plan', `${plan.docNo} · ${plan.title}`],
     ...(plan.release ? ([['Release / step', plan.release.name]] as [string, string][]) : []),

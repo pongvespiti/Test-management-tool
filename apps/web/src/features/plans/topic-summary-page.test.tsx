@@ -89,6 +89,7 @@ function summary(o: Partial<TopicSummaryDTO> = {}): TopicSummaryDTO {
     current: part(),
     reference: null,
     notes: {
+      docNo: '',
       purpose: 'Confirm the unit operation',
       method: '',
       criteria: '',
@@ -198,6 +199,10 @@ describe('Summary report — team form', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Texts of the Unit operation summary report',
     });
+    await user.type(
+      within(dialog).getByLabelText('Document No. of this report'),
+      '26TR-TEAM-11-047',
+    );
     const method = within(dialog).getByLabelText('Test method');
     await user.type(method, 'Operate from the app');
     await user.click(within(dialog).getByRole('button', { name: 'Save texts' }));
@@ -206,6 +211,7 @@ describe('Summary report — team form', () => {
     );
     expect(api.find('PUT', '/projects/3/plans/7/topic-summary/notes')[0]!.body).toEqual({
       topic: 'Unit operation',
+      docNo: '26TR-TEAM-11-047',
       purpose: 'Confirm the unit operation',
       method: 'Operate from the app',
       criteria: '',

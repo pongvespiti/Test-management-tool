@@ -109,6 +109,67 @@ async function loadPart(
   };
 }
 
+const EMPTY_NOTES: TopicNotesDTO = {
+  docNo: '',
+  purpose: '',
+  method: '',
+  criteria: '',
+  scope: '',
+  remarks: '',
+  copiedFrom: null,
+  updatedAt: null,
+  updatedBy: null,
+};
+
+/**
+ * Report texts of topics of a plan, by topic key: the texts saved for this plan, else the latest
+ * ones saved for the same topic in another plan (without its document number, which belongs to
+ * that plan's report).
+ */
+export async function loadTopicNotes(
+  db: Db,
+  projectId: number,
+  planId: number,
+  topics: readonly string[],
+): Promise<Map<string, TopicNotesDTO>> {
+  const keys = [...new Set(topics.map(topicKeyOf))];
+  const rows =
+    keys.length === 0
+      ? []
+      : await db.topicReportNote.findMany({
+          where: { projectId, topicKey: { in: keys } },
+          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+          include: {
+            updatedBy: { select: { id: true, username: true, displayName: true } },
+            plan: { select: { id: true, docNo: true, title: true } },
+          },
+        });
+  const out = new Map<string, TopicNotesDTO>();
+  for (const key of keys) {
+    const own = rows.find((r) => r.topicKey === key && r.planId === planId);
+    const row = own ?? rows.find((r) => r.topicKey === key);
+    out.set(
+      key,
+      row
+        ? {
+            docNo: own ? row.docNo : '',
+            purpose: row.purpose,
+            method: row.method,
+            criteria: row.criteria,
+            scope: row.scope,
+            remarks: row.remarks,
+            copiedFrom: own
+              ? null
+              : { planId: row.plan.id, docNo: row.plan.docNo, title: row.plan.title },
+            updatedAt: own ? row.updatedAt.toISOString() : null,
+            updatedBy: own && row.updatedBy ? toUserRef(row.updatedBy) : null,
+          }
+        : { ...EMPTY_NOTES },
+    );
+  }
+  return out;
+}
+
 /** The topic summary report of a plan (JSON page and Excel), and its texts. */
 @Injectable()
 export class TopicSummaryService {
@@ -162,48 +223,9 @@ export class TopicSummaryService {
     };
   }
 
-  /** Texts saved for this plan, else the latest ones saved for the same topic in another plan. */
   private async notesOf(projectId: number, planId: number, topic: string): Promise<TopicNotesDTO> {
-    const topicKey = topicKeyOf(topic);
-    const include = {
-      updatedBy: { select: { id: true, username: true, displayName: true } },
-      plan: { select: { id: true, docNo: true, title: true } },
-    } as const;
-    const own = await this.prisma.db.topicReportNote.findUnique({
-      where: { planId_topicKey: { planId, topicKey } },
-      include,
-    });
-    const row =
-      own ??
-      (await this.prisma.db.topicReportNote.findFirst({
-        where: { projectId, topicKey, planId: { not: planId } },
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-        include,
-      }));
-    if (!row) {
-      return {
-        purpose: '',
-        method: '',
-        criteria: '',
-        scope: '',
-        remarks: '',
-        copiedFrom: null,
-        updatedAt: null,
-        updatedBy: null,
-      };
-    }
-    return {
-      purpose: row.purpose,
-      method: row.method,
-      criteria: row.criteria,
-      scope: row.scope,
-      remarks: row.remarks,
-      copiedFrom: own
-        ? null
-        : { planId: row.plan.id, docNo: row.plan.docNo, title: row.plan.title },
-      updatedAt: own ? row.updatedAt.toISOString() : null,
-      updatedBy: own && row.updatedBy ? toUserRef(row.updatedBy) : null,
-    };
+    const notes = await loadTopicNotes(this.prisma.db, projectId, planId, [topic]);
+    return notes.get(topicKeyOf(topic))!;
   }
 
   async saveNotes(
@@ -222,6 +244,7 @@ export class TopicSummaryService {
     const topic = scopesOfRuns(runs).find((t) => topicKeyOf(t.value) === topicKey)?.value;
     if (!topic) throw topicNotFound();
     const texts = {
+      docNo: input.docNo,
       purpose: input.purpose,
       method: input.method,
       criteria: input.criteria,

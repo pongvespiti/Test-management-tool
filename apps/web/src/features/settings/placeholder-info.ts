@@ -9,7 +9,7 @@ import type { TemplatePlaceholders } from '@/lib/api/templates';
 
 /** Where a placeholder works (same groups as `GET templates/placeholders`). */
 export type PlaceholderGroup =
-  'workbook' | 'runs' | 'run' | 'cases' | 'requirements' | 'dimensions' | 'sessions';
+  'workbook' | 'runs' | 'run' | 'cases' | 'requirements' | 'dimensions' | 'sessions' | 'topics';
 
 export const PLACEHOLDER_GROUPS: {
   key: PlaceholderGroup;
@@ -51,7 +51,30 @@ export const PLACEHOLDER_GROUPS: {
     label: 'Exploratory',
     hint: 'Put these in one row of any sheet — the row is repeated once per exploratory session of the plan’s release.',
   },
+  {
+    key: 'topics',
+    label: 'Test plan topics',
+    hint: 'For the test plan form: put these in one row of any sheet — the row is repeated once per sub-topic (No., Topic, Sub No., Sub topic, Purpose, Test category, Device under test, PIC, Result, Doc No.).',
+  },
 ];
+
+const TOPIC: Record<string, string> = {
+  no: 'Topic number — only on the first row of the topic',
+  topic: 'Topic name — only on the first row of the topic',
+  topicAll: 'Topic name on every row',
+  subNo: 'Sub-topic number (1.1)',
+  subTopic: 'Sub-topic name',
+  purpose: 'Purpose (summary report texts)',
+  category: 'Test category / scope (summary report texts)',
+  method: 'Test method (summary report texts)',
+  criteria: 'Judgement criteria (summary report texts)',
+  devices: 'Device under test — one line per test run with its environment',
+  pic: 'Testers of the sub-topic',
+  result: 'Result: PASS / NOT PASS / IN PROGRESS / NOT STARTED',
+  docNo: 'Document No. of the sub-topic’s test report',
+  remark: 'Remark (empty, for writing)',
+  runs: 'Number of test runs',
+};
 
 const WORKBOOK: Record<string, string> = {
   'project.name': 'Project name',
@@ -66,6 +89,16 @@ const WORKBOOK: Record<string, string> = {
   'plan.overallJudgement': 'Overall judgement (PASS / PASS WITH CONDITION / NOT PASS)',
   'plan.judgementNote': 'Judgement note',
   'plan.status': 'Plan status',
+  'report.scope': 'What the file covers: Test plan / Topic / Test run',
+  'report.topic': 'Topic or sub-topic of this file (the run’s suite for one test run)',
+  'report.docNo': 'Document No. of this topic’s test report',
+  'report.purpose': 'Purpose of the topic (summary report texts)',
+  'report.method': 'Test method of the topic',
+  'report.criteria': 'Judgement criteria of the topic',
+  'report.testScope': 'Test scope / category of the topic',
+  'report.remarks': 'Remarks & raw data of the topic',
+  'report.judgement': 'Result of the runs in this file: PASS / NOT PASS / IN PROGRESS',
+  'report.runs': 'Test IDs in this file',
   today: 'Export date',
 };
 
@@ -182,6 +215,7 @@ export function groupOf(placeholder: string): PlaceholderGroup {
   if (inner.startsWith('table:requirements.')) return 'requirements';
   if (inner.startsWith('table:dimensions.')) return 'dimensions';
   if (inner.startsWith('table:sessions.')) return 'sessions';
+  if (inner.startsWith('table:topics.')) return 'topics';
   if (inner.startsWith('run.') || inner.startsWith('env.') || inner.startsWith('table:envList.'))
     return 'run';
   return 'workbook';
@@ -215,6 +249,8 @@ export function describePlaceholder(placeholder: string, names: PlaceholderNames
   if (m) return DIMENSION[m[1]!] ?? null;
   m = /^table:sessions\.(\w+)$/.exec(inner);
   if (m) return SESSION[m[1]!] ?? null;
+  m = /^table:topics\.(\w+)$/.exec(inner);
+  if (m) return TOPIC[m[1]!] ?? null;
   m = /^table:cases\.(\w+)$/.exec(inner);
   if (m) {
     const f = m[1]!;
@@ -256,6 +292,7 @@ export function suggestPlaceholder(
     ...reference.requirements,
     ...reference.dimensions,
     ...reference.sessions,
+    ...reference.topics,
   ].map(innerOf);
   const target = unknown.toLowerCase();
   let best: { inner: string; d: number } | null = null;

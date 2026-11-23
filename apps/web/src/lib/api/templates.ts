@@ -30,6 +30,8 @@ export interface TemplatePlaceholders {
   dimensions: string[];
   /** Exploratory sessions of the plan's release, any sheet (`${table:sessions.key}` …). */
   sessions: string[];
+  /** Topics and sub-topics of the plan for the test plan form (`${table:topics.subTopic}` …). */
+  topics: string[];
 }
 
 /** Report templates; the first item is the built-in default (`id: 0`, `builtIn: true`). */

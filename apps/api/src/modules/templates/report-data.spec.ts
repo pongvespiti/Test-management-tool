@@ -87,20 +87,24 @@ describe('plan report data', () => {
     groupByMock(db.runCase.groupBy).mockResolvedValue([
       { runId: 3, status: 'ng', _count: { _all: 1 } },
     ]);
-    db.runCase.findMany
-      .mockResolvedValueOnce([
-        {
-          runId: 3,
-          summaryGroup: 'Power',
-          sectionPath: [],
-          caseType: 'Normal',
-          status: 'ng',
-          sortOrder: 1,
-        },
-      ] as never)
-      .mockResolvedValueOnce([
-        runCaseRow({ id: 31, testCaseId: 7, status: 'ng', summaryGroup: 'Power' }),
-      ]);
+    db.runCase.findMany.mockResolvedValue([
+      runCaseRow({ id: 31, testCaseId: 7, status: 'ng', summaryGroup: 'Power' }),
+    ]);
+    db.topicReportNote.findMany.mockResolvedValue([
+      {
+        topicKey: 'modbus system test',
+        planId: 7,
+        docNo: '26TR-TEAM-10-047',
+        purpose: 'Check Modbus',
+        method: '',
+        criteria: '',
+        scope: '1. Read\n2. Write',
+        remarks: '',
+        updatedAt: new Date('2026-10-20T00:00:00Z'),
+        updatedBy: null,
+        plan: { id: 7, docNo: '26TR-TEAM-10-001', title: 'Plan' },
+      },
+    ] as never);
     db.requirement.findMany.mockResolvedValue([
       {
         id: 1,
@@ -171,6 +175,23 @@ describe('plan report data', () => {
     expect(data.dimensions).toEqual([
       expect.objectContaining({ dimension: 'Platform', value: 'Android 16', runs: 1 }),
       expect.objectContaining({ dimension: 'Unit model', value: 'ACU18', runs: 1 }),
+    ]);
+    // The whole plan, and the plan outline for the test plan form.
+    expect(data.report).toMatchObject({ scope: 'Test plan', topic: '', runs: 'KR_01' });
+    expect(data.topics).toEqual([
+      expect.objectContaining({
+        no: '1',
+        topic: 'Modbus system test',
+        subNo: '1',
+        subTopic: 'Modbus system test',
+        purpose: 'Check Modbus',
+        category: '1. Read\n2. Write',
+        devices: 'KR_01: ACU18 / Android 16',
+        pic: 'Tom',
+        result: 'NOT PASS',
+        docNo: '26TR-TEAM-10-047',
+        runs: 1,
+      }),
     ]);
     expect(data.sessions).toEqual([
       {
