@@ -64,7 +64,7 @@ export const MESSAGES = T({
     th: '{report} มีการแก้ไขหลังคุณอนุมัติ รอรีวิวอีกครั้ง',
   },
   report_name_topic: { en: '{topic} report · {docNo}', th: 'รายงาน {topic} · {docNo}' },
-  report_name_plan: { en: 'test plan {docNo}', th: 'Test plan {docNo}' },
+  report_name_plan: { en: 'Test plan {docNo}', th: 'Test plan {docNo}' },
   text: { en: '{text}', th: '{text}' },
 });
 

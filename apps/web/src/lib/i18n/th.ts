@@ -57,8 +57,8 @@ export const TH: Readonly<Record<string, string>> = {
     'ยังไม่มีอะไรใหม่ คำขอช่างและการตอบกลับจะแสดงที่นี่',
   'Nothing new. Runs given to you, fixes to retest, due dates and test stand requests show up here.':
     'ยังไม่มีอะไรใหม่ งานที่ได้รับมอบหมาย defect ที่รอทดสอบซ้ำ กำหนดส่ง และคำขอช่างจะแสดงที่นี่',
-  'Runs given to you, due dates, fixes to retest and requirements that changed':
-    'งานที่ได้รับมอบหมาย กำหนดส่ง defect ที่รอทดสอบซ้ำ และ requirement ที่เปลี่ยน',
+  'Runs given to you, due dates, fixes to retest, changed requirements and report reviews':
+    'งานที่ได้รับมอบหมาย กำหนดส่ง defect ที่รอทดสอบซ้ำ requirement ที่เปลี่ยน และการรีวิวรายงาน',
   All: 'ทั้งหมด',
   Unread: 'ยังไม่อ่าน',
   'No unread notifications': 'ไม่มีการแจ้งเตือนที่ยังไม่อ่าน',
