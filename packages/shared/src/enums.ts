@@ -113,7 +113,8 @@ export const COMMENT_ENTITY_TYPES = [
 export type CommentEntityType = (typeof COMMENT_ENTITY_TYPES)[number];
 
 /** Review status of a test report (one topic of a plan) or of the test plan document. */
-export const REVIEW_STATUSES = ['draft', 'approved'] as const;
+/** draft → submitted (Make) → checked (Check) → approved (Approve; may come before Check). */
+export const REVIEW_STATUSES = ['draft', 'submitted', 'checked', 'approved'] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
 export const MATRIX_GROUP_BY = ['summary', 'section', 'type'] as const;

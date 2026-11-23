@@ -82,6 +82,8 @@ export interface MembershipDTO {
 export interface MeDTO {
   user: UserDTO;
   memberships: MembershipDTO[];
+  /** A signature picture is saved (needed to sign test plans and reports). */
+  hasSignature: boolean;
 }
 
 export interface ProjectDTO {
@@ -582,9 +584,19 @@ export interface CommentDTO {
   updatedAt: string;
   /** Top-level comment this one replies to (test report comments only). */
   parentId: number | null;
+  /** Cell of the test plan table it points at (`row:<id>:<field>`, `topic:<id>`). */
+  anchor: string | null;
   /** When a test report comment was marked fixed; null = open. */
   resolvedAt: string | null;
   resolvedBy: UserRef | null;
+}
+
+/** One signed box of a document (Make / Check / Approve). */
+export interface SignSlotDTO {
+  by: UserRef | null;
+  at: string;
+  /** Approve signed by an admin for this manager. */
+  for: UserRef | null;
 }
 
 /** Review of one test report (topic of a plan) or of the test plan document (`topic = '@plan'`). */
@@ -601,6 +613,11 @@ export interface ReportReviewDTO {
   changeNote: string;
   /** Open (not fixed) comment threads. */
   openComments: number;
+  made: SignSlotDTO | null;
+  checked: SignSlotDTO | null;
+  approved: SignSlotDTO | null;
+  /** All three boxes signed. */
+  complete: boolean;
 }
 
 export interface ActivityDTO {
@@ -1858,6 +1875,9 @@ export interface TestPlanItemDTO {
   pictures: { environment: AttachmentDTO[]; device: AttachmentDTO[] };
   /** Runs of the linked suites in this plan. */
   runs: number;
+  /** "Reviewed" marks (cleared when the row is edited). */
+  leadReviewed: { by: UserRef | null; at: string } | null;
+  managerReviewed: { by: UserRef | null; at: string } | null;
 }
 
 export interface TestPlanTopicDTO {

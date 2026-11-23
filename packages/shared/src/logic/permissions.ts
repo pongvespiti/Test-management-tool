@@ -47,7 +47,14 @@ export const ROLE_SETS = {
   assignTopics: ['manager', 'lead'],
   /** Report texts and test plan rows (not results). */
   editReports: ['manager', 'tester', 'lead'],
-  approveReports: ['manager', 'lead'],
+  /** Make box: the tester (or a lead who prepared it). Admins act as lead. */
+  submitReports: ['tester', 'lead'],
+  /** Check box. */
+  checkReports: ['lead'],
+  /** Approve box (admins may approve for a named manager). */
+  approveReports: ['manager'],
+  /** Clear all signatures. */
+  resetReports: ['manager', 'lead'],
   /** Comments on test reports and the test plan document, and marking them fixed. */
   commentReports: ['manager', 'tester', 'lead'],
 } as const satisfies Record<string, readonly ProjectRole[]>;

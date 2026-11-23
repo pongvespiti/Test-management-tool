@@ -1,5 +1,17 @@
 import type { ReviewStatus } from '../enums';
 
+/** Status of a review from its signed slots. */
+export function statusOfSlots(s: {
+  made: boolean;
+  checked: boolean;
+  approved: boolean;
+}): ReviewStatus {
+  if (s.approved) return 'approved';
+  if (s.checked) return 'checked';
+  if (s.made) return 'submitted';
+  return 'draft';
+}
+
 /** What a printout says: one report's status. */
 export function reviewStatusLabel(
   r: { status: ReviewStatus } | null | undefined,

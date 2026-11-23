@@ -255,6 +255,12 @@ export const createCommentSchema = z.object({
   body: requiredLine(5000),
   /** Reply to this top-level comment (test report comments only). */
   parentId: idSchema.optional(),
+  /** Cell of the test plan table (test report comments only). */
+  anchor: z
+    .string()
+    .regex(/^(row:\d+:[a-zA-Z]+|topic:\d+)$/)
+    .max(100)
+    .optional(),
 });
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
