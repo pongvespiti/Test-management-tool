@@ -101,8 +101,18 @@ export const ATTACHMENT_ENTITY_TYPES = [
 ] as const;
 export type AttachmentEntityType = (typeof ATTACHMENT_ENTITY_TYPES)[number];
 
-export const COMMENT_ENTITY_TYPES = ['defect', 'run_case', 'test_case', 'plan'] as const;
+export const COMMENT_ENTITY_TYPES = [
+  'defect',
+  'run_case',
+  'test_case',
+  'plan',
+  'topic_report',
+] as const;
 export type CommentEntityType = (typeof COMMENT_ENTITY_TYPES)[number];
+
+/** Review status of a test report (one topic of a plan) or of the test plan document. */
+export const REVIEW_STATUSES = ['draft', 'approved'] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
 export const MATRIX_GROUP_BY = ['summary', 'section', 'type'] as const;
 export type MatrixGroupBy = (typeof MATRIX_GROUP_BY)[number];
@@ -171,6 +181,9 @@ export const NOTIFICATION_KINDS = [
   'requirement_changed',
   'stand_request',
   'stand_request_update',
+  'report_comment',
+  'report_approved',
+  'report_changed',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

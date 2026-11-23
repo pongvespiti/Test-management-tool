@@ -92,8 +92,18 @@ enum NotificationKind {
   requirement_changed
   stand_request
   stand_request_update
+  report_comment
+  report_approved
+  report_changed
 
   @@map("notification_kind")
+}
+
+enum ReviewStatus {
+  draft
+  approved
+
+  @@map("review_status")
 }
 
 enum PlanStatus {
@@ -214,6 +224,7 @@ enum CommentEntityType {
   run_case
   test_case
   plan
+  topic_report
 
   @@map("comment_entity_type")
 }
@@ -271,6 +282,9 @@ model User {
   reportTemplates      ReportTemplate[]
   plansCreated         TestPlan[]           @relation("PlanCreatedBy")
   topicNotesUpdated    TopicReportNote[]    @relation("TopicNoteUpdatedBy")
+  reviewsApproved      ReportReview[]       @relation("ReviewApprovedBy")
+  reviewsChanged       ReportReview[]       @relation("ReviewChangedBy")
+  commentsResolved     Comment[]            @relation("CommentResolvedBy")
   plansCompleted       TestPlan[]           @relation("PlanCompletedBy")
   runsCreated          TestRun[]            @relation("RunCreatedBy")
   runsTested           TestRun[]            @relation("RunTester")
@@ -368,6 +382,7 @@ model Project {
   reportTemplates ReportTemplate[]
   plans           TestPlan[]
   topicNotes      TopicReportNote[]
+  reviews         ReportReview[]
   defects         Defect[]
   comments        Comment[]
   imports         Import[]
@@ -679,14 +694,15 @@ model TestPlan {
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  release     Release?        @relation(fields: [releaseId], references: [id], onDelete: SetNull)
-  completedBy User?           @relation("PlanCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
-  template    ReportTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  signedCopy  Attachment?     @relation("PlanSignedCopy", fields: [signedCopyId], references: [id], onDelete: SetNull)
-  createdBy   User?           @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  release     Release?          @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  completedBy User?             @relation("PlanCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  template    ReportTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  signedCopy  Attachment?       @relation("PlanSignedCopy", fields: [signedCopyId], references: [id], onDelete: SetNull)
+  createdBy   User?             @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   runs        TestRun[]
   topicNotes  TopicReportNote[]
+  reviews     ReportReview[]
 
   @@unique([projectId, docNo])
   @@index([projectId, releaseId])
@@ -725,6 +741,32 @@ model TopicReportNote {
   @@unique([planId, topicKey])
   @@index([projectId, topicKey])
   @@map("topic_report_notes")
+}
+
+/// Review of one test report (a topic of a plan) or of the test plan document (topic_key '@plan').
+model ReportReview {
+  id                     Int          @id @default(autoincrement())
+  projectId              Int          @map("project_id")
+  planId                 Int          @map("plan_id")
+  topic                  String
+  topicKey               String       @map("topic_key")
+  status                 ReviewStatus @default(draft)
+  approvedById           Int?         @map("approved_by_id")
+  approvedAt             DateTime?    @map("approved_at") @db.Timestamptz(6)
+  /// When a change sent the approved report back to review.
+  changedAfterApprovalAt DateTime?    @map("changed_after_approval_at") @db.Timestamptz(6)
+  changedById            Int?         @map("changed_by_id")
+  changeNote             String       @default("") @map("change_note")
+  createdAt              DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan       TestPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  approvedBy User?    @relation("ReviewApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  changedBy  User?    @relation("ReviewChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@unique([planId, topicKey])
+  @@map("report_reviews")
 }
 
 /// One execution of a suite in a plan (one device / configuration / "Test ID").
@@ -907,19 +949,28 @@ model DefectLink {
 }
 
 model Comment {
-  id         Int               @id @default(autoincrement())
-  projectId  Int               @map("project_id")
-  entityType CommentEntityType @map("entity_type")
-  entityId   Int               @map("entity_id")
-  body       String
-  authorId   Int?              @map("author_id")
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id           Int               @id @default(autoincrement())
+  projectId    Int               @map("project_id")
+  entityType   CommentEntityType @map("entity_type")
+  entityId     Int               @map("entity_id")
+  body         String
+  authorId     Int?              @map("author_id")
+  /// Top-level comment this one replies to (test report threads).
+  parentId     Int?              @map("parent_id")
+  /// Test report threads: when the thread was marked fixed (null = open).
+  resolvedAt   DateTime?         @map("resolved_at") @db.Timestamptz(6)
+  resolvedById Int?              @map("resolved_by_id")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author     User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  parent     Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    Comment[] @relation("CommentReplies")
+  resolvedBy User?     @relation("CommentResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId])
+  @@index([parentId])
   @@map("comments")
 }
 

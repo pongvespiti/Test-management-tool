@@ -35,6 +35,7 @@ import type {
   RequirementSource,
   SessionNoteKind,
   SessionStatus,
+  ReviewStatus,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
@@ -577,6 +578,27 @@ export interface CommentDTO {
   author: UserRef | null;
   createdAt: string;
   updatedAt: string;
+  /** Top-level comment this one replies to (test report comments only). */
+  parentId: number | null;
+  /** When a test report comment was marked fixed; null = open. */
+  resolvedAt: string | null;
+  resolvedBy: UserRef | null;
+}
+
+/** Review of one test report (topic of a plan) or of the test plan document (`topic = '@plan'`). */
+export interface ReportReviewDTO {
+  /** Null until someone approves or comments. */
+  id: number | null;
+  topic: string;
+  status: ReviewStatus;
+  approvedBy: UserRef | null;
+  approvedAt: string | null;
+  /** Set when a change sent an approved report back to review. */
+  changedAfterApprovalAt: string | null;
+  changedBy: UserRef | null;
+  changeNote: string;
+  /** Open (not fixed) comment threads. */
+  openComments: number;
 }
 
 export interface ActivityDTO {
@@ -1804,6 +1826,8 @@ export interface TopicSummaryDTO {
   current: TopicSummaryPartDTO;
   reference: TopicSummaryPartDTO | null;
   notes: TopicNotesDTO;
+  /** Review status of this report (printed on the Team form). */
+  review: ReportReviewDTO;
   generatedAt: string;
 }
 

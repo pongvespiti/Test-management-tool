@@ -249,6 +249,8 @@ export const createCommentSchema = z.object({
   entityType: z.enum(COMMENT_ENTITY_TYPES),
   entityId: idSchema,
   body: requiredLine(5000),
+  /** Reply to this top-level comment (test report comments only). */
+  parentId: idSchema.optional(),
 });
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
