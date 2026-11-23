@@ -1,6 +1,6 @@
 # Test plan document, Make / Check / Approve with signatures — design
 
-Status: draft for the owner's approval (2026-11-24). Partly supersedes
+Status: approved by the owner (2026-11-24) with the designer's calls below. Partly supersedes
 `2026-11-23-report-review-design.md` (who approves, and the test plan tab).
 
 ## Why
@@ -126,7 +126,7 @@ manager approves, everybody signs) should happen in TMT, on the document itself.
 ### Permissions
 - Edit the table, Submit (Make): `editReports` (tester, lead, manager) — Make is the tester's box;
   a lead or manager editing does not sign.
-- Check: lead only (`checkReports`). Approve: manager only (`approveReports` becomes manager only).
+- Check: lead only (`checkReports`; admins act as lead). Approve: manager only (`approveReports` becomes manager only), plus admins on behalf of a named manager.
 - Row "reviewed ✓": lead or manager, for their own mark.
 - Completed plan: comments, marks and signatures allowed; editing refused (409 `PLAN_LOCKED`).
 
@@ -167,7 +167,10 @@ stores the note, and notifies everybody who signed.
 - A row linked to several suites takes its generated Doc No. from the first linked suite that has a
   summary Doc No.
 - Submit (Make) is open to testers and leads (a lead may prepare a plan); Check stays lead only.
-- Admins act as lead (as everywhere in TMT), so they can Check but not Approve.
+- **Admins may also Approve (owner's decision)**, for when the manager agreed but cannot open TMT.
+  The admin signs with **their own** signature, and must pick the manager they approve for; the box
+  shows "approved for <manager> by <admin>" and the activity log keeps both (designer's call: nobody
+  signs with another person's signature).
 
 ## Left to the builder
 
