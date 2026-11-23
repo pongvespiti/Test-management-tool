@@ -46,6 +46,8 @@ export const qk = {
     ['plans', projectId, 'one', planId, 'matrix', groupBy] as const,
   topicSummary: (projectId: number, planId: number, params: object) =>
     ['plans', projectId, 'one', planId, 'topic-summary', params] as const,
+  testPlan: (projectId: number, planId: number) =>
+    ['plans', projectId, 'one', planId, 'test-plan'] as const,
   planReviews: (projectId: number, planId: number) =>
     ['plans', projectId, 'one', planId, 'reviews'] as const,
   planRuns: (projectId: number, planId: number) =>

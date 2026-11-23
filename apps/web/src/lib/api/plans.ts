@@ -12,7 +12,6 @@ import type {
   MatrixDTO,
   MatrixGroupBy,
   PlanDTO,
-  TestPlanFormDTO,
   TopicNotesDTO,
   TopicNotesInput,
   TopicSummaryDTO,
@@ -254,12 +253,4 @@ export function downloadTopicSummary(
     topicSummaryQuery(params),
     `${safeFileName(`${plan.docNo} ${params.topic} summary`, 'topic-summary')}.xlsx`,
   );
-}
-
-/** Rows of the test plan form: generated values and the ones typed over them. */
-export function useTestPlanForm(projectId: number, planId: number) {
-  return useQuery({
-    queryKey: ['plans', projectId, 'one', planId, 'test-plan'] as const,
-    queryFn: () => api.get<TestPlanFormDTO>(`/projects/${projectId}/plans/${planId}/test-plan`),
-  });
 }

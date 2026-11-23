@@ -121,6 +121,13 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField control={form.control} name="code" label="Test ID" mono required autoFocus />
           <TextField control={form.control} name="scenario" label="Scenario / configuration" />
+          <TextField
+            control={form.control}
+            name="reportDocNo"
+            label="Report Doc No."
+            placeholder="From the company system"
+            mono
+          />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
           <BuildField
             control={form.control}
@@ -247,6 +254,13 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
             autoFocus
           />
           <TextField control={form.control} name="scenario" label="Scenario / configuration" />
+          <TextField
+            control={form.control}
+            name="reportDocNo"
+            label="Report Doc No."
+            placeholder="From the company system"
+            mono
+          />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
           <BuildField
             control={form.control}

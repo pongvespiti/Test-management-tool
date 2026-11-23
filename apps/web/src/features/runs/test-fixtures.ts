@@ -53,6 +53,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     judgement: null,
     judgementNote: null,
     remark: null,
+    reportDocNo: '',
     sortOrder: 0,
     counts: counts({ untested: 2, ok: 1, ng: 1 }),
     suggestedJudgement: 'not_pass',

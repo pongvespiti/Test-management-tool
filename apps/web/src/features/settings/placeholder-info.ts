@@ -120,7 +120,7 @@ const RUN: Record<string, string> = {
   judgement: 'Run judgement',
   judgementNote: 'Run judgement note',
   remark: 'Run remark',
-  docNo: 'Document No. of the run\'s test report',
+  docNo: "Document No. of the run's test report",
   total: 'Number of test cases',
   ...Object.fromEntries(
     RESULT_STATUSES.map((s) => [s, `Number of “${RESULT_LABELS[s]}” results`] as const),

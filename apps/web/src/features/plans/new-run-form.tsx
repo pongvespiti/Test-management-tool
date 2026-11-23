@@ -195,6 +195,13 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
             label="Scenario / configuration"
             placeholder="e.g. AP mode · iOS"
           />
+          <TextField
+            control={form.control}
+            name="reportDocNo"
+            label="Report Doc No."
+            placeholder="From the company system"
+            mono
+          />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
           <BuildField
             control={form.control}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import type { ProjectRole, TestPlanRowDTO } from '@tmt/shared';
+import type { ProjectRole, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
 import { setNavigation } from '@/test/mocks/next-navigation';
@@ -7,47 +7,91 @@ import { makeProject, renderWithProviders } from '@/test/render';
 import { PlanDetailPage } from './plan-detail-page';
 import { draftReview, makePlan, makeRun } from './test-fixtures';
 
-const notes = {
-  docNo: '',
-  purpose: 'Confirm unit operation',
-  method: '',
-  criteria: '',
-  scope: '1. Offline\n2. Online',
-  remarks: '',
-  devices: '',
-  pic: '',
-  result: '',
-  planRemark: '',
-  copiedFrom: null,
-  updatedAt: null,
-  updatedBy: null,
-};
-
-function row(o: Partial<TestPlanRowDTO> = {}): TestPlanRowDTO {
+function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
   return {
-    value: 'Unit operation test',
-    no: '1',
-    topic: 'System',
-    subNo: '1.1',
+    id: 11,
+    no: '1.1',
     subTopic: 'Unit operation test',
-    runs: 2,
-    generated: { devices: 'KR_01: Android / 15', pic: 'Alice Tester', result: 'NOT PASS' },
-    notes,
-    shown: {
-      purpose: 'Confirm unit operation',
-      category: '1. Offline\n2. Online',
-      devices: 'KR_01: Android / 15',
+    purpose: 'Confirm unit operation',
+    category: '1. Offline\n2. Online',
+    environment: 'Remote → AC unit → Adapter',
+    device: '',
+    pic: '',
+    result: '',
+    docNo: '',
+    remark: '',
+    notTested: false,
+    suiteIds: [1],
+    generated: {
+      device: 'KR_01: Android / 15',
       pic: 'Alice Tester',
       result: 'NOT PASS',
-      docNo: '',
-      remark: '',
+      docNo: 'TR-7',
     },
+    shown: {
+      device: 'KR_01: Android / 15',
+      pic: 'Alice Tester',
+      result: 'NOT PASS',
+      docNo: 'TR-7',
+    },
+    pictures: { environment: [], device: [] },
+    runs: 2,
     ...o,
   };
 }
 
-function stub() {
+const DOC: TestPlanDocDTO = {
+  topics: [
+    {
+      id: 1,
+      no: '1',
+      name: 'System',
+      rows: [
+        item(),
+        item({
+          id: 12,
+          no: '1.2',
+          subTopic: 'Special mode',
+          pic: 'TEAM',
+          shown: { ...item().shown, pic: 'TEAM' },
+        }),
+      ],
+    },
+    {
+      id: 2,
+      no: '2',
+      name: 'Server',
+      rows: [
+        item({
+          id: 21,
+          no: '2.1',
+          subTopic: 'API test',
+          notTested: true,
+          suiteIds: [],
+          generated: { device: '', pic: '', result: '', docNo: '' },
+          shown: { device: '-', pic: 'Partner', result: '', docNo: '' },
+          device: '-',
+          pic: 'Partner',
+        }),
+      ],
+    },
+  ],
+  suites: [{ id: 1, name: 'Unit operation test', topic: 'System' }],
+};
+
+function stub(doc: TestPlanDocDTO = DOC) {
   return mockApi({
+    'GET /projects/3/plans/7': makePlan(),
+    'GET /projects/3/plans': [
+      makePlan(),
+      makePlan({
+        id: 6,
+        docNo: 'TR-6',
+        title: 'Step 1.1.4',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+    ],
+    'GET /projects/3/plans/7/runs': [makeRun()],
     'GET /projects/3/plans/7/reviews': [
       draftReview('Unit operation test', {
         id: 3,
@@ -55,115 +99,84 @@ function stub() {
         approvedBy: userRef(6, 'Manager Bob'),
         approvedAt: '2026-11-24T02:00:00.000Z',
       }),
-      draftReview('Special mode'),
       draftReview('@plan'),
     ],
-    'GET /projects/3/plans/7': makePlan(),
-    'GET /projects/3/plans/7/runs': [makeRun()],
-    'GET /projects/3/plans/7/test-plan': {
-      rows: [
-        row(),
-        row({
-          value: 'Special mode',
-          no: '',
-          topic: '',
-          subNo: '1.2',
-          subTopic: 'Special mode',
-          notes: { ...notes, pic: 'TEAM', result: 'PASS' },
-          shown: { ...row().shown, pic: 'TEAM', result: 'PASS', docNo: 'TR-9' },
-        }),
-      ],
-    },
-    'PUT /projects/3/plans/7/topic-summary/notes': (c: ApiCall) => ({
-      ...notes,
-      ...(c.body as object),
-    }),
+    'GET /projects/3/plans/7/test-plan': doc,
+    'PATCH /projects/3/plans/7/test-plan/rows/11': doc,
+    'PATCH /projects/3/plans/7/test-plan/rows/21': doc,
+    'POST /projects/3/plans/7/test-plan/rows/12/move': doc,
+    'POST /projects/3/plans/7/test-plan/copy': (c: ApiCall) => ({ ...doc, copied: c.body }),
   });
 }
 
 const as = (role: ProjectRole) => ({ project: makeProject({ myRole: role }) });
 
-describe('Test plan form tab', () => {
+describe('Test plan tab (own table)', () => {
   beforeEach(() => {
     setNavigation({ params: { planId: '7' } });
     openUrl('/projects/3/plans/7/form');
   });
 
-  it('shows the rows as exported and marks typed-over values', async () => {
+  it('shows topics, numbering, generated values and grey rows; viewers get no tools', async () => {
     stub();
     renderWithProviders(<PlanDetailPage view="form" />, as('viewer'));
-    expect(await screen.findByRole('link', { name: 'Test plan' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    const rows = await screen.findAllByRole('row');
-    expect(rows[1]).toHaveTextContent('1System1.1Unit operation testConfirm unit operation');
-    expect(rows[1]).toHaveTextContent('KR_01: Android / 15');
-    expect(rows[2]).toHaveTextContent('TEAMedited');
-    expect(rows[2]).toHaveTextContent('TR-9');
-    // Review of each report and of the test plan document.
-    expect(rows[1]).toHaveTextContent('Approved');
-    expect(rows[2]).toHaveTextContent('Draft');
-    expect(screen.getByRole('status', { name: 'Review status' })).toHaveTextContent('Draft');
-    // Viewers cannot edit.
-    expect(screen.queryByRole('button', { name: /^Edit 1\.1/ })).not.toBeInTheDocument();
+    const first = await screen.findByRole('row', { name: '1.1 Unit operation test' });
+    expect(first).toHaveTextContent('1System');
+    expect(first).toHaveTextContent('KR_01: Android / 15from runs');
+    expect(first).toHaveTextContent('Approved');
+    const api = screen.getByRole('row', { name: '2.1 API test' });
+    expect(api).toHaveTextContent('Not tested in this step');
+    expect(api).toHaveTextContent('Partner');
+    expect(screen.queryByRole('button', { name: /^Move 1\.2/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy from step…' })).not.toBeInTheDocument();
   });
 
-  it('saves the typed values of a row; empty overrides use the generated ones', async () => {
+  it('edits a row in its dialog; empty PIC uses the generated one', async () => {
     const api = stub();
-    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('tester'));
-    await user.click(await screen.findByRole('button', { name: 'Edit 1.1 Unit operation test' }));
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
+    const row = await screen.findByRole('row', { name: '1.1 Unit operation test' });
+    await user.click(within(row).getByText('Confirm unit operation'));
     const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
-    expect(within(dialog).getByLabelText('Device under test')).toHaveAttribute(
-      'placeholder',
-      'KR_01: Android / 15',
-    );
+    expect(within(dialog).getByLabelText('PIC')).toHaveAttribute('placeholder', 'Alice Tester');
     await user.type(within(dialog).getByLabelText('PIC'), 'TEAM/IoT');
-    await user.click(within(dialog).getByRole('combobox', { name: 'Result' }));
-    await user.click(await screen.findByRole('option', { name: 'PASS WITH CONDITION' }));
-    await user.type(within(dialog).getByLabelText('Doc No. of the test report'), 'TR-10');
-    await user.type(within(dialog).getByLabelText('Remark'), 'Retest done');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Not tested in this step' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save row' }));
     await waitFor(() =>
-      expect(api.find('PUT', '/projects/3/plans/7/topic-summary/notes')).toHaveLength(1),
+      expect(api.find('PATCH', '/projects/3/plans/7/test-plan/rows/11')).toHaveLength(1),
     );
-    expect(api.find('PUT', '/projects/3/plans/7/topic-summary/notes')[0]!.body).toEqual({
-      topic: 'Unit operation test',
-      purpose: 'Confirm unit operation',
-      scope: '1. Offline\n2. Online',
-      devices: '',
+    expect(api.find('PATCH', '/projects/3/plans/7/test-plan/rows/11')[0]!.body).toMatchObject({
+      subTopic: 'Unit operation test',
       pic: 'TEAM/IoT',
-      result: 'PASS WITH CONDITION',
-      docNo: 'TR-10',
-      planRemark: 'Retest done',
+      notTested: true,
+      suiteIds: [1],
     });
   });
 
-  it('lets managers edit rows but not on a completed plan', async () => {
-    stub();
-    const { unmount } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
-    expect(
-      await screen.findByRole('button', { name: 'Edit 1.1 Unit operation test' }),
-    ).toBeInTheDocument();
-    unmount();
-    mockApi({
-      'GET /projects/3/plans/7': makePlan({ status: 'completed' }),
-      'GET /projects/3/plans/7/runs': [makeRun()],
-      'GET /projects/3/plans/7/reviews': [],
-      'GET /projects/3/plans/7/test-plan': { rows: [row()] },
+  it('moves a row, greys it from the row tools and copies from an earlier step', async () => {
+    const api = stub();
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('tester'));
+    await user.click(await screen.findByRole('button', { name: 'Move 1.2 Special mode up' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/plans/7/test-plan/rows/12/move')[0]!.body).toEqual({
+        direction: 'up',
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Test 2.1 API test in this step' }));
+    await waitFor(() =>
+      expect(api.find('PATCH', '/projects/3/plans/7/test-plan/rows/21')[0]!.body).toEqual({
+        notTested: false,
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Copy from step…' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Copy the test plan of another step',
     });
-    renderWithProviders(<PlanDetailPage view="form" />, as('lead'));
-    await screen.findAllByRole('row');
-    expect(screen.queryByRole('button', { name: /^Edit 1\.1/ })).not.toBeInTheDocument();
-  });
-
-  it('opens the export with the test plan form chosen', async () => {
-    stub();
-    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('viewer'));
-    await user.click(await screen.findByRole('button', { name: 'Export test plan' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Export' });
-    expect(within(dialog).getByRole('combobox', { name: 'What to export' })).toHaveTextContent(
-      /Test plan form/,
+    expect(within(dialog).getByRole('combobox', { name: 'Copy from' })).toHaveTextContent('TR-6');
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/plans/7/test-plan/copy')[0]!.body).toEqual({
+        fromPlanId: 6,
+      }),
     );
   });
 });

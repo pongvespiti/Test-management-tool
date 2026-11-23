@@ -34,6 +34,7 @@ export interface NewRunValues {
   suiteId: string | null;
   code: string;
   scenario: string;
+  reportDocNo: string;
   testerId: number | null;
   buildId: number | null;
   testedDate: string | null;
@@ -50,6 +51,7 @@ export function newRunDefaults(): NewRunValues {
     suiteId: null,
     code: '',
     scenario: '',
+    reportDocNo: '',
     testerId: null,
     buildId: null,
     testedDate: null,
@@ -67,6 +69,7 @@ export function newRunBody(v: NewRunValues) {
     suiteId: toId(v.suiteId) ?? 0,
     code: v.code,
     scenario: v.scenario,
+    ...(v.reportDocNo.trim() && { reportDocNo: v.reportDocNo }),
     testerId: v.testerId,
     buildId: v.buildId,
     testedDate: v.testedDate ?? '',
@@ -95,6 +98,7 @@ export function validateNewRun(v: NewRunValues): FlatErrors {
 export interface EditRunValues {
   code: string;
   scenario: string;
+  reportDocNo: string;
   testerId: number | null;
   buildId: number | null;
   testedDate: string | null;
@@ -109,6 +113,7 @@ export function editRunDefaults(run: RunDTO): EditRunValues {
   return {
     code: run.code,
     scenario: run.scenario ?? '',
+    reportDocNo: run.reportDocNo,
     testerId: run.tester?.id ?? null,
     buildId: run.build?.id ?? null,
     testedDate: run.testedDate,
@@ -124,6 +129,7 @@ export function editRunBody(v: EditRunValues) {
   return {
     code: v.code,
     scenario: v.scenario,
+    reportDocNo: v.reportDocNo,
     testerId: v.testerId,
     buildId: v.buildId,
     testedDate: v.testedDate ?? '',
@@ -147,6 +153,7 @@ export function validateEditRun(v: EditRunValues): FlatErrors {
 export interface DuplicateRunValues {
   code: string;
   scenario: string;
+  reportDocNo: string;
   testerId: number | null;
   buildId: number | null;
   environment: EnvRow[];
@@ -156,6 +163,7 @@ export function duplicateRunDefaults(run: RunDTO, planRuns: RunDTO[]): Duplicate
   return {
     code: suggestDuplicateCode(run.code, usedCodes(planRuns)),
     scenario: run.scenario ?? '',
+    reportDocNo: run.reportDocNo,
     testerId: run.tester?.id ?? null,
     buildId: run.build?.id ?? null,
     environment: envRowsFromEntries(run.environment),
@@ -166,6 +174,7 @@ export function duplicateRunBody(v: DuplicateRunValues) {
   return {
     code: v.code,
     scenario: v.scenario,
+    ...(v.reportDocNo.trim() && { reportDocNo: v.reportDocNo }),
     testerId: v.testerId,
     buildId: v.buildId,
     environment: envEntriesOf(v.environment),

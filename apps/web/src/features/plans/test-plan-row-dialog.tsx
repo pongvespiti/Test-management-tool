@@ -1,0 +1,373 @@
+'use client';
+
+import type { AttachmentDTO, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
+import { ImagePlus, RotateCcw, X } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { IconButton } from '@/components/common/icon-button';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/lib/api/collab';
+import { useEditTestPlan, useTestPlan } from '@/lib/api/test-plan';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import { useProject } from '@/providers/project-provider';
+
+const RESULTS = ['PASS', 'PASS WITH CONDITION', 'NOT PASS', 'IN PROGRESS', 'NOT STARTED', '-'];
+const GENERATED = '__generated__';
+
+interface Draft {
+  subTopic: string;
+  purpose: string;
+  category: string;
+  environment: string;
+  device: string;
+  pic: string;
+  result: string;
+  docNo: string;
+  remark: string;
+  notTested: boolean;
+  suiteIds: number[];
+}
+
+const draftOf = (r: TestPlanItemDTO): Draft => ({
+  subTopic: r.subTopic,
+  purpose: r.purpose,
+  category: r.category,
+  environment: r.environment,
+  device: r.device,
+  pic: r.pic,
+  result: r.result,
+  docNo: r.docNo,
+  remark: r.remark,
+  notTested: r.notTested,
+  suiteIds: r.suiteIds,
+});
+
+/** Edits one sub-topic row: every text, grey, linked suites and the pictures of two cells. */
+export function TestPlanRowDialog({
+  row,
+  suites,
+  planId,
+  onClose,
+  onChanged,
+}: {
+  row: TestPlanItemDTO | null;
+  suites: TestPlanDocDTO['suites'];
+  planId: number;
+  onClose: () => void;
+  onChanged: (doc: TestPlanDocDTO) => void;
+}) {
+  const { projectId } = useProject();
+  const edit = useEditTestPlan(projectId, planId);
+  const id = useId();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [shownFor, setShownFor] = useState<number | null>(null);
+  if ((row?.id ?? null) !== shownFor) {
+    setShownFor(row?.id ?? null);
+    setDraft(row ? draftOf(row) : null);
+  }
+  const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+
+  const submit = async () => {
+    if (!row || !draft) return;
+    try {
+      await edit.mutateAsync({ kind: 'updateRow', rowId: row.id, patch: draft });
+      notifySuccess(`${row.no} ${draft.subTopic} saved.`);
+      onClose();
+    } catch (err) {
+      notifyError(err, 'Could not save the row');
+    }
+  };
+
+  const generatedField = (key: 'device' | 'pic' | 'docNo', label: string, multiline = false) => {
+    if (!row || !draft) return null;
+    const generated = row.generated[key];
+    const Field = multiline ? Textarea : Input;
+    return (
+      <div className="grid gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`${id}-${key}`}>{label}</Label>
+          {draft[key] && generated && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => set({ [key]: '' })}>
+              <RotateCcw />
+              Use generated
+            </Button>
+          )}
+        </div>
+        <Field
+          id={`${id}-${key}`}
+          {...(multiline ? { rows: 3 } : {})}
+          maxLength={4000}
+          placeholder={generated || undefined}
+          value={draft[key]}
+          onChange={(e: React.ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) =>
+            set({ [key]: e.currentTarget.value })
+          }
+        />
+      </div>
+    );
+  };
+
+  return (
+    <Dialog open={row !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[760px]">
+        <DialogHeader>
+          <DialogTitle>
+            {row?.no} {row?.subTopic}
+          </DialogTitle>
+          <DialogDescription>
+            Empty Device under test, PIC, Result and Doc No. use the values of the linked suites
+            (their runs in this plan and their summary report).
+          </DialogDescription>
+        </DialogHeader>
+        {row && draft && (
+          <form
+            id={`${id}-form`}
+            className="flex max-h-[64vh] flex-col gap-4 overflow-y-auto pr-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-sub`}>Sub topic</Label>
+              <Input
+                id={`${id}-sub`}
+                required
+                maxLength={300}
+                value={draft.subTopic}
+                onChange={(e) => set({ subTopic: e.currentTarget.value })}
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={draft.notTested}
+                onCheckedChange={(v) => set({ notTested: v === true })}
+                aria-label="Not tested in this step"
+              />
+              Not tested in this step (grey; the data stays)
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${id}-purpose`}>Purpose</Label>
+                <Textarea
+                  id={`${id}-purpose`}
+                  rows={3}
+                  maxLength={4000}
+                  value={draft.purpose}
+                  onChange={(e) => set({ purpose: e.currentTarget.value })}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${id}-cat`}>Test category</Label>
+                <Textarea
+                  id={`${id}-cat`}
+                  rows={3}
+                  maxLength={4000}
+                  value={draft.category}
+                  onChange={(e) => set({ category: e.currentTarget.value })}
+                />
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-env`}>Test environment</Label>
+              <Textarea
+                id={`${id}-env`}
+                rows={2}
+                maxLength={4000}
+                value={draft.environment}
+                onChange={(e) => set({ environment: e.currentTarget.value })}
+              />
+              <PictureList
+                rowId={row.id}
+                slot="plan_row_env"
+                list={row.pictures.environment}
+                planId={planId}
+                onChanged={onChanged}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              {generatedField('device', 'Device under test', true)}
+              <PictureList
+                rowId={row.id}
+                slot="plan_row_device"
+                list={row.pictures.device}
+                planId={planId}
+                onChanged={onChanged}
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {generatedField('pic', 'PIC')}
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${id}-result`}>Result</Label>
+                <Select
+                  value={draft.result || GENERATED}
+                  onValueChange={(v) => set({ result: v === GENERATED ? '' : v })}
+                >
+                  <SelectTrigger id={`${id}-result`} aria-label="Result" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={GENERATED}>
+                      From the results{row.generated.result ? ` (${row.generated.result})` : ''}
+                    </SelectItem>
+                    {RESULTS.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {r}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {generatedField('docNo', 'Doc No. of the test summary')}
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${id}-remark`}>Remark</Label>
+                <Input
+                  id={`${id}-remark`}
+                  maxLength={4000}
+                  value={draft.remark}
+                  onChange={(e) => set({ remark: e.currentTarget.value })}
+                />
+              </div>
+            </div>
+            <fieldset className="grid gap-1.5">
+              <legend className="mb-1 text-sm font-medium">Linked suites (results from TMT)</legend>
+              {suites.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  The plan has no test runs; fill the row by hand.
+                </p>
+              ) : (
+                <div className="grid gap-1 sm:grid-cols-2">
+                  {suites.map((s) => (
+                    <label key={s.id} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={draft.suiteIds.includes(s.id)}
+                        aria-label={`Link ${s.name}`}
+                        onCheckedChange={(v) =>
+                          set({
+                            suiteIds:
+                              v === true
+                                ? [...draft.suiteIds, s.id]
+                                : draft.suiteIds.filter((x) => x !== s.id),
+                          })
+                        }
+                      />
+                      {s.topic ? `${s.topic} · ` : ''}
+                      {s.name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+          </form>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={`${id}-form`} loading={edit.isPending}>
+            Save row
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Pictures of one cell: thumbnails with remove, and add from a file. */
+function PictureList({
+  rowId,
+  slot,
+  list,
+  planId,
+  onChanged,
+}: {
+  rowId: number;
+  slot: 'plan_row_env' | 'plan_row_device';
+  list: AttachmentDTO[];
+  planId: number;
+  onChanged: (doc: TestPlanDocDTO) => void;
+}) {
+  const { projectId } = useProject();
+  const upload = useUploadAttachment(projectId);
+  const remove = useDeleteAttachment(projectId);
+  const doc = useTestPlan(projectId, planId);
+  const picker = useRef<HTMLInputElement>(null);
+  const refresh = async () => {
+    const next = await doc.refetch();
+    if (next.data) onChanged(next.data);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {list.map((a) => (
+        <span key={a.id} className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API */}
+          <img
+            src={attachmentUrl(projectId, a.id)}
+            alt={a.fileName}
+            className="h-16 max-w-32 rounded border object-contain"
+          />
+          <IconButton
+            label={`Remove picture ${a.fileName}`}
+            className="absolute -top-2 -right-2 size-5 rounded-full bg-background"
+            onClick={async () => {
+              try {
+                await remove.mutateAsync({ attachmentId: a.id, entityType: slot, entityId: rowId });
+                await refresh();
+              } catch (err) {
+                notifyError(err, 'Could not remove the picture');
+              }
+            }}
+          >
+            <X className="size-3" />
+          </IconButton>
+        </span>
+      ))}
+      <input
+        ref={picker}
+        type="file"
+        accept="image/png,image/jpeg,image/gif"
+        hidden
+        aria-label={slot === 'plan_row_env' ? 'Environment picture' : 'Device picture'}
+        onChange={async (e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (!file) return;
+          try {
+            await upload.mutateAsync({ entityType: slot, entityId: rowId, file });
+            await refresh();
+          } catch (err) {
+            notifyError(err, 'Could not add the picture');
+          }
+        }}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        loading={upload.isPending}
+        onClick={() => picker.current?.click()}
+      >
+        <ImagePlus />
+        Picture
+      </Button>
+    </div>
+  );
+}

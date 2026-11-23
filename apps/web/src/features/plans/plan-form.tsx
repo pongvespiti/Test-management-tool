@@ -8,7 +8,7 @@ import {
   type ReportMode,
 } from '@tmt/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { ReleaseSelect } from '@/components/common/release-select';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { flatResolver, schemaErrors } from '@/lib/form-errors';
 import { ApiError } from '@/lib/api/client';
-import { useCreatePlan, useDocNoSuggestion, useUpdatePlan } from '@/lib/api/plans';
+import { useCreatePlan, useUpdatePlan } from '@/lib/api/plans';
 import { useReleases } from '@/lib/api/projects';
 import { useTemplates } from '@/lib/api/templates';
 import { toId } from '@/lib/forms';
@@ -116,19 +116,10 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
   const create = useCreatePlan(projectId);
   const update = useUpdatePlan(projectId);
   const templates = useTemplates(projectId);
-  const suggestion = useDocNoSuggestion(projectId, plan === null);
   const form = useForm<PlanFormValues>({
     defaultValues: planFormValues(plan, defaultReleaseId),
     resolver,
   });
-
-  // Prefill the suggested Doc No. once it arrives, unless the user already typed one.
-  const suggested = suggestion.data?.docNo;
-  const { getValues, getFieldState, setValue } = form;
-  useEffect(() => {
-    if (suggested && getValues('docNo') === '' && !getFieldState('docNo').isDirty)
-      setValue('docNo', suggested);
-  }, [suggested, getValues, getFieldState, setValue]);
 
   const options = useMemo(
     () => templateOptions(templates.data ?? [], plan?.templateId ?? null),
@@ -163,11 +154,14 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
               <FormItem>
                 <FormLabel>Doc No.</FormLabel>
                 <FormControl>
-                  <Input className="font-mono" required {...field} />
+                  <Input
+                    className="font-mono"
+                    required
+                    placeholder="e.g. 26TR-TEAM-11-01"
+                    {...field}
+                  />
                 </FormControl>
-                <FormDescription>
-                  Suggested from the project pattern — use the number from document control
-                </FormDescription>
+                <FormDescription>The number from the company document system</FormDescription>
                 <FormMessage />
               </FormItem>
             )}

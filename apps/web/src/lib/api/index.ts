@@ -24,3 +24,4 @@ export * from './requirements';
 export * from './notifications';
 export * from './devices';
 export * from './reviews';
+export * from './test-plan';

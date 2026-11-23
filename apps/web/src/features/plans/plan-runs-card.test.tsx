@@ -224,6 +224,7 @@ describe('PlanRunsCard', () => {
     expect(api.find('PATCH', '/projects/3/runs/21')[0]!.body).toEqual({
       code: 'KR_01',
       scenario: 'AP mode · iOS',
+      reportDocNo: '',
       testerId: 1,
       buildId: null,
       testedDate: '2026-10-02',

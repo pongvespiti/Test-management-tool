@@ -11,7 +11,8 @@ import { qk } from './keys';
 import { STREAM_UPLOAD_PREFIX } from '../upload-path';
 
 /** Entity types that can own attachments through the generic endpoint. */
-export type AttachableType = 'run_case' | 'defect' | 'test_case' | 'plan' | 'comment';
+export type AttachableType =
+  'run_case' | 'defect' | 'test_case' | 'plan' | 'comment' | 'plan_row_env' | 'plan_row_device';
 
 // ------------------------------------------------------------------ comments
 

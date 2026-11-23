@@ -37,7 +37,9 @@ export function NotificationsPage() {
       <PageHeader
         eyebrow={project.name}
         title="Notifications"
-        subtitle={t('Runs given to you, due dates, fixes to retest, changed requirements and report reviews')}
+        subtitle={t(
+          'Runs given to you, due dates, fixes to retest, changed requirements and report reviews',
+        )}
         actions={
           <Button
             variant="outline"

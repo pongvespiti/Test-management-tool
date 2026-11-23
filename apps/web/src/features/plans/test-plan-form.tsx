@@ -1,10 +1,29 @@
 'use client';
 
-import { PLAN_REVIEW_TOPIC, type PlanDTO, type TestPlanRowDTO } from '@tmt/shared';
-import { ClipboardList, FileSpreadsheet, Pencil, RotateCcw } from 'lucide-react';
-import { useId, useState } from 'react';
+import {
+  PLAN_REVIEW_TOPIC,
+  type AttachmentDTO,
+  type PlanDTO,
+  type TestPlanDocDTO,
+  type TestPlanItemDTO,
+  type TestPlanTopicDTO,
+} from '@tmt/shared';
+import {
+  ArrowDown,
+  ArrowUp,
+  ClipboardList,
+  Copy,
+  EyeOff,
+  FileSpreadsheet,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import { confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
+import { IconButton } from '@/components/common/icon-button';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +34,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -32,18 +50,17 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
-import { useSaveTopicNotes, useTestPlanForm } from '@/lib/api/plans';
+import { attachmentUrl } from '@/lib/api/collab';
+import { usePlans } from '@/lib/api/plans';
 import { usePlanReviews } from '@/lib/api/reviews';
+import { useEditTestPlan, useTestPlan, type TestPlanEdit } from '@/lib/api/test-plan';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { ReportComments } from './report-comments';
 import { ReviewBar, ReviewPill } from './review-bar';
-
-const RESULTS = ['PASS', 'PASS WITH CONDITION', 'NOT PASS', 'IN PROGRESS', 'NOT STARTED'];
-const GENERATED = '__generated__';
+import { TestPlanRowDialog } from './test-plan-row-dialog';
 
 const RESULT_TONES: Record<string, { fg: string; bg: string }> = {
   PASS: { fg: '#2B8A3E', bg: '#EBFBEE' },
@@ -51,18 +68,38 @@ const RESULT_TONES: Record<string, { fg: string; bg: string }> = {
   'NOT PASS': { fg: '#C92A2A', bg: '#FFF5F5' },
   'IN PROGRESS': { fg: '#E67700', bg: '#FFF9DB' },
 };
+const GREY = 'bg-[#D9D9D9]/70';
 
-function Edited() {
+function Generated() {
   return (
-    <span className="ml-1 rounded bg-accent px-1 text-[10px] font-semibold text-accent-foreground">
-      edited
+    <span className="ml-1 rounded bg-[#E7F5FF] px-1 text-[10px] font-semibold text-[#1864AB]">
+      from runs
     </span>
   );
 }
 
+function Pictures({ list }: { list: AttachmentDTO[] }) {
+  const { projectId } = useProject();
+  if (list.length === 0) return null;
+  return (
+    <div className="mt-1 flex flex-col gap-1">
+      {list.map((a) => (
+        <a key={a.id} href={attachmentUrl(projectId, a.id)} target="_blank" rel="noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API */}
+          <img
+            src={attachmentUrl(projectId, a.id)}
+            alt={a.fileName}
+            className="max-h-28 max-w-[220px] rounded border bg-white object-contain"
+          />
+        </a>
+      ))}
+    </div>
+  );
+}
+
 /**
- * The test plan form as it will be exported: one row per sub-topic. Purpose, category, devices,
- * PIC, result, Doc No. and remark can be typed over; empty values fall back to the generated ones.
+ * The plan's own test plan document: topics and sub-topics as the team writes them, every cell
+ * editable, grey rows for what this step does not test, values from the linked suites' runs.
  */
 export function TestPlanFormView({
   plan,
@@ -74,42 +111,74 @@ export function TestPlanFormView({
   onExport: () => void;
 }) {
   const { projectId } = useProject();
-  const form = useTestPlanForm(projectId, plan.id);
+  const doc = useTestPlan(projectId, plan.id);
+  const edit = useEditTestPlan(projectId, plan.id);
   const reviews = usePlanReviews(projectId, plan.id);
-  const [editing, setEditing] = useState<TestPlanRowDTO | null>(null);
-  const rows = form.data?.rows ?? [];
+  const [editing, setEditing] = useState<TestPlanItemDTO | null>(null);
+  const [copying, setCopying] = useState(false);
   const reviewOf = (topic: string) =>
     reviews.data?.find((r) => r.topic.toLowerCase() === topic.toLowerCase());
   const planReview = reviewOf(PLAN_REVIEW_TOPIC);
+  const topics = doc.data?.topics ?? [];
+
+  const run = async (e: TestPlanEdit, done?: string) => {
+    try {
+      await edit.mutateAsync(e);
+      if (done) notifySuccess(done);
+      return true;
+    } catch (err) {
+      notifyError(err, 'Could not save the test plan');
+      return false;
+    }
+  };
+
+  const addTopic = () => {
+    const name = window.prompt('Name of the new topic');
+    if (name?.trim()) void run({ kind: 'addTopic', name: name.trim() });
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <ReviewBar plan={plan} topic={PLAN_REVIEW_TOPIC} review={planReview} name="Test plan" />
       <SectionCard
         title="Test plan"
-        subtitle="What the exported test plan shows. Values come from the test runs and the summary report texts; edit a row to type over them."
+        subtitle="The document of this step: click a row to edit it. Grey rows are not tested in this step; their data is kept for the next steps."
         actions={
-          <Button variant="outline" onClick={onExport}>
-            <FileSpreadsheet />
-            Export test plan
-          </Button>
+          <>
+            {editable && (
+              <>
+                <Button variant="outline" onClick={() => setCopying(true)}>
+                  <Copy />
+                  Copy from step…
+                </Button>
+                <Button variant="outline" onClick={addTopic}>
+                  <Plus />
+                  Topic
+                </Button>
+              </>
+            )}
+            <Button variant="outline" onClick={onExport}>
+              <FileSpreadsheet />
+              Export test plan
+            </Button>
+          </>
         }
         flush
       >
-        {form.isPending ? (
+        {doc.isPending ? (
           <div className="flex justify-center py-10">
             <Spinner />
           </div>
-        ) : form.isError ? (
+        ) : doc.isError ? (
           <div className="px-5 pb-5">
-            <ErrorAlert error={form.error} onRetry={() => void form.refetch()} />
+            <ErrorAlert error={doc.error} onRetry={() => void doc.refetch()} />
           </div>
-        ) : rows.length === 0 ? (
+        ) : topics.length === 0 ? (
           <EmptyState
             compact
             icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
             title="No topics yet"
-            description="Add test runs to the plan; each suite becomes a sub-topic of the test plan."
+            description="Copy the test plan of an earlier step, add a topic, or add test runs to the plan."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -123,6 +192,7 @@ export function TestPlanFormView({
                     'Sub topic',
                     'Purpose',
                     'Test category',
+                    'Test environment',
                     'Device under test',
                     'PIC',
                     'Result',
@@ -135,262 +205,324 @@ export function TestPlanFormView({
                     </TableHead>
                   ))}
                   <TableHead className={cn(TH, 'pr-5')}>
-                    <span className="sr-only">Edit</span>
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((r) => {
-                  const n = r.notes;
-                  return (
-                    <TableRow key={r.value} className="align-top hover:bg-transparent">
-                      <TableCell className="pl-5 font-semibold">{r.no}</TableCell>
-                      <TableCell className="max-w-[160px] font-semibold whitespace-normal">
-                        {r.topic}
-                      </TableCell>
-                      <TableCell>{r.subNo}</TableCell>
-                      <TableCell className="max-w-[200px] font-medium whitespace-normal">
-                        {r.subTopic}
-                      </TableCell>
-                      <TableCell className="max-w-[240px] text-sm whitespace-pre-line">
-                        {r.shown.purpose || <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="max-w-[220px] text-sm whitespace-pre-line">
-                        {r.shown.category || <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="max-w-[320px] text-xs whitespace-pre-line">
-                        {r.shown.devices}
-                        {n.devices && <Edited />}
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-normal">
-                        {r.shown.pic}
-                        {n.pic && <Edited />}
-                      </TableCell>
-                      <TableCell>
-                        <StatusPill
-                          tone={RESULT_TONES[r.shown.result] ?? { fg: '#495057', bg: '#F1F3F5' }}
-                        >
-                          {r.shown.result}
-                        </StatusPill>
-                        {n.result && <Edited />}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">{r.shown.docNo}</TableCell>
-                      <TableCell className="max-w-[180px] text-sm whitespace-pre-line">
-                        {r.shown.remark}
-                      </TableCell>
-                      <TableCell>
-                        <ReviewPill review={reviewOf(r.value)} />
-                      </TableCell>
-                      <TableCell className="pr-5">
-                        {editable && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Edit ${r.subNo} ${r.subTopic}`}
-                            onClick={() => setEditing(r)}
-                          >
-                            <Pencil />
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                {topics.map((t, ti) => (
+                  <TopicRows
+                    key={t.id}
+                    topic={t}
+                    first={ti === 0}
+                    last={ti === topics.length - 1}
+                    editable={editable}
+                    onEdit={setEditing}
+                    run={run}
+                    reviewOf={reviewOf}
+                  />
+                ))}
               </TableBody>
             </Table>
           </div>
         )}
       </SectionCard>
       <ReportComments plan={plan} topic={PLAN_REVIEW_TOPIC} review={planReview} />
-      <RowDialog
+      <TestPlanRowDialog
         row={editing}
-        projectId={projectId}
+        suites={doc.data?.suites ?? []}
         planId={plan.id}
         onClose={() => setEditing(null)}
+        onChanged={(next: TestPlanDocDTO) => {
+          const fresh = next.topics.flatMap((t) => t.rows).find((r) => r.id === editing?.id);
+          if (fresh) setEditing(fresh);
+        }}
+      />
+      <CopyDialog
+        open={copying}
+        plan={plan}
+        hasRows={topics.length > 0}
+        onClose={() => setCopying(false)}
+        onCopy={async (fromPlanId) => {
+          if (await run({ kind: 'copy', fromPlanId }, 'Test plan copied.')) setCopying(false);
+        }}
       />
     </div>
   );
 }
 
-interface Draft {
-  purpose: string;
-  scope: string;
-  devices: string;
-  pic: string;
-  result: string;
-  docNo: string;
-  planRemark: string;
-}
-
-function RowDialog({
-  row,
-  projectId,
-  planId,
-  onClose,
+function TopicRows({
+  topic: t,
+  first,
+  last,
+  editable,
+  onEdit,
+  run,
+  reviewOf,
 }: {
-  row: TestPlanRowDTO | null;
-  projectId: number;
-  planId: number;
-  onClose: () => void;
+  topic: TestPlanTopicDTO;
+  first: boolean;
+  last: boolean;
+  editable: boolean;
+  onEdit: (row: TestPlanItemDTO) => void;
+  run: (e: TestPlanEdit, done?: string) => Promise<boolean>;
+  reviewOf: (topic: string) => Parameters<typeof ReviewPill>[0]['review'];
 }) {
-  const save = useSaveTopicNotes(projectId, planId);
-  const id = useId();
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [shownFor, setShownFor] = useState<TestPlanRowDTO | null>(null);
-  if (row !== shownFor) {
-    setShownFor(row);
-    setDraft(
-      row
-        ? {
-            purpose: row.shown.purpose,
-            scope: row.shown.category,
-            devices: row.notes.devices,
-            pic: row.notes.pic,
-            result: row.notes.result,
-            docNo: row.notes.docNo,
-            planRemark: row.notes.planRemark,
-          }
-        : null,
+  const span = Math.max(1, t.rows.length);
+  const topicCells = (
+    <>
+      <TableCell rowSpan={span} className="pl-5 align-middle font-semibold">
+        {t.no}
+      </TableCell>
+      <TableCell rowSpan={span} className="max-w-[180px] align-middle whitespace-normal">
+        <div className="font-semibold">{t.name}</div>
+        {editable && (
+          <div className="mt-1 flex flex-wrap gap-0.5">
+            <IconButton
+              label={`Rename topic ${t.name}`}
+              className="size-7"
+              onClick={() => {
+                const name = window.prompt('Topic name', t.name);
+                if (name?.trim() && name.trim() !== t.name)
+                  void run({ kind: 'renameTopic', topicId: t.id, name: name.trim() });
+              }}
+            >
+              <Pencil className="size-3.5" />
+            </IconButton>
+            <IconButton
+              label={`Add a sub-topic to ${t.name}`}
+              className="size-7"
+              onClick={() => void run({ kind: 'addRow', topicId: t.id })}
+            >
+              <Plus className="size-3.5" />
+            </IconButton>
+            {!first && (
+              <IconButton
+                label={`Move topic ${t.name} up`}
+                className="size-7"
+                onClick={() => void run({ kind: 'moveTopic', topicId: t.id, direction: 'up' })}
+              >
+                <ArrowUp className="size-3.5" />
+              </IconButton>
+            )}
+            {!last && (
+              <IconButton
+                label={`Move topic ${t.name} down`}
+                className="size-7"
+                onClick={() => void run({ kind: 'moveTopic', topicId: t.id, direction: 'down' })}
+              >
+                <ArrowDown className="size-3.5" />
+              </IconButton>
+            )}
+            <IconButton
+              label={`Delete topic ${t.name}`}
+              className="size-7"
+              onClick={() =>
+                confirmDelete(`topic ${t.name} and its ${t.rows.length} sub-topic(s)`, () =>
+                  run({ kind: 'deleteTopic', topicId: t.id }),
+                )
+              }
+            >
+              <Trash2 className="size-3.5" />
+            </IconButton>
+          </div>
+        )}
+      </TableCell>
+    </>
+  );
+
+  if (t.rows.length === 0) {
+    return (
+      <TableRow className="hover:bg-transparent">
+        {topicCells}
+        <TableCell colSpan={12} className="text-sm text-muted-foreground">
+          No sub-topics — add one with +.
+        </TableCell>
+      </TableRow>
     );
   }
-  const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
-
-  const submit = async () => {
-    if (!row || !draft) return;
-    try {
-      await save.mutateAsync({ topic: row.value, ...draft });
-      notifySuccess(`${row.subNo} ${row.subTopic} saved.`);
-      onClose();
-    } catch (err) {
-      notifyError(err, 'Could not save the row');
-    }
-  };
 
   return (
-    <Dialog open={row !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-[680px]">
+    <>
+      {t.rows.map((r, i) => {
+        const grey = r.notTested && GREY;
+        const cell = cn('align-top whitespace-pre-line', grey, editable && 'cursor-pointer');
+        const open = editable ? () => onEdit(r) : undefined;
+        return (
+          <TableRow
+            key={r.id}
+            aria-label={`${r.no} ${r.subTopic}`}
+            className={cn('align-top hover:bg-transparent', r.notTested && 'text-muted-foreground')}
+          >
+            {i === 0 && topicCells}
+            <TableCell className={cell} onClick={open}>
+              {r.no}
+            </TableCell>
+            <TableCell
+              className={cn(cell, 'max-w-[200px] font-medium whitespace-normal')}
+              onClick={open}
+            >
+              {r.subTopic}
+              {r.notTested && (
+                <div className="text-[11px] font-semibold">Not tested in this step</div>
+              )}
+            </TableCell>
+            <TableCell className={cn(cell, 'max-w-[240px] text-sm')} onClick={open}>
+              {r.purpose || <span className="text-muted-foreground">—</span>}
+            </TableCell>
+            <TableCell className={cn(cell, 'max-w-[220px] text-sm')} onClick={open}>
+              {r.category}
+            </TableCell>
+            <TableCell className={cn(cell, 'max-w-[240px] text-xs')} onClick={open}>
+              {r.environment}
+              <Pictures list={r.pictures.environment} />
+            </TableCell>
+            <TableCell className={cn(cell, 'max-w-[300px] text-xs')} onClick={open}>
+              {r.shown.device}
+              {!r.device && r.shown.device && <Generated />}
+              <Pictures list={r.pictures.device} />
+            </TableCell>
+            <TableCell className={cn(cell, 'text-sm whitespace-normal')} onClick={open}>
+              {r.shown.pic}
+              {!r.pic && r.shown.pic && <Generated />}
+            </TableCell>
+            <TableCell className={cell} onClick={open}>
+              {r.shown.result && (
+                <StatusPill tone={RESULT_TONES[r.shown.result] ?? { fg: '#495057', bg: '#F1F3F5' }}>
+                  {r.shown.result}
+                </StatusPill>
+              )}
+              {!r.result && r.shown.result && <Generated />}
+            </TableCell>
+            <TableCell className={cn(cell, 'font-mono text-xs')} onClick={open}>
+              {r.shown.docNo}
+            </TableCell>
+            <TableCell className={cn(cell, 'max-w-[180px] text-sm')} onClick={open}>
+              {r.remark}
+            </TableCell>
+            <TableCell className={cn('align-top', grey)}>
+              <ReviewPill review={reviewOf(r.subTopic)} />
+            </TableCell>
+            <TableCell className={cn('pr-5 align-top', grey)}>
+              {editable && (
+                <div className="flex gap-0.5">
+                  <IconButton
+                    label={`Move ${r.no} ${r.subTopic} up`}
+                    className="size-7"
+                    onClick={() => void run({ kind: 'moveRow', rowId: r.id, direction: 'up' })}
+                  >
+                    <ArrowUp className="size-3.5" />
+                  </IconButton>
+                  <IconButton
+                    label={`Move ${r.no} ${r.subTopic} down`}
+                    className="size-7"
+                    onClick={() => void run({ kind: 'moveRow', rowId: r.id, direction: 'down' })}
+                  >
+                    <ArrowDown className="size-3.5" />
+                  </IconButton>
+                  <IconButton
+                    label={
+                      r.notTested
+                        ? `Test ${r.no} ${r.subTopic} in this step`
+                        : `Not tested in this step: ${r.no} ${r.subTopic}`
+                    }
+                    className={cn('size-7', r.notTested && 'bg-[#D9D9D9]')}
+                    onClick={() =>
+                      void run({
+                        kind: 'updateRow',
+                        rowId: r.id,
+                        patch: { notTested: !r.notTested },
+                      })
+                    }
+                  >
+                    <EyeOff className="size-3.5" />
+                  </IconButton>
+                  <IconButton
+                    label={`Delete ${r.no} ${r.subTopic}`}
+                    className="size-7"
+                    onClick={() =>
+                      confirmDelete(`${r.no} ${r.subTopic}`, () =>
+                        run({ kind: 'deleteRow', rowId: r.id }),
+                      )
+                    }
+                  >
+                    <Trash2 className="size-3.5" />
+                  </IconButton>
+                </div>
+              )}
+            </TableCell>
+          </TableRow>
+        );
+      })}
+    </>
+  );
+}
+
+/** Copies the test plan of another step (only while nobody edited this one). */
+function CopyDialog({
+  open,
+  plan,
+  hasRows,
+  onClose,
+  onCopy,
+}: {
+  open: boolean;
+  plan: PlanDTO;
+  hasRows: boolean;
+  onClose: () => void;
+  onCopy: (fromPlanId: number) => Promise<void>;
+}) {
+  const { projectId } = useProject();
+  const plans = usePlans(projectId);
+  const others = (plans.data ?? []).filter((p) => p.id !== plan.id);
+  // Default: the latest plan created before this one.
+  const earlier = others
+    .filter((p) => p.createdAt < plan.createdAt)
+    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const [picked, setPicked] = useState<string>('');
+  const value = picked || (earlier[0] ? String(earlier[0].id) : '');
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            {row?.subNo} {row?.subTopic}
-          </DialogTitle>
+          <DialogTitle>Copy the test plan of another step</DialogTitle>
           <DialogDescription>
-            Empty Device under test, PIC and Result use the values generated from the test runs.
-            Purpose and Test category are the texts of this topic&apos;s summary report.
+            Topics, sub-topics, texts, pictures, links and grey rows are copied; Result starts
+            empty.
+            {hasRows &&
+              ' This replaces the rows filled from the test runs; it is refused once someone edited this test plan.'}
           </DialogDescription>
         </DialogHeader>
-        {row && draft && (
-          <form
-            id={`${id}-form`}
-            className="flex max-h-[62vh] flex-col gap-4 overflow-y-auto pr-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <div className="grid gap-1.5">
-              <Label htmlFor={`${id}-purpose`}>Purpose</Label>
-              <Textarea
-                id={`${id}-purpose`}
-                rows={2}
-                maxLength={4000}
-                value={draft.purpose}
-                onChange={(e) => set({ purpose: e.currentTarget.value })}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`${id}-scope`}>Test category</Label>
-              <Textarea
-                id={`${id}-scope`}
-                rows={3}
-                maxLength={4000}
-                value={draft.scope}
-                onChange={(e) => set({ scope: e.currentTarget.value })}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor={`${id}-devices`}>Device under test</Label>
-                {draft.devices && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => set({ devices: '' })}
-                  >
-                    <RotateCcw />
-                    Use generated
-                  </Button>
-                )}
-              </div>
-              <Textarea
-                id={`${id}-devices`}
-                rows={4}
-                maxLength={4000}
-                placeholder={row.generated.devices}
-                value={draft.devices}
-                onChange={(e) => set({ devices: e.currentTarget.value })}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-pic`}>PIC</Label>
-                <Input
-                  id={`${id}-pic`}
-                  maxLength={200}
-                  placeholder={row.generated.pic || 'Testers of the runs'}
-                  value={draft.pic}
-                  onChange={(e) => set({ pic: e.currentTarget.value })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-result`}>Result</Label>
-                <Select
-                  value={draft.result || GENERATED}
-                  onValueChange={(v) => set({ result: v === GENERATED ? '' : v })}
-                >
-                  <SelectTrigger id={`${id}-result`} aria-label="Result" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={GENERATED}>
-                      From the results ({row.generated.result})
-                    </SelectItem>
-                    {RESULTS.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {r}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-doc`}>Doc No. of the test report</Label>
-                <Input
-                  id={`${id}-doc`}
-                  maxLength={60}
-                  placeholder="e.g. 26TR-TEAM-11-047"
-                  value={draft.docNo}
-                  onChange={(e) => set({ docNo: e.currentTarget.value })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-remark`}>Remark</Label>
-                <Input
-                  id={`${id}-remark`}
-                  maxLength={4000}
-                  value={draft.planRemark}
-                  onChange={(e) => set({ planRemark: e.currentTarget.value })}
-                />
-              </div>
-            </div>
-          </form>
-        )}
+        <div className="grid gap-1.5">
+          <Label htmlFor="copy-from">Copy from</Label>
+          <Select value={value} onValueChange={setPicked}>
+            <SelectTrigger id="copy-from" aria-label="Copy from" className="w-full">
+              <SelectValue placeholder="Choose a test plan" />
+            </SelectTrigger>
+            <SelectContent>
+              {others.map((p) => (
+                <SelectItem key={p.id} value={String(p.id)}>
+                  {p.docNo} · {p.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form={`${id}-form`} loading={save.isPending}>
-            Save row
+          <Button
+            disabled={!value}
+            loading={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onCopy(Number(value));
+              setBusy(false);
+            }}
+          >
+            Copy
           </Button>
         </DialogFooter>
       </DialogContent>
