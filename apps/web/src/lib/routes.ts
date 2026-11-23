@@ -47,6 +47,7 @@ export const routes = {
   plans: (projectId: Id) => `${project(projectId)}/plans`,
   plan: (projectId: Id, planId: Id) => `${project(projectId)}/plans/${planId}`,
   testPlanForm: (projectId: Id, planId: Id) => `${project(projectId)}/plans/${planId}/form`,
+  testPlanPrint: (projectId: Id, planId: Id) => `${project(projectId)}/plans/${planId}/form/print`,
   topicSummary: (projectId: Id, planId: Id, topic?: string) =>
     `${project(projectId)}/plans/${planId}/summary${toQueryString({ topic })}`,
   runs: (projectId: Id) => `${project(projectId)}/runs`,

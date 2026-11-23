@@ -12,10 +12,11 @@ const base = (projectId: number, planId: number) =>
   `/projects/${projectId}/plans/${planId}/test-plan`;
 
 /** A plan's own test plan table (created on first open). */
-export function useTestPlan(projectId: number, planId: number) {
+export function useTestPlan(projectId: number, planId: number | null) {
   return useQuery({
-    queryKey: qk.testPlan(projectId, planId),
-    queryFn: () => api.get<TestPlanDocDTO>(base(projectId, planId)),
+    queryKey: qk.testPlan(projectId, planId ?? 0),
+    queryFn: () => api.get<TestPlanDocDTO>(base(projectId, planId!)),
+    enabled: planId !== null && planId > 0,
   });
 }
 

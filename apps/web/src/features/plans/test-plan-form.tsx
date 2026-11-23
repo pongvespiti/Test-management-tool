@@ -17,10 +17,13 @@ import {
   FileSpreadsheet,
   MessageSquarePlus,
   Pencil,
+  Printer,
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { routes } from '@/lib/routes';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
@@ -84,6 +87,46 @@ const FIELD_LABELS = {
   remark: 'Remark',
 } as const;
 
+const NO_COMPARE = '__none__';
+
+/** How a row differs from the same topic + sub-topic of the compared step. */
+export interface RowDiff {
+  isNew: boolean;
+  changed: Set<string>;
+}
+
+const COMPARED = [
+  'purpose',
+  'category',
+  'environment',
+  'device',
+  'pic',
+  'docNo',
+  'remark',
+] as const;
+
+/** Rows are matched by topic and sub-topic name (case and spaces do not matter). */
+export function buildDiff(
+  other: TestPlanDocDTO | null,
+): (topic: string, row: TestPlanItemDTO) => RowDiff | null {
+  if (!other) return () => null;
+  const norm = (v: string) => v.trim().replace(/\s+/g, ' ').toLowerCase();
+  const key = (topic: string, sub: string) => `${norm(topic)}|${norm(sub)}`;
+  const byKey = new Map<string, TestPlanItemDTO>();
+  for (const t of other.topics) for (const r of t.rows) byKey.set(key(t.name, r.subTopic), r);
+  const value = (r: TestPlanItemDTO, f: (typeof COMPARED)[number]) =>
+    f === 'device' || f === 'pic' || f === 'docNo' ? r.shown[f] : r[f];
+  return (topic, row) => {
+    const before = byKey.get(key(topic, row.subTopic));
+    if (!before) return { isNew: true, changed: new Set() };
+    const changed = new Set<string>(
+      COMPARED.filter((f) => value(before, f).trim() !== value(row, f).trim()),
+    );
+    if (before.notTested !== row.notTested) changed.add('subTopic');
+    return { isNew: false, changed };
+  };
+}
+
 /** Number of open comments on a cell. */
 function OpenCount({ n }: { n: number }) {
   if (n === 0) return null;
@@ -144,6 +187,10 @@ export function TestPlanFormView({
   const [editing, setEditing] = useState<TestPlanItemDTO | null>(null);
   const [copying, setCopying] = useState(false);
   const [reviewMode, setReviewMode] = useState(false);
+  const [compareWith, setCompareWith] = useState<number | null>(null);
+  const other = useTestPlan(projectId, compareWith);
+  const otherPlans = (usePlans(projectId).data ?? []).filter((p) => p.id !== plan.id);
+  const diffOf = useMemo(() => buildDiff(other.data ?? null), [other.data]);
   const [cellComment, setCellComment] = useState<{ anchor: string; label: string } | null>(null);
   const reviewOf = (topic: string) =>
     reviews.data?.find((r) => r.topic.toLowerCase() === topic.toLowerCase());
@@ -238,6 +285,33 @@ export function TestPlanFormView({
                 </Button>
               </>
             )}
+            <Select
+              value={compareWith ? String(compareWith) : NO_COMPARE}
+              onValueChange={(v) => setCompareWith(v === NO_COMPARE ? null : Number(v))}
+            >
+              <SelectTrigger aria-label="Compare with step" className="w-[220px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_COMPARE}>No comparison</SelectItem>
+                {otherPlans.map((p) => (
+                  <SelectItem key={p.id} value={String(p.id)}>
+                    Compare with {p.docNo} · {p.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {compareWith && (
+              <Button variant="ghost" asChild>
+                <Link href={routes.testPlanForm(projectId, compareWith)}>Open that step</Link>
+              </Button>
+            )}
+            <Button variant="outline" asChild>
+              <Link href={routes.testPlanPrint(projectId, plan.id)}>
+                <Printer />
+                Print / PDF
+              </Link>
+            </Button>
             <Button variant="outline" onClick={onExport}>
               <FileSpreadsheet />
               Export test plan
@@ -302,6 +376,7 @@ export function TestPlanFormView({
                     run={run}
                     reviewOf={reviewOf}
                     reviewMode={reviewMode}
+                    diffOf={(r) => diffOf(t.name, r)}
                     openAt={openAt}
                     onCell={(anchor, label) => setCellComment({ anchor, label })}
                   />
@@ -371,6 +446,7 @@ function TopicRows({
   run,
   reviewOf,
   reviewMode,
+  diffOf,
   openAt,
   onCell,
 }: {
@@ -382,6 +458,7 @@ function TopicRows({
   run: (e: TestPlanEdit, done?: string) => Promise<boolean>;
   reviewOf: (topic: string) => Parameters<typeof ReviewPill>[0]['review'];
   reviewMode: boolean;
+  diffOf: (row: TestPlanItemDTO) => RowDiff | null;
   openAt: (anchor: string) => number;
   onCell: (anchor: string, label: string) => void;
 }) {
@@ -475,6 +552,7 @@ function TopicRows({
         const grey = r.notTested && GREY;
         const cell = cn('align-top whitespace-pre-line', grey, editable && 'cursor-pointer');
         const open = editable ? () => onEdit(r) : undefined;
+        const diff = diffOf(r);
         // Review mode: a click comments on the cell; otherwise it edits the row.
         const cellProps = (field: keyof typeof FIELD_LABELS, extra: string) => {
           const anchor = `row:${r.id}:${field}`;
@@ -485,6 +563,7 @@ function TopicRows({
               'relative',
               extra,
               openAt(anchor) > 0 && 'bg-[#FFF3BF]',
+              diff?.changed.has(field) && 'ring-2 ring-[#339AF0] ring-inset',
               reviewMode &&
                 'cursor-crosshair hover:outline-2 hover:-outline-offset-2 hover:outline-[#F59F00]',
             ),
@@ -505,6 +584,11 @@ function TopicRows({
             </TableCell>
             <TableCell {...cellProps('subTopic', 'max-w-[200px] font-medium whitespace-normal')}>
               {r.subTopic}
+              {diff?.isNew && (
+                <span className="ml-1 rounded bg-[#339AF0] px-1 text-[10px] font-semibold text-white">
+                  new
+                </span>
+              )}
               {r.notTested && (
                 <div className="text-[11px] font-semibold">Not tested in this step</div>
               )}
