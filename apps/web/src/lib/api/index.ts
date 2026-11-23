@@ -23,3 +23,4 @@ export * from './sessions';
 export * from './requirements';
 export * from './notifications';
 export * from './devices';
+export * from './reviews';

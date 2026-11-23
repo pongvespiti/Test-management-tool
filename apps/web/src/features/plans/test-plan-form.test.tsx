@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { ProjectRole, TestPlanRowDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { mockApi, openUrl, type ApiCall } from '@/features/cases/test-utils';
+import { mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { PlanDetailPage } from './plan-detail-page';
-import { makePlan, makeRun } from './test-fixtures';
+import { draftReview, makePlan, makeRun } from './test-fixtures';
 
 const notes = {
   docNo: '',
@@ -48,6 +48,16 @@ function row(o: Partial<TestPlanRowDTO> = {}): TestPlanRowDTO {
 
 function stub() {
   return mockApi({
+    'GET /projects/3/plans/7/reviews': [
+      draftReview('Unit operation test', {
+        id: 3,
+        status: 'approved',
+        approvedBy: userRef(6, 'Manager Bob'),
+        approvedAt: '2026-11-24T02:00:00.000Z',
+      }),
+      draftReview('Special mode'),
+      draftReview('@plan'),
+    ],
     'GET /projects/3/plans/7': makePlan(),
     'GET /projects/3/plans/7/runs': [makeRun()],
     'GET /projects/3/plans/7/test-plan': {
@@ -91,6 +101,10 @@ describe('Test plan form tab', () => {
     expect(rows[1]).toHaveTextContent('KR_01: Android / 15');
     expect(rows[2]).toHaveTextContent('TEAMedited');
     expect(rows[2]).toHaveTextContent('TR-9');
+    // Review of each report and of the test plan document.
+    expect(rows[1]).toHaveTextContent('Approved');
+    expect(rows[2]).toHaveTextContent('Draft');
+    expect(screen.getByRole('status', { name: 'Review status' })).toHaveTextContent('Draft');
     // Viewers cannot edit.
     expect(screen.queryByRole('button', { name: /^Edit 1\.1/ })).not.toBeInTheDocument();
   });
@@ -123,6 +137,24 @@ describe('Test plan form tab', () => {
       docNo: 'TR-10',
       planRemark: 'Retest done',
     });
+  });
+
+  it('lets managers edit rows but not on a completed plan', async () => {
+    stub();
+    const { unmount } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
+    expect(
+      await screen.findByRole('button', { name: 'Edit 1.1 Unit operation test' }),
+    ).toBeInTheDocument();
+    unmount();
+    mockApi({
+      'GET /projects/3/plans/7': makePlan({ status: 'completed' }),
+      'GET /projects/3/plans/7/runs': [makeRun()],
+      'GET /projects/3/plans/7/reviews': [],
+      'GET /projects/3/plans/7/test-plan': { rows: [row()] },
+    });
+    renderWithProviders(<PlanDetailPage view="form" />, as('lead'));
+    await screen.findAllByRole('row');
+    expect(screen.queryByRole('button', { name: /^Edit 1\.1/ })).not.toBeInTheDocument();
   });
 
   it('opens the export with the test plan form chosen', async () => {

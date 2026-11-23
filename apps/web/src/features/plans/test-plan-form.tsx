@@ -1,6 +1,6 @@
 'use client';
 
-import type { PlanDTO, TestPlanRowDTO } from '@tmt/shared';
+import { PLAN_REVIEW_TOPIC, type PlanDTO, type TestPlanRowDTO } from '@tmt/shared';
 import { ClipboardList, FileSpreadsheet, Pencil, RotateCcw } from 'lucide-react';
 import { useId, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
@@ -35,9 +35,12 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
 import { useSaveTopicNotes, useTestPlanForm } from '@/lib/api/plans';
+import { usePlanReviews } from '@/lib/api/reviews';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
+import { ReportComments } from './report-comments';
+import { ReviewBar, ReviewPill } from './review-bar';
 
 const RESULTS = ['PASS', 'PASS WITH CONDITION', 'NOT PASS', 'IN PROGRESS', 'NOT STARTED'];
 const GENERATED = '__generated__';
@@ -72,11 +75,16 @@ export function TestPlanFormView({
 }) {
   const { projectId } = useProject();
   const form = useTestPlanForm(projectId, plan.id);
+  const reviews = usePlanReviews(projectId, plan.id);
   const [editing, setEditing] = useState<TestPlanRowDTO | null>(null);
   const rows = form.data?.rows ?? [];
+  const reviewOf = (topic: string) =>
+    reviews.data?.find((r) => r.topic.toLowerCase() === topic.toLowerCase());
+  const planReview = reviewOf(PLAN_REVIEW_TOPIC);
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
+      <ReviewBar plan={plan} topic={PLAN_REVIEW_TOPIC} review={planReview} name="Test plan" />
       <SectionCard
         title="Test plan"
         subtitle="What the exported test plan shows. Values come from the test runs and the summary report texts; edit a row to type over them."
@@ -120,6 +128,7 @@ export function TestPlanFormView({
                     'Result',
                     'Doc No.',
                     'Remark',
+                    'Report',
                   ].map((h, i) => (
                     <TableHead key={h} className={cn(TH, i === 0 && 'pl-5')}>
                       {h}
@@ -169,6 +178,9 @@ export function TestPlanFormView({
                       <TableCell className="max-w-[180px] text-sm whitespace-pre-line">
                         {r.shown.remark}
                       </TableCell>
+                      <TableCell>
+                        <ReviewPill review={reviewOf(r.value)} />
+                      </TableCell>
                       <TableCell className="pr-5">
                         {editable && (
                           <Button
@@ -189,13 +201,14 @@ export function TestPlanFormView({
           </div>
         )}
       </SectionCard>
+      <ReportComments plan={plan} topic={PLAN_REVIEW_TOPIC} review={planReview} />
       <RowDialog
         row={editing}
         projectId={projectId}
         planId={plan.id}
         onClose={() => setEditing(null)}
       />
-    </>
+    </div>
   );
 }
 

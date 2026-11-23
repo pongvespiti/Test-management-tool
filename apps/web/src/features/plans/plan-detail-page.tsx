@@ -296,7 +296,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
       ) : view === 'form' ? (
         <TestPlanFormView
           plan={plan}
-          editable={editable}
+          editable={can('editReports') && !locked}
           onExport={() => {
             setExportTarget('testplan');
             exporter.open(true);

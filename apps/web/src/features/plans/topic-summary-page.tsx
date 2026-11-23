@@ -5,6 +5,7 @@ import {
   TOPIC_JUDGEMENT_LABELS,
   type MatrixGroupBy,
   type PlanDTO,
+  type ReportReviewDTO,
   type TopicJudgement,
   type TopicNotesDTO,
   type TopicSummaryDTO,
@@ -56,6 +57,9 @@ import {
   useTopicSummary,
   type TopicSummaryParams,
 } from '@/lib/api/plans';
+import { usePlanReviews } from '@/lib/api/reviews';
+import { ReportComments } from './report-comments';
+import { REVIEW_LABELS, REVIEW_TONES, ReviewBar, reviewState } from './review-bar';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -135,8 +139,12 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
   const plans = usePlans(projectId);
   const [exporting, setExporting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const reviews = usePlanReviews(projectId, plan.id);
   const data = summary.data;
-  const editable = can('writePlans') && plan.status !== 'completed';
+  // Managers write report texts too; nobody edits them on a completed plan.
+  const editable = can('editReports') && plan.status !== 'completed';
+  const reviewOf = (topic: string) =>
+    reviews.data?.find((r) => r.topic.toLowerCase() === topic.toLowerCase());
 
   const onExport = async () => {
     setExporting(true);
@@ -201,6 +209,7 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
                           {s.number ? `${s.number}${s.level === 1 ? '.' : ''} ` : ''}
                           {s.value}
                         </span>
+                        <TopicBadges review={reviewOf(s.value)} />
                       </SelectItem>
                     ),
                   )}
@@ -277,6 +286,12 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
         ) : data ? (
           <Refreshing active={summary.isPlaceholderData}>
             <div className="flex flex-col gap-4">
+              <ReviewBar
+                plan={plan}
+                topic={data.topic}
+                review={reviewOf(data.topic) ?? data.review}
+                name={`${data.topic} report`}
+              />
               <OverviewCard data={data} editable={editable} onEdit={() => setEditing(true)} />
               <PartView part={data.current} heading="Overall result" projectId={projectId} />
               {data.reference && (
@@ -287,6 +302,11 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
                   projectId={projectId}
                 />
               )}
+              <ReportComments
+                plan={plan}
+                topic={data.topic}
+                review={reviewOf(data.topic) ?? data.review}
+              />
             </div>
           </Refreshing>
         ) : null}
@@ -303,6 +323,29 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
         />
       )}
     </>
+  );
+}
+
+/** Status and open comments of a report in the topic picker (not part of the option's name). */
+function TopicBadges({ review }: { review: ReportReviewDTO | undefined }) {
+  const state = reviewState(review);
+  if (state === 'draft' && !review?.openComments) return null;
+  return (
+    <span aria-hidden className="ml-auto flex items-center gap-1 pl-2">
+      {state !== 'draft' && (
+        <span
+          className="rounded-full px-1.5 text-[10px] font-semibold"
+          style={{ color: REVIEW_TONES[state].fg, background: REVIEW_TONES[state].bg }}
+        >
+          {REVIEW_LABELS[state]}
+        </span>
+      )}
+      {review && review.openComments > 0 && (
+        <span className="rounded-full bg-[#FFE3E3] px-1.5 text-[10px] font-bold text-[#C92A2A]">
+          {review.openComments}
+        </span>
+      )}
+    </span>
   );
 }
 

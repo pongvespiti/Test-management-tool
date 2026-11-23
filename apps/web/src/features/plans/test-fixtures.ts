@@ -8,6 +8,7 @@ import {
   type MatrixDTO,
   type PlanDTO,
   type ReleaseDTO,
+  type ReportReviewDTO,
   type RunDTO,
   type RunSummaryDTO,
   type StatusCounts,
@@ -166,6 +167,25 @@ export function makeRelease(overrides: Partial<ReleaseDTO> = {}): ReleaseDTO {
     status: 'active',
     createdAt: T0,
     updatedAt: T0,
+    ...overrides,
+  };
+}
+
+/** Review of a report that nobody approved or commented on yet. */
+export function draftReview(
+  topic: string,
+  overrides: Partial<ReportReviewDTO> = {},
+): ReportReviewDTO {
+  return {
+    id: null,
+    topic,
+    status: 'draft',
+    approvedBy: null,
+    approvedAt: null,
+    changedAfterApprovalAt: null,
+    changedBy: null,
+    changeNote: '',
+    openComments: 0,
     ...overrides,
   };
 }

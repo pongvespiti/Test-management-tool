@@ -151,11 +151,12 @@ describe('Summary tab', () => {
     await waitFor(() => expect(lastQuery(api).getAll('rows')).toEqual(['Platform']));
   });
 
-  it('asks for a test plan before the team form', async () => {
+  it('shows only the matrix in Reports (test reports are written in the plan)', async () => {
     openUrl('/projects/3/reports?tab=summary&mode=form');
     stub();
     renderWithProviders(<ReportsPage />, as());
-    expect(await screen.findByText('Choose a test plan')).toBeInTheDocument();
+    expect(await screen.findByText('Results of all runs')).toBeInTheDocument();
+    expect(screen.queryByText('Team form (A, B, C)')).not.toBeInTheDocument();
   });
 
   it('filters by the values picked and can clear them', async () => {

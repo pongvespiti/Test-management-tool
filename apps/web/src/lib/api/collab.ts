@@ -31,11 +31,18 @@ export function useComments(
 export function useCreateComment(projectId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { entityType: CommentEntityType; entityId: number; body: string }) =>
-      api.post<CommentDTO>(`/projects/${projectId}/comments`, body),
+    mutationFn: (body: {
+      entityType: CommentEntityType;
+      entityId: number;
+      body: string;
+      parentId?: number;
+    }) => api.post<CommentDTO>(`/projects/${projectId}/comments`, body),
     onSuccess: (c) => {
       void qc.invalidateQueries({ queryKey: qk.comments(projectId, c.entityType, c.entityId) });
       void qc.invalidateQueries({ queryKey: ['activity', projectId] });
+      // Open comment counts of test reports.
+      if (c.entityType === 'topic_report')
+        void qc.invalidateQueries({ queryKey: ['plans', projectId] });
     },
   });
 }
@@ -50,8 +57,13 @@ export function useDeleteComment(projectId: number) {
       entityType: CommentEntityType;
       entityId: number;
     }) => api.delete(`/projects/${projectId}/comments/${commentId}`),
-    onSuccess: (_r, vars) =>
-      qc.invalidateQueries({ queryKey: qk.comments(projectId, vars.entityType, vars.entityId) }),
+    onSuccess: (_r, vars) => {
+      void qc.invalidateQueries({
+        queryKey: qk.comments(projectId, vars.entityType, vars.entityId),
+      });
+      if (vars.entityType === 'topic_report')
+        void qc.invalidateQueries({ queryKey: ['plans', projectId] });
+    },
   });
 }
 

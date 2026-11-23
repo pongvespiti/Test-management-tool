@@ -1,11 +1,8 @@
 'use client';
 
 import { SUMMARY_FUNCTION, SUMMARY_RUN } from '@tmt/shared';
-import { ClipboardList } from 'lucide-react';
-import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { SegmentedControl } from '@/components/common/list-controls';
-import { Card } from '@/components/ui/card';
 import { TopicSummaryBody } from '@/features/plans/topic-summary-page';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { usePlan } from '@/lib/api/plans';
@@ -27,9 +24,10 @@ const PLAN_DEFAULT_VIEW = {
 };
 
 /**
- * The one summary report: either a matrix of any dimensions nested on rows and columns (unit ×
- * mobile × OS version × firmware …, topic, Test ID, function, build) or the team's form of one
- * topic (groups A, B, C, texts, Excel). Used by Reports and by the Summary tab of a test plan.
+ * The one summary report: a matrix of any dimensions nested on rows and columns (unit × mobile ×
+ * OS version × firmware …, topic, Test ID, function, build). Inside a test plan (tab Test report)
+ * it can also show the team's form of one topic (groups A, B, C, texts, review, Excel); the test
+ * reports are written and reviewed there only, so Reports shows the matrix alone.
  */
 export function SummaryReport({
   projectId,
@@ -44,6 +42,9 @@ export function SummaryReport({
   inPlan?: boolean;
 }) {
   const [params, setParams] = useUrlSearchParams();
+  if (!inPlan) {
+    return <SummaryTab projectId={projectId} releaseId={releaseId} planId={planId} />;
+  }
   const mode: SummaryMode =
     params.get('mode') === 'form' || (params.has('topic') && !params.has('mode'))
       ? 'form'
@@ -78,15 +79,7 @@ export function SummaryReport({
           planId={planId}
           defaultView={inPlan ? PLAN_DEFAULT_VIEW : undefined}
         />
-      ) : planId === null ? (
-        <Card>
-          <EmptyState
-            icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
-            title="Choose a test plan"
-            description="The team form summarises one topic of one test plan — pick the plan above."
-          />
-        </Card>
-      ) : (
+      ) : planId === null ? null : (
         <PlanForm projectId={projectId} planId={planId} />
       )}
     </div>

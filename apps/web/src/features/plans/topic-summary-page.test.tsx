@@ -1,10 +1,23 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import type { ProjectRole, TopicSummaryDTO, TopicSummaryPartDTO } from '@tmt/shared';
+import type {
+  CommentDTO,
+  ProjectRole,
+  ReportReviewDTO,
+  TopicSummaryDTO,
+  TopicSummaryPartDTO,
+} from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { mockApi, openUrl, urlParams, userRef, type ApiCall } from '@/features/cases/test-utils';
+import {
+  makeComment,
+  mockApi,
+  openUrl,
+  urlParams,
+  userRef,
+  type ApiCall,
+} from '@/features/cases/test-utils';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
-import { makePlan } from './test-fixtures';
+import { draftReview, makePlan } from './test-fixtures';
 import { PlanDetailPage } from './plan-detail-page';
 
 const totals = (o: Partial<TopicSummaryPartDTO['totals']> = {}) => ({
@@ -103,13 +116,29 @@ function summary(o: Partial<TopicSummaryDTO> = {}): TopicSummaryDTO {
       updatedAt: null,
       updatedBy: null,
     },
+    review: draftReview('Unit operation'),
     generatedAt: '2026-11-22T03:00:00.000Z',
     ...o,
   };
 }
 
-function stub(data: TopicSummaryDTO = summary()) {
+function stub(
+  data: TopicSummaryDTO = summary(),
+  reviews: ReportReviewDTO[] = [draftReview('Unit operation'), draftReview('@plan')],
+  comments: CommentDTO[] = [],
+) {
   return mockApi({
+    'GET /projects/3/plans/7/reviews': reviews,
+    'POST /projects/3/plans/7/reviews': draftReview('Unit operation', { id: 40 }),
+    'POST /projects/3/plans/7/reviews/approve': draftReview('Unit operation', {
+      id: 40,
+      status: 'approved',
+    }),
+    'GET /projects/3/comments': comments,
+    'POST /projects/3/comments': (c: ApiCall) =>
+      makeComment({ ...(c.body as object), id: 90, parentId: null }),
+    'POST /projects/3/comments/81/resolve': makeComment({ id: 81 }),
+    'GET /projects/3/attachments': [],
     'GET /projects/3/plans/7': makePlan(),
     'GET /projects/3/plans': [
       makePlan(),
@@ -235,5 +264,110 @@ describe('Summary report — team form', () => {
     const call = api.find('GET', '/projects/3/plans/7/topic-summary.xlsx')[0]!;
     expect(call.query.get('topic')).toBe('Unit operation');
     expect(call.query.get('groupBy')).toBe('Group');
+  });
+});
+
+describe('Test report review', () => {
+  beforeEach(() => {
+    setNavigation({ params: { planId: '7' } });
+    openUrl('/projects/3/plans/7/summary?mode=form&topic=Unit+operation');
+  });
+
+  it('lets a manager approve the report; testers see the status only', async () => {
+    const api = stub();
+    const { user, unmount } = renderWithProviders(<PlanDetailPage view="summary" />, as('manager'));
+    const bar = await screen.findByRole('status', { name: 'Review status' });
+    expect(within(bar).getByText('Draft')).toBeInTheDocument();
+    await user.click(within(bar).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/plans/7/reviews/approve')).toHaveLength(1),
+    );
+    expect(api.find('POST', '/projects/3/plans/7/reviews/approve')[0]!.body).toEqual({
+      topic: 'Unit operation',
+    });
+    // Managers write the report texts too.
+    expect(screen.getByRole('button', { name: 'Edit texts' })).toBeInTheDocument();
+    unmount();
+
+    stub();
+    renderWithProviders(<PlanDetailPage view="summary" />, as('tester'));
+    const testerBar = await screen.findByRole('status', { name: 'Review status' });
+    expect(within(testerBar).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+  });
+
+  it('shows a report changed after approval as waiting for review', async () => {
+    stub(summary(), [
+      draftReview('Unit operation', {
+        id: 40,
+        approvedBy: userRef(5, 'Lead Carol'),
+        approvedAt: '2026-11-24T02:00:00.000Z',
+        changedAfterApprovalAt: '2026-11-26T07:02:00.000Z',
+        changedBy: userRef(1, 'Alice Tester'),
+        changeNote: 'RA_01 · RA-003 → NG',
+      }),
+    ]);
+    renderWithProviders(<PlanDetailPage view="summary" />, as('lead'));
+    const bar = await screen.findByRole('status', { name: 'Review status' });
+    expect(within(bar).getByText('Waiting for review')).toBeInTheDocument();
+    expect(within(bar).getByText(/was approved by Lead Carol/)).toBeInTheDocument();
+    expect(within(bar).getByText(/by Alice Tester — RA_01 · RA-003 → NG/)).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Approve again' })).toBeInTheDocument();
+  });
+
+  it('creates the review on the first comment and posts it', async () => {
+    const api = stub();
+    const { user } = renderWithProviders(<PlanDetailPage view="summary" />, as('manager'));
+    await user.type(await screen.findByLabelText('Add a comment'), 'Purpose: add the new models');
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/comments')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/plans/7/reviews')[0]!.body).toEqual({
+      topic: 'Unit operation',
+    });
+    expect(api.find('POST', '/projects/3/comments')[0]!.body).toEqual({
+      entityType: 'topic_report',
+      entityId: 40,
+      body: 'Purpose: add the new models',
+    });
+  });
+
+  it('shows threads with replies, open count and Mark fixed', async () => {
+    const api = stub(
+      summary(),
+      [draftReview('Unit operation', { id: 40, openComments: 1 })],
+      [
+        makeComment({
+          id: 81,
+          entityType: 'topic_report',
+          entityId: 40,
+          body: 'Doc No. is missing',
+          author: userRef(6, 'Manager Bob'),
+        }),
+        makeComment({
+          id: 82,
+          entityType: 'topic_report',
+          entityId: 40,
+          parentId: 81,
+          body: 'Added, please check',
+        }),
+        makeComment({
+          id: 83,
+          entityType: 'topic_report',
+          entityId: 40,
+          body: 'Old note',
+          resolvedAt: '2026-11-24T02:00:00.000Z',
+          resolvedBy: userRef(1, 'Alice Tester'),
+        }),
+      ],
+    );
+    const { user } = renderWithProviders(<PlanDetailPage view="summary" />, as('tester'));
+    const threads = await screen.findByRole('list', { name: 'Comment threads' });
+    expect(screen.getByText('1 open')).toBeInTheDocument();
+    const first = within(threads).getByRole('listitem', { name: 'Comment by Manager Bob' });
+    expect(within(first).getByText('Added, please check')).toBeInTheDocument();
+    expect(within(threads).getByText('Fixed by Alice Tester')).toBeInTheDocument();
+    await user.click(within(first).getByRole('button', { name: 'Mark fixed' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/comments/81/resolve')).toHaveLength(1),
+    );
   });
 });

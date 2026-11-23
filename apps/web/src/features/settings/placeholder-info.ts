@@ -103,7 +103,8 @@ const WORKBOOK: Record<string, string> = {
   'report.remarks': 'Remarks & raw data of the topic',
   'report.judgement': 'Result of the runs in this file: PASS / NOT PASS / IN PROGRESS',
   'report.runs': 'Test IDs in this file',
-  'report.status': 'Review of this report: Draft / Approved (whole plan: Approved when every report is)',
+  'report.status':
+    'Review of this report: Draft / Approved (whole plan: Approved when every report is)',
   'report.approvedBy': 'Who approved this report',
   'report.approvedAt': 'Date this report was approved',
   today: 'Export date',
