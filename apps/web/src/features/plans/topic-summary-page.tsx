@@ -66,6 +66,7 @@ import { useProject } from '@/providers/project-provider';
 import { oneOf } from './plan-utils';
 
 const NONE = '__none__';
+const AUTO_RESULT = '__auto__';
 
 export const COLUMN_LABELS: Record<MatrixGroupBy, string> = {
   summary: 'Summary group of the cases',
@@ -88,7 +89,7 @@ const NOTE_FIELDS = [
   { key: 'remarks', label: 'Remarks & raw data' },
 ] as const;
 type NoteKey = (typeof NOTE_FIELDS)[number]['key'];
-type NoteDraft = Record<NoteKey | 'docNo', string>;
+type NoteDraft = Record<NoteKey | 'docNo' | 'result', string>;
 
 function JudgementPill({ judgement }: { judgement: TopicJudgement }) {
   return (
@@ -576,6 +577,7 @@ function NotesDialog({
     if (open)
       setDraft({
         docNo: notes.docNo,
+        result: notes.result,
         purpose: notes.purpose,
         method: notes.method,
         criteria: notes.criteria,
@@ -627,6 +629,29 @@ function NotesDialog({
             <p className="text-xs text-muted-foreground">
               Shown in the test plan form and on the exported report of this topic.
             </p>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${formId}-result`}>Result of this report</Label>
+            <Select
+              value={draft?.result || AUTO_RESULT}
+              onValueChange={(v) =>
+                setDraft((d) => (d ? { ...d, result: v === AUTO_RESULT ? '' : v } : d))
+              }
+            >
+              <SelectTrigger id={`${formId}-result`} aria-label="Result of this report">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={AUTO_RESULT}>From the results</SelectItem>
+                {['PASS', 'PASS WITH CONDITION', 'NOT PASS', 'IN PROGRESS', 'NOT STARTED'].map(
+                  (r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ),
+                )}
+              </SelectContent>
+            </Select>
           </div>
           {NOTE_FIELDS.map((f) => (
             <div key={f.key} className="grid gap-1.5">

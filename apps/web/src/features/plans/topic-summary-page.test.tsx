@@ -90,6 +90,10 @@ function summary(o: Partial<TopicSummaryDTO> = {}): TopicSummaryDTO {
     reference: null,
     notes: {
       docNo: '',
+      devices: '',
+      pic: '',
+      result: '',
+      planRemark: '',
       purpose: 'Confirm the unit operation',
       method: '',
       criteria: '',
@@ -212,6 +216,7 @@ describe('Summary report — team form', () => {
     expect(api.find('PUT', '/projects/3/plans/7/topic-summary/notes')[0]!.body).toEqual({
       topic: 'Unit operation',
       docNo: '26TR-TEAM-11-047',
+      result: '',
       purpose: 'Confirm the unit operation',
       method: 'Operate from the app',
       criteria: '',

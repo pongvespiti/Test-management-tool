@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { renderReport } from '@tmt/excel';
-import { safeFileName } from '@tmt/shared';
+import { safeFileName, type TestPlanFormDTO } from '@tmt/shared';
 import { AppConfig } from '../../config/app-config.js';
 import type { ProjectContext } from '../../common/types/auth.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -48,6 +48,17 @@ export class PlanExportService {
         ? `${report.docNo || plan.docNo} ${report.scope === 'Test run' ? report.runs : report.topic}`
         : `${plan.docNo} ${plan.title}`;
     return { fileName: `${safeFileName(name, 'test-report')}.xlsx`, buffer };
+  }
+
+  /** Rows of the test plan form with their generated and typed values (for editing in the app). */
+  async testPlanForm(ctx: ProjectContext, planId: number): Promise<TestPlanFormDTO> {
+    const plan = await getPlanInProject(this.prisma.db, ctx.id, planId);
+    const data = await buildPlanReportData(this.prisma.db, {
+      project: { name: ctx.name, key: ctx.key },
+      plan,
+      timezone: this.config.reportTimezone,
+    });
+    return { rows: data.testPlanRows };
   }
 
   /**

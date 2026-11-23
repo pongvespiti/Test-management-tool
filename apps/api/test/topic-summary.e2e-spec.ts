@@ -5,7 +5,14 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { ExcelJS } from '@tmt/excel';
 import type { Suite } from '@tmt/database';
-import type { PlanDTO, RunCaseDTO, RunDTO, TopicNotesDTO, TopicSummaryDTO } from '@tmt/shared';
+import type {
+  PlanDTO,
+  RunCaseDTO,
+  RunDTO,
+  TestPlanFormDTO,
+  TopicNotesDTO,
+  TopicSummaryDTO,
+} from '@tmt/shared';
 import {
   binary,
   createCase,
@@ -430,5 +437,78 @@ describe('topic summary report', () => {
     expect(roomAc).toContain('NOT PASS');
     expect(roomAc).toContain('RA_02: Regression / iOS / v4');
     expect(flat.find((r) => r.includes('App install'))).toContain('NOT STARTED');
+  });
+
+  it('lets the test plan rows be typed over, keeping the texts and the generated values', async () => {
+    const before = expectBody<TestPlanFormDTO>(
+      await viewer.get(`${P}/plans/${step6.id}/test-plan`),
+      200,
+    );
+    const room = before.rows.find((r) => r.value === 'Room AC')!;
+    expect(room).toMatchObject({ subNo: '1.1', runs: 3, notes: { devices: '' } });
+    expect(room.generated.devices).toContain('RA_01: New models / Android / v4');
+    expect(room.shown.devices).toBe(room.generated.devices);
+
+    // Only the overrides are sent: the texts offered for the topic stay.
+    expectBody(
+      await tester.put(`${P}/plans/${step6.id}/topic-summary/notes`, {
+        topic: 'Room AC',
+        devices: 'Phone A, Phone B',
+        pic: 'TEAM',
+        result: 'PASS',
+        planRemark: 'Retest done',
+      }),
+      200,
+    );
+    expectBody(
+      await tester.put(`${P}/plans/${step6.id}/topic-summary/notes`, {
+        topic: 'Unit operation',
+        result: 'PASS WITH CONDITION',
+      }),
+      200,
+    );
+    const after = expectBody<TestPlanFormDTO>(
+      await viewer.get(`${P}/plans/${step6.id}/test-plan`),
+      200,
+    );
+    const edited = after.rows.find((r) => r.value === 'Room AC')!;
+    expect(edited.shown).toMatchObject({
+      devices: 'Phone A, Phone B',
+      pic: 'TEAM',
+      result: 'PASS',
+      remark: 'Retest done',
+    });
+    expect(edited.generated.result).toBe('NOT PASS');
+    const unit = expectBody<TopicSummaryDTO>(
+      await viewer.get(`${P}/plans/${step6.id}/topic-summary?${q('Unit operation')}`),
+      200,
+    );
+    // The topic's texts were not wiped by saving only the result.
+    expect(unit.notes).toMatchObject({ purpose: 'Confirm 1.1.6', result: 'PASS WITH CONDITION' });
+
+    // Clearing an override goes back to the generated value.
+    expectBody(
+      await tester.put(`${P}/plans/${step6.id}/topic-summary/notes`, {
+        topic: 'Room AC',
+        devices: '',
+      }),
+      200,
+    );
+    const cleared = expectBody<TestPlanFormDTO>(
+      await viewer.get(`${P}/plans/${step6.id}/test-plan`),
+      200,
+    ).rows.find((r) => r.value === 'Room AC')!;
+    expect(cleared.shown.devices).toBe(cleared.generated.devices);
+    expect(cleared.shown.pic).toBe('TEAM');
+
+    // The exported form shows what was typed.
+    const res = await binary(viewer.get(`${P}/plans/${step6.id}/test-plan.xlsx`));
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(res.body as never);
+    const texts: string[] = [];
+    wb.getWorksheet('TestPlan')!.eachRow((row) =>
+      row.eachCell((c) => texts.push(String(c.value ?? ''))),
+    );
+    expect(texts).toEqual(expect.arrayContaining(['TEAM', 'PASS', 'Retest done']));
   });
 });

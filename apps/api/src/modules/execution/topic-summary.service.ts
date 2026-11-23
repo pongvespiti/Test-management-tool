@@ -111,6 +111,10 @@ async function loadPart(
 
 const EMPTY_NOTES: TopicNotesDTO = {
   docNo: '',
+  devices: '',
+  pic: '',
+  result: '',
+  planRemark: '',
   purpose: '',
   method: '',
   criteria: '',
@@ -153,6 +157,10 @@ export async function loadTopicNotes(
       row
         ? {
             docNo: own ? row.docNo : '',
+            devices: own ? row.devices : '',
+            pic: own ? row.pic : '',
+            result: own ? row.result : '',
+            planRemark: own ? row.planRemark : '',
             purpose: row.purpose,
             method: row.method,
             criteria: row.criteria,
@@ -243,13 +251,20 @@ export class TopicSummaryService {
     const topicKey = topicKeyOf(input.topic);
     const topic = scopesOfRuns(runs).find((t) => topicKeyOf(t.value) === topicKey)?.value;
     if (!topic) throw topicNotFound();
+    // Fields left out keep what the report shows now (its own values, or the ones offered
+    // from an earlier plan), so editing one row of the test plan does not drop the texts.
+    const current = await this.notesOf(ctx.id, plan.id, topic);
     const texts = {
-      docNo: input.docNo,
-      purpose: input.purpose,
-      method: input.method,
-      criteria: input.criteria,
-      scope: input.scope,
-      remarks: input.remarks,
+      docNo: input.docNo ?? current.docNo,
+      purpose: input.purpose ?? current.purpose,
+      method: input.method ?? current.method,
+      criteria: input.criteria ?? current.criteria,
+      scope: input.scope ?? current.scope,
+      remarks: input.remarks ?? current.remarks,
+      devices: input.devices ?? current.devices,
+      pic: input.pic ?? current.pic,
+      result: input.result ?? current.result,
+      planRemark: input.planRemark ?? current.planRemark,
     };
     await db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);

@@ -1772,6 +1772,11 @@ export interface TechnicianWorkDTO {
 export interface TopicNotesDTO {
   /** Document number of the topic's test report; never copied from an earlier plan. */
   docNo: string;
+  /** Overrides of the generated values for this plan ('' = generated); never copied. */
+  devices: string;
+  pic: string;
+  result: string;
+  planRemark: string;
   purpose: string;
   method: string;
   criteria: string;
@@ -1800,4 +1805,34 @@ export interface TopicSummaryDTO {
   reference: TopicSummaryPartDTO | null;
   notes: TopicNotesDTO;
   generatedAt: string;
+}
+
+/** One row of the test plan form: a sub-topic (or a topic without sub-topics). */
+export interface TestPlanRowDTO {
+  /** Topic or suite name — the `topic` to save its texts with. */
+  value: string;
+  /** Topic number / name on the first row of the topic, else ''. */
+  no: string;
+  topic: string;
+  subNo: string;
+  subTopic: string;
+  runs: number;
+  /** Values the system generates (used while nothing is typed over them). */
+  generated: { devices: string; pic: string; result: string };
+  /** Saved texts and overrides of this row ('' = not set). */
+  notes: TopicNotesDTO;
+  /** What the exported form shows. */
+  shown: {
+    purpose: string;
+    category: string;
+    devices: string;
+    pic: string;
+    result: string;
+    docNo: string;
+    remark: string;
+  };
+}
+
+export interface TestPlanFormDTO {
+  rows: TestPlanRowDTO[];
 }

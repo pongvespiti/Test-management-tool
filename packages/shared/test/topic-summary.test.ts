@@ -150,14 +150,11 @@ describe('topic summary', () => {
       topicSummaryQuerySchema.parse({ topic: 'U', refPlanId: '4', columns: 'section' }).refPlanId,
     ).toBe(4);
     expect(topicSummaryQuerySchema.safeParse({ topic: '' }).success).toBe(false);
-    expect(topicNotesSchema.parse({ topic: 'U', purpose: 'P' })).toEqual({
+    // Fields left out stay as saved.
+    expect(topicNotesSchema.parse({ topic: 'U', purpose: 'P', result: ' PASS ' })).toEqual({
       topic: 'U',
-      docNo: '',
       purpose: 'P',
-      method: '',
-      criteria: '',
-      scope: '',
-      remarks: '',
+      result: 'PASS',
     });
     expect(topicNotesSchema.safeParse({ topic: 'U', remarks: 'x'.repeat(4001) }).success).toBe(
       false,

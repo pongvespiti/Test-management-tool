@@ -42,32 +42,38 @@ interface Props {
   /** Changes on every open so the choice starts fresh. */
   formKey: number;
   onClose: () => void;
+  /** What is chosen when the dialog opens (default: by the plan's report mode). */
+  initialTarget?: Target;
 }
 
 /**
  * Choose what to export — the test report of the whole plan, of one topic / sub-topic (a sheet
  * per run), of one test run, or the test plan form — and the template, then download the file.
  */
-export function ExportDialog({ plan, open, formKey, onClose }: Props) {
+export function ExportDialog({ plan, open, formKey, onClose, initialTarget }: Props) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-[620px]">
         <DialogHeader>
           <DialogTitle>Export</DialogTitle>
         </DialogHeader>
-        <ExportBody key={formKey} plan={plan} onClose={onClose} />
+        <ExportBody key={formKey} plan={plan} onClose={onClose} initialTarget={initialTarget} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function ExportBody({ plan, onClose }: Pick<Props, 'plan' | 'onClose'>) {
+function ExportBody({
+  plan,
+  onClose,
+  initialTarget,
+}: Pick<Props, 'plan' | 'onClose' | 'initialTarget'>) {
   const { projectId } = useProject();
   const legendId = useId();
   const templates = useTemplates(projectId);
   const runs = useRuns(projectId, plan.id);
   const [picked, setPicked] = useState<string | null>(null);
-  const [target, setTarget] = useState<Target | null>(null);
+  const [target, setTarget] = useState<Target | null>(initialTarget ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const list = templates.data ?? [];

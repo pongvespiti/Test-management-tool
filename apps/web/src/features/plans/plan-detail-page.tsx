@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { confirmAction, confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
@@ -46,11 +47,12 @@ import { PlanRunsCard } from './plan-runs-card';
 import { PlanStatusPill } from './plan-status-pill';
 import { suiteNamesOf, suitesLabel } from './plan-utils';
 import { SignOffCard } from './sign-off-card';
+import { TestPlanFormView } from './test-plan-form';
 import { SummaryReport } from '@/features/reports/summary-report';
 
 const LOCKED_HINT = 'Completed plans are locked — reopen the plan to change it';
 
-export type PlanView = 'runs' | 'summary';
+export type PlanView = 'runs' | 'form' | 'summary';
 
 /**
  * Test plan: header + actions, then two tabs — the plan (sign-off, overview, judgement, test runs)
@@ -107,6 +109,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
   const router = useRouter();
   const editor = useModalTarget<true>();
   const exporter = useModalTarget<true>();
+  const [exportTarget, setExportTarget] = useState<string | undefined>(undefined);
   const complete = useCompletePlan(projectId);
   const reopen = useReopenPlan(projectId);
   const remove = useDeletePlan(projectId);
@@ -203,7 +206,13 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
 
   const actions = (
     <>
-      <Button variant="outline" onClick={() => exporter.open(true)}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setExportTarget(undefined);
+          exporter.open(true);
+        }}
+      >
         <FileSpreadsheet />
         Export report
       </Button>
@@ -284,6 +293,15 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
 
       {view === 'summary' ? (
         <SummaryReport projectId={projectId} releaseId={null} planId={plan.id} inPlan />
+      ) : view === 'form' ? (
+        <TestPlanFormView
+          plan={plan}
+          editable={editable}
+          onExport={() => {
+            setExportTarget('testplan');
+            exporter.open(true);
+          }}
+        />
       ) : (
         <div className="flex flex-col gap-6">
           {locked && (
@@ -341,6 +359,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
         open={exporter.opened}
         formKey={exporter.key}
         onClose={exporter.close}
+        initialTarget={exportTarget}
       />
     </>
   );
@@ -358,6 +377,7 @@ function PlanTabs({
 }) {
   const tabs: { value: PlanView; label: string; href: string }[] = [
     { value: 'runs', label: 'Plan & test runs', href: routes.plan(projectId, planId) },
+    { value: 'form', label: 'Test plan form', href: routes.testPlanForm(projectId, planId) },
     { value: 'summary', label: 'Summary report', href: routes.topicSummary(projectId, planId) },
   ];
   return (

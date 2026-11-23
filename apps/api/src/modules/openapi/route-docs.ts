@@ -543,6 +543,13 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'TopicNotesDTO',
   },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan': {
+    tag: 'Plans',
+    summary: 'Rows of the test plan form (generated values and the ones typed over them)',
+    notes: 'Save a row with PUT …/topic-summary/notes (devices, pic, result, planRemark, docNo …).',
+    success: 200,
+    response: 'TestPlanFormDTO',
+  },
   'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan.xlsx': {
     tag: 'Plans',
     summary: 'Test plan form: topics, sub-topics, devices, results and report numbers',

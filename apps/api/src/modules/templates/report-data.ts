@@ -31,6 +31,7 @@ import {
   topicKeyOf,
   type EnvEntryDTO,
   type FieldDef,
+  type TestPlanRowDTO,
   type TopicNotesDTO,
   type TopicRunInput,
 } from '@tmt/shared';
@@ -93,6 +94,9 @@ export function orderedEnv(entries: EnvEntryDTO[], template: string[]): EnvEntry
     .map((x) => x.e);
 }
 
+/** Report data plus the rows of the test plan form with their generated and typed values. */
+export type PlanReportData = ReportData & { testPlanRows: TestPlanRowDTO[] };
+
 /** Part of the plan one export covers: the whole plan, one topic / sub-topic, or one run. */
 export interface ReportScope {
   topic?: string;
@@ -108,7 +112,7 @@ export async function buildPlanReportData(
     now?: Date;
     scope?: ReportScope;
   },
-): Promise<ReportData> {
+): Promise<PlanReportData> {
   const { plan } = opts;
   const scope = opts.scope ?? {};
   const tz = safeTimeZone(opts.timezone);
@@ -249,7 +253,7 @@ async function topicParts(
   inScope: TopicRunInput[],
   scope: ReportScope,
   scopeTopic: string,
-): Promise<{ report: ReportScopeInfo; topics: ReportTopic[] }> {
+): Promise<{ report: ReportScopeInfo; topics: ReportTopic[]; testPlanRows: TestPlanRowDTO[] }> {
   const scopes = scopesOfRuns(runs);
   const rc = caseRows.map((c) => ({
     runId: c.runId,
@@ -291,7 +295,7 @@ async function topicParts(
     testScope: scopeNotes?.scope ?? '',
     remarks: scopeNotes?.remarks ?? '',
     judgement: scopeTopic
-      ? judgementOf(scopeTopic, inScope)
+      ? notes.get(topicKeyOf(scopeTopic))?.result || judgementOf(scopeTopic, inScope)
       : plan.overallJudgement
         ? JUDGEMENT_LABELS[plan.overallJudgement]
         : '',
@@ -311,6 +315,7 @@ async function topicParts(
     testerRows.map((r) => [r.id, refOf(users, r.testerId)?.displayName ?? null]),
   );
   const topics: ReportTopic[] = [];
+  const testPlanRows: TestPlanRowDTO[] = [];
   scopes.forEach((s, i) => {
     if (s.level === 2) return;
     const children = [];
@@ -319,16 +324,9 @@ async function topicParts(
     rows.forEach((row, k) => {
       const list = runsInScope(runs, row.value);
       const n = notesFor(row.value);
-      topics.push({
-        no: k === 0 ? s.number : '',
-        topic: k === 0 ? s.value : '',
-        topicAll: s.value,
-        subNo: row.number,
-        subTopic: row.value,
-        purpose: n?.purpose ?? '',
-        category: n?.scope ?? '',
-        method: n?.method ?? '',
-        criteria: n?.criteria ?? '',
+      // Overrides belong to this row of this plan only.
+      const own = notes.get(topicKeyOf(row.value))!;
+      const generated = {
         devices: list
           .map((r) => {
             const env = r.environment.map((e) => e.value.trim()).filter(Boolean);
@@ -339,13 +337,47 @@ async function topicParts(
           ', ',
         ),
         result: judgementOf(row.value, list),
-        docNo: n?.docNo ?? '',
-        remark: '',
+      };
+      const shown = {
+        purpose: n?.purpose ?? '',
+        category: n?.scope ?? '',
+        devices: own.devices || generated.devices,
+        pic: own.pic || generated.pic,
+        result: own.result || generated.result,
+        docNo: own.docNo,
+        remark: own.planRemark,
+      };
+      topics.push({
+        no: k === 0 ? s.number : '',
+        topic: k === 0 ? s.value : '',
+        topicAll: s.value,
+        subNo: row.number,
+        subTopic: row.value,
+        purpose: shown.purpose,
+        category: shown.category,
+        method: n?.method ?? '',
+        criteria: n?.criteria ?? '',
+        devices: shown.devices,
+        pic: shown.pic,
+        result: shown.result,
+        docNo: shown.docNo,
+        remark: shown.remark,
         runs: list.length,
+      });
+      testPlanRows.push({
+        value: row.value,
+        no: k === 0 ? s.number : '',
+        topic: k === 0 ? s.value : '',
+        subNo: row.number,
+        subTopic: row.value,
+        runs: list.length,
+        generated,
+        notes: own,
+        shown,
       });
     });
   });
-  return { report, topics };
+  return { report, topics, testPlanRows };
 }
 
 /** Requirements tested by the plan's case rows, with their results and open defects. */

@@ -709,6 +709,12 @@ model TopicReportNote {
   criteria    String   @default("")
   scope       String   @default("")
   remarks     String   @default("")
+  /// Test plan form overrides for this plan ('' = generated from the runs).
+  devices     String   @default("")
+  pic         String   @default("")
+  result      String   @default("")
+  /// Remark column of the test plan form.
+  planRemark  String   @default("") @map("plan_remark")
   updatedById Int?     @map("updated_by_id")
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
