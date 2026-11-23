@@ -81,6 +81,7 @@ const RUN_FIELDS = [
   'judgement',
   'judgementNote',
   'remark',
+  'docNo',
 ];
 const COUNT_FIELDS = [...RESULT_STATUSES, 'total'];
 const CASE_FIELDS = [
@@ -132,6 +133,8 @@ const TOPIC_FIELDS = [
   'remark',
   'runs',
   'status',
+  'environment',
+  'notTested',
 ];
 const SESSION_FIELDS = [
   'key',

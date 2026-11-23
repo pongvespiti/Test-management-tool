@@ -14,12 +14,18 @@ import { generatedFor, loadGenerationContext } from './generated.js';
  * A plan's own test plan table with numbering (from positions), generated values of linked rows
  * and pictures. Empty `topics` = the plan has no table yet (it is created on first open).
  */
-export async function loadTestPlan(db: Db, plan: TestPlan): Promise<TestPlanDocDTO> {
+export async function loadTestPlan(
+  db: Db,
+  plan: TestPlan,
+  opts: { suites?: boolean } = {},
+): Promise<TestPlanDocDTO> {
   const topics = await db.testPlanTopic.findMany({
     where: { planId: plan.id },
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     include: { rows: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] } },
   });
+  // Exports of plans without a table need nothing more.
+  if (topics.length === 0 && !opts.suites) return { topics: [], suites: [] };
   const ctx = await loadGenerationContext(db, plan);
   const rowIds = topics.flatMap((t) => t.rows.map((r) => r.id));
   const files =

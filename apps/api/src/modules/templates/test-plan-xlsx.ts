@@ -14,6 +14,7 @@ const HEADERS: { label: string; width: number }[] = [
   { label: 'Sub topic', width: 28 },
   { label: 'Purpose', width: 40 },
   { label: 'Test category', width: 34 },
+  { label: 'Test environment', width: 40 },
   { label: 'Device under test', width: 52 },
   { label: 'PIC', width: 18 },
   { label: 'Result', width: 14 },
@@ -22,6 +23,37 @@ const HEADERS: { label: string; width: number }[] = [
   { label: 'Report status', width: 12 },
 ];
 const FIRST = 2; // column B, as in the team's form
+const ENV_COL = 6;
+const DEVICE_COL = 7;
+const RESULT_COL = 9;
+const GREY = 'FFD9D9D9';
+const EMU = 9525;
+
+/** Pixel size of a PNG or JPEG (null when unknown), to place pictures without stretching them. */
+export function imageSize(buf: Buffer): { width: number; height: number } | null {
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) return null;
+      const marker = buf[i + 1]!;
+      const len = buf.readUInt16BE(i + 2);
+      if (
+        marker >= 0xc0 &&
+        marker <= 0xcf &&
+        marker !== 0xc4 &&
+        marker !== 0xc8 &&
+        marker !== 0xcc
+      ) {
+        return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      }
+      i += 2 + len;
+    }
+  }
+  return null;
+}
 const BORDER = { style: 'thin' as const, color: { argb: 'FF8C8C8C' } };
 const BOX = { top: BORDER, left: BORDER, bottom: BORDER, right: BORDER };
 const RESULT_COLOR: Record<string, string> = {
@@ -94,6 +126,7 @@ export async function testPlanWorkbook(data: ReportData): Promise<Buffer> {
       t.subTopic,
       t.purpose,
       t.category,
+      t.environment ?? '',
       t.devices,
       t.pic,
       t.result,
@@ -102,12 +135,54 @@ export async function testPlanWorkbook(data: ReportData): Promise<Buffer> {
       (t.status ?? 'Draft').toUpperCase(),
     ];
     values.forEach((v, j) => boxed(ws.getCell(row, FIRST + j), v, j === 1 || j === 3));
-    const result = ws.getCell(row, FIRST + 8);
+    const result = ws.getCell(row, FIRST + RESULT_COL);
     result.font = { bold: true, color: { argb: RESULT_COLOR[t.result] ?? 'FF495057' } };
-    ws.getRow(row).height = Math.min(
-      409,
-      Math.max(30, ...values.map((v, j) => lines(String(v), HEADERS[j]!.width) * 14 + 6)),
+    // Not tested in this step: grey, as on the team's form (No. and Topic keep their look).
+    if (t.notTested) {
+      for (let j = 2; j < values.length; j++) {
+        ws.getCell(row, FIRST + j).fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: GREY },
+        };
+      }
+    }
+    const textHeight = Math.max(
+      30,
+      ...values.map((v, j) => lines(String(v), HEADERS[j]!.width) * 14 + 6),
     );
+    // Pictures go under the text of their cell (offsets in EMU: 9525 per pixel).
+    let pictureBottom = 0;
+    for (const [slot, col] of [
+      ['environment', ENV_COL],
+      ['device', DEVICE_COL],
+    ] as const) {
+      const maxWidth = HEADERS[col]!.width * 7 - 10;
+      let top = String(values[col]).trim()
+        ? lines(String(values[col]), HEADERS[col]!.width) * 18 + 4
+        : 4;
+      for (const p of t.pictures?.[slot] ?? []) {
+        const size = imageSize(p.buffer) ?? { width: maxWidth, height: 120 };
+        const scale = Math.min(1, maxWidth / size.width, 220 / size.height);
+        const width = Math.max(1, Math.round(size.width * scale));
+        const height = Math.max(1, Math.round(size.height * scale));
+        const id = wb.addImage({ buffer: p.buffer as never, extension: p.extension as 'png' });
+        ws.addImage(id, {
+          tl: {
+            nativeCol: FIRST + col - 1,
+            nativeColOff: 4 * EMU,
+            nativeRow: row - 1,
+            nativeRowOff: top * EMU,
+          } as never,
+          ext: { width, height },
+          editAs: 'oneCell',
+        });
+        top += height + 6;
+        pictureBottom = Math.max(pictureBottom, top);
+      }
+    }
+    // Row heights are in points (0.75 per pixel), at most 409.
+    ws.getRow(row).height = Math.min(409, Math.max(textHeight, pictureBottom * 0.75));
     // No. and Topic span the rows of their topic.
     const next = topics[i + 1];
     if (!next || next.no !== '') {

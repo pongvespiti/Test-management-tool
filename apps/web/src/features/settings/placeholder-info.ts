@@ -75,6 +75,8 @@ const TOPIC: Record<string, string> = {
   remark: 'Remark (empty, for writing)',
   runs: 'Number of test runs',
   status: 'Review of the sub-topic report: Draft / Approved',
+  environment: 'Test environment text of the row',
+  notTested: '"Not tested" when this step does not test the row (grey), else empty',
 };
 
 const WORKBOOK: Record<string, string> = {
@@ -118,6 +120,7 @@ const RUN: Record<string, string> = {
   judgement: 'Run judgement',
   judgementNote: 'Run judgement note',
   remark: 'Run remark',
+  docNo: 'Document No. of the run\'s test report',
   total: 'Number of test cases',
   ...Object.fromEntries(
     RESULT_STATUSES.map((s) => [s, `Number of “${RESULT_LABELS[s]}” results`] as const),

@@ -41,7 +41,7 @@ export class TestPlanService {
     if ((await db.testPlanTopic.count({ where: { planId: plan.id } })) === 0) {
       await this.convert(ctx, plan);
     }
-    return loadTestPlan(db, plan);
+    return loadTestPlan(db, plan, { suites: true });
   }
 
   /** Fills an empty table from the rows the plan showed so far (also on completed plans). */
@@ -408,7 +408,7 @@ export class TestPlanService {
         note: `Test plan: ${text}`,
       });
     });
-    return loadTestPlan(db, plan);
+    return loadTestPlan(db, plan, { suites: true });
   }
 
   private async topicOf(tx: Db, planId: number, topicId: number) {

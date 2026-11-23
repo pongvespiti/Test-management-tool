@@ -25,6 +25,7 @@ export type {
   ReportSession,
   ReportScopeInfo,
   ReportTopic,
+  ReportPicture,
   CellScalar,
   TableItem,
 } from './report-data';

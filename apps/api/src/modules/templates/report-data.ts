@@ -35,6 +35,7 @@ import {
   type TopicRunInput,
   PLAN_REVIEW_TOPIC,
   planReviewStatus,
+  type TestPlanDocDTO,
   reviewStatusLabel,
 } from '@tmt/shared';
 import { notFound } from '../../common/errors/app.exception.js';
@@ -44,6 +45,7 @@ import { envOf, runStepsOf } from '../execution/execution.mapper.js';
 import { buildRefs, countsByRun } from '../execution/execution.queries.js';
 import { computePlanMatrix } from '../execution/matrix.js';
 import { loadReviews } from '../execution/reviews.service.js';
+import { loadTestPlan } from '../test-plan/test-plan.queries.js';
 import { loadTopicNotes } from '../execution/topic-summary.service.js';
 import { dateInZone, safeTimeZone } from '../execution/report-time.js';
 import { envTemplateOf, fieldDefsOf } from '../library/library.mapper.js';
@@ -125,7 +127,11 @@ export interface SeedPlanRow {
   };
 }
 
-export type PlanReportData = ReportData & { testPlanRows: SeedPlanRow[] };
+export type PlanReportData = ReportData & {
+  testPlanRows: SeedPlanRow[];
+  /** The plan's own test plan table (no topics = not created yet; topics then come from the runs). */
+  testPlanDoc: TestPlanDocDTO;
+};
 
 /** Part of the plan one export covers: the whole plan, one topic / sub-topic, or one run. */
 export interface ReportScope {
@@ -236,6 +242,7 @@ export async function buildPlanReportData(
       judgement: run.judgement ? JUDGEMENT_LABELS[run.judgement] : null,
       judgementNote: run.judgementNote,
       remark: run.remark,
+      docNo: run.reportDocNo,
       envList,
       env,
       groups,
@@ -301,6 +308,7 @@ async function topicParts(
   report: ReportScopeInfo;
   topics: ReportTopic[];
   testPlanRows: SeedPlanRow[];
+  testPlanDoc: TestPlanDocDTO;
   planReview: { reviewStatus: string; approvedBy: string; approvedAt: string };
 }> {
   const scopes = scopesOfRuns(runs);
@@ -447,6 +455,38 @@ async function topicParts(
       });
     });
   });
+  const table = await loadTestPlan(db, plan);
+  if (table.topics.length > 0) {
+    // The plan's own table is the test plan document.
+    topics.splice(
+      0,
+      topics.length,
+      ...table.topics.flatMap((t) =>
+        t.rows.map(
+          (r, k): ReportTopic => ({
+            no: k === 0 ? t.no : '',
+            topic: k === 0 ? t.name : '',
+            topicAll: t.name,
+            subNo: r.no,
+            subTopic: r.subTopic,
+            purpose: r.purpose,
+            category: r.category,
+            method: '',
+            criteria: '',
+            devices: r.shown.device,
+            pic: r.shown.pic,
+            result: r.shown.result,
+            docNo: r.shown.docNo,
+            remark: r.remark,
+            runs: r.runs,
+            status: signOf(r.subTopic).status,
+            environment: r.environment,
+            notTested: r.notTested ? 'Not tested' : '',
+          }),
+        ),
+      ),
+    );
+  }
   if (!scopeTopic) {
     report.status = planReviewStatus(
       reviews,
@@ -458,6 +498,7 @@ async function topicParts(
     report,
     topics,
     testPlanRows,
+    testPlanDoc: table,
     planReview: {
       reviewStatus: planSign.status,
       approvedBy: planSign.approvedBy,

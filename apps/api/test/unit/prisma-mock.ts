@@ -22,5 +22,6 @@ export function createPrismaMock(): PrismaMock {
   // No approved test reports unless a test says so (every plan change looks them up).
   db.reportReview.findMany.mockResolvedValue([]);
   db.testPlanRow.findMany.mockResolvedValue([]);
+  db.testPlanTopic.findMany.mockResolvedValue([]);
   return { prisma: { db } as unknown as PrismaService, db };
 }

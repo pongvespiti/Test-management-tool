@@ -3,9 +3,11 @@
  * grey "not tested", suite links with generated values, pictures), copied to the next step.
  */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { ExcelJS } from '@tmt/excel';
 import type { Suite } from '@tmt/database';
 import type { PlanDTO, ReportReviewDTO, RunDTO, TestPlanDocDTO } from '@tmt/shared';
 import {
+  binary,
   createCase,
   createProject,
   createSection,
@@ -235,6 +237,30 @@ describe('test plan table', () => {
       fromPlanId: otherProjectPlan,
     });
     expect(errorCode(foreign)).toBe('PLAN_NOT_FOUND');
+  });
+
+  it('exports the table: Test environment column, grey rows and pictures', async () => {
+    const res = await binary(viewer.get(`${P}/plans/${step6.id}/test-plan.xlsx`));
+    expect(res.status).toBe(200);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(res.body as never);
+    const ws = wb.getWorksheet('TestPlan')!;
+    const rows: string[][] = [];
+    ws.eachRow((r) => {
+      const v: string[] = [];
+      r.eachCell((c) => v.push(String(c.value ?? '')));
+      rows.push(v);
+    });
+    expect(rows.find((r) => r.includes('Sub topic'))).toContain('Test environment');
+    let grey = '';
+    ws.eachRow((r) =>
+      r.eachCell((c) => {
+        if (String(c.value) === 'API test')
+          grey = (c.fill as { fgColor?: { argb?: string } })?.fgColor?.argb ?? '';
+      }),
+    );
+    expect(grey).toBe('FFD9D9D9');
+    expect(ws.getImages()).toHaveLength(1);
   });
 
   it('is read-only for viewers and on completed plans; edits send an approved plan back', async () => {

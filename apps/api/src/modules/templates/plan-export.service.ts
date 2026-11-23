@@ -1,11 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { renderReport } from '@tmt/excel';
-import { safeFileName } from '@tmt/shared';
+import { safeFileName, type AttachmentDTO } from '@tmt/shared';
+import type { ReportPicture } from '@tmt/excel';
+import { StorageService } from '../storage/storage.service.js';
+
+/** Picture types ExcelJS can place in a workbook. */
+const PICTURE_EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpeg',
+  'image/gif': 'gif',
+};
 import { AppConfig } from '../../config/app-config.js';
 import type { ProjectContext } from '../../common/types/auth.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { getPlanInProject } from '../execution/execution.queries.js';
-import { buildPlanReportData, type ReportScope } from './report-data.js';
+import { buildPlanReportData, type PlanReportData, type ReportScope } from './report-data.js';
 import { testPlanWorkbook } from './test-plan-xlsx.js';
 import { TemplatesService, withTemplateErrors } from './templates.service.js';
 
@@ -16,7 +25,41 @@ export class PlanExportService {
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
     private readonly templates: TemplatesService,
+    private readonly storage: StorageService,
   ) {}
+
+  /** Puts the pictures of the test plan table into the topic rows (built-in layout only). */
+  private async withPictures(data: PlanReportData): Promise<PlanReportData> {
+    const rows = data.testPlanDoc.topics.flatMap((t) => t.rows);
+    if (rows.length === 0 || !data.topics) return data;
+    const load = async (list: AttachmentDTO[]): Promise<ReportPicture[]> => {
+      const out: ReportPicture[] = [];
+      for (const a of list) {
+        const ext = PICTURE_EXT[a.mimeType];
+        if (!ext) continue;
+        const file = await this.prisma.db.attachment.findUnique({ where: { id: a.id } });
+        if (!file || !(await this.storage.exists(file.storageKey))) continue;
+        out.push({ fileName: a.fileName, extension: ext, buffer: await this.storage.readBuffer(file.storageKey) });
+      }
+      return out;
+    };
+    const topics = [];
+    for (const [i, t] of data.topics.entries()) {
+      const row = rows[i];
+      topics.push(
+        row
+          ? {
+              ...t,
+              pictures: {
+                environment: await load(row.pictures.environment),
+                device: await load(row.pictures.device),
+              },
+            }
+          : t,
+      );
+    }
+    return { ...data, topics };
+  }
 
   /**
    * `templateId` 0/omitted = the plan's template, else the project default, else built-in.
@@ -73,7 +116,7 @@ export class PlanExportService {
         renderReport(template.buffer, { runSheet: template.runSheet }, data),
       );
     } else {
-      buffer = await testPlanWorkbook(data);
+      buffer = await testPlanWorkbook(await this.withPictures(data));
     }
     return {
       fileName: `${safeFileName(`Test plan ${data.release?.name ?? plan.title}`, 'test-plan')}.xlsx`,

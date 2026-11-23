@@ -99,6 +99,20 @@ export interface ReportTopic {
   runs: number;
   /** Review of the sub-topic's report: "Draft" or "Approved". */
   status?: string;
+  /** Test environment text of the row. */
+  environment?: string;
+  /** "Not tested" when the step does not test it (row shown grey), else ''. */
+  notTested?: string;
+  /** Pictures of the Test environment / Device cells (built-in test plan only). */
+  pictures?: { environment: ReportPicture[]; device: ReportPicture[] };
+}
+
+/** A picture placed in a cell of the built-in test plan. */
+export interface ReportPicture {
+  fileName: string;
+  /** 'png' | 'jpeg' | 'gif' */
+  extension: string;
+  buffer: Buffer;
 }
 
 /** One row of `${table:requirements.*}`: a requirement and the results of the plan's cases that test it. */
@@ -162,6 +176,8 @@ export interface ReportRun {
   judgement: string | null;
   judgementNote: string | null;
   remark: string | null;
+  /** Document number of the run's test report ('' = not set). */
+  docNo?: string;
   /** Environment values in template order. */
   envList: { label: string; value: string }[];
   /** Environment values by slug (`slugKey(label)`), for `${env.<slug>}`. */
@@ -316,6 +332,6 @@ export function workbookTables(data: ReportData): Record<string, TableItem[]> {
     requirements: (data.requirements ?? []).map(requirementTableItem),
     dimensions: (data.dimensions ?? []).map(dimensionTableItem),
     sessions: (data.sessions ?? []).map(sessionTableItem),
-    topics: (data.topics ?? []).map((t) => ({ ...t })),
+    topics: (data.topics ?? []).map(({ pictures: _pictures, ...t }) => ({ ...t })),
   };
 }
