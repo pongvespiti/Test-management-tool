@@ -82,7 +82,7 @@ describe('Test plan form tab', () => {
   it('shows the rows as exported and marks typed-over values', async () => {
     stub();
     renderWithProviders(<PlanDetailPage view="form" />, as('viewer'));
-    expect(await screen.findByRole('link', { name: 'Test plan form' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Test plan' })).toHaveAttribute(
       'aria-current',
       'page',
     );

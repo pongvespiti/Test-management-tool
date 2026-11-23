@@ -78,7 +78,7 @@ export function TestPlanFormView({
   return (
     <>
       <SectionCard
-        title="Test plan form"
+        title="Test plan"
         subtitle="What the exported test plan shows. Values come from the test runs and the summary report texts; edit a row to type over them."
         actions={
           <Button variant="outline" onClick={onExport}>

@@ -74,13 +74,14 @@ describe('PlanRunsCard', () => {
     expect(at('2.1 Unit operation test')).toBe(at('2. System') + 1);
     expect(at('KR_01')).toBe(at('2. System') + 2);
     // Each topic and sub-topic opens its summary report.
-    expect(screen.getByRole('link', { name: 'Summary report of System' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Test report of System' })).toHaveAttribute(
       'href',
       '/projects/3/plans/7/summary?topic=System',
     );
-    expect(
-      screen.getByRole('link', { name: 'Summary report of App install/update' }),
-    ).toHaveAttribute('href', '/projects/3/plans/7/summary?topic=App+install%2Fupdate');
+    expect(screen.getByRole('link', { name: 'Test report of App install/update' })).toHaveAttribute(
+      'href',
+      '/projects/3/plans/7/summary?topic=App+install%2Fupdate',
+    );
   });
 
   it('chooses a build of the plan release when creating and editing a run', async () => {

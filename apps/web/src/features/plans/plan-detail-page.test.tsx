@@ -67,14 +67,11 @@ describe('PlanDetailPage', () => {
 
     // The summary lives in its own tab now.
     expect(screen.queryByRole('region', { name: 'Summary matrix' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Summary report' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Test report' })).toHaveAttribute(
       'href',
       '/projects/3/plans/7/summary',
     );
-    expect(screen.getByRole('link', { name: 'Plan & test runs' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    expect(screen.getByRole('link', { name: 'Test runs' })).toHaveAttribute('aria-current', 'page');
 
     expect(screen.getByRole('button', { name: 'Export report' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled();
@@ -394,7 +391,7 @@ describe('PlanDetailPage', () => {
       }),
     });
     renderWithProviders(<PlanDetailPage view="summary" />, as('viewer'));
-    expect(await screen.findByRole('link', { name: 'Summary report' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Test report' })).toHaveAttribute(
       'aria-current',
       'page',
     );

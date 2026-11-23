@@ -376,9 +376,10 @@ function PlanTabs({
   view: PlanView;
 }) {
   const tabs: { value: PlanView; label: string; href: string }[] = [
-    { value: 'runs', label: 'Plan & test runs', href: routes.plan(projectId, planId) },
-    { value: 'form', label: 'Test plan form', href: routes.testPlanForm(projectId, planId) },
-    { value: 'summary', label: 'Summary report', href: routes.topicSummary(projectId, planId) },
+    // In the order of the work: plan the topics, run the tests, report the results.
+    { value: 'form', label: 'Test plan', href: routes.testPlanForm(projectId, planId) },
+    { value: 'runs', label: 'Test runs', href: routes.plan(projectId, planId) },
+    { value: 'summary', label: 'Test report', href: routes.topicSummary(projectId, planId) },
   ];
   return (
     <nav aria-label="Test plan views" className="mb-6 flex gap-1 border-b">

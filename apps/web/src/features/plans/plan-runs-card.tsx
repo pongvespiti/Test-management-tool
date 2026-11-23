@@ -508,11 +508,11 @@ function SummaryLink({ href, topic }: { href: string; topic: string }) {
   return (
     <Link
       href={href}
-      aria-label={`Summary report of ${topic}`}
+      aria-label={`Test report of ${topic}`}
       className="ml-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
     >
       <Sheet aria-hidden className="size-3.5" />
-      Summary report
+      Test report
     </Link>
   );
 }
