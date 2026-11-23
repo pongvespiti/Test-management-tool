@@ -55,6 +55,7 @@ import { attachmentUrl } from '@/lib/api/collab';
 import { usePlans } from '@/lib/api/plans';
 import { usePlanReviews } from '@/lib/api/reviews';
 import { useEditTestPlan, useTestPlan, type TestPlanEdit } from '@/lib/api/test-plan';
+import { formatDate } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
@@ -139,7 +140,22 @@ export function TestPlanFormView({
 
   return (
     <div className="flex flex-col gap-4">
-      <ReviewBar plan={plan} topic={PLAN_REVIEW_TOPIC} review={planReview} name="Test plan" />
+      <ReviewBar
+        plan={plan}
+        topic={PLAN_REVIEW_TOPIC}
+        review={planReview}
+        name="Test plan"
+        beforeSign={() => {
+          const rows = topics.flatMap((t) => t.rows);
+          const unmarked = rows.filter((r) => !r.leadReviewed && !r.managerReviewed).length;
+          const open = planReview?.openComments ?? 0;
+          const parts = [
+            unmarked > 0 && `${unmarked} row(s) are not marked as reviewed`,
+            open > 0 && `${open} comment(s) are still open`,
+          ].filter(Boolean);
+          return parts.length ? `${parts.join(' and ')}.` : null;
+        }}
+      />
       <SectionCard
         title="Test plan"
         subtitle="The document of this step: click a row to edit it. Grey rows are not tested in this step; their data is kept for the next steps."
@@ -402,6 +418,7 @@ function TopicRows({
             </TableCell>
             <TableCell className={cn('align-top', grey)}>
               <ReviewPill review={reviewOf(r.subTopic)} />
+              <RowMarks row={r} run={run} />
             </TableCell>
             <TableCell className={cn('pr-5 align-top', grey)}>
               {editable && (
@@ -455,6 +472,53 @@ function TopicRows({
         );
       })}
     </>
+  );
+}
+
+/** Lead / manager "reviewed" marks of a row; the caller toggles their own. */
+function RowMarks({
+  row,
+  run,
+}: {
+  row: TestPlanItemDTO;
+  run: (e: TestPlanEdit, done?: string) => Promise<boolean>;
+}) {
+  const { role } = useProject();
+  const mine = role === 'manager' ? 'manager' : role === 'lead' ? 'lead' : null;
+  const marks = [
+    { key: 'lead' as const, label: 'Lead', mark: row.leadReviewed },
+    { key: 'manager' as const, label: 'Manager', mark: row.managerReviewed },
+  ];
+  return (
+    <div className="mt-1 flex gap-1">
+      {marks.map((m) => {
+        const text = `${m.label} ${m.mark ? '✓' : '–'}`;
+        const title = m.mark
+          ? `Reviewed by ${m.mark.by?.displayName ?? ''}, ${formatDate(m.mark.at)}`
+          : `Not reviewed by the ${m.key} yet`;
+        const cls = cn(
+          'rounded border px-1 text-[10px] font-semibold',
+          m.mark ? 'border-[#B2F2BB] bg-[#EBFBEE] text-[#2B8A3E]' : 'text-muted-foreground',
+        );
+        return mine === m.key ? (
+          <button
+            key={m.key}
+            type="button"
+            title={title}
+            aria-pressed={Boolean(m.mark)}
+            aria-label={`${m.mark ? 'Unmark' : 'Mark'} ${row.no} ${row.subTopic} as reviewed`}
+            className={cn(cls, 'cursor-pointer hover:border-primary')}
+            onClick={() => void run({ kind: 'markRow', rowId: row.id, on: !m.mark })}
+          >
+            {text}
+          </button>
+        ) : (
+          <span key={m.key} title={title} className={cls}>
+            {text}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 

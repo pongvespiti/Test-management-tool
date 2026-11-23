@@ -36,6 +36,8 @@ function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
     },
     pictures: { environment: [], device: [] },
     runs: 2,
+    leadReviewed: null,
+    managerReviewed: null,
     ...o,
   };
 }

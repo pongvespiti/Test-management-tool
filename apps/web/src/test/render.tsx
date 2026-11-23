@@ -44,7 +44,7 @@ export function makeProject(overrides: Partial<ProjectDTO> = {}): ProjectDTO {
 /** Auth context with sensible defaults; override any field (e.g. `login`). */
 export function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   const user = overrides.user === undefined ? makeUser() : overrides.user;
-  const me: MeDTO | null = user ? { user, memberships: [] } : null;
+  const me: MeDTO | null = user ? { user, memberships: [], hasSignature: true } : null;
   return {
     me,
     user,

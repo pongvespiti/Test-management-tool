@@ -204,6 +204,7 @@ export function makeComment(overrides: Partial<CommentDTO> = {}): CommentDTO {
     body: 'Check the fan too',
     author: userRef(1, 'Alice Tester'),
     parentId: null,
+    anchor: null,
     resolvedAt: null,
     resolvedBy: null,
     createdAt: T0,

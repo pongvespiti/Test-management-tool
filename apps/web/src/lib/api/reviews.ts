@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { CommentDTO, ReportReviewDTO } from '@tmt/shared';
-import { api } from './client';
+import { api, buildUrl } from './client';
 import { qk } from './keys';
 
 /** Review status of every test report of a plan and of its test plan document (`@plan`). */
@@ -18,16 +18,27 @@ export function invalidateReviews(qc: QueryClient, projectId: number, planId?: n
   });
 }
 
-export type ReviewAction = 'approve' | 'unapprove' | 'ensure';
+export type ReviewAction = 'submit' | 'check' | 'approve' | 'reset' | 'ensure';
 
-/** Approve, undo the approval, or create the review row (comments hang on its id). */
+/**
+ * Make (submit), Check, Approve (admins with `forUserId`), clear all signatures (reset), or create
+ * the review row (ensure; comments hang on its id).
+ */
 export function useReviewAction(projectId: number, planId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ action, topic }: { action: ReviewAction; topic: string }) =>
+    mutationFn: ({
+      action,
+      topic,
+      forUserId,
+    }: {
+      action: ReviewAction;
+      topic: string;
+      forUserId?: number;
+    }) =>
       api.post<ReportReviewDTO>(
         `/projects/${projectId}/plans/${planId}/reviews${action === 'ensure' ? '' : `/${action}`}`,
-        { topic },
+        forUserId === undefined ? { topic } : { topic, forUserId },
       ),
     onSuccess: () => invalidateReviews(qc, projectId, planId),
   });
@@ -45,5 +56,18 @@ export function useResolveComment(projectId: number, planId: number) {
       void qc.invalidateQueries({ queryKey: qk.comments(projectId, c.entityType, c.entityId) });
       void invalidateReviews(qc, projectId, planId);
     },
+  });
+}
+
+/** Picture signed into a box of a review. */
+export function signatureUrl(
+  projectId: number,
+  planId: number,
+  reviewId: number,
+  slot: 'made' | 'checked' | 'approved',
+  at: string,
+): string {
+  return buildUrl(`/projects/${projectId}/plans/${planId}/reviews/${reviewId}/signature/${slot}`, {
+    at,
   });
 }

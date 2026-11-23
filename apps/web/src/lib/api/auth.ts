@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import type { changePasswordSchema, loginSchema, MeDTO } from '@tmt/shared';
-import { api, ApiError } from './client';
+import { api, ApiError, buildUrl } from './client';
 import { qk } from './keys';
 
 export type LoginBody = z.input<typeof loginSchema>;
@@ -63,5 +63,22 @@ export function useHealth() {
         skipAuthRedirect: true,
       }),
     staleTime: 60_000,
+  });
+}
+
+/** URL of the caller's signature picture (`v` busts the browser cache after a change). */
+export function mySignatureUrl(v: number): string {
+  return buildUrl('/auth/me/signature', { v: String(v) });
+}
+
+/** Saves (data URL) or removes (null) the caller's signature. */
+export function useSaveSignature() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (image: string | null) =>
+      image === null
+        ? api.delete('/auth/me/signature')
+        : api.put<void>('/auth/me/signature', { image }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.me }),
   });
 }

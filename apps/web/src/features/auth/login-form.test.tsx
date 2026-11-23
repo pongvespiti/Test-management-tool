@@ -21,7 +21,7 @@ describe('LoginForm', () => {
     setNavigation({ search: '?next=%2Fprojects%2F3%2Fcases' });
     const login = jest
       .fn<(b: { username: string; password: string }) => Promise<MeDTO>>()
-      .mockResolvedValue({ user: makeUser(), memberships: [] });
+      .mockResolvedValue({ user: makeUser(), memberships: [], hasSignature: false });
     const { user } = renderWithProviders(<LoginForm />, { auth: { ...signedOut, login } });
     await user.type(screen.getByLabelText('Username'), 'alice');
     await user.type(screen.getByLabelText('Password'), 'Secret123!');
@@ -34,7 +34,7 @@ describe('LoginForm', () => {
     setNavigation({ search: '?next=https%3A%2F%2Fevil.example' });
     const login = jest
       .fn<(b: { username: string; password: string }) => Promise<MeDTO>>()
-      .mockResolvedValue({ user: makeUser(), memberships: [] });
+      .mockResolvedValue({ user: makeUser(), memberships: [], hasSignature: false });
     const { user } = renderWithProviders(<LoginForm />, { auth: { ...signedOut, login } });
     await user.type(screen.getByLabelText('Username'), 'alice');
     await user.type(screen.getByLabelText('Password'), 'x');
@@ -45,7 +45,11 @@ describe('LoginForm', () => {
   it('sends users who must change their password to the password page', async () => {
     const login = jest
       .fn<(b: { username: string; password: string }) => Promise<MeDTO>>()
-      .mockResolvedValue({ user: makeUser({ mustChangePassword: true }), memberships: [] });
+      .mockResolvedValue({
+        user: makeUser({ mustChangePassword: true }),
+        memberships: [],
+        hasSignature: false,
+      });
     const { user } = renderWithProviders(<LoginForm />, { auth: { ...signedOut, login } });
     await user.type(screen.getByLabelText('Username'), 'alice');
     await user.type(screen.getByLabelText('Password'), 'x');

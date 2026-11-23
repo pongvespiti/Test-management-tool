@@ -187,6 +187,10 @@ export function draftReview(
     changedBy: null,
     changeNote: '',
     openComments: 0,
+    made: null,
+    checked: null,
+    approved: null,
+    complete: false,
     ...overrides,
   };
 }

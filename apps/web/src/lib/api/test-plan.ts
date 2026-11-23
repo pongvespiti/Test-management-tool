@@ -28,7 +28,8 @@ export type TestPlanEdit =
   | { kind: 'updateRow'; rowId: number; patch: UpdateTestPlanRowInput }
   | { kind: 'deleteRow'; rowId: number }
   | { kind: 'moveRow'; rowId: number; direction: MoveInput['direction'] }
-  | { kind: 'copy'; fromPlanId: number };
+  | { kind: 'copy'; fromPlanId: number }
+  | { kind: 'markRow'; rowId: number; on: boolean };
 
 function send(projectId: number, planId: number, e: TestPlanEdit): Promise<TestPlanDocDTO> {
   const b = base(projectId, planId);
@@ -51,6 +52,8 @@ function send(projectId: number, planId: number, e: TestPlanEdit): Promise<TestP
       return api.post<TestPlanDocDTO>(`${b}/rows/${e.rowId}/move`, { direction: e.direction });
     case 'copy':
       return api.post<TestPlanDocDTO>(`${b}/copy`, { fromPlanId: e.fromPlanId });
+    case 'markRow':
+      return api.post<TestPlanDocDTO>(`${b}/rows/${e.rowId}/mark`, { on: e.on });
   }
 }
 

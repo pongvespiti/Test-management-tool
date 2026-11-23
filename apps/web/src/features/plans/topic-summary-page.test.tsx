@@ -134,6 +134,8 @@ function stub(
       id: 40,
       status: 'approved',
     }),
+    'POST /projects/3/plans/7/reviews/submit': draftReview('Unit operation', { id: 40 }),
+    'POST /projects/3/plans/7/reviews/check': draftReview('Unit operation', { id: 40 }),
     'GET /projects/3/comments': comments,
     'POST /projects/3/comments': (c: ApiCall) =>
       makeComment({ ...(c.body as object), id: 90, parentId: null }),
@@ -295,7 +297,7 @@ describe('Test report review', () => {
     expect(within(testerBar).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
   });
 
-  it('shows a report changed after approval as waiting for review', async () => {
+  it('shows a report changed after signing as needing new signatures', async () => {
     stub(summary(), [
       draftReview('Unit operation', {
         id: 40,
@@ -308,10 +310,11 @@ describe('Test report review', () => {
     ]);
     renderWithProviders(<PlanDetailPage view="summary" />, as('lead'));
     const bar = await screen.findByRole('status', { name: 'Review status' });
-    expect(within(bar).getByText('Waiting for review')).toBeInTheDocument();
-    expect(within(bar).getByText(/was approved by Lead Carol/)).toBeInTheDocument();
+    expect(within(bar).getByText('Changed – sign again')).toBeInTheDocument();
     expect(within(bar).getByText(/by Alice Tester — RA_01 · RA-003 → NG/)).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'Approve again' })).toBeInTheDocument();
+    // Leads check; they never approve. Nothing is submitted, so there is nothing to check yet.
+    expect(within(bar).queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument();
+    expect(within(bar).queryByRole('button', { name: 'Check' })).not.toBeInTheDocument();
   });
 
   it('creates the review on the first comment and posts it', async () => {
@@ -368,6 +371,39 @@ describe('Test report review', () => {
     await user.click(within(first).getByRole('button', { name: 'Mark fixed' }));
     await waitFor(() =>
       expect(api.find('POST', '/projects/3/comments/81/resolve')).toHaveLength(1),
+    );
+  });
+
+  it('shows the Make / Check / Approve boxes and the button of each role', async () => {
+    const signed = (name: string, at: string) => ({ by: userRef(1, name), at, for: null });
+    const review = draftReview('Unit operation', {
+      id: 40,
+      status: 'submitted',
+      made: signed('Alice Tester', '2026-11-24T02:00:00.000Z'),
+    });
+    let api = stub(summary(), [review]);
+    const { user, unmount } = renderWithProviders(<PlanDetailPage view="summary" />, as('lead'));
+    const bar = await screen.findByRole('status', { name: 'Review status' });
+    expect(within(bar).getByText('Waiting for check')).toBeInTheDocument();
+    expect(within(bar).getByRole('group', { name: 'Make box' })).toHaveTextContent('Alice Tester');
+    expect(within(bar).getByRole('img', { name: 'Signature of Alice Tester' })).toHaveAttribute(
+      'src',
+      expect.stringContaining('/projects/3/plans/7/reviews/40/signature/made'),
+    );
+    await user.click(within(bar).getByRole('button', { name: 'Check' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/plans/7/reviews/check')[0]!.body).toEqual({
+        topic: 'Unit operation',
+      }),
+    );
+    unmount();
+
+    api = stub();
+    renderWithProviders(<PlanDetailPage view="summary" />, as('tester'));
+    const testerBar = await screen.findByRole('status', { name: 'Review status' });
+    await user.click(within(testerBar).getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/plans/7/reviews/submit')).toHaveLength(1),
     );
   });
 });

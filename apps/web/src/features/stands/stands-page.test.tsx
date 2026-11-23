@@ -98,6 +98,7 @@ const tester = {
     user: makeUser(),
     me: {
       user: makeUser(),
+      hasSignature: false,
       memberships: [
         {
           projectId: 3,
