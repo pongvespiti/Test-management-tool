@@ -360,6 +360,16 @@ export async function topicSummaryWorkbook(
       ? ([['Build', data.current.builds.join(', ')]] as [string, string][])
       : []),
     ['Report date', dateInZone(new Date(data.generatedAt), timezone)],
+    [
+      'Status',
+      data.review.status === 'approved'
+        ? `APPROVED · ${data.review.approvedBy?.displayName ?? ''}${
+            data.review.approvedAt
+              ? ` · ${dateInZone(new Date(data.review.approvedAt), timezone)}`
+              : ''
+          }`
+        : 'DRAFT',
+    ],
     ...data.current.commonEnvironment.map((e): [string, string] => [e.label, e.value]),
   ];
   for (const [label, value] of info) {

@@ -74,6 +74,7 @@ const TOPIC: Record<string, string> = {
   docNo: 'Document No. of the sub-topic’s test report',
   remark: 'Remark (empty, for writing)',
   runs: 'Number of test runs',
+  status: 'Review of the sub-topic report: Draft / Approved',
 };
 
 const WORKBOOK: Record<string, string> = {
@@ -89,6 +90,9 @@ const WORKBOOK: Record<string, string> = {
   'plan.overallJudgement': 'Overall judgement (PASS / PASS WITH CONDITION / NOT PASS)',
   'plan.judgementNote': 'Judgement note',
   'plan.status': 'Plan status',
+  'plan.reviewStatus': 'Review of the test plan document: Draft / Approved',
+  'plan.approvedBy': 'Who approved the test plan document',
+  'plan.approvedAt': 'Date the test plan document was approved',
   'report.scope': 'What the file covers: Test plan / Topic / Test run',
   'report.topic': 'Topic or sub-topic of this file (the run’s suite for one test run)',
   'report.docNo': 'Document No. of this topic’s test report',
@@ -99,6 +103,9 @@ const WORKBOOK: Record<string, string> = {
   'report.remarks': 'Remarks & raw data of the topic',
   'report.judgement': 'Result of the runs in this file: PASS / NOT PASS / IN PROGRESS',
   'report.runs': 'Test IDs in this file',
+  'report.status': 'Review of this report: Draft / Approved (whole plan: Approved when every report is)',
+  'report.approvedBy': 'Who approved this report',
+  'report.approvedAt': 'Date this report was approved',
   today: 'Export date',
 };
 

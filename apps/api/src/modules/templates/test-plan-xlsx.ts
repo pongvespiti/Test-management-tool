@@ -1,7 +1,8 @@
 /**
  * Built-in test plan form (used when no template is chosen): the plan's topics and sub-topics,
  * as in the team's test plan — No., Topic, Sub No., Sub topic, Purpose, Test category, Device
- * under test, PIC, Result, Doc No., Remark — with Approve / Check / Make boxes.
+ * under test, PIC, Result, Doc No., Remark, report status — with Approve / Check / Make boxes
+ * and the review status of the test plan document.
  */
 import { ExcelJS, type ReportData } from '@tmt/excel';
 import type { Cell } from 'exceljs';
@@ -18,6 +19,7 @@ const HEADERS: { label: string; width: number }[] = [
   { label: 'Result', width: 14 },
   { label: 'Doc No.', width: 20 },
   { label: 'Remark', width: 20 },
+  { label: 'Report status', width: 12 },
 ];
 const FIRST = 2; // column B, as in the team's form
 const BORDER = { style: 'thin' as const, color: { argb: 'FF8C8C8C' } };
@@ -56,6 +58,12 @@ export async function testPlanWorkbook(data: ReportData): Promise<Buffer> {
   const sub = ws.getCell(2, FIRST);
   sub.value = `${data.plan.docNo ? `${data.plan.docNo} · ` : ''}${data.plan.title}`;
   sub.font = { color: { argb: 'FF5C6670' } };
+  const approved = data.plan.reviewStatus === 'Approved';
+  const status = ws.getCell(3, FIRST);
+  status.value = approved
+    ? `Status: APPROVED · ${data.plan.approvedBy ?? ''}${data.plan.approvedAt ? ` · ${data.plan.approvedAt}` : ''}`
+    : 'Status: DRAFT';
+  status.font = { bold: true, color: { argb: approved ? 'FF2B8A3E' : 'FF868E96' } };
 
   // Approve / Check / Make, right-aligned like the controlled form.
   ['Approve', 'Check', 'Make'].forEach((label, i) => {
@@ -91,6 +99,7 @@ export async function testPlanWorkbook(data: ReportData): Promise<Buffer> {
       t.result,
       t.docNo,
       t.remark,
+      (t.status ?? 'Draft').toUpperCase(),
     ];
     values.forEach((v, j) => boxed(ws.getCell(row, FIRST + j), v, j === 1 || j === 3));
     const result = ws.getCell(row, FIRST + 8);

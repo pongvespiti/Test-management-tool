@@ -3,6 +3,7 @@
  * after a change, comments in threads with pictures, marked fixed, and manager rights.
  */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { ExcelJS } from '@tmt/excel';
 import type { Suite } from '@tmt/database';
 import type {
   CommentDTO,
@@ -14,6 +15,7 @@ import type {
   TopicSummaryDTO,
 } from '@tmt/shared';
 import {
+  binary,
   createCase,
   createProject,
   createSection,
@@ -285,6 +287,39 @@ describe('comments on test reports', () => {
     expect((await viewer.post(`${P}/comments/${thread.id}/reopen`)).status).toBe(403);
     expectBody(await manager.post(`${P}/comments/${thread.id}/reopen`), 201);
     expect((await reviewOf('Unit operation')).openComments).toBe(1);
+  });
+});
+
+async function textsOf(url: string): Promise<string[]> {
+  const res = await binary(viewer.get(url));
+  expect(res.status).toBe(200);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(res.body as never);
+  const out: string[] = [];
+  for (const ws of wb.worksheets) {
+    ws.eachRow((row) => {
+      const vals: string[] = [];
+      row.eachCell((c) => vals.push(String(c.value ?? '')));
+      out.push(vals.join(' | '));
+    });
+  }
+  return out;
+}
+
+describe('printouts carry the review status', () => {
+  it('prints DRAFT or APPROVED on the Team form and the test plan', async () => {
+    expectBody(await approve(manager, 'Room AC'), 201);
+    const team = await textsOf(`${P}/plans/${plan.id}/topic-summary.xlsx?topic=Room%20AC`);
+    expect(team.find((r) => r.startsWith('Status'))).toMatch(
+      /^Status \| APPROVED · Manager · \d{4}-\d{2}-\d{2} \|/,
+    );
+    const draft = await textsOf(`${P}/plans/${plan.id}/topic-summary.xlsx?topic=App%20install`);
+    expect(draft.find((r) => r.startsWith('Status'))).toMatch(/^Status \| DRAFT/);
+
+    const testPlan = await textsOf(`${P}/plans/${plan.id}/test-plan.xlsx`);
+    expect(testPlan.find((r) => r.startsWith('Status'))).toMatch(/^Status: DRAFT/);
+    expect(testPlan.find((r) => r.includes('Room AC'))).toMatch(/APPROVED$/);
+    expect(testPlan.find((r) => r.includes('App install'))).toMatch(/DRAFT$/);
   });
 });
 

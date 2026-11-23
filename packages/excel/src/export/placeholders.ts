@@ -54,6 +54,9 @@ const WORKBOOK_FIELDS = [
   'plan.overallJudgement',
   'plan.judgementNote',
   'plan.status',
+  'plan.reviewStatus',
+  'plan.approvedBy',
+  'plan.approvedAt',
   'report.scope',
   'report.topic',
   'report.docNo',
@@ -64,6 +67,9 @@ const WORKBOOK_FIELDS = [
   'report.remarks',
   'report.judgement',
   'report.runs',
+  'report.status',
+  'report.approvedBy',
+  'report.approvedAt',
   'today',
 ];
 const RUN_FIELDS = [
@@ -125,6 +131,7 @@ const TOPIC_FIELDS = [
   'docNo',
   'remark',
   'runs',
+  'status',
 ];
 const SESSION_FIELDS = [
   'key',

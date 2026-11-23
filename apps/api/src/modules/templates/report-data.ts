@@ -34,6 +34,9 @@ import {
   type TestPlanRowDTO,
   type TopicNotesDTO,
   type TopicRunInput,
+  PLAN_REVIEW_TOPIC,
+  planReviewStatus,
+  reviewStatusLabel,
 } from '@tmt/shared';
 import { notFound } from '../../common/errors/app.exception.js';
 import { dateOnly, loadUserRefs, refOf } from '../../common/users/user-refs.js';
@@ -41,6 +44,7 @@ import type { Db } from '../../prisma/prisma.service.js';
 import { envOf, runStepsOf } from '../execution/execution.mapper.js';
 import { buildRefs, countsByRun } from '../execution/execution.queries.js';
 import { computePlanMatrix } from '../execution/matrix.js';
+import { loadReviews } from '../execution/reviews.service.js';
 import { loadTopicNotes } from '../execution/topic-summary.service.js';
 import { dateInZone, safeTimeZone } from '../execution/report-time.js';
 import { envTemplateOf, fieldDefsOf } from '../library/library.mapper.js';
@@ -214,10 +218,17 @@ export async function buildPlanReportData(
     };
   });
 
-  return {
-    today: dateInZone(opts.now ?? new Date(), tz),
-    project: opts.project,
-    release: release ? { name: release.name } : null,
+  const { planReview, ...parts } = await topicParts(
+    db,
+    plan,
+    topicRuns,
+    allCaseRows,
+    inScope,
+    scope,
+    scopeTopic,
+    tz,
+  );
+  const base = {
     plan: {
       docNo: plan.docNo,
       title: plan.title,
@@ -229,12 +240,18 @@ export async function buildPlanReportData(
       judgementNote: plan.judgementNote,
       status: PLAN_STATUS_LABELS[plan.status] ?? plan.status,
     },
+  };
+  return {
+    today: dateInZone(opts.now ?? new Date(), tz),
+    project: opts.project,
+    release: release ? { name: release.name } : null,
     groups: matrix.groups,
     runs: reportRuns,
     requirements: await requirementTable(db, plan.projectId, caseRows),
     dimensions: dimensionRows(reportRuns),
     sessions: await sessionTable(db, plan.projectId, plan.releaseId, tz),
-    ...(await topicParts(db, plan, topicRuns, allCaseRows, inScope, scope, scopeTopic)),
+    ...parts,
+    plan: { ...base.plan, ...planReview },
   };
 }
 
@@ -253,8 +270,30 @@ async function topicParts(
   inScope: TopicRunInput[],
   scope: ReportScope,
   scopeTopic: string,
-): Promise<{ report: ReportScopeInfo; topics: ReportTopic[]; testPlanRows: TestPlanRowDTO[] }> {
+  tz: string,
+): Promise<{
+  report: ReportScopeInfo;
+  topics: ReportTopic[];
+  testPlanRows: TestPlanRowDTO[];
+  planReview: { reviewStatus: string; approvedBy: string; approvedAt: string };
+}> {
   const scopes = scopesOfRuns(runs);
+  const reviews = await loadReviews(db, plan.id, [
+    ...scopes.map((s) => s.value),
+    ...(scopeTopic ? [scopeTopic] : []),
+    PLAN_REVIEW_TOPIC,
+  ]);
+  const reviewOf = (topic: string) =>
+    reviews.find((r) => topicKeyOf(r.topic) === topicKeyOf(topic));
+  const signOf = (topic: string) => {
+    const r = reviewOf(topic);
+    const approved = r?.status === 'approved';
+    return {
+      status: reviewStatusLabel(r),
+      approvedBy: approved ? (r.approvedBy?.displayName ?? '') : '',
+      approvedAt: approved && r.approvedAt ? dateInZone(new Date(r.approvedAt), tz) : '',
+    };
+  };
   const rc = caseRows.map((c) => ({
     runId: c.runId,
     summaryGroup: c.summaryGroup,
@@ -300,6 +339,8 @@ async function topicParts(
         ? JUDGEMENT_LABELS[plan.overallJudgement]
         : '',
     runs: inScope.map((r) => r.code).join(', '),
+    // The file of the whole plan is approved only when every report in it is (filled in below).
+    ...(scopeTopic ? signOf(scopeTopic) : { status: 'Draft', approvedBy: '', approvedAt: '' }),
   };
 
   // One row per sub-topic (or per topic without sub-topics), numbered as in the plan outline.
@@ -363,6 +404,7 @@ async function topicParts(
         docNo: shown.docNo,
         remark: shown.remark,
         runs: list.length,
+        status: signOf(row.value).status,
       });
       testPlanRows.push({
         value: row.value,
@@ -377,7 +419,23 @@ async function topicParts(
       });
     });
   });
-  return { report, topics, testPlanRows };
+  if (!scopeTopic) {
+    report.status = planReviewStatus(
+      reviews,
+      testPlanRows.map((r) => r.value),
+    );
+  }
+  const planSign = signOf(PLAN_REVIEW_TOPIC);
+  return {
+    report,
+    topics,
+    testPlanRows,
+    planReview: {
+      reviewStatus: planSign.status,
+      approvedBy: planSign.approvedBy,
+      approvedAt: planSign.approvedAt,
+    },
+  };
 }
 
 /** Requirements tested by the plan's case rows, with their results and open defects. */

@@ -21,6 +21,12 @@ export interface ReportData {
     judgementNote: string | null;
     /** Export label, e.g. "Completed". */
     status: string;
+    /** Review of the test plan document: "Draft" or "Approved". */
+    reviewStatus?: string;
+    /** Who approved the test plan document ('' when not approved). */
+    approvedBy?: string;
+    /** Date (YYYY-MM-DD) of that approval ('' when not approved). */
+    approvedAt?: string;
   };
   /** Summary group names in display order (columns of the summary matrix). */
   groups: string[];
@@ -55,6 +61,15 @@ export interface ReportScopeInfo {
   judgement: string;
   /** Test IDs in the file, comma separated. */
   runs: string;
+  /**
+   * Review of the report: "Draft" or "Approved". A whole-plan file is "Approved" only when every
+   * report of the plan is.
+   */
+  status?: string;
+  /** Who approved the report ('' when not approved or for a whole-plan file). */
+  approvedBy?: string;
+  /** Date (YYYY-MM-DD) of the approval. */
+  approvedAt?: string;
 }
 
 /** One row of `${table:topics.*}`: a sub-topic of the plan (or a topic without sub-topics). */
@@ -82,6 +97,8 @@ export interface ReportTopic {
   docNo: string;
   remark: string;
   runs: number;
+  /** Review of the sub-topic's report: "Draft" or "Approved". */
+  status?: string;
 }
 
 /** One row of `${table:requirements.*}`: a requirement and the results of the plan's cases that test it. */
@@ -228,8 +245,8 @@ export function workbookContext(data: ReportData): Record<string, unknown> {
     today: data.today,
     project: data.project,
     release: data.release ?? { name: '' },
-    plan: data.plan,
-    report: data.report ?? EMPTY_REPORT,
+    plan: { reviewStatus: 'Draft', approvedBy: '', approvedAt: '', ...data.plan },
+    report: { status: 'Draft', approvedBy: '', approvedAt: '', ...(data.report ?? EMPTY_REPORT) },
   };
 }
 
