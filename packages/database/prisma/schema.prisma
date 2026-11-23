@@ -215,6 +215,8 @@ enum AttachmentEntityType {
   plan
   comment
   template
+  plan_row_env
+  plan_row_device
 
   @@map("attachment_entity_type")
 }
@@ -285,6 +287,7 @@ model User {
   reviewsApproved      ReportReview[]       @relation("ReviewApprovedBy")
   reviewsChanged       ReportReview[]       @relation("ReviewChangedBy")
   commentsResolved     Comment[]            @relation("CommentResolvedBy")
+  testPlanRowsUpdated  TestPlanRow[]        @relation("TestPlanRowUpdatedBy")
   plansCompleted       TestPlan[]           @relation("PlanCompletedBy")
   runsCreated          TestRun[]            @relation("RunCreatedBy")
   runsTested           TestRun[]            @relation("RunTester")
@@ -694,15 +697,17 @@ model TestPlan {
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  release     Release?          @relation(fields: [releaseId], references: [id], onDelete: SetNull)
-  completedBy User?             @relation("PlanCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
-  template    ReportTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  signedCopy  Attachment?       @relation("PlanSignedCopy", fields: [signedCopyId], references: [id], onDelete: SetNull)
-  createdBy   User?             @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  runs        TestRun[]
-  topicNotes  TopicReportNote[]
-  reviews     ReportReview[]
+  project        Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  release        Release?          @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  completedBy    User?             @relation("PlanCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  template       ReportTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  signedCopy     Attachment?       @relation("PlanSignedCopy", fields: [signedCopyId], references: [id], onDelete: SetNull)
+  createdBy      User?             @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  runs           TestRun[]
+  topicNotes     TopicReportNote[]
+  reviews        ReportReview[]
+  testPlanTopics TestPlanTopic[]
+  testPlanRows   TestPlanRow[]
 
   @@unique([projectId, docNo])
   @@index([projectId, releaseId])
@@ -769,6 +774,53 @@ model ReportReview {
   @@map("report_reviews")
 }
 
+/// Topic (heading 1, 2, 3 …) of a plan's own test plan table.
+model TestPlanTopic {
+  id        Int      @id @default(autoincrement())
+  planId    Int      @map("plan_id")
+  name      String
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  plan TestPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  rows TestPlanRow[]
+
+  @@index([planId])
+  @@map("test_plan_topics")
+}
+
+/// Sub-topic row of a plan's test plan table. Device / PIC / result / Doc No. '' = generated.
+model TestPlanRow {
+  id          Int      @id @default(autoincrement())
+  topicId     Int      @map("topic_id")
+  planId      Int      @map("plan_id")
+  sortOrder   Int      @map("sort_order")
+  subTopic    String   @map("sub_topic")
+  purpose     String   @default("")
+  category    String   @default("")
+  environment String   @default("")
+  device      String   @default("")
+  pic         String   @default("")
+  result      String   @default("")
+  docNo       String   @default("") @map("doc_no")
+  remark      String   @default("")
+  /// Not tested in this step: shown grey, data kept.
+  notTested   Boolean  @default(false) @map("not_tested")
+  suiteIds    Int[]    @default([]) @map("suite_ids")
+  updatedById Int?     @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  topic     TestPlanTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  plan      TestPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  updatedBy User?         @relation("TestPlanRowUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([topicId])
+  @@index([planId])
+  @@map("test_plan_rows")
+}
+
 /// One execution of a suite in a plan (one device / configuration / "Test ID").
 model TestRun {
   id            Int        @id @default(autoincrement())
@@ -785,6 +837,8 @@ model TestRun {
   judgement     Judgement?
   judgementNote String?    @map("judgement_note")
   remark        String?
+  /// Document number of the run's test report (from the company system; may be shared).
+  reportDocNo   String     @default("") @map("report_doc_no")
   sortOrder     Int        @default(0) @map("sort_order")
   /// The run this one re-runs (NG/Blocked carry-over).
   sourceRunId   Int?       @map("source_run_id")

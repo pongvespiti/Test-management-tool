@@ -92,6 +92,8 @@ export const createRunSchema = z.object({
   buildId: idSchema.nullable().optional(),
   testedDate: optionalDate,
   dueDate: optionalDate,
+  /** Document number of the run's test report (from the company system; may be shared). */
+  reportDocNo: optionalLine(60),
   ...runCaseFilterFields,
 });
 export type CreateRunInput = z.infer<typeof createRunSchema>;
@@ -148,6 +150,7 @@ export const updateRunSchema = z.object({
   judgement: z.enum(JUDGEMENTS).nullable().optional(),
   judgementNote: optionalText(8000),
   remark: optionalText(8000),
+  reportDocNo: optionalLine(60),
   sortOrder: z.number().int().optional(),
 });
 export type UpdateRunInput = z.infer<typeof updateRunSchema>;
@@ -159,6 +162,7 @@ export const duplicateRunSchema = z.object({
   testerId: idSchema.nullable().optional(),
   /** Omitted = the source run's build. */
   buildId: idSchema.nullable().optional(),
+  reportDocNo: optionalLine(60),
 });
 export type DuplicateRunInput = z.infer<typeof duplicateRunSchema>;
 

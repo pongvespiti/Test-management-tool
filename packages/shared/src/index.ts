@@ -29,3 +29,4 @@ export * from './schemas/topic-summary';
 export * from './logic/topic-summary';
 export * from './schemas/review';
 export * from './logic/review';
+export * from './schemas/test-plan';

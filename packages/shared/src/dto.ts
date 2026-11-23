@@ -416,6 +416,8 @@ export interface RunDTO {
   judgement: Judgement | null;
   judgementNote: string | null;
   remark: string | null;
+  /** Document number of the run's test report ('' = not set). */
+  reportDocNo: string;
   sortOrder: number;
   counts: StatusCounts;
   suggestedJudgement: Judgement | null;
@@ -1831,32 +1833,44 @@ export interface TopicSummaryDTO {
   generatedAt: string;
 }
 
-/** One row of the test plan form: a sub-topic (or a topic without sub-topics). */
-export interface TestPlanRowDTO {
-  /** Topic or suite name — the `topic` to save its texts with. */
-  value: string;
-  /** Topic number / name on the first row of the topic, else ''. */
+/** One row (sub-topic) of a plan's test plan table. */
+export interface TestPlanItemDTO {
+  id: number;
+  /** "1.2" — from the position, never stored. */
   no: string;
-  topic: string;
-  subNo: string;
   subTopic: string;
+  purpose: string;
+  category: string;
+  environment: string;
+  /** Typed values ('' = use the generated one). */
+  device: string;
+  pic: string;
+  result: string;
+  docNo: string;
+  remark: string;
+  /** Not tested in this step: grey, data kept. */
+  notTested: boolean;
+  suiteIds: number[];
+  /** From the plan's runs of the linked suites and their summary reports ('' when not linked). */
+  generated: { device: string; pic: string; result: string; docNo: string };
+  /** What the document shows (typed, else generated). */
+  shown: { device: string; pic: string; result: string; docNo: string };
+  pictures: { environment: AttachmentDTO[]; device: AttachmentDTO[] };
+  /** Runs of the linked suites in this plan. */
   runs: number;
-  /** Values the system generates (used while nothing is typed over them). */
-  generated: { devices: string; pic: string; result: string };
-  /** Saved texts and overrides of this row ('' = not set). */
-  notes: TopicNotesDTO;
-  /** What the exported form shows. */
-  shown: {
-    purpose: string;
-    category: string;
-    devices: string;
-    pic: string;
-    result: string;
-    docNo: string;
-    remark: string;
-  };
 }
 
-export interface TestPlanFormDTO {
-  rows: TestPlanRowDTO[];
+export interface TestPlanTopicDTO {
+  id: number;
+  /** "1" — from the position. */
+  no: string;
+  name: string;
+  rows: TestPlanItemDTO[];
+}
+
+/** A plan's test plan document. */
+export interface TestPlanDocDTO {
+  topics: TestPlanTopicDTO[];
+  /** Suites with runs in this plan (to link rows to). */
+  suites: { id: number; name: string; topic: string | null }[];
 }

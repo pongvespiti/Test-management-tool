@@ -18,6 +18,8 @@ export const ALL_TABLES = [
   'saved_views',
   'topic_report_notes',
   'report_reviews',
+  'test_plan_rows',
+  'test_plan_topics',
   'defect_links',
   'defects',
   'run_case_results',

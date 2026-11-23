@@ -98,6 +98,8 @@ export const ATTACHMENT_ENTITY_TYPES = [
   'plan',
   'comment',
   'template',
+  'plan_row_env',
+  'plan_row_device',
 ] as const;
 export type AttachmentEntityType = (typeof ATTACHMENT_ENTITY_TYPES)[number];
 
