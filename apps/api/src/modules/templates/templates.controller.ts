@@ -18,7 +18,6 @@ import type { PlaceholderReference } from '@tmt/excel';
 import {
   exportQuerySchema,
   testPlanExportQuerySchema,
-  type TestPlanFormDTO,
   templateFieldsSchema,
   updateTemplateSchema,
   type TemplateCheckDTO,
@@ -159,17 +158,6 @@ export class PlanExportController {
       runId: q.runId,
     });
     return xlsxDownload(res, fileName, buffer);
-  }
-
-  /** Rows of the test plan form: generated values and the ones typed over them. */
-  @Get(':planId/test-plan')
-  @ProjectPermission('read')
-  @ApiErrorCodes('PLAN_NOT_FOUND')
-  testPlanForm(
-    @CurrentProject() ctx: ProjectContext,
-    @Param('planId', ID) planId: number,
-  ): Promise<TestPlanFormDTO> {
-    return this.exports.testPlanForm(ctx, planId);
   }
 
   /** Test plan form (topics, sub-topics, devices, results, report numbers). */

@@ -45,7 +45,15 @@ export const lookupUsersQuerySchema = z.object({
 });
 
 export const attachmentFieldsSchema = z.object({
-  entityType: z.enum(['run_case', 'defect', 'test_case', 'plan', 'comment']),
+  entityType: z.enum([
+    'run_case',
+    'defect',
+    'test_case',
+    'plan',
+    'comment',
+    'plan_row_env',
+    'plan_row_device',
+  ]),
   entityId: idSchema,
 });
 export type AttachmentFieldsInput = z.infer<typeof attachmentFieldsSchema>;

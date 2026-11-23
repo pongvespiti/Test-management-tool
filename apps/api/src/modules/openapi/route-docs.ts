@@ -571,10 +571,68 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan': {
     tag: 'Plans',
-    summary: 'Rows of the test plan form (generated values and the ones typed over them)',
-    notes: 'Save a row with PUT …/topic-summary/notes (devices, pic, result, planRemark, docNo …).',
+    summary: "The plan's own test plan table (topics, sub-topics, generated values, pictures)",
+    notes:
+      'Created on first open from the runs (one topic per suite topic, one row per suite) with the values typed before.',
     success: 200,
-    response: 'TestPlanFormDTO',
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics': {
+    tag: 'Plans',
+    summary: 'Add a topic (with one empty sub-topic)',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics/{topicId}': {
+    tag: 'Plans',
+    summary: 'Rename a topic',
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics/{topicId}': {
+    tag: 'Plans',
+    summary: 'Delete a topic with its sub-topics',
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics/{topicId}/move': {
+    tag: 'Plans',
+    summary: 'Move a topic up or down',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows': {
+    tag: 'Plans',
+    summary: 'Add a sub-topic to a topic',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}': {
+    tag: 'Plans',
+    summary: 'Edit a sub-topic row',
+    notes:
+      "Device / PIC / result / Doc No. '' = generated from the linked suites; notTested = grey.",
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}': {
+    tag: 'Plans',
+    summary: 'Delete a sub-topic row and its pictures',
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}/move': {
+    tag: 'Plans',
+    summary: 'Move a sub-topic up or down (across topics at the edges)',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/copy': {
+    tag: 'Plans',
+    summary: "Copy another plan's test plan into this one (only while nobody edited it)",
+    notes: '409 TEST_PLAN_NOT_EMPTY otherwise; Result is not copied.',
+    success: 201,
+    response: 'TestPlanDocDTO',
   },
   'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan.xlsx': {
     tag: 'Plans',

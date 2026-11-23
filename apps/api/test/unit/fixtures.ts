@@ -294,6 +294,7 @@ export function runRow(overrides: Partial<TestRun> = {}): TestRun {
     suiteId: 2,
     code: 'KR_01',
     scenario: null,
+    reportDocNo: '',
     environment: [],
     testerId: null,
     testedDate: null,

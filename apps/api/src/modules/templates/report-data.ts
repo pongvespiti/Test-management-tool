@@ -31,7 +31,6 @@ import {
   topicKeyOf,
   type EnvEntryDTO,
   type FieldDef,
-  type TestPlanRowDTO,
   type TopicNotesDTO,
   type TopicRunInput,
   PLAN_REVIEW_TOPIC,
@@ -99,7 +98,34 @@ export function orderedEnv(entries: EnvEntryDTO[], template: string[]): EnvEntry
 }
 
 /** Report data plus the rows of the test plan form with their generated and typed values. */
-export type PlanReportData = ReportData & { testPlanRows: TestPlanRowDTO[] };
+/**
+ * A test plan row generated from the plan's runs (one per sub-topic): what plans showed before
+ * they had their own table, and what a plan's table is first filled with.
+ */
+export interface SeedPlanRow {
+  value: string;
+  no: string;
+  topic: string;
+  /** Topic name on every row. */
+  topicAll: string;
+  subNo: string;
+  subTopic: string;
+  runs: number;
+  suiteIds: number[];
+  generated: { devices: string; pic: string; result: string };
+  notes: TopicNotesDTO;
+  shown: {
+    purpose: string;
+    category: string;
+    devices: string;
+    pic: string;
+    result: string;
+    docNo: string;
+    remark: string;
+  };
+}
+
+export type PlanReportData = ReportData & { testPlanRows: SeedPlanRow[] };
 
 /** Part of the plan one export covers: the whole plan, one topic / sub-topic, or one run. */
 export interface ReportScope {
@@ -274,7 +300,7 @@ async function topicParts(
 ): Promise<{
   report: ReportScopeInfo;
   topics: ReportTopic[];
-  testPlanRows: TestPlanRowDTO[];
+  testPlanRows: SeedPlanRow[];
   planReview: { reviewStatus: string; approvedBy: string; approvedAt: string };
 }> {
   const scopes = scopesOfRuns(runs);
@@ -356,7 +382,7 @@ async function topicParts(
     testerRows.map((r) => [r.id, refOf(users, r.testerId)?.displayName ?? null]),
   );
   const topics: ReportTopic[] = [];
-  const testPlanRows: TestPlanRowDTO[] = [];
+  const testPlanRows: SeedPlanRow[] = [];
   scopes.forEach((s, i) => {
     if (s.level === 2) return;
     const children = [];
@@ -410,9 +436,11 @@ async function topicParts(
         value: row.value,
         no: k === 0 ? s.number : '',
         topic: k === 0 ? s.value : '',
+        topicAll: s.value,
         subNo: row.number,
         subTopic: row.value,
         runs: list.length,
+        suiteIds: [...new Set(list.map((r) => r.suite.id))],
         generated,
         notes: own,
         shown,

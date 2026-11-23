@@ -97,6 +97,7 @@ export function toRunDTO(
     judgement: run.judgement,
     judgementNote: run.judgementNote,
     remark: run.remark,
+    reportDocNo: run.reportDocNo,
     sortOrder: run.sortOrder,
     counts,
     suggestedJudgement: suggestJudgement(counts),

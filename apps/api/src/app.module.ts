@@ -33,6 +33,7 @@ import { ReportsModule } from './modules/reports/reports.module.js';
 import { RequirementsModule } from './modules/requirements/requirements.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
 import { TemplatesModule } from './modules/templates/templates.module.js';
+import { TestPlanModule } from './modules/test-plan/test-plan.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 /** Feature modules of the domain; each one owns its controllers and services. */
@@ -45,6 +46,7 @@ const FEATURE_MODULES = [
   ImportsModule,
   ExecutionModule,
   TemplatesModule,
+  TestPlanModule,
   AutomationModule,
   DefectsModule,
   CollabModule,

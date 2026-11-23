@@ -99,6 +99,7 @@ export class RunsService {
             suiteId: suite.id,
             code: input.code,
             scenario: input.scenario ?? null,
+            reportDocNo: input.reportDocNo ?? '',
             environment: envInput(listed),
             testerId: input.testerId ?? null,
             buildId: input.buildId ?? null,
@@ -183,6 +184,7 @@ export class RunsService {
             ...(input.judgement !== undefined && { judgement: input.judgement }),
             ...(input.judgementNote !== undefined && { judgementNote: input.judgementNote }),
             ...(input.remark !== undefined && { remark: input.remark }),
+            ...(input.reportDocNo !== undefined && { reportDocNo: input.reportDocNo ?? '' }),
             ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
           },
         });
@@ -294,6 +296,8 @@ export class RunsService {
             suiteId: run.suiteId,
             code: input.code,
             scenario: input.scenario !== undefined ? input.scenario : run.scenario,
+            reportDocNo:
+              input.reportDocNo !== undefined ? (input.reportDocNo ?? '') : run.reportDocNo,
             environment: envInput(listed),
             testerId: input.testerId !== undefined ? input.testerId : run.testerId,
             buildId: input.buildId !== undefined ? input.buildId : run.buildId,

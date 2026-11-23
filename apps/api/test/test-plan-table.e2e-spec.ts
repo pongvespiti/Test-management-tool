@@ -1,0 +1,261 @@
+/**
+ * A plan's own test plan table: created on first open from the runs, edited freely (topics, rows,
+ * grey "not tested", suite links with generated values, pictures), copied to the next step.
+ */
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import type { Suite } from '@tmt/database';
+import type { PlanDTO, ReportReviewDTO, RunDTO, TestPlanDocDTO } from '@tmt/shared';
+import {
+  createCase,
+  createProject,
+  createSection,
+  createSuite,
+  createTestApp,
+  createUser,
+  errorCode,
+  expectBody,
+  login,
+  upload,
+  type Client,
+  type TestApp,
+} from './helpers.js';
+
+let t: TestApp;
+let lead: Client;
+let manager: Client;
+let tester: Client;
+let viewer: Client;
+let P: string;
+let ra: Suite;
+let ins: Suite;
+let step5: PlanDTO;
+let step6: PlanDTO;
+let otherProjectPlan: number;
+
+const doc = async (planId: number) =>
+  expectBody<TestPlanDocDTO>(await viewer.get(`${P}/plans/${planId}/test-plan`), 200);
+const outline = (d: TestPlanDocDTO) =>
+  d.topics.map((x) => [`${x.no} ${x.name}`, x.rows.map((r) => `${r.no} ${r.subTopic}`)]);
+
+beforeAll(async () => {
+  t = await createTestApp();
+  const l = await createUser(t.prisma, 'lead');
+  const m = await createUser(t.prisma, 'manager');
+  const te = await createUser(t.prisma, 'tester');
+  const v = await createUser(t.prisma, 'viewer');
+  const members = [
+    { userId: l.id, role: 'lead' as const },
+    { userId: m.id, role: 'manager' as const },
+    { userId: te.id, role: 'tester' as const },
+    { userId: v.id, role: 'viewer' as const },
+  ];
+  const projectId = (await createProject(t.prisma, 'TPT', members)).id;
+  const other = (await createProject(t.prisma, 'OTH', members)).id;
+  P = `/projects/${projectId}`;
+  lead = await login(t, 'lead');
+  manager = await login(t, 'manager');
+  tester = await login(t, 'tester');
+  viewer = await login(t, 'viewer');
+
+  ra = await createSuite(t, projectId, { name: 'Room AC', prefix: 'RA', topic: 'System' });
+  ins = await createSuite(t, projectId, { name: 'App install', prefix: 'INS' });
+  await createCase(t, ra, l.id, {
+    title: 'ON-OFF',
+    sectionId: (await createSection(t, ra.id, 'Main')).id,
+  });
+  await createCase(t, ins, l.id, {
+    title: 'Install',
+    sectionId: (await createSection(t, ins.id, 'Main')).id,
+  });
+  step5 = expectBody<PlanDTO>(
+    await tester.post(`${P}/plans`, { docNo: 'TP-05', title: 'Step 5' }),
+    201,
+  );
+  step6 = expectBody<PlanDTO>(
+    await tester.post(`${P}/plans`, { docNo: 'TP-06', title: 'Step 6' }),
+    201,
+  );
+  otherProjectPlan = expectBody<PlanDTO>(
+    await tester.post(`/projects/${other}/plans`, { docNo: 'OT-01', title: 'Other' }),
+    201,
+  ).id;
+  for (const [suite, code, docNo] of [
+    [ra, 'RA_01', '26TR-1'],
+    [ins, 'INS_01', ''],
+  ] as const) {
+    expectBody<RunDTO>(
+      await tester.post(`${P}/plans/${step5.id}/runs`, {
+        suiteId: suite.id,
+        code,
+        testerId: te.id,
+        environment: [{ label: 'Platform', value: 'Android' }],
+        reportDocNo: docNo,
+      }),
+      201,
+    );
+  }
+});
+afterAll(() => t.close());
+
+describe('test plan table', () => {
+  it('is created once on first open from the runs', async () => {
+    const [a, b] = await Promise.all([doc(step5.id), doc(step5.id)]);
+    expect(outline(a)).toEqual([
+      ['1 System', ['1.1 Room AC']],
+      ['2 App install', ['2.1 App install']],
+    ]);
+    expect(b.topics.map((x) => x.id)).toEqual(a.topics.map((x) => x.id));
+    const room = a.topics[0]!.rows[0]!;
+    expect(room).toMatchObject({ suiteIds: [ra.id], pic: '', runs: 1, notTested: false });
+    expect(room.shown).toMatchObject({
+      device: 'RA_01: Android',
+      pic: 'Tester',
+      result: 'NOT STARTED',
+    });
+    // An empty plan starts empty.
+    expect((await doc(step6.id)).topics).toEqual([]);
+  });
+
+  it('keeps the run report Doc No. on the run', async () => {
+    const runs = expectBody<RunDTO[]>(await viewer.get(`${P}/plans/${step5.id}/runs`), 200);
+    expect(runs.map((r) => [r.code, r.reportDocNo])).toEqual([
+      ['RA_01', '26TR-1'],
+      ['INS_01', ''],
+    ]);
+  });
+
+  it('edits topics and rows; numbers follow the order', async () => {
+    const base = `${P}/plans/${step5.id}/test-plan`;
+    let d = expectBody<TestPlanDocDTO>(
+      await tester.post(`${base}/topics`, { name: 'Server' }),
+      201,
+    );
+    const server = d.topics[2]!;
+    d = expectBody(
+      await tester.patch(`${base}/topics/${server.id}`, { name: 'Server (API)' }),
+      200,
+    );
+    d = expectBody(
+      await manager.post(`${base}/rows`, { topicId: server.id, subTopic: 'API test' }),
+      201,
+    );
+    expect(outline(d)[2]).toEqual(['3 Server (API)', ['3.1 New sub-topic', '3.2 API test']]);
+
+    const api = d.topics[2]!.rows[1]!;
+    d = expectBody(
+      await tester.patch(`${base}/rows/${api.id}`, {
+        pic: 'Partner team',
+        notTested: true,
+        purpose: 'APIs work',
+      }),
+      200,
+    );
+    expect(d.topics[2]!.rows[1]).toMatchObject({ pic: 'Partner team', notTested: true, runs: 0 });
+
+    d = expectBody(await tester.post(`${base}/rows/${api.id}/move`, { direction: 'up' }), 201);
+    expect(outline(d)[2]![1]).toEqual(['3.1 API test', '3.2 New sub-topic']);
+    // Past the top of a topic: to the end of the previous one.
+    d = expectBody(await tester.post(`${base}/rows/${api.id}/move`, { direction: 'up' }), 201);
+    expect(outline(d)[1]![1]).toEqual(['2.1 App install', '2.2 API test']);
+    // The first topic cannot go up: nothing changes.
+    d = expectBody(
+      await tester.post(`${base}/topics/${d.topics[0]!.id}/move`, { direction: 'up' }),
+      201,
+    );
+    expect(outline(d)[0]![0]).toBe('1 System');
+
+    const blank = d.topics[2]!.rows[0]!;
+    d = expectBody(await tester.delete(`${base}/rows/${blank.id}`), 200);
+    // The topic stays without rows.
+    expect(outline(d)[2]).toEqual(['3 Server (API)', []]);
+    d = expectBody(await tester.delete(`${base}/topics/${d.topics[2]!.id}`), 200);
+    expect(d.topics).toHaveLength(2);
+  });
+
+  it('fills empty cells from the linked suites and keeps typed values', async () => {
+    const base = `${P}/plans/${step5.id}/test-plan`;
+    let d = await doc(step5.id);
+    const room = d.topics[0]!.rows[0]!;
+    d = expectBody(
+      await tester.patch(`${base}/rows/${room.id}`, { pic: 'TEAM', suiteIds: [] }),
+      200,
+    );
+    expect(d.topics[0]!.rows[0]!.shown).toMatchObject({ device: '', pic: 'TEAM', result: '' });
+    d = expectBody(
+      await tester.patch(`${base}/rows/${room.id}`, { suiteIds: [ra.id, ins.id] }),
+      200,
+    );
+    expect(d.topics[0]!.rows[0]!.shown.device).toBe('RA_01: Android\nINS_01: Android');
+    expect(errorCode(await tester.patch(`${base}/rows/${room.id}`, { suiteIds: [999999] }))).toBe(
+      'SUITE_NOT_FOUND',
+    );
+  });
+
+  it('takes pictures for the environment and device cells', async () => {
+    const row = (await doc(step5.id)).topics[0]!.rows[0]!;
+    const res = await upload(t, tester, `${P}/attachments`, {
+      fields: { entityType: 'plan_row_env', entityId: String(row.id) },
+      file: { name: 'env.png', content: 'png', contentType: 'image/png' },
+    });
+    expect(res.status).toBe(201);
+    expect((await doc(step5.id)).topics[0]!.rows[0]!.pictures.environment).toHaveLength(1);
+    const denied = await upload(t, viewer, `${P}/attachments`, {
+      fields: { entityType: 'plan_row_env', entityId: String(row.id) },
+      file: { name: 'env.png', content: 'png', contentType: 'image/png' },
+    });
+    expect(denied.status).toBe(403);
+  });
+
+  it('copies the table to the next step, without results', async () => {
+    const src = await doc(step5.id);
+    const room = src.topics[0]!.rows[0]!;
+    expectBody(
+      await tester.patch(`${P}/plans/${step5.id}/test-plan/rows/${room.id}`, { result: 'PASS' }),
+      200,
+    );
+    const d = expectBody<TestPlanDocDTO>(
+      await lead.post(`${P}/plans/${step6.id}/test-plan/copy`, { fromPlanId: step5.id }),
+      201,
+    );
+    expect(outline(d)).toEqual(outline(src));
+    expect(d.topics[0]!.rows[0]).toMatchObject({
+      result: '',
+      pic: 'TEAM',
+      suiteIds: [ra.id, ins.id],
+    });
+    expect(d.topics[0]!.rows[0]!.pictures.environment).toHaveLength(1);
+    expect(d.topics[1]!.rows[1]).toMatchObject({ subTopic: 'API test', notTested: true });
+
+    // Not again: step 6 now has edited rows.
+    const again = await lead.post(`${P}/plans/${step6.id}/test-plan/copy`, {
+      fromPlanId: step5.id,
+    });
+    expect([again.status, errorCode(again)]).toEqual([409, 'TEST_PLAN_NOT_EMPTY']);
+    const foreign = await lead.post(`${P}/plans/${step6.id}/test-plan/copy`, {
+      fromPlanId: otherProjectPlan,
+    });
+    expect(errorCode(foreign)).toBe('PLAN_NOT_FOUND');
+  });
+
+  it('is read-only for viewers and on completed plans; edits send an approved plan back', async () => {
+    const base = `${P}/plans/${step6.id}/test-plan`;
+    expect((await viewer.post(`${base}/topics`, { name: 'X' })).status).toBe(403);
+    expectBody(
+      await manager.post(`${P}/plans/${step6.id}/reviews/approve`, { topic: '@plan' }),
+      201,
+    );
+    const d = expectBody<TestPlanDocDTO>(
+      await tester.post(`${base}/topics`, { name: 'Voice' }),
+      201,
+    );
+    const review = expectBody<ReportReviewDTO[]>(
+      await viewer.get(`${P}/plans/${step6.id}/reviews`),
+      200,
+    ).find((r) => r.topic === '@plan')!;
+    expect(review).toMatchObject({ status: 'draft', changeNote: 'Test plan: Added topic Voice' });
+
+    expectBody(await tester.post(`${P}/plans/${step6.id}/complete`, {}), 200);
+    const locked = await tester.patch(`${base}/topics/${d.topics[0]!.id}`, { name: 'Y' });
+    expect([locked.status, errorCode(locked)]).toEqual([409, 'PLAN_LOCKED']);
+  });
+});

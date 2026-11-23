@@ -16,7 +16,7 @@ export interface EntityInfo {
    * Who may comment or add files: test reports (and files on their comments) are open to
    * managers too (`commentReports`), everything else needs `comment`.
    */
-  permission: 'comment' | 'commentReports';
+  permission: 'comment' | 'commentReports' | 'editReports';
   /** Test report comments: the report's review row. */
   review?: { id: number; topic: string; planId: number };
 }
@@ -60,6 +60,15 @@ export async function resolveEntity(
         permission: c.entityType === 'topic_report' ? 'commentReports' : 'comment',
       };
     }
+    case 'plan_row_env':
+    case 'plan_row_device': {
+      const row = await db.testPlanRow.findFirst({
+        where: { id: entityId, plan: { projectId } },
+        include: { plan: true },
+      });
+      if (!row) throw notFound('Test plan row', 'TEST_PLAN_ROW_NOT_FOUND');
+      return { label: `${row.subTopic} of test plan ${row.plan.docNo}`, plan: row.plan, permission: 'editReports' };
+    }
     case 'topic_report': {
       const r = await db.reportReview.findFirst({
         where: { id: entityId, projectId },
@@ -83,7 +92,13 @@ export async function resolveEntity(
 
 /** Evidence on run cases and plans is part of the locked record of a completed plan. */
 export function isLockedByPlan(entityType: string, info: EntityInfo): boolean {
-  return (entityType === 'run_case' || entityType === 'plan') && info.plan?.status === 'completed';
+  return (
+    (entityType === 'run_case' ||
+      entityType === 'plan' ||
+      entityType === 'plan_row_env' ||
+      entityType === 'plan_row_device') &&
+    info.plan?.status === 'completed'
+  );
 }
 
 /** 409 PLAN_LOCKED for evidence changes on a completed plan. */

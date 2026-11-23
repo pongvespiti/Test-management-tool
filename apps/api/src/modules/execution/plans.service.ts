@@ -14,7 +14,7 @@ import { AppException, conflict, unprocessable } from '../../common/errors/app.e
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { dateOnly, parseDateOnly } from '../../common/users/user-refs.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -28,6 +28,19 @@ import {
   lockEditablePlan,
 } from './execution.queries.js';
 import { markReviewsChanged } from './review-changes.js';
+
+/** Pictures of the plan's test plan table (attachments have no foreign key to its rows). */
+async function purgeTestPlanPictures(tx: Db, planId: number): Promise<string[]> {
+  const rows = await tx.testPlanRow.findMany({ where: { planId }, select: { id: true } });
+  if (rows.length === 0) return [];
+  const where = {
+    entityType: { in: ['plan_row_env' as const, 'plan_row_device' as const] },
+    entityId: { in: rows.map((r) => r.id) },
+  };
+  const files = await tx.attachment.findMany({ where, select: { storageKey: true } });
+  await tx.attachment.deleteMany({ where });
+  return files.map((f) => f.storageKey);
+}
 
 /** Plan fields shown on the printed test plan / reports. */
 const PRINTED_PLAN_FIELDS = [
@@ -249,6 +262,7 @@ export class PlansService {
           runCases.map((r) => r.id),
         )),
         ...(await purgeCollab(tx, 'plan', [plan.id])),
+        ...(await purgeTestPlanPictures(tx, plan.id)),
         ...(await purgeCollab(
           tx,
           'topic_report',
