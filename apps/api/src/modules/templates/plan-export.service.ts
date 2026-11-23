@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { renderReport } from '@tmt/excel';
-import { safeFileName, type AttachmentDTO } from '@tmt/shared';
+import { PLAN_REVIEW_TOPIC, safeFileName, type AttachmentDTO } from '@tmt/shared';
+import { loadSignBoxes } from './sign-boxes.js';
 import type { ReportPicture } from '@tmt/excel';
 import { StorageService } from '../storage/storage.service.js';
 
@@ -39,7 +40,11 @@ export class PlanExportService {
         if (!ext) continue;
         const file = await this.prisma.db.attachment.findUnique({ where: { id: a.id } });
         if (!file || !(await this.storage.exists(file.storageKey))) continue;
-        out.push({ fileName: a.fileName, extension: ext, buffer: await this.storage.readBuffer(file.storageKey) });
+        out.push({
+          fileName: a.fileName,
+          extension: ext,
+          buffer: await this.storage.readBuffer(file.storageKey),
+        });
       }
       return out;
     };
@@ -102,6 +107,7 @@ export class PlanExportService {
     ctx: ProjectContext,
     planId: number,
     templateId?: number,
+    blank = false,
   ): Promise<{ fileName: string; buffer: Buffer }> {
     const plan = await getPlanInProject(this.prisma.db, ctx.id, planId);
     const data = await buildPlanReportData(this.prisma.db, {
@@ -116,7 +122,16 @@ export class PlanExportService {
         renderReport(template.buffer, { runSheet: template.runSheet }, data),
       );
     } else {
-      buffer = await testPlanWorkbook(await this.withPictures(data));
+      buffer = await testPlanWorkbook(
+        await this.withPictures(data),
+        await loadSignBoxes(
+          this.prisma.db,
+          plan.id,
+          PLAN_REVIEW_TOPIC,
+          blank,
+          this.config.reportTimezone,
+        ),
+      );
     }
     return {
       fileName: `${safeFileName(`Test plan ${data.release?.name ?? plan.title}`, 'test-plan')}.xlsx`,

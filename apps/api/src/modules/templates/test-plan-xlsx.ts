@@ -6,6 +6,7 @@
  */
 import { ExcelJS, type ReportData } from '@tmt/excel';
 import type { Cell } from 'exceljs';
+import { NO_SIGNATURES, placeSignature, type SignBoxes } from './sign-boxes.js';
 
 const HEADERS: { label: string; width: number }[] = [
   { label: 'No.', width: 6 },
@@ -75,7 +76,10 @@ function lines(text: string, width: number): number {
     .reduce((n, l) => n + Math.max(1, Math.ceil(l.length / Math.max(8, width * 1.1))), 0);
 }
 
-export async function testPlanWorkbook(data: ReportData): Promise<Buffer> {
+export async function testPlanWorkbook(
+  data: ReportData,
+  signs: SignBoxes = NO_SIGNATURES,
+): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'TMT';
   const ws = wb.addWorksheet('TestPlan');
@@ -98,12 +102,23 @@ export async function testPlanWorkbook(data: ReportData): Promise<Buffer> {
   status.font = { bold: true, color: { argb: approved ? 'FF2B8A3E' : 'FF868E96' } };
 
   // Approve / Check / Make, right-aligned like the controlled form.
-  ['Approve', 'Check', 'Make'].forEach((label, i) => {
+  // Signature picture in rows 4–5, "name · date" in row 6.
+  ws.getRow(4).height = 24;
+  ws.getRow(5).height = 24;
+  (['approve', 'check', 'make'] as const).forEach((key, i) => {
     const col = last - 2 + i;
-    boxed(ws.getCell(3, col), label, true);
+    boxed(ws.getCell(3, col), ['Approve', 'Check', 'Make'][i]!, true);
     ws.getCell(3, col).alignment = { horizontal: 'center' };
-    ws.mergeCells(4, col, 6, col);
+    ws.mergeCells(4, col, 5, col);
     ws.getCell(4, col).border = BOX;
+    ws.getCell(6, col).border = BOX;
+    placeSignature(wb, ws, signs[key], {
+      row: 4,
+      col,
+      dateRow: 6,
+      widthPx: HEADERS[col - FIRST]!.width * 7,
+      heightPx: 64,
+    });
   });
 
   const head = 8;

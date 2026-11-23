@@ -35,6 +35,7 @@ import {
   type TopicRunInput,
   PLAN_REVIEW_TOPIC,
   planReviewStatus,
+  type SignSlotDTO,
   type TestPlanDocDTO,
   reviewStatusLabel,
 } from '@tmt/shared';
@@ -309,7 +310,7 @@ async function topicParts(
   topics: ReportTopic[];
   testPlanRows: SeedPlanRow[];
   testPlanDoc: TestPlanDocDTO;
-  planReview: { reviewStatus: string; approvedBy: string; approvedAt: string };
+  planReview: Record<string, string> & { reviewStatus: string };
 }> {
   const scopes = scopesOfRuns(runs);
   const reviews = await loadReviews(db, plan.id, [
@@ -321,11 +322,19 @@ async function topicParts(
     reviews.find((r) => topicKeyOf(r.topic) === topicKeyOf(topic));
   const signOf = (topic: string) => {
     const r = reviewOf(topic);
-    const approved = r?.status === 'approved';
+    const who = (s: SignSlotDTO | null | undefined) =>
+      s ? `${s.by?.displayName ?? ''}${s.for ? ` for ${s.for.displayName}` : ''}` : '';
+    const when = (s: SignSlotDTO | null | undefined) => (s ? dateInZone(new Date(s.at), tz) : '');
     return {
       status: reviewStatusLabel(r),
-      approvedBy: approved ? (r.approvedBy?.displayName ?? '') : '',
-      approvedAt: approved && r.approvedAt ? dateInZone(new Date(r.approvedAt), tz) : '',
+      approvedBy: who(r?.approved),
+      approvedAt: when(r?.approved),
+      makeBy: who(r?.made),
+      makeAt: when(r?.made),
+      checkBy: who(r?.checked),
+      checkAt: when(r?.checked),
+      approveBy: who(r?.approved),
+      approveAt: when(r?.approved),
     };
   };
   const rc = caseRows.map((c) => ({
@@ -462,28 +471,26 @@ async function topicParts(
       0,
       topics.length,
       ...table.topics.flatMap((t) =>
-        t.rows.map(
-          (r, k): ReportTopic => ({
-            no: k === 0 ? t.no : '',
-            topic: k === 0 ? t.name : '',
-            topicAll: t.name,
-            subNo: r.no,
-            subTopic: r.subTopic,
-            purpose: r.purpose,
-            category: r.category,
-            method: '',
-            criteria: '',
-            devices: r.shown.device,
-            pic: r.shown.pic,
-            result: r.shown.result,
-            docNo: r.shown.docNo,
-            remark: r.remark,
-            runs: r.runs,
-            status: signOf(r.subTopic).status,
-            environment: r.environment,
-            notTested: r.notTested ? 'Not tested' : '',
-          }),
-        ),
+        t.rows.map((r, k): ReportTopic => ({
+          no: k === 0 ? t.no : '',
+          topic: k === 0 ? t.name : '',
+          topicAll: t.name,
+          subNo: r.no,
+          subTopic: r.subTopic,
+          purpose: r.purpose,
+          category: r.category,
+          method: '',
+          criteria: '',
+          devices: r.shown.device,
+          pic: r.shown.pic,
+          result: r.shown.result,
+          docNo: r.shown.docNo,
+          remark: r.remark,
+          runs: r.runs,
+          status: signOf(r.subTopic).status,
+          environment: r.environment,
+          notTested: r.notTested ? 'Not tested' : '',
+        })),
       ),
     );
   }
@@ -503,6 +510,12 @@ async function topicParts(
       reviewStatus: planSign.status,
       approvedBy: planSign.approvedBy,
       approvedAt: planSign.approvedAt,
+      makeBy: planSign.makeBy,
+      makeAt: planSign.makeAt,
+      checkBy: planSign.checkBy,
+      checkAt: planSign.checkAt,
+      approveBy: planSign.approveBy,
+      approveAt: planSign.approveAt,
     },
   };
 }

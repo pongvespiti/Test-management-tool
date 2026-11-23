@@ -38,6 +38,8 @@ export type ExportQuery = z.infer<typeof exportQuerySchema>;
 /** Test plan form: `templateId` 0/omitted = built-in layout, else that template. */
 export const testPlanExportQuerySchema = z.object({
   templateId: z.coerce.number().int().min(0).optional(),
+  /** Leave the Approve / Check / Make boxes empty, to sign by hand. */
+  blank: queryBool.optional(),
 });
 
 export const lookupUsersQuerySchema = z.object({

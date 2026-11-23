@@ -87,6 +87,11 @@ export class CommentsService {
           body: body.body,
           authorId: me.id,
           parentId: body.parentId ?? null,
+          // Cell anchors: top-level test report comments only.
+          anchor:
+            body.entityType === 'topic_report' && body.parentId === undefined
+              ? (body.anchor ?? null)
+              : null,
         },
       });
       await this.activity.log(tx, {

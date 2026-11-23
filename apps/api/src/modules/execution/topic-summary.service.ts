@@ -25,6 +25,7 @@ import { envOf } from './execution.mapper.js';
 import { getPlanInProject, lockEditablePlan } from './execution.queries.js';
 import { markReviewsChanged } from './review-changes.js';
 import { loadReviews } from './reviews.service.js';
+import { loadSignBoxes } from '../templates/sign-boxes.js';
 import { topicSummaryWorkbook } from './topic-summary-xlsx.js';
 
 interface LoadedPart {
@@ -230,7 +231,17 @@ export class TopicSummaryService {
     const data = await this.report(ctx, planId, q);
     return {
       fileName: `${safeFileName(`${data.current.plan.docNo} ${data.topic} summary`)}.xlsx`,
-      buffer: await topicSummaryWorkbook(data, this.config.reportTimezone),
+      buffer: await topicSummaryWorkbook(
+        data,
+        this.config.reportTimezone,
+        await loadSignBoxes(
+          this.prisma.db,
+          planId,
+          data.topic,
+          q.blank ?? false,
+          this.config.reportTimezone,
+        ),
+      ),
     };
   }
 

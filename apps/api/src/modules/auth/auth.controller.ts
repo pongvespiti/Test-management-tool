@@ -1,8 +1,22 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Post,
+  Put,
+  Req,
+  Res,
+  StreamableFile,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   changePasswordSchema,
   loginSchema,
+  signatureSchema,
+  type SignatureInput,
   type ChangePasswordInput,
   type LoginInput,
   type MeDTO,
@@ -19,6 +33,7 @@ import {
 import { CurrentUser } from '../../common/decorators/request.decorators.js';
 import { LoginRateLimitGuard } from '../../common/security/login-rate-limit.guard.js';
 import type { AuthUser } from '../../common/types/auth.js';
+import { imageType } from '../../common/http/image-type.js';
 import { AuthService } from './auth.service.js';
 
 @ApiTags('Auth')
@@ -82,5 +97,39 @@ export class AuthController {
     @Req() req: Request,
   ): Promise<void> {
     return this.auth.changePassword(user, body, req.sessionId);
+  }
+
+  /** The caller's signature picture (used for Make / Check / Approve). */
+  @Get('me/signature')
+  @ApiErrorCodes('SIGNATURE_NOT_FOUND')
+  @ApiProduces('image/png')
+  async signature(
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const bytes = await this.auth.signature(user.id);
+    res.set({
+      'Content-Type': imageType(bytes),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(bytes);
+  }
+
+  /** Saves the caller's signature: a PNG or JPEG data URL of at most 200 KB. */
+  @Put('me/signature')
+  @HttpCode(204)
+  @ApiErrorCodes('BAD_SIGNATURE')
+  saveSignature(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: signatureSchema }) body: SignatureInput,
+  ): Promise<void> {
+    return this.auth.saveSignature(user.id, body.image);
+  }
+
+  @Delete('me/signature')
+  @HttpCode(204)
+  deleteSignature(@CurrentUser() user: AuthUser): Promise<void> {
+    return this.auth.saveSignature(user.id, null);
   }
 }

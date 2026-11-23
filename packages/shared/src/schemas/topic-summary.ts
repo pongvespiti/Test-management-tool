@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MATRIX_GROUP_BY } from '../enums';
-import { idSchema, requiredLine } from './common';
+import { idSchema, requiredLine, queryBool } from './common';
 
 /** Query of the topic summary report (one topic of one plan). */
 export const topicSummaryQuerySchema = z.object({
@@ -15,6 +15,8 @@ export const topicSummaryQuerySchema = z.object({
     .max(100)
     .optional()
     .transform((v) => (v ? v : null)),
+  /** Excel only: leave the Approved / Checked / Made boxes empty, to sign by hand. */
+  blank: queryBool.optional(),
   /** Plan of an earlier step whose results of the same topic are added for reference. */
   refPlanId: idSchema.optional(),
 });

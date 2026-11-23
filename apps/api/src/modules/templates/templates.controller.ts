@@ -171,7 +171,7 @@ export class PlanExportController {
     @Query({ schema: testPlanExportQuerySchema }) q: z.infer<typeof testPlanExportQuerySchema>,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const { fileName, buffer } = await this.exports.testPlan(ctx, planId, q.templateId);
+    const { fileName, buffer } = await this.exports.testPlan(ctx, planId, q.templateId, q.blank);
     return xlsxDownload(res, fileName, buffer);
   }
 }

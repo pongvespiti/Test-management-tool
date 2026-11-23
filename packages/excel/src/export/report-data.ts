@@ -27,6 +27,13 @@ export interface ReportData {
     approvedBy?: string;
     /** Date (YYYY-MM-DD) of that approval ('' when not approved). */
     approvedAt?: string;
+    /** Make / Check / Approve: who signed ("A for B" when an admin approved for a manager) and when. */
+    makeBy?: string;
+    makeAt?: string;
+    checkBy?: string;
+    checkAt?: string;
+    approveBy?: string;
+    approveAt?: string;
   };
   /** Summary group names in display order (columns of the summary matrix). */
   groups: string[];
@@ -70,6 +77,13 @@ export interface ReportScopeInfo {
   approvedBy?: string;
   /** Date (YYYY-MM-DD) of the approval. */
   approvedAt?: string;
+  /** Make / Check / Approve: who signed ("A for B" when an admin approved for a manager) and when. */
+  makeBy?: string;
+  makeAt?: string;
+  checkBy?: string;
+  checkAt?: string;
+  approveBy?: string;
+  approveAt?: string;
 }
 
 /** One row of `${table:topics.*}`: a sub-topic of the plan (or a topic without sub-topics). */
@@ -261,10 +275,12 @@ export function workbookContext(data: ReportData): Record<string, unknown> {
     today: data.today,
     project: data.project,
     release: data.release ?? { name: '' },
-    plan: { reviewStatus: 'Draft', approvedBy: '', approvedAt: '', ...data.plan },
-    report: { status: 'Draft', approvedBy: '', approvedAt: '', ...(data.report ?? EMPTY_REPORT) },
+    plan: { reviewStatus: 'Draft', approvedBy: '', approvedAt: '', ...NO_SIGNS, ...data.plan },
+    report: { status: 'Draft', approvedBy: '', approvedAt: '', ...NO_SIGNS, ...(data.report ?? EMPTY_REPORT) },
   };
 }
+
+const NO_SIGNS = { makeBy: '', makeAt: '', checkBy: '', checkAt: '', approveBy: '', approveAt: '' };
 
 const EMPTY_REPORT: ReportScopeInfo = {
   scope: 'Test plan',

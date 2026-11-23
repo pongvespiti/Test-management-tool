@@ -43,6 +43,10 @@ let raRun: RunDTO;
 let insRun: RunDTO;
 let managerId: number;
 
+/** A 1×1 PNG. */
+const SIGNATURE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==';
+
 const reviews = async () =>
   expectBody<ReportReviewDTO[]>(await viewer.get(`${P}/plans/${plan.id}/reviews`), 200);
 const reviewOf = async (topic: string) => (await reviews()).find((r) => r.topic === topic)!;
@@ -87,6 +91,9 @@ beforeAll(async () => {
   await createCase(t, ra, l.id, { title: 'ON-OFF', sectionId: raMain.id, summaryGroup: 'ON-OFF' });
   await createCase(t, ins, l.id, { title: 'Install', sectionId: insMain.id });
 
+  // Everybody who signs has a signature picture.
+  for (const c of [lead, manager, tester])
+    expect((await c.put('/auth/me/signature', { image: SIGNATURE })).status).toBe(204);
   plan = expectBody<PlanDTO>(
     await tester.post(`${P}/plans`, { docNo: 'TR-11', title: 'Step 1.1.6' }),
     201,
@@ -121,10 +128,11 @@ describe('approving test reports', () => {
     ]);
   });
 
-  it('lets managers and leads approve, not testers or viewers', async () => {
+  it('lets managers approve, not leads, testers or viewers', async () => {
     expect((await approve(tester, 'Room AC')).status).toBe(403);
     expect((await approve(viewer, 'Room AC')).status).toBe(403);
-    const unknown = await approve(lead, 'Nope');
+    expect((await approve(lead, 'Room AC')).status).toBe(403);
+    const unknown = await approve(manager, 'Nope');
     expect([unknown.status, errorCode(unknown)]).toEqual([404, 'TOPIC_NOT_FOUND']);
 
     const r = expectBody<ReportReviewDTO>(await approve(manager, 'room ac'), 201);
@@ -146,16 +154,17 @@ describe('approving test reports', () => {
   });
 
   it('sends the report and the test plan back to review when a result changes', async () => {
-    expectBody(await lead.post(`${P}/plans/${plan.id}/reviews/approve`, { topic: '@plan' }), 201);
-    expectBody(await approve(lead, 'Unit operation'), 201);
-    expectBody(await approve(lead, 'App install'), 201);
+    expectBody(await manager.post(`${P}/plans/${plan.id}/reviews/approve`, { topic: '@plan' }), 201);
+    expectBody(await approve(manager, 'Unit operation'), 201);
+    expectBody(await approve(manager, 'App install'), 201);
     const rc = await firstRunCase(raRun.id);
     expectBody(await tester.put(`${P}/run-cases/${rc.id}/result`, { status: 'ng' }), 200);
 
     const room = await reviewOf('Room AC');
+    // All signatures are cleared.
     expect(room).toMatchObject({
       status: 'draft',
-      approvedBy: { id: managerId },
+      approved: null,
       changedBy: { username: 'tester' },
       changeNote: `RA_01 · ${rc.displayId} → NG`,
     });
@@ -165,7 +174,7 @@ describe('approving test reports', () => {
     // Another topic is not touched.
     expect((await reviewOf('App install')).status).toBe('approved');
     const n = await notificationsOf(manager);
-    expect(n.find((x) => x.kind === 'report_changed')?.title).toBe(
+    expect(n.filter((x) => x.kind === 'report_changed').map((x) => x.title)).toContain(
       'Room AC report · TR-11 changed after your approval',
     );
   });
@@ -175,7 +184,7 @@ describe('approving test reports', () => {
       await tester.post(`${P}/plans/${plan.id}/runs`, { suiteId: ins.id, code: 'INS_02' }),
       201,
     );
-    expectBody(await approve(lead, 'App install'), 201);
+    expectBody(await approve(manager, 'App install'), 201);
     expect((await lead.delete(`${P}/runs/${extra.id}`)).status).toBe(204);
     expect(await reviewOf('App install')).toMatchObject({
       status: 'draft',
@@ -184,7 +193,7 @@ describe('approving test reports', () => {
   });
 
   it('lets managers edit report texts but not results; approval is kept apart from texts', async () => {
-    expectBody(await approve(lead, 'App install'), 201);
+    expectBody(await approve(manager, 'App install'), 201);
     expectBody(
       await manager.put(`${P}/plans/${plan.id}/topic-summary/notes`, {
         topic: 'App install',
@@ -206,10 +215,13 @@ describe('approving test reports', () => {
     ).toBe(403);
   });
 
-  it('undoes an approval', async () => {
-    expectBody(await approve(lead, 'App install'), 201);
+  it('clears the signatures on reset', async () => {
+    expectBody(await approve(manager, 'App install'), 201);
+    expect(
+      (await tester.post(`${P}/plans/${plan.id}/reviews/reset`, { topic: 'App install' })).status,
+    ).toBe(403);
     const r = expectBody<ReportReviewDTO>(
-      await manager.post(`${P}/plans/${plan.id}/reviews/unapprove`, { topic: 'App install' }),
+      await lead.post(`${P}/plans/${plan.id}/reviews/reset`, { topic: 'App install' }),
       201,
     );
     expect(r).toMatchObject({ status: 'draft', changeNote: '', changedAfterApprovalAt: null });

@@ -266,6 +266,10 @@ describe('test plan table', () => {
   it('is read-only for viewers and on completed plans; edits send an approved plan back', async () => {
     const base = `${P}/plans/${step6.id}/test-plan`;
     expect((await viewer.post(`${base}/topics`, { name: 'X' })).status).toBe(403);
+    await manager.put('/auth/me/signature', {
+      image:
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==',
+    });
     expectBody(
       await manager.post(`${P}/plans/${step6.id}/reviews/approve`, { topic: '@plan' }),
       201,

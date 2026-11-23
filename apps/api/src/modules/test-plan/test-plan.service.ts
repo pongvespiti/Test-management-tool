@@ -7,7 +7,7 @@ import type {
   TestPlanTopicInput,
   UpdateTestPlanRowInput,
 } from '@tmt/shared';
-import { conflict, notFound } from '../../common/errors/app.exception.js';
+import { conflict, forbidden, notFound } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { AppConfig } from '../../config/app-config.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
@@ -210,10 +210,37 @@ export class TestPlanService {
           ...input,
           ...(input.suiteIds && { suiteIds: [...new Set(input.suiteIds)] }),
           updatedById: me.id,
+          // An edited row needs to be reviewed again.
+          leadReviewedById: null,
+          leadReviewedAt: null,
+          managerReviewedById: null,
+          managerReviewedAt: null,
         },
       });
       return `Edited ${row.subTopic}`;
     });
+  }
+
+  /**
+   * The caller's own "reviewed" mark on a row: leads (and admins) set the lead mark, managers the
+   * manager mark. Marks do not clear signatures and are allowed on completed plans.
+   */
+  async markRow(ctx: ProjectContext, me: AuthUser, planId: number, rowId: number, on: boolean) {
+    const db = this.prisma.db;
+    const plan = await getPlanInProject(db, ctx.id, planId);
+    const row = await this.rowOf(db, plan.id, rowId);
+    const asManager = ctx.role === 'manager';
+    if (!asManager && ctx.role !== 'lead')
+      throw forbidden('Only a lead or a manager marks rows as reviewed');
+    const by = on ? me.id : null;
+    const at = on ? new Date() : null;
+    await db.testPlanRow.update({
+      where: { id: row.id },
+      data: asManager
+        ? { managerReviewedById: by, managerReviewedAt: at }
+        : { leadReviewedById: by, leadReviewedAt: at },
+    });
+    return loadTestPlan(db, plan, { suites: true });
   }
 
   async deleteRow(ctx: ProjectContext, me: AuthUser, planId: number, rowId: number) {

@@ -12,6 +12,7 @@ export function toCommentDTO(c: Comment, users: Map<number, UserRef>): CommentDT
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
     parentId: c.parentId,
+    anchor: c.anchor,
     resolvedAt: iso(c.resolvedAt),
     resolvedBy: refOf(users, c.resolvedById),
   };

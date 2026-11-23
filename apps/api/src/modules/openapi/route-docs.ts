@@ -94,6 +94,25 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 204,
     response: 'void',
   },
+  'GET /api/v1/auth/me/signature': {
+    tag: 'Auth',
+    summary: 'My signature picture',
+    success: 200,
+    response: 'image',
+    produces: 'file',
+  },
+  'PUT /api/v1/auth/me/signature': {
+    tag: 'Auth',
+    summary: 'Save my signature (PNG or JPEG data URL, at most 200 KB)',
+    success: 204,
+    response: 'void',
+  },
+  'DELETE /api/v1/auth/me/signature': {
+    tag: 'Auth',
+    summary: 'Remove my signature',
+    success: 204,
+    response: 'void',
+  },
 
   // ---- API access
   'GET /api/v1/auth/tokens': {
@@ -558,16 +577,41 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/approve': {
     tag: 'Plans',
-    summary: 'Approve a test report or the test plan document (lead, manager)',
-    notes: 'No lock: a later change of its runs, results or texts sends it back to review.',
+    summary: 'Approve: sign the Approve box (manager; admins with forUserId = a manager)',
+    notes: 'No lock: a later change of its runs, results or texts clears all signatures.',
     success: 201,
     response: 'ReportReviewDTO',
   },
-  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/unapprove': {
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/submit': {
     tag: 'Plans',
-    summary: 'Undo the approval of a test report or the test plan document',
+    summary: 'Make: submit a report or the test plan for review with your signature (tester, lead)',
     success: 201,
     response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/check': {
+    tag: 'Plans',
+    summary: 'Check: sign the Check box (lead)',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/reset': {
+    tag: 'Plans',
+    summary: 'Clear the Make / Check / Approve boxes (lead, manager)',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/reviews/{reviewId}/signature/{slot}': {
+    tag: 'Plans',
+    summary: 'Signature picture of a signed box (made | checked | approved)',
+    success: 200,
+    response: 'image',
+    produces: 'file',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}/mark': {
+    tag: 'Plans',
+    summary: "Set or clear the caller's reviewed mark on a test plan row (lead, manager)",
+    success: 201,
+    response: 'TestPlanDocDTO',
   },
   'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan': {
     tag: 'Plans',

@@ -67,7 +67,11 @@ export async function resolveEntity(
         include: { plan: true },
       });
       if (!row) throw notFound('Test plan row', 'TEST_PLAN_ROW_NOT_FOUND');
-      return { label: `${row.subTopic} of test plan ${row.plan.docNo}`, plan: row.plan, permission: 'editReports' };
+      return {
+        label: `${row.subTopic} of test plan ${row.plan.docNo}`,
+        plan: row.plan,
+        permission: 'editReports',
+      };
     }
     case 'topic_report': {
       const r = await db.reportReview.findFirst({

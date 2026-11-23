@@ -54,6 +54,7 @@ export function userRow(overrides: Partial<User> = {}): User {
     isAdmin: false,
     isTechnician: false,
     isActive: true,
+    signature: null,
     mustChangePassword: false,
     failedLogins: 0,
     lockedUntil: null,

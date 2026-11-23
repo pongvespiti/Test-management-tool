@@ -4,6 +4,7 @@
  * formulas over the tables below), one table per group (A, B, C …) and 3. Remarks. A reference
  * sheet repeats the tables for the plan of an earlier step when one is chosen.
  */
+import { NO_SIGNATURES, placeSignature, type SignBoxes } from '../templates/sign-boxes.js';
 import { ExcelJS } from '@tmt/excel';
 import {
   TOPIC_JUDGEMENT_LABELS,
@@ -323,6 +324,7 @@ function setupSheet(ws: Worksheet, width: number): void {
 export async function topicSummaryWorkbook(
   data: TopicSummaryDTO,
   timezone: string,
+  signs: SignBoxes = NO_SIGNATURES,
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'TMT';
@@ -342,10 +344,23 @@ export async function topicSummaryWorkbook(
   title.font = { bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
   title.alignment = { vertical: 'middle' };
   fill(title, TITLE_FILL);
-  ['Approved', 'Checked', 'Made'].forEach((label, i) => {
-    boxed(ws.getCell(2, signFirst + i), label, { bold: true, fillArgb: LABEL_FILL });
-    ws.mergeCells(3, signFirst + i, 5, signFirst + i);
-    ws.getCell(3, signFirst + i).border = BOX;
+  // Signature picture in rows 3–4, "name · date" in row 5.
+  (['approve', 'check', 'make'] as const).forEach((key, i) => {
+    const col = signFirst + i;
+    boxed(ws.getCell(2, col), ['Approved', 'Checked', 'Made'][i]!, {
+      bold: true,
+      fillArgb: LABEL_FILL,
+    });
+    ws.mergeCells(3, col, 4, col);
+    ws.getCell(3, col).border = BOX;
+    ws.getCell(5, col).border = BOX;
+    placeSignature(wb, ws, signs[key], {
+      row: 3,
+      col,
+      dateRow: 5,
+      widthPx: (ws.getColumn(col).width ?? 12) * 7,
+      heightPx: 40,
+    });
   });
 
   // project block

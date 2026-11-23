@@ -17,6 +17,7 @@ function commentRow(overrides: Partial<Comment> = {}): Comment {
     body: 'Looks flaky',
     authorId: 2,
     parentId: null,
+    anchor: null,
     resolvedAt: null,
     resolvedById: null,
     createdAt: T0,
@@ -79,6 +80,7 @@ describe('CommentsService', () => {
         body,
         authorId: 1,
         parentId: null,
+        anchor: null,
       },
     });
     const entry = activity.log.mock.calls[0]![1];

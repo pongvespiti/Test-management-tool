@@ -5,7 +5,7 @@ import {
   type TestPlanDocDTO,
   type TestPlanItemDTO,
 } from '@tmt/shared';
-import { loadUserRefs } from '../../common/users/user-refs.js';
+import { loadUserRefs, refOf } from '../../common/users/user-refs.js';
 import type { Db } from '../../prisma/prisma.service.js';
 import { toAttachmentDTO } from '../collab/attachments.mapper.js';
 import { generatedFor, loadGenerationContext } from './generated.js';
@@ -38,10 +38,10 @@ export async function loadTestPlan(
           },
           orderBy: { createdAt: 'asc' },
         });
-  const users = await loadUserRefs(
-    db,
-    files.map((f) => f.createdById),
-  );
+  const users = await loadUserRefs(db, [
+    ...files.map((f) => f.createdById),
+    ...topics.flatMap((t) => t.rows.flatMap((r) => [r.leadReviewedById, r.managerReviewedById])),
+  ]);
   const picturesOf = (rowId: number, type: 'plan_row_env' | 'plan_row_device'): AttachmentDTO[] =>
     files
       .filter((f) => f.entityId === rowId && f.entityType === type)
@@ -90,6 +90,12 @@ export async function loadTestPlan(
             device: picturesOf(r.id, 'plan_row_device'),
           },
           runs: generated.runs,
+          leadReviewed: r.leadReviewedAt
+            ? { by: refOf(users, r.leadReviewedById), at: r.leadReviewedAt.toISOString() }
+            : null,
+          managerReviewed: r.managerReviewedAt
+            ? { by: refOf(users, r.managerReviewedById), at: r.managerReviewedAt.toISOString() }
+            : null,
         };
       }),
     })),

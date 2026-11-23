@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { ChangePasswordInput, LoginInput, MeDTO } from '@tmt/shared';
 import { AppConfig } from '../../config/app-config.js';
-import { AppException, unauthorized, unprocessable } from '../../common/errors/app.exception.js';
+import {
+  AppException,
+  notFound,
+  unauthorized,
+  unprocessable,
+} from '../../common/errors/app.exception.js';
 import type { AuthUser } from '../../common/types/auth.js';
 import { toUserDTO } from '../../common/users/user-refs.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -72,6 +77,36 @@ export class AuthService {
     if (token) await this.sessions.destroyByToken(token);
   }
 
+  /** Largest signature picture kept (bytes). */
+  static readonly SIGNATURE_MAX = 200 * 1024;
+
+  async signature(userId: number): Promise<Buffer> {
+    const u = await this.prisma.db.user.findUnique({
+      where: { id: userId },
+      select: { signature: true },
+    });
+    if (!u?.signature) throw notFound('Signature', 'SIGNATURE_NOT_FOUND');
+    return Buffer.from(u.signature);
+  }
+
+  /** Stores (or with null clears) the caller's signature picture from a data URL. */
+  async saveSignature(userId: number, dataUrl: string | null): Promise<void> {
+    let bytes: Buffer | null = null;
+    if (dataUrl !== null) {
+      bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+      const png = bytes.length > 8 && bytes.readUInt32BE(0) === 0x89504e47;
+      const jpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8;
+      if (!png && !jpeg)
+        throw unprocessable('BAD_SIGNATURE', 'The signature must be a PNG or JPEG picture');
+      if (bytes.length > AuthService.SIGNATURE_MAX)
+        throw unprocessable('BAD_SIGNATURE', 'The signature picture must be at most 200 KB');
+    }
+    await this.prisma.db.user.update({
+      where: { id: userId },
+      data: { signature: bytes ? new Uint8Array(bytes) : null },
+    });
+  }
+
   async me(userId: number): Promise<MeDTO> {
     const user = await this.prisma.db.user.findUnique({
       where: { id: userId },
@@ -85,6 +120,7 @@ export class AuthService {
     if (!user) throw unauthorized();
     return {
       user: toUserDTO(user),
+      hasSignature: user.signature !== null,
       memberships: user.memberships.map((m) => ({
         projectId: m.project.id,
         projectKey: m.project.key,

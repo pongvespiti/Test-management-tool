@@ -4,11 +4,13 @@ import {
   copyTestPlanSchema,
   createTestPlanRowSchema,
   moveSchema,
+  rowMarkSchema,
   testPlanTopicSchema,
   updateTestPlanRowSchema,
   type CopyTestPlanInput,
   type CreateTestPlanRowInput,
   type MoveInput,
+  type RowMarkInput,
   type TestPlanDocDTO,
   type TestPlanTopicInput,
   type UpdateTestPlanRowInput,
@@ -133,6 +135,20 @@ export class TestPlanController {
     @Body({ schema: moveSchema }) body: MoveInput,
   ): Promise<TestPlanDocDTO> {
     return this.testPlan.moveRow(ctx, me, planId, rowId, body);
+  }
+
+  /** The caller's own "reviewed" mark (lead or manager). */
+  @Post('rows/:rowId/mark')
+  @ProjectPermission('read')
+  @ApiErrorCodes('PLAN_NOT_FOUND', 'TEST_PLAN_ROW_NOT_FOUND')
+  markRow(
+    @CurrentProject() ctx: ProjectContext,
+    @CurrentUser() me: AuthUser,
+    @Param('planId', ID) planId: number,
+    @Param('rowId', ID) rowId: number,
+    @Body({ schema: rowMarkSchema }) body: RowMarkInput,
+  ): Promise<TestPlanDocDTO> {
+    return this.testPlan.markRow(ctx, me, planId, rowId, body.on);
   }
 
   /** Copies another step's table into this plan while nobody has edited this one. */

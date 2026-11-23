@@ -3,7 +3,23 @@ import type { Db } from '../../prisma/prisma.service.js';
 import { notifyUsers } from '../notifications/notify.js';
 
 /** Longest change note kept on a review. */
+
 const NOTE_MAX = 300;
+
+/** All three boxes empty. */
+export const CLEARED = {
+  status: 'draft' as const,
+  madeById: null,
+  madeAt: null,
+  madeSignature: null,
+  checkedById: null,
+  checkedAt: null,
+  checkedSignature: null,
+  approvedById: null,
+  approvedAt: null,
+  approvedSignature: null,
+  approvedForId: null,
+};
 
 export interface ReviewChange {
   projectId: number;
@@ -32,13 +48,14 @@ export function reportLink(projectId: number, planId: number, topic: string): st
 }
 
 /**
- * Sends approved reports touched by a change back to review ("Waiting for review") and tells
- * whoever approved them. Called inside the transaction of the change; does nothing when no
- * report of the plan is approved. The test plan document is touched by every change of the plan.
+ * Clears the signatures (Make / Check / Approve) of the reports touched by a change, back to Draft,
+ * and tells whoever signed them. Called inside the transaction of the change; does nothing when no
+ * report of the plan is signed. The test plan document is touched by every change of the plan.
  */
 export async function markReviewsChanged(tx: Db, change: ReviewChange): Promise<void> {
+  // Any signed box (Make, Check or Approve) is cleared by a change.
   const approved = await tx.reportReview.findMany({
-    where: { planId: change.planId, status: 'approved' },
+    where: { planId: change.planId, status: { not: 'draft' } },
   });
   if (approved.length === 0) return;
   const keys = new Set<string>([PLAN_REVIEW_TOPIC, ...(change.topics ?? []).map(topicKeyOf)]);
@@ -59,7 +76,7 @@ export async function markReviewsChanged(tx: Db, change: ReviewChange): Promise<
   await tx.reportReview.updateMany({
     where: { id: { in: hit.map((r) => r.id) } },
     data: {
-      status: 'draft',
+      ...CLEARED,
       changedAfterApprovalAt: now,
       changedById: change.actorId,
       changeNote: note,
@@ -71,17 +88,22 @@ export async function markReviewsChanged(tx: Db, change: ReviewChange): Promise<
   });
   await notifyUsers(
     tx,
-    hit.map((r) => ({
-      userId: r.approvedById,
-      projectId: change.projectId,
-      kind: 'report_changed' as const,
-      message: {
-        title: { key: 'report_changed', vars: { report: reportName(r.topic, plan?.docNo ?? '') } },
-        body: note ? { key: 'text', vars: { text: note } } : null,
-      },
-      link: reportLink(change.projectId, change.planId, r.topic),
-      dedupeKey: `report_changed:${r.id}:${now.getTime()}`,
-    })),
+    hit.flatMap((r) =>
+      [...new Set([r.madeById, r.checkedById, r.approvedById, r.approvedForId])].map((userId) => ({
+        userId,
+        projectId: change.projectId,
+        kind: 'report_changed' as const,
+        message: {
+          title: {
+            key: 'report_changed',
+            vars: { report: reportName(r.topic, plan?.docNo ?? '') },
+          },
+          body: note ? { key: 'text', vars: { text: note } } : null,
+        },
+        link: reportLink(change.projectId, change.planId, r.topic),
+        dedupeKey: `report_changed:${r.id}:${now.getTime()}`,
+      })),
+    ),
     change.actorId,
   );
 }
