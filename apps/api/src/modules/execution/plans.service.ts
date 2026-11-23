@@ -27,6 +27,20 @@ import {
   getPlanInProject,
   lockEditablePlan,
 } from './execution.queries.js';
+import { markReviewsChanged } from './review-changes.js';
+
+/** Plan fields shown on the printed test plan / reports. */
+const PRINTED_PLAN_FIELDS = [
+  'releaseId',
+  'docNo',
+  'title',
+  'purpose',
+  'testMethod',
+  'judgementCriteria',
+  'rawDataPath',
+  'overallJudgement',
+  'judgementNote',
+] as const satisfies readonly (keyof UpdatePlanInput)[];
 import { buildPlanMatrix } from './matrix.js';
 import { assertMultipart } from './http-files.js';
 
@@ -199,6 +213,15 @@ export class PlansService {
           summary: `Updated test plan ${input.docNo ?? plan.docNo}`,
           data: input,
         });
+        // Dates, template and report mode are not printed on the test plan: no new review.
+        if (PRINTED_PLAN_FIELDS.some((k) => input[k] !== undefined)) {
+          await markReviewsChanged(tx, {
+            projectId: ctx.id,
+            planId: plan.id,
+            actorId: me.id,
+            note: 'Test plan details edited',
+          });
+        }
       });
     } catch (e) {
       if (isUniqueViolation(e, DOC_NO_KEY)) throw docNoTaken(input.docNo);
@@ -226,6 +249,13 @@ export class PlansService {
           runCases.map((r) => r.id),
         )),
         ...(await purgeCollab(tx, 'plan', [plan.id])),
+        ...(await purgeCollab(
+          tx,
+          'topic_report',
+          (
+            await tx.reportReview.findMany({ where: { planId: plan.id }, select: { id: true } })
+          ).map((r) => r.id),
+        )),
       ];
       await tx.testPlan.delete({ where: { id: plan.id } });
       await this.activity.log(tx, {

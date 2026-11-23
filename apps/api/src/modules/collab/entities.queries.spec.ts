@@ -21,13 +21,18 @@ describe('resolveEntity', () => {
     await expect(resolveEntity(db, 10, 'run_case', 50)).resolves.toEqual({
       label: 'MBS-036',
       plan,
+      permission: 'comment',
     });
     expect(db.runCase.findFirst.mock.calls[0]![0]!.where).toEqual({
       id: 50,
       run: { plan: { projectId: 10 } },
     });
     db.testPlan.findFirst.mockResolvedValue(plan);
-    await expect(resolveEntity(db, 10, 'plan', 7)).resolves.toEqual({ label: 'D-1', plan });
+    await expect(resolveEntity(db, 10, 'plan', 7)).resolves.toEqual({
+      label: 'D-1',
+      plan,
+      permission: 'comment',
+    });
   });
 
   it('labels defects, test cases and comments without a plan', async () => {
@@ -36,6 +41,7 @@ describe('resolveEntity', () => {
     await expect(resolveEntity(db, 10, 'defect', 30)).resolves.toEqual({
       label: 'BUG-4',
       plan: null,
+      permission: 'comment',
     });
     db.testCase.findFirst.mockResolvedValue({
       ...caseRow({ seq: 36 }),
@@ -44,11 +50,17 @@ describe('resolveEntity', () => {
     await expect(resolveEntity(db, 10, 'test_case', 100)).resolves.toEqual({
       label: 'MBS-036',
       plan: null,
+      permission: 'comment',
     });
-    db.comment.findFirst.mockResolvedValue({ id: 8 } as never);
+    db.comment.findFirst.mockResolvedValue({ id: 8, entityType: 'defect' } as never);
     await expect(resolveEntity(db, 10, 'comment', 8)).resolves.toEqual({
       label: 'comment #8',
       plan: null,
+      permission: 'comment',
+    });
+    db.comment.findFirst.mockResolvedValue({ id: 9, entityType: 'topic_report' } as never);
+    await expect(resolveEntity(db, 10, 'comment', 9)).resolves.toMatchObject({
+      permission: 'commentReports',
     });
     expect(db.comment.findFirst.mock.calls[0]![0]!.where).toEqual({ id: 8, projectId: 10 });
   });
@@ -81,13 +93,21 @@ describe('resolveEntity', () => {
 
 describe('evidence lock', () => {
   it('locks run case and plan evidence of completed plans only', () => {
-    const completed = { label: 'x', plan: planRow({ status: 'completed' }) };
-    const open = { label: 'x', plan: planRow({ status: 'in_progress' }) };
+    const completed = {
+      label: 'x',
+      plan: planRow({ status: 'completed' }),
+      permission: 'comment' as const,
+    };
+    const open = {
+      label: 'x',
+      plan: planRow({ status: 'in_progress' }),
+      permission: 'comment' as const,
+    };
     expect(isLockedByPlan('run_case', completed)).toBe(true);
     expect(isLockedByPlan('plan', completed)).toBe(true);
     expect(isLockedByPlan('defect', completed)).toBe(false);
     expect(isLockedByPlan('run_case', open)).toBe(false);
-    expect(isLockedByPlan('plan', { label: 'x', plan: null })).toBe(false);
+    expect(isLockedByPlan('plan', { label: 'x', plan: null, permission: 'comment' })).toBe(false);
   });
 
   it('explains the lock with the plan number', () => {

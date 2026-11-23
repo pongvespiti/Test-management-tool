@@ -6,6 +6,8 @@ import { ResultsController } from './results.controller.js';
 import { ResultsService } from './results.service.js';
 import { RunChangesService } from './run-changes.service.js';
 import { RunReportService } from './run-report.service.js';
+import { ReviewsController } from './reviews.controller.js';
+import { ReviewsService } from './reviews.service.js';
 import { RunsController } from './runs.controller.js';
 import { RunsService } from './runs.service.js';
 import { TopicSummaryController } from './topic-summary.controller.js';
@@ -18,7 +20,13 @@ import { TopicSummaryService } from './topic-summary.service.js';
  */
 @Module({
   imports: [DimensionsModule],
-  controllers: [PlansController, TopicSummaryController, RunsController, ResultsController],
+  controllers: [
+    PlansController,
+    TopicSummaryController,
+    ReviewsController,
+    RunsController,
+    ResultsController,
+  ],
   providers: [
     PlansService,
     RunsService,
@@ -26,6 +34,7 @@ import { TopicSummaryService } from './topic-summary.service.js';
     ResultsService,
     RunReportService,
     TopicSummaryService,
+    ReviewsService,
   ],
   exports: [PlansService, RunsService, ResultsService],
 })

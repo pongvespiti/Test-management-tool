@@ -24,6 +24,7 @@ import {
   nextRunSortOrder,
 } from './execution.queries.js';
 import { copyRunSnapshot, insertRunCases, snapshotCases } from './snapshot.js';
+import { markReviewsChanged } from './review-changes.js';
 import { notifyUsers } from '../notifications/notify.js';
 
 /** Unique index of `(plan_id, code)`. */
@@ -117,6 +118,13 @@ export class RunsService {
           action: 'created',
           summary: `Created run ${r.code} in ${plan.docNo} with ${snapshot.length} cases from ${suite.name}`,
         });
+        await markReviewsChanged(tx, {
+          projectId: ctx.id,
+          planId: plan.id,
+          actorId: me.id,
+          note: `Run ${r.code} added`,
+          runIds: [r.id],
+        });
         await notifyUsers(
           tx,
           [
@@ -187,6 +195,13 @@ export class RunsService {
           summary: `Updated run ${r.code} in ${plan.docNo}`,
           data: input,
         });
+        await markReviewsChanged(tx, {
+          projectId: ctx.id,
+          planId: plan.id,
+          actorId: me.id,
+          note: `Run ${r.code} edited`,
+          runIds: [r.id],
+        });
         if (input.testerId !== undefined && input.testerId !== run.testerId) {
           await notifyUsers(
             tx,
@@ -230,6 +245,14 @@ export class RunsService {
         'run_case',
         runCases.map((r) => r.id),
       );
+      // Before the delete: the run's suite says which reports it belonged to.
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `Run ${run.code} deleted`,
+        runIds: [run.id],
+      });
       await tx.testRun.delete({ where: { id: run.id } });
       await touchPlan(tx, plan.id);
       await this.activity.log(tx, {
@@ -288,6 +311,13 @@ export class RunsService {
           action: 'created',
           summary: `Duplicated run ${run.code} as ${r.code} in ${plan.docNo}`,
           data: { sourceRunId: run.id },
+        });
+        await markReviewsChanged(tx, {
+          projectId: ctx.id,
+          planId: plan.id,
+          actorId: me.id,
+          note: `Run ${r.code} added (copy of ${run.code})`,
+          runIds: [r.id],
         });
         return r;
       }, BULK_TX);

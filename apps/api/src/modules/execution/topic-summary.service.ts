@@ -23,6 +23,8 @@ import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { envOf } from './execution.mapper.js';
 import { getPlanInProject, lockEditablePlan } from './execution.queries.js';
+import { markReviewsChanged } from './review-changes.js';
+import { loadReviews } from './reviews.service.js';
 import { topicSummaryWorkbook } from './topic-summary-xlsx.js';
 
 interface LoadedPart {
@@ -215,6 +217,7 @@ export class TopicSummaryService {
       current: current.dto,
       reference,
       notes: await this.notesOf(ctx.id, plan.id, topic),
+      review: (await loadReviews(db, plan.id, [topic]))[0]!,
       generatedAt: new Date().toISOString(),
     };
   }
@@ -287,6 +290,13 @@ export class TopicSummaryService {
         entityId: plan.id,
         action: 'updated',
         summary: `Updated the ${topic} summary texts of test plan ${plan.docNo}`,
+      });
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `Texts of ${topic} edited`,
+        topics: [topic],
       });
     });
     return this.notesOf(ctx.id, plan.id, topic);

@@ -1,5 +1,5 @@
-import type { AttachmentEntityType, TestPlan } from '@tmt/database';
-import { defectKey, displayId } from '@tmt/shared';
+import type { AttachmentEntityType, CommentEntityType, TestPlan } from '@tmt/database';
+import { PLAN_REVIEW_TOPIC, defectKey, displayId } from '@tmt/shared';
 import { conflict, notFound, unprocessable } from '../../common/errors/app.exception.js';
 import type { Db } from '../../prisma/prisma.service.js';
 import { getDefectInProject } from '../defects/defects.queries.js';
@@ -12,6 +12,13 @@ export interface EntityInfo {
   label: string;
   /** The test plan that owns the entity (run cases and plans) — used for the PLAN_LOCKED guard. */
   plan: TestPlan | null;
+  /**
+   * Who may comment or add files: test reports (and files on their comments) are open to
+   * managers too (`commentReports`), everything else needs `comment`.
+   */
+  permission: 'comment' | 'commentReports';
+  /** Test report comments: the report's review row. */
+  review?: { id: number; topic: string; planId: number };
 }
 
 /**
@@ -21,33 +28,53 @@ export interface EntityInfo {
 export async function resolveEntity(
   db: Db,
   projectId: number,
-  entityType: AttachmentEntityType,
+  entityType: AttachmentEntityType | CommentEntityType,
   entityId: number,
 ): Promise<EntityInfo> {
   switch (entityType) {
     case 'run_case': {
       const { rc, plan } = await getRunCaseInProject(db, projectId, entityId);
-      return { label: rc.displayId, plan };
+      return { label: rc.displayId, plan, permission: 'comment' };
     }
     case 'plan': {
       const plan = await getPlanInProject(db, projectId, entityId);
-      return { label: plan.docNo, plan };
+      return { label: plan.docNo, plan, permission: 'comment' };
     }
     case 'defect': {
       const d = await getDefectInProject(db, projectId, entityId);
-      return { label: defectKey(d.seq), plan: null };
+      return { label: defectKey(d.seq), plan: null, permission: 'comment' };
     }
     case 'test_case': {
       const { c, suite } = await getCaseInProject(db, projectId, entityId);
-      return { label: displayId(suite.prefix, c.seq), plan: null };
+      return { label: displayId(suite.prefix, c.seq), plan: null, permission: 'comment' };
     }
     case 'comment': {
       const c = await db.comment.findFirst({
         where: { id: entityId, projectId },
-        select: { id: true },
+        select: { id: true, entityType: true },
       });
       if (!c) throw notFound('Comment', 'COMMENT_NOT_FOUND');
-      return { label: `comment #${c.id}`, plan: null };
+      return {
+        label: `comment #${c.id}`,
+        plan: null,
+        permission: c.entityType === 'topic_report' ? 'commentReports' : 'comment',
+      };
+    }
+    case 'topic_report': {
+      const r = await db.reportReview.findFirst({
+        where: { id: entityId, projectId },
+        include: { plan: true },
+      });
+      if (!r) throw notFound('Test report', 'REVIEW_NOT_FOUND');
+      return {
+        label:
+          r.topic === PLAN_REVIEW_TOPIC
+            ? `test plan ${r.plan.docNo}`
+            : `${r.topic} report of ${r.plan.docNo}`,
+        plan: r.plan,
+        permission: 'commentReports',
+        review: { id: r.id, topic: r.topic, planId: r.planId },
+      };
     }
     default:
       throw unprocessable('BAD_ENTITY', `Files cannot be attached to ${entityType}`);

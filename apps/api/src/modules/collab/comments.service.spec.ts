@@ -16,6 +16,9 @@ function commentRow(overrides: Partial<Comment> = {}): Comment {
     entityId: 30,
     body: 'Looks flaky',
     authorId: 2,
+    parentId: null,
+    resolvedAt: null,
+    resolvedById: null,
     createdAt: T0,
     updatedAt: T0,
     ...overrides,
@@ -69,7 +72,14 @@ describe('CommentsService', () => {
     });
     expect(dto.author?.id).toBe(1);
     expect(mock.db.comment.create).toHaveBeenCalledWith({
-      data: { projectId: 10, entityType: 'defect', entityId: 30, body, authorId: 1 },
+      data: {
+        projectId: 10,
+        entityType: 'defect',
+        entityId: 30,
+        body,
+        authorId: 1,
+        parentId: null,
+      },
     });
     const entry = activity.log.mock.calls[0]![1];
     expect(entry).toMatchObject({ action: 'commented', entityType: 'defect', entityId: 30 });
@@ -103,6 +113,7 @@ describe('CommentsService', () => {
     it('deletes the comment with its files and logs it on the commented entity', async () => {
       mock.db.comment.findFirst.mockResolvedValue(commentRow({ authorId: 2 }));
       mock.db.attachment.findMany.mockResolvedValue([{ storageKey: 'files/a' }] as never);
+      mock.db.comment.findMany.mockResolvedValue([]);
       await service.remove(projectCtx({ role: 'viewer' }), authUser({ id: 2 }), 4);
       expect(mock.db.attachment.deleteMany).toHaveBeenCalledWith({
         where: { entityType: 'comment', entityId: { in: [4] } },

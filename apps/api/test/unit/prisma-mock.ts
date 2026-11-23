@@ -19,5 +19,7 @@ export function createPrismaMock(): PrismaMock {
     typeof arg === 'function'
       ? (arg as (tx: unknown) => Promise<unknown>)(db)
       : Promise.all(arg as Promise<unknown>[])) as never);
+  // No approved test reports unless a test says so (every plan change looks them up).
+  db.reportReview.findMany.mockResolvedValue([]);
   return { prisma: { db } as unknown as PrismaService, db };
 }

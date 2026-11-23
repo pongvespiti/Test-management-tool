@@ -1,7 +1,13 @@
 import type { Readable } from 'node:stream';
 import { Injectable } from '@nestjs/common';
 import type { Attachment, AttachmentEntityType } from '@tmt/database';
-import { roleAtLeast, type AttachmentDTO, type AttachmentFieldsInput } from '@tmt/shared';
+import {
+  can,
+  requiredRole,
+  roleAtLeast,
+  type AttachmentDTO,
+  type AttachmentFieldsInput,
+} from '@tmt/shared';
 import type { Request } from 'express';
 import { AppException, conflict, forbidden, notFound } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
@@ -69,6 +75,10 @@ export class AttachmentsService {
     let row: Attachment;
     try {
       const target = await resolveEntity(db, ctx.id, fields.entityType, fields.entityId);
+      if (!can(ctx.role, target.permission))
+        throw forbidden(
+          `This action needs the ${requiredRole(target.permission)} role in project ${ctx.key}`,
+        );
       if (isLockedByPlan(fields.entityType, target)) throw evidenceLocked(target.plan?.docNo);
       row = await db.$transaction(async (tx) => {
         const a = await tx.attachment.create({

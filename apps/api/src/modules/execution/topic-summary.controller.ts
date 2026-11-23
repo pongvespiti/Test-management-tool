@@ -48,7 +48,7 @@ export class TopicSummaryController {
   }
 
   @Put('topic-summary/notes')
-  @ProjectPermission('writePlans')
+  @ProjectPermission('editReports')
   @ApiErrorCodes('PLAN_NOT_FOUND', 'TOPIC_NOT_FOUND', 'PLAN_LOCKED')
   saveNotes(
     @CurrentProject() ctx: ProjectContext,

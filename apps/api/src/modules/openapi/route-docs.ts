@@ -543,6 +543,32 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'TopicNotesDTO',
   },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/reviews': {
+    tag: 'Plans',
+    summary: 'Review status of every test report of the plan and of the test plan document (@plan)',
+    success: 200,
+    response: 'ReportReviewDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews': {
+    tag: 'Plans',
+    summary: 'Create the review of a report when missing (comments hang on its id)',
+    notes: '`topic` = a topic or sub-topic of the plan, or `@plan` for the test plan document.',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/approve': {
+    tag: 'Plans',
+    summary: 'Approve a test report or the test plan document (lead, manager)',
+    notes: 'No lock: a later change of its runs, results or texts sends it back to review.',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/unapprove': {
+    tag: 'Plans',
+    summary: 'Undo the approval of a test report or the test plan document',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
   'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan': {
     tag: 'Plans',
     summary: 'Rows of the test plan form (generated values and the ones typed over them)',
@@ -759,7 +785,21 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'POST /api/v1/projects/{projectId}/comments': {
     tag: 'Collaboration',
-    summary: 'Comment on a defect, run case, test case or plan',
+    summary: 'Comment on a defect, run case, test case, plan or test report',
+    notes:
+      'Test report comments (`topic_report`, entityId = review id) are open to testers, leads and managers and may reply to a top-level comment (`parentId`).',
+    success: 201,
+    response: 'CommentDTO',
+  },
+  'POST /api/v1/projects/{projectId}/comments/{commentId}/resolve': {
+    tag: 'Collaboration',
+    summary: 'Mark a test report comment thread fixed',
+    success: 201,
+    response: 'CommentDTO',
+  },
+  'POST /api/v1/projects/{projectId}/comments/{commentId}/reopen': {
+    tag: 'Collaboration',
+    summary: 'Reopen a test report comment thread',
     success: 201,
     response: 'CommentDTO',
   },

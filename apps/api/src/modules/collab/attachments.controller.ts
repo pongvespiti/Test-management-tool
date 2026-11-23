@@ -74,7 +74,7 @@ export class AttachmentsController {
 
   /** Uploads evidence (any non-executable file ≤ MAX_ATTACHMENT_MB, streamed to disk) to an entity of the project. */
   @Post()
-  @ProjectPermission('comment')
+  @ProjectPermission('read')
   @LargeFileUpload({ entityType: { type: 'string' }, entityId: { type: 'string' } })
   @ApiErrorCodes('BAD_ENTITY', 'PLAN_LOCKED', ...UPLOAD_ERRORS)
   upload(

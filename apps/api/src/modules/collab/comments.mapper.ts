@@ -1,6 +1,6 @@
 import type { Comment } from '@tmt/database';
 import type { CommentDTO, UserRef } from '@tmt/shared';
-import { refOf } from '../../common/users/user-refs.js';
+import { iso, refOf } from '../../common/users/user-refs.js';
 
 export function toCommentDTO(c: Comment, users: Map<number, UserRef>): CommentDTO {
   return {
@@ -11,5 +11,8 @@ export function toCommentDTO(c: Comment, users: Map<number, UserRef>): CommentDT
     author: refOf(users, c.authorId),
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
+    parentId: c.parentId,
+    resolvedAt: iso(c.resolvedAt),
+    resolvedBy: refOf(users, c.resolvedById),
   };
 }
