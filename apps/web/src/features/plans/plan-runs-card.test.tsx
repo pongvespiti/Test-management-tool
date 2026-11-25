@@ -249,7 +249,7 @@ describe('PlanRunsCard', () => {
     );
     const phone = within(dialog).getByRole('textbox', { name: 'Value of Phone' });
     await user.clear(phone);
-    await user.type(phone, 'Pixel 9');
+    await user.type(phone, 'Phone K9');
     await user.click(within(dialog).getByRole('button', { name: 'Duplicate test run' }));
     await waitFor(() => expect(api.find('POST', '/projects/3/runs/21/duplicate')).toHaveLength(1));
     expect(api.find('POST', '/projects/3/runs/21/duplicate')[0]!.body).toEqual({
@@ -260,7 +260,7 @@ describe('PlanRunsCard', () => {
       environment: [
         { label: 'Unit model', value: 'ACU18' },
         { label: 'Adapter FW', value: '3.12.119' },
-        { label: 'Phone', value: 'Pixel 9' },
+        { label: 'Phone', value: 'Phone K9' },
       ],
     });
   });

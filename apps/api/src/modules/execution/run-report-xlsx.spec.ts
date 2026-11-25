@@ -18,7 +18,7 @@ function report(overrides: Partial<RunReportDTO> = {}): RunReportDTO {
       scenario: null,
       build: { id: 8, name: '1.1.7(2.0.0)' },
       suite: { id: 2, name: 'Modbus', prefix: 'MBS' },
-      environment: [{ label: 'Phone', value: 'Pixel 9' }],
+      environment: [{ label: 'Phone', value: 'Phone K9' }],
       tester: tom,
       testedDate: '2026-10-20',
       judgement: null,
@@ -138,7 +138,7 @@ describe('run report workbook', () => {
     });
     expect(rows['Test run']).toBe('KR_01');
     expect(rows.Build).toBe('1.1.7(2.0.0)');
-    expect(rows.Phone).toBe('Pixel 9');
+    expect(rows.Phone).toBe('Phone K9');
     expect(rows['Suggested judgement']).toBe('NOT PASS');
     expect(rows['Actual duration']).toBe('2:00');
     expect(rows.Estimate).toBe('1h 30m total, 0m remaining');

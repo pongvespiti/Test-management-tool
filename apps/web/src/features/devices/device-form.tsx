@@ -112,7 +112,7 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
               autoFocus={!device}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Unit A, Pixel 9, Router R1 …"
+              placeholder="Unit A, Phone K9, Router R1 …"
               aria-invalid={!!errors.name}
             />
             {error('name')}

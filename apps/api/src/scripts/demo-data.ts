@@ -552,10 +552,10 @@ export const DEMO_VIEWS = [
 
 /** Devices the team tests with; `repair` sends one to the repair state. */
 export const DEMO_DEVICES = [
-  { kind: 'unit', name: 'Unit A', model: 'ACU-35X', serial: 'SN-0001', osVersion: 'FW 2.0.1' },
-  { kind: 'unit', name: 'Unit B', model: 'ACU-35X', serial: 'SN-0002', osVersion: 'FW 2.0.0' },
-  { kind: 'phone', name: 'Pixel 9', model: 'Pixel 9', osVersion: 'Android 15' },
-  { kind: 'phone', name: 'iPhone 15', model: 'iPhone 15', osVersion: 'iOS 18' },
+  { kind: 'unit', name: 'Unit A', model: 'Model A', serial: 'SN-0001', osVersion: '1.0.0-rc1' },
+  { kind: 'unit', name: 'Unit B', model: 'Model B', serial: 'SN-0002', osVersion: '1.0.0-rc2' },
+  { kind: 'phone', name: 'PH-01', model: 'Phone A', osVersion: '15' },
+  { kind: 'phone', name: 'PH-03', model: 'Phone C', osVersion: '18' },
   { kind: 'router', name: 'Router R1', model: 'AX3000', osVersion: 'FW 1.4', repair: true },
 ] as const;
 

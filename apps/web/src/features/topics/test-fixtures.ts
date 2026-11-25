@@ -6,7 +6,7 @@ export function makeTopicRun(over: Partial<TopicRunDTO> = {}): TopicRunDTO {
   return {
     id: 7,
     code: 'KR_01',
-    scenario: 'Model A · Pixel 9',
+    scenario: 'Model A · Phone K9',
     planId: 2,
     planDocNo: '26TR-TEAM-11-001',
     planStatus: 'in_progress',

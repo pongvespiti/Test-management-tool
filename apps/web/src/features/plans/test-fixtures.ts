@@ -104,7 +104,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     environment: [
       { label: 'Unit model', value: 'ACU18' },
       { label: 'Adapter FW', value: '3.12.119' },
-      { label: 'Phone', value: 'iPhone 15' },
+      { label: 'Phone', value: 'Phone C' },
     ],
     tester: userRef(1, 'Alice Tester'),
     testedDate: '2026-10-02',

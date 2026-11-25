@@ -53,7 +53,7 @@ describe('run dialogs', () => {
     await user.type(code, 'KR_02');
     await user.click(within(dialog).getByRole('button', { name: 'Add value' }));
     await user.type(within(dialog).getByLabelText('Environment label 3'), 'Phone');
-    await user.type(within(dialog).getByLabelText('Environment value 3'), 'Pixel 9');
+    await user.type(within(dialog).getByLabelText('Environment value 3'), 'Phone K9');
     await user.click(within(dialog).getByRole('button', { name: 'Add value' }));
     await user.click(within(dialog).getByRole('button', { name: 'Remove environment value 1' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -73,7 +73,7 @@ describe('run dialogs', () => {
       remark: '',
       environment: [
         { label: 'Router', value: 'ASUS AX' },
-        { label: 'Phone', value: 'Pixel 9' },
+        { label: 'Phone', value: 'Phone K9' },
       ],
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

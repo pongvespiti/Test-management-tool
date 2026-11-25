@@ -149,7 +149,6 @@ function LabDevices() {
 
   return (
     <>
-      <div className="mb-3 flex justify-end">{newButton}</div>
       <div
         role="group"
         aria-label="Device filters"
@@ -189,6 +188,7 @@ function LabDevices() {
             { value: 'mine', label: 'Held by me' },
           ]}
         />
+        <span className="ml-auto">{newButton}</span>
       </div>
       <QueryState query={query}>
         {items.length === 0 ? (
@@ -227,30 +227,19 @@ function LabDevices() {
                       <TableCell className="text-sm">
                         {d.modelPath ?? d.model ?? <span className="text-muted-foreground">—</span>}
                         {!d.libraryItemId && (
-                          <span className="mt-1 flex flex-wrap items-center gap-1">
+                          <span className="mt-1 flex items-center gap-1 whitespace-nowrap">
                             <Badge variant="outline" className="text-[11px]">
                               Not in the library
                             </Badge>
                             {canWrite && library.items.length > 0 && (
                               <Button
                                 size="sm"
-                                variant="ghost"
-                                className="h-6 px-2 text-xs"
+                                variant="link"
+                                className="h-6 px-1 text-xs"
                                 aria-label={`Link ${d.name} to…`}
                                 onClick={() => setLinking(d)}
                               >
-                                Link to…
-                              </Button>
-                            )}
-                            {can('manageDimensions') && d.model && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-6 px-2 text-xs"
-                                aria-label={`Add ${d.model} to the library`}
-                                onClick={() => setAdding(d)}
-                              >
-                                Add to the library
+                                Link…
                               </Button>
                             )}
                           </span>
@@ -383,6 +372,14 @@ function LabDevices() {
         library={library}
         device={linking}
         onClose={() => setLinking(null)}
+        onAddModel={
+          can('manageDimensions')
+            ? (d) => {
+                setLinking(null);
+                setAdding(d);
+              }
+            : undefined
+        }
         onLink={(itemId) => {
           const d = linking!;
           setLinking(null);

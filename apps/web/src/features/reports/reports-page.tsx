@@ -10,7 +10,6 @@ import {
   Link2,
   RotateCcw,
   Target,
-  Users,
 } from 'lucide-react';
 import { Suspense, useMemo, type ReactNode } from 'react';
 import { Spinner } from '@/components/common/error-alert';

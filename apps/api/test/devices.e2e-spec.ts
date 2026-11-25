@@ -74,10 +74,10 @@ describe('devices', () => {
       holder: null,
       heldSince: null,
     });
-    phone = await add({ kind: 'phone', name: 'Pixel 9', osVersion: 'Android 15', note: '' });
+    phone = await add({ kind: 'phone', name: 'Phone K9', osVersion: 'Android 15', note: '' });
     expect(phone.note).toBeNull();
     // Ordered by kind (unit, phone …), then name.
-    expect((await list(viewer)).map((d) => d.name)).toEqual(['Unit A', 'Pixel 9']);
+    expect((await list(viewer)).map((d) => d.name)).toEqual(['Unit A', 'Phone K9']);
   });
 
   it('refuses a second device with the same name and invalid input', async () => {
@@ -90,7 +90,7 @@ describe('devices', () => {
   });
 
   it('filters by kind, status, text and holder', async () => {
-    expect((await list(viewer, '?kind=phone')).map((d) => d.name)).toEqual(['Pixel 9']);
+    expect((await list(viewer, '?kind=phone')).map((d) => d.name)).toEqual(['Phone K9']);
     expect((await list(viewer, '?q=sn-001')).map((d) => d.name)).toEqual(['Unit A']);
     expect(await list(viewer, '?status=repair')).toEqual([]);
     expect(await list(tom, '?mine=true')).toEqual([]);
@@ -171,7 +171,7 @@ describe('devices', () => {
   });
 
   it('renaming onto an existing name is refused; a missing device is 404', async () => {
-    const res = await tom.patch(`${P}/devices/${unit.id}`, { name: 'Pixel 9' });
+    const res = await tom.patch(`${P}/devices/${unit.id}`, { name: 'Phone K9' });
     expect(res.status).toBe(409);
     expect(errorCode(res)).toBe('DEVICE_NAME_TAKEN');
     const missing = await tom.post(`${P}/devices/99999/check-out`);

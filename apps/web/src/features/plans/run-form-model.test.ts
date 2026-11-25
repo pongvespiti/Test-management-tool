@@ -43,11 +43,11 @@ describe('environment rows', () => {
   });
 
   it('merges a suite template with what was typed', () => {
-    const current = [row('fw ', '1.0'), row('Phone', 'Pixel'), row('Note', '')];
+    const current = [row('fw ', '1.0'), row('Phone', 'Phone B'), row('Note', '')];
     expect(mergeEnvTemplate(['FW', 'OS'], current)).toMatchObject([
       { label: 'FW', value: '1.0' },
       { label: 'OS', value: '' },
-      { label: 'Phone', value: 'Pixel' },
+      { label: 'Phone', value: 'Phone B' },
     ]);
   });
 

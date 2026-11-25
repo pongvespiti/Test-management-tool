@@ -58,11 +58,14 @@ export function LinkDeviceDialog({
   device,
   onClose,
   onLink,
+  onAddModel,
 }: {
   library: DeviceLibrary;
   device: DeviceDTO | null;
   onClose: () => void;
   onLink: (itemId: string) => void;
+  /** Offered (leads) when the device's model is not in the library yet. */
+  onAddModel?: (device: DeviceDTO) => void;
 }) {
   const [picked, setPicked] = useState('');
   const [shown, setShown] = useState<DeviceDTO | null>(null);
@@ -81,6 +84,11 @@ export function LinkDeviceDialog({
         </DialogHeader>
         <TreeRadios library={library} value={picked} onChange={setPicked} />
         <DialogFooter>
+          {onAddModel && device?.model && (
+            <Button variant="ghost" className="sm:mr-auto" onClick={() => onAddModel(device)}>
+              Add “{device.model}” to the library
+            </Button>
+          )}
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>

@@ -58,7 +58,7 @@ function stub(extra: Record<string, unknown> = {}) {
       device({
         id: 2,
         kind: 'phone',
-        name: 'Pixel 9',
+        name: 'Phone K9',
         model: null,
         serial: null,
         osVersion: 'Android 15',
@@ -82,8 +82,8 @@ describe('Devices page', () => {
     await screen.findByText('Unit A');
     expect(row('Unit A')).toHaveTextContent('Available');
     expect(row('Unit A')).toHaveTextContent('SN-001');
-    expect(row('Pixel 9')).toHaveTextContent('In use');
-    expect(row('Pixel 9')).toHaveTextContent('Somchai');
+    expect(row('Phone K9')).toHaveTextContent('In use');
+    expect(row('Phone K9')).toHaveTextContent('Somchai');
     expect(row('Router R1')).toHaveTextContent('In repair');
   });
 
@@ -96,7 +96,7 @@ describe('Devices page', () => {
     await waitFor(() =>
       expect(api.find('POST', '/projects/3/devices/1/check-out')).toHaveLength(1),
     );
-    expect(screen.queryByRole('button', { name: 'Take Pixel 9' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Take Phone K9' })).not.toBeInTheDocument();
   });
 
   it('shows the API reason when the device was taken meanwhile', async () => {
@@ -119,7 +119,7 @@ describe('Devices page', () => {
     const api = stub({ 'POST /projects/3/devices/4/return': device({ id: 4 }) });
     const { user } = renderWithProviders(<DevicesPage />, as('tester'));
     await screen.findByText('Unit A');
-    expect(screen.queryByRole('button', { name: 'Return Pixel 9' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Return Phone K9' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Return Unit B' }));
     await waitFor(() => expect(api.find('POST', '/projects/3/devices/4/return')).toHaveLength(1));
   });
@@ -128,7 +128,7 @@ describe('Devices page', () => {
     stub();
     renderWithProviders(<DevicesPage />, as('lead'));
     await screen.findByText('Unit A');
-    expect(screen.getByRole('button', { name: 'Return Pixel 9' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Return Phone K9' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete Unit A' })).toBeInTheDocument();
   });
 
@@ -150,7 +150,7 @@ describe('Devices page', () => {
     );
     // A held device cannot be sent to repair.
     expect(
-      screen.queryByRole('button', { name: 'Send Pixel 9 to repair' }),
+      screen.queryByRole('button', { name: 'Send Phone K9 to repair' }),
     ).not.toBeInTheDocument();
   });
 
@@ -256,7 +256,9 @@ describe('Devices page — library tabs and links', () => {
       'PATCH /projects/3/devices/6': device({ id: 6, name: 'PH-02' }),
     });
     const { user } = renderWithProviders(<DevicesPage />, as('lead'));
-    await user.click(await screen.findByRole('button', { name: 'Add Phone Z to the library' }));
+    await user.click(await screen.findByRole('button', { name: 'Link PH-02 to…' }));
+    const link = await screen.findByRole('dialog', { name: 'Link PH-02 to a library model' });
+    await user.click(within(link).getByRole('button', { name: 'Add “Phone Z” to the library' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add “Phone Z” to the library' });
     await user.type(within(dialog).getByLabelText('Type'), 'Mobile');
     await user.click(within(dialog).getByRole('radio', { name: 'Platform Android' }));
