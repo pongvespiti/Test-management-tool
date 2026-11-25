@@ -1,0 +1,186 @@
+import { describe, expect, it } from '@jest/globals';
+import {
+  expandPick,
+  mergeEntries,
+  renameInLibrary,
+  respellEntries,
+  suggestValues,
+  unlistedValues,
+  type DeviceLibrary,
+  type LibraryItem,
+} from '../src';
+
+/** Builds a library from `[type, value, parentValue?]` rows (parent = last item with that value). */
+function build(rows: [string, string, string?][]): DeviceLibrary {
+  const lib: DeviceLibrary = { types: [], items: [] };
+  for (const [type, value, parent] of rows) {
+    let t = lib.types.find((x) => x.label === type);
+    if (!t) lib.types.push((t = { id: `t${lib.types.length + 1}`, label: type, color: null }));
+    const p = parent ? [...lib.items].reverse().find((i) => i.value === parent) : undefined;
+    lib.items.push({
+      id: `i${lib.items.length + 1}`,
+      typeId: t.id,
+      value,
+      parentId: p?.id ?? null,
+      note: '',
+    });
+  }
+  return lib;
+}
+
+const lib = build([
+  ['Type', 'RA'],
+  ['Unit model', 'ACU-01', 'RA'],
+  ['SW ID', '1.2.3', 'ACU-01'],
+  ['SW OD', '2.0', 'ACU-01'],
+  ['Platform', 'Android'],
+  ['Mobile', 'Phone A', 'Android'],
+  ['OS ver', '15', 'Phone A'],
+  ['OS ver', '16', 'Phone A'],
+  ['Mobile', 'Phone B', 'Android'],
+  ['OS ver', '15', 'Phone B'],
+  ['Resolution', '1080 x 2400', 'Phone B'],
+  ['Platform', 'iOS'],
+  ['Mobile', 'Phone C', 'iOS'],
+  ['OS ver', '26', 'Phone C'],
+  ['Adapter type', 'Gen 2'],
+  ['Adapter FW', '3.4.3', 'Gen 2'],
+  ['Adapter FW', '5.0.0', 'Gen 2'],
+  ['Adapter type', 'Gen 3'],
+  ['Adapter FW', '1.13.12', 'Gen 3'],
+  ['Adapter FW', '1.16.0', 'Gen 3'],
+]);
+const idOf = (value: string): string => lib.items.find((i) => i.value === value)!.id;
+const e = (label: string, value: string) => ({ label, value });
+
+describe('suggestValues', () => {
+  it('filters by the values chosen for ancestor types', () => {
+    expect(suggestValues(lib, 'Mobile', [e('Platform', 'android')])).toEqual([
+      'Phone A',
+      'Phone B',
+    ]);
+    expect(suggestValues(lib, 'mobile', [])).toEqual(['Phone A', 'Phone B', 'Phone C']);
+    expect(suggestValues(lib, 'Mobile', [e('Platform', '  ')])).toEqual([
+      'Phone A',
+      'Phone B',
+      'Phone C',
+    ]);
+  });
+
+  it('uses the nearest chosen ancestor and keeps values distinct', () => {
+    expect(suggestValues(lib, 'OS ver', [e('Mobile', 'Phone B')])).toEqual(['15']);
+    expect(suggestValues(lib, 'OS ver', [e('Platform', 'Android')])).toEqual(['15', '16']);
+    expect(suggestValues(lib, 'Adapter FW', [e('Adapter type', 'Gen 3')])).toEqual([
+      '1.13.12',
+      '1.16.0',
+    ]);
+  });
+
+  it('offers nothing for a label without a type', () => {
+    expect(suggestValues(lib, 'Router', [])).toEqual([]);
+  });
+});
+
+describe('respellEntries', () => {
+  it('gives labels and values the spelling of the library', () => {
+    const out = respellEntries([e('platform', ' ANDROID '), e('mobile', 'phone a')], lib);
+    expect(out.entries).toEqual([e('Platform', 'Android'), e('Mobile', 'Phone A')]);
+    expect(out.changed).toBe(4);
+  });
+
+  it('leaves values and labels it does not know as typed', () => {
+    const out = respellEntries([e('Mobile', 'Phone Z'), e('Router', 'r-1')], lib);
+    expect(out.entries).toEqual([e('Mobile', 'Phone Z'), e('Router', 'r-1')]);
+    expect(out.changed).toBe(0);
+  });
+});
+
+describe('unlistedValues', () => {
+  it('counts values not in the library, case-insensitively, skipping blanks', () => {
+    expect(
+      unlistedValues(lib, [
+        [e('Mobile', 'Phone Z')],
+        [e('mobile', 'phone z'), e('Mobile', 'Phone A')],
+        [e('Router', 'R-1')],
+        [e('OS ver', '')],
+      ]),
+    ).toEqual([
+      { label: 'Mobile', value: 'Phone Z', runs: 2 },
+      { label: 'Router', value: 'R-1', runs: 1 },
+    ]);
+  });
+});
+
+describe('renameInLibrary', () => {
+  it('renames every item of a type with that value', () => {
+    const out = renameInLibrary(lib, { kind: 'value', list: 'os ver', from: '15', to: '15.0' });
+    if ('error' in out) throw new Error(out.error);
+    expect(out.library.items.filter((i) => i.value === '15.0')).toHaveLength(2);
+  });
+
+  it('renames a type', () => {
+    const out = renameInLibrary(lib, { kind: 'list', from: 'Mobile', to: 'Phone' });
+    if ('error' in out) throw new Error(out.error);
+    expect(out.library.types.map((t) => t.label)).toContain('Phone');
+  });
+
+  it('reports errors like the lists did', () => {
+    expect(
+      renameInLibrary(lib, { kind: 'value', list: 'Adapter FW', from: '1.13.12', to: '1.16.0' }),
+    ).toEqual({ error: 'NAME_TAKEN' });
+    expect(renameInLibrary(lib, { kind: 'list', from: 'Nope', to: 'X' })).toEqual({
+      error: 'LIST_NOT_FOUND',
+    });
+    expect(renameInLibrary(lib, { kind: 'value', list: 'Mobile', from: 'Nope', to: 'X' })).toEqual({
+      error: 'VALUE_NOT_FOUND',
+    });
+    expect(renameInLibrary(lib, { kind: 'list', from: 'Mobile', to: 'Mobile' })).toEqual({
+      error: 'SAME_NAME',
+    });
+    expect(renameInLibrary(lib, { kind: 'list', from: 'Mobile', to: 'platform' })).toEqual({
+      error: 'NAME_TAKEN',
+    });
+  });
+});
+
+describe('expandPick', () => {
+  const values = (items: LibraryItem[]) => items.map((i) => i.value);
+
+  it('fills ancestors and asks when a child type has several values', () => {
+    const out = expandPick(lib, idOf('Phone A'));
+    expect(out.entries).toEqual([e('Platform', 'Android'), e('Mobile', 'Phone A')]);
+    expect(out.choices.map((c) => [c.type.label, values(c.options)])).toEqual([
+      ['OS ver', ['15', '16']],
+    ]);
+  });
+
+  it('fills single-valued children', () => {
+    const b = lib.items.filter((i) => i.value === 'Phone B')[0]!.id;
+    expect(expandPick(lib, b)).toEqual({
+      entries: [
+        e('Platform', 'Android'),
+        e('Mobile', 'Phone B'),
+        e('OS ver', '15'),
+        e('Resolution', '1080 x 2400'),
+      ],
+      choices: [],
+    });
+    expect(expandPick(lib, idOf('ACU-01')).entries).toEqual([
+      e('Type', 'RA'),
+      e('Unit model', 'ACU-01'),
+      e('SW ID', '1.2.3'),
+      e('SW OD', '2.0'),
+    ]);
+  });
+});
+
+describe('mergeEntries', () => {
+  it('replaces same labels in place and appends new ones', () => {
+    expect(
+      mergeEntries(
+        [e('Platform', 'iOS'), e('App', '1')],
+        [e('platform', 'Android'), e('Mobile', 'Phone A')],
+      ),
+    ).toEqual([e('Platform', 'Android'), e('App', '1'), e('Mobile', 'Phone A')]);
+  });
+});

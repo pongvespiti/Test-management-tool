@@ -6,7 +6,7 @@
  * Runs keep their environment as label/value pairs; the library suggests and respells values but
  * never grows by itself (values typed outside it are listed for a lead to add or map).
  */
-import { envKey, type EnvDimension } from './env-dimensions';
+import { envKey, type EnvDimension, type EnvRename, type EnvRenameError } from './env-dimensions';
 
 export interface LibraryType {
   id: string;
@@ -115,6 +115,222 @@ export function libraryProblems(lib: DeviceLibrary): LibraryProblem[] {
       }
       seen.add(p);
     }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------------------------ lookups
+
+type Entry = { label: string; value: string };
+
+/** The type a run environment label stands for. */
+export function typeOfLabel(lib: DeviceLibrary, label: string): LibraryType | undefined {
+  const key = envKey(label);
+  return lib.types.find((t) => envKey(t.label) === key);
+}
+
+/** Items above an item, nearest first. */
+export function ancestorsOf(lib: DeviceLibrary, itemId: string): LibraryItem[] {
+  const byId = new Map(lib.items.map((i) => [i.id, i]));
+  const out: LibraryItem[] = [];
+  const seen = new Set<string>();
+  for (let p = byId.get(itemId)?.parentId ?? null; p !== null && !seen.has(p);) {
+    seen.add(p);
+    const item = byId.get(p);
+    if (!item) break;
+    out.push(item);
+    p = item.parentId;
+  }
+  return out;
+}
+
+/** Items directly under an item (null = top level), in library order. */
+export function childrenOf(lib: DeviceLibrary, parentId: string | null): LibraryItem[] {
+  return lib.items.filter((i) => i.parentId === parentId);
+}
+
+/** Whether every ancestor of the item agrees with the entry of its type, when there is one. */
+function agrees(lib: DeviceLibrary, item: LibraryItem, entries: readonly Entry[]): boolean {
+  const typeById = new Map(lib.types.map((t) => [t.id, t]));
+  return ancestorsOf(lib, item.id).every((a) => {
+    const label = typeById.get(a.typeId)?.label;
+    if (label === undefined) return true;
+    const entry = entries.find((e) => envKey(e.label) === envKey(label) && envKey(e.value) !== '');
+    return !entry || envKey(entry.value) === envKey(a.value);
+  });
+}
+
+/** Values to offer for a label, given the other entries of the same environment. */
+export function suggestValues(
+  lib: DeviceLibrary,
+  label: string,
+  entries: readonly Entry[],
+): string[] {
+  const type = typeOfLabel(lib, label);
+  if (!type) return [];
+  const others = entries.filter((e) => envKey(e.label) !== envKey(label));
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of lib.items) {
+    if (item.typeId !== type.id || !agrees(lib, item, others)) continue;
+    const key = envKey(item.value);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item.value);
+  }
+  return out;
+}
+
+/**
+ * Gives the entries the spelling of the library (labels = type labels; values = an item of that
+ * type, preferring one whose ancestors agree with the other entries). Nothing is added.
+ */
+export function respellEntries(
+  entries: readonly Entry[],
+  lib: DeviceLibrary,
+): { entries: Entry[]; changed: number } {
+  let changed = 0;
+  const out = entries.map((e) => {
+    const type = typeOfLabel(lib, e.label);
+    if (!type) return { ...e };
+    const next = { ...e };
+    if (next.label !== type.label) {
+      next.label = type.label;
+      changed += 1;
+    }
+    const key = envKey(e.value);
+    if (key === '') return next;
+    const others = entries.filter((o) => o !== e);
+    const candidates = lib.items.filter((i) => i.typeId === type.id && envKey(i.value) === key);
+    const found = candidates.find((i) => agrees(lib, i, others)) ?? candidates[0];
+    if (found && next.value !== found.value) {
+      next.value = found.value;
+      changed += 1;
+    }
+    return next;
+  });
+  return { entries: out, changed };
+}
+
+/** Values of run environments that are not in the library, with how many environments use them. */
+export function unlistedValues(
+  lib: DeviceLibrary,
+  envs: readonly (readonly Entry[])[],
+): { label: string; value: string; runs: number }[] {
+  const found = new Map<string, { label: string; value: string; runs: number }>();
+  for (const env of envs) {
+    const inThis = new Set<string>();
+    for (const e of env) {
+      const valueKey = envKey(e.value);
+      if (valueKey === '') continue;
+      const type = typeOfLabel(lib, e.label);
+      if (type && lib.items.some((i) => i.typeId === type.id && envKey(i.value) === valueKey))
+        continue;
+      const key = `${envKey(e.label)}\u0000${valueKey}`;
+      if (inThis.has(key)) continue;
+      inThis.add(key);
+      const hit = found.get(key);
+      if (hit) hit.runs += 1;
+      else
+        found.set(key, {
+          label: type?.label ?? e.label.trim(),
+          value: e.value.trim().replace(/\s+/g, ' '),
+          runs: 1,
+        });
+    }
+  }
+  return [...found.values()].sort(
+    (a, b) =>
+      envKey(a.label).localeCompare(envKey(b.label)) ||
+      envKey(a.value).localeCompare(envKey(b.value)),
+  );
+}
+
+/** The library after renaming a type (`list`) or every item of a type with a value (`value`). */
+export function renameInLibrary(
+  lib: DeviceLibrary,
+  rename: EnvRename,
+): { library: DeviceLibrary } | { error: EnvRenameError } {
+  const to = rename.to.trim().replace(/\s+/g, ' ');
+  const library: DeviceLibrary = {
+    types: lib.types.map((t) => ({ ...t })),
+    items: lib.items.map((i) => ({ ...i })),
+  };
+  if (rename.kind === 'list') {
+    const from = envKey(rename.from);
+    const type = library.types.find((t) => envKey(t.label) === from);
+    if (!type) return { error: 'LIST_NOT_FOUND' };
+    if (type.label === to) return { error: 'SAME_NAME' };
+    if (envKey(to) !== from && library.types.some((t) => envKey(t.label) === envKey(to)))
+      return { error: 'NAME_TAKEN' };
+    type.label = to;
+    return { library };
+  }
+  const type = library.types.find((t) => envKey(t.label) === envKey(rename.list));
+  if (!type) return { error: 'LIST_NOT_FOUND' };
+  const from = envKey(rename.from);
+  const hits = library.items.filter((i) => i.typeId === type.id && envKey(i.value) === from);
+  if (hits.length === 0) return { error: 'VALUE_NOT_FOUND' };
+  if (hits.every((i) => i.value === to)) return { error: 'SAME_NAME' };
+  if (
+    envKey(to) !== from &&
+    hits.some((h) =>
+      library.items.some(
+        (i) => i.typeId === type.id && i.parentId === h.parentId && envKey(i.value) === envKey(to),
+      ),
+    )
+  )
+    return { error: 'NAME_TAKEN' };
+  for (const i of hits) i.value = to;
+  return { library };
+}
+
+/**
+ * The environment entries for one picked item: its ancestors (top first), the item, then its
+ * children — a child type with one value is filled (and followed down); with several it becomes a
+ * choice for the user.
+ */
+export function expandPick(
+  lib: DeviceLibrary,
+  itemId: string,
+): { entries: Entry[]; choices: { type: LibraryType; options: LibraryItem[] }[] } {
+  const typeById = new Map(lib.types.map((t) => [t.id, t]));
+  const item = lib.items.find((i) => i.id === itemId);
+  if (!item) return { entries: [], choices: [] };
+  const entryOf = (i: LibraryItem): Entry => ({
+    label: typeById.get(i.typeId)?.label ?? '',
+    value: i.value,
+  });
+  const entries = [...ancestorsOf(lib, itemId).reverse(), item].map(entryOf);
+  const choices: { type: LibraryType; options: LibraryItem[] }[] = [];
+  const seen = new Set<string>([itemId]);
+  const descend = (parent: LibraryItem) => {
+    const groups = new Map<string, LibraryItem[]>();
+    for (const c of childrenOf(lib, parent.id)) {
+      if (seen.has(c.id)) continue;
+      groups.set(c.typeId, [...(groups.get(c.typeId) ?? []), c]);
+    }
+    for (const [typeId, options] of groups) {
+      const type = typeById.get(typeId);
+      if (!type) continue;
+      if (options.length === 1) {
+        seen.add(options[0]!.id);
+        entries.push(entryOf(options[0]!));
+        descend(options[0]!);
+      } else choices.push({ type, options });
+    }
+  };
+  descend(item);
+  return { entries, choices };
+}
+
+/** Entries after adding picked ones: a label already present gets the new value in place. */
+export function mergeEntries(current: readonly Entry[], add: readonly Entry[]): Entry[] {
+  const out = current.map((e) => ({ ...e }));
+  for (const a of add) {
+    const hit = out.find((e) => envKey(e.label) === envKey(a.label));
+    if (hit) hit.value = a.value;
+    else out.push({ ...a });
   }
   return out;
 }
