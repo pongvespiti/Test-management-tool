@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   CreateTestPlanRowInput,
   MoveInput,
+  PrintSetup,
   TestPlanDocDTO,
   UpdateTestPlanRowInput,
 } from '@tmt/shared';
@@ -68,5 +69,18 @@ export function useEditTestPlan(projectId: number, planId: number) {
       // The review of the test plan may have gone back to Draft.
       void qc.invalidateQueries({ queryKey: qk.planReviews(projectId, planId) });
     },
+  });
+}
+
+/** Saves the page setup of the printout and Excel export (presentation only). */
+export function useSavePrintSetup(projectId: number, planId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (setup: PrintSetup) =>
+      api.put<PrintSetup>(`${base(projectId, planId)}/print-setup`, setup),
+    onSuccess: (printSetup) =>
+      qc.setQueryData<TestPlanDocDTO>(qk.testPlan(projectId, planId), (doc) =>
+        doc ? { ...doc, printSetup } : doc,
+      ),
   });
 }

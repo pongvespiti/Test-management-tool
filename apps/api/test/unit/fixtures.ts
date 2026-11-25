@@ -196,6 +196,7 @@ export function planRow(overrides: Partial<TestPlan> = {}): TestPlan {
     completedById: null,
     templateId: null,
     signedCopyId: null,
+    printSetup: null,
     createdById: 1,
     createdAt: T0,
     updatedAt: T0,

@@ -399,3 +399,18 @@ describe('device under test views', () => {
     ).toBeNull();
   });
 });
+
+describe('print setup', () => {
+  it('is saved per plan and drops breaks of other plans', async () => {
+    const d = await doc(step5.id);
+    expect(d.printSetup).toMatchObject({ paper: 'A4', orientation: 'landscape', breaks: [] });
+    const rowId = d.topics[0]!.rows[0]!.id;
+    const url = `${P}/plans/${step5.id}/test-plan/print-setup`;
+    const setup = { ...d.printSetup, paper: 'A3', breaks: [rowId, 999999], deviceStyle: 'C' };
+    expect((await viewer.put(url, setup)).status).toBe(403);
+    expect((await tester.put(url, { ...setup, paper: 'B5' })).status).toBe(400);
+    const saved = expectBody<TestPlanDocDTO['printSetup']>(await tester.put(url, setup), 200);
+    expect(saved).toMatchObject({ paper: 'A3', breaks: [rowId], deviceStyle: 'C' });
+    expect((await doc(step5.id)).printSetup).toEqual(saved);
+  });
+});

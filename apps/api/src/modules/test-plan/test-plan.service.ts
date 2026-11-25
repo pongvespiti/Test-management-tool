@@ -3,6 +3,7 @@ import { Prisma, type TestPlan } from '@tmt/database';
 import type {
   CreateTestPlanRowInput,
   DeviceTable,
+  PrintSetup,
   MoveInput,
   TestPlanDocDTO,
   TestPlanTopicInput,
@@ -43,6 +44,33 @@ export class TestPlanService {
       await this.convert(ctx, plan);
     }
     return loadTestPlan(db, plan, { suites: true });
+  }
+
+  /**
+   * Page setup of the printout and Excel export: presentation only, so it does not clear signatures
+   * and may change on completed plans. Breaks before rows of other plans are dropped.
+   */
+  async savePrintSetup(
+    ctx: ProjectContext,
+    planId: number,
+    input: PrintSetup,
+  ): Promise<PrintSetup> {
+    const db = this.prisma.db;
+    const plan = await getPlanInProject(db, ctx.id, planId);
+    const rows = await db.testPlanRow.findMany({
+      where: { planId: plan.id, id: { in: input.breaks } },
+      select: { id: true },
+    });
+    const own = new Set(rows.map((r) => r.id));
+    const setup: PrintSetup = {
+      ...input,
+      breaks: [...new Set(input.breaks)].filter((id) => own.has(id)),
+    };
+    await db.testPlan.update({
+      where: { id: plan.id },
+      data: { printSetup: setup as unknown as Prisma.InputJsonValue },
+    });
+    return setup;
   }
 
   /** Fills an empty table from the rows the plan showed so far (also on completed plans). */

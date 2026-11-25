@@ -74,3 +74,15 @@ R2–R5 get their own detailed task list when they start; this file details R1.
   group by column), "Collapse all", Settings card (default view + limits), Pick from library: every combination /
   one row per item.
 ### Task R2.4 Verify, commit, report — then R3 starts.
+
+## R2 — done 2026-11-26 (commit "Device under test views B/C/D/F …")
+
+## R3 — print page setup (done 2026-11-26)
+- `test_plans.print_setup jsonb` (migration `20261204000000_print_setup`), `printSetupSchema` + defaults in shared,
+  `PUT …/test-plan/print-setup` (writePlans; presentation only, allowed on completed plans; breaks of other plans dropped).
+- Print page: Page setup panel (paper, orientation, margins, scale, title/Doc No. every or first page, signature boxes
+  first / every / last, repeat header, page numbers via `@page @bottom-right`, long rows continue or move, new page per
+  topic, Device under test style formal / A / B / C / D / F), "Page break" toggles before rows, fit to width by `zoom`
+  measured against the printable width.
+- Checked with a real PDF (Chromium): 3 pages with 2 manual breaks, header and signatures repeated, "Page x / 3".
+- Known limit: a topic cell spanning a page break is not repeated on the next page (browser table rule).

@@ -693,6 +693,13 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 201,
     response: 'TestPlanDocDTO',
   },
+  'PUT /api/v1/projects/{projectId}/plans/{planId}/test-plan/print-setup': {
+    tag: 'Plans',
+    summary: 'Save the page setup of the printed test plan and its Excel export',
+    notes: 'Presentation only: does not clear signatures and is allowed on completed plans.',
+    success: 200,
+    response: 'PrintSetup',
+  },
   'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan.xlsx': {
     tag: 'Plans',
     summary: 'Test plan form: topics, sub-topics, devices, results and report numbers',

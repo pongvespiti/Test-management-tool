@@ -1,15 +1,17 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   copyTestPlanSchema,
   createTestPlanRowSchema,
   moveSchema,
+  printSetupSchema,
   rowMarkSchema,
   testPlanTopicSchema,
   updateTestPlanRowSchema,
   type CopyTestPlanInput,
   type CreateTestPlanRowInput,
   type MoveInput,
+  type PrintSetup,
   type RowMarkInput,
   type TestPlanDocDTO,
   type TestPlanTopicInput,
@@ -162,5 +164,17 @@ export class TestPlanController {
     @Body({ schema: copyTestPlanSchema }) body: CopyTestPlanInput,
   ): Promise<TestPlanDocDTO> {
     return this.testPlan.copy(ctx, me, planId, body.fromPlanId);
+  }
+
+  /** Page setup of the printout and Excel export (does not clear signatures; allowed when completed). */
+  @Put('print-setup')
+  @ProjectPermission('writePlans')
+  @ApiErrorCodes('PLAN_NOT_FOUND')
+  savePrintSetup(
+    @CurrentProject() ctx: ProjectContext,
+    @Param('planId', ID) planId: number,
+    @Body({ schema: printSetupSchema }) body: PrintSetup,
+  ): Promise<PrintSetup> {
+    return this.testPlan.savePrintSetup(ctx, planId, body);
   }
 }

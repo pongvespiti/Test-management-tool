@@ -97,3 +97,46 @@ export const preferencesSchema = z.object({
   deviceTableView: z.enum(DEVICE_TABLE_VIEWS).nullable().optional(),
 });
 export type PreferencesInput = z.infer<typeof preferencesSchema>;
+
+/** Page setup of a printed test plan (and its Excel export), saved per plan. */
+export const printSetupSchema = z.object({
+  paper: z.enum(['A4', 'A3']),
+  orientation: z.enum(['portrait', 'landscape']),
+  margins: z.enum(['narrow', 'normal', 'wide']),
+  /** Shrink the table to the page width, or print at 100 %. */
+  fit: z.enum(['width', 'actual']),
+  /** Title and Doc No. on every page or on the first page only. */
+  pageHeader: z.enum(['every', 'first']),
+  signBoxes: z.enum(['first', 'every', 'last']),
+  repeatTableHeader: z.boolean(),
+  pageNumbers: z.boolean(),
+  /** A row longer than the rest of a page: continue on the next page, or start it on a new page. */
+  longRows: z.enum(['continue', 'move']),
+  /** Rows that start a new page (row ids). */
+  breaks: z.array(idSchema).max(500),
+  breakPerTopic: z.boolean(),
+  /** How Device under test tables print: the controlled form, or one of the screen views. */
+  deviceStyle: z.enum(['formal', ...DEVICE_TABLE_VIEWS]),
+});
+export type PrintSetup = z.infer<typeof printSetupSchema>;
+
+export const DEFAULT_PRINT_SETUP: PrintSetup = {
+  paper: 'A4',
+  orientation: 'landscape',
+  margins: 'normal',
+  fit: 'width',
+  pageHeader: 'every',
+  signBoxes: 'first',
+  repeatTableHeader: true,
+  pageNumbers: true,
+  longRows: 'continue',
+  breaks: [],
+  breakPerTopic: false,
+  deviceStyle: 'formal',
+};
+
+/** Stored page setup, or the defaults when missing or out of date. */
+export function resolvePrintSetup(raw: unknown): PrintSetup {
+  const parsed = printSetupSchema.safeParse(raw);
+  return parsed.success ? parsed.data : DEFAULT_PRINT_SETUP;
+}

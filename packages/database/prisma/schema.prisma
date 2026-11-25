@@ -709,6 +709,8 @@ model TestPlan {
   templateId        Int?       @map("template_id")
   /// Scanned, hand-signed report uploaded after completion.
   signedCopyId      String?    @map("signed_copy_id") @db.Uuid
+  /// Page setup of the printed test plan and its Excel export; null = defaults.
+  printSetup        Json?      @map("print_setup")
   createdById       Int?       @map("created_by_id")
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)

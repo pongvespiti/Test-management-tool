@@ -1,6 +1,7 @@
 import type { TestPlan } from '@tmt/database';
 import {
   deviceTableText,
+  resolvePrintSetup,
   shownValue,
   type DeviceTable,
   type AttachmentDTO,
@@ -27,7 +28,8 @@ export async function loadTestPlan(
     include: { rows: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] } },
   });
   // Exports of plans without a table need nothing more.
-  if (topics.length === 0 && !opts.suites) return { topics: [], suites: [] };
+  const printSetup = resolvePrintSetup(plan.printSetup);
+  if (topics.length === 0 && !opts.suites) return { topics: [], suites: [], printSetup };
   const ctx = await loadGenerationContext(db, plan);
   const rowIds = topics.flatMap((t) => t.rows.map((r) => r.id));
   const files =
@@ -114,5 +116,6 @@ export async function loadTestPlan(
       }),
     })),
     suites: [...suites.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    printSetup,
   };
 }

@@ -118,3 +118,22 @@
     background: #ffffff;
   }
 }
+
+@media print {
+  /* Page setup: the table header prints once when it should not repeat. */
+  thead.print-no-repeat {
+    display: table-row-group;
+  }
+  [data-page-break] {
+    border-top: 0 !important;
+  }
+  article[data-print-width] {
+    width: auto !important;
+  }
+  /* The app background (grey on screen) prints white around the document. */
+  html,
+  body,
+  .bg-background {
+    background: #ffffff !important;
+  }
+}

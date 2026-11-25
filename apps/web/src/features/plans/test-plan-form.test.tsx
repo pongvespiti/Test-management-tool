@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import type { ProjectRole, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
+import {
+  DEFAULT_PRINT_SETUP,
+  type ProjectRole,
+  type TestPlanDocDTO,
+  type TestPlanItemDTO,
+} from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import {
   makeComment,
@@ -54,6 +59,7 @@ function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
 }
 
 const DOC: TestPlanDocDTO = {
+  printSetup: DEFAULT_PRINT_SETUP,
   topics: [
     {
       id: 1,

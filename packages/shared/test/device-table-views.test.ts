@@ -152,3 +152,14 @@ describe('settings', () => {
     ).toBe(false);
   });
 });
+
+describe('print setup', () => {
+  it('fills defaults for missing or old setups and validates', async () => {
+    const { DEFAULT_PRINT_SETUP, resolvePrintSetup, printSetupSchema } = await import('../src');
+    expect(resolvePrintSetup(null)).toEqual(DEFAULT_PRINT_SETUP);
+    expect(resolvePrintSetup({ paper: 'A5' })).toEqual(DEFAULT_PRINT_SETUP);
+    const custom = { ...DEFAULT_PRINT_SETUP, paper: 'A3', breaks: [4, 9], deviceStyle: 'C' };
+    expect(resolvePrintSetup(custom)).toEqual(custom);
+    expect(printSetupSchema.safeParse({ ...custom, deviceStyle: 'E' }).success).toBe(false);
+  });
+});

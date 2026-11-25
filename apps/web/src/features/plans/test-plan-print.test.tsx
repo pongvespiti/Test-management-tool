@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import type { TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
-import { screen, within } from '@testing-library/react';
-import { mockApi, openUrl, userRef } from '@/features/cases/test-utils';
+import { DEFAULT_PRINT_SETUP, type TestPlanDocDTO, type TestPlanItemDTO } from '@tmt/shared';
+import { screen, waitFor, within } from '@testing-library/react';
+import { mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { buildDiff } from './test-plan-form';
-import { TestPlanPrintPage } from './test-plan-print';
+import { pageRule, printableWidth, TestPlanPrintPage } from './test-plan-print';
 import { draftReview, makePlan } from './test-fixtures';
 
 function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
@@ -38,9 +38,10 @@ function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
   };
 }
 
-const doc = (rows: TestPlanItemDTO[]): TestPlanDocDTO => ({
+const doc = (rows: TestPlanItemDTO[], printSetup = DEFAULT_PRINT_SETUP): TestPlanDocDTO => ({
   topics: [{ id: 1, no: '1', name: 'System', rows }],
   suites: [],
+  printSetup,
 });
 
 describe('compare with another step', () => {
@@ -114,5 +115,88 @@ describe('printed test plan', () => {
     renderWithProviders(<TestPlanPrintPage />, { project: makeProject() });
     const blank = await screen.findByRole('article', { name: 'Printed test plan' });
     expect(within(blank).queryByRole('img', { name: /Signature/ })).not.toBeInTheDocument();
+  });
+
+  it('saves the page setup, page breaks and prints Device under test in the chosen style', async () => {
+    const table = {
+      columns: [
+        { label: 'Unit', typeId: null },
+        { label: 'Phone', typeId: null },
+      ],
+      rows: [['ACU-01', 'Phone A']],
+    };
+    const api = mockApi({
+      'GET /projects/3/plans/7': makePlan(),
+      'GET /projects/3/plans/7/test-plan': doc([
+        item({ deviceTable: table }),
+        item({ id: 12, no: '1.2', subTopic: 'API test' }),
+      ]),
+      'GET /projects/3/plans/7/reviews': [],
+      'GET /projects/3/device-library': { types: [], items: [] },
+      'PUT /projects/3/plans/7/test-plan/print-setup': ({ body }: ApiCall) => body,
+    });
+    const { user } = renderWithProviders(<TestPlanPrintPage />, {
+      project: makeProject({ myRole: 'tester' }),
+    });
+    const panel = await screen.findByRole('region', { name: 'Page setup' });
+    await user.click(within(panel).getByRole('combobox', { name: 'Paper' }));
+    await user.click(await screen.findByRole('option', { name: 'A3' }));
+    await waitFor(() =>
+      expect(api.find('PUT', '/projects/3/plans/7/test-plan/print-setup')).toHaveLength(1),
+    );
+    expect(document.querySelector('style[data-page-setup]')!.textContent).toContain('size: A3 landscape');
+
+    await user.click(screen.getByRole('button', { name: 'Page break before 1.2' }));
+    await waitFor(() =>
+      expect(
+        api.find('PUT', '/projects/3/plans/7/test-plan/print-setup').at(-1)!.body,
+      ).toMatchObject({
+        paper: 'A3',
+        breaks: [12],
+      }),
+    );
+    expect(screen.getByRole('row', { name: 'Row 1.2' })).toHaveAttribute('data-page-break', 'true');
+
+    await user.click(within(panel).getByRole('combobox', { name: 'Device under test' }));
+    await user.click(await screen.findByRole('option', { name: 'As on screen · B Cards' }));
+    expect(
+      await screen.findByRole('list', { name: 'Device under test of 1.1 Unit operation test' }),
+    ).toHaveTextContent('ACU-01');
+  });
+
+  it('shows the setup to viewers without saving it', async () => {
+    const api = mockApi({
+      'GET /projects/3/plans/7': makePlan(),
+      'GET /projects/3/plans/7/test-plan': doc([item()], {
+        ...DEFAULT_PRINT_SETUP,
+        signBoxes: 'last',
+      }),
+      'GET /projects/3/plans/7/reviews': [],
+      'GET /projects/3/device-library': { types: [], items: [] },
+    });
+    renderWithProviders(<TestPlanPrintPage />, { project: makeProject({ myRole: 'viewer' }) });
+    const panel = await screen.findByRole('region', { name: 'Page setup' });
+    expect(within(panel).getByRole('combobox', { name: 'Paper' })).toBeDisabled();
+    // Signature boxes after the table.
+    const page = screen.getByRole('article', { name: 'Printed test plan' });
+    const tables = within(page).getAllByRole('table');
+    expect(tables.at(-1)).toHaveAccessibleName('Signatures');
+    expect(api.find('PUT', '/projects/3/plans/7/test-plan/print-setup')).toHaveLength(0);
+  });
+});
+
+describe('page setup rules', () => {
+  it('builds the @page rule and the printable width', () => {
+    expect(pageRule(DEFAULT_PRINT_SETUP)).toBe(
+      '@page { size: A4 landscape; margin: 10mm; @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 8pt; } }',
+    );
+    expect(pageRule({ ...DEFAULT_PRINT_SETUP, pageNumbers: false, margins: 'wide' })).toBe(
+      '@page { size: A4 landscape; margin: 18mm; }',
+    );
+    // A4 landscape: 297 mm - 2 × 10 mm at 96 dpi.
+    expect(printableWidth(DEFAULT_PRINT_SETUP)).toBe(1046);
+    expect(printableWidth({ ...DEFAULT_PRINT_SETUP, paper: 'A3', orientation: 'portrait' })).toBe(
+      1046,
+    );
   });
 });

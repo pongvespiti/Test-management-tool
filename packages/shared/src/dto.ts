@@ -4,6 +4,7 @@
  */
 import type { DeviceLibrary } from './logic/device-library';
 import type { DeviceTable } from './logic/device-table';
+import type { PrintSetup } from './schemas/test-plan';
 import type { DeviceRun, DeviceTableSettings } from './logic/device-table-views';
 import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
@@ -1938,6 +1939,8 @@ export interface TestPlanTopicDTO {
 /** A plan's test plan document. */
 export interface TestPlanDocDTO {
   topics: TestPlanTopicDTO[];
+  /** Page setup of the printed plan and its Excel export. */
+  printSetup: PrintSetup;
   /** Suites with runs in this plan (to link rows to). */
   suites: { id: number; name: string; topic: string | null }[];
 }
