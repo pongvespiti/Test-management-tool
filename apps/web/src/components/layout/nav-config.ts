@@ -89,7 +89,7 @@ export function projectNav(projectId: number, showTeam = false): NavSection[] {
         { label: 'Releases', href: routes.releases(projectId), icon: Flag },
         { label: 'Members', href: routes.members(projectId), icon: Users },
         {
-          label: 'Environment lists',
+          label: 'Device library',
           href: routes.settingsEnvLists(projectId),
           icon: ListTree,
         },

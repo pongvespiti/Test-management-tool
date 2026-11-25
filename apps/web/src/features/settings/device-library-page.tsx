@@ -1,0 +1,526 @@
+'use client';
+
+import {
+  childrenOf,
+  type DeviceLibrary,
+  type LibraryItem,
+  type LibraryType,
+  type RenameEnvInput,
+} from '@tmt/shared';
+import { ArrowDown, ArrowUp, CornerDownRight, ListTree, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useId, useState } from 'react';
+import { EmptyState } from '@/components/common/empty-state';
+import { QueryState } from '@/components/common/error-alert';
+import { IconButton } from '@/components/common/icon-button';
+import { PageHeader } from '@/components/common/page-header';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { ApiError } from '@/lib/api/client';
+import {
+  useDeviceLibrary,
+  useNormalizeRuns,
+  useRenameEnv,
+  useSaveDeviceLibrary,
+} from '@/lib/api/device-library';
+import { pluralize } from '@/lib/format';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import { useProject } from '@/providers/project-provider';
+import {
+  addItem,
+  moveItem,
+  moveUnder,
+  removeItem,
+  setTypeColor,
+  suggestTypes,
+} from './device-library-model';
+import { UnlistedValues } from './unlisted-values';
+
+/** Items in display order with their depth (children right after their parent). */
+export function flattenLibrary(lib: DeviceLibrary): { item: LibraryItem; depth: number }[] {
+  const out: { item: LibraryItem; depth: number }[] = [];
+  const seen = new Set<string>();
+  const walk = (parentId: string | null, depth: number) => {
+    for (const item of childrenOf(lib, parentId)) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      out.push({ item, depth });
+      walk(item.id, depth + 1);
+    }
+  };
+  walk(null, 1);
+  return out;
+}
+
+function TypeChip({ type }: { type: LibraryType | undefined }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+      style={type?.color ? { borderColor: type.color } : undefined}
+    >
+      {type?.color && (
+        <span className="size-2 rounded-full" style={{ background: type.color }} aria-hidden />
+      )}
+      {type?.label ?? '?'}
+    </span>
+  );
+}
+
+/** Type (with suggestions) and value of a new item. */
+export function AddItemDialog({
+  open,
+  title,
+  types,
+  onClose,
+  onAdd,
+}: {
+  open: boolean;
+  title: string;
+  /** Type labels to suggest, most likely first. */
+  types: string[];
+  onClose: () => void;
+  onAdd: (typeLabel: string, value: string) => void;
+}) {
+  const id = useId();
+  const [type, setType] = useState('');
+  const [value, setValue] = useState('');
+  const [shown, setShown] = useState(false);
+  if (open !== shown) {
+    setShown(open);
+    setType(types[0] ?? '');
+    setValue('');
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[440px]">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            The type becomes the item name in a run environment and a column of the Device under
+            test table.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onAdd(type, value);
+          }}
+        >
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-type`}>Type</Label>
+            <Input
+              id={`${id}-type`}
+              list={`${id}-types`}
+              placeholder="e.g. Unit model, Mobile, OS ver"
+              value={type}
+              onChange={(e) => setType(e.currentTarget.value)}
+            />
+            <datalist id={`${id}-types`}>
+              {types.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-value`}>Value</Label>
+            <Input
+              id={`${id}-value`}
+              autoFocus
+              value={value}
+              onChange={(e) => setValue(e.currentTarget.value)}
+            />
+          </div>
+          <DialogFooter className="mt-1">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!type.trim() || !value.trim()}>
+              Add
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Choose a new parent: the top level or any item that is not the item itself or below it. */
+function MoveUnderDialog({
+  lib,
+  item,
+  onClose,
+  onMove,
+}: {
+  lib: DeviceLibrary;
+  item: LibraryItem | null;
+  onClose: () => void;
+  onMove: (parentId: string | null) => void;
+}) {
+  const [picked, setPicked] = useState('');
+  const typeOf = (i: LibraryItem) => lib.types.find((t) => t.id === i.typeId)?.label ?? '';
+  const choices = item
+    ? flattenLibrary(lib).filter(({ item: i }) => moveUnder(lib, item.id, i.id) !== null)
+    : [];
+  return (
+    <Dialog open={item !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>Move {item?.value} under…</DialogTitle>
+          <DialogDescription>Its own items move with it.</DialogDescription>
+        </DialogHeader>
+        <RadioGroup
+          value={picked}
+          onValueChange={setPicked}
+          className="max-h-[50vh] gap-1 overflow-auto"
+        >
+          <label className="flex items-center gap-2 text-sm">
+            <RadioGroupItem value="@top" aria-label="Top level" />
+            Top level
+          </label>
+          {choices.map(({ item: i, depth }) => (
+            <label
+              key={i.id}
+              className="flex items-center gap-2 text-sm"
+              style={{ paddingLeft: depth * 14 }}
+            >
+              <RadioGroupItem value={i.id} aria-label={`${typeOf(i)} ${i.value}`} />
+              <span className="text-xs text-muted-foreground">{typeOf(i)}</span> {i.value}
+            </label>
+          ))}
+        </RadioGroup>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={!picked} onClick={() => onMove(picked === '@top' ? null : picked)}>
+            Move
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type RenameTarget = { kind: 'list'; from: string } | { kind: 'value'; list: string; from: string };
+
+const RENAME_ERRORS: Record<string, string> = {
+  ENV_NAME_TAKEN: 'This name is already used',
+  ENV_SAME_NAME: 'Type a different name',
+};
+
+/** Renames a type or a value on the server: the library, every run, suite templates and views. */
+function RenameDialog({
+  projectId,
+  target,
+  onClose,
+}: {
+  projectId: number;
+  target: RenameTarget | null;
+  onClose: () => void;
+}) {
+  const rename = useRenameEnv(projectId);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [shown, setShown] = useState<RenameTarget | null>(null);
+  if (target !== shown) {
+    setShown(target);
+    setText(target?.from ?? '');
+    setError(null);
+  }
+  const title =
+    target?.kind === 'value'
+      ? `Rename “${target.from}” in ${target.list}`
+      : `Rename type “${target?.from ?? ''}”`;
+
+  const submit = async () => {
+    if (!target) return;
+    const body: RenameEnvInput =
+      target.kind === 'list'
+        ? { kind: 'list', from: target.from, to: text }
+        : { kind: 'value', list: target.list, from: target.from, to: text };
+    try {
+      const r = await rename.mutateAsync(body);
+      notifySuccess(
+        'Renamed',
+        `${pluralize(r.updatedRuns, 'run')}, ${pluralize(r.updatedSuites, 'suite template')} and ${pluralize(r.updatedViews, 'saved view')} updated.`,
+      );
+      onClose();
+    } catch (err) {
+      if (err instanceof ApiError && RENAME_ERRORS[err.code]) {
+        setError(RENAME_ERRORS[err.code]!);
+        return;
+      }
+      notifyError(err, 'Could not rename');
+    }
+  };
+
+  return (
+    <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-[440px]">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            The new name is also written into existing runs, suite environment templates and saved
+            summary views.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <Input
+            aria-label="New name"
+            aria-invalid={error !== null}
+            autoFocus
+            value={text}
+            onChange={(e) => {
+              setText(e.currentTarget.value);
+              setError(null);
+            }}
+          />
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!text.trim() || rename.isPending}>
+              Rename
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * The device library: typed items in a tree (Type → Unit model → SW ID, Platform → Mobile → OS
+ * ver, Adapter type → Adapter FW …). Any item can sit under any item. Runs pick their environment
+ * from it; values typed outside it are listed below for a lead to add or map.
+ */
+export function DeviceLibraryPage() {
+  const { project, projectId, can } = useProject();
+  const query = useDeviceLibrary(projectId);
+  const save = useSaveDeviceLibrary(projectId);
+  const tidy = useNormalizeRuns(projectId);
+  const editable = can('manageDimensions');
+  const lib = query.data ?? { types: [], items: [] };
+  const [adding, setAdding] = useState<{ parentId: string | null; title: string } | null>(null);
+  const [moving, setMoving] = useState<LibraryItem | null>(null);
+  const [renaming, setRenaming] = useState<RenameTarget | null>(null);
+  const typeOf = (i: LibraryItem) => lib.types.find((t) => t.id === i.typeId);
+
+  const commit = async (next: DeviceLibrary | null, refused?: string) => {
+    if (!next) {
+      if (refused) notifyError(new Error(refused), 'Not possible');
+      return;
+    }
+    try {
+      await save.mutateAsync(next);
+    } catch (error) {
+      notifyError(error, 'Could not save the library');
+    }
+  };
+
+  const runTidy = async () => {
+    try {
+      const r = await tidy.mutateAsync();
+      notifySuccess('Runs tidied', `${pluralize(r.updatedRuns, 'run')} respelled.`);
+    } catch (error) {
+      notifyError(error, 'Could not tidy the runs');
+    }
+  };
+
+  const rows = flattenLibrary(lib);
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={project.name}
+        title="Device library"
+        subtitle="Units, adapters, phones and their versions as a tree — put any item under any item. Runs pick their environment from here; the Device under test table uses the types as columns."
+        actions={
+          editable && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => void runTidy()}
+                disabled={lib.items.length === 0 || tidy.isPending}
+              >
+                Tidy existing runs
+              </Button>
+              <Button onClick={() => setAdding({ parentId: null, title: 'Add item' })}>
+                <Plus /> Add item
+              </Button>
+            </>
+          )
+        }
+      />
+      <QueryState query={query}>
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={<ListTree className="size-6" strokeWidth={1.6} />}
+            title="No items yet"
+            description="Add a top-level item such as Type RA, Platform Android or Adapter type Gen 2, then add items under it."
+          />
+        ) : (
+          <Card className="gap-0 p-2">
+            <ul role="tree" aria-label="Device library" className="flex flex-col">
+              {rows.map(({ item, depth }) => {
+                const type = typeOf(item);
+                const hasChildren = lib.items.some((i) => i.parentId === item.id);
+                return (
+                  <li
+                    key={item.id}
+                    role="treeitem"
+                    aria-level={depth}
+                    aria-selected={false}
+                    aria-label={`${type?.label ?? ''} ${item.value}`}
+                    className="group flex items-center gap-2 rounded-md py-1 pr-1 hover:bg-muted/50"
+                    style={{ paddingLeft: 8 + (depth - 1) * 22 }}
+                  >
+                    {depth > 1 && (
+                      <CornerDownRight className="size-3.5 text-muted-foreground" aria-hidden />
+                    )}
+                    <TypeChip type={type} />
+                    <span className="text-sm font-medium">{item.value}</span>
+                    {editable && (
+                      <span className="ml-auto flex items-center gap-0.5 opacity-70 group-hover:opacity-100">
+                        <IconButton
+                          label={`Add under ${item.value}`}
+                          onClick={() =>
+                            setAdding({ parentId: item.id, title: `Add under ${item.value}` })
+                          }
+                        >
+                          <Plus />
+                        </IconButton>
+                        <IconButton
+                          label={`Rename ${item.value}`}
+                          onClick={() =>
+                            setRenaming({
+                              kind: 'value',
+                              list: type?.label ?? '',
+                              from: item.value,
+                            })
+                          }
+                        >
+                          <Pencil />
+                        </IconButton>
+                        <IconButton
+                          label={`Move ${item.value} up`}
+                          onClick={() => void commit(moveItem(lib, item.id, 'up'))}
+                        >
+                          <ArrowUp />
+                        </IconButton>
+                        <IconButton
+                          label={`Move ${item.value} down`}
+                          onClick={() => void commit(moveItem(lib, item.id, 'down'))}
+                        >
+                          <ArrowDown />
+                        </IconButton>
+                        <IconButton
+                          label={`Move ${item.value} under…`}
+                          onClick={() => setMoving(item)}
+                        >
+                          <CornerDownRight />
+                        </IconButton>
+                        <IconButton
+                          label={`Delete ${item.value}`}
+                          tone="danger"
+                          disabled={hasChildren}
+                          title={hasChildren ? 'Delete or move its items first' : undefined}
+                          onClick={() => void commit(removeItem(lib, item.id))}
+                        >
+                          <Trash2 />
+                        </IconButton>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
+
+        {lib.types.length > 0 && (
+          <section aria-label="Types" className="mt-6 flex flex-col gap-2">
+            <h2 className="text-sm font-semibold">Types</h2>
+            <div className="flex flex-wrap gap-2">
+              {lib.types.map((t) => (
+                <span
+                  key={t.id}
+                  className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-2 py-1 text-sm"
+                >
+                  {editable ? (
+                    <input
+                      type="color"
+                      aria-label={`Colour of ${t.label}`}
+                      className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
+                      value={t.color ?? '#adb5bd'}
+                      onChange={(e) => void commit(setTypeColor(lib, t.id, e.currentTarget.value))}
+                    />
+                  ) : (
+                    t.color && (
+                      <span className="size-2.5 rounded-full" style={{ background: t.color }} />
+                    )
+                  )}
+                  {t.label}
+                  {editable && (
+                    <IconButton
+                      label={`Rename type ${t.label}`}
+                      onClick={() => setRenaming({ kind: 'list', from: t.label })}
+                    >
+                      <Pencil />
+                    </IconButton>
+                  )}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <UnlistedValues library={lib} editable={editable} />
+      </QueryState>
+
+      <AddItemDialog
+        open={adding !== null}
+        title={adding?.title ?? ''}
+        types={adding ? suggestTypes(lib, adding.parentId) : []}
+        onClose={() => setAdding(null)}
+        onAdd={(typeLabel, value) => {
+          if (!adding) return;
+          void commit(addItem(lib, { parentId: adding.parentId, typeLabel, value }));
+          setAdding(null);
+        }}
+      />
+      <MoveUnderDialog
+        lib={lib}
+        item={moving}
+        onClose={() => setMoving(null)}
+        onMove={(parentId) => {
+          if (moving) void commit(moveUnder(lib, moving.id, parentId), 'Cannot move it there');
+          setMoving(null);
+        }}
+      />
+      <RenameDialog projectId={projectId} target={renaming} onClose={() => setRenaming(null)} />
+    </>
+  );
+}

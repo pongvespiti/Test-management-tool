@@ -8,7 +8,8 @@ export const qk = {
   users: ['users'] as const,
   userLookup: (q: string) => ['users', 'lookup', q] as const,
 
-  envDimensions: (projectId: number) => ['env-dimensions', projectId] as const,
+  deviceLibrary: (projectId: number) => ['device-library', projectId] as const,
+  unlistedValues: (projectId: number) => ['device-library-unlisted', projectId] as const,
 
   projects: ['projects'] as const,
   project: (projectId: number) => ['projects', projectId] as const,

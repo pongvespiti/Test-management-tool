@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { EnvListsPage } from '@/features/settings/env-lists-page';
+import { DeviceLibraryPage } from '@/features/settings/device-library-page';
 
-export const metadata: Metadata = { title: 'Environment lists' };
+export const metadata: Metadata = { title: 'Device library' };
 
 export default function Page() {
-  return <EnvListsPage />;
+  return <DeviceLibraryPage />;
 }

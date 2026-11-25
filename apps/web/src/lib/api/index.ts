@@ -18,7 +18,7 @@ export * from './reports';
 export * from './automation';
 export * from './my-work';
 export * from './topics';
-export * from './env-dimensions';
+export * from './device-library';
 export * from './sessions';
 export * from './requirements';
 export * from './notifications';

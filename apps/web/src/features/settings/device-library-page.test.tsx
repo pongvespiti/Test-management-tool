@@ -1,0 +1,125 @@
+import { describe, expect, it } from '@jest/globals';
+import { screen, waitFor, within } from '@testing-library/react';
+import type { DeviceLibrary } from '@tmt/shared';
+import { makeProject, renderWithProviders } from '@/test/render';
+import { mockApi, type ApiCall } from '../cases/test-utils';
+import { DeviceLibraryPage } from './device-library-page';
+
+const library = (): DeviceLibrary => ({
+  types: [
+    { id: 't1', label: 'Adapter type', color: null },
+    { id: 't2', label: 'Adapter FW', color: null },
+  ],
+  items: [
+    { id: 'g2', typeId: 't1', value: 'Gen 2', parentId: null, note: '' },
+    { id: 'f1', typeId: 't2', value: '3.4.3', parentId: 'g2', note: '' },
+    { id: 'g3', typeId: 't1', value: 'Gen 3', parentId: null, note: '' },
+  ],
+});
+
+function renderPage(role: 'lead' | 'viewer' = 'lead', unlisted: unknown[] = []) {
+  const api = mockApi({
+    'GET /projects/3/device-library': library(),
+    'PUT /projects/3/device-library': ({ body }: ApiCall) => body,
+    'GET /projects/3/device-library/unlisted': { values: unlisted },
+    'POST /projects/3/device-library/map': { updatedRuns: 2 },
+    'POST /projects/3/device-library/normalize-runs': { updatedRuns: 1 },
+    'POST /projects/3/device-library/rename': () => ({
+      library: library(),
+      updatedRuns: 3,
+      updatedSuites: 0,
+      updatedViews: 0,
+    }),
+  });
+  return {
+    ...renderWithProviders(<DeviceLibraryPage />, { project: makeProject({ myRole: role }) }),
+    api,
+  };
+}
+
+const lastPut = (api: ReturnType<typeof mockApi>) =>
+  api.find('PUT', '/projects/3/device-library').at(-1)!.body as DeviceLibrary;
+
+describe('DeviceLibraryPage', () => {
+  it('shows the tree with types and values', async () => {
+    renderPage();
+    const fw = await screen.findByRole('treeitem', { name: 'Adapter FW 3.4.3' });
+    expect(fw).toHaveAttribute('aria-level', '2');
+    expect(screen.getByRole('treeitem', { name: 'Adapter type Gen 2' })).toHaveAttribute(
+      'aria-level',
+      '1',
+    );
+  });
+
+  it('adds an item at the top and under another item', async () => {
+    const { user, api } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Add item' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Add item' });
+    expect(within(dialog).getByLabelText('Type')).toHaveValue('Adapter type');
+    await user.type(within(dialog).getByLabelText('Value'), 'Gen 4');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    const gen4 = lastPut(api).items.find((i) => i.value === 'Gen 4')!;
+    expect(gen4).toMatchObject({ typeId: 't1', parentId: null });
+
+    await user.click(await screen.findByRole('button', { name: 'Add under Gen 4' }));
+    dialog = await screen.findByRole('dialog', { name: 'Add under Gen 4' });
+    expect(within(dialog).getByLabelText('Type')).toHaveValue('Adapter FW');
+    await user.type(within(dialog).getByLabelText('Value'), '3.12.3');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(2));
+    expect(lastPut(api).items.find((i) => i.value === '3.12.3')).toMatchObject({
+      typeId: 't2',
+      parentId: gen4.id,
+    });
+  });
+
+  it('moves an item under another one and up among its siblings', async () => {
+    const { user, api } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Move 3.4.3 under…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Move 3.4.3 under…' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Adapter type Gen 3' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(lastPut(api).items.find((i) => i.id === 'f1')!.parentId).toBe('g3'));
+    await user.click(screen.getByRole('button', { name: 'Move Gen 3 up' }));
+    await waitFor(() =>
+      expect(
+        lastPut(api)
+          .items.filter((i) => i.parentId === null)
+          .map((i) => i.value),
+      ).toEqual(['Gen 3', 'Gen 2']),
+    );
+  });
+
+  it('cannot delete an item with children, deletes a leaf', async () => {
+    const { user, api } = renderPage();
+    expect(await screen.findByRole('button', { name: 'Delete Gen 2' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Delete Gen 3' }));
+    await waitFor(() => expect(lastPut(api).items.map((i) => i.value)).toEqual(['Gen 2', '3.4.3']));
+  });
+
+  it('renames a value everywhere through the server', async () => {
+    const { user, api } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Rename Gen 3' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Rename “Gen 3” in Adapter type' });
+    const input = within(dialog).getByLabelText('New name');
+    await user.clear(input);
+    await user.type(input, 'Gen 3A');
+    await user.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/device-library/rename')[0]!.body).toEqual({
+        kind: 'value',
+        list: 'Adapter type',
+        from: 'Gen 3',
+        to: 'Gen 3A',
+      }),
+    );
+  });
+
+  it('is read-only for viewers', async () => {
+    renderPage('viewer');
+    await screen.findByRole('treeitem', { name: 'Adapter FW 3.4.3' });
+    expect(screen.queryByRole('button', { name: 'Add item' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Gen 3' })).not.toBeInTheDocument();
+  });
+});

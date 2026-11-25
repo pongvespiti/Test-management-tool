@@ -35,7 +35,7 @@ export const TH: Readonly<Record<string, string>> = {
   'Suites & fields': 'ชุดทดสอบและฟิลด์',
   Releases: 'รุ่นที่ปล่อย',
   Members: 'สมาชิก',
-  'Environment lists': 'รายการสภาพแวดล้อม',
+  'Device library': 'คลังอุปกรณ์',
   'Report templates': 'เทมเพลตรายงาน',
   Integrations: 'การเชื่อมต่อ',
   Settings: 'ตั้งค่า',
