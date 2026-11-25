@@ -186,7 +186,7 @@ describe('CaseFormDialog', () => {
       testCase,
       handlers: { 'PATCH /projects/3/cases/9': testCase },
     });
-    await user.click(within(dialog).getByRole('radio', { name: 'Steps' }));
+    await user.click(await within(dialog).findByRole('radio', { name: 'Steps' }));
     await user.click(
       within(dialog).getByRole('button', { name: 'Convert numbered lines to steps' }),
     );

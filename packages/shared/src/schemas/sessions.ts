@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ENV_ROWS } from '../constants';
 import { SESSION_NOTE_KINDS, SESSION_STATUSES } from '../enums';
 import { idSchema, optionalText, requiredLine } from './common';
 import { envEntrySchema } from './execution';
@@ -16,7 +17,7 @@ export const createSessionSchema = z.object({
   /** Build under test; must belong to the release (422 BAD_BUILD). */
   buildId: idSchema.nullable().optional(),
   /** Same label/value pairs as a run (Platform, OS ver, Unit model …). */
-  environment: z.array(envEntrySchema).max(80).default([]),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).default([]),
   timeBoxMinutes: z
     .number()
     .int()

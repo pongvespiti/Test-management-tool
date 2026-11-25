@@ -17,6 +17,8 @@ describe('AppConfig.fromEnv', () => {
       loginLockMinutes: 15,
       defaultDocNoPattern: '{YY}TR-TEAM-{MM}-{SEQ}',
       reportTimezone: 'Asia/Bangkok',
+      reportPeriodDays: [7, 14, 30, 90],
+      reportDefaultDays: 30,
       publicUrl: null,
       initialAdminPassword: null,
       appSecret: null,
@@ -54,6 +56,25 @@ describe('AppConfig.fromEnv', () => {
     expect(c.initialAdminPassword).toBeNull();
     expect(c.appSecret).toBeNull();
     expect(c.publicUrl).toBeNull();
+  });
+
+  it('reads the report periods and checks the default is one of them', () => {
+    const c = AppConfig.fromEnv({
+      ...base,
+      REPORT_PERIOD_DAYS: '90, 7,30',
+      REPORT_DEFAULT_DAYS: '7',
+    });
+    expect(c.reportPeriodDays).toEqual([7, 30, 90]);
+    expect(c.reportDefaultDays).toBe(7);
+    expect(() => AppConfig.fromEnv({ ...base, REPORT_DEFAULT_DAYS: '45' })).toThrow(
+      /REPORT_DEFAULT_DAYS.*one of REPORT_PERIOD_DAYS/,
+    );
+    expect(() => AppConfig.fromEnv({ ...base, REPORT_PERIOD_DAYS: '7,abc' })).toThrow(
+      /REPORT_PERIOD_DAYS/,
+    );
+    expect(() => AppConfig.fromEnv({ ...base, REPORT_PERIOD_DAYS: '0,400' })).toThrow(
+      /REPORT_PERIOD_DAYS/,
+    );
   });
 
   it('reports every invalid variable in one error', () => {

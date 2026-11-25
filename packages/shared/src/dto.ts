@@ -37,6 +37,7 @@ import type {
   SessionNoteKind,
   SessionStatus,
   ReviewStatus,
+  RunCaseStatus,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
@@ -1924,4 +1925,15 @@ export interface TestPlanDocDTO {
   topics: TestPlanTopicDTO[];
   /** Suites with runs in this plan (to link rows to). */
   suites: { id: number; name: string; topic: string | null }[];
+}
+
+/** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
+export interface OptionsDTO {
+  testPlanResults: string[];
+  topicSummaryResults: string[];
+  reportPeriods: { days: number[]; defaultDays: number };
+  runCaseStatuses: RunCaseStatus[];
+  fieldTypes: FieldType[];
+  caseTemplates: CaseTemplate[];
+  limits: { maxEnvRows: number; maxUploadBytes: number; maxAttachmentBytes: number };
 }

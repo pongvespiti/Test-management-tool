@@ -1,0 +1,36 @@
+import { Injectable } from '@nestjs/common';
+import {
+  CASE_TEMPLATES,
+  FIELD_TYPES,
+  MAX_ENV_ROWS,
+  RUN_CASE_STATUSES,
+  TEST_PLAN_RESULTS,
+  TOPIC_SUMMARY_RESULTS,
+  type OptionsDTO,
+} from '@tmt/shared';
+import { AppConfig } from '../../config/app-config.js';
+
+/** Builds the choice lists and limits the web shows, from shared enums and the configuration. */
+@Injectable()
+export class OptionsService {
+  constructor(private readonly config: AppConfig) {}
+
+  get(): OptionsDTO {
+    return {
+      testPlanResults: [...TEST_PLAN_RESULTS],
+      topicSummaryResults: [...TOPIC_SUMMARY_RESULTS],
+      reportPeriods: {
+        days: [...this.config.reportPeriodDays],
+        defaultDays: this.config.reportDefaultDays,
+      },
+      runCaseStatuses: [...RUN_CASE_STATUSES],
+      fieldTypes: [...FIELD_TYPES],
+      caseTemplates: [...CASE_TEMPLATES],
+      limits: {
+        maxEnvRows: MAX_ENV_ROWS,
+        maxUploadBytes: this.config.maxUploadBytes,
+        maxAttachmentBytes: this.config.maxAttachmentBytes,
+      },
+    };
+  }
+}

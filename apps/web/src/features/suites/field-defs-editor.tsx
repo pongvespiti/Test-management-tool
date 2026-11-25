@@ -25,8 +25,9 @@ import {
 import { slugKey } from '@/lib/slug';
 import { errorAt } from '@/lib/form-errors';
 import { TagsInput } from '@/features/cases/tags-input';
+import { useOptions } from '@/services/options';
 import {
-  FIELD_TYPE_OPTIONS,
+  FIELD_TYPE_LABELS,
   MAX_FIELDS,
   newFieldRow,
   type FieldRow,
@@ -47,6 +48,7 @@ export function FieldDefsEditor({
   });
   const rows = useWatch({ control: form.control, name: 'fieldDefs' }) as FieldRow[];
   const listError = errorAt(form.formState.errors, 'fieldDefs');
+  const fieldTypes = useOptions().data?.fieldTypes;
 
   /** Row errors are positional: start over after the rows moved. */
   const restructure = (change: () => void) => {
@@ -130,7 +132,7 @@ export function FieldDefsEditor({
                     <Select
                       value={field.value}
                       onValueChange={(v) => field.onChange(v as FieldType)}
-                      disabled={readOnly}
+                      disabled={readOnly || !fieldTypes}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
@@ -138,9 +140,9 @@ export function FieldDefsEditor({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {FIELD_TYPE_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>
-                            {o.label}
+                        {(fieldTypes ?? []).map((t) => (
+                          <SelectItem key={t} value={t}>
+                            {FIELD_TYPE_LABELS[t]}
                           </SelectItem>
                         ))}
                       </SelectContent>

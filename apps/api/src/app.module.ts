@@ -11,6 +11,7 @@ import { CsrfMiddleware } from './common/security/csrf.middleware.js';
 import { ActivityModule } from './modules/activity/activity.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { OptionsModule } from './modules/options/options.module.js';
 import { OpenApiModule } from './modules/openapi/openapi.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
@@ -40,6 +41,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 const FEATURE_MODULES = [
   HealthModule,
   AuthModule,
+  OptionsModule,
   UsersModule,
   ProjectsModule,
   LibraryModule,

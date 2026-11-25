@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDeviceLibrary } from '@/services/device-library';
 import { useDevices } from '@/services/devices';
+import { useOptions } from '@/services/options';
 import { useOptionalProject } from '@/providers/project-provider';
-import { emptyEnvRow, MAX_ENV_ROWS, type EnvRow } from './env-rows';
+import { emptyEnvRow, type EnvRow } from './env-rows';
 import { PickFromLibraryDialog } from './pick-from-library-dialog';
 
 interface EnvEditorProps {
@@ -33,6 +34,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
   const project = useOptionalProject();
   const library = useDeviceLibrary(project?.projectId ?? null).data ?? { types: [], items: [] };
   const [picking, setPicking] = useState(false);
+  const maxRows = useOptions().data?.limits.maxEnvRows;
   const devices = useDevices(project?.projectId ?? 0, {}, picking && !!project).data ?? [];
   const types = library.types;
   const suggestionsFor = (row: EnvRow): string[] => suggestValues(library, row.label, value);
@@ -120,7 +122,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
           variant="ghost"
           size="sm"
           className="w-fit text-primary"
-          disabled={value.length >= MAX_ENV_ROWS}
+          disabled={maxRows === undefined || value.length >= maxRows}
           onClick={() => onChange([...value, emptyEnvRow()])}
         >
           <Plus />

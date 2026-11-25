@@ -5,6 +5,7 @@
 export const qk = {
   me: ['me'] as const,
   health: ['health'] as const,
+  options: ['options'] as const,
   users: ['users'] as const,
   userLookup: (q: string) => ['users', 'lookup', q] as const,
 

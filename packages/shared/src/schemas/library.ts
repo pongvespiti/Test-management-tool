@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ENV_ROWS } from '../constants';
 import {
   CASE_PRIORITIES,
   CASE_STATUSES,
@@ -45,7 +46,7 @@ const fieldDefsSchema = z
 
 const envTemplateSchema = z
   .array(requiredLine(100))
-  .max(80)
+  .max(MAX_ENV_ROWS)
   .refine((labels) => new Set(labels.map((l) => l.toLowerCase())).size === labels.length, {
     message: 'Environment labels must be unique',
   });

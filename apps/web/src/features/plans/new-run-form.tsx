@@ -28,6 +28,7 @@ import { errorAt, flatResolver } from '@/lib/form-errors';
 import { LabeledDivider } from '@/components/common/list-controls';
 import { ApiError } from '@/services/client';
 import { useSectionTree, useSuites } from '@/services/library';
+import { useOptions } from '@/services/options';
 import { useMembers } from '@/services/projects';
 import { useInvalidateReports } from '@/services/reports';
 import { useCreateRun } from '@/services/runs';
@@ -49,7 +50,6 @@ import { MultiSelect } from '@/components/common/multi-select';
 import { nextFreeCode, sectionOptions, usedCodes } from './plan-utils';
 import { handleRunError } from './run-forms';
 import {
-  CASE_STATUS_CHOICES,
   newRunBody,
   newRunDefaults,
   validateNewRun,
@@ -75,6 +75,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
   const suites = useSuites(projectId);
   const members = useMembers(projectId);
   const tags = useTags(projectId);
+  const statusChoices = useOptions().data?.runCaseStatuses ?? [];
   const create = useCreateRun(projectId);
   const invalidateReports = useInvalidateReports(projectId);
   const [formError, setFormError] = useState<string | null>(null);
@@ -298,7 +299,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           <legend className="text-sm font-medium">Review status of the cases</legend>
           <p className="text-xs text-muted-foreground">Only approved (ready) cases by default</p>
           <div className="mt-1 flex flex-wrap gap-5">
-            {CASE_STATUS_CHOICES.map((s) => {
+            {statusChoices.map((s) => {
               const id = `run-case-status-${s}`;
               return (
                 <div key={s} className="flex items-center gap-2">

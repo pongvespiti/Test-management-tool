@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { makeSuite } from '@/features/cases/test-utils';
 import {
-  FIELD_TYPE_OPTIONS,
+  FIELD_TYPE_LABELS,
   fieldRow,
   MAX_LABELS,
   mergeEnvLabels,
@@ -73,7 +73,7 @@ describe('suite form model', () => {
       isNew: true,
       keyEdited: false,
     });
-    expect(FIELD_TYPE_OPTIONS.map((o) => o.value)).toEqual(['text', 'longtext', 'select']);
+    expect(Object.keys(FIELD_TYPE_LABELS)).toEqual(['text', 'longtext', 'select']);
   });
 
   it('accepts a valid suite', () => {

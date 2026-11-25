@@ -161,9 +161,10 @@ describe('report formatting', () => {
     expect(parseTab('nope')).toBe('trend');
     expect(parseTab('workload')).toBe('trend');
     expect(parseTab(null)).toBe('trend');
-    expect(parseDays('7')).toBe(7);
-    expect(parseDays('8')).toBe(30);
-    expect(parseDays(null)).toBe(30);
+    const periods = { days: [7, 60], defaultDays: 60 };
+    expect(parseDays('7', periods)).toBe(7);
+    expect(parseDays('30', periods)).toBe(60);
+    expect(parseDays(null, periods)).toBe(60);
   });
 
   it('explains which scope a tab uses', () => {

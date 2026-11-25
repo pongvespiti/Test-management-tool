@@ -19,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useOptions } from '@/services/options';
 import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
@@ -26,15 +27,7 @@ import { CompareTab } from './compare-tab';
 import { CoverageTab } from './coverage-tab';
 import { DefectsTab } from './defects-tab';
 import { ReleasesTab } from './releases-tab';
-import {
-  DEFAULT_DAYS,
-  parseDays,
-  parseTab,
-  REPORT_DAYS,
-  scopeNote,
-  TAB_SCOPE,
-  type ReportTab,
-} from './report-format';
+import { parseDays, parseTab, scopeNote, TAB_SCOPE, type ReportTab } from './report-format';
 import { ReopensTab } from './reopens-tab';
 import { ScheduleTab } from './schedule-tab';
 import { SummaryReport } from './summary-report';
@@ -80,7 +73,8 @@ function Reports() {
   const tab = parseTab(params.get('tab'));
   const releaseId = toId(params.get('release'));
   const requestedPlan = toId(params.get('plan'));
-  const days = parseDays(params.get('days'));
+  const periods = useOptions().data?.reportPeriods;
+  const days = periods ? parseDays(params.get('days'), periods) : null;
   const plans = usePlans(projectId, releaseId);
   const uses = TAB_SCOPE[tab];
 
@@ -154,19 +148,19 @@ function Reports() {
             emptyText="No plans"
             disabled={!uses.plan}
           />
-          {uses.days && (
+          {uses.days && periods && (
             <SegmentedControl
               aria-label="Period"
               value={String(days)}
-              onChange={(v) => update({ days: Number(v) === DEFAULT_DAYS ? null : v })}
-              options={REPORT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))}
+              onChange={(v) => update({ days: Number(v) === periods.defaultDays ? null : v })}
+              options={periods.days.map((d) => ({ value: String(d), label: `${d} days` }))}
             />
           )}
           {note && <p className="text-sm text-muted-foreground">{note}</p>}
         </div>
 
         <TabsContent value="trend">
-          <TrendTab projectId={projectId} scope={scope} days={days} />
+          {days !== null && <TrendTab projectId={projectId} scope={scope} days={days} />}
         </TabsContent>
         <TabsContent value="summary">
           <SummaryReport projectId={projectId} releaseId={releaseId} planId={planId} />
@@ -175,7 +169,7 @@ function Reports() {
           <ScheduleTab projectId={projectId} releaseId={releaseId} />
         </TabsContent>
         <TabsContent value="defects">
-          <DefectsTab projectId={projectId} releaseId={releaseId} days={days} />
+          {days !== null && <DefectsTab projectId={projectId} releaseId={releaseId} days={days} />}
         </TabsContent>
         <TabsContent value="reopens">
           <ReopensTab projectId={projectId} releaseId={releaseId} />

@@ -16,3 +16,6 @@ export const API_TOKEN_PREFIX = 'tmt_';
 /** Default page size of paged lists (`?page&pageSize`). */
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 500;
+
+/** Most environment rows a run, session or suite template may have. */
+export const MAX_ENV_ROWS = 80;

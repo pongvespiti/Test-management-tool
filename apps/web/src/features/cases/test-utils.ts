@@ -2,6 +2,15 @@
  * Test helpers of the library features (not shipped: only `*.test.tsx` files import this module).
  */
 import { jest } from '@jest/globals';
+import {
+  CASE_TEMPLATES,
+  FIELD_TYPES,
+  MAX_ENV_ROWS,
+  RUN_CASE_STATUSES,
+  TEST_PLAN_RESULTS,
+  TOPIC_SUMMARY_RESULTS,
+  type OptionsDTO,
+} from '@tmt/shared';
 import type {
   CommentDTO,
   MemberDTO,
@@ -31,12 +40,28 @@ type Handler = unknown;
 export const apiError = (status: number, code: string, message = code, details?: unknown) =>
   jsonResponse({ error: { code, message, details } }, status);
 
+/** What GET /options answers in tests (the server defaults). */
+export const testOptions = (): OptionsDTO => ({
+  testPlanResults: [...TEST_PLAN_RESULTS],
+  topicSummaryResults: [...TOPIC_SUMMARY_RESULTS],
+  reportPeriods: { days: [7, 14, 30, 90], defaultDays: 30 },
+  runCaseStatuses: [...RUN_CASE_STATUSES],
+  fieldTypes: [...FIELD_TYPES],
+  caseTemplates: [...CASE_TEMPLATES],
+  limits: {
+    maxEnvRows: MAX_ENV_ROWS,
+    maxUploadBytes: 25 * 1024 * 1024,
+    maxAttachmentBytes: 500 * 1024 * 1024,
+  },
+});
+
 /**
  * Stubs `fetch` with handlers keyed by `METHOD /path`. A handler is the JSON body to answer, or a
  * function of the call returning a body or a `Response`; `undefined` answers 204. Unknown routes
- * answer 404. Every call is recorded (restored after each test by `restoreMocks`).
+ * answer 404; GET /options answers `testOptions()` unless stubbed. Every call is recorded (restored after each test by `restoreMocks`).
  */
-export function mockApi(handlers: Record<string, Handler>) {
+export function mockApi(stubs: Record<string, Handler>) {
+  const handlers: Record<string, Handler> = { 'GET /options': testOptions(), ...stubs };
   const calls: ApiCall[] = [];
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = new URL(String(input), 'http://localhost');

@@ -57,6 +57,7 @@ import {
   useTopicSummary,
   type TopicSummaryParams,
 } from '@/services/plans';
+import { useOptions } from '@/services/options';
 import { usePlanReviews } from '@/services/reviews';
 import { ReportComments } from './report-comments';
 import { REVIEW_LABELS, REVIEW_TONES, ReviewBar, reviewState } from './review-bar';
@@ -612,6 +613,7 @@ function NotesDialog({
   notes: TopicNotesDTO;
 }) {
   const save = useSaveTopicNotes(projectId, planId);
+  const results = useOptions().data?.topicSummaryResults;
   const formId = useId();
   const [draft, setDraft] = useState<NoteDraft | null>(null);
   const [shownFor, setShownFor] = useState<boolean>(false);
@@ -680,19 +682,18 @@ function NotesDialog({
               onValueChange={(v) =>
                 setDraft((d) => (d ? { ...d, result: v === AUTO_RESULT ? '' : v } : d))
               }
+              disabled={!results}
             >
               <SelectTrigger id={`${formId}-result`} aria-label="Result of this report">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={AUTO_RESULT}>From the results</SelectItem>
-                {['PASS', 'PASS WITH CONDITION', 'NOT PASS', 'IN PROGRESS', 'NOT STARTED'].map(
-                  (r) => (
-                    <SelectItem key={r} value={r}>
-                      {r}
-                    </SelectItem>
-                  ),
-                )}
+                {(results ?? []).map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {r}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

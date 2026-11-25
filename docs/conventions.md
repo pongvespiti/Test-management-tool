@@ -128,5 +128,7 @@ src/
 - Clean code: small focused files, clear names, no duplication, tests with every change.
 - No fixed constant lists in the frontend for data the backend owns: the backend returns it in a
   DTO (shared types in `packages/shared`) and the frontend renders what it receives.
+  Choice lists and limits come from `GET /options` (`OptionsDTO`, read with `useOptions()`);
+  controls stay disabled until it arrives. Text and colours for showing a value stay in the web.
 - No `fetch` in components or feature files: every API call lives in `apps/web/src/services/`
   (client + one file per resource). No axios.

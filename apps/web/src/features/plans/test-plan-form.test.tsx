@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { ProjectRole, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { makeComment, mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
+import {
+  makeComment,
+  mockApi,
+  openUrl,
+  testOptions,
+  userRef,
+  type ApiCall,
+} from '@/features/cases/test-utils';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { PlanDetailPage } from './plan-detail-page';
@@ -81,7 +88,7 @@ const DOC: TestPlanDocDTO = {
   suites: [{ id: 1, name: 'Unit operation test', topic: 'System' }],
 };
 
-function stub(doc: TestPlanDocDTO = DOC) {
+function stub(doc: TestPlanDocDTO = DOC, extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /projects/3/plans/7': makePlan(),
     'GET /projects/3/plans': [
@@ -123,6 +130,7 @@ function stub(doc: TestPlanDocDTO = DOC) {
     'PATCH /projects/3/plans/7/test-plan/rows/21': doc,
     'POST /projects/3/plans/7/test-plan/rows/12/move': doc,
     'POST /projects/3/plans/7/test-plan/copy': (c: ApiCall) => ({ ...doc, copied: c.body }),
+    ...extra,
   });
 }
 
@@ -167,6 +175,24 @@ describe('Test plan tab (own table)', () => {
       notTested: true,
       suiteIds: [1],
     });
+  });
+
+  it('offers the row results from the server, disabled until they arrive', async () => {
+    let answer: (v: unknown) => void = () => {};
+    const options = new Promise((resolve) => (answer = resolve));
+    stub(DOC, { 'GET /options': () => options });
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
+    const row = await screen.findByRole('row', { name: '1.1 Unit operation test' });
+    await user.click(within(row).getByText('Confirm unit operation'));
+    const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
+    expect(within(dialog).getByRole('combobox', { name: 'Result' })).toBeDisabled();
+    answer({ ...testOptions(), testPlanResults: ['PASS', 'ON HOLD'] });
+    await waitFor(() =>
+      expect(within(dialog).getByRole('combobox', { name: 'Result' })).toBeEnabled(),
+    );
+    await user.click(within(dialog).getByRole('combobox', { name: 'Result' }));
+    expect(screen.getByRole('option', { name: 'ON HOLD' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'NOT PASS' })).not.toBeInTheDocument();
   });
 
   it('moves a row, greys it from the row tools and copies from an earlier step', async () => {

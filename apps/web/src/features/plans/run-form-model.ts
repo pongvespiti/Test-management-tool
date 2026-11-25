@@ -10,6 +10,7 @@ import {
   type CasePriority,
   type Judgement,
   type RerunStatus,
+  type RunCaseStatus,
   type RunDTO,
   type StatusCounts,
 } from '@tmt/shared';
@@ -24,9 +25,8 @@ import {
 } from './env-rows';
 import { suggestDuplicateCode, suggestRerunCode, usedCodes } from './plan-utils';
 
-/** Review statuses a new run may take cases from (deprecated cases are never added). */
-export type SelectableStatus = 'draft' | 'in_review' | 'ready';
-export const CASE_STATUS_CHOICES: SelectableStatus[] = ['ready', 'in_review', 'draft'];
+/** Review statuses a new run may take cases from (the choices come from GET /options). */
+export type SelectableStatus = RunCaseStatus;
 
 // ------------------------------------------------------------------ new run
 

@@ -31,11 +31,12 @@ export interface SuiteFormValues {
   envTemplate: EnvRow[];
 }
 
-export const FIELD_TYPE_OPTIONS: { value: FieldType; label: string }[] = [
-  { value: 'text', label: 'Text (one line)' },
-  { value: 'longtext', label: 'Long text' },
-  { value: 'select', label: 'Choice list' },
-];
+/** How each field type reads; the types themselves come from GET /options. */
+export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
+  text: 'Text (one line)',
+  longtext: 'Long text',
+  select: 'Choice list',
+};
 
 export function fieldRow(def: FieldDef, isNew = false): FieldRow {
   return {

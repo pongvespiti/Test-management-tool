@@ -25,11 +25,11 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/services/collab';
+import { useOptions } from '@/services/options';
 import { useEditTestPlan, useTestPlan } from '@/services/test-plan';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 
-const RESULTS = ['PASS', 'PASS WITH CONDITION', 'NOT PASS', 'IN PROGRESS', 'NOT STARTED', '-'];
 const GENERATED = '__generated__';
 
 interface Draft {
@@ -76,6 +76,7 @@ export function TestPlanRowDialog({
 }) {
   const { projectId } = useProject();
   const edit = useEditTestPlan(projectId, planId);
+  const results = useOptions().data?.testPlanResults;
   const id = useId();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [shownFor, setShownFor] = useState<number | null>(null);
@@ -220,6 +221,7 @@ export function TestPlanRowDialog({
                 <Select
                   value={draft.result || GENERATED}
                   onValueChange={(v) => set({ result: v === GENERATED ? '' : v })}
+                  disabled={!results}
                 >
                   <SelectTrigger id={`${id}-result`} aria-label="Result" className="w-full">
                     <SelectValue />
@@ -228,7 +230,7 @@ export function TestPlanRowDialog({
                     <SelectItem value={GENERATED}>
                       From the results{row.generated.result ? ` (${row.generated.result})` : ''}
                     </SelectItem>
-                    {RESULTS.map((r) => (
+                    {(results ?? []).map((r) => (
                       <SelectItem key={r} value={r}>
                         {r}
                       </SelectItem>

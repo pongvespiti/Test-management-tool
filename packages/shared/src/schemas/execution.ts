@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ENV_ROWS } from '../constants';
 import {
   CASE_PRIORITIES,
   COMMENT_ENTITY_TYPES,
@@ -13,6 +14,7 @@ import {
   MATRIX_GROUP_BY,
   RERUN_STATUSES,
   RESULT_STATUSES,
+  RUN_CASE_STATUSES,
 } from '../enums';
 import {
   csvList,
@@ -77,17 +79,14 @@ export const runCaseFilterFields = {
   /** Only cases having at least one of these tags (case-insensitive). */
   tags: z.array(tagSchema).max(30).optional(),
   /** Only cases with these review statuses (default: ready). */
-  caseStatuses: z
-    .array(z.enum(['draft', 'in_review', 'ready']))
-    .min(1)
-    .default(['ready']),
+  caseStatuses: z.array(z.enum(RUN_CASE_STATUSES)).min(1).default(['ready']),
 };
 
 export const createRunSchema = z.object({
   suiteId: idSchema,
   code: runCodeSchema,
   scenario: optionalLine(300),
-  environment: z.array(envEntrySchema).max(80).default([]),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).default([]),
   testerId: idSchema.nullable().optional(),
   /** Build under test; must belong to the plan's release (422 BAD_BUILD). */
   buildId: idSchema.nullable().optional(),
@@ -118,7 +117,7 @@ export const rerunSchema = z.object({
   runCaseIds: z.array(idSchema).min(1).max(2000).optional(),
   /** Copy the source run's environment (ignored when `environment` is given). */
   copyEnvironment: z.boolean().default(true),
-  environment: z.array(envEntrySchema).max(80).optional(),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).optional(),
   testerId: idSchema.nullable().optional(),
   /** Build of the new run; omitted = the source run's build. */
   buildId: idSchema.nullable().optional(),
@@ -143,7 +142,7 @@ export type AssignRunCasesInput = z.infer<typeof assignRunCasesSchema>;
 export const updateRunSchema = z.object({
   code: runCodeSchema.optional(),
   scenario: optionalLine(300),
-  environment: z.array(envEntrySchema).max(80).optional(),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).optional(),
   testerId: idSchema.nullable().optional(),
   buildId: idSchema.nullable().optional(),
   testedDate: optionalDate,
@@ -159,7 +158,7 @@ export type UpdateRunInput = z.infer<typeof updateRunSchema>;
 export const duplicateRunSchema = z.object({
   code: runCodeSchema,
   scenario: optionalLine(300),
-  environment: z.array(envEntrySchema).max(80).optional(),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).optional(),
   testerId: idSchema.nullable().optional(),
   /** Omitted = the source run's build. */
   buildId: idSchema.nullable().optional(),

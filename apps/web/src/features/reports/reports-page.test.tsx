@@ -6,6 +6,7 @@ import {
   followUrl,
   mockApi,
   openUrl,
+  testOptions,
   urlParams,
   type ApiCall,
 } from '@/features/cases/test-utils';
@@ -61,6 +62,30 @@ describe('ReportsPage', () => {
   beforeEach(() => {
     openUrl('/projects/3/reports');
     stubChartSize();
+  });
+
+  it('offers the report periods the server is configured with', async () => {
+    const api = stubReports({
+      'GET /options': { ...testOptions(), reportPeriods: { days: [7, 60], defaultDays: 60 } },
+    });
+    const { user, rerender } = renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByRole('radio', { name: '60 days' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: '30 days' })).not.toBeInTheDocument();
+    await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=60'));
+    await user.click(screen.getByRole('radio', { name: '7 days' }));
+    followUrl();
+    rerender(<ReportsPage />);
+    expect(urlParams()).toMatchObject({ days: '7' });
+    await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=7'));
+  });
+
+  it('asks for no report before the period choices arrive', async () => {
+    const api = stubReports({ 'GET /options': () => new Promise(() => {}) });
+    renderWithProviders(<ReportsPage />, as());
+    await screen.findByRole('tab', { name: 'Trend' });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.find('GET', '/projects/3/reports/trend')).toHaveLength(0);
+    expect(screen.queryByRole('radio', { name: '30 days' })).not.toBeInTheDocument();
   });
 
   it('shows the execution trend of the whole project by default', async () => {

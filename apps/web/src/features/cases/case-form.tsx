@@ -45,6 +45,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/services/client';
 import { useCreateCase, useFetchCase, useUpdateCase } from '@/services/library';
+import { useOptions } from '@/services/options';
 import { useTags } from '@/services/shared-steps';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
@@ -75,10 +76,8 @@ import { TagsInput } from './tags-input';
 
 const resolver = flatResolver(validateCaseForm);
 const TYPE_OPTIONS = CASE_TYPES.map((t) => ({ value: t, label: t }));
-const TEMPLATE_OPTIONS: { value: CaseTemplate; label: string }[] = [
-  { value: 'text', label: 'Text' },
-  { value: 'steps', label: 'Steps' },
-];
+/** How each template reads; the templates themselves come from GET /options. */
+const TEMPLATE_LABELS: Record<CaseTemplate, string> = { text: 'Text', steps: 'Steps' };
 
 interface CaseFormProps {
   projectId: number;
@@ -97,6 +96,11 @@ interface CaseFormProps {
  */
 function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }: CaseFormProps) {
   const { project, can } = useProject();
+  const templates = useOptions().data?.caseTemplates;
+  const templateOptions = useMemo(
+    () => (templates ?? []).map((t) => ({ value: t, label: TEMPLATE_LABELS[t] })),
+    [templates],
+  );
   /** Under review rules only leads make cases ready (others submit them for review). */
   const reviewGated = project.requireCaseReview && !can('reviewCases');
   const create = useCreateCase(projectId);
@@ -472,7 +476,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               </div>
               <SegmentedControl
                 aria-labelledby={templateLabelId}
-                options={TEMPLATE_OPTIONS}
+                options={templateOptions}
                 value={values.template}
                 onChange={onTemplateChange}
               />

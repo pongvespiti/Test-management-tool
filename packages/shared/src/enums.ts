@@ -27,6 +27,10 @@ export const CASE_PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
 export type CasePriority = (typeof CASE_PRIORITIES)[number];
 
 /** `text` = procedure/expected as free text (the team's Excel style); `steps` = step-by-step. */
+/** Review statuses a new run may take cases from, in the order offered (deprecated never). */
+export const RUN_CASE_STATUSES = ['ready', 'in_review', 'draft'] as const;
+export type RunCaseStatus = (typeof RUN_CASE_STATUSES)[number];
+
 export const CASE_TEMPLATES = ['text', 'steps'] as const;
 export type CaseTemplate = (typeof CASE_TEMPLATES)[number];
 

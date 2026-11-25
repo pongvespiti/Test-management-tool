@@ -9,6 +9,7 @@
 export const API_TAGS = [
   { name: 'Health', description: 'Service status.' },
   { name: 'Auth', description: 'Sign-in with a session cookie.' },
+  { name: 'Options', description: 'Choice lists and limits the web app shows.' },
   { name: 'API access', description: 'Personal API tokens.' },
   { name: 'Users', description: 'User administration.' },
   { name: 'Projects', description: 'Projects, settings and members.' },
@@ -61,6 +62,14 @@ export interface RouteDoc {
 /** Key: `<METHOD> <OpenAPI path>`, e.g. `GET /api/v1/projects/{projectId}/suites`. */
 export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // ---- Health
+  'GET /api/v1/options': {
+    tag: 'Options',
+    summary: 'Choice lists and limits for the web app',
+    notes:
+      'Any signed-in account, technicians included. Report periods come from `REPORT_PERIOD_DAYS` / `REPORT_DEFAULT_DAYS`.',
+    success: 200,
+    response: 'OptionsDTO',
+  },
   'GET /api/health': {
     tag: 'Health',
     summary: 'Service and database health',

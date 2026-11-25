@@ -9,6 +9,7 @@ import {
   type CoverageRowDTO,
   type DefectReportDTO,
   type ExecutedStatus,
+  type OptionsDTO,
   type ReleaseComparisonRowDTO,
   type ReportTrendDTO,
   type TrendPointDTO,
@@ -236,8 +237,6 @@ export const REPORT_TABS = [
   'traceability',
 ] as const;
 export type ReportTab = (typeof REPORT_TABS)[number];
-export const REPORT_DAYS = [7, 14, 30, 90] as const;
-export const DEFAULT_DAYS = 30;
 
 /** Which scope filters a tab honours (api.md § Reports). */
 export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; days: boolean }> = {
@@ -256,9 +255,10 @@ export function parseTab(value: string | null): ReportTab {
   return (REPORT_TABS as readonly string[]).includes(value ?? '') ? (value as ReportTab) : 'trend';
 }
 
-export function parseDays(value: string | null): number {
+/** Period of the address bar when it is one of the choices (GET /options), else the default. */
+export function parseDays(value: string | null, periods: OptionsDTO['reportPeriods']): number {
   const n = Number(value);
-  return (REPORT_DAYS as readonly number[]).includes(n) ? n : DEFAULT_DAYS;
+  return periods.days.includes(n) ? n : periods.defaultDays;
 }
 
 /** Start of the note "… filtered by release only". */
