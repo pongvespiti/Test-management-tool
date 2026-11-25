@@ -7,6 +7,7 @@ import { IconButton } from '@/components/common/icon-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDeviceLibrary } from '@/lib/api/device-library';
+import { useDevices } from '@/lib/api/devices';
 import { useOptionalProject } from '@/providers/project-provider';
 import { emptyEnvRow, MAX_ENV_ROWS, type EnvRow } from './env-rows';
 import { PickFromLibraryDialog } from './pick-from-library-dialog';
@@ -32,6 +33,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
   const project = useOptionalProject();
   const library = useDeviceLibrary(project?.projectId ?? null).data ?? { types: [], items: [] };
   const [picking, setPicking] = useState(false);
+  const devices = useDevices(project?.projectId ?? 0, {}, picking && !!project).data ?? [];
   const types = library.types;
   const suggestionsFor = (row: EnvRow): string[] => suggestValues(library, row.label, value);
 
@@ -139,6 +141,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
       </div>
       <PickFromLibraryDialog
         library={library}
+        devices={devices}
         open={picking}
         onClose={() => setPicking(false)}
         onPick={addPicked}

@@ -4,6 +4,7 @@ import {
   envKey,
   expandPick,
   mergeEntries,
+  type DeviceDTO,
   type DeviceLibrary,
   type EnvEntryDTO,
 } from '@tmt/shared';
@@ -28,11 +29,14 @@ import { flattenLibrary } from '@/features/settings/device-library-model';
  */
 export function PickFromLibraryDialog({
   library,
+  devices = [],
   open,
   onClose,
   onPick,
 }: {
   library: DeviceLibrary;
+  /** Lab devices, to show how many of a model the lab has. */
+  devices?: DeviceDTO[];
   open: boolean;
   onClose: () => void;
   onPick: (entries: EnvEntryDTO[]) => void;
@@ -48,6 +52,12 @@ export function PickFromLibraryDialog({
     setSearch('');
   }
   const typeOf = (typeId: string) => library.types.find((t) => t.id === typeId)?.label ?? '';
+  const labOf = (itemId: string) => {
+    const mine = devices.filter((d) => d.libraryItemId === itemId);
+    if (mine.length === 0) return null;
+    const free = mine.filter((d) => d.status === 'available').length;
+    return `${mine.length} in lab · ${free} free`;
+  };
   const valueOf = (id: string) => library.items.find((i) => i.id === id)?.value ?? '';
   const expanded = picked.map((id) => ({ id, ...expandPick(library, id) }));
 
@@ -118,6 +128,11 @@ export function PickFromLibraryDialog({
                 />
                 <span className="text-xs text-muted-foreground">{typeOf(item.typeId)}</span>
                 {item.value}
+                {labOf(item.id) && (
+                  <span className="ml-auto rounded-full bg-muted px-2 text-[11px] text-muted-foreground">
+                    {labOf(item.id)}
+                  </span>
+                )}
               </li>
             );
           })}

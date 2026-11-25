@@ -11,8 +11,9 @@ import { qk } from './keys';
 const base = (projectId: number) => `/projects/${projectId}/devices`;
 
 /** Test devices of the project (by kind, then name). */
-export function useDevices(projectId: number, params: ListDevicesQuery = {}) {
+export function useDevices(projectId: number, params: ListDevicesQuery = {}, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: qk.deviceList(projectId, params),
     queryFn: () =>
       api.get<DeviceDTO[]>(base(projectId), {

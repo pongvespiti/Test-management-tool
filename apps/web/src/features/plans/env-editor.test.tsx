@@ -150,3 +150,37 @@ describe('Pick from library', () => {
     expect(within(dialog).getByRole('button', { name: 'Add' })).toBeDisabled();
   });
 });
+
+describe('Lab devices in Pick from library', () => {
+  it('shows how many lab devices a model has and how many are free', async () => {
+    const phoneB = LIB.items.find((i) => i.value === 'Phone B')!.id;
+    const dev = (id: number, status: string) => ({
+      id,
+      kind: 'phone',
+      name: `PH-${id}`,
+      model: 'Phone B',
+      libraryItemId: phoneB,
+      modelPath: 'Android › Phone B',
+      serial: null,
+      osVersion: null,
+      status,
+      holder: null,
+      heldSince: null,
+      note: null,
+      createdAt: '2026-11-01T00:00:00Z',
+      updatedAt: '2026-11-01T00:00:00Z',
+    });
+    mockApi({
+      'GET /projects/3/device-library': LIB,
+      'GET /projects/3/devices': [dev(1, 'available'), dev(2, 'in_use')],
+    });
+    const { user } = renderWithProviders(<EnvEditor value={[]} onChange={jest.fn()} />, {
+      project: makeProject(),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Pick from library' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pick from library' });
+    const rowOf = (name: string) => within(dialog).getByRole('checkbox', { name }).closest('li')!;
+    await waitFor(() => expect(rowOf('Mobile Phone B')).toHaveTextContent('2 in lab · 1 free'));
+    expect(rowOf('Mobile Phone A')).not.toHaveTextContent('in lab');
+  });
+});
