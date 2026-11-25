@@ -28,6 +28,8 @@ export interface LibraryItem {
 export interface DeviceLibrary {
   types: LibraryType[];
   items: LibraryItem[];
+  /** Saved version (missing = 0): a save based on an older version is refused. */
+  revision?: number;
 }
 
 export const EMPTY_LIBRARY: DeviceLibrary = { types: [], items: [] };
@@ -71,6 +73,11 @@ export function libraryFromDimensions(dims: readonly EnvDimension[]): DeviceLibr
     for (const v of d.values) {
       const parent =
         v.parent === null ? undefined : parents.find((p) => envKey(p.value) === envKey(v.parent!));
+      // Old lists could hold the same value twice once a parent was removed: keep one.
+      const twin = mine.some(
+        (m) => m.parentId === (parent?.id ?? null) && envKey(m.value) === envKey(v.value),
+      );
+      if (twin || envKey(v.value) === '') continue;
       const item: LibraryItem = {
         id: `i${++n}`,
         typeId: types[i]!.id,
@@ -123,40 +130,83 @@ export function libraryProblems(lib: DeviceLibrary): LibraryProblem[] {
 
 type Entry = { label: string; value: string };
 
+/** Lookup tables of one library object (libraries are treated as immutable). */
+interface LibraryIndex {
+  byId: Map<string, LibraryItem>;
+  typeById: Map<string, LibraryType>;
+  typeByKey: Map<string, LibraryType>;
+  itemsOfType: Map<string, LibraryItem[]>;
+  children: Map<string | null, LibraryItem[]>;
+  /** `typeId + envKey(value)` of every item. */
+  valueKeys: Set<string>;
+  ancestors: Map<string, LibraryItem[]>;
+}
+
+const indexes = new WeakMap<DeviceLibrary, LibraryIndex>();
+
+function indexOf(lib: DeviceLibrary): LibraryIndex {
+  const hit = indexes.get(lib);
+  if (hit) return hit;
+  const index: LibraryIndex = {
+    byId: new Map(lib.items.map((i) => [i.id, i])),
+    typeById: new Map(lib.types.map((t) => [t.id, t])),
+    typeByKey: new Map(),
+    itemsOfType: new Map(),
+    children: new Map(),
+    valueKeys: new Set(),
+    ancestors: new Map(),
+  };
+  for (const t of lib.types)
+    if (!index.typeByKey.has(envKey(t.label))) index.typeByKey.set(envKey(t.label), t);
+  for (const i of lib.items) {
+    index.itemsOfType.set(i.typeId, [...(index.itemsOfType.get(i.typeId) ?? []), i]);
+    const list = index.children.get(i.parentId);
+    if (list) list.push(i);
+    else index.children.set(i.parentId, [i]);
+    index.valueKeys.add(`${i.typeId}\u0000${envKey(i.value)}`);
+  }
+  indexes.set(lib, index);
+  return index;
+}
+
 /** The type a run environment label stands for. */
 export function typeOfLabel(lib: DeviceLibrary, label: string): LibraryType | undefined {
-  const key = envKey(label);
-  return lib.types.find((t) => envKey(t.label) === key);
+  return indexOf(lib).typeByKey.get(envKey(label));
 }
 
 /** Items above an item, nearest first. */
 export function ancestorsOf(lib: DeviceLibrary, itemId: string): LibraryItem[] {
-  const byId = new Map(lib.items.map((i) => [i.id, i]));
+  const index = indexOf(lib);
+  const cached = index.ancestors.get(itemId);
+  if (cached) return cached;
   const out: LibraryItem[] = [];
   const seen = new Set<string>();
-  for (let p = byId.get(itemId)?.parentId ?? null; p !== null && !seen.has(p);) {
+  for (let p = index.byId.get(itemId)?.parentId ?? null; p !== null && !seen.has(p);) {
     seen.add(p);
-    const item = byId.get(p);
+    const item = index.byId.get(p);
     if (!item) break;
     out.push(item);
     p = item.parentId;
   }
+  index.ancestors.set(itemId, out);
   return out;
 }
 
 /** Items directly under an item (null = top level), in library order. */
 export function childrenOf(lib: DeviceLibrary, parentId: string | null): LibraryItem[] {
-  return lib.items.filter((i) => i.parentId === parentId);
+  return indexOf(lib).children.get(parentId) ?? [];
 }
 
 /** Whether every ancestor of the item agrees with the entry of its type, when there is one. */
 function agrees(lib: DeviceLibrary, item: LibraryItem, entries: readonly Entry[]): boolean {
-  const typeById = new Map(lib.types.map((t) => [t.id, t]));
+  const index = indexOf(lib);
+  const chosen = new Map<string, string>();
+  for (const e of entries) if (envKey(e.value) !== '') chosen.set(envKey(e.label), envKey(e.value));
+  if (chosen.size === 0) return true;
   return ancestorsOf(lib, item.id).every((a) => {
-    const label = typeById.get(a.typeId)?.label;
-    if (label === undefined) return true;
-    const entry = entries.find((e) => envKey(e.label) === envKey(label) && envKey(e.value) !== '');
-    return !entry || envKey(entry.value) === envKey(a.value);
+    const label = index.typeById.get(a.typeId)?.label;
+    const value = label === undefined ? undefined : chosen.get(envKey(label));
+    return value === undefined || value === envKey(a.value);
   });
 }
 
@@ -171,8 +221,8 @@ export function suggestValues(
   const others = entries.filter((e) => envKey(e.label) !== envKey(label));
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const item of lib.items) {
-    if (item.typeId !== type.id || !agrees(lib, item, others)) continue;
+  for (const item of indexOf(lib).itemsOfType.get(type.id) ?? []) {
+    if (!agrees(lib, item, others)) continue;
     const key = envKey(item.value);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -201,7 +251,9 @@ export function respellEntries(
     const key = envKey(e.value);
     if (key === '') return next;
     const others = entries.filter((o) => o !== e);
-    const candidates = lib.items.filter((i) => i.typeId === type.id && envKey(i.value) === key);
+    const candidates = (indexOf(lib).itemsOfType.get(type.id) ?? []).filter(
+      (i) => envKey(i.value) === key,
+    );
     const found = candidates.find((i) => agrees(lib, i, others)) ?? candidates[0];
     if (found && next.value !== found.value) {
       next.value = found.value;
@@ -224,8 +276,7 @@ export function unlistedValues(
       const valueKey = envKey(e.value);
       if (valueKey === '') continue;
       const type = typeOfLabel(lib, e.label);
-      if (type && lib.items.some((i) => i.typeId === type.id && envKey(i.value) === valueKey))
-        continue;
+      if (type && indexOf(lib).valueKeys.has(`${type.id}\u0000${valueKey}`)) continue;
       const key = `${envKey(e.label)}\u0000${valueKey}`;
       if (inThis.has(key)) continue;
       inThis.add(key);
@@ -253,6 +304,7 @@ export function renameInLibrary(
 ): { library: DeviceLibrary } | { error: EnvRenameError } {
   const to = rename.to.trim().replace(/\s+/g, ' ');
   const library: DeviceLibrary = {
+    ...lib,
     types: lib.types.map((t) => ({ ...t })),
     items: lib.items.map((i) => ({ ...i })),
   };

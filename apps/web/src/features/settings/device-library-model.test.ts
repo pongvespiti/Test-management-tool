@@ -35,6 +35,14 @@ describe('device library model', () => {
     expect(b.items.at(-1)!.typeId).toBe(b.types.at(-1)!.id);
   });
 
+  it('keeps the revision the library was loaded with', () => {
+    const l = { ...lib(), revision: 7 };
+    expect(addItem(l, { parentId: null, typeLabel: 'Platform', value: 'iOS' }).revision).toBe(7);
+    expect(moveItem(l, 'g3', 'up').revision).toBe(7);
+    expect(moveUnder(l, 'f1', null)!.revision).toBe(7);
+    expect(removeItem(l, 'f1')!.revision).toBe(7);
+  });
+
   it('refuses to remove an item that has children', () => {
     expect(removeItem(lib(), 'g2')).toBeNull();
     expect(removeItem(lib(), 'f1')!.items.map((i) => i.id)).toEqual(['g2', 'g3', 'an']);

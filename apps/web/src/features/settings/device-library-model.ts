@@ -33,7 +33,7 @@ export function addItem(
     parentId: input.parentId,
     note: '',
   };
-  return { types, items: [...lib.items, item] };
+  return { ...lib, types, items: [...lib.items, item] };
 }
 
 /** Removes an item without children (null = it has children). */

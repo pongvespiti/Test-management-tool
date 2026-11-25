@@ -436,7 +436,8 @@ export const deviceLibrarySchema = z
           note: z.string().trim().max(500).default(''),
         }),
       )
-      .max(5000),
+      .max(15000),
+    revision: z.number().int().min(0).optional(),
   })
   .superRefine((lib, ctx) => {
     for (const p of libraryProblems(lib)) {

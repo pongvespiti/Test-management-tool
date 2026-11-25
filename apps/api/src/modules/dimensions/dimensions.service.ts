@@ -58,21 +58,31 @@ export class DimensionsService {
     private readonly activity: ActivityService,
   ) {}
 
-  /** The library of a project (built from the old lists on first use). */
-  async libraryOf(db: Db, projectId: number): Promise<DeviceLibrary> {
+  /**
+   * The library of a project. Before it exists it is built from the old lists; `persist` stores
+   * that first version (callers holding the project row lock only).
+   */
+  async libraryOf(db: Db, projectId: number, persist = false): Promise<DeviceLibrary> {
     const row = await db.project.findUniqueOrThrow({
       where: { id: projectId },
       select: { deviceLibrary: true, envDimensions: true },
     });
     const { library, built } = libraryOfRow(row);
-    if (built && library.types.length > 0) await this.save(db, projectId, library);
+    if (built && persist && library.types.length > 0) return this.save(db, projectId, library);
     return library;
   }
 
-  get(projectId: number): Promise<DeviceLibraryDTO> {
+  /** Read without a lock; the first read of a project with old lists stores the converted library. */
+  async get(projectId: number): Promise<DeviceLibraryDTO> {
+    const row = await this.prisma.db.project.findUniqueOrThrow({
+      where: { id: projectId },
+      select: { deviceLibrary: true, envDimensions: true },
+    });
+    const { library, built } = libraryOfRow(row);
+    if (!built || library.types.length === 0) return library;
     return this.prisma.db.$transaction(async (tx) => {
       await this.lock(tx, projectId);
-      return this.libraryOf(tx, projectId);
+      return this.libraryOf(tx, projectId, true);
     });
   }
 
@@ -81,9 +91,15 @@ export class DimensionsService {
     me: AuthUser,
     input: DeviceLibraryInput,
   ): Promise<DeviceLibraryDTO> {
-    await this.prisma.db.$transaction(async (tx) => {
+    return this.prisma.db.$transaction(async (tx) => {
       await this.lock(tx, ctx.id);
-      await this.save(tx, ctx.id, input);
+      const current = await this.libraryOf(tx, ctx.id, true);
+      if ((input.revision ?? 0) !== (current.revision ?? 0))
+        throw conflict(
+          'LIBRARY_CHANGED',
+          'Someone changed the device library meanwhile — reload it and try again',
+        );
+      const saved = await this.save(tx, ctx.id, input);
       await this.activity.log(tx, {
         projectId: ctx.id,
         userId: me.id,
@@ -92,8 +108,8 @@ export class DimensionsService {
         action: 'updated',
         summary: `Changed the device library (${input.types.length} types, ${input.items.length} items)`,
       });
+      return saved;
     });
-    return input;
   }
 
   /**
@@ -153,7 +169,7 @@ export class DimensionsService {
   async normalizeRuns(ctx: ProjectContext, me: AuthUser): Promise<UpdatedRunsDTO> {
     return this.prisma.db.$transaction(async (tx) => {
       await this.lock(tx, ctx.id);
-      const library = await this.libraryOf(tx, ctx.id);
+      const library = await this.libraryOf(tx, ctx.id, true);
       let updatedRuns = 0;
       for (const run of await this.runsOf(tx, ctx.id)) {
         const out = respellEntries(envOf(run), library);
@@ -187,7 +203,7 @@ export class DimensionsService {
   ): Promise<RenameLibraryResultDTO> {
     return this.prisma.db.$transaction(async (tx) => {
       await this.lock(tx, ctx.id);
-      const result = renameInLibrary(await this.libraryOf(tx, ctx.id), input);
+      const result = renameInLibrary(await this.libraryOf(tx, ctx.id, true), input);
       if ('error' in result) {
         switch (result.error) {
           case 'LIST_NOT_FOUND':
@@ -200,7 +216,7 @@ export class DimensionsService {
             throw unprocessable('ENV_SAME_NAME', 'The new name is the same as the old one');
         }
       }
-      await this.save(tx, ctx.id, result.library);
+      const library = await this.save(tx, ctx.id, result.library);
 
       let updatedRuns = 0;
       for (const run of await this.runsOf(tx, ctx.id)) {
@@ -256,7 +272,7 @@ export class DimensionsService {
             ? `Renamed the type "${input.from}" to "${input.to.trim()}" (${updatedRuns} runs)`
             : `Renamed "${input.from}" to "${input.to.trim()}" in ${input.list} (${updatedRuns} runs)`,
       });
-      return { library: result.library, updatedRuns, updatedSuites, updatedViews };
+      return { library, updatedRuns, updatedSuites, updatedViews };
     }, LONG_TX);
   }
 
@@ -272,10 +288,13 @@ export class DimensionsService {
     await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
   }
 
-  private async save(tx: Db, projectId: number, library: DeviceLibrary): Promise<void> {
+  /** Stores the library as the next revision and returns what was stored. */
+  private async save(tx: Db, projectId: number, library: DeviceLibrary): Promise<DeviceLibrary> {
+    const next = { ...library, revision: (library.revision ?? 0) + 1 };
     await tx.project.update({
       where: { id: projectId },
-      data: { deviceLibrary: library as unknown as Prisma.InputJsonValue },
+      data: { deviceLibrary: next as unknown as Prisma.InputJsonValue },
     });
+    return next;
   }
 }

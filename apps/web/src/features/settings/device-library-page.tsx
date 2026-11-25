@@ -60,6 +60,32 @@ function TypeChip({ type }: { type: LibraryType | undefined }) {
   );
 }
 
+/** Colour picker that saves once, when the picker closes (not on every drag step). */
+function TypeColour({
+  label,
+  color,
+  onPick,
+}: {
+  label: string;
+  color: string | null;
+  onPick: (color: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      type="color"
+      aria-label={`Colour of ${label}`}
+      className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
+      value={draft ?? color ?? '#adb5bd'}
+      onChange={(e) => setDraft(e.currentTarget.value)}
+      onBlur={() => {
+        if (draft !== null && draft !== color) onPick(draft);
+        setDraft(null);
+      }}
+    />
+  );
+}
+
 /** Type (with suggestions) and value of a new item. */
 export function AddItemDialog({
   open,
@@ -320,6 +346,11 @@ export function DeviceLibraryPage() {
     try {
       await save.mutateAsync(next);
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'LIBRARY_CHANGED') {
+        void query.refetch();
+        notifyError(error, 'Reloaded the library');
+        return;
+      }
       notifyError(error, 'Could not save the library');
     }
   };
@@ -454,12 +485,10 @@ export function DeviceLibraryPage() {
                   className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-2 py-1 text-sm"
                 >
                   {editable ? (
-                    <input
-                      type="color"
-                      aria-label={`Colour of ${t.label}`}
-                      className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
-                      value={t.color ?? '#adb5bd'}
-                      onChange={(e) => void commit(setTypeColor(lib, t.id, e.currentTarget.value))}
+                    <TypeColour
+                      label={t.label}
+                      color={t.color}
+                      onPick={(c) => void commit(setTypeColor(lib, t.id, c))}
                     />
                   ) : (
                     t.color && (

@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { DeviceLibrary } from '@tmt/shared';
 import { makeProject, renderWithProviders } from '@/test/render';
-import { mockApi, type ApiCall } from '../cases/test-utils';
+import { apiError, mockApi, type ApiCall } from '../cases/test-utils';
 import { DeviceLibraryPage } from './device-library-page';
 
 const library = (): DeviceLibrary => ({
@@ -114,6 +114,38 @@ describe('DeviceLibraryPage', () => {
         to: 'Gen 3A',
       }),
     );
+  });
+
+  it('saves a type colour when the picker closes, not while dragging', async () => {
+    const { user, api } = renderPage();
+    const colour = await screen.findByLabelText('Colour of Adapter type');
+    fireEvent.input(colour, { target: { value: '#112233' } });
+    fireEvent.input(colour, { target: { value: '#445566' } });
+    expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(0);
+    await user.click(document.body);
+    fireEvent.blur(colour);
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    expect(lastPut(api).types[0]!.color).toBe('#445566');
+  });
+
+  it('reloads the library when someone else changed it meanwhile', async () => {
+    let gets = 0;
+    const api = mockApi({
+      'GET /projects/3/device-library': () => {
+        gets += 1;
+        return library();
+      },
+      'PUT /projects/3/device-library': () =>
+        apiError(409, 'LIBRARY_CHANGED', 'Someone changed the device library meanwhile'),
+      'GET /projects/3/device-library/unlisted': { values: [] },
+    });
+    const { user } = renderWithProviders(<DeviceLibraryPage />, {
+      project: makeProject({ myRole: 'lead' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Delete Gen 3' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    await waitFor(() => expect(gets).toBeGreaterThanOrEqual(2));
+    expect(await screen.findByRole('treeitem', { name: 'Adapter type Gen 3' })).toBeInTheDocument();
   });
 
   it('is read-only for viewers', async () => {

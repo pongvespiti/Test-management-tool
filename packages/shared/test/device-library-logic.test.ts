@@ -184,3 +184,49 @@ describe('mergeEntries', () => {
     ).toEqual([e('Platform', 'Android'), e('App', '1'), e('Mobile', 'Phone A')]);
   });
 });
+
+describe('big libraries', () => {
+  const big: DeviceLibrary = { types: [], items: [] };
+  big.types.push(
+    { id: 'p', label: 'Platform', color: null },
+    { id: 'm', label: 'Mobile', color: null },
+    { id: 'o', label: 'OS ver', color: null },
+  );
+  for (let a = 0; a < 2; a++) {
+    big.items.push({ id: `pl${a}`, typeId: 'p', value: `P${a}`, parentId: null, note: '' });
+    for (let b = 0; b < 300; b++) {
+      big.items.push({
+        id: `m${a}-${b}`,
+        typeId: 'm',
+        value: `Phone ${a}-${b}`,
+        parentId: `pl${a}`,
+        note: '',
+      });
+      for (let c = 0; c < 7; c++)
+        big.items.push({
+          id: `o${a}-${b}-${c}`,
+          typeId: 'o',
+          value: `${c + 10}`,
+          parentId: `m${a}-${b}`,
+          note: '',
+        });
+    }
+  }
+
+  it('suggests quickly from a library of thousands of items', () => {
+    const start = performance.now();
+    for (let i = 0; i < 10; i++) suggestValues(big, 'OS ver', [e('Mobile', 'Phone 1-299')]);
+    expect(suggestValues(big, 'OS ver', [e('Mobile', 'Phone 1-299')])).toHaveLength(7);
+    expect((performance.now() - start) / 10).toBeLessThan(50);
+  });
+
+  it('lists unlisted values of thousands of runs quickly', () => {
+    const envs = Array.from({ length: 3000 }, (_, i) => [
+      e('Mobile', `Phone 0-${i % 300}`),
+      e('OS ver', '99'),
+    ]);
+    const start = performance.now();
+    expect(unlistedValues(big, envs)).toEqual([{ label: 'OS ver', value: '99', runs: 3000 }]);
+    expect(performance.now() - start).toBeLessThan(150);
+  });
+});

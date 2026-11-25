@@ -127,6 +127,42 @@ describe('device library', () => {
     expect(saved.items.map((i) => i.value)).toContain('Gen 4');
   });
 
+  it('refuses a save based on an older version of the library', async () => {
+    const lib = expectBody<DeviceLibraryDTO>(await lead.get(`${P}/device-library`), 200);
+    const add = (value: string) => ({
+      ...lib,
+      items: [
+        ...lib.items,
+        { id: `x-${value}`, typeId: lib.types[0]!.id, value, parentId: null, note: '' },
+      ],
+    });
+    const first = expectBody<DeviceLibraryDTO>(
+      await lead.put(`${P}/device-library`, add('Gen 5')),
+      200,
+    );
+    expect(first.revision).toBe((lib.revision ?? 0) + 1);
+    expect(errorCode(await lead.put(`${P}/device-library`, add('Gen 6')))).toBe('LIBRARY_CHANGED');
+    const renamed = expectBody<RenameLibraryResultDTO>(
+      await lead.post(`${P}/device-library/rename`, {
+        kind: 'value',
+        list: 'Adapter type',
+        from: 'Gen 5',
+        to: 'Gen 5A',
+      }),
+      200,
+    );
+    expect(renamed.library.revision).toBe(first.revision! + 1);
+    expect(errorCode(await lead.put(`${P}/device-library`, first))).toBe('LIBRARY_CHANGED');
+    const now = expectBody<DeviceLibraryDTO>(await lead.get(`${P}/device-library`), 200);
+    expectBody<DeviceLibraryDTO>(
+      await lead.put(`${P}/device-library`, {
+        ...now,
+        items: now.items.filter((i) => i.value !== 'Gen 5A'),
+      }),
+      200,
+    );
+  });
+
   it('respells runs to the library but never adds typed values', async () => {
     const r = expectBody<RunDTO>(
       await run('R1', [

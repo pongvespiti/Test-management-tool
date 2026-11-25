@@ -101,3 +101,22 @@ describe('libraryProblems', () => {
     expect(deviceLibrarySchema.safeParse(lib).success).toBe(false);
   });
 });
+
+describe('libraryFromDimensions on messy old lists', () => {
+  it('merges values that end up as twins, so the result can be saved', () => {
+    const messy: EnvDimension[] = [
+      {
+        label: 'OS ver',
+        parent: null,
+        values: [
+          { value: '15', parent: 'Android' },
+          { value: '15', parent: 'iOS' },
+          { value: '16', parent: null },
+        ],
+      },
+    ];
+    const lib = libraryFromDimensions(messy);
+    expect(lib.items.map((i) => i.value)).toEqual(['15', '16']);
+    expect(deviceLibrarySchema.safeParse(lib).success).toBe(true);
+  });
+});
