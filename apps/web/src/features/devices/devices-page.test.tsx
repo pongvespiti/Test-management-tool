@@ -11,6 +11,8 @@ const device = (overrides: Partial<DeviceDTO> = {}): DeviceDTO => ({
   kind: 'unit',
   name: 'Unit A',
   model: 'ACU-35',
+  libraryItemId: null,
+  modelPath: null,
   serial: 'SN-001',
   osVersion: 'FW 2.0.1',
   status: 'available',
@@ -33,8 +35,24 @@ const heldBy = (id: number, displayName: string) => ({
   heldSince: '2026-11-10T00:00:00Z',
 });
 
+const LIBRARY = {
+  types: [
+    { id: 'tp', label: 'Platform', color: null },
+    { id: 'tm', label: 'Mobile', color: null },
+    { id: 'to', label: 'OS ver', color: null },
+  ],
+  items: [
+    { id: 'android', typeId: 'tp', value: 'Android', parentId: null, note: '' },
+    { id: 'phoneA', typeId: 'tm', value: 'Phone A', parentId: 'android', note: '' },
+    { id: 'os15', typeId: 'to', value: '15', parentId: 'phoneA', note: '' },
+  ],
+  revision: 2,
+};
+
 function stub(extra: Record<string, unknown> = {}) {
   return mockApi({
+    'GET /projects/3/device-library': LIBRARY,
+    'GET /projects/3/device-library/unlisted': { values: [] },
     'GET /projects/3/devices': [
       device(),
       device({
@@ -173,5 +191,113 @@ describe('Devices page', () => {
     await waitFor(() =>
       expect(api.find('GET', '/projects/3/devices').at(-1)!.query.get('kind')).toBe('phone'),
     );
+  });
+});
+
+describe('Devices page — library tabs and links', () => {
+  beforeEach(() => openUrl('/projects/3/devices'));
+
+  it('has Lab devices and Library tabs; the library tab shows the tree', async () => {
+    stub();
+    renderWithProviders(<DevicesPage />, as('lead'));
+    expect(await screen.findByRole('tab', { name: /Lab devices/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    openUrl('/projects/3/devices?tab=library');
+  });
+
+  it('opens the library tab from the URL', async () => {
+    openUrl('/projects/3/devices?tab=library');
+    stub();
+    renderWithProviders(<DevicesPage />, as('lead'));
+    expect(await screen.findByRole('treeitem', { name: 'Mobile Phone A' })).toBeInTheDocument();
+  });
+
+  it('shows the library path of linked devices and links the others', async () => {
+    const api = stub({
+      'GET /projects/3/devices': [
+        device({
+          id: 5,
+          kind: 'phone',
+          name: 'PH-01',
+          model: 'phone a',
+          libraryItemId: 'phoneA',
+          modelPath: 'Android › Phone A',
+        }),
+        device({ id: 6, kind: 'phone', name: 'PH-02', model: 'Phone Z' }),
+      ],
+      'PATCH /projects/3/devices/6': device({ id: 6, name: 'PH-02', libraryItemId: 'phoneA' }),
+    });
+    const { user } = renderWithProviders(<DevicesPage />, as('tester'));
+    expect(await screen.findByText('Android › Phone A')).toBeInTheDocument();
+    const other = row('PH-02');
+    expect(within(other).getByText('Not in the library')).toBeInTheDocument();
+    expect(
+      within(other).queryByRole('button', { name: 'Add Phone Z to the library' }),
+    ).not.toBeInTheDocument();
+    await user.click(within(other).getByRole('button', { name: 'Link PH-02 to…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link PH-02 to a library model' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Mobile Phone A' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Link' }));
+    await waitFor(() =>
+      expect(api.find('PATCH', '/projects/3/devices/6')[0]!.body).toEqual({
+        libraryItemId: 'phoneA',
+      }),
+    );
+  });
+
+  it('lets a lead add an unknown model to the library and links it', async () => {
+    const api = stub({
+      'GET /projects/3/devices': [
+        device({ id: 6, kind: 'phone', name: 'PH-02', model: 'Phone Z' }),
+      ],
+      'PUT /projects/3/device-library': ({ body }: { body: unknown }) => body,
+      'PATCH /projects/3/devices/6': device({ id: 6, name: 'PH-02' }),
+    });
+    const { user } = renderWithProviders(<DevicesPage />, as('lead'));
+    await user.click(await screen.findByRole('button', { name: 'Add Phone Z to the library' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add “Phone Z” to the library' });
+    await user.type(within(dialog).getByLabelText('Type'), 'Mobile');
+    await user.click(within(dialog).getByRole('radio', { name: 'Platform Android' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add and link' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3/devices/6')).toHaveLength(1));
+    const put = api.find('PUT', '/projects/3/device-library')[0]!.body as typeof LIBRARY;
+    const added = put.items.at(-1)!;
+    expect(added).toMatchObject({ typeId: 'tm', value: 'Phone Z', parentId: 'android' });
+    expect(api.find('PATCH', '/projects/3/devices/6')[0]!.body).toEqual({
+      libraryItemId: added.id,
+    });
+  });
+
+  it('picks the model of a new device from the library and offers its OS', async () => {
+    const api = stub({
+      'POST /projects/3/devices': device({ id: 9, name: 'PH-09' }),
+    });
+    const { user } = renderWithProviders(<DevicesPage />, as('tester'));
+    await user.click(await screen.findByRole('button', { name: 'New device' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New device' });
+    await user.type(within(dialog).getByLabelText('Name'), 'PH-09');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Model from the library' }));
+    await user.click(await screen.findByRole('option', { name: 'Android › Phone A' }));
+    const os = within(dialog).getByLabelText('OS / firmware');
+    const options = [
+      ...(document.getElementById(os.getAttribute('list')!)?.querySelectorAll('option') ?? []),
+    ].map((o) => o.getAttribute('value'));
+    expect(options).toEqual(['15']);
+    await user.click(within(dialog).getByRole('button', { name: 'Add device' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/devices')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/devices')[0]!.body).toMatchObject({
+      name: 'PH-09',
+      libraryItemId: 'phoneA',
+      model: 'Phone A',
+    });
+  });
+
+  it('shows viewers no link buttons', async () => {
+    stub({ 'GET /projects/3/devices': [device({ id: 6, name: 'PH-02', model: 'Phone Z' })] });
+    renderWithProviders(<DevicesPage />, as('viewer'));
+    await screen.findByText('Not in the library');
+    expect(screen.queryByRole('button', { name: 'Link PH-02 to…' })).not.toBeInTheDocument();
   });
 });

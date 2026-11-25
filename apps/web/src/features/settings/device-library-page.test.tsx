@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { DeviceLibrary } from '@tmt/shared';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { apiError, mockApi, type ApiCall } from '../cases/test-utils';
-import { DeviceLibraryPage } from './device-library-page';
+import { DeviceLibraryPanel } from './device-library-page';
 
 const library = (): DeviceLibrary => ({
   types: [
@@ -32,7 +32,7 @@ function renderPage(role: 'lead' | 'viewer' = 'lead', unlisted: unknown[] = []) 
     }),
   });
   return {
-    ...renderWithProviders(<DeviceLibraryPage />, { project: makeProject({ myRole: role }) }),
+    ...renderWithProviders(<DeviceLibraryPanel />, { project: makeProject({ myRole: role }) }),
     api,
   };
 }
@@ -40,7 +40,7 @@ function renderPage(role: 'lead' | 'viewer' = 'lead', unlisted: unknown[] = []) 
 const lastPut = (api: ReturnType<typeof mockApi>) =>
   api.find('PUT', '/projects/3/device-library').at(-1)!.body as DeviceLibrary;
 
-describe('DeviceLibraryPage', () => {
+describe('DeviceLibraryPanel', () => {
   it('shows the tree with types and values', async () => {
     renderPage();
     const fw = await screen.findByRole('treeitem', { name: 'Adapter FW 3.4.3' });
@@ -139,7 +139,7 @@ describe('DeviceLibraryPage', () => {
         apiError(409, 'LIBRARY_CHANGED', 'Someone changed the device library meanwhile'),
       'GET /projects/3/device-library/unlisted': { values: [] },
     });
-    const { user } = renderWithProviders(<DeviceLibraryPage />, {
+    const { user } = renderWithProviders(<DeviceLibraryPanel />, {
       project: makeProject({ myRole: 'lead' }),
     });
     await user.click(await screen.findByRole('button', { name: 'Delete Gen 3' }));

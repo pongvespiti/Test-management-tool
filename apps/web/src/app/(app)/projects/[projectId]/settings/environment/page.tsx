@@ -1,8 +1,7 @@
-import type { Metadata } from 'next';
-import { DeviceLibraryPage } from '@/features/settings/device-library-page';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Device library' };
-
-export default function Page() {
-  return <DeviceLibraryPage />;
+/** The device library moved to Devices → Library. */
+export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = await params;
+  redirect(`/projects/${projectId}/devices?tab=library`);
 }

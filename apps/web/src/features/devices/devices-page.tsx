@@ -10,12 +10,14 @@ import {
   type DeviceStatus,
 } from '@tmt/shared';
 import { Plus, Smartphone } from 'lucide-react';
+import { useState } from 'react';
 import { DeviceStatusBadge } from '@/components/common/badges';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -25,9 +27,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DeviceLibraryPanel } from '@/features/settings/device-library-page';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useDeviceLibrary, useSaveDeviceLibrary } from '@/lib/api/device-library';
 import {
   useCheckOutDevice,
   useDeleteDevice,
@@ -40,6 +45,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { DeviceForm } from './device-form';
+import { AddModelDialog, LinkDeviceDialog } from './library-link-dialogs';
 
 type KindFilter = DeviceKind | 'all';
 type StatusFilter = DeviceStatus | 'all';
@@ -59,10 +65,51 @@ const run = async (action: () => Promise<unknown>, done: string, failed: string)
   }
 };
 
-/** Route `/projects/[projectId]/devices`: the units, phones and routers of the team and who holds them. */
+/**
+ * Route `/projects/[projectId]/devices`: tab "Lab devices" (the units, phones and routers of the
+ * team and who holds them) and tab "Library" (the device library tree).
+ */
 export function DevicesPage() {
-  const { project, projectId, can } = useProject();
+  const { project } = useProject();
+  const [params, setParams] = useUrlSearchParams();
+  const tab = params.get('tab') === 'library' ? 'library' : 'lab';
+  return (
+    <>
+      <PageHeader
+        eyebrow={project.name}
+        title="Devices"
+        subtitle="Models and versions in the library; the lab's units, phones and routers and who has each one now"
+      />
+      <Tabs
+        value={tab}
+        onValueChange={(v) =>
+          setParams((prev) => {
+            const next = new URLSearchParams(prev);
+            if (v === 'library') next.set('tab', 'library');
+            else next.delete('tab');
+            return next;
+          })
+        }
+      >
+        <TabsList className="mb-4">
+          <TabsTrigger value="lab">Lab devices</TabsTrigger>
+          <TabsTrigger value="library">Library</TabsTrigger>
+        </TabsList>
+        <TabsContent value="lab">{tab === 'lab' && <LabDevices />}</TabsContent>
+        <TabsContent value="library">{tab === 'library' && <DeviceLibraryPanel />}</TabsContent>
+      </Tabs>
+    </>
+  );
+}
+
+/** The physical devices of the lab and who holds them. */
+function LabDevices() {
+  const { projectId, can } = useProject();
   const { user } = useAuth();
+  const library = useDeviceLibrary(projectId).data ?? { types: [], items: [] };
+  const saveLibrary = useSaveDeviceLibrary(projectId);
+  const [linking, setLinking] = useState<DeviceDTO | null>(null);
+  const [adding, setAdding] = useState<DeviceDTO | null>(null);
   const [params, setParams] = useUrlSearchParams();
   const kind = pick(KINDS, params.get('kind'), 'all');
   const status = pick(STATUSES, params.get('status'), 'all');
@@ -102,12 +149,7 @@ export function DevicesPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow={project.name}
-        title="Devices"
-        subtitle="Units, phones and routers the team tests with, and who has each one now"
-        actions={newButton}
-      />
+      <div className="mb-3 flex justify-end">{newButton}</div>
       <div
         role="group"
         aria-label="Device filters"
@@ -183,7 +225,36 @@ export function DevicesPage() {
                       </TableCell>
                       <TableCell className="text-sm">{DEVICE_KIND_LABELS[d.kind]}</TableCell>
                       <TableCell className="text-sm">
-                        {d.model ?? <span className="text-muted-foreground">—</span>}
+                        {d.modelPath ?? d.model ?? <span className="text-muted-foreground">—</span>}
+                        {!d.libraryItemId && (
+                          <span className="mt-1 flex flex-wrap items-center gap-1">
+                            <Badge variant="outline" className="text-[11px]">
+                              Not in the library
+                            </Badge>
+                            {canWrite && library.items.length > 0 && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 px-2 text-xs"
+                                aria-label={`Link ${d.name} to…`}
+                                onClick={() => setLinking(d)}
+                              >
+                                Link to…
+                              </Button>
+                            )}
+                            {can('manageDimensions') && d.model && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 px-2 text-xs"
+                                aria-label={`Add ${d.model} to the library`}
+                                onClick={() => setAdding(d)}
+                              >
+                                Add to the library
+                              </Button>
+                            )}
+                          </span>
+                        )}
                         {d.serial && (
                           <span className="block font-mono text-xs text-muted-foreground">
                             {d.serial}
@@ -308,6 +379,37 @@ export function DevicesPage() {
       {editor.opened && (
         <DeviceForm key={editor.key} device={editor.target} onClose={editor.close} />
       )}
+      <LinkDeviceDialog
+        library={library}
+        device={linking}
+        onClose={() => setLinking(null)}
+        onLink={(itemId) => {
+          const d = linking!;
+          setLinking(null);
+          void run(
+            () => update.mutateAsync({ deviceId: d.id, libraryItemId: itemId }),
+            `${d.name} linked.`,
+            'Could not link the device',
+          );
+        }}
+      />
+      <AddModelDialog
+        library={library}
+        device={adding}
+        onClose={() => setAdding(null)}
+        onAdd={(next, itemId) => {
+          const d = adding!;
+          setAdding(null);
+          void run(
+            async () => {
+              await saveLibrary.mutateAsync(next);
+              await update.mutateAsync({ deviceId: d.id, libraryItemId: itemId });
+            },
+            `${d.model} added to the library and ${d.name} linked.`,
+            'Could not add the model',
+          );
+        }}
+      />
     </>
   );
 }

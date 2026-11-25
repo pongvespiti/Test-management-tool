@@ -1,7 +1,15 @@
 'use client';
 
-import { createDeviceSchema, DEVICE_KINDS, DEVICE_KIND_LABELS, type DeviceDTO } from '@tmt/shared';
+import {
+  createDeviceSchema,
+  DEVICE_KINDS,
+  DEVICE_KIND_LABELS,
+  itemPath,
+  osSuggestions,
+  type DeviceDTO,
+} from '@tmt/shared';
 import { useState } from 'react';
+import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,6 +23,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api/client';
+import { useDeviceLibrary } from '@/lib/api/device-library';
 import { useCreateDevice, useUpdateDevice } from '@/lib/api/devices';
 import { schemaErrors } from '@/lib/form-errors';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -31,13 +40,20 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
   const [kind, setKind] = useState(device?.kind ?? 'unit');
   const [name, setName] = useState(device?.name ?? '');
   const [model, setModel] = useState(device?.model ?? '');
+  const [libraryItemId, setLibraryItemId] = useState<string | null>(device?.libraryItemId ?? null);
+  const library = useDeviceLibrary(projectId).data ?? { types: [], items: [] };
+  const modelOptions = library.items.map((i) => ({
+    value: i.id,
+    label: itemPath(library, i.id) ?? i.value,
+  }));
+  const osOptions = libraryItemId ? osSuggestions(library, libraryItemId) : [];
   const [serial, setSerial] = useState(device?.serial ?? '');
   const [osVersion, setOsVersion] = useState(device?.osVersion ?? '');
   const [note, setNote] = useState(device?.note ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const submit = async () => {
-    const body = { kind, name, model, serial, osVersion, note };
+    const body = { kind, name, model, serial, osVersion, note, libraryItemId };
     const found = schemaErrors(createDeviceSchema, body);
     if (Object.keys(found).length > 0) {
       setErrors(found);
@@ -101,6 +117,23 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
             />
             {error('name')}
           </div>
+          {library.items.length > 0 && (
+            <div className={FIELD}>
+              <span className={LABEL}>Model from the library</span>
+              <ComboboxSelect
+                aria-label="Model from the library"
+                options={modelOptions}
+                value={libraryItemId}
+                clearLabel="Not in the library"
+                placeholder="Not in the library"
+                onChange={(v) => {
+                  setLibraryItemId(v);
+                  const item = library.items.find((i) => i.id === v);
+                  if (item) setModel(item.value);
+                }}
+              />
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className={FIELD}>
               <label htmlFor="device-model" className={LABEL}>
@@ -128,10 +161,18 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
             </label>
             <Input
               id="device-os"
+              list={osOptions.length > 0 ? 'device-os-options' : undefined}
               value={osVersion}
               onChange={(e) => setOsVersion(e.target.value)}
               placeholder="Android 15, FW 2.0.1 …"
             />
+            {osOptions.length > 0 && (
+              <datalist id="device-os-options">
+                {osOptions.map((o) => (
+                  <option key={o} value={o} />
+                ))}
+              </datalist>
+            )}
             {error('osVersion')}
           </div>
           <div className={FIELD}>

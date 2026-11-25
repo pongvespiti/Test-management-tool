@@ -11,7 +11,6 @@ import { useId, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { IconButton } from '@/components/common/icon-button';
-import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -326,8 +325,8 @@ function RenameDialog({
  * ver, Adapter type → Adapter FW …). Any item can sit under any item. Runs pick their environment
  * from it; values typed outside it are listed below for a lead to add or map.
  */
-export function DeviceLibraryPage() {
-  const { project, projectId, can } = useProject();
+export function DeviceLibraryPanel() {
+  const { projectId, can } = useProject();
   const query = useDeviceLibrary(projectId);
   const save = useSaveDeviceLibrary(projectId);
   const tidy = useNormalizeRuns(projectId);
@@ -368,27 +367,26 @@ export function DeviceLibraryPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow={project.name}
-        title="Device library"
-        subtitle="Units, adapters, phones and their versions as a tree — put any item under any item. Runs pick their environment from here; the Device under test table uses the types as columns."
-        actions={
-          editable && (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => void runTidy()}
-                disabled={lib.items.length === 0 || tidy.isPending}
-              >
-                Tidy existing runs
-              </Button>
-              <Button onClick={() => setAdding({ parentId: null, title: 'Add item' })}>
-                <Plus /> Add item
-              </Button>
-            </>
-          )
-        }
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Units, adapters, phones and their versions as a tree — put any item under any item. Runs
+          pick their environment from here; lab devices take their model from here.
+        </p>
+        {editable && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => void runTidy()}
+              disabled={lib.items.length === 0 || tidy.isPending}
+            >
+              Tidy existing runs
+            </Button>
+            <Button onClick={() => setAdding({ parentId: null, title: 'Add item' })}>
+              <Plus /> Add item
+            </Button>
+          </div>
+        )}
+      </div>
       <QueryState query={query}>
         {rows.length === 0 ? (
           <EmptyState
