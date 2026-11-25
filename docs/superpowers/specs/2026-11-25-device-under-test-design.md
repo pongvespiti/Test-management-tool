@@ -167,8 +167,12 @@ pages** with user-controlled page setup.
 - Excel export uses the same page setup (paper, orientation, fit to width, print titles, row
   breaks) and the style **formal, A or C**; B, D and F fall back to formal. The table is made of
   real cells: the Device under test column becomes a block of sub-columns under a merged
-  "Device under test" header, and each plan row spans as many sheet rows as its table has rows,
-  with the other cells of the row merged vertically.
+  "Device under test" header, and each plan row spans as many sheet rows as its table has rows
+  plus one, with the other cells of the row merged vertically.
+- **Sub-headers per row (owner's choice)**, in formal print and Excel: the first line of each
+  plan row is that row's own Device under test header (light grey), as in the paper form. The
+  block is as wide as the row with most columns; a row with fewer columns leaves the right-most
+  sub-columns empty. No shared sub-header for the whole document.
 - The print page tells the user to switch off the browser's own header / footer.
 
 ### 6. Colours
