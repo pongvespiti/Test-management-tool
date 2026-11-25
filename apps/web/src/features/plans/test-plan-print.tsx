@@ -15,6 +15,7 @@ import { useTestPlan } from '@/services/test-plan';
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
+import { DeviceTableView, shownDeviceTable } from './device-table-view';
 
 const HEADERS = [
   'No.',
@@ -208,7 +209,18 @@ export function TestPlanPrintPage() {
                   {cell(
                     r,
                     <>
-                      {r.shown.device}
+                      {(() => {
+                        const table = shownDeviceTable(r);
+                        return table ? (
+                          <DeviceTableView
+                            table={table}
+                            variant="formal"
+                            label={`Device under test of ${r.no} ${r.subTopic}`}
+                          />
+                        ) : (
+                          r.shown.device
+                        );
+                      })()}
                       {pictures(r.pictures.device)}
                     </>,
                   )}

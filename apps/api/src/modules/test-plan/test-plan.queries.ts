@@ -1,6 +1,8 @@
 import type { TestPlan } from '@tmt/database';
 import {
+  deviceTableText,
   shownValue,
+  type DeviceTable,
   type AttachmentDTO,
   type TestPlanDocDTO,
   type TestPlanItemDTO,
@@ -40,7 +42,9 @@ export async function loadTestPlan(
         });
   const users = await loadUserRefs(db, [
     ...files.map((f) => f.createdById),
-    ...topics.flatMap((t) => t.rows.flatMap((r) => [r.leadReviewedById, r.managerReviewedById])),
+    ...topics.flatMap((t) =>
+      t.rows.flatMap((r) => [r.leadReviewedById, r.managerReviewedById, r.deviceTableById]),
+    ),
   ]);
   const picturesOf = (rowId: number, type: 'plan_row_env' | 'plan_row_device'): AttachmentDTO[] =>
     files
@@ -59,6 +63,8 @@ export async function loadTestPlan(
       name: t.name,
       rows: t.rows.map((r, ri): TestPlanItemDTO => {
         const generated = generatedFor(ctx, r.suiteIds);
+        // The stored table is written by the service after schema validation only.
+        const deviceTable = (r.deviceTable as DeviceTable | null) ?? null;
         return {
           id: r.id,
           no: `${ti + 1}.${ri + 1}`,
@@ -80,7 +86,9 @@ export async function loadTestPlan(
             docNo: generated.docNo,
           },
           shown: {
-            device: shownValue(r.device, generated.device),
+            device: deviceTable
+              ? deviceTableText(deviceTable)
+              : shownValue(r.device, generated.device),
             pic: shownValue(r.pic, generated.pic),
             result: shownValue(r.result, generated.result),
             docNo: shownValue(r.docNo, generated.docNo),
@@ -90,6 +98,11 @@ export async function loadTestPlan(
             device: picturesOf(r.id, 'plan_row_device'),
           },
           runs: generated.runs,
+          deviceTable,
+          generatedDeviceTable: generated.deviceTable,
+          deviceTableEdited: r.deviceTableAt
+            ? { by: refOf(users, r.deviceTableById), at: r.deviceTableAt.toISOString() }
+            : null,
           leadReviewed: r.leadReviewedAt
             ? { by: refOf(users, r.leadReviewedById), at: r.leadReviewedAt.toISOString() }
             : null,

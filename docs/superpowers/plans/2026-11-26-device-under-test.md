@@ -1,0 +1,54 @@
+# Device under test table — implementation plan (phases 3–7)
+
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use `- [ ]`.
+
+**Goal:** The Device under test cell of a test plan row becomes an editable table (design §3–§6).
+**Spec:** `docs/superpowers/specs/2026-11-25-device-under-test-design.md` (approved 2026-11-25).
+**Tech Stack:** NestJS 12, Prisma 7, Zod, Next.js 16, TanStack Query, Jest.
+
+## Rounds (each ends tested, committed and reported)
+
+| Round | Design part | Delivers |
+|---|---|---|
+| R1 | §3 table + editor | stored/generated table, editor dialog, quick edit, view A on screen and in print |
+| R2 | §4 views | B / C / D / F, per-user choice + project default, row limits + "Show all" panel, collapse |
+| R3 | §5 print | page setup panel saved per plan, styles formal / A / B / C / D / F, page breaks |
+| R4 | §5 Excel | sub-columns with per-row sub-headers, same page setup, styles formal / A / C |
+| R5 | §6 colours | project colours, preset palette, contrast warning |
+
+R2–R5 get their own detailed task list when they start; this file details R1.
+
+## Global constraints
+- Neutral names only in code, seed and tests.
+- Table edits go through `TestPlanService.edit()` (signatures cleared, reviews marked changed).
+- Cell comments keep the anchor `row:<id>:device`.
+- Shared types and logic in `packages/shared`; API calls only in `apps/web/src/services`.
+
+## R1 review focus
+1. A row with typed text and no table still shows the text; "Turn into a table" gives one row per line.
+2. Reset to values from runs removes the stored table (generated again, badge "from runs").
+3. Merge: a cell merges down only while its value repeats **and** the cell to its left merged.
+4. Comparing with another step marks a changed table as changed (`shown.device` = table text).
+5. Copy from step copies stored tables.
+
+### Task 1: Shared model
+- `DeviceTable = { columns: { label; typeId: string | null }[]; rows: string[][] }`, `deviceTableSchema`
+  (≤ 20 columns, ≤ 300 rows, header ≤ 100, cell ≤ 200, every row as wide as the columns).
+- Logic `device-table.ts`: `deviceTableFromRuns(runs, library)` (latest run per environment, identical rows once,
+  columns in library type order then first-seen), `deviceTableFromText(text)`, `deviceTableText(table)`,
+  `mergeSpans(table)`, `isEmptyTable`.
+- Tests first.
+### Task 2: Database + API
+- Migration `20261202000000_device_table`: `test_plan_rows.device_table jsonb`, `device_table_by_id`, `device_table_at`.
+- `updateTestPlanRowSchema.deviceTable` (`null` = back to runs); saving a table clears the typed text.
+- DTO: `deviceTable`, `generatedDeviceTable`, `deviceTableEdited { by, at }`; `shown.device` = table text when a
+  table is stored, else typed text, else generated text.
+- Copy from step copies the table. e2e tests.
+### Task 3: Web view A + quick edit
+- `DeviceTableView` (merged cells, formal variant for print), badges "from runs" / "edited by …".
+- Double-click a value → input; Enter saves, Esc cancels (editors only).
+### Task 4: Editor dialog
+- Grid of cells; add / delete rows; add / delete / move columns; header from library types or typed; value
+  suggestions from the library filtered by the cells to the left; Fill from test runs; Pick from library (one row
+  per pick); Turn text into a table; Reset to values from runs.
+### Task 5: Verify, review, commit, report

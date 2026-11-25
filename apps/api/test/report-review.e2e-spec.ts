@@ -154,7 +154,10 @@ describe('approving test reports', () => {
   });
 
   it('sends the report and the test plan back to review when a result changes', async () => {
-    expectBody(await manager.post(`${P}/plans/${plan.id}/reviews/approve`, { topic: '@plan' }), 201);
+    expectBody(
+      await manager.post(`${P}/plans/${plan.id}/reviews/approve`, { topic: '@plan' }),
+      201,
+    );
     expectBody(await approve(manager, 'Unit operation'), 201);
     expectBody(await approve(manager, 'App install'), 201);
     const rc = await firstRunCase(raRun.id);

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { TestPlan } from '@tmt/database';
+import { Prisma, type TestPlan } from '@tmt/database';
 import type {
   CreateTestPlanRowInput,
+  DeviceTable,
   MoveInput,
   TestPlanDocDTO,
   TestPlanTopicInput,
@@ -204,11 +205,13 @@ export class TestPlanService {
         });
         if (known !== new Set(input.suiteIds).size) throw notFound('Suite', 'SUITE_NOT_FOUND');
       }
+      const { deviceTable, ...fields } = input;
       await tx.testPlanRow.update({
         where: { id: row.id },
         data: {
-          ...input,
+          ...fields,
           ...(input.suiteIds && { suiteIds: [...new Set(input.suiteIds)] }),
+          ...(deviceTable !== undefined && tableChange(deviceTable, me.id)),
           updatedById: me.id,
           // An edited row needs to be reviewed again.
           leadReviewedById: null,
@@ -364,6 +367,11 @@ export class TestPlanService {
                   category: r.category,
                   environment: r.environment,
                   device: r.device,
+                  ...(r.deviceTable !== null && {
+                    deviceTable: r.deviceTable as Prisma.InputJsonValue,
+                    deviceTableById: me.id,
+                    deviceTableAt: new Date(),
+                  }),
                   pic: r.pic,
                   result: '',
                   docNo: r.docNo,
@@ -460,6 +468,18 @@ export class TestPlanService {
 }
 
 /** Gives the listed topics / rows the sort orders 1, 2, 3 … in that order. */
+/** Saving a table replaces the typed text; null goes back to the values from the runs. */
+function tableChange(table: DeviceTable | null, userId: number) {
+  return table === null
+    ? { deviceTable: Prisma.DbNull, deviceTableById: null, deviceTableAt: null }
+    : {
+        deviceTable: table as unknown as Prisma.InputJsonValue,
+        device: '',
+        deviceTableById: userId,
+        deviceTableAt: new Date(),
+      };
+}
+
 async function renumber(tx: Db, kind: 'topic' | 'row', ids: number[]): Promise<void> {
   for (const [i, id] of ids.entries()) {
     if (kind === 'topic')

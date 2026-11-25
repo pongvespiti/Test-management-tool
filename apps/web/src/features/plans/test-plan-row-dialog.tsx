@@ -1,7 +1,7 @@
 'use client';
 
-import type { AttachmentDTO, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
-import { ImagePlus, RotateCcw, X } from 'lucide-react';
+import type { AttachmentDTO, DeviceTable, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
+import { ImagePlus, RotateCcw, Table2, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { IconButton } from '@/components/common/icon-button';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { DeviceTableEditor } from './device-table-editor';
+import { DeviceTableView, shownDeviceTable } from './device-table-view';
 import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/services/collab';
 import { useOptions } from '@/services/options';
 import { useEditTestPlan, useTestPlan } from '@/services/test-plan';
@@ -80,6 +82,7 @@ export function TestPlanRowDialog({
   const id = useId();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [shownFor, setShownFor] = useState<number | null>(null);
+  const [editingTable, setEditingTable] = useState(false);
   if ((row?.id ?? null) !== shownFor) {
     setShownFor(row?.id ?? null);
     setDraft(row ? draftOf(row) : null);
@@ -94,6 +97,24 @@ export function TestPlanRowDialog({
       onClose();
     } catch (err) {
       notifyError(err, 'Could not save the row');
+    }
+  };
+
+  const saveTable = async (table: DeviceTable | null) => {
+    if (!row) return;
+    try {
+      const doc = await edit.mutateAsync({
+        kind: 'updateRow',
+        rowId: row.id,
+        patch: { deviceTable: table },
+      });
+      // A saved table replaces the typed text (the server cleared it too).
+      if (table) set({ device: '' });
+      onChanged(doc);
+      setEditingTable(false);
+      notifySuccess(table ? 'Device under test table saved.' : 'Back to the values from the runs.');
+    } catch (err) {
+      notifyError(err, 'Could not save the table');
     }
   };
 
@@ -205,7 +226,57 @@ export function TestPlanRowDialog({
               />
             </div>
             <div className="grid gap-1.5">
-              {generatedField('device', 'Device under test', true)}
+              {(() => {
+                const table = shownDeviceTable(row);
+                if (!table)
+                  return (
+                    <>
+                      {generatedField('device', 'Device under test', true)}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="w-fit"
+                        onClick={() => setEditingTable(true)}
+                      >
+                        <Table2 />
+                        {draft.device.trim() ? 'Turn into a table…' : 'Edit as a table…'}
+                      </Button>
+                    </>
+                  );
+                return (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label>Device under test</Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditingTable(true)}
+                      >
+                        <Table2 />
+                        Edit table…
+                      </Button>
+                    </div>
+                    <div className="overflow-auto">
+                      <DeviceTableView
+                        table={table}
+                        label={`Device under test of ${row.no} ${row.subTopic}`}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {row.deviceTable ? 'Edited table.' : 'From the linked test runs.'}
+                    </p>
+                  </>
+                );
+              })()}
+              <DeviceTableEditor
+                row={{ ...row, device: draft.device }}
+                open={editingTable}
+                saving={edit.isPending}
+                onClose={() => setEditingTable(false)}
+                onSave={(table) => void saveTable(table)}
+              />
               <PictureList
                 rowId={row.id}
                 slot="plan_row_device"

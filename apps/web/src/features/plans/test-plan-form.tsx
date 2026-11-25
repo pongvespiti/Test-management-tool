@@ -5,6 +5,7 @@ import {
   type AttachmentDTO,
   type PlanDTO,
   type TestPlanDocDTO,
+  type DeviceTable,
   type TestPlanItemDTO,
   type TestPlanTopicDTO,
 } from '@tmt/shared';
@@ -65,6 +66,7 @@ import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { Composer, ReportComments } from './report-comments';
 import { ReviewBar, ReviewPill } from './review-bar';
+import { DeviceTableView, shownDeviceTable, withCell } from './device-table-view';
 import { TestPlanRowDialog } from './test-plan-row-dialog';
 
 const RESULT_TONES: Record<string, { fg: string; bg: string }> = {
@@ -145,6 +147,45 @@ function Generated() {
     <span className="ml-1 rounded bg-[#E7F5FF] px-1 text-[10px] font-semibold text-[#1864AB]">
       from runs
     </span>
+  );
+}
+
+/** Device under test: a table (stored or from the runs) or the typed text, with its badge. */
+function DeviceCell({
+  row,
+  editable,
+  onSave,
+}: {
+  row: TestPlanItemDTO;
+  editable: boolean;
+  onSave: (table: DeviceTable) => Promise<boolean>;
+}) {
+  const table = shownDeviceTable(row);
+  if (!table)
+    return (
+      <>
+        {row.shown.device}
+        {!row.device && row.shown.device && <Generated />}
+      </>
+    );
+  const edited = row.deviceTableEdited;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <DeviceTableView
+        table={table}
+        label={`Device under test of ${row.no} ${row.subTopic}`}
+        onSaveCell={
+          editable ? (ri, ci, value) => void onSave(withCell(table, ri, ci, value)) : undefined
+        }
+      />
+      {row.deviceTable ? (
+        <span className="rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
+          edited{edited?.by ? ` by ${edited.by.displayName}` : ''}
+        </span>
+      ) : (
+        <Generated />
+      )}
+    </div>
   );
 }
 
@@ -607,9 +648,14 @@ function TopicRows({
               <Pictures list={r.pictures.environment} />
               <OpenCount n={openAt(`row:${r.id}:environment`)} />
             </TableCell>
-            <TableCell {...cellProps('device', 'max-w-[300px] text-xs')}>
-              {r.shown.device}
-              {!r.device && r.shown.device && <Generated />}
+            <TableCell {...cellProps('device', 'max-w-[420px] text-xs')}>
+              <DeviceCell
+                row={r}
+                editable={editable && !reviewMode}
+                onSave={(table) =>
+                  run({ kind: 'updateRow', rowId: r.id, patch: { deviceTable: table } })
+                }
+              />
               <Pictures list={r.pictures.device} />
               <OpenCount n={openAt(`row:${r.id}:device`)} />
             </TableCell>

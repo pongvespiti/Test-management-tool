@@ -29,6 +29,7 @@ export * from './logic/messages';
 export * from './schemas/topic-summary';
 export * from './logic/topic-summary';
 export * from './logic/options';
+export * from './logic/device-table';
 export * from './schemas/review';
 export * from './logic/review';
 export * from './schemas/test-plan';

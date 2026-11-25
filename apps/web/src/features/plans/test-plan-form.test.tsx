@@ -43,6 +43,9 @@ function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
     },
     pictures: { environment: [], device: [] },
     runs: 2,
+    deviceTable: null,
+    generatedDeviceTable: { columns: [], rows: [] },
+    deviceTableEdited: null,
     leadReviewed: null,
     managerReviewed: null,
     ...o,
@@ -248,5 +251,146 @@ describe('Test plan tab (own table)', () => {
       body: 'Use the team name',
       anchor: 'row:11:pic',
     });
+  });
+});
+
+describe('Device under test table', () => {
+  beforeEach(() => {
+    setNavigation({ params: { planId: '7' } });
+    openUrl('/projects/3/plans/7/form');
+  });
+
+  const generated = {
+    columns: [
+      { label: 'Unit', typeId: null },
+      { label: 'Phone', typeId: null },
+    ],
+    rows: [
+      ['ACU-01', 'Phone A'],
+      ['ACU-01', 'Phone B'],
+    ],
+  };
+  const withRow = (o: Partial<TestPlanItemDTO>): TestPlanDocDTO => ({
+    ...DOC,
+    topics: DOC.topics.map((t) => ({
+      ...t,
+      rows: t.rows.map((r) => (r.id === 11 ? { ...r, ...o } : r)),
+    })),
+  });
+  const patches = (api: ReturnType<typeof stub>) =>
+    api.find('PATCH', '/projects/3/plans/7/test-plan/rows/11').map((c) => c.body);
+
+  it('shows the table from the runs with merged cells and edits a value in place', async () => {
+    const api = stub(withRow({ generatedDeviceTable: generated }));
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
+    const table = await screen.findByRole('table', {
+      name: 'Device under test of 1.1 Unit operation test',
+    });
+    const unit = within(table).getByRole('cell', { name: 'ACU-01' });
+    expect(unit).toHaveAttribute('rowspan', '2');
+    expect(within(table).getAllByRole('cell', { name: 'ACU-01' })).toHaveLength(1);
+    expect(table.parentElement).toHaveTextContent('from runs');
+
+    // A single click does not open the row; a double click edits the value.
+    await user.click(unit);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.dblClick(unit);
+    const input = within(table).getByRole('textbox', { name: 'Edit Unit ACU-01' });
+    await user.clear(input);
+    await user.type(input, 'ACU-02{Escape}');
+    expect(patches(api)).toHaveLength(0);
+    await user.dblClick(within(table).getByRole('cell', { name: 'ACU-01' }));
+    const again = within(table).getByRole('textbox', { name: 'Edit Unit ACU-01' });
+    await user.clear(again);
+    await user.type(again, 'ACU-02{Enter}');
+    await waitFor(() => expect(patches(api)).toHaveLength(1));
+    expect(patches(api)[0]).toEqual({
+      deviceTable: {
+        columns: generated.columns,
+        rows: [
+          ['ACU-02', 'Phone A'],
+          ['ACU-02', 'Phone B'],
+        ],
+      },
+    });
+  });
+
+  it('edits the table in its dialog and resets it to the runs', async () => {
+    const api = stub(
+      withRow({
+        generatedDeviceTable: generated,
+        deviceTable: generated,
+        deviceTableEdited: { by: userRef(4, 'Alice Tester'), at: '2026-11-26T01:00:00.000Z' },
+      }),
+    );
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
+    const row = await screen.findByRole('row', { name: '1.1 Unit operation test' });
+    expect(row).toHaveTextContent('edited by Alice Tester');
+    await user.click(within(row).getByText('Confirm unit operation'));
+    const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
+    await user.click(within(dialog).getByRole('button', { name: 'Edit table…' }));
+    const editor = await screen.findByRole('dialog', {
+      name: 'Device under test · 1.1 Unit operation test',
+    });
+    await user.click(within(editor).getByRole('button', { name: 'Add column' }));
+    await user.type(within(editor).getByLabelText('Column 3 header'), 'OS');
+    await user.type(within(editor).getByLabelText('Row 1 OS'), '15');
+    await user.click(within(editor).getByRole('button', { name: 'Add row' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save table' }));
+    await waitFor(() => expect(patches(api)).toHaveLength(1));
+    expect(patches(api)[0]).toEqual({
+      deviceTable: {
+        columns: [...generated.columns, { label: 'OS', typeId: null }],
+        rows: [
+          ['ACU-01', 'Phone A', '15'],
+          ['ACU-01', 'Phone B', ''],
+        ],
+      },
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Edit table…' }));
+    const editor2 = await screen.findByRole('dialog', {
+      name: 'Device under test · 1.1 Unit operation test',
+    });
+    await user.click(within(editor2).getByRole('button', { name: 'Reset to values from runs' }));
+    await waitFor(() => expect(patches(api)).toHaveLength(2));
+    expect(patches(api)[1]).toEqual({ deviceTable: null });
+  });
+
+  it('turns typed text into a table, one row per line; headers are required', async () => {
+    const api = stub(
+      withRow({ device: 'ACU-01 / Phone A\nACU-02 / Phone B', generatedDeviceTable: generated }),
+    );
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('manager'));
+    const row = await screen.findByRole('row', { name: '1.1 Unit operation test' });
+    await user.click(within(row).getByText('Confirm unit operation'));
+    const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
+    await user.click(within(dialog).getByRole('button', { name: 'Turn into a table…' }));
+    const editor = await screen.findByRole('dialog', {
+      name: 'Device under test · 1.1 Unit operation test',
+    });
+    expect(within(editor).getByLabelText('Row 2 Device')).toHaveValue('ACU-02 / Phone B');
+    await user.clear(within(editor).getByLabelText('Column 1 header'));
+    await user.click(within(editor).getByRole('button', { name: 'Save table' }));
+    expect(within(editor).getByRole('alert')).toHaveTextContent('Every column needs a header.');
+    await user.type(within(editor).getByLabelText('Column 1 header'), 'Unit / Phone');
+    await user.click(within(editor).getByRole('button', { name: 'Save table' }));
+    await waitFor(() => expect(patches(api)).toHaveLength(1));
+    expect(patches(api)[0]).toEqual({
+      deviceTable: {
+        columns: [{ label: 'Unit / Phone', typeId: null }],
+        rows: [['ACU-01 / Phone A'], ['ACU-02 / Phone B']],
+      },
+    });
+  });
+
+  it('is read-only for viewers', async () => {
+    stub(withRow({ generatedDeviceTable: generated }));
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('viewer'));
+    const table = await screen.findByRole('table', {
+      name: 'Device under test of 1.1 Unit operation test',
+    });
+    await user.dblClick(within(table).getByRole('cell', { name: 'ACU-01' }));
+    expect(within(table).queryByRole('textbox')).not.toBeInTheDocument();
   });
 });

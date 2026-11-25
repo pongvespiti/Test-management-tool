@@ -1,6 +1,10 @@
 import type { TestPlan } from '@tmt/database';
 import {
   TOPIC_JUDGEMENT_LABELS,
+  deviceTableFromRuns,
+  EMPTY_DEVICE_TABLE,
+  type DeviceLibrary,
+  type DeviceTable,
   buildTopicSummary,
   sumTopicTotals,
   topicKeyOf,
@@ -10,6 +14,7 @@ import {
 } from '@tmt/shared';
 import { loadUserRefs, refOf } from '../../common/users/user-refs.js';
 import type { Db } from '../../prisma/prisma.service.js';
+import { libraryOfRow } from '../dimensions/dimensions.service.js';
 import { envOf } from '../execution/execution.mapper.js';
 import { loadTopicNotes } from '../execution/topic-summary.service.js';
 
@@ -22,6 +27,8 @@ export interface GenerationContext {
   testerOf: Map<number, string | null>;
   /** Summary report texts of this plan by topic key (own Doc No. only). */
   notes: Map<string, TopicNotesDTO>;
+  /** Device library of the project (column order and types of generated tables). */
+  library: DeviceLibrary;
 }
 
 export interface GeneratedValues {
@@ -30,6 +37,7 @@ export interface GeneratedValues {
   result: string;
   docNo: string;
   runs: number;
+  deviceTable: DeviceTable;
 }
 
 export const NO_GENERATED: GeneratedValues = {
@@ -38,6 +46,7 @@ export const NO_GENERATED: GeneratedValues = {
   result: '',
   docNo: '',
   runs: 0,
+  deviceTable: EMPTY_DEVICE_TABLE,
 };
 
 export async function loadGenerationContext(db: Db, plan: TestPlan): Promise<GenerationContext> {
@@ -79,7 +88,12 @@ export async function loadGenerationContext(db: Db, plan: TestPlan): Promise<Gen
     names.add(r.suite.name);
     if (r.suite.topic?.trim()) names.add(r.suite.topic);
   }
+  const project = await db.project.findUniqueOrThrow({
+    where: { id: plan.projectId },
+    select: { deviceLibrary: true, envDimensions: true },
+  });
   return {
+    library: libraryOfRow(project).library,
     runs: runs.map((r) => ({
       id: r.id,
       code: r.code,
@@ -136,5 +150,9 @@ export function generatedFor(ctx: GenerationContext, suiteIds: readonly number[]
     docNo = keys.map((k) => ctx.notes.get(topicKeyOf(k))?.docNo ?? '').find(Boolean) ?? '';
     if (docNo) break;
   }
-  return { device, pic, result, docNo, runs: list.length };
+  const deviceTable = deviceTableFromRuns(
+    list.map((r) => r.environment),
+    ctx.library,
+  );
+  return { device, pic, result, docNo, runs: list.length, deviceTable };
 }

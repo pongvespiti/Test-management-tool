@@ -28,6 +28,9 @@ function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
     shown,
     pictures: { environment: [], device: [] },
     runs: 1,
+    deviceTable: null,
+    generatedDeviceTable: { columns: [], rows: [] },
+    deviceTableEdited: null,
     leadReviewed: null,
     managerReviewed: null,
     ...o,
@@ -56,6 +59,33 @@ describe('printed test plan', () => {
   beforeEach(() => {
     setNavigation({ params: { planId: '7' } });
     openUrl('/projects/3/plans/7/form/print');
+  });
+
+  it('prints a Device under test table in the formal style', async () => {
+    mockApi({
+      'GET /projects/3/plans/7': makePlan(),
+      'GET /projects/3/plans/7/test-plan': doc([
+        item({
+          deviceTable: {
+            columns: [
+              { label: 'Unit', typeId: null },
+              { label: 'Phone', typeId: null },
+            ],
+            rows: [
+              ['ACU-01', 'Phone A'],
+              ['ACU-01', 'Phone B'],
+            ],
+          },
+        }),
+      ]),
+      'GET /projects/3/plans/7/reviews': [],
+    });
+    renderWithProviders(<TestPlanPrintPage />, { project: makeProject() });
+    const table = await screen.findByRole('table', {
+      name: 'Device under test of 1.1 Unit operation test',
+    });
+    expect(within(table).getByRole('columnheader', { name: 'Phone' })).toHaveClass('border-black');
+    expect(within(table).getByRole('cell', { name: 'ACU-01' })).toHaveAttribute('rowspan', '2');
   });
 
   it('shows the signatures, or blank boxes to sign by hand', async () => {

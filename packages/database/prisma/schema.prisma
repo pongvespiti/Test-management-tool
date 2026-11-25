@@ -321,6 +321,7 @@ model User {
   requirementsCreated  Requirement[]        @relation("RequirementCreatedBy")
   notifications        Notification[]
   devicesHeld          Device[]             @relation("DeviceHolder")
+  deviceTablesEdited   TestPlanRow[]        @relation("RowDeviceTableBy")
   requirementsReviewed Requirement[]        @relation("RequirementReviewedBy")
   sessionNotes         ExploratoryNote[]
 
@@ -832,6 +833,10 @@ model TestPlanRow {
   /// Not tested in this step: shown grey, data kept.
   notTested           Boolean   @default(false) @map("not_tested")
   suiteIds            Int[]     @default([]) @map("suite_ids")
+  /// Device under test table `{ columns, rows }` (see @tmt/shared device-table); null = from runs.
+  deviceTable         Json?     @map("device_table")
+  deviceTableById     Int?      @map("device_table_by_id")
+  deviceTableAt       DateTime? @map("device_table_at") @db.Timestamptz(6)
   /// "Reviewed" marks of the lead and the manager (cleared when the row is edited).
   leadReviewedById    Int?      @map("lead_reviewed_by_id")
   leadReviewedAt      DateTime? @map("lead_reviewed_at") @db.Timestamptz(6)
@@ -846,6 +851,7 @@ model TestPlanRow {
   updatedBy         User?         @relation("TestPlanRowUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   leadReviewedBy    User?         @relation("RowLeadReviewed", fields: [leadReviewedById], references: [id], onDelete: SetNull)
   managerReviewedBy User?         @relation("RowManagerReviewed", fields: [managerReviewedById], references: [id], onDelete: SetNull)
+  deviceTableBy     User?         @relation("RowDeviceTableBy", fields: [deviceTableById], references: [id], onDelete: SetNull)
 
   @@index([topicId])
   @@index([planId])
@@ -1305,25 +1311,25 @@ enum DeviceStatus {
 
 /// A physical test device (air conditioner unit, phone, router …) with the person holding it now.
 model Device {
-  id        Int          @id @default(autoincrement())
-  projectId Int          @map("project_id")
-  kind      DeviceKind
-  name      String
-  model     String?
+  id                 Int          @id @default(autoincrement())
+  projectId          Int          @map("project_id")
+  kind               DeviceKind
+  name               String
+  model              String?
   /// Model in the device library (item id); null = not linked.
-  libraryItemId String? @map("library_item_id")
+  libraryItemId      String?      @map("library_item_id")
   /// Set once the device was matched to the library (automatically or by hand).
-  libraryLinkChecked Boolean @default(false) @map("library_link_checked")
-  serial    String?
+  libraryLinkChecked Boolean      @default(false) @map("library_link_checked")
+  serial             String?
   /// OS version or firmware.
-  osVersion String?      @map("os_version")
-  status    DeviceStatus @default(available)
+  osVersion          String?      @map("os_version")
+  status             DeviceStatus @default(available)
   /// Set exactly when `status` is `in_use`.
-  holderId  Int?         @map("holder_id")
-  heldSince DateTime?    @map("held_since") @db.Timestamptz(6)
-  note      String?
-  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  holderId           Int?         @map("holder_id")
+  heldSince          DateTime?    @map("held_since") @db.Timestamptz(6)
+  note               String?
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   holder  User?   @relation("DeviceHolder", fields: [holderId], references: [id], onDelete: SetNull)

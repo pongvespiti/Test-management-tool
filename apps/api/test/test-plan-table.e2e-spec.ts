@@ -289,3 +289,78 @@ describe('test plan table', () => {
     expect([locked.status, errorCode(locked)]).toEqual([409, 'PLAN_LOCKED']);
   });
 });
+
+describe('device under test table', () => {
+  const table = {
+    columns: [
+      { label: 'Unit', typeId: null },
+      { label: 'Phone', typeId: null },
+    ],
+    rows: [
+      ['ACU-01', 'Phone A'],
+      ['ACU-01', 'Phone B'],
+    ],
+  };
+
+  it('is generated from the runs, stored when edited, reset to the runs and copied', async () => {
+    const plan = expectBody<PlanDTO>(
+      await tester.post(`${P}/plans`, { docNo: 'TP-07', title: 'Step 7' }),
+      201,
+    );
+    for (const [code, phone] of [
+      ['RA_07', 'Phone A'],
+      ['RA_08', 'Phone B'],
+      ['RA_09', 'Phone A'],
+    ])
+      expectBody<RunDTO>(
+        await tester.post(`${P}/plans/${plan.id}/runs`, {
+          suiteId: ra.id,
+          code,
+          environment: [
+            { label: 'Phone', value: phone },
+            { label: 'Unit', value: 'ACU-01' },
+          ],
+        }),
+        201,
+      );
+    const row = (await doc(plan.id)).topics[0]!.rows[0]!;
+    expect(row.deviceTable).toBeNull();
+    expect(row.generatedDeviceTable.rows).toEqual([
+      ['Phone A', 'ACU-01'],
+      ['Phone B', 'ACU-01'],
+    ]);
+    const url = `${P}/plans/${plan.id}/test-plan/rows/${row.id}`;
+
+    expectBody(await tester.patch(url, { device: 'typed text' }), 200);
+    let after = expectBody<TestPlanDocDTO>(await tester.patch(url, { deviceTable: table }), 200)
+      .topics[0]!.rows[0]!;
+    expect(after.deviceTable).toEqual(table);
+    expect(after.device).toBe('');
+    expect(after.shown.device).toBe('ACU-01 / Phone A\nACU-01 / Phone B');
+    expect(after.deviceTableEdited?.by?.displayName).toBe('Tester');
+
+    const bad = await tester.patch(url, {
+      deviceTable: { columns: table.columns, rows: [['only one']] },
+    });
+    expect(bad.status).toBe(400);
+
+    // The next step copies the stored table.
+    const next = expectBody<PlanDTO>(
+      await tester.post(`${P}/plans`, { docNo: 'TP-08', title: 'Step 8' }),
+      201,
+    );
+    const copied = expectBody<TestPlanDocDTO>(
+      await lead.post(`${P}/plans/${next.id}/test-plan/copy`, { fromPlanId: plan.id }),
+      201,
+    );
+    expect(copied.topics[0]!.rows[0]!.deviceTable).toEqual(table);
+
+    after = expectBody<TestPlanDocDTO>(await tester.patch(url, { deviceTable: null }), 200)
+      .topics[0]!.rows[0]!;
+    expect(after.deviceTable).toBeNull();
+    expect(after.deviceTableEdited).toBeNull();
+    expect(after.shown.device).toBe(
+      'RA_07: Phone A / ACU-01\nRA_08: Phone B / ACU-01\nRA_09: Phone A / ACU-01',
+    );
+  });
+});

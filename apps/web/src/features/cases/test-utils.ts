@@ -5,6 +5,8 @@ import { jest } from '@jest/globals';
 import {
   CASE_TEMPLATES,
   FIELD_TYPES,
+  MAX_DEVICE_TABLE_COLUMNS,
+  MAX_DEVICE_TABLE_ROWS,
   MAX_ENV_ROWS,
   RUN_CASE_STATUSES,
   TEST_PLAN_RESULTS,
@@ -52,6 +54,8 @@ export const testOptions = (): OptionsDTO => ({
     maxEnvRows: MAX_ENV_ROWS,
     maxUploadBytes: 25 * 1024 * 1024,
     maxAttachmentBytes: 500 * 1024 * 1024,
+    maxDeviceTableColumns: MAX_DEVICE_TABLE_COLUMNS,
+    maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
   },
 });
 

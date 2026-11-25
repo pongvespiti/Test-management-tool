@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import {
   CASE_TEMPLATES,
   FIELD_TYPES,
+  MAX_DEVICE_TABLE_COLUMNS,
+  MAX_DEVICE_TABLE_ROWS,
   MAX_ENV_ROWS,
   RUN_CASE_STATUSES,
   TEST_PLAN_RESULTS,
@@ -30,6 +32,8 @@ export class OptionsService {
         maxEnvRows: MAX_ENV_ROWS,
         maxUploadBytes: this.config.maxUploadBytes,
         maxAttachmentBytes: this.config.maxAttachmentBytes,
+        maxDeviceTableColumns: MAX_DEVICE_TABLE_COLUMNS,
+        maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
       },
     };
   }

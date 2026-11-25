@@ -45,6 +45,8 @@ describe('GET /options', () => {
         maxEnvRows: 80,
         maxUploadBytes: t.config.maxUploadBytes,
         maxAttachmentBytes: t.config.maxAttachmentBytes,
+        maxDeviceTableColumns: 20,
+        maxDeviceTableRows: 300,
       },
     });
   });

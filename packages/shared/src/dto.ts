@@ -3,6 +3,7 @@
  * the web app consumes them. Dates are ISO-8601 strings; date-only values are `YYYY-MM-DD`.
  */
 import type { DeviceLibrary } from './logic/device-library';
+import type { DeviceTable } from './logic/device-table';
 import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
 import type {
@@ -1907,6 +1908,12 @@ export interface TestPlanItemDTO {
   pictures: { environment: AttachmentDTO[]; device: AttachmentDTO[] };
   /** Runs of the linked suites in this plan. */
   runs: number;
+  /** Stored Device under test table (null = the generated one is shown). */
+  deviceTable: DeviceTable | null;
+  /** Table built from the environments of the linked runs. */
+  generatedDeviceTable: DeviceTable;
+  /** Who last saved the stored table. */
+  deviceTableEdited: { by: UserRef | null; at: string } | null;
   /** "Reviewed" marks (cleared when the row is edited). */
   leadReviewed: { by: UserRef | null; at: string } | null;
   managerReviewed: { by: UserRef | null; at: string } | null;
@@ -1935,5 +1942,11 @@ export interface OptionsDTO {
   runCaseStatuses: RunCaseStatus[];
   fieldTypes: FieldType[];
   caseTemplates: CaseTemplate[];
-  limits: { maxEnvRows: number; maxUploadBytes: number; maxAttachmentBytes: number };
+  limits: {
+    maxEnvRows: number;
+    maxUploadBytes: number;
+    maxAttachmentBytes: number;
+    maxDeviceTableColumns: number;
+    maxDeviceTableRows: number;
+  };
 }
