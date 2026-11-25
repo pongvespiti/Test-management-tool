@@ -286,7 +286,7 @@ function ReviewQueue() {
   return (
     <>
       <PageHeader
-        title="Reviews"
+        title="Case reviews"
         subtitle={
           project.requireCaseReview
             ? 'Test cases waiting for a lead’s approval. Only approved cases become Ready.'

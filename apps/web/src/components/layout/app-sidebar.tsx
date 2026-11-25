@@ -61,7 +61,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const sections = navSections(
     project?.projectId ?? null,
     isAdmin,
-    project?.can('viewTeam') ?? false,
+    (permission) => project?.can(permission as never) ?? false,
     isTechnician,
   );
 

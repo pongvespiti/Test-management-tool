@@ -4,12 +4,14 @@
  */
 export const TH: Readonly<Record<string, string>> = {
   // Menu groups
-  Testing: 'การทดสอบ',
+  Overview: 'ภาพรวม',
+  Testing: 'งานทดสอบ',
+  Planning: 'วางแผน',
   Library: 'คลังเทสต์',
   Project: 'โปรเจกต์',
   Workspace: 'พื้นที่ทำงาน',
   Admin: 'ผู้ดูแลระบบ',
-  Lab: 'ห้องแล็บ',
+  Lab: 'แล็บ',
   // Menu items and page titles
   Dashboard: 'แดชบอร์ด',
   'My work': 'งานของฉัน',
@@ -29,6 +31,7 @@ export const TH: Readonly<Record<string, string>> = {
   'Test cases': 'เทสต์เคส',
   Requirements: 'ข้อกำหนด',
   Reviews: 'รีวิวเทสต์เคส',
+  'Case reviews': 'รีวิวเทสต์เคส',
   'Shared steps': 'ขั้นตอนที่ใช้ร่วมกัน',
   'Import from Excel': 'นำเข้าจาก Excel',
   'Import test cases from Excel': 'นำเข้าเทสต์เคสจาก Excel',
@@ -36,6 +39,7 @@ export const TH: Readonly<Record<string, string>> = {
   Releases: 'รุ่นที่ปล่อย',
   Members: 'สมาชิก',
   'Device library': 'คลังอุปกรณ์',
+  'Lab devices': 'เครื่องในแล็บ',
   'Report templates': 'เทมเพลตรายงาน',
   Integrations: 'การเชื่อมต่อ',
   Settings: 'ตั้งค่า',

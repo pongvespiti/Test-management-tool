@@ -27,7 +27,7 @@ describe('translate', () => {
   });
 
   it('has a Thai wording for every menu group and item', () => {
-    const missing = projectNav(3, true)
+    const missing = projectNav(3, () => true)
       .flatMap((s) => [s.title, ...s.items.map((i) => i.label)])
       .filter((text) => !(text in TH));
     expect(missing).toEqual([]);
@@ -54,7 +54,7 @@ describe('language switch', () => {
 
     expect(screen.getByRole('link', { name: 'ข้อบกพร่อง' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'ข้อบกพร่อง' })).toBeInTheDocument();
-    expect(screen.getByText('การทดสอบ')).toBeInTheDocument();
+    expect(screen.getByText('งานทดสอบ')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('th');
     expect(window.localStorage.getItem('tmt.locale')).toBe('th');
     unmount();

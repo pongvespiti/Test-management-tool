@@ -41,11 +41,12 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/** Sidebar of a project (same groups and order as the approved mockup). */
-export function projectNav(projectId: number, showTeam = false): NavSection[] {
+/** Sidebar of a project: six groups (2026-11-25 menu design); items a role cannot use are hidden. */
+export function projectNav(projectId: number, can: (permission: string) => boolean): NavSection[] {
+  const settings = routes.settingsGeneral(projectId);
   return [
     {
-      title: 'Testing',
+      title: 'Overview',
       items: [
         {
           label: 'Dashboard',
@@ -53,8 +54,13 @@ export function projectNav(projectId: number, showTeam = false): NavSection[] {
           icon: LayoutDashboard,
           exact: true,
         },
+        { label: 'Reports', href: routes.reports(projectId), icon: ChartColumn },
+      ],
+    },
+    {
+      title: 'Testing',
+      items: [
         { label: 'My work', href: routes.myWork(projectId), icon: ListTodo },
-        ...(showTeam ? [{ label: 'Team', href: routes.team(projectId), icon: UsersRound }] : []),
         {
           label: 'Test plans',
           href: routes.plans(projectId),
@@ -63,43 +69,66 @@ export function projectNav(projectId: number, showTeam = false): NavSection[] {
         },
         { label: 'Exploratory', href: routes.sessions(projectId), icon: Compass },
         { label: 'Defects', href: routes.defects(projectId), icon: Bug },
-        { label: 'Devices', href: routes.devices(projectId), icon: Smartphone },
+      ],
+    },
+    {
+      title: 'Planning',
+      items: [
+        { label: 'Releases', href: routes.releases(projectId), icon: Flag },
+        ...(can('viewTeam')
+          ? [{ label: 'Team', href: routes.team(projectId), icon: UsersRound }]
+          : []),
+      ],
+    },
+    {
+      title: 'Lab',
+      items: [
+        {
+          label: 'Devices',
+          href: routes.devices(projectId),
+          icon: Smartphone,
+          also: [routes.settingsEnvLists(projectId)],
+        },
         { label: 'Test stands', href: routes.stands(), icon: Grid2x2 },
-        { label: 'Reports', href: routes.reports(projectId), icon: ChartColumn },
       ],
     },
     {
       title: 'Library',
       items: [
-        { label: 'Test cases', href: routes.cases(projectId), icon: ListChecks },
-        { label: 'Requirements', href: routes.requirements(projectId), icon: ScrollText },
-        { label: 'Reviews', href: routes.reviews(projectId), icon: ClipboardCheck },
-        { label: 'Shared steps', href: routes.sharedSteps(projectId), icon: Layers },
-        { label: 'Import from Excel', href: routes.import(projectId), icon: Upload },
         {
-          label: 'Suites & fields',
-          href: routes.settingsSuites(projectId),
-          icon: SlidersHorizontal,
+          label: 'Test cases',
+          href: routes.cases(projectId),
+          icon: ListChecks,
+          also: [routes.import(projectId)],
         },
+        { label: 'Requirements', href: routes.requirements(projectId), icon: ScrollText },
+        { label: 'Shared steps', href: routes.sharedSteps(projectId), icon: Layers },
+        { label: 'Case reviews', href: routes.reviews(projectId), icon: ClipboardCheck },
       ],
     },
     {
-      title: 'Project',
+      title: 'Project settings',
       items: [
-        { label: 'Releases', href: routes.releases(projectId), icon: Flag },
         { label: 'Members', href: routes.members(projectId), icon: Users },
-        {
-          label: 'Device library',
-          href: routes.settingsEnvLists(projectId),
-          icon: ListTree,
-        },
-        {
-          label: 'Report templates',
-          href: routes.settingsTemplates(projectId),
-          icon: FileSpreadsheet,
-        },
-        { label: 'Integrations', href: routes.settingsIntegrations(projectId), icon: PlugZap },
-        { label: 'Settings', href: routes.settingsGeneral(projectId), icon: Settings },
+        ...(can('manageSuites')
+          ? [
+              {
+                label: 'Suites & fields',
+                href: routes.settingsSuites(projectId),
+                icon: SlidersHorizontal,
+              },
+            ]
+          : []),
+        ...(can('manageMembers') || can('manageTemplates') || can('manageIntegrations')
+          ? [
+              {
+                label: 'Settings',
+                href: settings,
+                icon: Settings,
+                also: [routes.settingsTemplates(projectId), routes.settingsIntegrations(projectId)],
+              },
+            ]
+          : []),
       ],
     },
   ];
@@ -128,11 +157,11 @@ export const ADMIN_NAV: NavSection = {
 export function navSections(
   projectId: number | null,
   isAdmin: boolean,
-  showTeam = false,
+  can: (permission: string) => boolean,
   isTechnician = false,
 ): NavSection[] {
   if (isTechnician) return [TECHNICIAN_NAV];
-  const sections = projectId ? projectNav(projectId, showTeam) : [WORKSPACE_NAV];
+  const sections = projectId ? projectNav(projectId, can) : [WORKSPACE_NAV];
   return isAdmin ? [...sections, ADMIN_NAV] : sections;
 }
 

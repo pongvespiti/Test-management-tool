@@ -1,68 +1,73 @@
 import { describe, expect, it } from '@jest/globals';
 import { isNavItemActive, navSections, projectNav } from './nav-config';
 
-const labels = (show: boolean) => projectNav(3, show)[0]!.items.map((i) => i.label);
+const ALL = () => true;
+/** What a tester may do (no team, suites, templates, integrations or members admin). */
+const TESTER = (p: string) =>
+  !['viewTeam', 'manageSuites', 'manageTemplates', 'manageIntegrations', 'manageMembers'].includes(
+    p,
+  );
+const MANAGER = (p: string) => p === 'viewTeam';
+const items = (can: (p: string) => boolean) =>
+  projectNav(3, can).map((s) => [s.title, s.items.map((i) => i.label)]);
 
 describe('navigation config', () => {
-  it('shows the project groups of the mockup inside a project', () => {
-    const sections = projectNav(3);
-    expect(sections.map((s) => s.title)).toEqual(['Testing', 'Library', 'Project']);
-    expect(sections[0]!.items.map((i) => i.label)).toEqual([
-      'Dashboard',
-      'My work',
-      'Test plans',
-      'Exploratory',
-      'Defects',
-      'Devices',
-      'Test stands',
-      'Reports',
+  it('groups the project menu as approved', () => {
+    expect(items(ALL)).toEqual([
+      ['Overview', ['Dashboard', 'Reports']],
+      ['Testing', ['My work', 'Test plans', 'Exploratory', 'Defects']],
+      ['Planning', ['Releases', 'Team']],
+      ['Lab', ['Devices', 'Test stands']],
+      ['Library', ['Test cases', 'Requirements', 'Shared steps', 'Case reviews']],
+      ['Project settings', ['Members', 'Suites & fields', 'Settings']],
     ]);
-    expect(sections[1]!.items.map((i) => i.href)).toContain('/projects/3/settings/suites');
   });
 
-  it('adds the Team page for managers and leads only', () => {
-    expect(labels(false)).not.toContain('Team');
-    expect(labels(true)).toEqual([
-      'Dashboard',
-      'My work',
-      'Team',
-      'Test plans',
-      'Exploratory',
-      'Defects',
-      'Devices',
-      'Test stands',
-      'Reports',
-    ]);
-    expect(projectNav(3, true)[0]!.items[2]!.href).toBe('/projects/3/team');
+  it('hides what a role cannot use', () => {
+    const tester = Object.fromEntries(items(TESTER));
+    expect(tester['Planning']).toEqual(['Releases']);
+    expect(tester['Project settings']).toEqual(['Members']);
+    const manager = Object.fromEntries(items(MANAGER));
+    expect(manager['Planning']).toEqual(['Releases', 'Team']);
+    expect(manager['Project settings']).toEqual(['Members']);
+    const onlyTemplates = Object.fromEntries(items((p) => p === 'manageTemplates'));
+    expect(onlyTemplates['Project settings']).toEqual(['Members', 'Settings']);
+  });
+
+  it('keeps moved pages under their new menu item', () => {
+    const all = projectNav(3, ALL).flatMap((s) => s.items);
+    const find = (label: string) => all.find((i) => i.label === label)!;
+    expect(isNavItemActive('/projects/3/settings/environment', find('Devices'))).toBe(true);
+    expect(isNavItemActive('/projects/3/settings/templates', find('Settings'))).toBe(true);
+    expect(isNavItemActive('/projects/3/settings/integrations', find('Settings'))).toBe(true);
+    expect(isNavItemActive('/projects/3/import', find('Test cases'))).toBe(true);
+    expect(find('Case reviews').href).toBe('/projects/3/reviews');
+    expect(all.map((i) => i.label)).not.toContain('Import from Excel');
+    expect(all.map((i) => i.label)).not.toContain('Device library');
   });
 
   it('shows technicians the test stands only', () => {
-    const sections = navSections(3, false, false, true);
+    const sections = navSections(3, false, ALL, true);
     expect(sections.map((s) => s.title)).toEqual(['Lab']);
     expect(sections[0]!.items.map((i) => [i.label, i.href])).toEqual([['Test stands', '/stands']]);
-    expect(navSections(null, false).flatMap((s) => s.items.map((i) => i.href))).toContain(
-      '/stands',
-    );
   });
 
   it('shows the workspace outside projects and the admin section to admins only', () => {
-    expect(navSections(null, false).map((s) => s.title)).toEqual(['Workspace']);
-    expect(navSections(null, true).map((s) => s.title)).toEqual(['Workspace', 'Admin']);
-    expect(navSections(3, true).map((s) => s.title)).toEqual([
-      'Testing',
-      'Library',
-      'Project',
-      'Admin',
-    ]);
+    expect(navSections(null, false, ALL).map((s) => s.title)).toEqual(['Workspace']);
+    expect(navSections(null, true, ALL).map((s) => s.title)).toEqual(['Workspace', 'Admin']);
+    expect(
+      navSections(3, true, ALL)
+        .map((s) => s.title)
+        .at(-1),
+    ).toBe('Admin');
   });
 
   it('marks the dashboard only on exact match and plans also for runs', () => {
-    const [testing] = projectNav(3);
-    const [dashboard, , plans] = testing!.items;
-    expect(isNavItemActive('/projects/3', dashboard!)).toBe(true);
-    expect(isNavItemActive('/projects/3/plans', dashboard!)).toBe(false);
-    expect(isNavItemActive('/projects/3/plans/9', plans!)).toBe(true);
-    expect(isNavItemActive('/projects/3/runs/7/report', plans!)).toBe(true);
-    expect(isNavItemActive('/projects/3/defects', plans!)).toBe(false);
+    const all = projectNav(3, ALL).flatMap((s) => s.items);
+    const dashboard = all.find((i) => i.label === 'Dashboard')!;
+    const plans = all.find((i) => i.label === 'Test plans')!;
+    expect(isNavItemActive('/projects/3', dashboard)).toBe(true);
+    expect(isNavItemActive('/projects/3/plans', dashboard)).toBe(false);
+    expect(isNavItemActive('/projects/3/runs/7/report', plans)).toBe(true);
   });
 });
