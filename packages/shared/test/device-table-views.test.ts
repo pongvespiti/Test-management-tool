@@ -10,6 +10,8 @@ import {
   DEFAULT_DEVICE_TABLE_SETTINGS,
   filterTable,
   headerGroups,
+  parentHint,
+  suggestItems,
   tableSummary,
   treeLeaves,
   type DeviceLibrary,
@@ -161,5 +163,39 @@ describe('print setup', () => {
     const custom = { ...DEFAULT_PRINT_SETUP, paper: 'A3', breaks: [4, 9], deviceStyle: 'C' };
     expect(resolvePrintSetup(custom)).toEqual(custom);
     expect(printSetupSchema.safeParse({ ...custom, deviceStyle: 'E' }).success).toBe(false);
+  });
+});
+
+describe('look helpers', () => {
+  it('puts every column of the first one\'s group into the card header', () => {
+    const [card] = deviceCards(table, lib);
+    expect(card!.head.map((e) => e.label)).toEqual(['Unit', 'FW']);
+    expect(card!.items[0]!.map((e) => e.label)).toEqual(['Platform', 'Mobile']);
+    // Without the library the unit side is the first column only.
+    expect(deviceCards(table)[0]!.head.map((e) => e.label)).toEqual(['Unit']);
+  });
+
+  it('names the parent of a value when the parent is not a column', () => {
+    const noPlatform: DeviceTable = {
+      columns: [
+        { label: 'Unit', typeId: 'tu' },
+        { label: 'Mobile', typeId: 'tm' },
+      ],
+      rows: [['ACU-01', 'Phone A']],
+    };
+    expect(parentHint(noPlatform, lib, 1, 'Phone A')).toBe('Android');
+    expect(parentHint(table, lib, 3, 'Phone A')).toBe('');
+    expect(parentHint(noPlatform, lib, 0, 'ACU-01')).toBe('');
+    expect(parentHint(noPlatform, lib, 1, 'Unknown')).toBe('');
+  });
+
+  it('suggests values with their parent and the first chain below them', () => {
+    expect(suggestItems(lib, 'Mobile', [])).toEqual([
+      { value: 'Phone A', parent: 'Android', detail: '' },
+    ]);
+    expect(suggestItems(lib, 'Unit', [])).toEqual([
+      { value: 'ACU-01', parent: null, detail: 'FW 1.0' },
+    ]);
+    expect(suggestItems(lib, 'Nothing', [])).toEqual([]);
   });
 });

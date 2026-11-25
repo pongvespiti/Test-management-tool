@@ -276,6 +276,15 @@ export function TestPlanRowDialog({
                 saving={edit.isPending}
                 onClose={() => setEditingTable(false)}
                 onSave={(table) => void saveTable(table)}
+                pictures={
+                  <PictureList
+                    rowId={row.id}
+                    slot="plan_row_device"
+                    list={row.pictures.device}
+                    planId={planId}
+                    onChanged={onChanged}
+                  />
+                }
               />
               <PictureList
                 rowId={row.id}
@@ -439,7 +448,7 @@ function PictureList({
         onClick={() => picker.current?.click()}
       >
         <ImagePlus />
-        Picture
+        Attach picture
       </Button>
     </div>
   );

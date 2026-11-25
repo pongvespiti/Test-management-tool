@@ -151,27 +151,56 @@ export interface DeviceCard {
   /** Header of the first column and its value (the unit). */
   label: string;
   value: string;
+  /** Every column of the card header (the unit side) with its value, first column first. */
+  head: Entry[];
   /** The other columns of each row under it. */
   items: Entry[][];
 }
 
-/** One card per value of the first column with the rest of its rows (B). */
-export function deviceCards(table: DeviceTable): DeviceCard[] {
-  const cards: DeviceCard[] = [];
+/**
+ * One card per set of unit values with the rest of its rows (B). With the library, the unit side is
+ * every column grouped like the first one (type, model, SW ID …); without it, the first column.
+ */
+export function deviceCards(table: DeviceTable, lib?: DeviceLibrary): DeviceCard[] {
+  const groups = lib ? columnGroups(table, lib) : [];
+  const headCols = table.columns.flatMap((_, i) =>
+    i === 0 || (groups[0] !== undefined && groups[0] !== null && groups[i] === groups[0])
+      ? [i]
+      : [],
+  );
+  const cards: (DeviceCard & { key: string })[] = [];
   for (const r of table.rows) {
-    const value = r[0] ?? '';
-    let card = cards.find((c) => c.value === value);
+    const key = JSON.stringify(headCols.map((c) => r[c] ?? ''));
+    let card = cards.find((c) => c.key === key);
     if (!card) {
-      card = { label: table.columns[0]?.label ?? '', value, items: [] };
+      const head = headCols.map((c) => ({ label: table.columns[c]!.label, value: r[c] ?? '' }));
+      card = { key, label: head[0]?.label ?? '', value: head[0]?.value ?? '', head, items: [] };
       cards.push(card);
     }
     const rest = table.columns
-      .slice(1)
-      .map((c, i) => ({ label: c.label, value: r[i + 1] ?? '' }))
+      .flatMap((c, i) => (headCols.includes(i) ? [] : [{ label: c.label, value: r[i] ?? '' }]))
       .filter((e) => e.value);
     if (rest.length) card.items.push(rest);
   }
-  return cards;
+  return cards.map(({ key: _key, ...card }) => card);
+}
+
+/**
+ * The value this cell's item sits under (Android for Phone A) when that parent is not a column of
+ * the table itself; '' when there is none.
+ */
+export function parentHint(
+  table: DeviceTable,
+  lib: DeviceLibrary,
+  col: number,
+  value: string,
+): string {
+  const typeId = table.columns[col]?.typeId;
+  if (!typeId || !value) return '';
+  const shown = new Set(table.columns.map((c) => c.typeId));
+  const item = lib.items.find((i) => i.typeId === typeId && envKey(i.value) === envKey(value));
+  const parent = item ? lib.items.find((p) => p.id === item.parentId) : undefined;
+  return parent && !shown.has(parent.typeId) ? parent.value : '';
 }
 
 /** Runs of columns sharing a group, for the group header row (C). label '' = no group. */

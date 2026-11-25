@@ -1,6 +1,12 @@
 'use client';
 
-import { filterTable, type DeviceTable, type TestPlanItemDTO } from '@tmt/shared';
+import {
+  EMPTY_LIBRARY,
+  filterTable,
+  type DeviceLibrary,
+  type DeviceTable,
+  type TestPlanItemDTO,
+} from '@tmt/shared';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,9 +40,11 @@ const valuesOf = (t: DeviceTable, col: number) => [
 export function DeviceTableSheet({
   row,
   table,
+  library = EMPTY_LIBRARY,
   onClose,
 }: {
   row: TestPlanItemDTO | null;
+  library?: DeviceLibrary;
   table: DeviceTable | null;
   onClose: () => void;
 }) {
@@ -139,7 +147,7 @@ export function DeviceTableSheet({
               <p className="text-sm text-muted-foreground">No rows match.</p>
             ) : groupCol === null ? (
               <div className="overflow-auto">
-                <DeviceTableView table={shown} label={`All devices of ${name}`} />
+                <DeviceTableView table={shown} library={library} label={`All devices of ${name}`} />
               </div>
             ) : (
               valuesOf(shown, groupCol).map((v) => (
@@ -156,6 +164,7 @@ export function DeviceTableSheet({
                   </h3>
                   <div className="overflow-auto">
                     <DeviceTableView
+                      library={library}
                       table={{
                         columns: shown.columns,
                         rows: shown.rows.filter((r) => r[groupCol] === v),

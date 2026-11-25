@@ -216,6 +216,7 @@ export function TestPlanPrintPage() {
         <DeviceTableView
           table={table}
           variant={setup.deviceStyle === 'formal' ? 'formal' : 'screen'}
+          library={library}
           label={label}
         />
       );
@@ -228,7 +229,6 @@ export function TestPlanPrintPage() {
         runs={r.deviceRuns}
         axes={{ rows: '', cols: '' }}
         label={label}
-        collapsed={false}
         onShowAll={() => undefined}
       />
     );

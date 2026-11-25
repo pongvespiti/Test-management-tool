@@ -45,6 +45,18 @@ export function moveColumn(t: DeviceTable, col: number, by: -1 | 1): DeviceTable
   return { columns: swap(t.columns), rows: t.rows.map(swap) };
 }
 
+/** Moves a column to another position (drag and drop). */
+export function moveColumnTo(t: DeviceTable, from: number, to: number): DeviceTable {
+  if (from === to || from < 0 || to < 0 || from >= t.columns.length || to >= t.columns.length)
+    return t;
+  const move = <T>(list: T[]) => {
+    const next = [...list];
+    next.splice(to, 0, next.splice(from, 1)[0]!);
+    return next;
+  };
+  return { columns: move(t.columns), rows: t.rows.map(move) };
+}
+
 export const renameColumn = (
   t: DeviceTable,
   col: number,

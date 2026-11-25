@@ -337,7 +337,7 @@ describe('Device under test table', () => {
     const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
     await user.click(within(dialog).getByRole('button', { name: 'Edit table…' }));
     const editor = await screen.findByRole('dialog', {
-      name: 'Device under test · 1.1 Unit operation test',
+      name: 'Device under test',
     });
     await user.click(within(editor).getByRole('button', { name: 'Add column' }));
     await user.type(within(editor).getByLabelText('Column 3 header'), 'OS');
@@ -357,7 +357,7 @@ describe('Device under test table', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Edit table…' }));
     const editor2 = await screen.findByRole('dialog', {
-      name: 'Device under test · 1.1 Unit operation test',
+      name: 'Device under test',
     });
     await user.click(within(editor2).getByRole('button', { name: 'Reset to values from runs' }));
     await waitFor(() => expect(patches(api)).toHaveLength(2));
@@ -374,7 +374,7 @@ describe('Device under test table', () => {
     const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
     await user.click(within(dialog).getByRole('button', { name: 'Turn into a table…' }));
     const editor = await screen.findByRole('dialog', {
-      name: 'Device under test · 1.1 Unit operation test',
+      name: 'Device under test',
     });
     expect(within(editor).getByLabelText('Row 2 Device')).toHaveValue('ACU-02 / Phone B');
     await user.clear(within(editor).getByLabelText('Column 1 header'));
@@ -528,6 +528,12 @@ describe('Device under test views', () => {
     await user.click(screen.getByRole('button', { name: 'Collapse all' }));
     expect(await screen.findByText('Unit 2 · Mobile 2 · 3 rows')).toBeInTheDocument();
     expect(window.localStorage.getItem('tmt:dutCollapsed')).toBe('1');
+
+    // One row can be opened again on its own.
+    await user.click(screen.getByRole('button', { name: 'Expand' }));
+    expect(await screen.findByRole('table', name)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Collapse' }));
+    expect(screen.queryByRole('table', name)).not.toBeInTheDocument();
   });
 
   it('adds every combination of picked units and phones to the table', async () => {
@@ -549,7 +555,7 @@ describe('Device under test views', () => {
     const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
     await user.click(within(dialog).getByRole('button', { name: 'Edit table…' }));
     const editor = await screen.findByRole('dialog', {
-      name: 'Device under test · 1.1 Unit operation test',
+      name: 'Device under test',
     });
     await user.click(await within(editor).findByRole('button', { name: 'Pick from library' }));
     const pick = await screen.findByRole('dialog', { name: 'Pick from library' });

@@ -144,7 +144,9 @@ describe('printed test plan', () => {
     await waitFor(() =>
       expect(api.find('PUT', '/projects/3/plans/7/test-plan/print-setup')).toHaveLength(1),
     );
-    expect(document.querySelector('style[data-page-setup]')!.textContent).toContain('size: A3 landscape');
+    expect(document.querySelector('style[data-page-setup]')!.textContent).toContain(
+      'size: A3 landscape',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Page break before 1.2' }));
     await waitFor(() =>

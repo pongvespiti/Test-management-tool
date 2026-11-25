@@ -231,6 +231,54 @@ export function suggestValues(
   return out;
 }
 
+export interface ValueSuggestion {
+  value: string;
+  /** Value of the item it sits under (Android for Phone A), null at top level. */
+  parent: string | null;
+  /** First chain of items below it, "OS 15 · 1600 × 2560" (type label on the first only). */
+  detail: string;
+}
+
+/** Like {@link suggestValues}, with where each value sits and what hangs under it. */
+export function suggestItems(
+  lib: DeviceLibrary,
+  label: string,
+  entries: readonly Entry[],
+): ValueSuggestion[] {
+  const type = typeOfLabel(lib, label);
+  if (!type) return [];
+  const index = indexOf(lib);
+  const others = entries.filter((e) => envKey(e.label) !== envKey(label));
+  const out: ValueSuggestion[] = [];
+  const seen = new Set<string>();
+  for (const item of index.itemsOfType.get(type.id) ?? []) {
+    if (!agrees(lib, item, others)) continue;
+    const key = envKey(item.value);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const parts: string[] = [];
+    const visited = new Set<string>([item.id]);
+    for (
+      let c = childrenOf(lib, item.id)[0];
+      c && !visited.has(c.id);
+      c = childrenOf(lib, c.id)[0]
+    ) {
+      visited.add(c.id);
+      parts.push(
+        parts.length === 0
+          ? `${index.typeById.get(c.typeId)?.label ?? ''} ${c.value}`.trim()
+          : c.value,
+      );
+    }
+    out.push({
+      value: item.value,
+      parent: index.byId.get(item.parentId ?? '')?.value ?? null,
+      detail: parts.join(' · '),
+    });
+  }
+  return out;
+}
+
 /**
  * Gives the entries the spelling of the library (labels = type labels; values = an item of that
  * type, preferring one whose ancestors agree with the other entries). Nothing is added.

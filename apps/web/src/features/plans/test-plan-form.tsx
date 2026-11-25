@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  EMPTY_LIBRARY,
   PLAN_REVIEW_TOPIC,
   type AttachmentDTO,
   type PlanDTO,
@@ -68,7 +69,8 @@ import { Composer, ReportComments } from './report-comments';
 import { ReviewBar, ReviewPill } from './review-bar';
 import { DeviceTableSheet } from './device-table-sheet';
 import { DeviceTableView, shownDeviceTable, withCell } from './device-table-view';
-import { DeviceTableViews } from './device-table-views';
+import { DeviceTableFooter } from './device-table-footer';
+import { DeviceTableViews, summaryText } from './device-table-views';
 import {
   DeviceViewBar,
   DeviceViewContext,
@@ -158,17 +160,20 @@ function Generated() {
   );
 }
 
-/** Device under test: a table (stored or from the runs) or the typed text, with its badge. */
+/** Device under test: a table (stored or from the runs) or the typed text, with its footer. */
 function DeviceCell({
   row,
   editable,
   onSave,
+  onReset,
 }: {
   row: TestPlanItemDTO;
   editable: boolean;
   onSave: (table: DeviceTable) => Promise<boolean>;
+  onReset: () => void;
 }) {
   const view = useDeviceView();
+  const [own, setOwn] = useState<{ global: boolean; collapsed: boolean } | null>(null);
   const table = shownDeviceTable(row);
   if (!table)
     return (
@@ -177,36 +182,40 @@ function DeviceCell({
         {!row.device && row.shown.device && <Generated />}
       </>
     );
+  const globalCollapsed = view?.collapsed ?? false;
+  // A row's own choice holds until "Collapse all" / "Expand all" is switched again.
+  const collapsed = own && own.global === globalCollapsed ? own.collapsed : globalCollapsed;
   const edited = row.deviceTableEdited;
   const label = `Device under test of ${row.no} ${row.subTopic}`;
   const onSaveCell = editable
     ? (ri: number, ci: number, value: string) => void onSave(withCell(table, ri, ci, value))
     : undefined;
   return (
-    <div className="flex flex-col items-start gap-1">
-      {view ? (
-        <DeviceTableViews
-          table={table}
-          view={view.view}
-          settings={view.settings}
-          library={view.library}
-          runs={row.deviceRuns}
-          axes={view.axes}
-          label={label}
-          collapsed={view.collapsed}
-          onSaveCell={onSaveCell}
-          onShowAll={() => view.showAll(row, table)}
-        />
-      ) : (
-        <DeviceTableView table={table} label={label} onSaveCell={onSaveCell} />
-      )}
-      {row.deviceTable ? (
-        <span className="rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
-          edited{edited?.by ? ` by ${edited.by.displayName}` : ''}
-        </span>
-      ) : (
-        <Generated />
-      )}
+    <div className="flex flex-col items-start gap-1.5">
+      {!collapsed &&
+        (view ? (
+          <DeviceTableViews
+            table={table}
+            view={view.view}
+            settings={view.settings}
+            library={view.library}
+            runs={row.deviceRuns}
+            axes={view.axes}
+            label={label}
+            onSaveCell={onSaveCell}
+            onShowAll={() => view.showAll(row, table)}
+          />
+        ) : (
+          <DeviceTableView table={table} label={label} onSaveCell={onSaveCell} />
+        ))}
+      <DeviceTableFooter
+        edited={!!row.deviceTable}
+        editedBy={edited?.by?.displayName}
+        summary={summaryText(table, view?.library ?? EMPTY_LIBRARY)}
+        collapsed={collapsed}
+        onToggle={() => setOwn({ global: globalCollapsed, collapsed: !collapsed })}
+        onReset={editable && row.deviceTable ? onReset : undefined}
+      />
     </div>
   );
 }
@@ -468,6 +477,7 @@ export function TestPlanFormView({
       <DeviceTableSheet
         row={allOf?.row ?? null}
         table={allOf?.table ?? null}
+        library={dut.state.library}
         onClose={() => setAllOf(null)}
       />
       <ReportComments
@@ -697,6 +707,9 @@ function TopicRows({
                 editable={editable && !reviewMode}
                 onSave={(table) =>
                   run({ kind: 'updateRow', rowId: r.id, patch: { deviceTable: table } })
+                }
+                onReset={() =>
+                  void run({ kind: 'updateRow', rowId: r.id, patch: { deviceTable: null } })
                 }
               />
               <Pictures list={r.pictures.device} />

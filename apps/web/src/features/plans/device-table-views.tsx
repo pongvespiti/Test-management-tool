@@ -2,6 +2,8 @@
 
 import {
   TOPIC_JUDGEMENT_LABELS,
+  columnGroups,
+  parentHint,
   deviceCards,
   deviceMatrix,
   deviceTree,
@@ -22,6 +24,8 @@ import { Maximize2 } from 'lucide-react';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import { TOPIC_JUDGEMENT_TONES } from '@/lib/status';
+import { cn } from '@/lib/utils';
+import { CellValue, Dot, dotColor, spacedSize } from './device-table-format';
 import { DeviceTableView as TableA } from './device-table-view';
 
 /** Names of the views in the switch. */
@@ -42,7 +46,10 @@ export interface MatrixAxes {
 /** "Unit 2 · Platform 3 · 3 rows" for collapsed cells. */
 export function summaryText(table: DeviceTable, library: DeviceLibrary): string {
   const s = tableSummary(table, library);
-  return [...s.groups.map((g) => `${g.label} ${g.count}`), `${s.rows} rows`].join(' · ');
+  return [
+    ...s.groups.map((g) => `${g.label} ${g.count}`),
+    `${s.rows} ${s.rows === 1 ? 'row' : 'rows'}`,
+  ].join(' · ');
 }
 
 const sliceRows = (t: DeviceTable, n: number): DeviceTable => ({
@@ -81,117 +88,276 @@ function GroupedTable({
 }) {
   const spans = mergeSpans(table);
   const groups = headerGroups(table, library);
-  const th = 'border border-[#34495E] px-1.5 py-0.5 text-left font-semibold';
+  const th = 'px-2 py-1 font-semibold';
   return (
-    <table aria-label={label} className="border-collapse text-[11px] leading-snug">
-      <thead className="bg-[#1F2D3D] text-white">
-        {groups.some((g) => g.label) && (
-          <tr>
-            {groups.map((g, i) => (
-              <th
-                key={i}
-                colSpan={g.span}
-                scope="colgroup"
-                className={th + ' text-[10px] uppercase tracking-wide text-[#CED4DA]'}
-              >
-                {g.label}
+    <div className="overflow-hidden rounded-lg border border-[#2B4A7C]">
+      <table aria-label={label} className="border-collapse text-[11px] leading-snug">
+        <thead className="text-white">
+          {groups.some((g) => g.label) && (
+            <tr className="bg-[#2B4A7C]">
+              {groups.map((g, i) => (
+                <th
+                  key={i}
+                  colSpan={g.span}
+                  scope="colgroup"
+                  className={cn(th, 'text-center text-[10px] tracking-wide uppercase')}
+                >
+                  {g.label}
+                </th>
+              ))}
+            </tr>
+          )}
+          <tr className="bg-[#1B365D]">
+            {table.columns.map((c, i) => (
+              <th key={i} scope="col" className={cn(th, 'text-left')}>
+                {c.label}
               </th>
             ))}
           </tr>
-        )}
-        <tr>
-          {table.columns.map((c, i) => (
-            <th key={i} scope="col" className={th}>
-              {c.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {table.rows.map((r, ri) => (
-          <tr key={ri} className="even:bg-muted/60">
-            {r.map((v, ci) =>
-              spans[ri]![ci] === 0 ? null : (
-                <td
-                  key={ci}
-                  rowSpan={spans[ri]![ci]! > 1 ? spans[ri]![ci] : undefined}
-                  className="border border-border px-1.5 py-0.5 align-middle"
-                >
-                  {v}
-                </td>
-              ),
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-/** B: one card per unit with a small card per phone row. */
-function Cards({ table, limit, label }: { table: DeviceTable; limit: number; label: string }) {
-  const cards = deviceCards(table);
-  return (
-    <ul aria-label={label} className="flex flex-col gap-1.5">
-      {cards.map((c, i) => (
-        <li key={i} className="rounded-md border bg-card p-1.5">
-          <p className="text-[11px] font-semibold">
-            <span className="font-normal text-muted-foreground">{c.label} </span>
-            {c.value || '—'}
-          </p>
-          {c.items.length > 0 && (
-            <ul className="mt-1 flex flex-wrap gap-1">
-              {c.items.slice(0, limit).map((item, j) => (
-                <li
-                  key={j}
-                  className="rounded border bg-muted px-1.5 py-0.5 text-[10px] leading-tight"
-                >
-                  {item.map((e) => e.value).join(' · ')}
-                </li>
-              ))}
-              {c.items.length > limit && (
-                <li className="px-1 text-[10px] text-muted-foreground">
-                  +{c.items.length - limit} more
-                </li>
+        </thead>
+        <tbody>
+          {table.rows.map((r, ri) => (
+            <tr key={ri} className="border-t border-border/70 even:bg-muted/40">
+              {r.map((v, ci) =>
+                spans[ri]![ci] === 0 ? null : (
+                  <td
+                    key={ci}
+                    rowSpan={spans[ri]![ci]! > 1 ? spans[ri]![ci] : undefined}
+                    className={cn(
+                      'px-2 py-1 align-middle',
+                      spans[ri]![ci]! > 1 && 'border-r border-border/70 bg-[#EAF0F9]',
+                    )}
+                  >
+                    {v}
+                  </td>
+                ),
               )}
-            </ul>
-          )}
-        </li>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** B: one card per unit (type chip, model, SW IDs in the header) with a small card per phone row. */
+function Cards({
+  table,
+  library,
+  limit,
+  label,
+}: {
+  table: DeviceTable;
+  library: DeviceLibrary;
+  limit: number;
+  label: string;
+}) {
+  const cards = deviceCards(table, library);
+  const colOf = (l: string) => table.columns.findIndex((c) => c.label === l);
+  return (
+    <ul aria-label={label} className="flex flex-col gap-2">
+      {cards.map((c, i) => {
+        const color = dotColor(table, library, 0, c.value);
+        const [first, second, ...more] = c.head;
+        return (
+          <li key={i} className="overflow-hidden rounded-lg border bg-card">
+            <div
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5"
+              style={{ backgroundColor: `${color}14` }}
+            >
+              <span
+                className="rounded px-1.5 py-px text-[10px] font-semibold"
+                style={{ color, backgroundColor: `${color}26` }}
+              >
+                {first?.value || '—'}
+              </span>
+              {second && <span className="text-xs font-semibold">{second.value || '—'}</span>}
+              {more.map((e, j) => (
+                <span
+                  key={j}
+                  className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"
+                >
+                  {e.label}
+                  {e.value && <CellValue value={e.value} />}
+                </span>
+              ))}
+            </div>
+            {c.items.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5 p-2">
+                {c.items.slice(0, limit).map((item, j) => {
+                  const [head, ...rest] = item;
+                  const hint = head
+                    ? parentHint(table, library, colOf(head.label), head.value)
+                    : '';
+                  const sub = rest.map((e) => spacedSize(e.value));
+                  if (hint && sub.length) sub[0] = `${hint} ${sub[0]}`;
+                  return (
+                    <li key={j} className="rounded-md border bg-background px-2 py-1">
+                      <p className="text-[11px] font-semibold">{head?.value}</p>
+                      {sub.length > 0 && (
+                        <p className="text-[10px] text-muted-foreground">{sub.join(' · ')}</p>
+                      )}
+                    </li>
+                  );
+                })}
+                {c.items.length > limit && (
+                  <li className="self-center px-1 text-[10px] text-muted-foreground">
+                    +{c.items.length - limit} more
+                  </li>
+                )}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The tree cut after `limit` leaves. */
+export function pruneTree(nodes: DeviceTreeNode[], limit: number): DeviceTreeNode[] {
+  let left = limit;
+  const walk = (list: DeviceTreeNode[]): DeviceTreeNode[] => {
+    const out: DeviceTreeNode[] = [];
+    for (const node of list) {
+      if (left <= 0) break;
+      if (node.children.length === 0) {
+        left -= 1;
+        out.push(node);
+      } else {
+        const children = walk(node.children);
+        if (children.length) out.push({ ...node, children });
+      }
+    }
+    return out;
+  };
+  return walk(nodes);
+}
+
+/** A node whose single-child chain ends in a leaf (a phone with its OS and resolution). */
+function isLeafChain(node: DeviceTreeNode): boolean {
+  let n = node;
+  while (n.children.length === 1) n = n.children[0]!;
+  return n.children.length === 0;
+}
+
+const TREE_LABEL = 'text-[9px] font-normal uppercase tracking-wide text-muted-foreground';
+
+/** One tree line: a node and the single children of its group, then the branches under it. */
+function TreeNode({
+  node,
+  depth,
+  labelled,
+  groupOf,
+  table,
+  library,
+}: {
+  node: DeviceTreeNode;
+  depth: number;
+  labelled: boolean;
+  groupOf: (column: string) => string | null | undefined;
+  table: DeviceTable;
+  library: DeviceLibrary;
+}) {
+  const chain = [node];
+  let last = node;
+  while (
+    depth > 0 &&
+    last.children.length === 1 &&
+    groupOf(last.children[0]!.column) === groupOf(last.column)
+  ) {
+    last = last.children[0]!;
+    chain.push(last);
+  }
+  const showLabels = labelled || last.children.length > 0;
+  const color = depth === 0 ? dotColor(table, library, 0, node.value) : null;
+  return (
+    <li className="flex flex-col gap-1">
+      <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[11px] leading-snug">
+        {color && <Dot color={color} className="self-center" />}
+        {chain.map((n, i) => (
+          <span key={i} className="inline-flex items-baseline gap-1">
+            {showLabels && <span className={TREE_LABEL}>{n.column}</span>}
+            <span className={i === 0 && !showLabels ? 'font-semibold' : undefined}>
+              <CellValue value={n.value || '—'} />
+            </span>
+          </span>
+        ))}
+      </p>
+      {last.children.length > 0 && (
+        <TreeList
+          nodes={last.children}
+          depth={depth + 1}
+          groupOf={groupOf}
+          table={table}
+          library={library}
+        />
+      )}
+    </li>
+  );
+}
+
+/** D: nested list with guide lines; siblings that are plain leaves share one small-caps heading. */
+function TreeList({
+  nodes,
+  depth,
+  groupOf,
+  table,
+  library,
+  label,
+}: {
+  nodes: DeviceTreeNode[];
+  label?: string;
+  depth: number;
+  groupOf: (column: string) => string | null | undefined;
+  table: DeviceTable;
+  library: DeviceLibrary;
+}) {
+  const leaves = nodes.length > 1 && nodes.every(isLeafChain) && depth > 0;
+  return (
+    <ul
+      aria-label={label}
+      className={cn('flex flex-col gap-1', depth > 0 && 'ml-1 border-l border-border pl-3')}
+    >
+      {leaves && <li className={TREE_LABEL}>{nodes[0]!.column}</li>}
+      {nodes.map((n, i) => (
+        <TreeNode
+          key={i}
+          node={n}
+          depth={depth}
+          labelled={depth === 0 || nodes.length === 1}
+          groupOf={groupOf}
+          table={table}
+          library={library}
+        />
       ))}
     </ul>
   );
 }
 
-/** Tree nodes in display order with their depth, stopping after `limit` leaves. */
-function flattenTree(nodes: DeviceTreeNode[], limit: number) {
-  const out: { node: DeviceTreeNode; depth: number }[] = [];
-  let leaves = 0;
-  const walk = (list: DeviceTreeNode[], depth: number) => {
-    for (const node of list) {
-      if (leaves >= limit) return;
-      out.push({ node, depth });
-      if (node.children.length === 0) leaves += 1;
-      else walk(node.children, depth + 1);
-    }
-  };
-  walk(nodes, 0);
-  return out;
-}
-
-/** D: nested list, cut after `limit` leaves. */
-function Tree({ nodes, limit, label }: { nodes: DeviceTreeNode[]; limit: number; label: string }) {
+function Tree({
+  table,
+  library,
+  limit,
+  label,
+}: {
+  table: DeviceTable;
+  library: DeviceLibrary;
+  limit: number;
+  label: string;
+}) {
+  const groups = columnGroups(table, library);
+  const groupOf = (column: string) => groups[table.columns.findIndex((c) => c.label === column)];
+  const nodes = pruneTree(deviceTree(table), limit);
   return (
-    <ul aria-label={label} className="flex flex-col">
-      {flattenTree(nodes, limit).map(({ node, depth }, i) => (
-        <li key={i} style={{ paddingLeft: depth * 12 }} className="text-[11px] leading-snug">
-          <span className="text-muted-foreground">
-            {depth > 0 ? '└ ' : ''}
-            {node.column}:{' '}
-          </span>
-          <span className={depth === 0 ? 'font-semibold' : undefined}>{node.value || '—'}</span>
-        </li>
-      ))}
-    </ul>
+    <TreeList
+      nodes={nodes}
+      depth={0}
+      groupOf={groupOf}
+      table={table}
+      library={library}
+      label={label}
+    />
   );
 }
 
@@ -279,7 +445,7 @@ export function hiddenCount(
     case 'C':
       return table.rows.length - l.C;
     case 'B':
-      return deviceCards(table).reduce((n, c) => n + Math.max(0, c.items.length - l.B), 0);
+      return deviceCards(table, library).reduce((n, c) => n + Math.max(0, c.items.length - l.B), 0);
     case 'D':
       return treeLeaves(deviceTree(table)) - l.D;
     case 'F': {
@@ -303,7 +469,6 @@ export function DeviceTableViews({
   runs,
   axes,
   label,
-  collapsed,
   onSaveCell,
   onShowAll,
 }: {
@@ -314,35 +479,28 @@ export function DeviceTableViews({
   runs: DeviceRun[];
   axes: MatrixAxes;
   label: string;
-  collapsed: boolean;
   onSaveCell?: (row: number, col: number, value: string) => void;
   onShowAll: () => void;
 }) {
-  if (collapsed)
-    return (
-      <button
-        type="button"
-        className="text-left text-[11px] text-muted-foreground underline-offset-2 hover:underline"
-        onClick={(e) => {
-          e.stopPropagation();
-          onShowAll();
-        }}
-      >
-        {summaryText(table, library)}
-      </button>
-    );
   const l = settings.limits;
   const hidden = hiddenCount(view, table, settings, library);
   const body = (() => {
     switch (view) {
       case 'A':
-        return <TableA table={sliceRows(table, l.A)} label={label} onSaveCell={onSaveCell} />;
+        return (
+          <TableA
+            table={sliceRows(table, l.A)}
+            library={library}
+            label={label}
+            onSaveCell={onSaveCell}
+          />
+        );
       case 'C':
         return <GroupedTable table={sliceRows(table, l.C)} library={library} label={label} />;
       case 'B':
-        return <Cards table={table} limit={l.B} label={label} />;
+        return <Cards table={table} library={library} limit={l.B} label={label} />;
       case 'D':
-        return <Tree nodes={deviceTree(table)} limit={l.D} label={label} />;
+        return <Tree table={table} library={library} limit={l.D} label={label} />;
       case 'F':
         return (
           <Matrix
