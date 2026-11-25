@@ -25,6 +25,7 @@ import {
   requiredLine,
 } from './common';
 import { envKey } from '../logic/env-dimensions';
+import { libraryProblems } from '../logic/device-library';
 import { tagSchema } from './library';
 
 export const envEntrySchema = z.object({
@@ -406,3 +407,48 @@ export const renameEnvSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 export type RenameEnvInput = z.infer<typeof renameEnvSchema>;
+
+const libraryId = z.string().trim().min(1).max(40);
+
+/** `PUT …/device-library` — the whole library of the project (types and items). */
+export const deviceLibrarySchema = z
+  .object({
+    types: z
+      .array(
+        z.object({
+          id: libraryId,
+          label: requiredLine(100),
+          color: z
+            .string()
+            .regex(/^#[0-9A-Fa-f]{6}$/)
+            .nullable()
+            .default(null),
+        }),
+      )
+      .max(200),
+    items: z
+      .array(
+        z.object({
+          id: libraryId,
+          typeId: libraryId,
+          value: z.string().trim().max(200),
+          parentId: libraryId.nullable().default(null),
+          note: z.string().trim().max(500).default(''),
+        }),
+      )
+      .max(5000),
+  })
+  .superRefine((lib, ctx) => {
+    for (const p of libraryProblems(lib)) {
+      ctx.addIssue({ code: 'custom', path: [p.code, p.id], message: p.code });
+    }
+  });
+export type DeviceLibraryInput = z.infer<typeof deviceLibrarySchema>;
+
+/** `POST …/device-library/map` — respell a value typed outside the library to a listed one. */
+export const mapUnlistedSchema = z.object({
+  label: requiredLine(100),
+  from: requiredLine(200),
+  to: requiredLine(200),
+});
+export type MapUnlistedInput = z.infer<typeof mapUnlistedSchema>;

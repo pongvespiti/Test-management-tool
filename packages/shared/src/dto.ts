@@ -2,6 +2,7 @@
  * Response shapes of the REST API (`/api/v1`). Plain types only — the server maps DB rows to these,
  * the web app consumes them. Dates are ISO-8601 strings; date-only values are `YYYY-MM-DD`.
  */
+import type { DeviceLibrary } from './logic/device-library';
 import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
 import type {
@@ -1267,6 +1268,32 @@ export interface RenameEnvResultDTO {
 
 export interface EnvDimensionsDTO {
   dimensions: EnvDimension[];
+}
+
+/** The project's device library. */
+export type DeviceLibraryDTO = DeviceLibrary;
+
+/** A run environment value whose label has no type, or whose type has no such item. */
+export interface UnlistedValueDTO {
+  label: string;
+  value: string;
+  /** Number of runs (and sessions) that use it. */
+  runs: number;
+}
+
+export interface UnlistedValuesDTO {
+  values: UnlistedValueDTO[];
+}
+
+export interface RenameLibraryResultDTO {
+  library: DeviceLibrary;
+  updatedRuns: number;
+  updatedSuites: number;
+  updatedViews: number;
+}
+
+export interface UpdatedRunsDTO {
+  updatedRuns: number;
 }
 
 export interface NormalizeRunsResultDTO {
