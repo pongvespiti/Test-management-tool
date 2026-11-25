@@ -125,9 +125,19 @@ pages** with user-controlled page setup.
   pictures of the cell stay).
 - Display merges a cell with the cells below while the value is the same **and** the cells to its
   left are merged too (Excel-like), in every view and in print / Excel.
+- **Quick edit in place**: double-clicking a value in the Device under test cell of the test plan
+  table edits that value right there (Enter saves, Esc cancels); the dialog is for bigger changes.
 - Existing rows with typed text in `device` and no table keep showing the text; the editor offers
   to turn it into a table (one row per line).
 - Compare with another step: a changed table marks the cell as changed.
+
+### 3b. Values typed outside the library
+
+- Values typed in a run or in the editor that are not in the library are **not added
+  automatically**. They are saved in the run / table as typed. The library page lists
+  "Values not in the library" (label, value, used by n runs); a lead adds them one by one or
+  several at once, choosing where in the tree they go, or maps them to an existing item
+  (which respells the runs, as "normalize runs" does today).
 
 ### 4. Web views (per user)
 
