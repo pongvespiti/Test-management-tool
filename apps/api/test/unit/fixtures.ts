@@ -77,6 +77,7 @@ export function projectRow(overrides: Partial<Project> = {}): Project {
     nextDefectSeq: 1,
     nextSessionSeq: 1,
     envDimensions: [],
+    deviceLibrary: null,
     createdById: 1,
     createdAt: T0,
     updatedAt: T0,

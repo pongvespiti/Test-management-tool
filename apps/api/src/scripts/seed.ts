@@ -40,7 +40,7 @@ import {
   DEMO_DEVICES,
   DEMO_REQUIREMENTS,
   DEMO_RESULT_PATTERN,
-  DEMO_ENV_LISTS,
+  DEMO_DEVICE_LIBRARY,
   DEMO_RUNS,
   DEMO_SESSIONS,
   DEMO_SHARED_STEP,
@@ -346,7 +346,7 @@ async function seedProjectContent(
     dueDate: dayFromToday(dueInDays),
   });
 
-  await call('PUT', `${projectPath}/env-dimensions`, { dimensions: DEMO_ENV_LISTS });
+  await call('PUT', `${projectPath}/device-library`, DEMO_DEVICE_LIBRARY);
 
   let firstNg: number | null = null;
   for (const [index, demo] of DEMO_RUNS.entries()) {
