@@ -184,10 +184,13 @@ pages** with user-controlled page setup.
 
 ## Designer's calls (owner may change)
 
-- Library storage: new tables for types and items (project-scoped), replacing
-  `projects.env_dimensions`. A migration converts each existing list into a type and its values
-  into items under the items of the parent list's matching value; values listed under "Any"
-  become top-level items of that type.
+- Library storage: one JSON document on the project (`projects.device_library`: types and items),
+  validated by a shared schema and saved whole, created lazily from `env_dimensions` on first read:
+  each list becomes a type, its values items under the items of the parent list's matching value;
+  values listed under "Any" become top-level items of that type. (Revised from "new tables" while
+  planning: same pattern as the lists today, small data.)
+- Moving items in the library is done with menu actions (Move up / down, Move under…); drag and
+  drop is deferred (the app has no drag-and-drop library yet).
 - The existing features that read the lists (run form suggestions, normalize runs, rename value,
   report label order) are moved to the tree with the same behaviour.
 - Per-user view choice is stored server-side on the user (new user preference), so it follows the
