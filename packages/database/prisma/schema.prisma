@@ -1310,6 +1310,8 @@ model Device {
   kind      DeviceKind
   name      String
   model     String?
+  /// Model in the device library (item id); null = not linked.
+  libraryItemId String? @map("library_item_id")
   serial    String?
   /// OS version or firmware.
   osVersion String?      @map("os_version")

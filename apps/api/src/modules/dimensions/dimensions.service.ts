@@ -100,6 +100,14 @@ export class DimensionsService {
           'Someone changed the device library meanwhile — reload it and try again',
         );
       const saved = await this.save(tx, ctx.id, input);
+      // Lab devices whose model was removed keep their model text and become unlinked.
+      await tx.device.updateMany({
+        where: {
+          projectId: ctx.id,
+          libraryItemId: { not: null, notIn: input.items.map((i) => i.id) },
+        },
+        data: { libraryItemId: null },
+      });
       await this.activity.log(tx, {
         projectId: ctx.id,
         userId: me.id,

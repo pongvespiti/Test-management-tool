@@ -188,3 +188,71 @@ describe('devices', () => {
     );
   });
 });
+
+describe('lab devices and the device library', () => {
+  const LIB = {
+    types: [
+      { id: 'tp', label: 'Platform', color: null },
+      { id: 'tm', label: 'Mobile', color: null },
+      { id: 'to', label: 'OS ver', color: null },
+    ],
+    items: [
+      { id: 'android', typeId: 'tp', value: 'Android', parentId: null, note: '' },
+      { id: 'phoneA', typeId: 'tm', value: 'Phone A', parentId: 'android', note: '' },
+      { id: 'os15', typeId: 'to', value: '15', parentId: 'phoneA', note: '' },
+    ],
+  };
+  let linked: DeviceDTO;
+
+  it('links an existing device whose model names one library model', async () => {
+    const before = add({ kind: 'phone', name: 'PH-01', model: ' phone a ' });
+    const fifteen = add({ kind: 'phone', name: 'PH-02', model: '15' });
+    await Promise.all([before, fifteen]);
+    expectBody(await lead.put(`${P}/device-library`, LIB), 200);
+    const rows = await list(viewer);
+    linked = rows.find((d) => d.name === 'PH-01')!;
+    expect(linked).toMatchObject({ libraryItemId: 'phoneA', modelPath: 'Android › Phone A' });
+    expect(rows.find((d) => d.name === 'PH-02')).toMatchObject({
+      libraryItemId: null,
+      modelPath: null,
+    });
+  });
+
+  it('refuses an unknown library item and lets a device be unlinked', async () => {
+    const bad = await tom.post(`${P}/devices`, {
+      kind: 'phone',
+      name: 'PH-03',
+      libraryItemId: 'nope',
+    });
+    expect(bad.status).toBe(422);
+    expect(errorCode(bad)).toBe('UNKNOWN_LIBRARY_ITEM');
+    const created = add({ kind: 'phone', name: 'PH-04', libraryItemId: 'phoneA' });
+    expect((await created).modelPath).toBe('Android › Phone A');
+    const off = expectBody<DeviceDTO>(
+      await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: null }),
+      200,
+    );
+    expect(off).toMatchObject({ libraryItemId: null, model: 'phone a' });
+    expectBody(await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: 'phoneA' }), 200);
+  });
+
+  it('clears links when the library item is removed', async () => {
+    const lib = expectBody<{ revision?: number }>(await lead.get(`${P}/device-library`), 200);
+    expectBody(
+      await lead.put(`${P}/device-library`, {
+        ...LIB,
+        revision: lib.revision,
+        items: LIB.items.filter((i) => i.id === 'android'),
+        types: LIB.types.slice(0, 1),
+      }),
+      200,
+    );
+    const rows = await list(viewer);
+    expect(rows.find((d) => d.name === 'PH-01')).toMatchObject({
+      libraryItemId: null,
+      modelPath: null,
+      model: 'phone a',
+    });
+    expect(rows.find((d) => d.name === 'PH-04')!.libraryItemId).toBeNull();
+  });
+});

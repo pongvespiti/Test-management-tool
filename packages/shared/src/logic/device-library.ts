@@ -386,3 +386,47 @@ export function mergeEntries(current: readonly Entry[], add: readonly Entry[]): 
   }
   return out;
 }
+
+// ------------------------------------------------------------------------------- lab devices
+
+/** Values from the top item down to the item, e.g. `Android › Phone A` (null = no such item). */
+export function itemPath(lib: DeviceLibrary, itemId: string): string | null {
+  const item = indexOf(lib).byId.get(itemId);
+  if (!item) return null;
+  return [...ancestorsOf(lib, itemId).reverse(), item].map((i) => i.value).join(' › ');
+}
+
+/**
+ * The library item a lab device's model text stands for: the only item with items under it
+ * (a model, not a version) whose value matches; null when none or several match.
+ */
+export function linkCandidate(lib: DeviceLibrary, modelText: string | null): LibraryItem | null {
+  const key = envKey(modelText ?? '');
+  if (key === '') return null;
+  const index = indexOf(lib);
+  const hits = lib.items.filter(
+    (i) => envKey(i.value) === key && (index.children.get(i.id)?.length ?? 0) > 0,
+  );
+  return hits.length === 1 ? hits[0]! : null;
+}
+
+const OS_TYPE = /\b(os|fw|firmware|version|ver)\b/;
+
+/** OS / firmware values found below an item (types named like OS, FW, firmware or version). */
+export function osSuggestions(lib: DeviceLibrary, itemId: string): string[] {
+  const index = indexOf(lib);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const walk = (parentId: string) => {
+    for (const child of index.children.get(parentId) ?? []) {
+      const label = envKey(index.typeById.get(child.typeId)?.label ?? '');
+      if (OS_TYPE.test(label) && !seen.has(envKey(child.value))) {
+        seen.add(envKey(child.value));
+        out.push(child.value);
+      }
+      walk(child.id);
+    }
+  };
+  walk(itemId);
+  return out;
+}

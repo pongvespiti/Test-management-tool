@@ -1688,6 +1688,10 @@ export interface DeviceDTO {
   kind: DeviceKind;
   name: string;
   model: string | null;
+  /** Model in the device library (item id); null = not linked. */
+  libraryItemId: string | null;
+  /** Path of the linked library item, e.g. `Android › Phone A` (null when not linked). */
+  modelPath: string | null;
   serial: string | null;
   osVersion: string | null;
   status: DeviceStatus;

@@ -34,7 +34,7 @@ export class DevicesController {
 
   @Post()
   @ProjectPermission('writeDevices')
-  @ApiErrorCodes('DEVICE_NAME_TAKEN')
+  @ApiErrorCodes('DEVICE_NAME_TAKEN', 'UNKNOWN_LIBRARY_ITEM')
   create(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
@@ -45,7 +45,7 @@ export class DevicesController {
 
   @Patch(':deviceId')
   @ProjectPermission('writeDevices')
-  @ApiErrorCodes('DEVICE_NOT_FOUND', 'DEVICE_NAME_TAKEN', 'DEVICE_IN_USE')
+  @ApiErrorCodes('DEVICE_NOT_FOUND', 'DEVICE_NAME_TAKEN', 'DEVICE_IN_USE', 'UNKNOWN_LIBRARY_ITEM')
   update(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,

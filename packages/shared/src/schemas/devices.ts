@@ -23,6 +23,8 @@ const deviceFields = {
   /** OS version or firmware of the device. */
   osVersion: optionalLine(80),
   note: optionalLine(1000),
+  /** Model in the device library (an item id); null = not linked. */
+  libraryItemId: z.string().trim().min(1).max(40).nullable().optional(),
 };
 
 export const createDeviceSchema = z.object(deviceFields);
