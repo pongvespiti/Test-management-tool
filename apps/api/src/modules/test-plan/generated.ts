@@ -3,8 +3,13 @@ import {
   TOPIC_JUDGEMENT_LABELS,
   deviceTableFromRuns,
   EMPTY_DEVICE_TABLE,
+  envKey,
   type DeviceLibrary,
+  type DeviceRun,
   type DeviceTable,
+  type Judgement,
+  type ResultStatus,
+  type TopicJudgement,
   buildTopicSummary,
   sumTopicTotals,
   topicKeyOf,
@@ -29,6 +34,8 @@ export interface GenerationContext {
   notes: Map<string, TopicNotesDTO>;
   /** Device library of the project (column order and types of generated tables). */
   library: DeviceLibrary;
+  /** Result of each run (for the matrix view). */
+  resultOf: Map<number, TopicJudgement>;
 }
 
 export interface GeneratedValues {
@@ -38,6 +45,7 @@ export interface GeneratedValues {
   docNo: string;
   runs: number;
   deviceTable: DeviceTable;
+  deviceRuns: DeviceRun[];
 }
 
 export const NO_GENERATED: GeneratedValues = {
@@ -47,7 +55,23 @@ export const NO_GENERATED: GeneratedValues = {
   docNo: '',
   runs: 0,
   deviceTable: EMPTY_DEVICE_TABLE,
+  deviceRuns: [],
 };
+
+/**
+ * Result of one run: its judgement when set, else from its cases (any NG = NOT PASS, nothing
+ * executed = NOT STARTED, something left = IN PROGRESS, else PASS).
+ */
+export function runResult(
+  judgement: Judgement | null,
+  statuses: readonly ResultStatus[],
+): TopicJudgement {
+  if (judgement) return judgement === 'not_pass' ? 'not_pass' : 'pass';
+  if (statuses.some((s) => s === 'ng')) return 'not_pass';
+  if (statuses.every((s) => s === 'untested')) return 'not_started';
+  if (statuses.some((s) => s === 'untested' || s === 'blocked')) return 'in_progress';
+  return 'pass';
+}
 
 export async function loadGenerationContext(db: Db, plan: TestPlan): Promise<GenerationContext> {
   const runs = await db.testRun.findMany({
@@ -60,6 +84,7 @@ export async function loadGenerationContext(db: Db, plan: TestPlan): Promise<Gen
       sortOrder: true,
       environment: true,
       testerId: true,
+      judgement: true,
       build: { select: { name: true } },
       suite: { select: { id: true, name: true, topic: true, sortOrder: true } },
     },
@@ -94,6 +119,15 @@ export async function loadGenerationContext(db: Db, plan: TestPlan): Promise<Gen
   });
   return {
     library: libraryOfRow(project).library,
+    resultOf: new Map(
+      runs.map((r) => [
+        r.id,
+        runResult(
+          r.judgement,
+          caseRows.filter((c) => c.runId === r.id).map((c) => c.status),
+        ),
+      ]),
+    ),
     runs: runs.map((r) => ({
       id: r.id,
       code: r.code,
@@ -154,5 +188,20 @@ export function generatedFor(ctx: GenerationContext, suiteIds: readonly number[]
     list.map((r) => r.environment),
     ctx.library,
   );
-  return { device, pic, result, docNo, runs: list.length, deviceTable };
+  // Latest run of each environment (a re-run replaces the earlier result).
+  const latest = new Map<string, (typeof list)[number]>();
+  for (const r of list)
+    latest.set(
+      r.environment
+        .map((e) => `${envKey(e.label)}=${envKey(e.value)}`)
+        .sort()
+        .join('|'),
+      r,
+    );
+  const deviceRuns = [...latest.values()].map((r) => ({
+    code: r.code,
+    environment: r.environment.map((e) => ({ label: e.label, value: e.value })),
+    result: ctx.resultOf.get(r.id) ?? 'not_started',
+  }));
+  return { device, pic, result, docNo, runs: list.length, deviceTable, deviceRuns };
 }

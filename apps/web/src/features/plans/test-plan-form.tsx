@@ -66,7 +66,15 @@ import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { Composer, ReportComments } from './report-comments';
 import { ReviewBar, ReviewPill } from './review-bar';
+import { DeviceTableSheet } from './device-table-sheet';
 import { DeviceTableView, shownDeviceTable, withCell } from './device-table-view';
+import { DeviceTableViews } from './device-table-views';
+import {
+  DeviceViewBar,
+  DeviceViewContext,
+  useDeviceView,
+  useDeviceViewState,
+} from './device-view-bar';
 import { TestPlanRowDialog } from './test-plan-row-dialog';
 
 const RESULT_TONES: Record<string, { fg: string; bg: string }> = {
@@ -160,6 +168,7 @@ function DeviceCell({
   editable: boolean;
   onSave: (table: DeviceTable) => Promise<boolean>;
 }) {
+  const view = useDeviceView();
   const table = shownDeviceTable(row);
   if (!table)
     return (
@@ -169,15 +178,28 @@ function DeviceCell({
       </>
     );
   const edited = row.deviceTableEdited;
+  const label = `Device under test of ${row.no} ${row.subTopic}`;
+  const onSaveCell = editable
+    ? (ri: number, ci: number, value: string) => void onSave(withCell(table, ri, ci, value))
+    : undefined;
   return (
     <div className="flex flex-col items-start gap-1">
-      <DeviceTableView
-        table={table}
-        label={`Device under test of ${row.no} ${row.subTopic}`}
-        onSaveCell={
-          editable ? (ri, ci, value) => void onSave(withCell(table, ri, ci, value)) : undefined
-        }
-      />
+      {view ? (
+        <DeviceTableViews
+          table={table}
+          view={view.view}
+          settings={view.settings}
+          library={view.library}
+          runs={row.deviceRuns}
+          axes={view.axes}
+          label={label}
+          collapsed={view.collapsed}
+          onSaveCell={onSaveCell}
+          onShowAll={() => view.showAll(row, table)}
+        />
+      ) : (
+        <DeviceTableView table={table} label={label} onSaveCell={onSaveCell} />
+      )}
       {row.deviceTable ? (
         <span className="rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
           edited{edited?.by ? ` by ${edited.by.displayName}` : ''}
@@ -226,6 +248,8 @@ export function TestPlanFormView({
   const edit = useEditTestPlan(projectId, plan.id);
   const reviews = usePlanReviews(projectId, plan.id);
   const [editing, setEditing] = useState<TestPlanItemDTO | null>(null);
+  const [allOf, setAllOf] = useState<{ row: TestPlanItemDTO; table: DeviceTable } | null>(null);
+  const dut = useDeviceViewState((row, table) => setAllOf({ row, table }));
   const [copying, setCopying] = useState(false);
   const [reviewMode, setReviewMode] = useState(false);
   const [compareWith, setCompareWith] = useState<number | null>(null);
@@ -377,56 +401,75 @@ export function TestPlanFormView({
             description="Copy the test plan of an earlier step, add a topic, or add test runs to the plan."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="min-w-max">
-              <TableHeader>
-                <TableRow className={HEAD_ROW}>
-                  {[
-                    'No.',
-                    'Topic',
-                    'Sub No.',
-                    'Sub topic',
-                    'Purpose',
-                    'Test category',
-                    'Test environment',
-                    'Device under test',
-                    'PIC',
-                    'Result',
-                    'Doc No.',
-                    'Remark',
-                    'Report',
-                  ].map((h, i) => (
-                    <TableHead key={h} className={cn(TH, i === 0 && 'pl-5')}>
-                      {h}
+          <DeviceViewContext.Provider value={dut.state}>
+            <DeviceViewBar
+              state={dut.state}
+              tables={topics.flatMap((t) =>
+                t.rows.flatMap((r) => {
+                  const table = shownDeviceTable(r);
+                  return table ? [table] : [];
+                }),
+              )}
+              onView={dut.setView}
+              onAxes={dut.setAxes}
+              onCollapsed={dut.setCollapsed}
+            />
+            <div className="overflow-x-auto">
+              <Table className="min-w-max">
+                <TableHeader>
+                  <TableRow className={HEAD_ROW}>
+                    {[
+                      'No.',
+                      'Topic',
+                      'Sub No.',
+                      'Sub topic',
+                      'Purpose',
+                      'Test category',
+                      'Test environment',
+                      'Device under test',
+                      'PIC',
+                      'Result',
+                      'Doc No.',
+                      'Remark',
+                      'Report',
+                    ].map((h, i) => (
+                      <TableHead key={h} className={cn(TH, i === 0 && 'pl-5')}>
+                        {h}
+                      </TableHead>
+                    ))}
+                    <TableHead className={cn(TH, 'pr-5')}>
+                      <span className="sr-only">Actions</span>
                     </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {topics.map((t, ti) => (
+                    <TopicRows
+                      key={t.id}
+                      topic={t}
+                      first={ti === 0}
+                      last={ti === topics.length - 1}
+                      editable={editable}
+                      onEdit={setEditing}
+                      run={run}
+                      reviewOf={reviewOf}
+                      reviewMode={reviewMode}
+                      diffOf={(r) => diffOf(t.name, r)}
+                      openAt={openAt}
+                      onCell={(anchor, label) => setCellComment({ anchor, label })}
+                    />
                   ))}
-                  <TableHead className={cn(TH, 'pr-5')}>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {topics.map((t, ti) => (
-                  <TopicRows
-                    key={t.id}
-                    topic={t}
-                    first={ti === 0}
-                    last={ti === topics.length - 1}
-                    editable={editable}
-                    onEdit={setEditing}
-                    run={run}
-                    reviewOf={reviewOf}
-                    reviewMode={reviewMode}
-                    diffOf={(r) => diffOf(t.name, r)}
-                    openAt={openAt}
-                    onCell={(anchor, label) => setCellComment({ anchor, label })}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableBody>
+              </Table>
+            </div>
+          </DeviceViewContext.Provider>
         )}
       </SectionCard>
+      <DeviceTableSheet
+        row={allOf?.row ?? null}
+        table={allOf?.table ?? null}
+        onClose={() => setAllOf(null)}
+      />
       <ReportComments
         plan={plan}
         topic={PLAN_REVIEW_TOPIC}

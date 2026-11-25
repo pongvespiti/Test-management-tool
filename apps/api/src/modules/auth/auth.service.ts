@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { ChangePasswordInput, LoginInput, MeDTO } from '@tmt/shared';
+import {
+  DEVICE_TABLE_VIEWS,
+  type ChangePasswordInput,
+  type DeviceTableView,
+  type LoginInput,
+  type MeDTO,
+  type PreferencesInput,
+} from '@tmt/shared';
 import { AppConfig } from '../../config/app-config.js';
 import {
   AppException,
@@ -90,6 +97,15 @@ export class AuthService {
   }
 
   /** Stores (or with null clears) the caller's signature picture from a data URL. */
+  /** Saves the caller's own choices; fields left out keep their value. */
+  async savePreferences(userId: number, input: PreferencesInput): Promise<void> {
+    if (input.deviceTableView === undefined) return;
+    await this.prisma.db.user.update({
+      where: { id: userId },
+      data: { deviceTableView: input.deviceTableView },
+    });
+  }
+
   async saveSignature(userId: number, dataUrl: string | null): Promise<void> {
     let bytes: Buffer | null = null;
     if (dataUrl !== null) {
@@ -121,6 +137,13 @@ export class AuthService {
     return {
       user: toUserDTO(user),
       hasSignature: user.signature !== null,
+      preferences: {
+        deviceTableView: (DEVICE_TABLE_VIEWS as readonly string[]).includes(
+          user.deviceTableView ?? '',
+        )
+          ? (user.deviceTableView as DeviceTableView)
+          : null,
+      },
       memberships: user.memberships.map((m) => ({
         projectId: m.project.id,
         projectKey: m.project.key,

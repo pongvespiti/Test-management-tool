@@ -30,6 +30,7 @@ function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
     runs: 1,
     deviceTable: null,
     generatedDeviceTable: { columns: [], rows: [] },
+    deviceRuns: [],
     deviceTableEdited: null,
     leadReviewed: null,
     managerReviewed: null,

@@ -10,7 +10,7 @@ import {
   type ApiCall,
 } from '@/features/cases/test-utils';
 import { setNavigation } from '@/test/mocks/next-navigation';
-import { makeProject, renderWithProviders } from '@/test/render';
+import { makeProject, makeUser, renderWithProviders } from '@/test/render';
 import { PlanDetailPage } from './plan-detail-page';
 import { draftReview, makePlan, makeRun } from './test-fixtures';
 
@@ -45,6 +45,7 @@ function item(o: Partial<TestPlanItemDTO> = {}): TestPlanItemDTO {
     runs: 2,
     deviceTable: null,
     generatedDeviceTable: { columns: [], rows: [] },
+    deviceRuns: [],
     deviceTableEdited: null,
     leadReviewed: null,
     managerReviewed: null,
@@ -289,7 +290,7 @@ describe('Device under test table', () => {
     const unit = within(table).getByRole('cell', { name: 'ACU-01' });
     expect(unit).toHaveAttribute('rowspan', '2');
     expect(within(table).getAllByRole('cell', { name: 'ACU-01' })).toHaveLength(1);
-    expect(table.parentElement).toHaveTextContent('from runs');
+    expect(table.closest('td')).toHaveTextContent('from runs');
 
     // A single click does not open the row; a double click edits the value.
     await user.click(unit);
@@ -392,5 +393,174 @@ describe('Device under test table', () => {
     });
     await user.dblClick(within(table).getByRole('cell', { name: 'ACU-01' }));
     expect(within(table).queryByRole('textbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('Device under test views', () => {
+  beforeEach(() => {
+    setNavigation({ params: { planId: '7' } });
+    openUrl('/projects/3/plans/7/form');
+    window.localStorage.clear();
+  });
+
+  const big: TestPlanItemDTO['generatedDeviceTable'] = {
+    columns: [
+      { label: 'Unit', typeId: 'tu' },
+      { label: 'Mobile', typeId: 'tm' },
+    ],
+    rows: [
+      ['ACU-01', 'Phone A'],
+      ['ACU-01', 'Phone B'],
+      ['ACU-02', 'Phone A'],
+    ],
+  };
+  const library = {
+    types: [
+      { id: 'tu', label: 'Unit', color: null },
+      { id: 'tm', label: 'Mobile', color: null },
+    ],
+    items: [
+      { id: 'u1', typeId: 'tu', value: 'ACU-01', parentId: null, note: '' },
+      { id: 'u2', typeId: 'tu', value: 'ACU-02', parentId: null, note: '' },
+      { id: 'm1', typeId: 'tm', value: 'Phone A', parentId: null, note: '' },
+      { id: 'm2', typeId: 'tm', value: 'Phone B', parentId: null, note: '' },
+    ],
+  };
+  const doc = (): TestPlanDocDTO => ({
+    ...DOC,
+    topics: DOC.topics.map((t) => ({
+      ...t,
+      rows: t.rows.map((r) =>
+        r.id === 11
+          ? {
+              ...r,
+              generatedDeviceTable: big,
+              deviceRuns: [
+                {
+                  code: 'R1',
+                  environment: [
+                    { label: 'Unit', value: 'ACU-01' },
+                    { label: 'Mobile', value: 'Phone A' },
+                  ],
+                  result: 'not_pass' as const,
+                },
+              ],
+            }
+          : r,
+      ),
+    })),
+  });
+  const extra = {
+    'GET /projects/3/device-library': library,
+    'PUT /auth/me/preferences': undefined,
+  };
+  const name = { name: 'Device under test of 1.1 Unit operation test' };
+
+  it('starts in the project default view and saves the view a user picks', async () => {
+    const api = stub(doc(), extra);
+    const project = makeProject({
+      myRole: 'manager',
+      deviceTableSettings: {
+        defaultView: 'B',
+        limits: { A: 5, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
+      },
+    });
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, { project });
+    const cards = await screen.findByRole('list', name);
+    expect(within(cards).getByText('ACU-02')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'C · Grouped' }));
+    const grouped = await screen.findByRole('table', name);
+    // Group row (library branches) above the column headers.
+    expect(within(grouped).getAllByRole('columnheader', { name: 'Mobile' })).toHaveLength(2);
+    expect(api.find('PUT', '/auth/me/preferences')[0]!.body).toEqual({ deviceTableView: 'C' });
+
+    await user.click(screen.getByRole('radio', { name: 'D · Tree' }));
+    expect(within(await screen.findByRole('list', name)).getAllByText('Phone A')).toHaveLength(2);
+  });
+
+  it('follows the saved view of the user and shows results in the matrix', async () => {
+    stub(doc(), extra);
+    renderWithProviders(<PlanDetailPage view="form" />, {
+      project: makeProject({ myRole: 'viewer' }),
+      auth: {
+        me: {
+          user: makeUser(),
+          memberships: [],
+          hasSignature: false,
+          preferences: { deviceTableView: 'F' },
+        },
+      },
+    });
+    const matrix = await screen.findByRole('table', name);
+    const acu01 = within(matrix).getByRole('rowheader', { name: 'ACU-01' }).closest('tr')!;
+    expect(acu01).toHaveTextContent('NOT PASS');
+    expect(acu01).toHaveTextContent('—');
+  });
+
+  it('cuts the table at the project limit, shows all in the side panel and collapses', async () => {
+    stub(doc(), extra);
+    const project = makeProject({
+      myRole: 'manager',
+      deviceTableSettings: {
+        defaultView: 'A',
+        limits: { A: 2, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
+      },
+    });
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, { project });
+    const table = await screen.findByRole('table', name);
+    expect(within(table).queryByRole('cell', { name: 'ACU-02' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show all (+1)' }));
+    const panel = await screen.findByRole('dialog', {
+      name: 'Device under test · 1.1 Unit operation test',
+    });
+    expect(within(panel).getByRole('cell', { name: 'ACU-02' })).toBeInTheDocument();
+    await user.type(within(panel).getByLabelText('Search'), 'phone b');
+    expect(within(panel).getByText('1 of 3 rows')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(await screen.findByText('Unit 2 · Mobile 2 · 3 rows')).toBeInTheDocument();
+    expect(window.localStorage.getItem('tmt:dutCollapsed')).toBe('1');
+  });
+
+  it('adds every combination of picked units and phones to the table', async () => {
+    const api = stub(
+      {
+        ...doc(),
+        topics: doc().topics.map((t) => ({
+          ...t,
+          rows: t.rows.map((r) => (r.id === 11 ? { ...r, deviceTable: big } : r)),
+        })),
+      },
+      extra,
+    );
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    const row = await screen.findByRole('row', { name: '1.1 Unit operation test' });
+    await user.click(within(row).getByText('Confirm unit operation'));
+    const dialog = await screen.findByRole('dialog', { name: '1.1 Unit operation test' });
+    await user.click(within(dialog).getByRole('button', { name: 'Edit table…' }));
+    const editor = await screen.findByRole('dialog', {
+      name: 'Device under test · 1.1 Unit operation test',
+    });
+    await user.click(await within(editor).findByRole('button', { name: 'Pick from library' }));
+    const pick = await screen.findByRole('dialog', { name: 'Pick from library' });
+    for (const n of ['Unit ACU-01', 'Unit ACU-02', 'Mobile Phone B'])
+      await user.click(within(pick).getByRole('checkbox', { name: n }));
+    expect(within(pick).getByRole('radio', { name: 'Every combination' })).toBeChecked();
+    await user.click(within(pick).getByRole('button', { name: 'Add' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save table' }));
+    await waitFor(() =>
+      expect(api.find('PATCH', '/projects/3/plans/7/test-plan/rows/11')).toHaveLength(1),
+    );
+    const body = api.find('PATCH', '/projects/3/plans/7/test-plan/rows/11')[0]!.body as {
+      deviceTable: { rows: string[][] };
+    };
+    expect(body.deviceTable.rows.slice(3)).toEqual([
+      ['ACU-01', 'Phone B'],
+      ['ACU-02', 'Phone B'],
+    ]);
   });
 });

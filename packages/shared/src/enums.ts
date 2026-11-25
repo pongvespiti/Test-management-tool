@@ -218,3 +218,7 @@ export type StandRequestStatus = (typeof STAND_REQUEST_STATUSES)[number];
 
 /** Requests a technician still has to act on. */
 export const OPEN_STAND_REQUEST_STATUSES: readonly StandRequestStatus[] = ['requested', 'accepted'];
+
+/** Ways to show a Device under test table on screen: clean table, cards, dark header with groups, tree, matrix. */
+export const DEVICE_TABLE_VIEWS = ['A', 'B', 'C', 'D', 'F'] as const;
+export type DeviceTableView = (typeof DEVICE_TABLE_VIEWS)[number];

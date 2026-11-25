@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  combineRows,
   envKey,
   expandPick,
   mergeEntries,
@@ -33,6 +34,7 @@ export function PickFromLibraryDialog({
   open,
   onClose,
   onPick,
+  onPickRows,
 }: {
   library: DeviceLibrary;
   /** Lab devices, to show how many of a model the lab has. */
@@ -40,7 +42,13 @@ export function PickFromLibraryDialog({
   open: boolean;
   onClose: () => void;
   onPick: (entries: EnvEntryDTO[]) => void;
+  /**
+   * For a table: several units / phones may be ticked; gives the rows, either every combination
+   * of different groups or one row per ticked item.
+   */
+  onPickRows?: (rows: EnvEntryDTO[][]) => void;
 }) {
+  const [mode, setMode] = useState<'combine' | 'each'>('combine');
   const [picked, setPicked] = useState<string[]>([]);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
@@ -72,6 +80,16 @@ export function PickFromLibraryDialog({
       else entries = mergeEntries(entries, expandPick(library, option.id).entries);
     }
   }
+
+  // Each pick on its own, with its chosen values (for table rows).
+  const perPick = expanded.map((p) => {
+    let own = p.entries;
+    for (const c of p.choices) {
+      const option = c.options.find((o) => o.id === chosen[`${p.id}:${c.type.id}`]);
+      if (option) own = mergeEntries(own, expandPick(library, option.id).entries);
+    }
+    return own;
+  });
 
   // Two picks may not disagree on a type (two phones, or phones of two platforms).
   let clash: string | null = null;
@@ -165,7 +183,24 @@ export function PickFromLibraryDialog({
           )),
         )}
 
-        {clash && (
+        {onPickRows && picked.length > 1 && (
+          <RadioGroup
+            aria-label="Rows"
+            value={mode}
+            onValueChange={(v) => setMode(v as 'combine' | 'each')}
+            className="flex flex-wrap gap-4"
+          >
+            <label className="flex items-center gap-1.5 text-sm">
+              <RadioGroupItem value="combine" aria-label="Every combination" />
+              Every combination (units × phones)
+            </label>
+            <label className="flex items-center gap-1.5 text-sm">
+              <RadioGroupItem value="each" aria-label="One row per item" />
+              One row per item
+            </label>
+          </RadioGroup>
+        )}
+        {clash && !onPickRows && (
           <p role="alert" className="text-sm text-destructive">
             Pick one {clash} per run
           </p>
@@ -175,8 +210,12 @@ export function PickFromLibraryDialog({
             Cancel
           </Button>
           <Button
-            disabled={picked.length === 0 || missing || clash !== null}
-            onClick={() => onPick(entries)}
+            disabled={picked.length === 0 || missing || (clash !== null && !onPickRows)}
+            onClick={() =>
+              onPickRows
+                ? onPickRows(mode === 'combine' ? combineRows(perPick) : perPick)
+                : onPick(entries)
+            }
           >
             Add
           </Button>

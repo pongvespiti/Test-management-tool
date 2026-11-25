@@ -99,6 +99,7 @@ const tester = {
     me: {
       user: makeUser(),
       hasSignature: false,
+      preferences: { deviceTableView: null },
       memberships: [
         {
           projectId: 3,

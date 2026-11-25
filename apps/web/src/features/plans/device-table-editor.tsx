@@ -97,8 +97,8 @@ export function DeviceTableEditor({
   };
   const entriesLeftOf = (r: string[], col: number): EnvEntryDTO[] =>
     draft.columns.slice(0, col).map((c, i) => ({ label: c.label, value: r[i] ?? '' }));
-  const addPicked = (entries: EnvEntryDTO[]) => {
-    setDraft((t) => addEntriesRow(t, entries, typeIdOf));
+  const addPicked = (rows: EnvEntryDTO[][]) => {
+    setDraft((t) => rows.reduce((acc, entries) => addEntriesRow(acc, entries, typeIdOf), t));
     setPicking(false);
   };
 
@@ -290,7 +290,8 @@ export function DeviceTableEditor({
           devices={devices}
           open={picking}
           onClose={() => setPicking(false)}
-          onPick={addPicked}
+          onPick={(entries) => addPicked([entries])}
+          onPickRows={addPicked}
         />
       </DialogContent>
     </Dialog>

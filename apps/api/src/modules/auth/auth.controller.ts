@@ -15,7 +15,9 @@ import { ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   changePasswordSchema,
   loginSchema,
+  preferencesSchema,
   signatureSchema,
+  type PreferencesInput,
   type SignatureInput,
   type ChangePasswordInput,
   type LoginInput,
@@ -114,6 +116,16 @@ export class AuthController {
       'X-Content-Type-Options': 'nosniff',
     });
     return new StreamableFile(bytes);
+  }
+
+  /** Saves the caller's own preferences (Device under test view). */
+  @Put('me/preferences')
+  @HttpCode(204)
+  savePreferences(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: preferencesSchema }) body: PreferencesInput,
+  ): Promise<void> {
+    return this.auth.savePreferences(user.id, body);
   }
 
   /** Saves the caller's signature: a PNG or JPEG data URL of at most 200 KB. */

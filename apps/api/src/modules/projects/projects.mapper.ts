@@ -1,5 +1,11 @@
 import type { Build, Project, Release } from '@tmt/database';
-import type { BuildDTO, ProjectDTO, ProjectRole, ReleaseDTO } from '@tmt/shared';
+import {
+  resolveDeviceTableSettings,
+  type BuildDTO,
+  type ProjectDTO,
+  type ProjectRole,
+  type ReleaseDTO,
+} from '@tmt/shared';
 import { dateOnly } from '../../common/users/user-refs.js';
 
 export function toProjectDTO(p: Project, role: ProjectRole): ProjectDTO {
@@ -11,6 +17,7 @@ export function toProjectDTO(p: Project, role: ProjectRole): ProjectDTO {
     docNoPattern: p.docNoPattern,
     isArchived: p.isArchived,
     requireCaseReview: p.requireCaseReview,
+    deviceTableSettings: resolveDeviceTableSettings(p.deviceTableSettings),
     myRole: role,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),

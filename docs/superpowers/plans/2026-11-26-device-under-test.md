@@ -52,3 +52,25 @@ R2–R5 get their own detailed task list when they start; this file details R1.
   suggestions from the library filtered by the cells to the left; Fill from test runs; Pick from library (one row
   per pick); Turn text into a table; Reset to values from runs.
 ### Task 5: Verify, review, commit, report
+
+## R2 — views (started 2026-11-26)
+
+### R2 review focus
+1. F: a pair with no matching run shows "—"; several runs → the worst result wins (NOT PASS > IN PROGRESS > NOT STARTED > PASS).
+2. Limits come from the project settings (DTO), never from web constants; "Show all" opens the side panel, the plan stays.
+3. A user's view choice is saved on the server and follows the user; with none saved the project default applies.
+4. Collapse all is per browser (localStorage, guarded).
+
+### Task R2.1 Shared
+- `DEVICE_TABLE_VIEWS` (A B C D F), `DeviceTableSettings` + `DEFAULT_DEVICE_TABLE_SETTINGS` + schema.
+- Logic: `columnGroups` (top-level library branch of each column), `defaultAxes`, `deviceMatrix` (F), `deviceTree` (D),
+  `deviceCards` (B), `headerGroups` (C), `tableSummary`, `filterTable`, `combineRows` (every combination).
+### Task R2.2 Database + API
+- `projects.device_table_settings jsonb`, `users.device_table_view text`; ProjectDTO.deviceTableSettings (defaults
+  filled), project update accepts it (lead); MeDTO.preferences; `PUT /auth/me/preferences`.
+- TestPlanItemDTO.deviceRuns `{ code, environment, result }` of the linked runs (latest per environment).
+### Task R2.3 Web
+- View switch above the test plan table, views B C D F, limits + "Show all" side panel (search, filter by column,
+  group by column), "Collapse all", Settings card (default view + limits), Pick from library: every combination /
+  one row per item.
+### Task R2.4 Verify, commit, report — then R3 starts.

@@ -41,14 +41,30 @@ describe('RequireAuth', () => {
     setNavigation({ pathname: '/projects/3/cases' });
     const tech = makeUser({ isTechnician: true });
     const { unmount } = renderWithProviders(<RequireAuth>secret page</RequireAuth>, {
-      auth: { user: tech, me: { user: tech, memberships: [], hasSignature: false } },
+      auth: {
+        user: tech,
+        me: {
+          user: tech,
+          memberships: [],
+          hasSignature: false,
+          preferences: { deviceTableView: null },
+        },
+      },
     });
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/stands'));
     expect(screen.queryByText('secret page')).not.toBeInTheDocument();
     unmount();
     setNavigation({ pathname: '/stands' });
     renderWithProviders(<RequireAuth>stands page</RequireAuth>, {
-      auth: { user: tech, me: { user: tech, memberships: [], hasSignature: false } },
+      auth: {
+        user: tech,
+        me: {
+          user: tech,
+          memberships: [],
+          hasSignature: false,
+          preferences: { deviceTableView: null },
+        },
+      },
     });
     expect(screen.getByText('stands page')).toBeInTheDocument();
   });

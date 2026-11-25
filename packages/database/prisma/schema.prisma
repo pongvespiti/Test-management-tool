@@ -250,6 +250,8 @@ enum IntegrationKind {
 
 /// A person who signs in. Users are deactivated, never deleted (history keeps their name).
 model User {
+  /// Own Device under test view (A, B, C, D, F); null = the project default.
+  deviceTableView    String?      @map("device_table_view")
   id                 Int          @id @default(autoincrement())
   /// Stored lower-case; unique case-insensitively by construction.
   username           String       @unique
@@ -367,26 +369,28 @@ model ApiToken {
 // ----------------------------------------------------------------------------------- projects
 
 model Project {
-  id                Int      @id @default(autoincrement())
+  id                  Int      @id @default(autoincrement())
   /// Short upper-case key used in ids (e.g. `ACS`).
-  key               String   @unique
-  name              String
-  description       String?
+  key                 String   @unique
+  name                String
+  description         String?
   /// Document-number pattern for test plans, tokens {YY} {YYYY} {MM} {SEQ}.
-  docNoPattern      String   @map("doc_no_pattern")
-  isArchived        Boolean  @default(false) @map("is_archived")
+  docNoPattern        String   @map("doc_no_pattern")
+  isArchived          Boolean  @default(false) @map("is_archived")
   /// When true only leads can make cases `ready` (review workflow).
-  requireCaseReview Boolean  @default(false) @map("require_case_review")
+  requireCaseReview   Boolean  @default(false) @map("require_case_review")
   /// Next defect number (`BUG-<n>`), incremented atomically.
-  nextDefectSeq     Int      @default(1) @map("next_defect_seq")
-  nextSessionSeq    Int      @default(1) @map("next_session_seq")
+  nextDefectSeq       Int      @default(1) @map("next_defect_seq")
+  nextSessionSeq      Int      @default(1) @map("next_session_seq")
   /// Lists of values behind the run environment labels: `{ label, parent, values: { value, parent }[] }[]`.
-  envDimensions     Json     @default("[]") @map("env_dimensions")
+  envDimensions       Json     @default("[]") @map("env_dimensions")
   /// Device library `{ types, items }` (see @tmt/shared device-library); null = not built yet.
-  deviceLibrary     Json?    @map("device_library")
-  createdById       Int?     @map("created_by_id")
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deviceLibrary       Json?    @map("device_library")
+  /// Device under test view settings `{ defaultView, limits }` (see @tmt/shared); null = defaults.
+  deviceTableSettings Json?    @map("device_table_settings")
+  createdById         Int?     @map("created_by_id")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   createdBy       User?                @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   members         ProjectMember[]

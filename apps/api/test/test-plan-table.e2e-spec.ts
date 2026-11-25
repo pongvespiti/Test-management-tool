@@ -325,6 +325,11 @@ describe('device under test table', () => {
       );
     const row = (await doc(plan.id)).topics[0]!.rows[0]!;
     expect(row.deviceTable).toBeNull();
+    // Matrix input: latest run per environment with its result (RA_09 replaced RA_07).
+    expect(row.deviceRuns.map((r) => [r.code, r.result])).toEqual([
+      ['RA_09', 'not_started'],
+      ['RA_08', 'not_started'],
+    ]);
     expect(row.generatedDeviceTable.rows).toEqual([
       ['Phone A', 'ACU-01'],
       ['Phone B', 'ACU-01'],
@@ -362,5 +367,35 @@ describe('device under test table', () => {
     expect(after.shown.device).toBe(
       'RA_07: Phone A / ACU-01\nRA_08: Phone B / ACU-01\nRA_09: Phone A / ACU-01',
     );
+  });
+});
+
+describe('device under test views', () => {
+  it('keeps the project view settings (lead) and the view of each user', async () => {
+    const projectId = Number(P.split('/')[2]);
+    const settings = {
+      defaultView: 'C',
+      limits: { A: 3, B: 4, C: 3, D: 6, fRows: 5, fCols: 3 },
+    };
+    expect((await tester.patch(P, { deviceTableSettings: settings })).status).toBe(403);
+    expect((await lead.patch(P, { deviceTableSettings: { defaultView: 'Z' } })).status).toBe(400);
+    const project = expectBody<{ deviceTableSettings: unknown }>(
+      await lead.patch(P, { deviceTableSettings: settings }),
+      200,
+    );
+    expect(project.deviceTableSettings).toEqual(settings);
+    expect(projectId).toBeGreaterThan(0);
+
+    type Me = { preferences: { deviceTableView: string | null } };
+    expect(expectBody<Me>(await tester.get('/auth/me'), 200).preferences).toEqual({
+      deviceTableView: null,
+    });
+    expect((await tester.put('/auth/me/preferences', { deviceTableView: 'F' })).status).toBe(204);
+    expect(expectBody<Me>(await tester.get('/auth/me'), 200).preferences.deviceTableView).toBe('F');
+    expect((await tester.put('/auth/me/preferences', { deviceTableView: 'X' })).status).toBe(400);
+    expect((await tester.put('/auth/me/preferences', { deviceTableView: null })).status).toBe(204);
+    expect(
+      expectBody<Me>(await tester.get('/auth/me'), 200).preferences.deviceTableView,
+    ).toBeNull();
   });
 });

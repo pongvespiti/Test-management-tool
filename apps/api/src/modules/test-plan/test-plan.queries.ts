@@ -100,6 +100,7 @@ export async function loadTestPlan(
           runs: generated.runs,
           deviceTable,
           generatedDeviceTable: generated.deviceTable,
+          deviceRuns: generated.deviceRuns,
           deviceTableEdited: r.deviceTableAt
             ? { by: refOf(users, r.deviceTableById), at: r.deviceTableAt.toISOString() }
             : null,

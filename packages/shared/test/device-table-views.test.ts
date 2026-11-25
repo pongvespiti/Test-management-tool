@@ -1,0 +1,154 @@
+import { describe, expect, it } from '@jest/globals';
+import {
+  columnGroups,
+  combineRows,
+  defaultAxes,
+  deviceCards,
+  deviceMatrix,
+  deviceTableSettingsSchema,
+  deviceTree,
+  DEFAULT_DEVICE_TABLE_SETTINGS,
+  filterTable,
+  headerGroups,
+  tableSummary,
+  treeLeaves,
+  type DeviceLibrary,
+  type DeviceTable,
+} from '../src';
+
+const lib: DeviceLibrary = {
+  types: [
+    { id: 'tu', label: 'Unit', color: null },
+    { id: 'tf', label: 'FW', color: null },
+    { id: 'tp', label: 'Platform', color: null },
+    { id: 'tm', label: 'Mobile', color: null },
+  ],
+  items: [
+    { id: 'u1', typeId: 'tu', value: 'ACU-01', parentId: null, note: '' },
+    { id: 'f1', typeId: 'tf', value: '1.0', parentId: 'u1', note: '' },
+    { id: 'p1', typeId: 'tp', value: 'Android', parentId: null, note: '' },
+    { id: 'm1', typeId: 'tm', value: 'Phone A', parentId: 'p1', note: '' },
+  ],
+};
+const table: DeviceTable = {
+  columns: [
+    { label: 'Unit', typeId: 'tu' },
+    { label: 'FW', typeId: 'tf' },
+    { label: 'Platform', typeId: 'tp' },
+    { label: 'Mobile', typeId: 'tm' },
+    { label: 'Note', typeId: null },
+  ],
+  rows: [
+    ['ACU-01', '1.0', 'Android', 'Phone A', ''],
+    ['ACU-01', '1.0', 'iOS', 'Phone C', ''],
+    ['ACU-02', '1.1', 'Android', 'Phone B', 'x'],
+  ],
+};
+
+describe('groups', () => {
+  it('finds the top-level branch of each column and the header groups', () => {
+    expect(columnGroups(table, lib)).toEqual(['tu', 'tu', 'tp', 'tp', null]);
+    expect(headerGroups(table, lib)).toEqual([
+      { label: 'Unit', span: 2 },
+      { label: 'Platform', span: 2 },
+      { label: '', span: 1 },
+    ]);
+    expect(tableSummary(table, lib)).toEqual({
+      groups: [
+        { label: 'Unit', count: 2 },
+        { label: 'Platform', count: 3 },
+      ],
+      rows: 3,
+    });
+  });
+
+  it('puts the most varied group on the matrix rows', () => {
+    expect(defaultAxes(table, lib)).toEqual({ rowCol: 3, colCol: 0 });
+    const plain: DeviceTable = {
+      columns: [
+        { label: 'A', typeId: null },
+        { label: 'B', typeId: null },
+      ],
+      rows: [
+        ['1', 'x'],
+        ['2', 'x'],
+      ],
+    };
+    expect(defaultAxes(plain, lib)).toEqual({ rowCol: 0, colCol: 1 });
+    expect(defaultAxes({ columns: [plain.columns[0]!], rows: [] }, lib)).toBeNull();
+  });
+});
+
+describe('deviceMatrix', () => {
+  it('shows the worst result of the runs having both values, null without a run', () => {
+    const env = (unit: string, mobile: string) => [
+      { label: 'unit', value: unit },
+      { label: 'Mobile', value: mobile },
+    ];
+    const m = deviceMatrix(table, 3, 0, [
+      { code: 'R1', environment: env('ACU-01', 'Phone A'), result: 'pass' },
+      { code: 'R2', environment: env('acu-01', 'phone a'), result: 'not_pass' },
+      { code: 'R3', environment: env('ACU-02', 'Phone B'), result: 'in_progress' },
+    ]);
+    expect(m.rows).toEqual(['Phone A', 'Phone C', 'Phone B']);
+    expect(m.cols).toEqual(['ACU-01', 'ACU-02']);
+    expect(m.cells).toEqual([
+      ['not_pass', null],
+      [null, null],
+      [null, 'in_progress'],
+    ]);
+  });
+});
+
+describe('tree, cards, filter, combinations', () => {
+  it('builds a tree with one node per value under a parent', () => {
+    const tree = deviceTree(table);
+    expect(tree.map((n) => n.value)).toEqual(['ACU-01', 'ACU-02']);
+    expect(tree[0]!.children.map((n) => n.value)).toEqual(['1.0']);
+    expect(tree[0]!.children[0]!.children.map((n) => n.value)).toEqual(['Android', 'iOS']);
+    expect(treeLeaves(tree)).toBe(3);
+  });
+
+  it('makes one card per unit with the rest of its rows', () => {
+    const cards = deviceCards(table);
+    expect(cards.map((c) => [c.value, c.items.length])).toEqual([
+      ['ACU-01', 2],
+      ['ACU-02', 1],
+    ]);
+    expect(cards[1]!.items[0]).toContainEqual({ label: 'Note', value: 'x' });
+  });
+
+  it('filters by text and by a column value', () => {
+    expect(filterTable(table, { search: 'phone c' }).rows).toHaveLength(1);
+    expect(filterTable(table, { column: 2, value: 'Android' }).rows).toHaveLength(2);
+    expect(filterTable(table, {}).rows).toHaveLength(3);
+  });
+
+  it('crosses picks of different groups and keeps picks of one group apart', () => {
+    const u1 = [{ label: 'Unit', value: 'ACU-01' }];
+    const u2 = [{ label: 'Unit', value: 'ACU-02' }];
+    const pa = [
+      { label: 'Platform', value: 'Android' },
+      { label: 'Mobile', value: 'Phone A' },
+    ];
+    expect(combineRows([u1, u2, pa])).toEqual([
+      [...u1, ...pa],
+      [...u2, ...pa],
+    ]);
+    expect(combineRows([])).toEqual([]);
+  });
+});
+
+describe('settings', () => {
+  it('accepts the defaults and refuses a zero limit', () => {
+    expect(deviceTableSettingsSchema.parse(DEFAULT_DEVICE_TABLE_SETTINGS)).toEqual(
+      DEFAULT_DEVICE_TABLE_SETTINGS,
+    );
+    expect(
+      deviceTableSettingsSchema.safeParse({
+        ...DEFAULT_DEVICE_TABLE_SETTINGS,
+        limits: { ...DEFAULT_DEVICE_TABLE_SETTINGS.limits, A: 0 },
+      }).success,
+    ).toBe(false);
+  });
+});

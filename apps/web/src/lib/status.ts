@@ -16,6 +16,7 @@ import {
   RELEASE_STATUS_LABELS,
   RESULT_LABELS,
   type CasePriority,
+  type TopicJudgement,
   type CaseStatus,
   type DefectPriority,
   type DefectSeverity,
@@ -167,4 +168,12 @@ export const labels = {
   priority: DEFECT_PRIORITY_LABELS,
   casePriority: CASE_PRIORITY_LABELS,
   matrix: MATRIX_CELL_LABELS,
+};
+
+/** Colours of a topic / run result (PASS, NOT PASS, IN PROGRESS, NOT STARTED). */
+export const TOPIC_JUDGEMENT_TONES: Record<TopicJudgement, Tone> = {
+  pass: { fg: '#2B8A3E', bg: '#EBFBEE' },
+  not_pass: { fg: '#C92A2A', bg: '#FFF5F5' },
+  in_progress: { fg: '#E67700', bg: '#FFF9DB' },
+  not_started: { fg: '#495057', bg: '#F1F3F5' },
 };

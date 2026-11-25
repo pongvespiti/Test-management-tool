@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PROJECT_ROLES, RELEASE_STATUSES } from '../enums';
 import { idSchema, optionalDate, optionalLine, optionalText, requiredLine } from './common';
+import { deviceTableSettingsSchema } from './test-plan';
 
 export const PASSWORD_MIN = 8;
 
@@ -78,6 +79,8 @@ export const updateProjectSchema = z.object({
   isArchived: z.boolean().optional(),
   /** When true, only leads can make a case `ready` (directly or by approving a review). */
   requireCaseReview: z.boolean().optional(),
+  /** Default view and row limits of the Device under test tables. */
+  deviceTableSettings: deviceTableSettingsSchema.optional(),
 });
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 

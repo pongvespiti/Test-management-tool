@@ -57,6 +57,7 @@ import {
   useTopicSummary,
   type TopicSummaryParams,
 } from '@/services/plans';
+import { TOPIC_JUDGEMENT_TONES } from '@/lib/status';
 import { useOptions } from '@/services/options';
 import { usePlanReviews } from '@/services/reviews';
 import { ReportComments } from './report-comments';
@@ -79,12 +80,7 @@ export const COLUMN_LABELS: Record<MatrixGroupBy, string> = {
   type: 'Case type (Normal / Abnormal)',
 };
 
-const JUDGEMENT_TONES: Record<TopicJudgement, { fg: string; bg: string }> = {
-  pass: { fg: '#2B8A3E', bg: '#EBFBEE' },
-  not_pass: { fg: '#C92A2A', bg: '#FFF5F5' },
-  in_progress: { fg: '#E67700', bg: '#FFF9DB' },
-  not_started: { fg: '#495057', bg: '#F1F3F5' },
-};
+const JUDGEMENT_TONES = TOPIC_JUDGEMENT_TONES;
 
 const NOTE_FIELDS = [
   { key: 'purpose', label: 'Purpose' },

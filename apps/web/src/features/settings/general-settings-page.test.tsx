@@ -112,4 +112,30 @@ describe('unknownTokens', () => {
     expect(unknownTokens('{YY}-{X}-{X}-{SEQ}-{MONTH}')).toEqual(['{X}', '{MONTH}']);
     expect(unknownTokens('{YYYY}{MM}')).toEqual([]);
   });
+
+  it('saves the default view and the limits of the Device under test tables', async () => {
+    const { user, api } = renderPage();
+    const card = within(await screen.findByRole('generic', { name: 'Device under test tables' }));
+    const rows = card.getByLabelText('A · Table: rows');
+    await user.clear(rows);
+    await user.click(card.getByRole('button', { name: 'Save view settings' }));
+    expect(card.getByRole('alert')).toHaveTextContent('Every limit must be a whole number');
+    await user.type(rows, '3');
+    await user.click(card.getByRole('combobox', { name: 'Default view' }));
+    await user.click(await screen.findByRole('option', { name: 'F · Matrix' }));
+    await user.click(card.getByRole('button', { name: 'Save view settings' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3')[0]!.body).toEqual({
+      deviceTableSettings: {
+        defaultView: 'F',
+        limits: { A: 3, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
+      },
+    });
+  });
+
+  it('shows the Device under test settings read-only to non-leads', async () => {
+    renderPage(makeProject({ myRole: 'tester' }));
+    expect(await screen.findByLabelText('A · Table: rows')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save view settings' })).not.toBeInTheDocument();
+  });
 });

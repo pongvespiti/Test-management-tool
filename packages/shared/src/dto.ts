@@ -4,6 +4,7 @@
  */
 import type { DeviceLibrary } from './logic/device-library';
 import type { DeviceTable } from './logic/device-table';
+import type { DeviceRun, DeviceTableSettings } from './logic/device-table-views';
 import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
 import type {
@@ -39,6 +40,7 @@ import type {
   SessionStatus,
   ReviewStatus,
   RunCaseStatus,
+  DeviceTableView,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
@@ -87,6 +89,8 @@ export interface MeDTO {
   memberships: MembershipDTO[];
   /** A signature picture is saved (needed to sign test plans and reports). */
   hasSignature: boolean;
+  /** The caller's own choices (null = the project default). */
+  preferences: { deviceTableView: DeviceTableView | null };
 }
 
 export interface ProjectDTO {
@@ -98,6 +102,8 @@ export interface ProjectDTO {
   isArchived: boolean;
   /** Only leads can make cases `ready` (see review workflow). */
   requireCaseReview: boolean;
+  /** Default view and row limits of the Device under test tables (defaults filled in). */
+  deviceTableSettings: DeviceTableSettings;
   /** Effective role of the caller (admins act as lead). */
   myRole: ProjectRole;
   createdAt: string;
@@ -1912,6 +1918,8 @@ export interface TestPlanItemDTO {
   deviceTable: DeviceTable | null;
   /** Table built from the environments of the linked runs. */
   generatedDeviceTable: DeviceTable;
+  /** Linked runs (latest per environment) with their result, for the matrix view. */
+  deviceRuns: DeviceRun[];
   /** Who last saved the stored table. */
   deviceTableEdited: { by: UserRef | null; at: string } | null;
   /** "Reviewed" marks (cleared when the row is edited). */

@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { idSchema, requiredLine } from './common';
 import { MAX_DEVICE_TABLE_COLUMNS, MAX_DEVICE_TABLE_ROWS } from '../logic/device-table';
+import { DEVICE_TABLE_VIEWS } from '../enums';
+import {
+  DEFAULT_DEVICE_TABLE_SETTINGS,
+  type DeviceTableSettings,
+} from '../logic/device-table-views';
 
 /** Device under test table of a row: every row has one value per column. */
 export const deviceTableSchema = z
@@ -66,3 +71,29 @@ export type CopyTestPlanInput = z.infer<typeof copyTestPlanSchema>;
 export function shownValue(typed: string, generated: string): string {
   return typed.trim() ? typed : generated;
 }
+
+const viewLimit = z.number().int().min(1).max(200);
+/** Project settings of the Device under test views (lead). */
+export const deviceTableSettingsSchema = z.object({
+  defaultView: z.enum(DEVICE_TABLE_VIEWS),
+  limits: z.object({
+    A: viewLimit,
+    B: viewLimit,
+    C: viewLimit,
+    D: viewLimit,
+    fRows: viewLimit,
+    fCols: viewLimit,
+  }),
+});
+
+/** Stored settings, or the defaults when missing or out of date. */
+export function resolveDeviceTableSettings(raw: unknown): DeviceTableSettings {
+  const parsed = deviceTableSettingsSchema.safeParse(raw);
+  return parsed.success ? parsed.data : DEFAULT_DEVICE_TABLE_SETTINGS;
+}
+
+/** The caller's own preferences. null = use the project default. */
+export const preferencesSchema = z.object({
+  deviceTableView: z.enum(DEVICE_TABLE_VIEWS).nullable().optional(),
+});
+export type PreferencesInput = z.infer<typeof preferencesSchema>;

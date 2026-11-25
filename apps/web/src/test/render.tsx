@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { MeDTO, ProjectDTO, ProjectRole, UserDTO } from '@tmt/shared';
+import {
+  DEFAULT_DEVICE_TABLE_SETTINGS,
+  type MeDTO,
+  type ProjectDTO,
+  type ProjectRole,
+  type UserDTO,
+} from '@tmt/shared';
 import { render, type RenderOptions } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
@@ -34,6 +40,7 @@ export function makeProject(overrides: Partial<ProjectDTO> = {}): ProjectDTO {
     docNoPattern: '{YY}TR-TEAM-{MM}-{SEQ}',
     isArchived: false,
     requireCaseReview: false,
+    deviceTableSettings: DEFAULT_DEVICE_TABLE_SETTINGS,
     myRole: 'lead',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -44,7 +51,9 @@ export function makeProject(overrides: Partial<ProjectDTO> = {}): ProjectDTO {
 /** Auth context with sensible defaults; override any field (e.g. `login`). */
 export function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   const user = overrides.user === undefined ? makeUser() : overrides.user;
-  const me: MeDTO | null = user ? { user, memberships: [], hasSignature: true } : null;
+  const me: MeDTO | null = user
+    ? { user, memberships: [], hasSignature: true, preferences: { deviceTableView: null } }
+    : null;
   return {
     me,
     user,

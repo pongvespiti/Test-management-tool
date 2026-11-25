@@ -110,6 +110,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     response: 'image',
     produces: 'file',
   },
+  'PUT /api/v1/auth/me/preferences': {
+    tag: 'Auth',
+    summary: 'Save my preferences (Device under test view; null = project default)',
+    success: 204,
+    response: 'void',
+  },
   'PUT /api/v1/auth/me/signature': {
     tag: 'Auth',
     summary: 'Save my signature (PNG or JPEG data URL, at most 200 KB)',

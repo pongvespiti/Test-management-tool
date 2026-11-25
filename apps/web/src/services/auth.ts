@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
-import type { changePasswordSchema, loginSchema, MeDTO } from '@tmt/shared';
+import type { changePasswordSchema, loginSchema, MeDTO, PreferencesInput } from '@tmt/shared';
 import { api, ApiError, buildUrl } from './client';
 import { qk } from './keys';
 
@@ -79,6 +79,15 @@ export function useSaveSignature() {
       image === null
         ? api.delete('/auth/me/signature')
         : api.put<void>('/auth/me/signature', { image }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.me }),
+  });
+}
+
+/** Saves the caller's own preferences (e.g. the Device under test view; null = project default). */
+export function useSavePreferences() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PreferencesInput) => api.put<void>('/auth/me/preferences', body),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.me }),
   });
 }
