@@ -1,14 +1,15 @@
 'use client';
 
-import { envKey, valuesFor } from '@tmt/shared';
-import { Plus, Trash2 } from 'lucide-react';
-import { useId } from 'react';
+import { mergeEntries, suggestValues } from '@tmt/shared';
+import { ListTree, Plus, Trash2 } from 'lucide-react';
+import { useId, useState } from 'react';
 import { IconButton } from '@/components/common/icon-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useEnvDimensions } from '@/lib/api/env-dimensions';
+import { useDeviceLibrary } from '@/lib/api/device-library';
 import { useOptionalProject } from '@/providers/project-provider';
 import { emptyEnvRow, MAX_ENV_ROWS, type EnvRow } from './env-rows';
+import { PickFromLibraryDialog } from './pick-from-library-dialog';
 
 interface EnvEditorProps {
   value: EnvRow[];
@@ -26,24 +27,31 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
   const update = (index: number, patch: Partial<EnvRow>) =>
     onChange(value.map((r, i) => (i === index ? { ...r, ...patch } : r)));
 
-  // The project's lists suggest labels and values (a value list may depend on another row).
+  // The project's device library suggests labels and values (filtered by the other rows).
   const listId = useId();
   const project = useOptionalProject();
-  const lists = useEnvDimensions(project?.projectId ?? null).data?.dimensions ?? [];
-  const suggestionsFor = (row: EnvRow): string[] => {
-    const dim = lists.find((d) => envKey(d.label) === envKey(row.label));
-    const parentRow = dim?.parent
-      ? value.find((r) => envKey(r.label) === envKey(dim.parent!))
-      : undefined;
-    return valuesFor(dim, parentRow?.value.trim() || null);
+  const library = useDeviceLibrary(project?.projectId ?? null).data ?? { types: [], items: [] };
+  const [picking, setPicking] = useState(false);
+  const types = library.types;
+  const suggestionsFor = (row: EnvRow): string[] => suggestValues(library, row.label, value);
+
+  const addPicked = (entries: { label: string; value: string }[]) => {
+    const merged = mergeEntries(value, entries);
+    onChange(
+      merged.map((e, i) => {
+        const before = value[i];
+        return before ? { ...before, label: e.label, value: e.value } : { ...emptyEnvRow(), ...e };
+      }),
+    );
+    setPicking(false);
   };
 
   return (
     <div className="flex flex-col gap-2">
-      {lists.length > 0 && (
+      {types.length > 0 && (
         <datalist id={`${listId}-labels`}>
-          {lists.map((d) => (
-            <option key={d.label} value={d.label} />
+          {types.map((t) => (
+            <option key={t.id} value={t.label} />
           ))}
         </datalist>
       )}
@@ -70,7 +78,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
                 placeholder="Item"
                 value={row.label}
                 aria-invalid={labelError ? true : undefined}
-                list={lists.length > 0 ? `${listId}-labels` : undefined}
+                list={types.length > 0 ? `${listId}-labels` : undefined}
                 onChange={(e) => update(index, { label: e.currentTarget.value })}
               />
               {labelError && <p className="mt-1 text-xs text-destructive">{labelError}</p>}
@@ -104,17 +112,37 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
           </div>
         );
       })}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="w-fit text-primary"
-        disabled={value.length >= MAX_ENV_ROWS}
-        onClick={() => onChange([...value, emptyEnvRow()])}
-      >
-        <Plus />
-        Add item
-      </Button>
+      <div className="flex flex-wrap gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="w-fit text-primary"
+          disabled={value.length >= MAX_ENV_ROWS}
+          onClick={() => onChange([...value, emptyEnvRow()])}
+        >
+          <Plus />
+          Add item
+        </Button>
+        {library.items.length > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-fit text-primary"
+            onClick={() => setPicking(true)}
+          >
+            <ListTree />
+            Pick from library
+          </Button>
+        )}
+      </div>
+      <PickFromLibraryDialog
+        library={library}
+        open={picking}
+        onClose={() => setPicking(false)}
+        onPick={addPicked}
+      />
     </div>
   );
 }

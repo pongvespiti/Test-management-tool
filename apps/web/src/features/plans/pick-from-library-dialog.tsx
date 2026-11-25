@@ -1,0 +1,172 @@
+'use client';
+
+import {
+  envKey,
+  expandPick,
+  mergeEntries,
+  type DeviceLibrary,
+  type EnvEntryDTO,
+} from '@tmt/shared';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { flattenLibrary } from '@/features/settings/device-library-model';
+
+/**
+ * Tick items of the device library to fill a run environment: each brings its parents and the
+ * children that have one value; where a type has several values under it, the user picks one.
+ */
+export function PickFromLibraryDialog({
+  library,
+  open,
+  onClose,
+  onPick,
+}: {
+  library: DeviceLibrary;
+  open: boolean;
+  onClose: () => void;
+  onPick: (entries: EnvEntryDTO[]) => void;
+}) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState('');
+  const [shown, setShown] = useState(false);
+  if (open !== shown) {
+    setShown(open);
+    setPicked([]);
+    setChosen({});
+    setSearch('');
+  }
+  const typeOf = (typeId: string) => library.types.find((t) => t.id === typeId)?.label ?? '';
+  const valueOf = (id: string) => library.items.find((i) => i.id === id)?.value ?? '';
+  const expanded = picked.map((id) => ({ id, ...expandPick(library, id) }));
+
+  // Entries: each pick, then the values chosen for its open choices.
+  let entries: EnvEntryDTO[] = [];
+  let missing = false;
+  for (const p of expanded) {
+    entries = mergeEntries(entries, p.entries);
+    for (const c of p.choices) {
+      const option = c.options.find((o) => o.id === chosen[`${p.id}:${c.type.id}`]);
+      if (!option) missing = true;
+      else entries = mergeEntries(entries, expandPick(library, option.id).entries);
+    }
+  }
+
+  // Two picks may not disagree on a type (two phones, or phones of two platforms).
+  let clash: string | null = null;
+  const pickTypes = picked.map((id) => typeOf(library.items.find((i) => i.id === id)!.typeId));
+  clash =
+    pickTypes.find((t, i) => pickTypes.findIndex((x) => envKey(x) === envKey(t)) !== i) ?? null;
+  if (!clash) {
+    const seen = new Map<string, string>();
+    for (const p of expanded)
+      for (const e of p.entries) {
+        const before = seen.get(envKey(e.label));
+        if (before !== undefined && envKey(before) !== envKey(e.value)) clash ??= e.label;
+        seen.set(envKey(e.label), e.value);
+      }
+  }
+
+  const rows = flattenLibrary(library).filter(
+    ({ item }) => !search.trim() || envKey(item.value).includes(envKey(search)),
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>Pick from library</DialogTitle>
+          <DialogDescription>
+            Tick the unit, adapter and phone of this run. Their parents and single values are filled
+            in; rows already in the environment get the new value.
+          </DialogDescription>
+        </DialogHeader>
+        <Input
+          aria-label="Search the library"
+          placeholder="Search"
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+        />
+        <ul className="max-h-[40vh] overflow-auto rounded-md border p-1">
+          {rows.map(({ item, depth }) => {
+            const name = `${typeOf(item.typeId)} ${item.value}`;
+            return (
+              <li
+                key={item.id}
+                className="flex items-center gap-2 py-0.5 text-sm"
+                style={{ paddingLeft: 4 + (search.trim() ? 0 : (depth - 1) * 18) }}
+              >
+                <Checkbox
+                  aria-label={name}
+                  checked={picked.includes(item.id)}
+                  onCheckedChange={(c) =>
+                    setPicked((prev) =>
+                      c ? [...prev, item.id] : prev.filter((id) => id !== item.id),
+                    )
+                  }
+                />
+                <span className="text-xs text-muted-foreground">{typeOf(item.typeId)}</span>
+                {item.value}
+              </li>
+            );
+          })}
+        </ul>
+
+        {expanded.flatMap((p) =>
+          p.choices.map((c) => (
+            <div key={`${p.id}:${c.type.id}`} className="grid gap-1">
+              <p className="text-sm font-medium">
+                {c.type.label} for {valueOf(p.id)}
+              </p>
+              <RadioGroup
+                value={chosen[`${p.id}:${c.type.id}`] ?? ''}
+                onValueChange={(v) =>
+                  setChosen((prev) => ({ ...prev, [`${p.id}:${c.type.id}`]: v }))
+                }
+                className="flex flex-wrap gap-3"
+              >
+                {c.options.map((o) => (
+                  <label key={o.id} className="flex items-center gap-1.5 text-sm">
+                    <RadioGroupItem
+                      value={o.id}
+                      aria-label={`${c.type.label} ${o.value} for ${valueOf(p.id)}`}
+                    />
+                    {o.value}
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
+          )),
+        )}
+
+        {clash && (
+          <p role="alert" className="text-sm text-destructive">
+            Pick one {clash} per run
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            disabled={picked.length === 0 || missing || clash !== null}
+            onClick={() => onPick(entries)}
+          >
+            Add
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

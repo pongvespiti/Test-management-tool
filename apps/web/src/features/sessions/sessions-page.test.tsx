@@ -28,7 +28,7 @@ function stub(extra: Record<string, unknown> = {}) {
     ],
     'GET /projects/3/releases': [makeRelease()],
     'GET /projects/3/members': [],
-    'GET /projects/3/env-dimensions': { dimensions: [] },
+    'GET /projects/3/device-library': { types: [], items: [] },
     ...extra,
   });
 }
