@@ -86,3 +86,17 @@ R2–R5 get their own detailed task list when they start; this file details R1.
   measured against the printable width.
 - Checked with a real PDF (Chromium): 3 pages with 2 manual breaks, header and signatures repeated, "Page x / 3".
 - Known limit: a topic cell spanning a page break is not repeated on the next page (browser table rule).
+
+## Round 3.5: look matches the approved mockup (done 2026-11-26)
+
+Views A-D restyled (`device-table-format.tsx`: type dot, monospace pills for versions, spaced
+resolution, platform after a phone's name; B cards with the unit side in the header; D tree with
+guide lines), footer `device-table-footer.tsx` (from runs / edited by + Reset, summary, Collapse per
+row), editor as a seamless grid (`device-suggest-input.tsx`: suggestions with details and "Use
+typed", drag to reorder, library / own-column dots, Attach picture in the toolbar).
+
+Still different from the mockup: group names in C come from the library's top-level type (the
+mockup says UNIT / MOBILE; needs a group name on the type), the footer says "Type 1 · Platform 3 ·
+3 rows" (not "3 devices · 1 unit"), dot colours are per type or automatic (per value in R5), a deep
+tree (D) is denser than the mockup example.
+
