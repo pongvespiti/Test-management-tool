@@ -1,6 +1,6 @@
 # Device library and Device under test table — design
 
-Status: draft for the owner's approval (2026-11-25). Mockups (not in the repo, delivered to the
+Status: approved by the owner (2026-11-25) with the designer's calls below. Mockups (not in the repo, delivered to the
 owner): `dut-designs-th/en.png`, `dut-in-test-plan-th/en.png`, `dut-more-options-th/en.png`,
 `dut-large-data-th/en.png`.
 
