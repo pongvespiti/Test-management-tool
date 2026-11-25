@@ -1,0 +1,28 @@
+# packages/shared — the contract between API and web
+
+Everything both apps must agree on lives here, and **nothing here imports another workspace**.
+Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
+`pnpm --filter @tmt/shared build` after every edit or the apps keep seeing the old `dist`.
+
+- `src/enums.ts`, `constants.ts`, `labels.ts` — enums, shared limits (`MAX_ENV_ROWS`,
+  `MAX_DEVICE_TABLE_COLUMNS = 20`, `MAX_DEVICE_TABLE_ROWS = 300`, `RUN_CASE_STATUSES`,
+  `TEST_PLAN_RESULTS`, `TOPIC_SUMMARY_RESULTS` …), display labels.
+- `src/schemas/*` — Zod request schemas (used by the API pipes and the web forms).
+- `src/dto.ts` — response DTO types (e.g. `OptionsDTO`, `TestPlanItemDTO`, `ProjectDTO`,
+  `MeDTO`). Anything the web renders as a list/limit that the backend owns belongs in a DTO.
+- `src/logic/*` — pure domain logic with full tests in `test/`:
+  `device-library.ts` (tree of typed items, suggestions `suggestValues`/`suggestItems`, rename,
+  respell, link candidates), `device-table.ts` (the `DeviceTable` type: columns with label and typeId, rows of
+  strings; `deviceTableFromRuns`, `deviceTableFromText`, `deviceTableText`, `isEmptyTable`,
+  `mergeSpans` merges a cell downward only while its value repeats and the cell to its left is
+  merged too), `device-table-views.ts` (settings + defaults A5/B6/C5/D8/fRows 8/fCols 4, column
+  groups, matrix, tree, cards with unit-side header, header groups, summary, filter,
+  `parentHint`, `combineRows`), `options.ts`, `permissions.ts`, `doc-no.ts`, `matrix.ts`,
+  `metrics.ts`, `topic-summary.ts` and others.
+- Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
+  `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
+
+Rules: no hard-coded environment values, no company/product/person names in fixtures, tests next
+to every new helper (`pnpm --filter @tmt/shared test`, 133 tests). Pending: R5 will add colour
+fields (project table colours, per-value colour, a group name on library types) — add the schema
+and DTO here first, then the API, then the web.

@@ -1,0 +1,44 @@
+# apps/api — NestJS REST API
+
+Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
+
+- Layout: `src/common` (decorators, guards, errors), `src/config` (env schema + typed `AppConfig`;
+  never read `process.env` elsewhere), `src/prisma` (`this.prisma.db`), `src/modules/<feature>/`
+  with `*.module.ts`, `*.controller.ts` (HTTP only), `*.service.ts` (use cases),
+  `*.queries.ts` (shared reads), `*.mapper.ts` (row → DTO, pure).
+- Every project route has `@ProjectPermission('<key>')` (keys/min roles in `PERMISSIONS` of
+  `@tmt/shared`); `@AdminOnly()`, `@SessionOnly()`, `@TechnicianAllowed()` where needed; list error
+  codes with `@ApiErrorCodes(...)`. Every route needs an entry in
+  `src/modules/openapi/route-docs.ts` (a test fails otherwise).
+- Validate with the shared Zod schemas (`@Body({ schema })`, `@Query`, `@Param('x', ID)`); errors
+  are `AppException` helpers with stable `UPPER_SNAKE` codes.
+- Prisma only; multi-step changes in `$transaction`; write an activity entry
+  (`ActivityService.log(tx, …)`) in the same transaction; filter by the project from
+  `@CurrentProject()`.
+- DTOs, enums, limits and result lists come from `@tmt/shared`. Lists the web needs are served by
+  `GET /api/v1/options` (`modules/options`), driven by env (`REPORT_PERIOD_DAYS`,
+  `REPORT_DEFAULT_DAYS`) and shared constants.
+- ESM: relative imports end in `.js`. Prisma JSON columns: cast with
+  `as unknown as Prisma.InputJsonValue`, use `Prisma.DbNull` for null.
+
+## Recently added server features (Device under test work)
+
+- `test-plan` module: `test_plan_rows.device_table` (+by/at) per row; saving a table clears the
+  typed `device` text; `deviceTable: null` resets to values from runs. DTO adds `deviceTable`,
+  `generatedDeviceTable`, `deviceTableEdited`, `deviceRuns` (latest run per environment).
+- `PUT …/test-plan/print-setup` (needs `writePlans`, allowed on completed plans; presentation only)
+  stores `test_plans.print_setup`.
+- Project `deviceTableSettings` (projects.device_table_settings, lead edits through PATCH project);
+  per-user view in `users.device_table_view` via `PUT /auth/me/preferences`.
+- Device library (tree of typed items) with revision check (409 on stale save).
+
+## Tests
+
+- Unit: `pnpm --filter @tmt/api test` (Prisma mocked via `test/unit`). Needs
+  `NODE_OPTIONS=--experimental-vm-modules` if you call jest directly.
+- E2E: `pnpm --filter @tmt/api test:e2e` against `TEST_DATABASE_URL` (the DB is dropped and
+  re-created). Helpers: `createTestApp()`, `createUser()`, `login()` in `test/helpers.ts`.
+- New migrations must also be applied to the test database used by e2e (the helpers do it from the
+  migration folder).
+- Pending here: nothing specific; R4 Excel touches `packages/excel` and the export routes in
+  `modules/reports` / `modules/test-plan`.

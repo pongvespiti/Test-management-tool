@@ -1,0 +1,51 @@
+# apps/web — Next.js 16 web app
+
+Follow the root `CLAUDE.md` and `docs/conventions.md` (Web section).
+
+- Layout: `src/app` routes only (one feature component per page) · `src/features/<feature>` pages,
+  dialogs, tables, hooks, tests · `src/components/ui` shadcn primitives (change only for design
+  tokens) · `src/components/common` shared pieces · `src/services` **all API calls** (React Query
+  hooks, keys in `keys.ts`, only `services/client.ts` calls `fetch`; no axios) · `src/lib` routes,
+  forms, status colours · `src/providers` · `src/test` render helpers/mocks.
+- UI is **shadcn/ui everywhere** with Tailwind utilities. Some pages still use plain
+  `<table>`/`<button>` (roadmap 6.1 replaces them where possible). Keep the approved look: grey
+  page with cards, palette in `src/app/globals.css`, status colours in `src/lib/status.ts`.
+- Data lists and limits come from the backend: `useOptions()` (`services/options.ts`). Never add a
+  constant list for backend-owned data. Forms: react-hook-form + shared Zod schema.
+- Build URLs with `routes`; URL state in search params (inside `<Suspense>`); permissions via
+  `useProject().can(...)`; feedback via `notifySuccess/notifyError`, `QueryState`, `EmptyState`.
+- Tests: `pnpm --filter @tmt/web test` (Jest + Testing Library). Use `renderWithProviders()`,
+  `mockApi` from `features/cases/test-utils.ts` (returns `testOptions()` for `GET /options`),
+  `findByRole` for things that load asynchronously. Import Jest globals from `@jest/globals`.
+
+## Device under test (the part most recently built)
+
+Files in `src/features/plans/`:
+
+- `device-table-view.tsx` (view A, variants `screen` / `formal`, double-click quick edit),
+  `device-table-views.tsx` (B cards, C grouped, D tree, F matrix, limits + Show all),
+  `device-table-format.tsx` (type dot, monospace pills for versions, spaced resolution, platform
+  hint), `device-table-footer.tsx` (from runs / edited by + Reset, summary, Collapse per row),
+  `device-view-bar.tsx` (view switch, matrix axes, Collapse all; per-user view saved on the server,
+  collapse flag in localStorage), `device-table-sheet.tsx` (Show all side panel).
+- Editor: `device-table-editor.tsx` (seamless grid, drag to reorder columns, dots: library =
+  indigo, own = grey, toolbar: Pick from library / Fill from test runs / Row / Column / Attach
+  picture), `device-suggest-input.tsx` (suggestions with parent + details, "Use … (typed)"),
+  `device-table-model.ts` (pure table edits), `pick-from-library-dialog.tsx`.
+- Print: `test-plan-print.tsx` + `print-setup-panel.tsx` (paper, orientation, margins, scale,
+  repeat header, signature boxes, page numbers, long rows, manual page breaks, device style) and
+  print CSS in `app/globals.css`. Known limit: a rowSpan topic cell is not repeated after a page
+  break.
+- Settings: `features/settings/device-table-settings-card.tsx` (project default view and limits).
+
+Known differences from the approved mockup: group names in view C come from the library type
+label (mockup says UNIT / MOBILE), footer text is "Type 1 · Platform 3 · 3 rows", dot colour is
+per type or automatic (per value comes with R5), deep trees in D are denser than the mockup.
+
+## Pending here
+
+- R5 colours (settings card + colour use in A/C and print), 6.1 shadcn clean-up, 6.2 theme tuning
+  (variant B: radius 0.75rem, primary #2457d6, IBM Plex Sans Thai, card shadows, uppercase table
+  headings, white selected-menu card with a blue left bar), roadmap 8 (stand QR page).
+- For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
+  (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

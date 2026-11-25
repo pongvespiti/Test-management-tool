@@ -1,0 +1,17 @@
+# packages/database — Prisma schema, migrations, client
+
+- `prisma/schema.prisma` + SQL migrations in `prisma/migrations/<timestamp>_<name>/`. Prisma 7 with
+  the pg adapter; `createPrismaClient()` in `src/`. The generated client goes to
+  `src/generated` (git-ignored): run `pnpm db:generate`, then `pnpm --filter @tmt/database build`.
+- Change the schema → write a migration (`pnpm db:migrate` in dev, or hand-written SQL that matches
+  the schema) → `pnpm db:deploy` on the target database. API e2e tests re-create
+  `TEST_DATABASE_URL` from the migrations, so a migration that does not apply cleanly fails them.
+- A schema test lists the tables; update it when you add one.
+- Recent migrations (all still to deploy on the team's server): `20261130000000_device_library`,
+  `20261201000000_device_library_link`, `20261202000000_device_table`,
+  `20261203000000_device_table_views`, `20261204000000_print_setup`.
+- JSON columns used for presentation data: `projects.device_table_settings`,
+  `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
+- Never put real customer data in seeds or fixtures; connection strings come from `.env`
+  (never committed).
+- Tests: `pnpm --filter @tmt/database test`.
