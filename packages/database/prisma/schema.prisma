@@ -381,6 +381,8 @@ model Project {
   nextSessionSeq    Int      @default(1) @map("next_session_seq")
   /// Lists of values behind the run environment labels: `{ label, parent, values: { value, parent }[] }[]`.
   envDimensions     Json     @default("[]") @map("env_dimensions")
+  /// Device library `{ types, items }` (see @tmt/shared device-library); null = not built yet.
+  deviceLibrary     Json?    @map("device_library")
   createdById       Int?     @map("created_by_id")
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

@@ -20,7 +20,7 @@ import {
   type SummaryDTO,
   type WorkloadRowDTO,
 } from '@tmt/shared';
-import { dimensionsOf } from '../dimensions/dimensions.service.js';
+import { libraryOfRow } from '../dimensions/dimensions.service.js';
 import { envOf } from '../execution/execution.mapper.js';
 import { dateOnly, loadUserRefs, refOf } from '../../common/users/user-refs.js';
 import { AppConfig } from '../../config/app-config.js';
@@ -314,7 +314,10 @@ export class ReportsService {
           build: { select: { name: true } },
         },
       }),
-      db.project.findUniqueOrThrow({ where: { id: projectId }, select: { envDimensions: true } }),
+      db.project.findUniqueOrThrow({
+        where: { id: projectId },
+        select: { envDimensions: true, deviceLibrary: true },
+      }),
     ]);
     const runIds = runs.map((r) => r.id);
     // Counts per run, function and status; functions in the order of their first case.
@@ -361,7 +364,7 @@ export class ReportsService {
       rows: q.rows,
       cols: q.cols,
       filters: paramsToFilters(q.f),
-      labelOrder: dimensionsOf(project.envDimensions).map((d) => d.label),
+      labelOrder: libraryOfRow(project).library.types.map((t) => t.label),
     });
   }
 

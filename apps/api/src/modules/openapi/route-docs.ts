@@ -1251,32 +1251,42 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     response: 'void',
   },
 
-  // ---- Environment lists
-  'GET /api/v1/projects/{projectId}/env-dimensions': {
+  // ---- Device library
+  'GET /api/v1/projects/{projectId}/device-library': {
     tag: 'Runs',
-    summary: 'Lists of values behind the run environment labels',
+    summary: 'Device library: typed items in a tree behind the run environment labels',
     success: 200,
-    response: 'EnvDimensionsDTO',
+    response: 'DeviceLibraryDTO',
   },
-  'PUT /api/v1/projects/{projectId}/env-dimensions': {
+  'PUT /api/v1/projects/{projectId}/device-library': {
     tag: 'Runs',
-    summary:
-      'Replace the environment lists (a list may depend on another, e.g. OS version on Platform)',
+    summary: 'Replace the device library (types and items)',
     success: 200,
-    response: 'EnvDimensionsDTO',
+    response: 'DeviceLibraryDTO',
   },
-  'POST /api/v1/projects/{projectId}/env-dimensions/rename': {
+  'GET /api/v1/projects/{projectId}/device-library/unlisted': {
     tag: 'Runs',
-    summary:
-      'Rename an environment list or one of its values (lists, runs, suite templates, views)',
+    summary: 'Values used in runs that are not in the device library',
     success: 200,
-    response: 'RenameEnvResultDTO',
+    response: 'UnlistedValuesDTO',
   },
-  'POST /api/v1/projects/{projectId}/env-dimensions/normalize-runs': {
+  'POST /api/v1/projects/{projectId}/device-library/map': {
     tag: 'Runs',
-    summary: 'Respell the environment of every run to the lists and add the values found in runs',
+    summary: 'Change a value typed in runs into a listed one',
     success: 200,
-    response: 'NormalizeRunsResultDTO',
+    response: 'UpdatedRunsDTO',
+  },
+  'POST /api/v1/projects/{projectId}/device-library/rename': {
+    tag: 'Runs',
+    summary: 'Rename a type or a value (library, runs, suite templates, views)',
+    success: 200,
+    response: 'RenameLibraryResultDTO',
+  },
+  'POST /api/v1/projects/{projectId}/device-library/normalize-runs': {
+    tag: 'Runs',
+    summary: 'Respell the environment of every run to the device library',
+    success: 200,
+    response: 'UpdatedRunsDTO',
   },
 
   // ---- Report templates
