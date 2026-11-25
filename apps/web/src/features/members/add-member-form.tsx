@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useDebouncedValue } from '@/hooks/use-debounce';
-import { useUserLookup } from '@/lib/api/users';
+import { useUserLookup } from '@/services/users';
 import { cn } from '@/lib/utils';
 
 const userLabel = (u: UserRef) => `${u.displayName} (${u.username})`;

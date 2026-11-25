@@ -15,8 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useCaseSearch } from '@/lib/api/library';
-import { useSetRequirementCases } from '@/lib/api/requirements';
+import { useCaseSearch } from '@/services/library';
+import { useSetRequirementCases } from '@/services/requirements';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

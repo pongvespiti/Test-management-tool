@@ -21,7 +21,7 @@ import {
   FormLabel,
 } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
-import { useTemplateCheck, useUpdateTemplate, useUploadTemplate } from '@/lib/api/templates';
+import { useTemplateCheck, useUpdateTemplate, useUploadTemplate } from '@/services/templates';
 import { formatBytes } from '@/lib/format';
 import { fromId, toId } from '@/lib/forms';
 import { errorMessage, notifyError, notifySuccess } from '@/lib/notify';

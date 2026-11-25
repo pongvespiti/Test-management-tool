@@ -22,7 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { useStandRequestAction, useStandRequests } from '@/lib/api/stands';
+import { useStandRequestAction, useStandRequests } from '@/services/stands';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { STAND_REQUEST_STATUS_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';

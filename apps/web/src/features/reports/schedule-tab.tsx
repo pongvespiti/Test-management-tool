@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/common/empty-state';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useScheduleReport } from '@/lib/api/reports';
+import { useScheduleReport } from '@/services/reports';
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';

@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
-import { useDeleteJiraConfig, useSaveJiraConfig, useTestJira } from '@/lib/api/integrations';
+import { useDeleteJiraConfig, useSaveJiraConfig, useTestJira } from '@/services/integrations';
 import { formatDateTime } from '@/lib/format';
 import { errorMessage, notifyError, notifySuccess } from '@/lib/notify';
 import { flatResolver } from '@/lib/form-errors';

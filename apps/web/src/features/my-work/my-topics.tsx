@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { Refreshing, SectionCard } from '@/features/reports/report-ui';
 import { TopicTree } from '@/features/topics/topic-tree';
-import { useTopics } from '@/lib/api/topics';
+import { useTopics } from '@/services/topics';
 
 /** Topics of one person in a release: topic → suite → run → section → case, with progress. */
 export function MyTopics({

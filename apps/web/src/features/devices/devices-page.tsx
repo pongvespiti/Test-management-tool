@@ -32,14 +32,14 @@ import { DeviceLibraryPanel } from '@/features/settings/device-library-page';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useDeviceLibrary, useSaveDeviceLibrary } from '@/lib/api/device-library';
+import { useDeviceLibrary, useSaveDeviceLibrary } from '@/services/device-library';
 import {
   useCheckOutDevice,
   useDeleteDevice,
   useDevices,
   useReturnDevice,
   useUpdateDevice,
-} from '@/lib/api/devices';
+} from '@/services/devices';
 import { formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';

@@ -25,7 +25,7 @@ import {
 import { formatDuration } from '@/features/runs/time';
 import { Refreshing, SectionCard, StatTile } from '@/features/reports/report-ui';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useMyWork } from '@/lib/api/my-work';
+import { useMyWork } from '@/services/my-work';
 import { copyText } from '@/lib/clipboard';
 import { formatDate, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';

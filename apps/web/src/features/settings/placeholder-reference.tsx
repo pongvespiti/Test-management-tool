@@ -4,7 +4,7 @@ import { QueryState } from '@/components/common/error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useTemplatePlaceholders } from '@/lib/api/templates';
+import { useTemplatePlaceholders } from '@/services/templates';
 import { PlaceholderList } from './placeholder-list';
 import { describePlaceholder, PLACEHOLDER_GROUPS, type PlaceholderNames } from './placeholder-info';
 

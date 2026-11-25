@@ -26,9 +26,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useLinkDefect, useUnlinkDefect } from '@/lib/api/defects';
-import { usePlans } from '@/lib/api/plans';
-import { useRunCases, useRuns } from '@/lib/api/runs';
+import { useLinkDefect, useUnlinkDefect } from '@/services/defects';
+import { usePlans } from '@/services/plans';
+import { useRunCases, useRuns } from '@/services/runs';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';

@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useSectionTree } from '@/lib/api/library';
+import { useSectionTree } from '@/services/library';
 import { pluralize } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect } from '@/components/common/combobox-select';

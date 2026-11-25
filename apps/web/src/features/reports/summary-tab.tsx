@@ -28,7 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useSummaryReport, type SummaryView } from '@/lib/api/reports';
+import { useSummaryReport, type SummaryView } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { saveTextFile } from '@/lib/save-file';

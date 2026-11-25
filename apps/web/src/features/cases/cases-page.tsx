@@ -19,7 +19,7 @@ import {
   useCases,
   useSectionTree,
   useSuites,
-} from '@/lib/api/library';
+} from '@/services/library';
 import { notifyError } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';

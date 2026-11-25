@@ -30,7 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import {
   useCreateUser,
   useResetPassword,
@@ -38,7 +38,7 @@ import {
   type CreateUserBody,
   type ResetPasswordBody,
   type UpdateUserBody,
-} from '@/lib/api/users';
+} from '@/services/users';
 import { formResolver, generatePassword } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';

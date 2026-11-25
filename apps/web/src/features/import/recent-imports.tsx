@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useImports } from '@/lib/api/imports';
+import { useImports } from '@/services/imports';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { GRAY } from '@/lib/status';

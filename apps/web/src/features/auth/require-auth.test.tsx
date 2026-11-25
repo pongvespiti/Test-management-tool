@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { screen, waitFor } from '@testing-library/react';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { mockRouter, setNavigation } from '@/test/mocks/next-navigation';
 import { makeUser, renderWithProviders } from '@/test/render';
 import { RequireAdmin } from './require-admin';

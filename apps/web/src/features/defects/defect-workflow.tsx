@@ -15,9 +15,9 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useTransitionDefect } from '@/lib/api/defects';
-import { qk } from '@/lib/api/keys';
+import { ApiError } from '@/services/client';
+import { useTransitionDefect } from '@/services/defects';
+import { qk } from '@/services/keys';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import {

@@ -12,7 +12,7 @@ import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
-} from '@/lib/api/notifications';
+} from '@/services/notifications';
 import { useRelativeTime, useT } from '@/lib/i18n';
 import { useProject } from '@/providers/project-provider';
 import { NotificationItem } from './notification-item';

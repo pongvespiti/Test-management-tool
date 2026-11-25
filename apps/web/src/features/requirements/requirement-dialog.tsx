@@ -18,7 +18,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useDeleteRequirement, useRequirement, useReviewRequirement } from '@/lib/api/requirements';
+import {
+  useDeleteRequirement,
+  useRequirement,
+  useReviewRequirement,
+} from '@/services/requirements';
 import { formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';

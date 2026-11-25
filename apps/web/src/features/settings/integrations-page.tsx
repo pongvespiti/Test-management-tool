@@ -7,7 +7,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusPill } from '@/components/common/status-pill';
 import { Card } from '@/components/ui/card';
-import { useIntegrationsStatus, useJiraConfig } from '@/lib/api/integrations';
+import { useIntegrationsStatus, useJiraConfig } from '@/services/integrations';
 import { GRAY, GREEN, ORANGE } from '@/lib/status';
 import { useProject } from '@/providers/project-provider';
 import { JiraSettingsForm } from './jira-settings-form';

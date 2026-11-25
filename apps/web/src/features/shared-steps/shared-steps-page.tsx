@@ -20,8 +20,8 @@ import {
 } from '@/components/ui/table';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { ApiError } from '@/lib/api/client';
-import { useDeleteSharedStep, useSharedSteps } from '@/lib/api/shared-steps';
+import { ApiError } from '@/services/client';
+import { useDeleteSharedStep, useSharedSteps } from '@/services/shared-steps';
 import { formatDateTime, formatRelative, pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';

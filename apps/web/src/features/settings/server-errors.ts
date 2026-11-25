@@ -1,5 +1,5 @@
 import type { FieldPath, FieldValues, UseFormSetError } from 'react-hook-form';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 
 /**
  * Field errors from a server `400 VALIDATION_ERROR` (`details.issues[]: { path, message }`), keyed

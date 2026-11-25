@@ -9,7 +9,7 @@ import {
   type SummaryDTO,
   type SummaryFilters,
 } from '@tmt/shared';
-import type { SummaryView } from '@/lib/api/reports';
+import type { SummaryView } from '@/services/reports';
 
 export const NOT_SET_LABEL = '(not set)';
 

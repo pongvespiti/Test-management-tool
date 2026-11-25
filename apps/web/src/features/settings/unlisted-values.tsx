@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useMapUnlisted, useSaveDeviceLibrary, useUnlistedValues } from '@/lib/api/device-library';
+import { useMapUnlisted, useSaveDeviceLibrary, useUnlistedValues } from '@/services/device-library';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

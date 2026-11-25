@@ -29,13 +29,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useImportUpload } from '@/lib/api/imports';
+import { useImportUpload } from '@/services/imports';
 import {
   useAnalyzeRequirementImport,
   useCommitRequirementImport,
   usePreviewRequirementImport,
   type RequirementImportBody,
-} from '@/lib/api/requirements';
+} from '@/services/requirements';
 import { pluralize } from '@/lib/format';
 import { notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

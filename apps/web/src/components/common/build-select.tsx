@@ -1,6 +1,6 @@
 'use client';
 
-import { useBuilds } from '@/lib/api/builds';
+import { useBuilds } from '@/services/builds';
 import {
   Select,
   SelectContent,

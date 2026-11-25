@@ -19,7 +19,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useCreateToken } from '@/lib/api/tokens';
+import { useCreateToken } from '@/services/tokens';
 import { formatDate } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
 import { flatResolver, schemaErrors } from '@/lib/form-errors';

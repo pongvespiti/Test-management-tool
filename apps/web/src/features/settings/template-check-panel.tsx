@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { useTemplateCheck, useTemplatePlaceholders } from '@/lib/api/templates';
+import { useTemplateCheck, useTemplatePlaceholders } from '@/services/templates';
 import { pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CopyCode } from './copy-code';

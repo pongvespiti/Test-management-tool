@@ -10,7 +10,7 @@ import { StepsView } from '@/components/common/steps-view';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
-import { useSharedSteps } from '@/lib/api/shared-steps';
+import { useSharedSteps } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';

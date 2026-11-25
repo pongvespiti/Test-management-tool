@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useSuites } from '@/lib/api/library';
+import { useSuites } from '@/services/library';
 import { toId } from '@/lib/forms';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';

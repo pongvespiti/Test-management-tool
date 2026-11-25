@@ -14,15 +14,15 @@ import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import {
   useImportAnalyze,
   useImportCommit,
   useImportPreview,
   useImportUpload,
   type ImportUploadResult,
-} from '@/lib/api/imports';
-import { useSuites } from '@/lib/api/library';
+} from '@/services/imports';
+import { useSuites } from '@/services/library';
 import { pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifySuccess } from '@/lib/notify';

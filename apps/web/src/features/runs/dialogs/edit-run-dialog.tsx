@@ -38,8 +38,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useUpdateRun, type UpdateRunBody } from '@/lib/api/runs';
+import { ApiError } from '@/services/client';
+import { useUpdateRun, type UpdateRunBody } from '@/services/runs';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import { errorAt, flatResolver, schemaErrors } from '@/lib/form-errors';

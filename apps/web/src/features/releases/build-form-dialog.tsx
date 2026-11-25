@@ -21,8 +21,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useCreateBuild, useUpdateBuild } from '@/lib/api/builds';
+import { ApiError } from '@/services/client';
+import { useCreateBuild, useUpdateBuild } from '@/services/builds';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 

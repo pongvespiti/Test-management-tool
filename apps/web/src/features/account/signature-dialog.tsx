@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { mySignatureUrl, useSaveSignature } from '@/lib/api/auth';
+import { mySignatureUrl, useSaveSignature } from '@/services/auth';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 

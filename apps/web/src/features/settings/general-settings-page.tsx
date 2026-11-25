@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { usePlanDocNos, useUpdateProject, type UpdateProjectBody } from '@/lib/api/projects';
+import { usePlanDocNos, useUpdateProject, type UpdateProjectBody } from '@/services/projects';
 import { formatDateTime } from '@/lib/format';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';

@@ -22,8 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useMembers } from '@/lib/api/projects';
-import { signatureUrl, useReviewAction, type ReviewAction } from '@/lib/api/reviews';
+import { useMembers } from '@/services/projects';
+import { signatureUrl, useReviewAction, type ReviewAction } from '@/services/reviews';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';

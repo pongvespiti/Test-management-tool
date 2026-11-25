@@ -24,8 +24,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { suggestRerunCode } from '@/features/runs/run-cases';
-import { useRerun } from '@/lib/api/automation';
-import { ApiError } from '@/lib/api/client';
+import { useRerun } from '@/services/automation';
+import { ApiError } from '@/services/client';
 import { formResolver } from '@/lib/forms';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';

@@ -24,13 +24,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import {
   useDeviceLibrary,
   useNormalizeRuns,
   useRenameEnv,
   useSaveDeviceLibrary,
-} from '@/lib/api/device-library';
+} from '@/services/device-library';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

@@ -5,7 +5,7 @@ import {
   type ResultStatus,
   type SuiteDTO,
 } from '@tmt/shared';
-import type { TemplatePlaceholders } from '@/lib/api/templates';
+import type { TemplatePlaceholders } from '@/services/templates';
 
 /** Where a placeholder works (same groups as `GET templates/placeholders`). */
 export type PlaceholderGroup =

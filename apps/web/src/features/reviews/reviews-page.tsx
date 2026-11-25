@@ -23,8 +23,8 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useBulkCases, useSuites } from '@/lib/api/library';
-import { useReviewQueue } from '@/lib/api/shared-steps';
+import { useBulkCases, useSuites } from '@/services/library';
+import { useReviewQueue } from '@/services/shared-steps';
 import { formatDateTime, formatRelative, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';

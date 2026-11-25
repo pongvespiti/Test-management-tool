@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { QueryState } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
-import { useStandBookings } from '@/lib/api/stands';
+import { useStandBookings } from '@/services/stands';
 import { cn } from '@/lib/utils';
 import { addDaysIso, daysBetween, todayIso, weekStart } from './stand-dates';
 import { periodText, useStandsDates, useStandsT } from './stand-i18n';

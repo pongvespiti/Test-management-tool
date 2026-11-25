@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useProjects } from '@/lib/api/projects';
+import { useProjects } from '@/services/projects';
 import { routes } from '@/lib/routes';
 import { useOptionalProject } from '@/providers/project-provider';
 

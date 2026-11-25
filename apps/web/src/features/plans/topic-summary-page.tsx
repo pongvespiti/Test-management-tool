@@ -56,8 +56,8 @@ import {
   useSaveTopicNotes,
   useTopicSummary,
   type TopicSummaryParams,
-} from '@/lib/api/plans';
-import { usePlanReviews } from '@/lib/api/reviews';
+} from '@/services/plans';
+import { usePlanReviews } from '@/services/reviews';
 import { ReportComments } from './report-comments';
 import { REVIEW_LABELS, REVIEW_TONES, ReviewBar, reviewState } from './review-bar';
 import { formatDateTime, formatNumber } from '@/lib/format';

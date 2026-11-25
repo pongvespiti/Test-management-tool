@@ -32,7 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useMembers, useSetMembers } from '@/lib/api/projects';
+import { useMembers, useSetMembers } from '@/services/projects';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';

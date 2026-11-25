@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useCreateRequirement, useUpdateRequirement } from '@/lib/api/requirements';
+import { ApiError } from '@/services/client';
+import { useCreateRequirement, useUpdateRequirement } from '@/services/requirements';
 import { schemaErrors } from '@/lib/form-errors';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

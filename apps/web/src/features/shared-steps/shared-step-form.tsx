@@ -17,12 +17,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import {
   useCreateSharedStep,
   useFetchSharedStep,
   useUpdateSharedStep,
-} from '@/lib/api/shared-steps';
+} from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

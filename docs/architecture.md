@@ -101,7 +101,7 @@ that document, so the reference can never drift from the code.
 
 `app/` holds routes only (`page.tsx` renders one feature component), `features/<feature>/` holds the
 pages and their components, `components/ui` the shadcn/ui primitives, `components/common` shared
-building blocks, `lib/api` the REST client with one React Query hook set per resource, and
+building blocks, `services` the REST client with one React Query hook set per resource, and
 `providers/` auth, project and query providers. See [conventions.md](conventions.md).
 
 ## Data model

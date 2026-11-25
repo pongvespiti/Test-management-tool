@@ -12,7 +12,7 @@ import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDisclosure } from '@/hooks/use-disclosure';
-import { useProjects } from '@/lib/api/projects';
+import { useProjects } from '@/services/projects';
 import { routes } from '@/lib/routes';
 import { GRAY } from '@/lib/status';
 import { cn } from '@/lib/utils';

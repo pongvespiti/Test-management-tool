@@ -38,10 +38,10 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { flatResolver, schemaErrors } from '@/lib/form-errors';
-import { ApiError } from '@/lib/api/client';
-import { useCreatePlan, useUpdatePlan } from '@/lib/api/plans';
-import { useReleases } from '@/lib/api/projects';
-import { useTemplates } from '@/lib/api/templates';
+import { ApiError } from '@/services/client';
+import { useCreatePlan, useUpdatePlan } from '@/services/plans';
+import { useReleases } from '@/services/projects';
+import { useTemplates } from '@/services/templates';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';

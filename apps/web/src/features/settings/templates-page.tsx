@@ -43,13 +43,13 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useSuites } from '@/lib/api/library';
+import { useSuites } from '@/services/library';
 import {
   downloadTemplate,
   useDeleteTemplate,
   useTemplates,
   useUpdateTemplate,
-} from '@/lib/api/templates';
+} from '@/services/templates';
 import { formatDate } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { BLUE, GRAY } from '@/lib/status';

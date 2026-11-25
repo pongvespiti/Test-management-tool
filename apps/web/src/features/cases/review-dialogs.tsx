@@ -14,9 +14,9 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useMembers } from '@/lib/api/projects';
-import { useReviewDecision, useSubmitReview } from '@/lib/api/shared-steps';
+import { ApiError } from '@/services/client';
+import { useMembers } from '@/services/projects';
+import { useReviewDecision, useSubmitReview } from '@/services/shared-steps';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

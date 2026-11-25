@@ -20,9 +20,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useBuilds, useDeleteBuild } from '@/lib/api/builds';
-import { ApiError } from '@/lib/api/client';
-import { useDeleteRelease, useReleases } from '@/lib/api/projects';
+import { useBuilds, useDeleteBuild } from '@/services/builds';
+import { ApiError } from '@/services/client';
+import { useDeleteRelease, useReleases } from '@/services/projects';
 import { formatDate } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

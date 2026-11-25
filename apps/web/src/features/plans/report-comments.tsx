@@ -30,8 +30,8 @@ import {
   useCreateComment,
   useDeleteComment,
   useUploadAttachment,
-} from '@/lib/api/collab';
-import { useResolveComment, useReviewAction } from '@/lib/api/reviews';
+} from '@/services/collab';
+import { useResolveComment, useReviewAction } from '@/services/reviews';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
 import { cn } from '@/lib/utils';

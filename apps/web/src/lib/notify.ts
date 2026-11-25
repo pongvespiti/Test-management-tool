@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 
 /** Human message for any thrown error (API envelope message when available). */
 export function errorMessage(err: unknown): string {

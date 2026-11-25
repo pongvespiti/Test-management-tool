@@ -41,7 +41,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
-import { downloadRunReport } from '@/lib/api/automation';
+import { downloadRunReport } from '@/services/automation';
 import { formatDate } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
 import { routes } from '@/lib/routes';

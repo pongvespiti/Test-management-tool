@@ -19,8 +19,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { SectionCard } from '@/features/reports/report-ui';
-import { ApiError } from '@/lib/api/client';
-import { useUpdatePlan } from '@/lib/api/plans';
+import { ApiError } from '@/services/client';
+import { useUpdatePlan } from '@/services/plans';
 import { formatDate } from '@/lib/format';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';

@@ -12,7 +12,7 @@ import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
 import { RequirementSourceBadge } from '@/features/requirements/requirement-badges';
 import { VIA_LABELS } from '@/features/requirements/requirement-dialog';
-import { useTraceabilityReport } from '@/lib/api/reports';
+import { useTraceabilityReport } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { saveTextFile } from '@/lib/save-file';

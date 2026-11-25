@@ -8,7 +8,7 @@ import type {
 } from '@tmt/shared';
 import { api, buildUrl } from './client';
 import { qk } from './keys';
-import { STREAM_UPLOAD_PREFIX } from '../upload-path';
+import { STREAM_UPLOAD_PREFIX } from '@/lib/upload-path';
 
 /** Entity types that can own attachments through the generic endpoint. */
 export type AttachableType =

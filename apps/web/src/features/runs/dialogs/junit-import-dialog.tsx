@@ -45,7 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useJunitImport } from '@/lib/api/automation';
+import { useJunitImport } from '@/services/automation';
 import { formatBytes, formatNumber, pluralize } from '@/lib/format';
 import { notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';

@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
-import { useTags } from '@/lib/api/shared-steps';
+import { useTags } from '@/services/shared-steps';
 import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect, type ComboOption } from '@/components/common/combobox-select';
 import { SearchInput } from '@/components/common/list-controls';

@@ -34,7 +34,7 @@ import {
   useStandEvents,
   useStandTechnicians,
   useTechnicianWork,
-} from '@/lib/api/stands';
+} from '@/services/stands';
 import { saveTextFile, toCsv } from '@/lib/save-file';
 import { BLUE, GRAY, GREEN, ORANGE } from '@/lib/status';
 import { useAuth } from '@/providers/auth-provider';

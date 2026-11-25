@@ -12,8 +12,8 @@ import { Refreshing, SectionCard } from '@/features/reports/report-ui';
 import { WorkloadTable } from '@/features/reports/workload';
 import { TopicTree } from '@/features/topics/topic-tree';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useWorkloadReport } from '@/lib/api/reports';
-import { useTopics } from '@/lib/api/topics';
+import { useWorkloadReport } from '@/services/reports';
+import { useTopics } from '@/services/topics';
 import { useProject } from '@/providers/project-provider';
 import { AssignSuiteDialog } from './assign-dialog';
 

@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useCaseRuns } from '@/lib/api/library';
+import { useCaseRuns } from '@/services/library';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';

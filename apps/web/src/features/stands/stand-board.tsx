@@ -5,7 +5,7 @@ import { CalendarClock, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
-import { useDeleteZone } from '@/lib/api/stands';
+import { useDeleteZone } from '@/services/stands';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { BLUE, ORANGE } from '@/lib/status';
 import { cn } from '@/lib/utils';

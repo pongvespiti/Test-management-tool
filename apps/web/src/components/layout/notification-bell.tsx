@@ -10,7 +10,7 @@ import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
-} from '@/lib/api/notifications';
+} from '@/services/notifications';
 import { useRelativeTime, useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { useOptionalProject } from '@/providers/project-provider';

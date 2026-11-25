@@ -17,8 +17,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { useChangePassword } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api/client';
+import { useChangePassword } from '@/services/auth';
+import { ApiError } from '@/services/client';
 import { formResolver } from '@/lib/forms';
 import { errorMessage, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';

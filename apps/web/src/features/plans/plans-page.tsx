@@ -14,7 +14,7 @@ import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { Refreshing } from '@/features/reports/report-ui';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { usePlans } from '@/lib/api/plans';
+import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
 import { NewPlanDialog } from './plan-form';

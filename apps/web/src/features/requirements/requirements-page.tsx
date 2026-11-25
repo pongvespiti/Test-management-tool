@@ -24,8 +24,8 @@ import {
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useIntegrationsStatus } from '@/lib/api/integrations';
-import { useRequirements, useSyncRequirementsFromJira } from '@/lib/api/requirements';
+import { useIntegrationsStatus } from '@/services/integrations';
+import { useRequirements, useSyncRequirementsFromJira } from '@/services/requirements';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import { ImportRequirementsDialog } from './import-dialog';

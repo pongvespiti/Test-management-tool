@@ -31,8 +31,8 @@ import {
 } from '@/features/reports/trend-charts';
 import { WorkloadTable } from '@/features/reports/workload';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useDashboard } from '@/lib/api/collab';
-import { useTrendReport, useWorkloadReport } from '@/lib/api/reports';
+import { useDashboard } from '@/services/collab';
+import { useTrendReport, useWorkloadReport } from '@/services/reports';
 import { toId } from '@/lib/forms';
 import { routes, toQueryString } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';

@@ -23,9 +23,9 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useAddRunCases } from '@/lib/api/automation';
-import { useSectionTree } from '@/lib/api/library';
-import { useTags } from '@/lib/api/shared-steps';
+import { useAddRunCases } from '@/services/automation';
+import { useSectionTree } from '@/services/library';
+import { useTags } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

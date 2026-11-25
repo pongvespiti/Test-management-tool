@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import {
   useCreateBooking,
   useCreateStand,
@@ -44,10 +44,10 @@ import {
   useUpdateBooking,
   useUpdateStand,
   useUpdateZone,
-} from '@/lib/api/stands';
+} from '@/services/stands';
 import { schemaErrors } from '@/lib/form-errors';
 import { notifyError, notifySuccess } from '@/lib/notify';
-import { useMembers } from '@/lib/api/projects';
+import { useMembers } from '@/services/projects';
 import { getLastProjectId } from '@/lib/storage';
 import { useAuth } from '@/providers/auth-provider';
 import { addDaysIso, todayIso } from './stand-dates';

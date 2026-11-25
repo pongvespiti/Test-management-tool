@@ -45,7 +45,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useRevokeUserTokens, useUpdateUser, useUsers } from '@/lib/api/users';
+import { useRevokeUserTokens, useUpdateUser, useUsers } from '@/services/users';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { GRAY, GREEN, ORANGE, VIOLET, type Tone } from '@/lib/status';

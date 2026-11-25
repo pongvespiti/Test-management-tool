@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useCompareReport, useCompareSides } from '@/lib/api/reports';
+import { useCompareReport, useCompareSides } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { saveTextFile } from '@/lib/save-file';
 import { cn } from '@/lib/utils';

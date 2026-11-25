@@ -4,7 +4,7 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { errorMessage } from '@/lib/notify';
 
 /** Inline error box for a failed query/mutation. */

@@ -8,7 +8,7 @@ import { CasePriorityLabel } from '@/components/common/case-priority-label';
 import { MonoId } from '@/components/common/mono-id';
 import { Input } from '@/components/ui/input';
 import { useDebouncedValue } from '@/hooks/use-debounce';
-import { useCaseSearch } from '@/lib/api/library';
+import { useCaseSearch } from '@/services/library';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useOptionalProject } from '@/providers/project-provider';

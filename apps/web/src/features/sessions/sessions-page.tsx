@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/table';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useSessions } from '@/lib/api/sessions';
+import { useSessions } from '@/services/sessions';
 import { formatRelative } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';

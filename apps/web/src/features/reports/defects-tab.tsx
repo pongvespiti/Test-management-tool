@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useDefectReport } from '@/lib/api/reports';
+import { useDefectReport } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { DEFECT_STATUS_TONES, SEVERITY_DOTS } from '@/lib/status';

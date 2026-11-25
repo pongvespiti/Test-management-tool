@@ -16,9 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { downloadPlanExport, downloadTestPlan } from '@/lib/api/plans';
-import { useRuns } from '@/lib/api/runs';
-import { useTemplates } from '@/lib/api/templates';
+import { downloadPlanExport, downloadTestPlan } from '@/services/plans';
+import { useRuns } from '@/services/runs';
+import { useTemplates } from '@/services/templates';
 import { notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { BLUE, GRAY, TEAL } from '@/lib/status';

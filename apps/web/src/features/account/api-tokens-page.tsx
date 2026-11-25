@@ -30,8 +30,8 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { ApiError } from '@/lib/api/client';
-import { useRevokeToken, useTokens } from '@/lib/api/tokens';
+import { ApiError } from '@/services/client';
+import { useRevokeToken, useTokens } from '@/services/tokens';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';

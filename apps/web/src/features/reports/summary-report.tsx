@@ -5,7 +5,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { TopicSummaryBody } from '@/features/plans/topic-summary-page';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { usePlan } from '@/lib/api/plans';
+import { usePlan } from '@/services/plans';
 import { SummaryTab } from './summary-tab';
 
 export type SummaryMode = 'matrix' | 'form';

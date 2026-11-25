@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { QueryState } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
-import { useCaseVersions } from '@/lib/api/library';
+import { useCaseVersions } from '@/services/library';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
 import { diffCaseVersions, type FieldChange } from './case-diff';

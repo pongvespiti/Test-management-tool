@@ -22,7 +22,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useCreateSection, useUpdateSection } from '@/lib/api/library';
+import { useCreateSection, useUpdateSection } from '@/services/library';
 import { formResolver, toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { ComboboxSelect } from '@/components/common/combobox-select';

@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { useImportRequirementsFromJira } from '@/lib/api/requirements';
+import { useImportRequirementsFromJira } from '@/services/requirements';
 import { notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import { jiraResultText, parseJiraKeys } from './requirement-format';

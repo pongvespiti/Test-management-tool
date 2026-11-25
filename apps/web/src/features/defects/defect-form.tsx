@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateDefect, useUpdateDefect } from '@/lib/api/defects';
+import { useCreateDefect, useUpdateDefect } from '@/services/defects';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import {

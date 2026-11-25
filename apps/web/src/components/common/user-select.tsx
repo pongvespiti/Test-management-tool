@@ -1,7 +1,7 @@
 'use client';
 
 import type { ProjectRole } from '@tmt/shared';
-import { useMembers } from '@/lib/api/projects';
+import { useMembers } from '@/services/projects';
 import {
   Select,
   SelectContent,

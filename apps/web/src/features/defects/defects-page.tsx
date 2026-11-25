@@ -33,9 +33,9 @@ import {
 import { Toggle } from '@/components/ui/toggle';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useDefects } from '@/lib/api/defects';
-import { useIntegrationsStatus } from '@/lib/api/integrations';
-import { useMembers } from '@/lib/api/projects';
+import { useDefects } from '@/services/defects';
+import { useIntegrationsStatus } from '@/services/integrations';
+import { useMembers } from '@/services/projects';
 import { formatDateTime, formatNumber, formatRelative, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';

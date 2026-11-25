@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useStandBoard } from '@/lib/api/stands';
+import { useStandBoard } from '@/services/stands';
 import { LOCALE_LABELS, LOCALES, useLocale } from '@/lib/i18n';
 import { BookingTimeline } from './booking-timeline';
 import { StandBoard } from './stand-board';

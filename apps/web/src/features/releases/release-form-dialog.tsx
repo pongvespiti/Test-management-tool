@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateRelease, useUpdateRelease } from '@/lib/api/projects';
+import { useCreateRelease, useUpdateRelease } from '@/services/projects';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 

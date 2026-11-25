@@ -18,8 +18,8 @@ import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { ApiError } from '@/lib/api/client';
-import { useDefects } from '@/lib/api/defects';
+import { ApiError } from '@/services/client';
+import { useDefects } from '@/services/defects';
 import {
   useAddSessionNote,
   useDeleteSession,
@@ -30,7 +30,7 @@ import {
   useUnlinkSessionDefect,
   useUpdateSession,
   type SessionAction,
-} from '@/lib/api/sessions';
+} from '@/services/sessions';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';

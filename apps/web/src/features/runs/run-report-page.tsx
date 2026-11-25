@@ -25,7 +25,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
-import { downloadRunReport, useRunReport } from '@/lib/api/automation';
+import { downloadRunReport, useRunReport } from '@/services/automation';
 import { formatDate } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError } from '@/lib/notify';

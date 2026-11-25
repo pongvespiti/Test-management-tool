@@ -3,9 +3,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { MeDTO, ProjectRole, UserDTO } from '@tmt/shared';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { useLogin, useLogout, useMe, type LoginBody } from '@/lib/api/auth';
-import { setUnauthorizedHandler } from '@/lib/api/client';
-import { qk } from '@/lib/api/keys';
+import { useLogin, useLogout, useMe, type LoginBody } from '@/services/auth';
+import { setUnauthorizedHandler } from '@/services/client';
+import { qk } from '@/services/keys';
 
 export interface AuthContextValue {
   me: MeDTO | null;

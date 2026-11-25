@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useDeleteSection } from '@/lib/api/library';
+import { useDeleteSection } from '@/services/library';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

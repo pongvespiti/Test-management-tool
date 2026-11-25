@@ -21,7 +21,7 @@ import {
   useDeleteAttachment,
   useUploadAttachment,
   type AttachableType,
-} from '@/lib/api/collab';
+} from '@/services/collab';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
 import { cn } from '@/lib/utils';

@@ -22,8 +22,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useCreateSession, useUpdateSession } from '@/lib/api/sessions';
+import { ApiError } from '@/services/client';
+import { useCreateSession, useUpdateSession } from '@/services/sessions';
 import { schemaErrors } from '@/lib/form-errors';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';

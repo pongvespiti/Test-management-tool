@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { usePlans } from '@/lib/api/plans';
+import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
 import { CompareTab } from './compare-tab';

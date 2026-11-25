@@ -23,8 +23,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useCreateSuite } from '@/lib/api/library';
+import { ApiError } from '@/services/client';
+import { useCreateSuite } from '@/services/library';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { suggestPrefix } from '@/lib/slug';

@@ -1,5 +1,5 @@
 import { API_PREFIX, CSRF_HEADER, CSRF_HEADER_VALUE, type ApiErrorBody } from '@tmt/shared';
-import { STREAM_UPLOAD_PREFIX } from '../upload-path';
+import { STREAM_UPLOAD_PREFIX } from '@/lib/upload-path';
 
 /** Error thrown for every non-2xx API response (shape of the server's error envelope). */
 export class ApiError extends Error {

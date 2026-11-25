@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useReopenReport } from '@/lib/api/reports';
+import { useReopenReport } from '@/services/reports';
 import { formatDate, formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';

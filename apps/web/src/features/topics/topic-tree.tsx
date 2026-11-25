@@ -9,7 +9,7 @@ import { Spinner } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { effectiveAssignee, groupBySection, PATH_SEP } from '@/features/runs/run-cases';
-import { useRunCases } from '@/lib/api/runs';
+import { useRunCases } from '@/services/runs';
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';

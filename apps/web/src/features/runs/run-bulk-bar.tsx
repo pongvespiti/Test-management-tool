@@ -19,10 +19,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useAssignRunCases, useRemoveRunCases } from '@/lib/api/automation';
-import { ApiError } from '@/lib/api/client';
-import { useMembers } from '@/lib/api/projects';
-import { useBulkResults } from '@/lib/api/runs';
+import { useAssignRunCases, useRemoveRunCases } from '@/services/automation';
+import { ApiError } from '@/services/client';
+import { useMembers } from '@/services/projects';
+import { useBulkResults } from '@/services/runs';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { RESULT_TONES } from '@/lib/status';

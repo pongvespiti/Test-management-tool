@@ -43,9 +43,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useCreateCase, useFetchCase, useUpdateCase } from '@/lib/api/library';
-import { useTags } from '@/lib/api/shared-steps';
+import { ApiError } from '@/services/client';
+import { useCreateCase, useFetchCase, useUpdateCase } from '@/services/library';
+import { useTags } from '@/services/shared-steps';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';

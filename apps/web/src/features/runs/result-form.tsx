@@ -34,7 +34,7 @@ import {
 import { Kbd } from '@/components/ui/kbd';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSetResult, type SetResultBody } from '@/lib/api/runs';
+import { useSetResult, type SetResultBody } from '@/services/runs';
 import { notifyError } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';

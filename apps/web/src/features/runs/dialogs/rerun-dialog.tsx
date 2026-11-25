@@ -34,8 +34,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { useRerun } from '@/lib/api/automation';
-import { ApiError } from '@/lib/api/client';
+import { useRerun } from '@/services/automation';
+import { ApiError } from '@/services/client';
 import { pluralize } from '@/lib/format';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';

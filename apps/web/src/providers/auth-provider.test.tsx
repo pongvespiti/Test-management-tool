@@ -4,8 +4,8 @@ import type { MeDTO } from '@tmt/shared';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { useChangePassword, useHealth } from '@/lib/api/auth';
-import { api, ApiError } from '@/lib/api/client';
+import { useChangePassword, useHealth } from '@/services/auth';
+import { api, ApiError } from '@/services/client';
 import { createTestQueryClient, jsonResponse, makeUser } from '@/test/render';
 import { AuthProvider, useAuth } from './auth-provider';
 

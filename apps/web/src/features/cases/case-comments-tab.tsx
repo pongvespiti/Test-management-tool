@@ -9,7 +9,7 @@ import { IconButton } from '@/components/common/icon-button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { useComments, useCreateComment, useDeleteComment } from '@/lib/api/collab';
+import { useComments, useCreateComment, useDeleteComment } from '@/services/collab';
 import { formatDateTime, formatRelative, initials } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';

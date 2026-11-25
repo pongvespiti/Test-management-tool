@@ -17,7 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { formResolver, safeNextPath } from '@/lib/forms';
 import { errorMessage } from '@/lib/notify';
 import { routes } from '@/lib/routes';

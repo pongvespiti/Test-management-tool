@@ -15,9 +15,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useDebouncedValue } from '@/hooks/use-debounce';
-import { useDefects, useLinkDefect } from '@/lib/api/defects';
-import { useIntegrationsStatus } from '@/lib/api/integrations';
-import { usePlan } from '@/lib/api/plans';
+import { useDefects, useLinkDefect } from '@/services/defects';
+import { useIntegrationsStatus } from '@/services/integrations';
+import { usePlan } from '@/services/plans';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';

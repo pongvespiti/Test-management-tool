@@ -3,7 +3,7 @@
 import { formatPercent, type ReportTrendDTO } from '@tmt/shared';
 import { ChartLine } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
-import { useTrendReport, type ReportScope } from '@/lib/api/reports';
+import { useTrendReport, type ReportScope } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { formatDay, trendTotals } from './report-format';
 import { ChartCard, ReportState, SeriesLegend, StatTile } from './report-ui';

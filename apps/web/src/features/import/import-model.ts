@@ -11,8 +11,8 @@ import {
   type ImportWarningDTO,
   type SuiteDTO,
 } from '@tmt/shared';
-import { ApiError } from '@/lib/api/client';
-import type { ImportRunBody } from '@/lib/api/imports';
+import { ApiError } from '@/services/client';
+import type { ImportRunBody } from '@/services/imports';
 import { pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { suggestPrefix } from '@/lib/slug';

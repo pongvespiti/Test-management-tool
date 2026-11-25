@@ -30,8 +30,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { ApiError } from '@/lib/api/client';
-import { useCompletePlan, useDeletePlan, usePlan, useReopenPlan } from '@/lib/api/plans';
+import { ApiError } from '@/services/client';
+import { useCompletePlan, useDeletePlan, usePlan, useReopenPlan } from '@/services/plans';
 import { formatDate, formatDateTime, pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';

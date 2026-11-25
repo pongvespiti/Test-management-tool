@@ -18,7 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useDeleteView, useSavedViews, useSaveView, type SummaryView } from '@/lib/api/reports';
+import { useDeleteView, useSavedViews, useSaveView, type SummaryView } from '@/services/reports';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';

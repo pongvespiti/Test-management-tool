@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useDeleteBooking, useDeleteStand, useStandBookings } from '@/lib/api/stands';
+import { useDeleteBooking, useDeleteStand, useStandBookings } from '@/services/stands';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { BLUE } from '@/lib/status';
 import { useAuth } from '@/providers/auth-provider';

@@ -50,8 +50,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useInvalidateReports } from '@/lib/api/reports';
-import { useDeleteRun, useRuns } from '@/lib/api/runs';
+import { useInvalidateReports } from '@/services/reports';
+import { useDeleteRun, useRuns } from '@/services/runs';
 import { formatDate, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { runDue } from '@/features/runs/due';

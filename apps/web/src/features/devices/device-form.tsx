@@ -22,9 +22,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useDeviceLibrary } from '@/lib/api/device-library';
-import { useCreateDevice, useUpdateDevice } from '@/lib/api/devices';
+import { ApiError } from '@/services/client';
+import { useDeviceLibrary } from '@/services/device-library';
+import { useCreateDevice, useUpdateDevice } from '@/services/devices';
 import { schemaErrors } from '@/lib/form-errors';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';

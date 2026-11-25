@@ -8,14 +8,14 @@ import { confirmAction } from '@/components/common/confirm-host';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import {
   useCreateJiraIssue,
   useLinkJiraIssue,
   useSyncJiraIssue,
   useUnlinkJiraIssue,
-} from '@/lib/api/defects';
-import { qk } from '@/lib/api/keys';
+} from '@/services/defects';
+import { qk } from '@/services/keys';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { errorMessage, notifySuccess } from '@/lib/notify';
 import { jiraIssueUrl, jiraMessages } from './defect-model';

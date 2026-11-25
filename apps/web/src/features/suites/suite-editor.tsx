@@ -26,8 +26,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { downloadSuiteExport, useDeleteSuite, useUpdateSuite } from '@/lib/api/library';
+import { ApiError } from '@/services/client';
+import { downloadSuiteExport, useDeleteSuite, useUpdateSuite } from '@/services/library';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';

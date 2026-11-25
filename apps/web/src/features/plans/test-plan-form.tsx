@@ -55,10 +55,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
-import { attachmentUrl, useComments } from '@/lib/api/collab';
-import { usePlans } from '@/lib/api/plans';
-import { usePlanReviews } from '@/lib/api/reviews';
-import { useEditTestPlan, useTestPlan, type TestPlanEdit } from '@/lib/api/test-plan';
+import { attachmentUrl, useComments } from '@/services/collab';
+import { usePlans } from '@/services/plans';
+import { usePlanReviews } from '@/services/reviews';
+import { useEditTestPlan, useTestPlan, type TestPlanEdit } from '@/services/test-plan';
 import { formatDate } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';

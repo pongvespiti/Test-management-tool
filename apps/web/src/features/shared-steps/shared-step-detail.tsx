@@ -9,7 +9,7 @@ import { MonoId } from '@/components/common/mono-id';
 import { MultilineText } from '@/components/common/multiline-text';
 import { StepsView } from '@/components/common/steps-view';
 import { Button } from '@/components/ui/button';
-import { useSharedStep } from '@/lib/api/shared-steps';
+import { useSharedStep } from '@/services/shared-steps';
 import { formatDateTime, formatRelative, pluralize } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
 import { FieldCaption } from '@/components/common/list-controls';

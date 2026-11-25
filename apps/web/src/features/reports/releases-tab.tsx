@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useReleaseComparison } from '@/lib/api/reports';
+import { useReleaseComparison } from '@/services/reports';
 import { pluralize } from '@/lib/format';
 import { routes, toQueryString } from '@/lib/routes';
 import { JUDGEMENT_TONES } from '@/lib/status';

@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import type { MeDTO } from '@tmt/shared';
 import { screen, waitFor } from '@testing-library/react';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { mockRouter, setNavigation } from '@/test/mocks/next-navigation';
 import { makeUser, renderWithProviders } from '@/test/render';
 import { LoginForm, loginErrorMessage } from './login-form';

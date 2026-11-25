@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useCoverageReport } from '@/lib/api/reports';
+import { useCoverageReport } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { CASE_PRIORITY_DOTS } from '@/lib/status';

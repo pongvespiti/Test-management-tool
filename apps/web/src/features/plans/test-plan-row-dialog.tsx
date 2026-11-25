@@ -24,8 +24,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/lib/api/collab';
-import { useEditTestPlan, useTestPlan } from '@/lib/api/test-plan';
+import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/services/collab';
+import { useEditTestPlan, useTestPlan } from '@/services/test-plan';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 

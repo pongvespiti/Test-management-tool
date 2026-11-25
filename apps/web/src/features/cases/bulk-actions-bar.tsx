@@ -36,8 +36,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useBulkCases, type BulkCasesBody } from '@/lib/api/library';
-import { useTags } from '@/lib/api/shared-steps';
+import { useBulkCases, type BulkCasesBody } from '@/services/library';
+import { useTags } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';

@@ -69,7 +69,7 @@ src/
   components/ui/       shadcn/ui primitives (generated style; change only for design tokens)
   components/common/   shared app components (status pills, page header, section tree, …)
   components/layout/   app shell (header, sidebar, project switcher, user menu)
-  lib/api/             REST client + React Query hooks per resource (`qk` keys in keys.ts)
+  services/            REST client + React Query hooks per resource (`qk` keys in keys.ts)
   lib/                 routes, forms, formatting, status colours, storage helpers
   providers/           auth, project, React Query providers
   test/                Jest setup, render helpers, mocks
@@ -83,7 +83,8 @@ src/
   `src/app/globals.css`, status colours from `src/lib/status.ts`, lucide icons (1.8 stroke in the
   navigation). Build with shadcn/ui primitives and Tailwind utility classes; no inline style
   objects except dynamic colours.
-- **Data**: components never call `fetch`; use the hooks in `src/lib/api/*` (React Query).
+- **Data**: components never call `fetch`; use the hooks in `src/services/*` (React Query). Only
+  `src/services/client.ts` calls `fetch` (no axios).
   Mutations invalidate the related `qk` keys.
 - **Forms**: `react-hook-form` + `formResolver(sharedSchema)` + `Form*` components from
   `components/ui/form`. Map server error codes (e.g. `PROJECT_KEY_TAKEN`) to field errors with
@@ -118,3 +119,14 @@ src/
 
 - Small commits with an imperative subject (`feat(api): add shared steps`), body explaining why.
 - Never commit `.env`, real customer workbooks/reports or generated folders (see `.gitignore`).
+
+## Owner's standing rules (2026-11-26)
+
+- Keep the existing tech stack and the monorepo architecture (apps/api, apps/web, packages/*).
+- No hard-coded values (URLs, secrets, limits, environment-specific values): configuration comes
+  from environment variables or the database.
+- Clean code: small focused files, clear names, no duplication, tests with every change.
+- No fixed constant lists in the frontend for data the backend owns: the backend returns it in a
+  DTO (shared types in `packages/shared`) and the frontend renders what it receives.
+- No `fetch` in components or feature files: every API call lives in `apps/web/src/services/`
+  (client + one file per resource). No axios.
