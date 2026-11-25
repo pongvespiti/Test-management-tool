@@ -123,3 +123,65 @@ describe('DeviceLibraryPage', () => {
     expect(screen.queryByRole('button', { name: 'Delete Gen 3' })).not.toBeInTheDocument();
   });
 });
+
+describe('Values not in the library', () => {
+  const unlisted = [
+    { label: 'Adapter type', value: 'Gen 9', runs: 2 },
+    { label: 'Router', value: 'R-1', runs: 1 },
+  ];
+
+  it('adds a value under a chosen item', async () => {
+    const { user, api } = renderPage('lead', unlisted);
+    const section = within(
+      await screen.findByRole('region', { name: 'Values not in the library (2)' }),
+    );
+    expect(section.getByRole('row', { name: /Router R-1 1 run/ })).toBeInTheDocument();
+    await user.click(section.getByRole('button', { name: 'Add Router R-1 to the library' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add “R-1” to the library' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Adapter type Gen 3' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    const put = lastPut(api);
+    const router = put.types.find((t) => t.label === 'Router')!;
+    expect(put.items.at(-1)).toMatchObject({ typeId: router.id, value: 'R-1', parentId: 'g3' });
+  });
+
+  it('maps a value onto a listed one', async () => {
+    const { user, api } = renderPage('lead', unlisted);
+    await user.click(await screen.findByRole('button', { name: 'Same as… Adapter type Gen 9' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change “Gen 9” in runs to…' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Gen 2' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Change in 2 runs' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/device-library/map')[0]!.body).toEqual({
+        label: 'Adapter type',
+        from: 'Gen 9',
+        to: 'Gen 2',
+      }),
+    );
+  });
+
+  it('adds several values at the top level at once', async () => {
+    const { user, api } = renderPage('lead', unlisted);
+    const section = within(
+      await screen.findByRole('region', { name: 'Values not in the library (2)' }),
+    );
+    await user.click(section.getByRole('checkbox', { name: 'Select Adapter type Gen 9' }));
+    await user.click(section.getByRole('checkbox', { name: 'Select Router R-1' }));
+    await user.click(section.getByRole('button', { name: 'Add 2 at the top level' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    expect(
+      lastPut(api)
+        .items.filter((i) => i.parentId === null)
+        .map((i) => i.value),
+    ).toEqual(['Gen 2', 'Gen 3', 'Gen 9', 'R-1']);
+  });
+
+  it('shows the list without buttons to viewers and nothing when all values are listed', async () => {
+    renderPage('viewer', unlisted);
+    const section = within(
+      await screen.findByRole('region', { name: 'Values not in the library (2)' }),
+    );
+    expect(section.queryByRole('button')).not.toBeInTheDocument();
+  });
+});

@@ -1,4 +1,10 @@
-import { envKey, newLibraryId, type DeviceLibrary, type LibraryItem } from '@tmt/shared';
+import {
+  childrenOf,
+  envKey,
+  newLibraryId,
+  type DeviceLibrary,
+  type LibraryItem,
+} from '@tmt/shared';
 
 const tidy = (text: string) => text.trim().replace(/\s+/g, ' ');
 
@@ -96,4 +102,20 @@ export function suggestTypes(lib: DeviceLibrary, parentId: string | null): strin
   ].map((i) => i.typeId);
   const ids = [...new Set([...ordered, ...lib.types.map((t) => t.id)])];
   return ids.map((id) => lib.types.find((t) => t.id === id)!.label);
+}
+
+/** Items in display order with their depth (children right after their parent). */
+export function flattenLibrary(lib: DeviceLibrary): { item: LibraryItem; depth: number }[] {
+  const out: { item: LibraryItem; depth: number }[] = [];
+  const seen = new Set<string>();
+  const walk = (parentId: string | null, depth: number) => {
+    for (const item of childrenOf(lib, parentId)) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      out.push({ item, depth });
+      walk(item.id, depth + 1);
+    }
+  };
+  walk(null, 1);
+  return out;
 }

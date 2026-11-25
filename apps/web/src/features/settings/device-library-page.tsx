@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  childrenOf,
   type DeviceLibrary,
   type LibraryItem,
   type LibraryType,
@@ -38,6 +37,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import {
   addItem,
+  flattenLibrary,
   moveItem,
   moveUnder,
   removeItem,
@@ -45,22 +45,6 @@ import {
   suggestTypes,
 } from './device-library-model';
 import { UnlistedValues } from './unlisted-values';
-
-/** Items in display order with their depth (children right after their parent). */
-export function flattenLibrary(lib: DeviceLibrary): { item: LibraryItem; depth: number }[] {
-  const out: { item: LibraryItem; depth: number }[] = [];
-  const seen = new Set<string>();
-  const walk = (parentId: string | null, depth: number) => {
-    for (const item of childrenOf(lib, parentId)) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      out.push({ item, depth });
-      walk(item.id, depth + 1);
-    }
-  };
-  walk(null, 1);
-  return out;
-}
 
 function TypeChip({ type }: { type: LibraryType | undefined }) {
   return (
