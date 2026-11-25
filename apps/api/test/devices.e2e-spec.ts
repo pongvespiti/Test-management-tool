@@ -208,6 +208,11 @@ describe('lab devices and the device library', () => {
     const before = add({ kind: 'phone', name: 'PH-01', model: ' phone a ' });
     const fifteen = add({ kind: 'phone', name: 'PH-02', model: '15' });
     await Promise.all([before, fifteen]);
+    // Devices that existed before the library (the migration leaves them unchecked).
+    await t.prisma.db.device.updateMany({
+      where: { name: { in: ['PH-01', 'PH-02'] } },
+      data: { libraryLinkChecked: false },
+    });
     expectBody(await lead.put(`${P}/device-library`, LIB), 200);
     const rows = await list(viewer);
     linked = rows.find((d) => d.name === 'PH-01')!;
@@ -233,7 +238,20 @@ describe('lab devices and the device library', () => {
       200,
     );
     expect(off).toMatchObject({ libraryItemId: null, model: 'phone a' });
+    // Unlinking by hand sticks: the list does not link it again.
+    const again = await list(viewer);
+    expect(again.find((d) => d.name === 'PH-01')!.libraryItemId).toBeNull();
     expectBody(await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: 'phoneA' }), 200);
+  });
+
+  it('treats a link to an item that is gone as no link', async () => {
+    const ghost = await add({ kind: 'phone', name: 'PH-05' });
+    await t.prisma.db.device.update({ where: { id: ghost.id }, data: { libraryItemId: 'ghost' } });
+    expect((await list(viewer)).find((d) => d.name === 'PH-05')).toMatchObject({
+      libraryItemId: null,
+      modelPath: null,
+    });
+    expectBody(await tom.patch(`${P}/devices/${ghost.id}`, { note: 'still editable' }), 200);
   });
 
   it('clears links when the library item is removed', async () => {

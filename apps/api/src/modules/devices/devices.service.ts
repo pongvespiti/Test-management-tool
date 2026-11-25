@@ -28,7 +28,8 @@ export function toDeviceDTO(d: DeviceRow, library: DeviceLibrary): DeviceDTO {
     kind: d.kind,
     name: d.name,
     model: d.model,
-    libraryItemId: d.libraryItemId,
+    // A link to an item that is no longer in the library counts as no link.
+    libraryItemId: d.libraryItemId && itemPath(library, d.libraryItemId) ? d.libraryItemId : null,
     modelPath: d.libraryItemId ? itemPath(library, d.libraryItemId) : null,
     serial: d.serial,
     osVersion: d.osVersion,
@@ -57,27 +58,34 @@ export class DevicesService {
     return this.dimensions.libraryOf(this.prisma.db, projectId);
   }
 
-  /** A device's library item must exist in the project's library. */
-  private async checkItem(projectId: number, itemId: string | null | undefined) {
+  /** A device's library item must exist in the project's library (or be the one it has now). */
+  private async checkItem(
+    projectId: number,
+    itemId: string | null | undefined,
+    current: string | null = null,
+  ) {
     const library = await this.library(projectId);
-    if (itemId && !library.items.some((i) => i.id === itemId))
+    if (itemId && itemId !== current && !library.items.some((i) => i.id === itemId))
       throw unprocessable('UNKNOWN_LIBRARY_ITEM', 'That model is not in the device library');
     return library;
   }
 
-  /** Links unlinked devices whose model text names exactly one library model. */
+  /**
+   * Devices that were never matched to the library get linked once when their model text names
+   * exactly one library model; afterwards only people change the link.
+   */
   private async autoLink(projectId: number, library: DeviceLibrary): Promise<void> {
-    const unlinked = await this.prisma.db.device.findMany({
-      where: { projectId, libraryItemId: null, model: { not: null } },
-      select: { id: true, model: true },
+    if (library.items.length === 0) return;
+    const unchecked = await this.prisma.db.device.findMany({
+      where: { projectId, libraryLinkChecked: false },
+      select: { id: true, model: true, libraryItemId: true },
     });
-    for (const d of unlinked) {
-      const item = linkCandidate(library, d.model);
-      if (item)
-        await this.prisma.db.device.updateMany({
-          where: { id: d.id, libraryItemId: null },
-          data: { libraryItemId: item.id },
-        });
+    for (const d of unchecked) {
+      const item = d.libraryItemId ? null : linkCandidate(library, d.model);
+      await this.prisma.db.device.updateMany({
+        where: { id: d.id, libraryLinkChecked: false },
+        data: { libraryLinkChecked: true, ...(item && { libraryItemId: item.id }) },
+      });
     }
   }
 
@@ -110,7 +118,7 @@ export class DevicesService {
     try {
       return await this.prisma.db.$transaction(async (tx) => {
         const row = await tx.device.create({
-          data: { ...input, projectId: ctx.id },
+          data: { ...input, projectId: ctx.id, libraryLinkChecked: true },
           include,
         });
         await this.log(tx, ctx, me, row.id, 'created', `Added device ${row.name}`);
@@ -128,7 +136,7 @@ export class DevicesService {
     input: UpdateDeviceInput,
   ): Promise<DeviceDTO> {
     const current = await this.find(ctx, id);
-    const library = await this.checkItem(ctx.id, input.libraryItemId);
+    const library = await this.checkItem(ctx.id, input.libraryItemId, current.libraryItemId);
     if (input.status === 'repair' && current.status === 'in_use')
       throw conflict('DEVICE_IN_USE', `${current.name} is held by ${current.holder?.displayName}`);
     // An in-use device keeps its holder; "available" only ends a repair.
@@ -137,7 +145,11 @@ export class DevicesService {
       return await this.prisma.db.$transaction(async (tx) => {
         const row = await tx.device.update({
           where: { id },
-          data: { ...input, status },
+          data: {
+            ...input,
+            status,
+            ...(input.libraryItemId !== undefined && { libraryLinkChecked: true }),
+          },
           include,
         });
         const summary =

@@ -11,6 +11,7 @@
  * it is empty; existing demo accounts keep their password).
  */
 import 'reflect-metadata';
+import { linkCandidate } from '@tmt/shared';
 import type { AddressInfo } from 'node:net';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -253,7 +254,12 @@ async function seedDevices(call: Call, projectPath: string): Promise<void> {
   for (const { repair, ...fields } of DEMO_DEVICES as readonly (Record<string, unknown> & {
     repair?: boolean;
   })[]) {
-    const device = await call('POST', `${projectPath}/devices`, fields);
+    // Devices of a model in the demo library are linked to it.
+    const item = linkCandidate(DEMO_DEVICE_LIBRARY, (fields.model as string | undefined) ?? null);
+    const device = await call('POST', `${projectPath}/devices`, {
+      ...fields,
+      ...(item && { libraryItemId: item.id }),
+    });
     if (repair) await call('PATCH', `${projectPath}/devices/${device.id}`, { status: 'repair' });
   }
 }

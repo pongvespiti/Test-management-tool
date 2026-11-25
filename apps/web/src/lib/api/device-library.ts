@@ -36,7 +36,11 @@ export function useSaveDeviceLibrary(projectId: number) {
     },
     onSuccess: async (data) => {
       qc.setQueryData(qk.deviceLibrary(projectId), data);
-      await qc.invalidateQueries({ queryKey: qk.unlistedValues(projectId) });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.unlistedValues(projectId) }),
+        // Lab devices show model paths from the library (and lose links to removed items).
+        qc.invalidateQueries({ queryKey: qk.devices(projectId) }),
+      ]);
     },
   });
 }
@@ -89,6 +93,7 @@ export function useRenameEnv(projectId: number) {
         afterRunsChanged(qc, projectId),
         qc.invalidateQueries({ queryKey: qk.suites(projectId) }),
         qc.invalidateQueries({ queryKey: qk.reports(projectId) }),
+        qc.invalidateQueries({ queryKey: qk.devices(projectId) }),
       ]);
     },
   });

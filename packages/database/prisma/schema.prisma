@@ -1312,6 +1312,8 @@ model Device {
   model     String?
   /// Model in the device library (item id); null = not linked.
   libraryItemId String? @map("library_item_id")
+  /// Set once the device was matched to the library (automatically or by hand).
+  libraryLinkChecked Boolean @default(false) @map("library_link_checked")
   serial    String?
   /// OS version or firmware.
   osVersion String?      @map("os_version")
