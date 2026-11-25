@@ -106,17 +106,6 @@ describe('ReportsPage', () => {
       ),
     );
 
-    await user.click(screen.getByRole('tab', { name: 'Workload' }));
-    expect(urlParams()).toEqual({ release: '5', plan: '7', days: '7', tab: 'workload' });
-    followUrl();
-    rerender(<ReportsPage />);
-    expect(await screen.findByText('Workload details')).toBeInTheDocument();
-    expect(lastQuery(api, 'workload')).toBe('planId=7');
-    expect(
-      screen.getByText('Run cases of plans that are not completed, per effective assignee.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Period' })).not.toBeInTheDocument();
-
     await user.click(screen.getByRole('tab', { name: 'Coverage' }));
     followUrl();
     rerender(<ReportsPage />);
@@ -147,30 +136,13 @@ describe('ReportsPage', () => {
     );
   });
 
-  it('shows the workload per person', async () => {
+  it('has no Workload tab; an old workload link opens the trend', async () => {
     openUrl('/projects/3/reports?tab=workload');
-    stubReports();
+    const api = stubReports();
     renderWithProviders(<ReportsPage />, as());
-    expect(await screen.findByText('Workload details')).toBeInTheDocument();
-    expect(tile('Run cases')).toHaveTextContent('35');
-    expect(tile('Untested')).toHaveTextContent('155 without an assignee or run tester');
-    expect(tile('Estimated work left')).toHaveTextContent('2h');
-    expect(tile('Executed in 7 days')).toHaveTextContent('14');
-    const details = screen.getByRole('region', { name: 'Workload details' });
-    expect(
-      within(details)
-        .getAllByRole('row')
-        .map((r) => r.textContent),
-    ).toEqual([
-      'PersonRun casesExecutedNGUntestedEst. remainingLast 7 days',
-      'Alice Tester2012281h 30m6',
-      'Bob Lead1080230m8',
-      'Unassigned5005—0',
-    ]);
-    await waitFor(() => expect(document.querySelectorAll('svg.recharts-surface')).toHaveLength(1));
-    expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent(
-      'Executed (not NG)NGUntested',
-    );
+    await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=30'));
+    expect(screen.queryByRole('tab', { name: 'Workload' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Trend' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows the defect flow and breakdowns', async () => {

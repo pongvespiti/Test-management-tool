@@ -41,13 +41,11 @@ import { ScheduleTab } from './schedule-tab';
 import { SummaryReport } from './summary-report';
 import { TraceabilityTab } from './traceability-tab';
 import { TrendTab } from './trend-tab';
-import { WorkloadTab } from './workload-tab';
 
 const TAB_ITEMS: { value: ReportTab; label: string; icon: ReactNode }[] = [
   { value: 'trend', label: 'Trend', icon: <ChartLine /> },
   { value: 'summary', label: 'Summary report', icon: <Grid3x3 /> },
   { value: 'schedule', label: 'Schedule', icon: <CalendarRange /> },
-  { value: 'workload', label: 'Workload', icon: <Users /> },
   { value: 'defects', label: 'Defects', icon: <Bug /> },
   { value: 'reopens', label: 'Reopens', icon: <RotateCcw /> },
   { value: 'compare', label: 'Compare', icon: <GitCompareArrows /> },
@@ -62,7 +60,7 @@ const TAB_LIST =
 const TAB_TRIGGER =
   'h-10 flex-none rounded-none border-0 border-b-2 border-transparent px-3 text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none';
 
-/** Execution trend, workload, defects, release comparison and coverage for a release / plan scope. */
+/** Execution trend, defects, release comparison and coverage for a release / plan scope. */
 export function ReportsPage() {
   return (
     <Suspense
@@ -109,7 +107,7 @@ function Reports() {
     <>
       <PageHeader
         title="Reports"
-        subtitle={`${project.name} · trend, summary report, workload, defects, releases, coverage and traceability`}
+        subtitle={`${project.name} · trend, summary report, defects, releases, coverage and traceability`}
       />
       <Tabs
         value={tab}
@@ -176,9 +174,6 @@ function Reports() {
         </TabsContent>
         <TabsContent value="schedule">
           <ScheduleTab projectId={projectId} releaseId={releaseId} />
-        </TabsContent>
-        <TabsContent value="workload">
-          <WorkloadTab projectId={projectId} scope={scope} />
         </TabsContent>
         <TabsContent value="defects">
           <DefectsTab projectId={projectId} releaseId={releaseId} days={days} />

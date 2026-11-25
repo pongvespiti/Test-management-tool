@@ -159,6 +159,7 @@ describe('report formatting', () => {
   it('reads the reports page state from the URL', () => {
     expect(parseTab('coverage')).toBe('coverage');
     expect(parseTab('nope')).toBe('trend');
+    expect(parseTab('workload')).toBe('trend');
     expect(parseTab(null)).toBe('trend');
     expect(parseDays('7')).toBe(7);
     expect(parseDays('8')).toBe(30);
@@ -170,12 +171,11 @@ describe('report formatting', () => {
     expect(scopeNote('defects', true)).toMatch(/^Defects are filtered by release only/);
     expect(scopeNote('coverage', true)).toMatch(/^Coverage is filtered by release only/);
     expect(scopeNote('coverage', false)).toBeNull();
-    expect(scopeNote('workload', true)).toMatch(/^Run cases of plans that are not completed/);
     expect(scopeNote('trend', true)).toBeNull();
   });
 
   it('links to a report tab', () => {
-    expect(reportLink(3, 'workload', 5)).toBe('/projects/3/reports?tab=workload&release=5');
+    expect(reportLink(3, 'coverage', 5)).toBe('/projects/3/reports?tab=coverage&release=5');
     expect(reportLink(3, 'trend', null)).toBe('/projects/3/reports?tab=trend');
   });
 });

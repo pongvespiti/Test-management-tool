@@ -228,7 +228,6 @@ export const REPORT_TABS = [
   'trend',
   'summary',
   'schedule',
-  'workload',
   'defects',
   'reopens',
   'compare',
@@ -245,7 +244,6 @@ export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; day
   trend: { release: true, plan: true, days: true },
   summary: { release: true, plan: true, days: false },
   schedule: { release: true, plan: false, days: false },
-  workload: { release: true, plan: true, days: false },
   defects: { release: true, plan: false, days: true },
   reopens: { release: true, plan: false, days: false },
   compare: { release: false, plan: false, days: false },
@@ -279,8 +277,6 @@ export function scopeNote(tab: ReportTab, planSelected: boolean): string | null 
     return 'Compares every release of the project — the scope filters do not apply.';
   if (planSelected && !TAB_SCOPE[tab].plan)
     return `${TAB_SUBJECT[tab] ?? 'This tab is'} filtered by release only; the plan filter does not apply here.`;
-  if (tab === 'workload')
-    return 'Run cases of plans that are not completed, per effective assignee.';
   return null;
 }
 

@@ -320,6 +320,7 @@ function TrendCard({ projectId, releaseId }: { projectId: number; releaseId: num
 
 /** Untested work per person over the plans of the release that are not completed. */
 function WorkloadCard({ projectId, releaseId }: { projectId: number; releaseId: number | null }) {
+  const { can } = useProject();
   const workload = useWorkloadReport(projectId, { releaseId });
   const rows = workload.data ?? [];
   return (
@@ -327,9 +328,11 @@ function WorkloadCard({ projectId, releaseId }: { projectId: number; releaseId: 
       title="Workload"
       subtitle="Open plans · effective assignee"
       actions={
-        <Link href={reportLink(projectId, 'workload', releaseId)} className={LINK}>
-          Details
-        </Link>
+        can('viewTeam') && (
+          <Link href={routes.team(projectId)} className={LINK}>
+            Team page
+          </Link>
+        )
       }
       flush
       className="h-full"
