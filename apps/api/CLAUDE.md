@@ -17,7 +17,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   `@CurrentProject()`.
 - DTOs, enums, limits and result lists come from `@tmt/shared`. Lists the web needs are served by
   `GET /api/v1/options` (`modules/options`), driven by env (`REPORT_PERIOD_DAYS`,
-  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`) and shared constants.
+  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`) and shared constants.
 - ESM: relative imports end in `.js`. Prisma JSON columns: cast with
   `as unknown as Prisma.InputJsonValue`, use `Prisma.DbNull` for null.
 

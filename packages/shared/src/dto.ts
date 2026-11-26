@@ -1953,6 +1953,15 @@ export interface OptionsDTO {
   reportPeriods: { days: number[]; defaultDays: number };
   /** Expiry choices (days) of a new API token and the one chosen by default; "never" is always offered. */
   tokenExpiry: { days: number[]; defaultDays: number };
+  /** Rows of the notifications list and bell preview, hits of the case search boxes. */
+  paging: {
+    notificationPageSize: number;
+    notificationPreviewSize: number;
+    caseSearchHits: number;
+    caseLinkHits: number;
+  };
+  /** How often the web asks for new notifications. */
+  notificationPollSeconds: number;
   /** Period lengths of "My work", in display order. */
   myWorkRanges: MyWorkRange[];
   runCaseStatuses: RunCaseStatus[];
@@ -1961,6 +1970,9 @@ export interface OptionsDTO {
   limits: {
     maxEnvRows: number;
     maxSuiteFields: number;
+    maxCaseSteps: number;
+    maxSharedSteps: number;
+    maxActiveTokens: number;
     maxUploadBytes: number;
     maxAttachmentBytes: number;
     maxDeviceTableColumns: number;

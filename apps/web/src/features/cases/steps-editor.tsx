@@ -20,11 +20,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Textarea } from '@/components/ui/textarea';
 import { pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useOptions } from '@/services/options';
 import { plainStep, type EditorStep } from './case-form-model';
 import { FieldCaption } from '@/components/common/list-controls';
-
-/** Case steps: `steps` array limit of `createCaseSchema` (a shared step reference counts as one). */
-export const MAX_CASE_STEPS = 200;
 
 type Update = (prev: EditorStep[]) => EditorStep[];
 
@@ -40,6 +38,7 @@ interface StepsEditorProps {
   onInsertShared?: () => void;
   /** Link to the shared steps page, shown inside shared step cards. */
   sharedStepsHref?: string;
+  /** Overrides the case step limit (shared step sets have their own). */
   max?: number;
   disabled?: boolean;
 }
@@ -71,11 +70,14 @@ export function StepsEditor({
   error,
   onInsertShared,
   sharedStepsHref,
-  max = MAX_CASE_STEPS,
+  max,
   disabled = false,
 }: StepsEditorProps) {
   const numbers = stepNumbers(steps);
-  const full = steps.length >= max;
+  // A shared step reference counts as one step. The limit comes from `GET /options`.
+  const limit = useOptions().data?.limits;
+  const maxSteps = max ?? limit?.maxCaseSteps;
+  const full = maxSteps === undefined || steps.length >= maxSteps;
 
   const move = (index: number, to: number) =>
     onChange((prev) => {
@@ -196,7 +198,7 @@ export function StepsEditor({
             Insert shared steps…
           </Button>
         )}
-        {full && <span className="text-xs text-muted-foreground">At most {max} steps.</span>}
+        {full && <span className="text-xs text-muted-foreground">At most {maxSteps} steps.</span>}
       </div>
     </div>
   );

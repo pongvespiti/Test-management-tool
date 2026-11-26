@@ -15,9 +15,8 @@ import {
 } from '@/services/notifications';
 import { useRelativeTime, useT } from '@/lib/i18n';
 import { useProject } from '@/providers/project-provider';
+import { useOptions } from '@/services/options';
 import { NotificationItem } from './notification-item';
-
-const PAGE_SIZE = 100;
 
 /** Route `/projects/[projectId]/notifications`: everything addressed to me in this project. */
 export function NotificationsPage() {
@@ -27,7 +26,8 @@ export function NotificationsPage() {
   const router = useRouter();
   const [params, setParams] = useUrlSearchParams();
   const unreadOnly = params.get('show') === 'unread';
-  const query = useNotifications(projectId, { unread: unreadOnly || undefined, limit: PAGE_SIZE });
+  const limit = useOptions().data?.paging.notificationPageSize;
+  const query = useNotifications(projectId, { unread: unreadOnly || undefined, limit });
   const read = useMarkNotificationRead(projectId);
   const readAll = useMarkAllNotificationsRead(projectId);
   const items = query.data?.items ?? [];

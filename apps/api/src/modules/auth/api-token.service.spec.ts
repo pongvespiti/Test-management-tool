@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { ApiToken } from '@tmt/database';
+import { MAX_ACTIVE_TOKENS } from '@tmt/shared';
 import { userRow } from '../../../test/unit/fixtures.js';
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
 import { AppException } from '../../common/errors/app.exception.js';
-import { ApiTokenService, MAX_ACTIVE_TOKENS } from './api-token.service.js';
+import { ApiTokenService } from './api-token.service.js';
 import { sha256Hex } from './session.service.js';
 
 const NOW = Date.now();

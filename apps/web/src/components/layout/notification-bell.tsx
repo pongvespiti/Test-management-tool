@@ -13,10 +13,9 @@ import {
 } from '@/services/notifications';
 import { useRelativeTime, useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
+import { useOptions } from '@/services/options';
 import { useOptionalProject } from '@/providers/project-provider';
 import { NotificationItem } from '@/features/notifications/notification-item';
-
-const PREVIEW = 8;
 
 /**
  * Bell in the header: unread count and the latest notifications — of the open project plus the
@@ -32,7 +31,9 @@ function BellMenu({ projectId }: { projectId: number | null }) {
   const relative = useRelativeTime();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const query = useNotifications(projectId, { limit: PREVIEW });
+  const query = useNotifications(projectId, {
+    limit: useOptions().data?.paging.notificationPreviewSize,
+  });
   const read = useMarkNotificationRead(projectId);
   const readAll = useMarkAllNotificationsRead(projectId);
   const unread = query.data?.unread ?? 0;

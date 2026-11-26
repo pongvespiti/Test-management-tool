@@ -98,6 +98,8 @@ export const envSchema = z
     /** Expiry choices (days) of a new API token and the one chosen by default (must be in the list). */
     TOKEN_EXPIRY_DAYS: tokenDayList.default([30, 90, 365]),
     TOKEN_DEFAULT_EXPIRY_DAYS: z.coerce.number().int().min(1).max(MAX_API_TOKEN_DAYS).default(90),
+    /** How often the web asks for new notifications, in seconds. */
+    NOTIFICATION_POLL_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
     /** Key material for sealing integration secrets (≥ 32 chars); generated into DATA_DIR if unset. */
     APP_SECRET: optional(z.string().min(32)),
   })

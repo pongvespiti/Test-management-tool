@@ -48,7 +48,9 @@ and the column header row of view C is a darker shade of the group colour (mocku
 #20385D by default).
 
 Choice lists and limits that used to be constants here (suite field and label limits, token expiry
-choices, My work period lengths) now come from `useOptions()`; the web keeps only display text.
+choices, My work period lengths, step limits, token limit, notification/search sizes, poll
+interval) now come from `useOptions()`; the web keeps only display text. Paged lists send no
+`pageSize` and read it from the page the server returns.
 
 ## Pending here
 

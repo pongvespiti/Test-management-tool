@@ -2,9 +2,6 @@ import { createSharedStepSchema, type SharedStepDTO } from '@tmt/shared';
 import { isBlankStep, plainStep, type EditorStep } from '@/features/cases/case-form-model';
 import { schemaErrors, type FlatErrors } from '@/lib/form-errors';
 
-/** Shared step sets hold plain steps only (`createSharedStepSchema`: 1–100 steps). */
-export const MAX_SHARED_STEPS = 100;
-
 export interface SharedStepFormValues {
   name: string;
   description: string;

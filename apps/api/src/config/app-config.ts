@@ -34,6 +34,7 @@ export class AppConfig {
   readonly reportDefaultDays!: number;
   readonly tokenExpiryDays!: number[];
   readonly tokenDefaultExpiryDays!: number;
+  readonly notificationPollSeconds!: number;
   readonly appSecret!: string | null;
 
   constructor(values: AppConfig) {
@@ -83,6 +84,7 @@ export class AppConfig {
       reportDefaultDays: e.REPORT_DEFAULT_DAYS,
       tokenExpiryDays: e.TOKEN_EXPIRY_DAYS,
       tokenDefaultExpiryDays: e.TOKEN_DEFAULT_EXPIRY_DAYS,
+      notificationPollSeconds: e.NOTIFICATION_POLL_SECONDS,
       appSecret: e.APP_SECRET ?? null,
     } as AppConfig);
   }

@@ -13,8 +13,6 @@ import { CaseToolbar } from './case-toolbar';
 import { LoadingOverlay, PagePagination } from '@/components/common/list-controls';
 import type { CasesUrlPatch, CasesUrlState } from './use-cases-url-state';
 
-export const PAGE_SIZE = 50;
-
 interface CaseListPanelProps {
   suite: SuiteDTO;
   tree: SectionTreeDTO | undefined;
@@ -47,13 +45,15 @@ export function CaseListPanel({
   const page = cases.data;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // The server decides the page size and reports it with every page.
+  const pageSize = page?.pageSize ?? 1;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const columns = useMemo(() => suite.fieldDefs.filter((f) => f.showInTable), [suite.fieldDefs]);
   const filtered = Boolean(
     url.q || url.caseType || url.status || url.priority.length > 0 || url.tag,
   );
-  const from = total === 0 ? 0 : (url.page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(total, url.page * PAGE_SIZE);
+  const from = total === 0 ? 0 : (url.page - 1) * pageSize + 1;
+  const to = Math.min(total, url.page * pageSize);
 
   const tableSelection: TableSelection | undefined = selection && {
     ids: selection.ids,
@@ -84,7 +84,7 @@ export function CaseListPanel({
           />
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {page
-              ? total > PAGE_SIZE
+              ? total > pageSize
                 ? `${from}–${to} of ${formatNumber(total)}`
                 : pluralize(total, 'case')
               : ''}

@@ -3,7 +3,7 @@ import type { ApiTokenDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '@/test/render';
 import { apiError, mockApi, testOptions } from '../cases/test-utils';
-import { ApiTokensPage, expirySoon, isExpired, MAX_ACTIVE } from './api-tokens-page';
+import { ApiTokensPage, expirySoon, isExpired } from './api-tokens-page';
 import { junitUploadCommand, whoAmICommand } from './token-examples';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -124,8 +124,12 @@ describe('ApiTokensPage', () => {
   });
 
   it('blocks new tokens at the limit', async () => {
-    renderPage(Array.from({ length: MAX_ACTIVE }, (_, i) => token({ id: i + 1, name: `T${i}` })));
+    const limit = testOptions().limits.maxActiveTokens;
+    renderPage(Array.from({ length: limit }, (_, i) => token({ id: i + 1, name: `T${i}` })));
     expect(await screen.findByText('T0')).toBeInTheDocument();
+    expect(
+      await screen.findByText(new RegExp(`${limit} of ${limit} active tokens`)),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New token' })).toBeDisabled();
   });
 });

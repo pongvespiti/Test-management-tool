@@ -2,19 +2,20 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { NotificationListDTO } from '@tmt/shared';
 import { api } from './client';
 import { qk } from './keys';
+import { useOptions } from './options';
+
+const MS_PER_SECOND = 1000;
 
 /** Project notifications (with lab-wide ones), or only lab-wide ones outside projects (`null`). */
 const base = (projectId: number | null) =>
   projectId === null ? '/notifications' : `/projects/${projectId}/notifications`;
-
-/** How often the bell looks for new notifications. */
-export const NOTIFICATION_POLL_MS = 60_000;
 
 /** My notifications in the project; polled so the bell notices new ones. */
 export function useNotifications(
   projectId: number | null,
   params: { unread?: boolean; limit?: number } = {},
 ) {
+  const pollSeconds = useOptions().data?.notificationPollSeconds;
   return useQuery({
     queryKey: qk.notificationList(projectId, params),
     queryFn: () =>
@@ -22,7 +23,9 @@ export function useNotifications(
         unread: params.unread === undefined ? undefined : String(params.unread),
         limit: params.limit,
       }),
-    refetchInterval: NOTIFICATION_POLL_MS,
+    // The server says how often to look; limits come from `GET /options` too, so wait for them.
+    enabled: pollSeconds !== undefined && params.limit !== undefined,
+    refetchInterval: pollSeconds === undefined ? false : pollSeconds * MS_PER_SECOND,
     placeholderData: keepPreviousData,
   });
 }

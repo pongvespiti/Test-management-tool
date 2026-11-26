@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { CaseDetail } from './case-detail';
 import { CaseFormDialog } from './case-form';
-import { CaseListPanel, PAGE_SIZE } from './case-list-panel';
+import { CaseListPanel } from './case-list-panel';
 import { SuitePanel } from './suite-panel';
 import { useCasesUrlState } from './use-cases-url-state';
 
@@ -64,7 +64,6 @@ function CaseLibrary() {
     priority: url.priority.length > 0 ? url.priority : undefined,
     tag: url.tag || undefined,
     page: url.page,
-    pageSize: PAGE_SIZE,
   });
   const openCase = useCase(projectId, url.caseId);
   const editor = useModalTarget<{ testCase: TestCaseDTO | null }>();

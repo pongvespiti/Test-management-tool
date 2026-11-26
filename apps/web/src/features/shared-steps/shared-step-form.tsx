@@ -29,8 +29,8 @@ import { useProject } from '@/providers/project-provider';
 import type { EditorStep } from '@/features/cases/case-form-model';
 import { errorAt, flatResolver } from '@/lib/form-errors';
 import { StepsEditor } from '@/features/cases/steps-editor';
+import { useOptions } from '@/services/options';
 import {
-  MAX_SHARED_STEPS,
   toSharedStepBody,
   toSharedStepValues,
   validateSharedStepForm,
@@ -49,6 +49,7 @@ export function SharedStepForm({
   onDone: (saved?: SharedStepDTO) => void;
 }) {
   const { projectId } = useProject();
+  const maxSteps = useOptions().data?.limits.maxSharedSteps;
   const create = useCreateSharedStep(projectId);
   const update = useUpdateSharedStep(projectId);
   const fetchSharedStep = useFetchSharedStep(projectId);
@@ -166,7 +167,7 @@ export function SharedStepForm({
             }}
             errorFor={(i, field) => errorAt(errors, `steps.${i}.${field}`)}
             error={errorAt(errors, 'steps')}
-            max={MAX_SHARED_STEPS}
+            max={maxSteps}
           />
         </div>
         <div className="mt-1 flex justify-end gap-2">

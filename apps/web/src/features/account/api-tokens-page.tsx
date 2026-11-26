@@ -31,6 +31,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { ApiError } from '@/services/client';
+import { useOptions } from '@/services/options';
 import { useRevokeToken, useTokens } from '@/services/tokens';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -40,9 +41,6 @@ import { cn } from '@/lib/utils';
 import { CodeBlock } from './code-block';
 import { CreateTokenForm } from './create-token-form';
 import { junitUploadCommand, whoAmICommand } from './token-examples';
-
-/** Server limit of active (not expired, not revoked) tokens per user. */
-export const MAX_ACTIVE = 20;
 
 export const isExpired = (t: Pick<ApiTokenDTO, 'expiresAt'>, now: Date) =>
   t.expiresAt !== null && isBefore(parseISO(t.expiresAt), now);
@@ -81,7 +79,8 @@ export function ApiTokensPage() {
 
   const list = tokens.data ?? [];
   const active = list.filter((t) => !isExpired(t, now)).length;
-  const full = active >= MAX_ACTIVE;
+  const maxActive = useOptions().data?.limits.maxActiveTokens;
+  const full = maxActive !== undefined && active >= maxActive;
 
   const openCreator = () => {
     setLocked(false);
@@ -117,7 +116,7 @@ export function ApiTokensPage() {
       <TooltipTrigger asChild>
         <span className="inline-flex">{button}</span>
       </TooltipTrigger>
-      <TooltipContent>You have {MAX_ACTIVE} active tokens — revoke one first</TooltipContent>
+      <TooltipContent>You have {maxActive} active tokens — revoke one first</TooltipContent>
     </Tooltip>
   ) : (
     button
@@ -189,7 +188,7 @@ export function ApiTokensPage() {
                   </TableBody>
                 </Table>
                 <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-                  {active} of {MAX_ACTIVE} active tokens. Last use is updated at most every 5
+                  {active} of {maxActive ?? '…'} active tokens. Last use is updated at most every 5
                   minutes.
                 </p>
               </>

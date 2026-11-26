@@ -22,6 +22,18 @@ export const MAX_ENV_ROWS = 80;
 /** Most custom fields one suite may define. */
 export const MAX_SUITE_FIELDS = 40;
 
+/** Most steps one test case, and one shared step, may have. */
+export const MAX_CASE_STEPS = 200;
+export const MAX_SHARED_STEPS = 100;
+/** Most API tokens one account may hold at the same time. */
+export const MAX_ACTIVE_TOKENS = 20;
+/** Rows of the full notifications list and of the bell preview. */
+export const NOTIFICATION_PAGE_SIZE = 100;
+export const NOTIFICATION_PREVIEW_SIZE = 8;
+/** Hits of the header search box and of the “link cases” dialog. */
+export const CASE_SEARCH_HITS = 8;
+export const CASE_LINK_HITS = 20;
+
 /** Paper sizes (short side, long side) and page margins of a printed test plan, in millimetres. */
 export const PRINT_PAPER_MM = { A4: [210, 297], A3: [297, 420] } as const;
 export const PRINT_MARGIN_MM = { narrow: 5, normal: 10, wide: 18 } as const;

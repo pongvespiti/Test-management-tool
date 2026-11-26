@@ -13,6 +13,7 @@ beforeAll(async () => {
     reportDefaultDays: 60,
     tokenExpiryDays: [14, 60],
     tokenDefaultExpiryDays: 14,
+    notificationPollSeconds: 30,
   });
   await createUser(t.prisma, 'ann');
   await createUser(t.prisma, 'tech', { isTechnician: true });
@@ -44,6 +45,13 @@ describe('GET /options', () => {
       ],
       reportPeriods: { days: [7, 60], defaultDays: 60 },
       tokenExpiry: { days: [14, 60], defaultDays: 14 },
+      paging: {
+        notificationPageSize: 100,
+        notificationPreviewSize: 8,
+        caseSearchHits: 8,
+        caseLinkHits: 20,
+      },
+      notificationPollSeconds: 30,
       myWorkRanges: ['day', 'week'],
       runCaseStatuses: ['ready', 'in_review', 'draft'],
       fieldTypes: ['text', 'longtext', 'select'],
@@ -51,6 +59,9 @@ describe('GET /options', () => {
       limits: {
         maxEnvRows: 80,
         maxSuiteFields: 40,
+        maxCaseSteps: 200,
+        maxSharedSteps: 100,
+        maxActiveTokens: 20,
         maxUploadBytes: t.config.maxUploadBytes,
         maxAttachmentBytes: t.config.maxAttachmentBytes,
         maxDeviceTableColumns: 20,

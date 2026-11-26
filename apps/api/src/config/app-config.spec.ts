@@ -96,6 +96,16 @@ describe('AppConfig.fromEnv', () => {
     );
   });
 
+  it('reads the notification poll interval within its bounds', () => {
+    expect(AppConfig.fromEnv(base).notificationPollSeconds).toBe(60);
+    expect(
+      AppConfig.fromEnv({ ...base, NOTIFICATION_POLL_SECONDS: '30' }).notificationPollSeconds,
+    ).toBe(30);
+    expect(() => AppConfig.fromEnv({ ...base, NOTIFICATION_POLL_SECONDS: '2' })).toThrow(
+      /NOTIFICATION_POLL_SECONDS/,
+    );
+  });
+
   it('reports every invalid variable in one error', () => {
     let message = '';
     try {

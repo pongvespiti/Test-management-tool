@@ -49,7 +49,6 @@ import { jiraIssueUrl } from './defect-model';
 import { JiraKey } from './jira';
 import { useDefectsUrlState } from './use-defects-url-state';
 
-const PAGE_SIZE = 50;
 const STATUS_OPTIONS = DEFECT_STATUSES.map((s) => ({ value: s, label: DEFECT_STATUS_LABELS[s] }));
 const SEVERITY_OPTIONS = DEFECT_SEVERITIES.map((s) => ({
   value: s,
@@ -98,7 +97,6 @@ function DefectsList() {
     buildId: url.buildId ?? undefined,
     assigneeId,
     page: url.page,
-    pageSize: PAGE_SIZE,
   });
   const openCount = useDefects(projectId, { status: OPEN_SET, pageSize: 1 });
 
@@ -124,7 +122,7 @@ function DefectsList() {
   const page = defects.data;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / (page?.pageSize ?? 1)));
   const filtered = Boolean(
     url.q ||
     url.status.length ||

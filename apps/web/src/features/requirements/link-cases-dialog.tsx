@@ -27,8 +27,6 @@ interface Picked {
   title: string;
 }
 
-const HITS = 20;
-
 /**
  * Choose the cases linked to a requirement. Cases that only cite the key in their References stay
  * as they are and are not listed here.
@@ -43,7 +41,7 @@ export function LinkCasesDialog({
   const { projectId } = useProject();
   const save = useSetRequirementCases(projectId);
   const [text, setText] = useState('');
-  const search = useCaseSearch(projectId, useDebouncedValue(text, 250), HITS);
+  const search = useCaseSearch(projectId, useDebouncedValue(text, 250), 'link');
   const [picked, setPicked] = useState<Map<number, Picked>>(
     () =>
       new Map(

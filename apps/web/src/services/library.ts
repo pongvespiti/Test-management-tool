@@ -22,6 +22,7 @@ import type {
 import { CASE_SEARCH_MIN_LENGTH, safeFileName } from '@tmt/shared';
 import { api, downloadFile } from './client';
 import { exceptUnder, qk } from './keys';
+import { useOptions } from './options';
 
 export type CreateSuiteBody = z.input<typeof createSuiteSchema>;
 export type UpdateSuiteBody = z.input<typeof updateSuiteSchema>;
@@ -183,17 +184,16 @@ export function useCases(projectId: number, suiteId: number | null, params: Case
   });
 }
 
-/** Hits shown in the header search box. */
-export const CASE_SEARCH_LIMIT = 8;
-
 /** Project-wide case search (every active suite); idle until the text is long enough. */
-export function useCaseSearch(projectId: number, text: string, limit = CASE_SEARCH_LIMIT) {
+export function useCaseSearch(projectId: number, text: string, hits: 'search' | 'link' = 'search') {
+  const paging = useOptions().data?.paging;
+  const limit = hits === 'link' ? paging?.caseLinkHits : paging?.caseSearchHits;
   const q = text.trim();
   return useQuery({
-    queryKey: qk.caseSearch(projectId, q, limit),
+    queryKey: qk.caseSearch(projectId, q, limit ?? 0),
     queryFn: () =>
       api.get<CaseSearchResultDTO>(`/projects/${projectId}/cases/search`, { q, limit }),
-    enabled: q.length >= CASE_SEARCH_MIN_LENGTH,
+    enabled: limit !== undefined && q.length >= CASE_SEARCH_MIN_LENGTH,
     placeholderData: keepPreviousData,
   });
 }
