@@ -6,7 +6,16 @@ import {
   type LibraryType,
   type RenameEnvInput,
 } from '@tmt/shared';
-import { ArrowDown, ArrowUp, CornerDownRight, ListTree, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CornerDownRight,
+  ListTree,
+  Palette,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
@@ -40,9 +49,12 @@ import {
   moveItem,
   moveUnder,
   removeItem,
+  setItemColor,
   setTypeColor,
+  setTypeDetails,
   suggestTypes,
 } from './device-library-model';
+import { TypeDetailsDialog } from './type-details-dialog';
 import { UnlistedValues } from './unlisted-values';
 
 function TypeChip({ type }: { type: LibraryType | undefined }) {
@@ -335,6 +347,7 @@ export function DeviceLibraryPanel() {
   const [adding, setAdding] = useState<{ parentId: string | null; title: string } | null>(null);
   const [moving, setMoving] = useState<LibraryItem | null>(null);
   const [renaming, setRenaming] = useState<RenameTarget | null>(null);
+  const [detailing, setDetailing] = useState<LibraryType | null>(null);
   const typeOf = (i: LibraryItem) => lib.types.find((t) => t.id === i.typeId);
 
   const commit = async (next: DeviceLibrary | null, refused?: string) => {
@@ -417,6 +430,19 @@ export function DeviceLibraryPanel() {
                     <span className="text-sm font-medium">{item.value}</span>
                     {editable && (
                       <span className="ml-auto flex items-center gap-0.5 opacity-70 group-hover:opacity-100">
+                        <TypeColour
+                          label={`value ${item.value}`}
+                          color={item.color ?? type?.color ?? null}
+                          onPick={(c) => void commit(setItemColor(lib, item.id, c))}
+                        />
+                        {item.color && (
+                          <IconButton
+                            label={`Use the type colour for ${item.value}`}
+                            onClick={() => void commit(setItemColor(lib, item.id, null))}
+                          >
+                            <Palette />
+                          </IconButton>
+                        )}
                         <IconButton
                           label={`Add under ${item.value}`}
                           onClick={() =>
@@ -494,13 +520,22 @@ export function DeviceLibraryPanel() {
                     )
                   )}
                   {t.label}
+                  {t.group && <span className="text-muted-foreground">· {t.group}</span>}
                   {editable && (
-                    <IconButton
-                      label={`Rename type ${t.label}`}
-                      onClick={() => setRenaming({ kind: 'list', from: t.label })}
-                    >
-                      <Pencil />
-                    </IconButton>
+                    <>
+                      <IconButton
+                        label={`Rename type ${t.label}`}
+                        onClick={() => setRenaming({ kind: 'list', from: t.label })}
+                      >
+                        <Pencil />
+                      </IconButton>
+                      <IconButton
+                        label={`Group and header colour of ${t.label}`}
+                        onClick={() => setDetailing(t)}
+                      >
+                        <Palette />
+                      </IconButton>
+                    </>
                   )}
                 </span>
               ))}
@@ -529,6 +564,14 @@ export function DeviceLibraryPanel() {
         onMove={(parentId) => {
           if (moving) void commit(moveUnder(lib, moving.id, parentId), 'Cannot move it there');
           setMoving(null);
+        }}
+      />
+      <TypeDetailsDialog
+        type={detailing}
+        onClose={() => setDetailing(null)}
+        onSave={(details) => {
+          if (detailing) void commit(setTypeDetails(lib, detailing.id, details));
+          setDetailing(null);
         }}
       />
       <RenameDialog projectId={projectId} target={renaming} onClose={() => setRenaming(null)} />

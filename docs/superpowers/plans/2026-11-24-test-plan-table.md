@@ -34,6 +34,7 @@
 **Files:** `packages/shared/src/schemas/test-plan.ts` (new), `dto.ts`, `index.ts`, `schemas/execution.ts`, `enums.ts`; test `packages/shared/test/test-plan.test.ts`.
 
 **Produces:**
+
 - `ATTACHMENT_ENTITY_TYPES` += `'plan_row_env' | 'plan_row_device'`.
 - Schemas: `testPlanTopicSchema {name: requiredLine(200)}`, `createTestPlanRowSchema {topicId: idSchema, subTopic?: line(300)}`,
   `updateTestPlanRowSchema` (all optional: `subTopic`, `purpose`, `category`, `environment`, `device`, `pic`, `result`, `docNo`, `remark` as `optionalText(4000)`/strings, `notTested: boolean`, `suiteIds: idSchema[] ≤ 50`; `''` = use generated for device/pic/result/docNo),
@@ -50,6 +51,7 @@
 ### Task 2: Database
 
 **Files:** `packages/database/prisma/schema.prisma`, migration `20261128000000_test_plan_table`, `src/tables.ts`.
+
 - `test_plan_topics` (id, plan_id → test_plans cascade, name, sort_order int, created/updated_at).
 - `test_plan_rows` (id, topic_id → topics cascade, plan_id → test_plans cascade, sort_order, sub_topic, purpose, category, environment, device, pic, result, doc_no, remark — TEXT default '', not_tested bool default false, suite_ids int[] default '{}', updated_by_id → users set null, created/updated_at).
 - `test_runs.report_doc_no TEXT NOT NULL DEFAULT ''`; enum `attachment_entity_type` += `plan_row_env`, `plan_row_device`.
@@ -69,14 +71,17 @@
 ### Task 4: Runs Report Doc No. and exports
 
 **Files:** `execution/runs.service.ts`, `execution.mapper.ts`, `packages/excel/src/export/report-data.ts` + `placeholders.ts` (`run.docNo`, topic fields `environment`, `notTested`), `templates/report-data.ts` (topics from the table; `${report.status}` for the whole plan over table rows linked to suites), `templates/test-plan-xlsx.ts` (column Test environment after Test category, grey fill `FFD9D9D9` on not-tested rows, pictures of both slots placed in their cells), web `placeholder-info.ts`.
+
 - [ ] e2e: run create/update with `reportDocNo`; `${run.docNo}` rendered; test-plan.xlsx has "Test environment" header, a grey row, and an image in the drawing; commit.
 
 ### Task 5: Web
 
 **Files:** `apps/web/src/lib/api/test-plan.ts` (hooks), `features/plans/test-plan-form.tsx` (rewrite), `features/plans/test-plan-cell-dialog.tsx` (new), run forms (`Report Doc No.` field), plan form (no Doc No. pre-fill), tests `test-plan-form.test.tsx`.
-- Table as the mockup option 1: rowspan topic cells with "+ sub-topic", rename topic, row tools (↑ ↓, Not tested in this step, Link suites, Delete), click a cell → dialog for that row (all fields; device / PIC / result / Doc No. show the generated value as placeholder with "Use generated"; picture upload / remove for Test environment and Device), tags *generated* / *typed* / *no test run*, grey rows, "+ Topic", "Copy from step …" when empty (select of the project's other plans, default the latest earlier one).
+
+- Table as the mockup option 1: rowspan topic cells with "+ sub-topic", rename topic, row tools (↑ ↓, Not tested in this step, Link suites, Delete), click a cell → dialog for that row (all fields; device / PIC / result / Doc No. show the generated value as placeholder with "Use generated"; picture upload / remove for Test environment and Device), tags _generated_ / _typed_ / _no test run_, grey rows, "+ Topic", "Copy from step …" when empty (select of the project's other plans, default the latest earlier one).
 - Review bar and comments card of `@plan` stay above / below the table.
 - [ ] Web tests: renders numbering and grey row; edit PIC sends PATCH; move sends POST move; copy button only when empty; viewer sees no tools; commit.
 
 ### Task 6: Verify and deliver
+
 - [ ] `pnpm test`, API e2e, lint, build; browser check on the seeded DB; update project docs; zip.

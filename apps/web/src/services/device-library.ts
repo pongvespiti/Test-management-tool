@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   DeviceLibraryDTO,
-  DeviceLibraryInput,
+  DeviceLibraryBody,
   MapUnlistedInput,
   RenameEnvInput,
   RenameLibraryResultDTO,
@@ -24,7 +24,7 @@ export function useDeviceLibrary(projectId: number | null) {
 export function useSaveDeviceLibrary(projectId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: DeviceLibraryInput) =>
+    mutationFn: (body: DeviceLibraryBody) =>
       api.put<DeviceLibraryDTO>(`/projects/${projectId}/device-library`, body),
     onMutate: (body) => {
       const before = qc.getQueryData<DeviceLibraryDTO>(qk.deviceLibrary(projectId));

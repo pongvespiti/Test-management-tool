@@ -3,15 +3,21 @@
  * form. A table with fewer columns than the sheet's device block gets its last column stretched
  * over the rest, so every row of the plan keeps the same outer columns.
  *
- * Styles: `formal` (the controlled form: black lines, grey header), `A` (light grey header, soft
- * lines) and `C` (dark header with a row of library groups). Cards (B), tree (D) and matrix (F)
- * cannot be built from cells and fall back to `formal`.
+ * Styles: `formal` (the controlled form: black lines, grey header), `A` (the project's header
+ * colours, soft lines) and `C` (dark header with a row of library groups; group names from the
+ * library types). A and C use the project's table colours and a type's own header colour; stripes
+ * apply to rows that are not merged. Cards (B), tree (D) and matrix (F) cannot be built from
+ * cells and fall back to `formal`.
  */
 import {
+  DEFAULT_DEVICE_TABLE_COLORS,
   headerGroups,
   mergeSpans,
+  readableText,
+  shade,
   type DeviceLibrary,
   type DeviceTable,
+  type DeviceTableColors,
   type PrintSetup,
 } from '@tmt/shared';
 import type { Alignment, Borders, Cell, Fill, Font, Worksheet } from 'exceljs';
@@ -36,54 +42,58 @@ const line = (argb: string) => {
   return { top: side, left: side, bottom: side, right: side };
 };
 
-const LOOKS: Record<DeviceXlsxStyle, Record<'group' | 'head' | 'body' | 'merged', CellLook>> = {
-  formal: {
-    group: { border: line('FF000000'), alignment: { horizontal: 'center', vertical: 'middle' } },
+type Looks = Record<'group' | 'head' | 'body' | 'merged', CellLook>;
+
+const argb = (hex: string) => `FF${hex.slice(1).toUpperCase()}`;
+
+/** Cell looks of a style; A and C take the project's colours, formal is black and white. */
+function looksOf(style: DeviceXlsxStyle, colors: DeviceTableColors): Looks {
+  const soft = line('FFD0D5DB');
+  const wrap = { vertical: 'middle', wrapText: true } as const;
+  if (style === 'A')
+    return {
+      group: { border: soft, alignment: { horizontal: 'center', vertical: 'middle' } },
+      head: {
+        font: { bold: true, color: { argb: argb(colors.headerText) } },
+        fill: solid(argb(colors.headerBg)),
+        border: soft,
+        alignment: { horizontal: 'left', ...wrap },
+      },
+      body: { border: soft, alignment: wrap },
+      merged: { fill: solid(argb(colors.mergedFill)), border: soft, alignment: wrap },
+    };
+  if (style === 'C') {
+    const dark = shade(colors.groupBg, -0.25);
+    return {
+      group: {
+        font: { bold: true, color: { argb: argb(colors.groupText) } },
+        fill: solid(argb(colors.groupBg)),
+        border: line(argb(colors.groupBg)),
+        alignment: { horizontal: 'center', vertical: 'middle' },
+      },
+      head: {
+        font: { bold: true, color: { argb: argb(colors.groupText) } },
+        fill: solid(argb(dark)),
+        border: line(argb(dark)),
+        alignment: { horizontal: 'left', ...wrap },
+      },
+      body: { border: soft, alignment: wrap },
+      merged: { fill: solid(argb(colors.mergedFill)), border: soft, alignment: wrap },
+    };
+  }
+  const black = line('FF000000');
+  return {
+    group: { border: black, alignment: { horizontal: 'center', vertical: 'middle' } },
     head: {
       font: { bold: true },
       fill: solid('FFE9ECEF'),
-      border: line('FF000000'),
-      alignment: { horizontal: 'center', vertical: 'middle', wrapText: true },
+      border: black,
+      alignment: { horizontal: 'center', ...wrap },
     },
-    body: { border: line('FF000000'), alignment: { vertical: 'middle', wrapText: true } },
-    merged: { border: line('FF000000'), alignment: { vertical: 'middle', wrapText: true } },
-  },
-  A: {
-    group: { border: line('FFD0D5DB'), alignment: { horizontal: 'center', vertical: 'middle' } },
-    head: {
-      font: { bold: true, color: { argb: 'FF5C6670' } },
-      fill: solid('FFF1F3F5'),
-      border: line('FFD0D5DB'),
-      alignment: { horizontal: 'left', vertical: 'middle', wrapText: true },
-    },
-    body: { border: line('FFD0D5DB'), alignment: { vertical: 'middle', wrapText: true } },
-    merged: {
-      fill: solid('FFF8F9FA'),
-      border: line('FFD0D5DB'),
-      alignment: { vertical: 'middle', wrapText: true },
-    },
-  },
-  C: {
-    group: {
-      font: { bold: true, color: { argb: 'FFFFFFFF' } },
-      fill: solid('FF2B4A7C'),
-      border: line('FF2B4A7C'),
-      alignment: { horizontal: 'center', vertical: 'middle' },
-    },
-    head: {
-      font: { bold: true, color: { argb: 'FFFFFFFF' } },
-      fill: solid('FF1B365D'),
-      border: line('FF1B365D'),
-      alignment: { horizontal: 'left', vertical: 'middle', wrapText: true },
-    },
-    body: { border: line('FFD0D5DB'), alignment: { vertical: 'middle', wrapText: true } },
-    merged: {
-      fill: solid('FFEAF0F9'),
-      border: line('FFD0D5DB'),
-      alignment: { vertical: 'middle', wrapText: true },
-    },
-  },
-};
+    body: { border: black, alignment: wrap },
+    merged: { border: black, alignment: wrap },
+  };
+}
 
 const SHORTEST = 8;
 const LONGEST = 24;
@@ -164,8 +174,9 @@ export function writeDeviceTable(
   top: number,
   left: number,
   widths: readonly number[],
+  colors: DeviceTableColors = DEFAULT_DEVICE_TABLE_COLORS,
 ): DeviceTableBlock {
-  const looks = LOOKS[style];
+  const looks = looksOf(style, colors);
   const cols = table.columns.length;
   const stretch = (ci: number) => (ci === cols - 1 ? widths.length - ci : 1);
   const heights: number[] = [];
@@ -183,7 +194,19 @@ export function writeDeviceTable(
     row += 1;
   }
 
-  table.columns.forEach((c, ci) => put(ws, row, left + ci, 1, stretch(ci), c.label, looks.head));
+  table.columns.forEach((c, ci) => {
+    // A library type may have its own header colour (not in the formal style).
+    const own =
+      style === 'formal' ? undefined : library.types.find((t) => t.id === c.typeId)?.headerColor;
+    const look: CellLook = own
+      ? {
+          ...looks.head,
+          font: { ...looks.head.font, color: { argb: argb(readableText(own)) } },
+          fill: solid(argb(own)),
+        }
+      : looks.head;
+    put(ws, row, left + ci, 1, stretch(ci), c.label, look);
+  });
   heights.push(HEAD_HEIGHT);
   row += 1;
 
@@ -192,7 +215,17 @@ export function writeDeviceTable(
     r.forEach((value, ci) => {
       const span = spans[ri]![ci]!;
       if (span === 0) return;
-      put(ws, row + ri, left + ci, span, stretch(ci), value, span > 1 ? looks.merged : looks.body);
+      const striped = style !== 'formal' && colors.stripe && span === 1 && ri % 2 === 1;
+      const look: CellLook = span > 1 ? looks.merged : looks.body;
+      put(
+        ws,
+        row + ri,
+        left + ci,
+        span,
+        stretch(ci),
+        value,
+        striped ? { ...look, fill: solid(argb(colors.stripe!)) } : look,
+      );
     });
     const lines = Math.max(1, ...r.map((v, ci) => textLines(v, widths[ci] ?? SHORTEST)));
     heights.push(Math.max(ROW_HEIGHT, lines * LINE_HEIGHT + 4));

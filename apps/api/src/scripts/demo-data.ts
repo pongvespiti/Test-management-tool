@@ -222,12 +222,28 @@ const DEMO_LIBRARY_ROWS: [string, string, string?][] = [
   ['Adapter FW', '4.2.0', 'Gen 4'],
 ];
 
+/** Group names shown above the columns of a branch in view C (type label → group). */
+const DEMO_LIBRARY_GROUPS: Record<string, string> = {
+  Type: 'UNIT',
+  Platform: 'MOBILE',
+  'Adapter type': 'ADAPTER',
+};
+
 /** Demo device library (neutral names). Values typed in runs that are not here stay unlisted. */
 export const DEMO_DEVICE_LIBRARY: DeviceLibrary = (() => {
   const lib: DeviceLibrary = { types: [], items: [] };
   for (const [type, value, parent] of DEMO_LIBRARY_ROWS) {
     let t = lib.types.find((x) => x.label === type);
-    if (!t) lib.types.push((t = { id: `t${lib.types.length + 1}`, label: type, color: null }));
+    if (!t)
+      lib.types.push(
+        (t = {
+          id: `t${lib.types.length + 1}`,
+          label: type,
+          color: null,
+          group: DEMO_LIBRARY_GROUPS[type] ?? '',
+          headerColor: null,
+        }),
+      );
     const p = parent ? [...lib.items].reverse().find((i) => i.value === parent) : undefined;
     lib.items.push({
       id: `i${lib.items.length + 1}`,
@@ -235,6 +251,7 @@ export const DEMO_DEVICE_LIBRARY: DeviceLibrary = (() => {
       value,
       parentId: p?.id ?? null,
       note: '',
+      color: null,
     });
   }
   return lib;

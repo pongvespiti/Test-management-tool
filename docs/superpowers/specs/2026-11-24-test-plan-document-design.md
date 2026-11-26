@@ -99,6 +99,7 @@ manager approves, everybody signs) should happen in TMT, on the document itself.
 ## Decided parts of the how
 
 ### Data (new migration)
+
 - `test_plan_topics` (id, plan_id, name, sort_order).
 - `test_plan_rows` (id, topic_id, sort_order, sub_topic, purpose, category, environment_text,
   device_text, pic, result, doc_no, doc_no_typed bool, remark, not_tested bool, suite_ids int[],
@@ -124,6 +125,7 @@ manager approves, everybody signs) should happen in TMT, on the document itself.
   comments of the `@plan` review; an open comment makes that cell yellow.
 
 ### Permissions
+
 - Edit the table, Submit (Make): `editReports` (tester, lead, manager) — Make is the tester's box;
   a lead or manager editing does not sign.
 - Check: lead only (`checkReports`; admins act as lead). Approve: manager only (`approveReports` becomes manager only), plus admins on behalf of a named manager.
@@ -131,13 +133,15 @@ manager approves, everybody signs) should happen in TMT, on the document itself.
 - Completed plan: comments, marks and signatures allowed; editing refused (409 `PLAN_LOCKED`).
 
 ### Change after Make
+
 Any edit of the table, of a linked run's results (rule of the earlier design), of the plan's printed
 fields or of a summary report's texts clears the signatures of the affected document(s), sets Draft,
 stores the note, and notifies everybody who signed.
 
 ### Web
+
 - Test plan tab = the table of the mockup: inline edit, picture cells, ↑ ↓, + topic, + sub-topic,
-  delete, "Not tested in this step", link suites, tags *generated* / *typed* / *no test run*.
+  delete, "Not tested in this step", link suites, tags _generated_ / _typed_ / _no test run_.
 - Header: Doc No. input, status and the three boxes (signature, name, date), buttons Submit /
   Check / Approve by role, "View another step", "Compare with previous step", "Copy from step …"
   (empty table only), Review mode, Export Excel, Print.
@@ -149,6 +153,7 @@ stores the note, and notifies everybody who signed.
 - Test report tab: the review bar shows Make / Check / Approve the same way.
 
 ### Export
+
 - Built-in test plan Excel: team layout incl. Test environment column, grey fill for not-tested
   rows, pictures placed in their cells, signature images and dates in Approve / Check / Make (or
   empty with `blank=1`).

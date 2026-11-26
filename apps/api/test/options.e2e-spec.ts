@@ -48,6 +48,7 @@ describe('GET /options', () => {
         maxDeviceTableColumns: 20,
         maxDeviceTableRows: 300,
       },
+      colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
     });
   });
 

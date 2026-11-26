@@ -13,6 +13,10 @@ export interface LibraryType {
   label: string;
   /** `#RRGGBB` or null. */
   color: string | null;
+  /** Name of the group row in view C / Excel C for columns of this type's branch (''= the label). */
+  group?: string;
+  /** Header colour of this type's column (`#RRGGBB`, null = the project's). */
+  headerColor?: string | null;
 }
 
 export interface LibraryItem {
@@ -22,6 +26,8 @@ export interface LibraryItem {
   /** Item this one sits under (null = top level). */
   parentId: string | null;
   note: string;
+  /** Colour of this value's dot (`#RRGGBB`, null / missing = the type's). */
+  color?: string | null;
 }
 
 /** Array order is display order (siblings keep their relative order). */

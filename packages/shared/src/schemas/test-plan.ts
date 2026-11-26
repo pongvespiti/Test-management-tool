@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { idSchema, requiredLine } from './common';
 import { MAX_DEVICE_TABLE_COLUMNS, MAX_DEVICE_TABLE_ROWS } from '../logic/device-table';
 import { DEVICE_TABLE_VIEWS } from '../enums';
+import { HEX_COLOR } from '../logic/colors';
 import {
+  DEFAULT_DEVICE_TABLE_COLORS,
   DEFAULT_DEVICE_TABLE_SETTINGS,
   type DeviceTableSettings,
 } from '../logic/device-table-views';
@@ -73,9 +75,20 @@ export function shownValue(typed: string, generated: string): string {
 }
 
 const viewLimit = z.number().int().min(1).max(200);
+const hexColor = z.string().regex(HEX_COLOR);
 /** Project settings of the Device under test views (lead). */
 export const deviceTableSettingsSchema = z.object({
   defaultView: z.enum(DEVICE_TABLE_VIEWS),
+  colors: z
+    .object({
+      headerBg: hexColor,
+      headerText: hexColor,
+      groupBg: hexColor,
+      groupText: hexColor,
+      mergedFill: hexColor,
+      stripe: hexColor.nullable(),
+    })
+    .default(DEFAULT_DEVICE_TABLE_COLORS),
   limits: z.object({
     A: viewLimit,
     B: viewLimit,

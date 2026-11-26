@@ -23,6 +23,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
 
 Rules: no hard-coded environment values, no company/product/person names in fixtures, tests next
-to every new helper (`pnpm --filter @tmt/shared test`, 133 tests). Pending: R5 will add colour
-fields (project table colours, per-value colour, a group name on library types) — add the schema
-and DTO here first, then the API, then the web.
+to every new helper (`pnpm --filter @tmt/shared test`, 141 tests). Colours (R5): `logic/colors.ts` (contrast, readable
+text, shade), `DeviceTableSettings.colors` (project colours, defaults when missing), library
+types have `group` and `headerColor`, items `color`; `COLOR_PRESETS` and `MIN_CONTRAST` are served
+in `OptionsDTO.colors`.

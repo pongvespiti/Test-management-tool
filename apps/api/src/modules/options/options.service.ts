@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
   CASE_TEMPLATES,
+  COLOR_PRESETS,
   FIELD_TYPES,
   MAX_DEVICE_TABLE_COLUMNS,
   MAX_DEVICE_TABLE_ROWS,
   MAX_ENV_ROWS,
+  MIN_CONTRAST,
   RUN_CASE_STATUSES,
   TEST_PLAN_RESULTS,
   TOPIC_SUMMARY_RESULTS,
@@ -35,6 +37,7 @@ export class OptionsService {
         maxDeviceTableColumns: MAX_DEVICE_TABLE_COLUMNS,
         maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
       },
+      colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
     };
   }
 }

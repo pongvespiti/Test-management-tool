@@ -3,6 +3,7 @@
 import { mergeSpans, parentHint, type DeviceLibrary, type DeviceTable } from '@tmt/shared';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { bodyFill, columnHeaderColor, headerStyle, useDeviceColors } from './device-colors';
 import { CellValue, Dot, dotColor } from './device-table-format';
 
 /** Sets a cell and every cell its merged block covers. */
@@ -21,9 +22,9 @@ const STYLES = {
   screen: {
     frame: 'overflow-hidden rounded-lg border bg-card',
     table: 'border-collapse text-[11px] leading-snug',
-    th: 'bg-muted/60 px-2 py-1.5 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground',
+    th: 'px-2 py-1.5 text-left text-[10px] font-medium uppercase tracking-wide',
     td: 'border-t border-border/70 px-2 py-1 align-middle',
-    merged: 'border-r border-border/70 bg-muted/30',
+    merged: 'border-r border-border/70',
   },
   /** The team's controlled form: black lines, grey header, no colour. */
   formal: {
@@ -57,6 +58,7 @@ export function DeviceTableView({
   const [editing, setEditing] = useState<{ row: number; col: number; value: string } | null>(null);
   const spans = mergeSpans(table);
   const s = STYLES[variant];
+  const colors = useDeviceColors();
   const editable = !!onSaveCell;
   const rich = variant === 'screen';
   return (
@@ -69,7 +71,12 @@ export function DeviceTableView({
         <thead>
           <tr>
             {table.columns.map((c, i) => (
-              <th key={i} scope="col" className={s.th}>
+              <th
+                key={i}
+                scope="col"
+                className={s.th}
+                style={rich ? headerStyle(colors, columnHeaderColor(table, library, i)) : undefined}
+              >
                 {c.label}
               </th>
             ))}
@@ -87,6 +94,7 @@ export function DeviceTableView({
                     key={ci}
                     rowSpan={span > 1 ? span : undefined}
                     className={cn(s.td, span > 1 && s.merged, editable && 'cursor-text')}
+                    style={rich ? bodyFill(colors, span > 1, ri) : undefined}
                     title={editable ? 'Double-click to edit' : undefined}
                     onDoubleClick={
                       editable ? () => setEditing({ row: ri, col: ci, value }) : undefined

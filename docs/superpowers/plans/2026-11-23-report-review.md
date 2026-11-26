@@ -37,6 +37,7 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 **Files:** `packages/shared/src/enums.ts`, `logic/permissions.ts`, `schemas/review.ts` (new), `schemas/execution.ts`, `dto.ts`, `labels.ts`, `logic/messages.ts`, `index.ts`; test `packages/shared/test/review.test.ts`.
 
 **Produces:**
+
 - `COMMENT_ENTITY_TYPES` += `'topic_report'`; `NOTIFICATION_KINDS` += `'report_comment' | 'report_approved' | 'report_changed'`.
 - `REVIEW_STATUSES = ['draft','approved']`, `PLAN_REVIEW_TOPIC = '@plan'`.
 - PERMISSIONS: none changed; ROLE_SETS += `editReports: ['manager','tester','lead']`, `approveReports: ['manager','lead']`, `commentReports: ['manager','tester','lead']`.
@@ -64,6 +65,7 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 **Files:** `apps/api/src/modules/execution/reviews.service.ts`, `reviews.controller.ts`, `review-changes.ts`, wire in `execution.module.ts`; call sites in `results.service.ts`, `runs.service.ts`, `run-changes.service.ts`, `plans.service.ts` (update), `topic-summary.service.ts` (saveNotes), `automation/junit-import.service.ts`; `topic-summary.controller.ts` notes → `editReports`; route-docs.
 
 **Produces:**
+
 - `GET plans/:planId/reviews` → `ReportReviewDTO[]` (one per topic scope of the plan + `@plan`; missing rows → id null, draft).
 - `POST plans/:planId/reviews` `{topic}` (commentReports) → ensures the row, returns DTO.
 - `POST plans/:planId/reviews/approve|unapprove` `{topic}` (approveReports) → DTO; approve notifies testers of the topic's runs (`report_approved`).

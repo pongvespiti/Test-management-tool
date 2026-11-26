@@ -14,12 +14,12 @@ Goal: the review happens in TMT, next to the report, and everyone sees the same 
 
 ## Who does what (decided by the owner)
 
-| Role | Writes the report | Comments | Marks a comment fixed | Approves | Records test results |
-| --- | --- | --- | --- | --- | --- |
-| Tester | yes | yes | yes | no | yes |
-| Lead | yes | yes | yes | yes | yes |
-| Manager | yes (report texts and test plan rows only) | yes | yes | yes | **no** |
-| Viewer | no | no | no | no | no |
+| Role    | Writes the report                          | Comments | Marks a comment fixed | Approves | Records test results |
+| ------- | ------------------------------------------ | -------- | --------------------- | -------- | -------------------- |
+| Tester  | yes                                        | yes      | yes                   | no       | yes                  |
+| Lead    | yes                                        | yes      | yes                   | yes      | yes                  |
+| Manager | yes (report texts and test plan rows only) | yes      | yes                   | yes      | **no**               |
+| Viewer  | no                                         | no       | no                    | no       | no                   |
 
 ## Goals
 

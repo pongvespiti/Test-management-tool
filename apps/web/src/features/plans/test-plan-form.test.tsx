@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import {
+  DEFAULT_DEVICE_TABLE_COLORS,
   DEFAULT_PRINT_SETUP,
   type ProjectRole,
   type TestPlanDocDTO,
@@ -467,6 +468,7 @@ describe('Device under test views', () => {
     const project = makeProject({
       myRole: 'manager',
       deviceTableSettings: {
+        colors: DEFAULT_DEVICE_TABLE_COLORS,
         defaultView: 'B',
         limits: { A: 5, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
       },
@@ -509,6 +511,7 @@ describe('Device under test views', () => {
     const project = makeProject({
       myRole: 'manager',
       deviceTableSettings: {
+        colors: DEFAULT_DEVICE_TABLE_COLORS,
         defaultView: 'A',
         limits: { A: 2, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
       },

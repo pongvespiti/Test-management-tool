@@ -128,6 +128,45 @@ describe('DeviceLibraryPanel', () => {
     expect(lastPut(api).types[0]!.color).toBe('#445566');
   });
 
+  it('saves the colour of one value and goes back to the type colour', async () => {
+    const { user, api } = renderPage();
+    const colour = await screen.findByLabelText('Colour of value Gen 2');
+    fireEvent.input(colour, { target: { value: '#aa3300' } });
+    fireEvent.blur(colour);
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    expect(lastPut(api).items.find((i) => i.value === 'Gen 2')!.color).toBe('#aa3300');
+    await user.click(await screen.findByRole('button', { name: 'Use the type colour for Gen 2' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(2));
+    expect(lastPut(api).items.find((i) => i.value === 'Gen 2')!.color).toBeNull();
+  });
+
+  it('saves the group name and header colour of a type', async () => {
+    const { user, api } = renderPage();
+    await user.click(
+      await screen.findByRole('button', { name: 'Group and header colour of Adapter type' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: /Adapter type · group and header colour/,
+    });
+    await user.type(within(dialog).getByLabelText('Group name'), '  UNIT ');
+    await user.click(
+      await within(dialog).findByRole('button', { name: 'Column header colour: use #1B365D' }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    expect(lastPut(api).types[0]).toMatchObject({ group: 'UNIT', headerColor: '#1B365D' });
+    expect(await screen.findByText('· UNIT')).toBeInTheDocument();
+  });
+
+  it('does not offer colours to viewers', async () => {
+    renderPage('viewer');
+    await screen.findByRole('treeitem', { name: 'Adapter type Gen 2' });
+    expect(screen.queryByLabelText('Colour of value Gen 2')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Group and header colour of Adapter type' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('reloads the library when someone else changed it meanwhile', async () => {
     let gets = 0;
     const api = mockApi({

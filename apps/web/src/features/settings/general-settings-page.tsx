@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { DeviceColorsCard } from './device-colors-card';
 import { DeviceTableSettingsCard } from './device-table-settings-card';
 import { usePlanDocNos, useUpdateProject, type UpdateProjectBody } from '@/services/projects';
 import { formatDateTime } from '@/lib/format';
@@ -299,6 +300,7 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
       </Form>
 
       <DeviceTableSettingsCard project={project} readOnly={readOnly} />
+      <DeviceColorsCard project={project} readOnly={readOnly} />
 
       {!readOnly && !project.isArchived && (
         <Card className="flex-row flex-wrap items-start justify-between gap-4 border-[#ffc9c9] px-5">

@@ -22,14 +22,14 @@ review found:
 
 1. New grouping (owner approved, 6 groups):
 
-   | Group (Thai label) | Items |
-   |---|---|
-   | Overview (ภาพรวม) | Dashboard · Reports |
-   | Testing (งานทดสอบ) | My work · Test plans · Exploratory · Defects |
-   | Planning (วางแผน) | Releases · Team |
-   | Lab (แล็บ) | Devices · Test stands |
-   | Library | Test cases · Requirements · Shared steps · Case reviews |
-   | Project settings (ตั้งค่าโปรเจกต์) | Members · Suites & fields · Settings |
+   | Group (Thai label)                 | Items                                                   |
+   | ---------------------------------- | ------------------------------------------------------- |
+   | Overview (ภาพรวม)                  | Dashboard · Reports                                     |
+   | Testing (งานทดสอบ)                 | My work · Test plans · Exploratory · Defects            |
+   | Planning (วางแผน)                  | Releases · Team                                         |
+   | Lab (แล็บ)                         | Devices · Test stands                                   |
+   | Library                            | Test cases · Requirements · Shared steps · Case reviews |
+   | Project settings (ตั้งค่าโปรเจกต์) | Members · Suites & fields · Settings                    |
 
 2. **One Devices menu** with two tabs: **Library** (the device library tree, as built) and **Lab
    devices** (the physical devices). A lab device points to a library item (its model); model text

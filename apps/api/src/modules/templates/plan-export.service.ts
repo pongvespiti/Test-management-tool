@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { renderReport } from '@tmt/excel';
 import {
   PLAN_REVIEW_TOPIC,
+  resolveDeviceTableSettings,
   resolvePrintSetup,
   safeFileName,
   shownDeviceTable,
@@ -132,7 +133,7 @@ export class PlanExportService {
       const rows = data.testPlanDoc.topics.flatMap((t) => t.rows);
       const project = await this.prisma.db.project.findUniqueOrThrow({
         where: { id: ctx.id },
-        select: { deviceLibrary: true, envDimensions: true },
+        select: { deviceLibrary: true, envDimensions: true, deviceTableSettings: true },
       });
       buffer = await testPlanWorkbook(
         await this.withPictures(data),
@@ -148,6 +149,7 @@ export class PlanExportService {
           rowIds: rows.map((r) => r.id),
           setup: resolvePrintSetup(data.testPlanDoc.printSetup),
           library: libraryOfRow(project).library,
+          colors: resolveDeviceTableSettings(project.deviceTableSettings).colors,
         },
       );
     }

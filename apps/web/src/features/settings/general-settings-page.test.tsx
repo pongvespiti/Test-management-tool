@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import { DEFAULT_DEVICE_TABLE_COLORS, DEFAULT_DEVICE_TABLE_SETTINGS } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { apiError, mockApi, type ApiCall } from '../cases/test-utils';
@@ -128,9 +129,51 @@ describe('unknownTokens', () => {
     expect(api.find('PATCH', '/projects/3')[0]!.body).toEqual({
       deviceTableSettings: {
         defaultView: 'F',
+        colors: DEFAULT_DEVICE_TABLE_COLORS,
         limits: { A: 3, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
       },
     });
+  });
+
+  it('saves the table colours with the stored view settings and warns about low contrast', async () => {
+    const { user, api } = renderPage();
+    const card = within(await screen.findByRole('generic', { name: 'Device under test colours' }));
+    // Presets come from the backend options.
+    await user.click(await card.findByRole('button', { name: 'Header background: use #1B365D' }));
+    // Dark header with the default grey text is hard to read.
+    expect(card.getByRole('alert')).toHaveTextContent('Header text is hard to read');
+    await user.click(card.getByRole('button', { name: 'Header text: use #F1F3F5' }));
+    expect(card.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(card.getByRole('checkbox', { name: 'Striped rows' }));
+    await user.click(card.getByRole('button', { name: 'Save colours' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3')[0]!.body).toEqual({
+      deviceTableSettings: {
+        ...DEFAULT_DEVICE_TABLE_SETTINGS,
+        colors: {
+          ...DEFAULT_DEVICE_TABLE_COLORS,
+          headerBg: '#1B365D',
+          headerText: '#F1F3F5',
+          stripe: '#F8F9FA',
+        },
+      },
+    });
+  });
+
+  it('resets the colours to the defaults before saving', async () => {
+    const { user } = renderPage();
+    const card = within(await screen.findByRole('generic', { name: 'Device under test colours' }));
+    const bg = await card.findByLabelText('Header background');
+    await user.click(card.getByRole('button', { name: 'Header background: use #1B365D' }));
+    expect(bg).toHaveValue('#1b365d');
+    await user.click(card.getByRole('button', { name: 'Reset to default' }));
+    expect(bg).toHaveValue('#f1f3f5');
+  });
+
+  it('shows the colour settings read-only to non-leads', async () => {
+    renderPage(makeProject({ myRole: 'tester' }));
+    expect(await screen.findByLabelText('Header background')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save colours' })).not.toBeInTheDocument();
   });
 
   it('shows the Device under test settings read-only to non-leads', async () => {

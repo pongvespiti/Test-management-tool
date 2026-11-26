@@ -11,6 +11,7 @@ import {
   PRINT_MARGIN_MM,
   type DeviceLibrary,
   type DeviceTable,
+  type DeviceTableColors,
   type PrintSetup,
 } from '@tmt/shared';
 import type { Cell, Worksheet } from 'exceljs';
@@ -97,6 +98,8 @@ export interface PlanWorkbookOptions {
   rowIds?: number[];
   setup?: PrintSetup;
   library?: DeviceLibrary;
+  /** Project table colours for the styles A and C. */
+  colors?: DeviceTableColors;
 }
 
 export async function testPlanWorkbook(
@@ -256,6 +259,7 @@ export async function testPlanWorkbook(
         row,
         colAt(DEVICE_COL),
         deviceWidths,
+        options.colors,
       );
       heights = [...block.heights];
       used = block.rows;

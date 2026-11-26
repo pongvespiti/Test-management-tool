@@ -55,7 +55,10 @@ export function DeviceTableSettingsCard({
     }
     setError(null);
     try {
-      const saved = await update.mutateAsync({ deviceTableSettings: parsed.data });
+      // Colours are saved by their own card: keep the stored ones.
+      const saved = await update.mutateAsync({
+        deviceTableSettings: { ...parsed.data, colors: project.deviceTableSettings.colors },
+      });
       setDraft(saved.deviceTableSettings);
       notifySuccess('Device under test settings saved.');
     } catch (err) {

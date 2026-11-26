@@ -130,6 +130,11 @@
   article[data-print-width] {
     width: auto !important;
   }
+  /* Project colours of the Device under test tables print as on screen. */
+  table {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   /* The app background (grey on screen) prints white around the document. */
   html,
   body,

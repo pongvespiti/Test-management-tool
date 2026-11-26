@@ -5,7 +5,13 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { ExcelJS } from '@tmt/excel';
 import type { Suite } from '@tmt/database';
-import type { PlanDTO, ReportReviewDTO, RunDTO, TestPlanDocDTO } from '@tmt/shared';
+import {
+  DEFAULT_DEVICE_TABLE_COLORS,
+  type PlanDTO,
+  type ReportReviewDTO,
+  type RunDTO,
+  type TestPlanDocDTO,
+} from '@tmt/shared';
 import {
   binary,
   createCase,
@@ -404,6 +410,7 @@ describe('device under test views', () => {
     const projectId = Number(P.split('/')[2]);
     const settings = {
       defaultView: 'C',
+      colors: { ...DEFAULT_DEVICE_TABLE_COLORS, headerBg: '#112233', stripe: '#EEEEEE' },
       limits: { A: 3, B: 4, C: 3, D: 6, fRows: 5, fCols: 3 },
     };
     expect((await tester.patch(P, { deviceTableSettings: settings })).status).toBe(403);
@@ -414,6 +421,18 @@ describe('device under test views', () => {
     );
     expect(project.deviceTableSettings).toEqual(settings);
     expect(projectId).toBeGreaterThan(0);
+    const badColour = {
+      ...settings,
+      colors: { ...settings.colors, headerBg: 'red' },
+    };
+    expect((await lead.patch(P, { deviceTableSettings: badColour })).status).toBe(400);
+    // Settings without colours (older clients) get the default colours.
+    const { colors: _colors, ...older } = settings;
+    const reset = expectBody<{ deviceTableSettings: { colors: unknown } }>(
+      await lead.patch(P, { deviceTableSettings: older }),
+      200,
+    );
+    expect(reset.deviceTableSettings.colors).toEqual(DEFAULT_DEVICE_TABLE_COLORS);
 
     type Me = { preferences: { deviceTableView: string | null } };
     expect(expectBody<Me>(await tester.get('/auth/me'), 200).preferences).toEqual({

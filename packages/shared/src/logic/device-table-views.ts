@@ -10,15 +10,40 @@ import type { TopicJudgement } from './topic-summary';
 
 type Entry = { label: string; value: string };
 
+/** Project colours of the Device under test tables (`#RRGGBB`); formal print ignores them. */
+export interface DeviceTableColors {
+  /** Column header row (A, and C under the group row) and its text. */
+  headerBg: string;
+  headerText: string;
+  /** Group row of view C and its text; the column header row of C is a darker shade of it. */
+  groupBg: string;
+  groupText: string;
+  /** Cells merged over several rows. */
+  mergedFill: string;
+  /** Every second row (null = no stripes). */
+  stripe: string | null;
+}
+
+export const DEFAULT_DEVICE_TABLE_COLORS: DeviceTableColors = {
+  headerBg: '#F1F3F5',
+  headerText: '#5C6670',
+  groupBg: '#2B4A7C',
+  groupText: '#FFFFFF',
+  mergedFill: '#EAF0F9',
+  stripe: null,
+};
+
 export interface DeviceTableSettings {
   /** View shown to users who did not choose one. */
   defaultView: DeviceTableView;
+  colors: DeviceTableColors;
   /** Rows (A, C), cards per unit (B), leaves (D), matrix rows × columns (F) before "Show all". */
   limits: { A: number; B: number; C: number; D: number; fRows: number; fCols: number };
 }
 
 export const DEFAULT_DEVICE_TABLE_SETTINGS: DeviceTableSettings = {
   defaultView: 'A',
+  colors: DEFAULT_DEVICE_TABLE_COLORS,
   limits: { A: 5, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
 };
 
@@ -209,7 +234,10 @@ export function headerGroups(
   lib: DeviceLibrary,
 ): { label: string; span: number }[] {
   const groups = columnGroups(table, lib);
-  const label = (g: string | null) => (g ? (lib.types.find((t) => t.id === g)?.label ?? '') : '');
+  const label = (g: string | null) => {
+    const type = g ? lib.types.find((t) => t.id === g) : undefined;
+    return type ? type.group || type.label : '';
+  };
   const out: { label: string; span: number; group: string | null }[] = [];
   groups.forEach((g) => {
     const last = out.at(-1);

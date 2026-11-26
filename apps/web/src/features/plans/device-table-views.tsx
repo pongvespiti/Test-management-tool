@@ -25,6 +25,7 @@ import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import { TOPIC_JUDGEMENT_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';
+import { bodyFill, columnHeaderColor, headerStyle, useDeviceColors } from './device-colors';
 import { CellValue, Dot, dotColor, spacedSize } from './device-table-format';
 import { DeviceTableView as TableA } from './device-table-view';
 
@@ -88,28 +89,36 @@ function GroupedTable({
 }) {
   const spans = mergeSpans(table);
   const groups = headerGroups(table, library);
+  const colors = useDeviceColors();
   const th = 'px-2 py-1 font-semibold';
+  const groupStyle = { backgroundColor: colors.groupBg, color: colors.groupText };
   return (
-    <div className="overflow-hidden rounded-lg border border-[#2B4A7C]">
+    <div className="overflow-hidden rounded-lg border" style={{ borderColor: colors.groupBg }}>
       <table aria-label={label} className="border-collapse text-[11px] leading-snug">
-        <thead className="text-white">
+        <thead>
           {groups.some((g) => g.label) && (
-            <tr className="bg-[#2B4A7C]">
+            <tr>
               {groups.map((g, i) => (
                 <th
                   key={i}
                   colSpan={g.span}
                   scope="colgroup"
                   className={cn(th, 'text-center text-[10px] tracking-wide uppercase')}
+                  style={groupStyle}
                 >
                   {g.label}
                 </th>
               ))}
             </tr>
           )}
-          <tr className="bg-[#1B365D]">
+          <tr>
             {table.columns.map((c, i) => (
-              <th key={i} scope="col" className={cn(th, 'text-left')}>
+              <th
+                key={i}
+                scope="col"
+                className={cn(th, 'text-left')}
+                style={headerStyle(colors, columnHeaderColor(table, library, i), true)}
+              >
                 {c.label}
               </th>
             ))}
@@ -117,7 +126,7 @@ function GroupedTable({
         </thead>
         <tbody>
           {table.rows.map((r, ri) => (
-            <tr key={ri} className="border-t border-border/70 even:bg-muted/40">
+            <tr key={ri} className="border-t border-border/70">
               {r.map((v, ci) =>
                 spans[ri]![ci] === 0 ? null : (
                   <td
@@ -125,8 +134,9 @@ function GroupedTable({
                     rowSpan={spans[ri]![ci]! > 1 ? spans[ri]![ci] : undefined}
                     className={cn(
                       'px-2 py-1 align-middle',
-                      spans[ri]![ci]! > 1 && 'border-r border-border/70 bg-[#EAF0F9]',
+                      spans[ri]![ci]! > 1 && 'border-r border-border/70',
                     )}
+                    style={bodyFill(colors, spans[ri]![ci]! > 1, ri)}
                   >
                     {v}
                   </td>

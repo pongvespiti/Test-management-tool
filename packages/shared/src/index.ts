@@ -20,6 +20,7 @@ export * from './logic/permissions';
 export * from './logic/steps';
 export * from './logic/references';
 export * from './logic/env-dimensions';
+export * from './logic/colors';
 export * from './logic/device-library';
 export * from './logic/summary-view';
 export * from './schemas/devices';

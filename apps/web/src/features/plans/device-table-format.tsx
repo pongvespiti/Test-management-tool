@@ -7,10 +7,11 @@ const DOT_COLORS = ['#3B82F6', '#14B8A6', '#F59E0B', '#8B5CF6', '#EC4899', '#647
 const VERSION = /^v?\d+(\.\d+)*$/;
 const RESOLUTION = /^(\d+)\s*[x×]\s*(\d+)$/i;
 
-/** The colour of a value's dot: the library type's colour, else one picked from the value. */
+/** The colour of a value's dot: the library value's colour, else its type's, else automatic. */
 export function dotColor(table: DeviceTable, library: DeviceLibrary, col: number, value: string) {
   const typeId = table.columns[col]?.typeId;
-  const own = library.types.find((t) => t.id === typeId)?.color;
+  const item = library.items.find((i) => i.typeId === typeId && envKey(i.value) === envKey(value));
+  const own = item?.color || library.types.find((t) => t.id === typeId)?.color;
   if (own) return own;
   let hash = 0;
   for (const ch of envKey(value)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;

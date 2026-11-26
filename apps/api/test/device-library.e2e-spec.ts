@@ -127,6 +127,34 @@ describe('device library', () => {
     expect(saved.items.map((i) => i.value)).toContain('Gen 4');
   });
 
+  it('keeps the group name, header colour and value colours, and refuses bad colours', async () => {
+    const lib = expectBody<DeviceLibraryDTO>(await lead.get(`${P}/device-library`), 200);
+    const typeId = lib.types[0]!.id;
+    const coloured = {
+      ...lib,
+      types: lib.types.map((x) =>
+        x.id === typeId ? { ...x, group: 'UNIT', headerColor: '#1B365D' } : x,
+      ),
+      items: lib.items.map((i) => (i.value === 'Gen 2' ? { ...i, color: '#2B8A3E' } : i)),
+    };
+    const bad = await lead.put(`${P}/device-library`, {
+      ...coloured,
+      types: coloured.types.map((x) => ({ ...x, headerColor: 'blue' })),
+    });
+    expect(bad.status).toBe(400);
+    const saved = expectBody<DeviceLibraryDTO>(
+      await lead.put(`${P}/device-library`, coloured),
+      200,
+    );
+    const again = expectBody<DeviceLibraryDTO>(await viewer.get(`${P}/device-library`), 200);
+    expect(again).toEqual(saved);
+    expect(again.types.find((x) => x.id === typeId)).toMatchObject({
+      group: 'UNIT',
+      headerColor: '#1B365D',
+    });
+    expect(again.items.find((i) => i.value === 'Gen 2')!.color).toBe('#2B8A3E');
+  });
+
   it('refuses a save based on an older version of the library', async () => {
     const lib = expectBody<DeviceLibraryDTO>(await lead.get(`${P}/device-library`), 200);
     const add = (value: string) => ({

@@ -92,7 +92,12 @@ describe('libraryProblems', () => {
   });
 
   it('parses a valid library', () => {
-    expect(deviceLibrarySchema.parse(base())).toEqual(base());
+    // New colour and group fields are filled with their defaults.
+    expect(deviceLibrarySchema.parse(base())).toEqual({
+      ...base(),
+      types: base().types.map((t) => ({ ...t, group: '', headerColor: null })),
+      items: base().items.map((i) => ({ ...i, color: null })),
+    });
   });
 
   it('rejects a bad colour', () => {

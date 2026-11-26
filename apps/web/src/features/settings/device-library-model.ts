@@ -85,6 +85,30 @@ export function setTypeColor(
   return { ...lib, types: lib.types.map((t) => (t.id === typeId ? { ...t, color } : t)) };
 }
 
+/** Group name (view C / Excel C) and header colour of a type's column; '' / null = defaults. */
+export function setTypeDetails(
+  lib: DeviceLibrary,
+  typeId: string,
+  details: { group: string; headerColor: string | null },
+): DeviceLibrary {
+  const group = tidy(details.group);
+  return {
+    ...lib,
+    types: lib.types.map((t) =>
+      t.id === typeId ? { ...t, group, headerColor: details.headerColor } : t,
+    ),
+  };
+}
+
+/** Colour of one value's dot; null = the type's colour. */
+export function setItemColor(
+  lib: DeviceLibrary,
+  itemId: string,
+  color: string | null,
+): DeviceLibrary {
+  return { ...lib, items: lib.items.map((i) => (i.id === itemId ? { ...i, color } : i)) };
+}
+
 /**
  * Type labels to offer for a new item under `parentId`: types already used there, then those used
  * under items of the same type as the parent, then all the others in library order.

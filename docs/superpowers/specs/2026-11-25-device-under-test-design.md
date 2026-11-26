@@ -70,10 +70,10 @@ The owner wants:
 
 **Library**
 
-1. *Keep Environment lists (one parent list per list).* Works today for Adapter type → Adapter FW,
+1. _Keep Environment lists (one parent list per list)._ Works today for Adapter type → Adapter FW,
    but a list can have only one parent list, so "SW ID under FTKF17" and "FW version under
    adapter" cannot both be expressed per item. Rejected.
-2. *Free tree of plain text items.* Most freedom, but the system cannot tell that "26" is an OS
+2. _Free tree of plain text items._ Most freedom, but the system cannot tell that "26" is an OS
    version, so no table columns, no filtering, no reports. Rejected.
 3. **Tree where every item has a type (chosen).** Any item under any item; the type becomes the
    column header; suggestions and reports keep working.
@@ -88,7 +88,7 @@ pages** with user-controlled page setup.
 
 ### 1. Device library (replaces Environment lists)
 
-- Settings → *Device library* (the page that was Environment lists). Permission as today:
+- Settings → _Device library_ (the page that was Environment lists). Permission as today:
   `manageDimensions` (lead).
 - An **item** = type + value (+ optional note). Items form a tree; any item can be placed under
   any item, at any depth; drag to move; order is kept.

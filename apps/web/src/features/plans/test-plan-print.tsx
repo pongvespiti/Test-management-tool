@@ -3,6 +3,7 @@
 import {
   EMPTY_LIBRARY,
   PLAN_REVIEW_TOPIC,
+  DEFAULT_DEVICE_TABLE_SETTINGS,
   type DeviceTableSettings,
   type PrintSetup,
   type SignSlotDTO,
@@ -67,7 +68,7 @@ export function pageRule(setup: PrintSetup): string {
 
 /** Screen views print in full: no row limits. */
 const PRINT_LIMITS: DeviceTableSettings = {
-  defaultView: 'A',
+  ...DEFAULT_DEVICE_TABLE_SETTINGS,
   limits: { A: 10_000, B: 10_000, C: 10_000, D: 10_000, fRows: 10_000, fCols: 10_000 },
 };
 

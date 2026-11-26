@@ -1,7 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 import JSZip from 'jszip';
 import { ExcelJS, type Cell, type ReportData, type ReportTopic, type Worksheet } from '@tmt/excel';
-import { DEFAULT_PRINT_SETUP, type DeviceTable, type PrintSetup } from '@tmt/shared';
+import {
+  DEFAULT_DEVICE_TABLE_COLORS,
+  DEFAULT_PRINT_SETUP,
+  type DeviceLibrary,
+  type DeviceTable,
+  type PrintSetup,
+} from '@tmt/shared';
 import { testPlanWorkbook } from './test-plan-xlsx.js';
 
 const topic = (over: Partial<ReportTopic> = {}): ReportTopic =>
@@ -124,7 +130,7 @@ describe('test plan workbook, Device under test', () => {
         }),
       );
     expect(fill(find(await build('formal'), 'Model')!)).toBe('FFE9ECEF');
-    expect(fill(find(await build('C'), 'Model')!)).toBe('FF1B365D');
+    expect(fill(find(await build('C'), 'Model')!)).toBe('FF20385D');
     expect(fill(find(await build('B'), 'Model')!)).toBe('FFE9ECEF');
     expect(fill(find(await build('A'), 'Model')!)).toBe('FFF1F3F5');
   });
@@ -187,5 +193,65 @@ describe('test plan workbook, Device under test', () => {
   it('says so when the plan has no rows', async () => {
     const ws = await load(await testPlanWorkbook(data([])));
     expect(find(ws, 'The plan has no test runs yet.')).toBeDefined();
+  });
+
+  it("uses the project colours in styles A and C, and a type's own header colour", async () => {
+    const colors = {
+      ...DEFAULT_DEVICE_TABLE_COLORS,
+      headerBg: '#112233',
+      groupBg: '#334455',
+      mergedFill: '#AABBCC',
+      stripe: '#EEEEEE',
+    };
+    const library: DeviceLibrary = {
+      types: [{ id: 'm', label: 'Model', color: null, headerColor: '#CC0000' }],
+      items: [],
+    };
+    const typed: DeviceTable = {
+      ...table,
+      columns: table.columns.map((c) => (c.label === 'Model' ? { ...c, typeId: 'm' } : c)),
+    };
+    const fill = (c: Cell) => (c.fill as { fgColor?: { argb?: string } }).fgColor?.argb;
+    const build = async (deviceStyle: PrintSetup['deviceStyle']) =>
+      load(
+        await testPlanWorkbook(data([topic()]), undefined, {
+          tables: [typed],
+          setup: { ...DEFAULT_PRINT_SETUP, deviceStyle },
+          colors,
+          library,
+        }),
+      );
+    const a = await build('A');
+    expect(fill(find(a, 'Unit')!)).toBe('FF112233');
+    expect(fill(find(a, 'Model')!)).toBe('FFCC0000'); // the type's own colour wins
+    expect(fill(find(a, 'ACU-01')!)).toBe('FFAABBCC'); // merged cell
+    expect(fill(find(a, 'v1.1')!)).toBe('FFEEEEEE'); // second row is striped
+    expect(fill(find(a, 'v1.0')!)).toBeUndefined();
+    const c = await build('C');
+    expect(fill(find(c, 'Unit')!)).not.toBe('FF334455'); // column header is a darker shade
+    expect(find(c, 'Unit')!.font?.color?.argb).toBe('FFFFFFFF');
+    // The formal style ignores every colour.
+    const formal = await build('formal');
+    expect(fill(find(formal, 'Unit')!)).toBe('FFE9ECEF');
+    expect(fill(find(formal, 'ACU-01')!)).toBeUndefined();
+  });
+
+  it("shows the type's group name in the group row of style C", async () => {
+    const library: DeviceLibrary = {
+      types: [{ id: 'u', label: 'Type RA', color: null, group: 'UNIT' }],
+      items: [{ id: 'i', typeId: 'u', value: 'ACU-01', parentId: null, note: '' }],
+    };
+    const grouped: DeviceTable = {
+      columns: [{ label: 'Type RA', typeId: 'u' }],
+      rows: [['ACU-01']],
+    };
+    const ws = await load(
+      await testPlanWorkbook(data([topic()]), undefined, {
+        tables: [grouped],
+        setup: { ...DEFAULT_PRINT_SETUP, deviceStyle: 'C' },
+        library,
+      }),
+    );
+    expect(find(ws, 'UNIT')).toBeDefined();
   });
 });

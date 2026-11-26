@@ -1960,4 +1960,6 @@ export interface OptionsDTO {
     maxDeviceTableColumns: number;
     maxDeviceTableRows: number;
   };
+  /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
+  colors: { presets: string[]; minContrast: number };
 }

@@ -10,6 +10,7 @@ already one source for both sides; big change). ค: also labels and colours —
 Thai wording lives in the web).
 
 **Design.**
+
 - `GET /api/v1/options` (signed-in users, technicians too) → `OptionsDTO`:
   `testPlanResults: string[]` (PASS, PASS WITH CONDITION, NOT PASS, IN PROGRESS, NOT STARTED, -),
   `reportPeriods: { days: number[]; defaultDays: number }` (env `REPORT_PERIOD_DAYS`, default `7,14,30,90`,

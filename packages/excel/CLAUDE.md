@@ -16,8 +16,9 @@ The built-in test plan workbook (no template chosen) is written by the API, not 
 `apps/api/src/modules/templates/test-plan-xlsx.ts` (sheet, page setup) and
 `device-table-xlsx.ts` (the table as real cells, merged like the screen with `mergeSpans`). Page
 setup comes from the plan's `PrintSetup` (paper, orientation, margins, fit to width, repeat header,
-page numbers, sign boxes first/last, manual and per-topic breaks). Styles: formal, A, C; B, D and F
-fall back to formal. Known limits: sign boxes "every page" act as "first", "long rows" cannot be
+page numbers, sign boxes first/last, manual and per-topic breaks). Styles: formal, A, C (A and C
+use the project's table colours, a type's header colour and group name; formal ignores them); B, D
+and F fall back to formal. Known limits: sign boxes "every page" act as "first", "long rows" cannot be
 honoured (Excel rows do not split), ExcelJS does not read page breaks back (tests check the XML).
 
 Tests: `pnpm --filter @tmt/excel test`.

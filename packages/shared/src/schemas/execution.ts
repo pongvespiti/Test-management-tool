@@ -27,6 +27,7 @@ import {
   requiredLine,
 } from './common';
 import { envKey } from '../logic/env-dimensions';
+import { HEX_COLOR } from '../logic/colors';
 import { libraryProblems } from '../logic/device-library';
 import { tagSchema } from './library';
 
@@ -417,11 +418,9 @@ export const deviceLibrarySchema = z
         z.object({
           id: libraryId,
           label: requiredLine(100),
-          color: z
-            .string()
-            .regex(/^#[0-9A-Fa-f]{6}$/)
-            .nullable()
-            .default(null),
+          color: z.string().regex(HEX_COLOR).nullable().default(null),
+          group: z.string().trim().max(60).default(''),
+          headerColor: z.string().regex(HEX_COLOR).nullable().default(null),
         }),
       )
       .max(200),
@@ -433,6 +432,7 @@ export const deviceLibrarySchema = z
           value: z.string().trim().max(200),
           parentId: libraryId.nullable().default(null),
           note: z.string().trim().max(500).default(''),
+          color: z.string().regex(HEX_COLOR).nullable().default(null),
         }),
       )
       .max(15000),
@@ -443,7 +443,10 @@ export const deviceLibrarySchema = z
       ctx.addIssue({ code: 'custom', path: [p.code, p.id], message: p.code });
     }
   });
+/** What the API receives after validation (colour and group fields filled with defaults). */
 export type DeviceLibraryInput = z.infer<typeof deviceLibrarySchema>;
+/** What a client may send: the colour and group fields can be left out. */
+export type DeviceLibraryBody = z.input<typeof deviceLibrarySchema>;
 
 /** `POST …/device-library/map` — respell a value typed outside the library to a listed one. */
 export const mapUnlistedSchema = z.object({

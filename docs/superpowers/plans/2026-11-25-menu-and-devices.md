@@ -36,14 +36,16 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 ### Task 1: Lab devices linked to the library (shared + API)
 
 **Files:**
+
 - Modify: `packages/shared/src/logic/device-library.ts` (helpers), `packages/shared/src/schemas/devices.ts`, `packages/shared/src/dto.ts` (`DeviceDTO`)
 - Create: `packages/database/prisma/migrations/20261201000000_device_library_link/migration.sql` (`ALTER TABLE devices ADD COLUMN library_item_id text;`)
 - Modify: `packages/database/prisma/schema.prisma` (Device: `libraryItemId String? @map("library_item_id")`), `apps/api/src/modules/devices/devices.service.ts`, `devices.module.ts` (import DimensionsModule), `apps/api/src/modules/dimensions/dimensions.service.ts` (`replace` clears links to removed items)
 - Test: `packages/shared/test/device-library-link.test.ts`, `apps/api/test/devices.e2e-spec.ts` (extend)
 
 **Interfaces:**
+
 - Produces (shared):
-  - `itemPath(lib, itemId: string): string | null` — values from the top item down joined with ` › ` (e.g. `Android › Phone A`); null when the item does not exist.
+  - `itemPath(lib, itemId: string): string | null` — values from the top item down joined with `›` (e.g. `Android › Phone A`); null when the item does not exist.
   - `linkCandidate(lib, modelText: string | null): LibraryItem | null` — the only item that has at least one child and whose value matches `envKey(modelText)`; null when none or several.
   - `osSuggestions(lib, itemId: string): string[]` — distinct values of items below the item whose type label (envKey) contains `os`, `fw`, `firmware` or `version`, library order.
   - `createDeviceSchema`/`updateDeviceSchema` gain `libraryItemId: z.string().trim().max(40).nullable().optional()`.
@@ -61,11 +63,13 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 ### Task 2: One Devices page with Library and Lab devices tabs
 
 **Files:**
+
 - Modify: `apps/web/src/features/devices/devices-page.tsx` (tabs; `?tab=library|lab`, default `lab`), `device-form.tsx` (model picker from library + OS suggestions), `apps/web/src/lib/routes.ts` (`devices(projectId, tab?)`), `apps/web/src/app/(app)/projects/[projectId]/settings/environment/page.tsx` (redirect to `/projects/:id/devices?tab=library`)
 - Modify: `apps/web/src/features/settings/device-library-page.tsx` (export a body without the page header for use in the tab: `DeviceLibraryPanel`)
 - Test: `apps/web/src/features/devices/devices-page.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `DeviceDTO.libraryItemId/modelPath`, `osSuggestions`, `flattenLibrary`, `addItem`, `useDeviceLibrary`, `useSaveDeviceLibrary`.
 
 - [ ] **Step 1: Write the failing tests**: page shows tabs "Lab devices" and "Library"; `?tab=library` shows the tree; lab table shows `Android › Phone A` for a linked device and a "Not in the library" badge plus "Link to…" for an unlinked one (tester); "Link to…" → PATCH body `{ libraryItemId: <Phone A id> }`; add form: choosing model `Android › Phone A` from the "Model" select offers `15` in the "Current OS" suggestions and POST body has `libraryItemId`; viewer sees no Link button; "Add to the library" visible to leads only (adds the model text as an item, choosing where, then links).
@@ -77,6 +81,7 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 ### Task 3: Lab counts in "Pick from library"
 
 **Files:**
+
 - Modify: `apps/web/src/features/plans/pick-from-library-dialog.tsx`, `env-editor.tsx` (pass devices)
 - Test: `apps/web/src/features/plans/env-editor.test.tsx`
 
@@ -89,10 +94,12 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 ### Task 4: Menu regrouping, Case reviews, Import button
 
 **Files:**
+
 - Modify: `apps/web/src/components/layout/nav-config.ts` (`projectNav(projectId, can: (p: Permission) => boolean)`), `app-sidebar.tsx` (pass `project.can`), `apps/web/src/lib/i18n/th.ts`, reviews page title (`app/(app)/projects/[projectId]/reviews/page.tsx` metadata and page header), Test cases page header (button "Import from Excel" → `routes.import(projectId, { suite })` for `import` permission)
 - Test: `apps/web/src/components/layout/nav-config.test.ts`, test cases page test (button)
 
 **Interfaces:**
+
 - Produces: `projectNav(projectId: number, can: (permission: string) => boolean): NavSection[]`; `navSections(projectId, isAdmin, can, isTechnician)` (replaces `showTeam`).
 
 - [ ] **Step 1: Write the failing tests**: for a lead (`can` → true) section titles `['Overview','Testing','Planning','Lab','Library','Project settings']` and items exactly as Global Constraints; for a tester no Team, no Suites & fields, no Settings, Members present; for a manager Team present; Reviews label is `Case reviews`; `Import from Excel` not in the menu; `Settings` item `also` covers `/settings/templates` and `/settings/integrations`; Devices item `also` covers `/settings/environment`. Test cases page shows the Import button for testers and not for viewers.
@@ -104,6 +111,7 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 ### Task 5: Settings tabs and Reports without Workload
 
 **Files:**
+
 - Create: `apps/web/src/app/(app)/projects/[projectId]/settings/layout.tsx` and `apps/web/src/features/settings/settings-tabs.tsx` (tab bar General · Report templates · Integrations, links; hidden on `/settings/suites`)
 - Modify: `apps/web/src/features/reports/reports-page.tsx` (remove the Workload tab; unknown `tab` → default), delete `workload-tab.tsx` if nothing else uses it (Team page keeps `workload.tsx`)
 - Test: `apps/web/src/features/settings/settings-tabs.test.tsx`, `apps/web/src/features/reports/reports-page.test.tsx`
@@ -117,6 +125,7 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 ### Task 6: Dialogs fit narrow screens
 
 **Files:**
+
 - Modify: `apps/web/src/app/globals.css` (rule below 1000 px viewport: `[data-slot='dialog-content'] { max-width: calc(100vw - 2rem) !important }`)
 - Check: Playwright script in the scratchpad
 

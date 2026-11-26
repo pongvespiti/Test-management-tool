@@ -276,7 +276,13 @@ export function workbookContext(data: ReportData): Record<string, unknown> {
     project: data.project,
     release: data.release ?? { name: '' },
     plan: { reviewStatus: 'Draft', approvedBy: '', approvedAt: '', ...NO_SIGNS, ...data.plan },
-    report: { status: 'Draft', approvedBy: '', approvedAt: '', ...NO_SIGNS, ...(data.report ?? EMPTY_REPORT) },
+    report: {
+      status: 'Draft',
+      approvedBy: '',
+      approvedAt: '',
+      ...NO_SIGNS,
+      ...(data.report ?? EMPTY_REPORT),
+    },
   };
 }
 

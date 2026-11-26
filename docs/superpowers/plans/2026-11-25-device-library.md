@@ -47,11 +47,13 @@ own plan.
 ### Task 1: Shared library model, schema and conversion from lists
 
 **Files:**
+
 - Create: `packages/shared/src/logic/device-library.ts`
 - Modify: `packages/shared/src/schemas/execution.ts` (add `deviceLibrarySchema`, `renameLibrarySchema`, `mapUnlistedSchema`; keep `renameEnvSchema` shape for reuse), `packages/shared/src/dto.ts`, `packages/shared/src/index.ts`
 - Test: `packages/shared/test/device-library.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `interface LibraryType { id: string; label: string; color: string | null }`
   - `interface LibraryItem { id: string; typeId: string; value: string; parentId: string | null; note: string }`
@@ -80,10 +82,12 @@ own plan.
 ### Task 2: Shared tree logic (suggest, respell, unlisted, rename, pick)
 
 **Files:**
+
 - Modify: `packages/shared/src/logic/device-library.ts`
 - Test: `packages/shared/test/device-library-logic.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1 types, `envKey`, `EnvEntryDTO`, `EnvRename`, `EnvRenameError` (from `env-dimensions.ts`).
 - Produces:
   - `typeOfLabel(lib, label: string): LibraryType | undefined`
@@ -114,6 +118,7 @@ own plan.
 ### Task 3: Database column and library API
 
 **Files:**
+
 - Create: `packages/database/prisma/migrations/20261130000000_device_library/migration.sql` (`ALTER TABLE projects ADD COLUMN device_library jsonb;`)
 - Modify: `packages/database/prisma/schema.prisma` (Project: `deviceLibrary Json? @map("device_library")`)
 - Create: `apps/api/src/modules/dimensions/device-library.controller.ts`
@@ -122,6 +127,7 @@ own plan.
 - Test: `apps/api/test/device-library.e2e-spec.ts` (replaces `env-dimensions.e2e-spec.ts`, delete that file), `apps/api/src/modules/execution/runs.service.spec.ts` (update mocks)
 
 **Interfaces:**
+
 - Consumes: Task 1–2 exports.
 - Produces (routes under `/projects/:projectId/device-library`):
   - `GET` (`read`) → `DeviceLibraryDTO`; when `device_library` is null it is built with `libraryFromDimensions(env_dimensions)` and saved in the same transaction.
@@ -142,6 +148,7 @@ own plan.
 ### Task 4: Seed
 
 **Files:**
+
 - Modify: `apps/api/src/scripts/seed.ts:43,349` and the demo data module that exports `DEMO_ENV_LISTS` (rename to `DEMO_DEVICE_LIBRARY`, a `DeviceLibrary` built with neutral names: Type RA → Unit model ACU-01/ACU-02 with SW ID/SW OD; Platform Android/iOS → Mobile Phone A/B/C with OS ver and Resolution; Adapter type Gen 2/3/4 → Adapter FW two values each).
 
 - [ ] **Step 1:** Replace the PUT to `env-dimensions` with `PUT ${projectPath}/device-library` and the new constant; demo run environments use labels/values present in the library.
@@ -151,6 +158,7 @@ own plan.
 ### Task 5: Web — library API hooks and Device library page (tree editor)
 
 **Files:**
+
 - Modify: `apps/web/src/lib/api/env-dimensions.ts` → rename to `device-library.ts` (hooks `useDeviceLibrary(projectId|null)`, `useSaveDeviceLibrary`, `useUnlistedValues`, `useMapUnlisted`, `useNormalizeRuns`, `useRenameEnv`), `apps/web/src/lib/api/keys.ts` (`qk.deviceLibrary`, `qk.unlistedValues`), `apps/web/src/lib/api/index.ts`
 - Create: `apps/web/src/features/settings/device-library-page.tsx`, `apps/web/src/features/settings/device-library-model.ts`
 - Delete: `env-lists-page.tsx`, `env-lists-model.ts` and their tests
@@ -158,6 +166,7 @@ own plan.
 - Test: `apps/web/src/features/settings/device-library-page.test.tsx`, `device-library-model.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 3 routes; Task 1–2 shared functions.
 - Produces: `device-library-model.ts` pure edits used by the page — `addItem(lib, { parentId, typeLabel, value }): DeviceLibrary` (creates the type when the label is new), `removeItem(lib, id)` (refuses when it has children → returns `null`), `moveItem(lib, id, 'up' | 'down')` (among siblings), `moveUnder(lib, id, parentId | null)` (refuses cycles → `null`), `renameType`, `setTypeColor`, `suggestTypes(lib, parentId): string[]` (types of existing siblings first, then all types).
 
@@ -170,10 +179,12 @@ own plan.
 ### Task 6: Web — "Values not in the library"
 
 **Files:**
+
 - Modify: `apps/web/src/features/settings/device-library-page.tsx`
 - Test: `apps/web/src/features/settings/device-library-page.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useUnlistedValues`, `useMapUnlisted`, `addItem`.
 
 - [ ] **Step 1: Write the failing test**: with `GET unlisted` → `[{label:'Mobile',value:'Phone Z',runs:2},{label:'Router',value:'R-1',runs:1}]` a lead sees a section "Values not in the library (2)"; "Add to library" on Phone Z opens a dialog with "Put under" (tree select, default root) → PUT contains item `Mobile/Phone Z` under the chosen parent; "Same as…" on Phone Z choosing `Phone A` → `POST map {label:'Mobile',from:'Phone Z',to:'Phone A'}`; selecting both rows and "Add selected" adds both at root; non-leads see the list without buttons.
@@ -185,12 +196,14 @@ own plan.
 ### Task 7: Web — suggestions and "Pick from library" in the environment editor
 
 **Files:**
+
 - Modify: `apps/web/src/features/plans/env-editor.tsx` (suggestions via `suggestValues`, labels from `lib.types`)
 - Create: `apps/web/src/features/plans/pick-from-library-dialog.tsx`
 - Modify: `apps/web/src/features/sessions/sessions-page.test.tsx` (fixtures: mock `GET …/device-library`)
 - Test: `apps/web/src/features/plans/env-editor.test.tsx`, `apps/web/src/features/plans/pick-from-library-dialog.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useDeviceLibrary`, `suggestValues`, `expandPick`, `mergeEntries`.
 - Produces: `PickFromLibraryDialog({ open, onClose, onPick(entries: EnvEntryDTO[]) })`.
 

@@ -167,7 +167,7 @@ describe('print setup', () => {
 });
 
 describe('look helpers', () => {
-  it('puts every column of the first one\'s group into the card header', () => {
+  it("puts every column of the first one's group into the card header", () => {
     const [card] = deviceCards(table, lib);
     expect(card!.head.map((e) => e.label)).toEqual(['Unit', 'FW']);
     expect(card!.items[0]!.map((e) => e.label)).toEqual(['Platform', 'Mobile']);
@@ -197,5 +197,31 @@ describe('look helpers', () => {
       { value: 'ACU-01', parent: null, detail: 'FW 1.0' },
     ]);
     expect(suggestItems(lib, 'Nothing', [])).toEqual([]);
+  });
+});
+
+describe('group names', () => {
+  it("uses the type's group name for the header group row, else its label", () => {
+    const lib: DeviceLibrary = {
+      types: [
+        { id: 'u', label: 'Type RA', color: null, group: 'UNIT' },
+        { id: 'm', label: 'Model', color: null },
+      ],
+      items: [
+        { id: 'i1', typeId: 'u', value: 'RA-1', parentId: null, note: '' },
+        { id: 'i2', typeId: 'm', value: 'M-1', parentId: null, note: '' },
+      ],
+    };
+    const table = {
+      columns: [
+        { label: 'Type RA', typeId: 'u' },
+        { label: 'Model', typeId: 'm' },
+      ],
+      rows: [['RA-1', 'M-1']],
+    };
+    expect(headerGroups(table, lib)).toEqual([
+      { label: 'UNIT', span: 1 },
+      { label: 'Model', span: 1 },
+    ]);
   });
 });

@@ -38,13 +38,18 @@ Files in `src/features/plans/`:
   break.
 - Settings: `features/settings/device-table-settings-card.tsx` (project default view and limits).
 
-Known differences from the approved mockup: group names in view C come from the library type
-label (mockup says UNIT / MOBILE), footer text is "Type 1 · Platform 3 · 3 rows", dot colour is
-per type or automatic (per value comes with R5), deep trees in D are denser than the mockup.
+Colours (R5): `device-colors.ts` (`useDeviceColors()` reads the project's colours, `headerStyle`,
+`bodyFill`), settings card `features/settings/device-colors-card.tsx` (+ `color-field.tsx`),
+group name / header colour per type in `type-details-dialog.tsx`, colour per value in the Device
+library page. Presets and the contrast limit come from `GET /options` (`colors`).
+
+Known differences from the approved mockup: footer text is "Type 1 · Platform 3 · 3 rows", deep
+trees in D are denser than the mockup, the column header row of view C is a darker shade of the
+group colour (mockup #1B365D, here #20385D by default).
 
 ## Pending here
 
-- R5 colours (settings card + colour use in A/C and print), 6.1 shadcn clean-up, 6.2 theme tuning
+- 6.1 shadcn clean-up, 6.2 theme tuning
   (variant B: radius 0.75rem, primary #2457d6, IBM Plex Sans Thai, card shadows, uppercase table
   headings, white selected-menu card with a blue left bar), roadmap 8 (stand QR page).
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`

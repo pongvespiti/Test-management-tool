@@ -39,7 +39,7 @@ pnpm --filter @tmt/web test
 - After editing `packages/shared` run `pnpm --filter @tmt/shared build` before the apps see it.
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-11-26): shared 133, API unit 625, API e2e 358, web 875;
+- Test counts when last green (2026-11-26): shared 141, API unit 627, API e2e 359, web 886;
   lint 0 errors.
 
 ## Owner's standing rules (must follow)
@@ -78,23 +78,20 @@ pnpm --filter @tmt/web test
 ## Roadmap / pending work (in this order)
 
 Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views B/C/D/F, per-user
-view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), 3.5 (look matches
+view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
 the mockup), OptionsDTO, device library + Pick from library, menu regrouping.
 
-1. **R5 project colours**: table header background/text, group fill, stripes, colour per type and
-   per value, preset palette, contrast warning; also a group name on library types (the mockup's
-   UNIT / MOBILE header row in view C is a library type label today).
-2. **6** move remaining hard-coded values to the backend: suite field limit (40), token expiry
+1. **6** move remaining hard-coded values to the backend: suite field limit (40), token expiry
    choices, My work ranges.
-3. **6.1** replace plain `<table>`/`<button>` with shadcn where possible; document the exceptions
+2. **6.1** replace plain `<table>`/`<button>` with shadcn where possible; document the exceptions
    in `docs/conventions.md`.
-4. **6.2** tune the shadcn theme (colours, IBM Plex Sans Thai, radius 0.75rem, card shadows,
+3. **6.2** tune the shadcn theme (colours, IBM Plex Sans Thai, radius 0.75rem, card shadows,
    uppercase table headings, white selected-menu card with blue left bar). Do not use Astryx.
-5. **7** small device-library leftovers (deeper pick choices, per-item rename, note editing,
+4. **7** small device-library leftovers (deeper pick choices, per-item rename, note editing,
    pick can exceed the row limit, Link… keeps old model text).
-6. **8** QR codes for test stands + mobile stand page.
-7. **9** update the manual and slides to the new menu (after 1–5).
-8. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
+5. **8** QR codes for test stands + mobile stand page.
+6. **9** update the manual and slides to the new menu (after 1–5).
+7. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
    over several builds, Traceability filter, finish the Thai translation, time-based
    notifications, reusable case sets.
 
@@ -104,7 +101,7 @@ MCP server, manual hour logging, SSO/LDAP (for now), e-approval.
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **64 commits on `main` were never pushed** (the git proxy
+- The work was done in a cloud session; **65 commits on `main` were never pushed** (the git proxy
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,

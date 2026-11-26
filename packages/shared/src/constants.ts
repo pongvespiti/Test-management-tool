@@ -23,3 +23,17 @@ export const MAX_ENV_ROWS = 80;
 /** Paper sizes (short side, long side) and page margins of a printed test plan, in millimetres. */
 export const PRINT_PAPER_MM = { A4: [210, 297], A3: [297, 420] } as const;
 export const PRINT_MARGIN_MM = { narrow: 5, normal: 10, wide: 18 } as const;
+
+/** Colours offered as presets for the Device under test tables (`#RRGGBB`). */
+export const COLOR_PRESETS = [
+  '#1B365D',
+  '#2B4A7C',
+  '#2457D6',
+  '#0F766E',
+  '#2B8A3E',
+  '#B45309',
+  '#C92A2A',
+  '#7048E8',
+  '#5C6670',
+  '#F1F3F5',
+] as const;
