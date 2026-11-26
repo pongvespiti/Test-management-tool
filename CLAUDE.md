@@ -83,11 +83,13 @@ the mockup), 6 and 6.0 (suite field limit, token expiry choices, My work ranges,
 
 1. **6.2** tune the shadcn theme (colours, IBM Plex Sans Thai, radius 0.75rem, card shadows,
    uppercase table headings, white selected-menu card with blue left bar). Do not use Astryx.
-2. **7** small device-library leftovers (deeper pick choices, per-item rename, note editing,
+2. **6.3** test plan: a row marked "Not tested in this step" (grey) collapses to one line on screen
+   and expands on click (print and Excel keep the full row). Approved by the owner 2026-11-26.
+3. **7** small device-library leftovers (deeper pick choices, per-item rename, note editing,
    pick can exceed the row limit, Link… keeps old model text).
-3. **8** QR codes for test stands + mobile stand page.
-4. **9** update the manual and slides to the new menu (after 1–3).
-5. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
+4. **8** QR codes for test stands + mobile stand page.
+5. **9** update the manual and slides to the new menu (after 1–4).
+6. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
    over several builds, Traceability filter, finish the Thai translation, time-based
    notifications, reusable case sets.
 
