@@ -1,6 +1,7 @@
 # TMT — Test Management Tool (root)
 
-Read this first, then the `CLAUDE.md` of the folder you are working in. Longer background:
+Read this first, then **`PENDING.md`** (open questions, postponed work, unclear requests), then
+the `CLAUDE.md` of the folder you are working in. Longer background:
 `docs/architecture.md`, `docs/conventions.md`, `docs/deployment.md`, `docs/adr/`, and the
 designs/plans in `docs/superpowers/{specs,plans}/`.
 
@@ -15,7 +16,8 @@ plainly.
 Concepts: Project → Release → **Test plan** (= one test report document with doc no., purpose,
 method, judgement criteria) → **Test runs** (one run = one environment set / configuration) →
 results per case. Library: Suites (custom fields, environment template) → sections → test cases.
-Sign-off stays **hand-signed** (boxes left blank on export; no e-approval). Exported reports must
+Sign-off: Make / Check / Approve in the app with each signer's saved signature picture (since
+2026-11-24); exports can still leave the boxes blank for hand signing. Exported reports must
 match the controlled form 100% (template-based export, see `packages/excel`).
 
 ## Stack (keep it — do not swap)
@@ -70,9 +72,16 @@ pnpm --filter @tmt/web test
   time. New requests are sorted into: do now (bug / part of current work / not matching an
   approved design) · queue · needs his decision (ask one question) · not recommended (say why).
 - **Screen work must be compared against the approved mockup** (take a screenshot of the real
-  page and put it beside the mockup) and the remaining differences reported. The
-  Device-under-test mockups were approved by the owner; the images are not in the repo (ask him
-  for them or see `docs/superpowers/specs/2026-11-25-device-under-test-design.md`).
+  page and put it beside the mockup) and the remaining differences reported. Theme mockup
+  (variant B, approved): `docs/mockups/theme-b/` (pictures + `tuned.css`). The Device-under-test
+  mockups contain real model names, so they are not in the repo; the owner has the PNGs (design:
+  `docs/superpowers/specs/2026-11-25-device-under-test-design.md`).
+- **`PENDING.md` is kept up to date in the same turn** whenever a question is left open, work is
+  postponed, a known limit is found or a request can be read more than one way; closed rows move
+  to "ปิดแล้ว" with the date. Read it at the start of every session, remind the owner of group A
+  after each finished task, and sync it to the project doc `claude/TMT_PENDING.md`. Before saying
+  something is missing or asking him for a file, search `PENDING.md`, the project docs, `docs/`
+  and the session scratchpad.
 - Commit trailers used so far: `Co-Authored-By: …` and `Claude-Session: …` lines.
 
 ## Roadmap / pending work (in this order)
@@ -81,21 +90,25 @@ Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views 
 view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
 the mockup), 6.2 (theme variant B), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping.
 
-1. **7** small device-library leftovers (deeper pick choices, per-item rename, note editing,
-   pick can exceed the row limit, Link… keeps old model text).
-2. **8** QR codes for test stands + mobile stand page.
-3. **9** update the manual and slides to the new menu (after 1–2).
-4. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
+1. **6.2b** make the theme match the approved mockup B (`docs/mockups/theme-b/`): row-header
+   cells became uppercase (bug), Inter for English + IBM Plex Sans Thai for Thai, page/sidebar
+   colours, blue selected menu text, borderless 16px cards, 10px buttons, header shadow. Full list
+   in `PENDING.md` B1.
+2. **7** small device-library leftovers (deeper pick choices, per-item rename, "add selected" only
+   at top level, note editing, pick can exceed the row limit, Link… keeps old model text).
+3. **8** QR codes for test stands + mobile stand page.
+4. **9** update the manual and slides to the new menu (after 1–3).
+5. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
    over several builds, Traceability filter, finish the Thai translation, time-based
    notifications, reusable case sets.
 
 Decided not to build: long-run test, firmware as a separate build, many runs from one device set,
 readiness gates, Kanban board, Jira release sync, read-only shared dashboard, AI test generation,
-MCP server, manual hour logging, SSO/LDAP (for now), e-approval.
+MCP server, manual hour logging, SSO/LDAP (for now).
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **74 commits on `main` were never pushed** (the git proxy
+- The work was done in a cloud session; **75 commits on `main` were never pushed** (the git proxy
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,

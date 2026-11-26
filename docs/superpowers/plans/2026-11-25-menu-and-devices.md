@@ -52,13 +52,13 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
   - `DeviceDTO` gains `libraryItemId: string | null` and `modelPath: string | null` (path when linked and the item exists).
 - Produces (API): creating / updating with an unknown `libraryItemId` → 422 `UNKNOWN_LIBRARY_ITEM`; `GET /devices` links unlinked devices whose `linkCandidate` is unique (saved, inside a transaction with the project row lock); library `PUT` sets `library_item_id = null` for devices pointing to removed items (same transaction).
 
-- [ ] **Step 1: Write the failing shared tests**: library `Platform Android → Mobile Phone A → OS ver 15 / Resolution 1080 x 2400; Mobile Phone B (no children); Type RA → Unit model Model A → FW version 1.0.0; OS ver 15 also under iOS → Phone C`. `itemPath(lib, id('Phone A'))` → `'Android › Phone A'`; `linkCandidate(lib, ' phone a ')` → Phone A; `linkCandidate(lib, 'Phone B')` → null (no children); `linkCandidate(lib, '15')` → null; with two model-level items named `Phone A` → null; `osSuggestions(lib, id('Phone A'))` → `['15']`; `osSuggestions(lib, id('Model A'))` → `['1.0.0']`.
-- [ ] **Step 2: Run** `cd packages/shared && NODE_OPTIONS=--experimental-vm-modules npx jest test/device-library-link.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement** the helpers, schema fields, DTO fields; build shared.
-- [ ] **Step 4: Write the failing e2e cases** in `devices.e2e-spec.ts`: after `PUT device-library` with Phone A (with an OS child) and an existing device with model `phone a`, `GET /devices` returns it with `libraryItemId` = Phone A's id and `modelPath` `Android › Phone A`; create with `libraryItemId: 'nope'` → 422 `UNKNOWN_LIBRARY_ITEM`; update `libraryItemId: null` keeps model text; library PUT without Phone A → device `libraryItemId` null, `modelPath` null, model text kept.
-- [ ] **Step 5: Run** the e2e file — Expected: FAIL. Apply the migration with psql to dev and test DBs, `db:generate`, build database.
-- [ ] **Step 6: Implement** the service changes; run the devices and device-library e2e files, API unit tests — Expected: PASS.
-- [ ] **Step 7: Commit** `feat: lab devices link to the device library`
+- [x] **Step 1: Write the failing shared tests**: library `Platform Android → Mobile Phone A → OS ver 15 / Resolution 1080 x 2400; Mobile Phone B (no children); Type RA → Unit model Model A → FW version 1.0.0; OS ver 15 also under iOS → Phone C`. `itemPath(lib, id('Phone A'))` → `'Android › Phone A'`; `linkCandidate(lib, ' phone a ')` → Phone A; `linkCandidate(lib, 'Phone B')` → null (no children); `linkCandidate(lib, '15')` → null; with two model-level items named `Phone A` → null; `osSuggestions(lib, id('Phone A'))` → `['15']`; `osSuggestions(lib, id('Model A'))` → `['1.0.0']`.
+- [x] **Step 2: Run** `cd packages/shared && NODE_OPTIONS=--experimental-vm-modules npx jest test/device-library-link.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement** the helpers, schema fields, DTO fields; build shared.
+- [x] **Step 4: Write the failing e2e cases** in `devices.e2e-spec.ts`: after `PUT device-library` with Phone A (with an OS child) and an existing device with model `phone a`, `GET /devices` returns it with `libraryItemId` = Phone A's id and `modelPath` `Android › Phone A`; create with `libraryItemId: 'nope'` → 422 `UNKNOWN_LIBRARY_ITEM`; update `libraryItemId: null` keeps model text; library PUT without Phone A → device `libraryItemId` null, `modelPath` null, model text kept.
+- [x] **Step 5: Run** the e2e file — Expected: FAIL. Apply the migration with psql to dev and test DBs, `db:generate`, build database.
+- [x] **Step 6: Implement** the service changes; run the devices and device-library e2e files, API unit tests — Expected: PASS.
+- [x] **Step 7: Commit** `feat: lab devices link to the device library`
 
 ### Task 2: One Devices page with Library and Lab devices tabs
 
@@ -72,11 +72,11 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 
 - Consumes: `DeviceDTO.libraryItemId/modelPath`, `osSuggestions`, `flattenLibrary`, `addItem`, `useDeviceLibrary`, `useSaveDeviceLibrary`.
 
-- [ ] **Step 1: Write the failing tests**: page shows tabs "Lab devices" and "Library"; `?tab=library` shows the tree; lab table shows `Android › Phone A` for a linked device and a "Not in the library" badge plus "Link to…" for an unlinked one (tester); "Link to…" → PATCH body `{ libraryItemId: <Phone A id> }`; add form: choosing model `Android › Phone A` from the "Model" select offers `15` in the "Current OS" suggestions and POST body has `libraryItemId`; viewer sees no Link button; "Add to the library" visible to leads only (adds the model text as an item, choosing where, then links).
-- [ ] **Step 2: Run** `pnpm -s turbo run test --filter=@tmt/web -- devices-page` — Expected: FAIL.
-- [ ] **Step 3: Implement**; the settings/environment route redirects with `redirect()`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): Devices menu with Library and Lab devices tabs`
+- [x] **Step 1: Write the failing tests**: page shows tabs "Lab devices" and "Library"; `?tab=library` shows the tree; lab table shows `Android › Phone A` for a linked device and a "Not in the library" badge plus "Link to…" for an unlinked one (tester); "Link to…" → PATCH body `{ libraryItemId: <Phone A id> }`; add form: choosing model `Android › Phone A` from the "Model" select offers `15` in the "Current OS" suggestions and POST body has `libraryItemId`; viewer sees no Link button; "Add to the library" visible to leads only (adds the model text as an item, choosing where, then links).
+- [x] **Step 2: Run** `pnpm -s turbo run test --filter=@tmt/web -- devices-page` — Expected: FAIL.
+- [x] **Step 3: Implement**; the settings/environment route redirects with `redirect()`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): Devices menu with Library and Lab devices tabs`
 
 ### Task 3: Lab counts in "Pick from library"
 
@@ -85,11 +85,11 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 - Modify: `apps/web/src/features/plans/pick-from-library-dialog.tsx`, `env-editor.tsx` (pass devices)
 - Test: `apps/web/src/features/plans/env-editor.test.tsx`
 
-- [ ] **Step 1: Write the failing test**: with `GET /projects/3/devices` returning two devices linked to Phone B (one `available`, one `in_use`), the row `Mobile Phone B` shows `2 in lab · 1 free`; rows without devices show nothing; viewers without device access (empty list) show nothing.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement** using `useDevices(projectId)` (existing hook) and counting by `libraryItemId`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): show lab devices in Pick from library`
+- [x] **Step 1: Write the failing test**: with `GET /projects/3/devices` returning two devices linked to Phone B (one `available`, one `in_use`), the row `Mobile Phone B` shows `2 in lab · 1 free`; rows without devices show nothing; viewers without device access (empty list) show nothing.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement** using `useDevices(projectId)` (existing hook) and counting by `libraryItemId`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): show lab devices in Pick from library`
 
 ### Task 4: Menu regrouping, Case reviews, Import button
 
@@ -102,11 +102,11 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 
 - Produces: `projectNav(projectId: number, can: (permission: string) => boolean): NavSection[]`; `navSections(projectId, isAdmin, can, isTechnician)` (replaces `showTeam`).
 
-- [ ] **Step 1: Write the failing tests**: for a lead (`can` → true) section titles `['Overview','Testing','Planning','Lab','Library','Project settings']` and items exactly as Global Constraints; for a tester no Team, no Suites & fields, no Settings, Members present; for a manager Team present; Reviews label is `Case reviews`; `Import from Excel` not in the menu; `Settings` item `also` covers `/settings/templates` and `/settings/integrations`; Devices item `also` covers `/settings/environment`. Test cases page shows the Import button for testers and not for viewers.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** web tests — Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): regroup the project menu`
+- [x] **Step 1: Write the failing tests**: for a lead (`can` → true) section titles `['Overview','Testing','Planning','Lab','Library','Project settings']` and items exactly as Global Constraints; for a tester no Team, no Suites & fields, no Settings, Members present; for a manager Team present; Reviews label is `Case reviews`; `Import from Excel` not in the menu; `Settings` item `also` covers `/settings/templates` and `/settings/integrations`; Devices item `also` covers `/settings/environment`. Test cases page shows the Import button for testers and not for viewers.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** web tests — Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): regroup the project menu`
 
 ### Task 5: Settings tabs and Reports without Workload
 
@@ -116,11 +116,11 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 - Modify: `apps/web/src/features/reports/reports-page.tsx` (remove the Workload tab; unknown `tab` → default), delete `workload-tab.tsx` if nothing else uses it (Team page keeps `workload.tsx`)
 - Test: `apps/web/src/features/settings/settings-tabs.test.tsx`, `apps/web/src/features/reports/reports-page.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**: settings tabs render three links with the current one `aria-current="page"`; Reports has no "Workload" tab; `?tab=workload` shows the default (Trend) tab.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): settings tabs; workload only on the Team page`
+- [x] **Step 1: Write the failing tests**: settings tabs render three links with the current one `aria-current="page"`; Reports has no "Workload" tab; `?tab=workload` shows the default (Trend) tab.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): settings tabs; workload only on the Team page`
 
 ### Task 6: Dialogs fit narrow screens
 
@@ -129,13 +129,13 @@ menu is pure config (`nav-config.ts`) driven by permissions; moved pages keep th
 - Modify: `apps/web/src/app/globals.css` (rule below 1000 px viewport: `[data-slot='dialog-content'] { max-width: calc(100vw - 2rem) !important }`)
 - Check: Playwright script in the scratchpad
 
-- [ ] **Step 1: Check first (RED)**: Playwright on the seeded build, viewport 700×900 and 390×844, open Test plan → New test run; assert `dialog.boundingBox().x >= 0` and right edge ≤ viewport width. Expected now: fails at 700.
-- [ ] **Step 2: Implement** the CSS rule.
-- [ ] **Step 3: Re-run the check** — Expected: passes at both widths; screenshots saved.
-- [ ] **Step 4: Commit** `fix(web): dialogs never wider than the screen`
+- [x] **Step 1: Check first (RED)**: Playwright on the seeded build, viewport 700×900 and 390×844, open Test plan → New test run; assert `dialog.boundingBox().x >= 0` and right edge ≤ viewport width. Expected now: fails at 700.
+- [x] **Step 2: Implement** the CSS rule.
+- [x] **Step 3: Re-run the check** — Expected: passes at both widths; screenshots saved.
+- [x] **Step 4: Commit** `fix(web): dialogs never wider than the screen`
 
 ### Task 7: Verification and docs
 
-- [ ] **Step 1:** shared, database, excel, API unit, API e2e, web suites; lint; build — Expected: all pass, 0 lint errors.
-- [ ] **Step 2: Browser check** (seeded DB, lead, tester, viewer): menu groups per role; Devices tabs; link a device; old URLs `/settings/environment` and `/reports?tab=workload`; no page errors.
-- [ ] **Step 3:** Update project doc `claude/TMT_device_library_status.md` (menu section) and commit.
+- [x] **Step 1:** shared, database, excel, API unit, API e2e, web suites; lint; build — Expected: all pass, 0 lint errors.
+- [x] **Step 2: Browser check** (seeded DB, lead, tester, viewer): menu groups per role; Devices tabs; link a device; old URLs `/settings/environment` and `/reports?tab=workload`; no page errors.
+- [x] **Step 3:** Update project doc `claude/TMT_device_library_status.md` (menu section) and commit.

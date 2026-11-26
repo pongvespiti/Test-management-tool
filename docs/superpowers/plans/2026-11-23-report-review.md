@@ -48,8 +48,8 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 - `reviewStatusLabel(r: {status, approvedBy, approvedAt}|null): 'Draft'|'Approved'` and `planReviewStatus(reviews: ReportReviewDTO[], topics: string[]): 'Draft'|'Approved'` (Approved only if every topic approved).
 - Messages `report_comment`, `report_approved`, `report_changed` (en + th).
 
-- [ ] Test: `can('manager','approveReports')` true, `can('tester','approveReports')` false, `can('viewer','commentReports')` false, `can('manager','writePlans')` false; `planReviewStatus` → Approved only when all approved; `createCommentSchema` accepts `topic_report` with parentId.
-- [ ] Implement, `pnpm --filter @tmt/shared build`, tests pass, commit.
+- [x] Test: `can('manager','approveReports')` true, `can('tester','approveReports')` false, `can('viewer','commentReports')` false, `can('manager','writePlans')` false; `planReviewStatus` → Approved only when all approved; `createCommentSchema` accepts `topic_report` with parentId.
+- [x] Implement, `pnpm --filter @tmt/shared build`, tests pass, commit.
 
 ### Task 2: Database
 
@@ -58,7 +58,7 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 - `enum ReviewStatus { draft approved }`; `CommentEntityType` += `topic_report`; `NotificationKind` += 3 kinds.
 - `model ReportReview` (`report_reviews`): id, projectId, planId (cascade), topic, topicKey, status (default draft), approvedById?, approvedAt?, changedAfterApprovalAt?, changedById?, changeNote (default ''), createdAt, updatedAt; `@@unique([planId, topicKey])`.
 - `comments`: parent_id (FK comments, cascade), resolved_at, resolved_by_id (FK users, set null); index (parent_id).
-- [ ] Apply to tmt_next_dev and tmt_next_test, `db:generate`, build database, commit.
+- [x] Apply to tmt_next_dev and tmt_next_test, `db:generate`, build database, commit.
 
 ### Task 3: API reviews + change hook
 
@@ -70,7 +70,7 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 - `POST plans/:planId/reviews` `{topic}` (commentReports) → ensures the row, returns DTO.
 - `POST plans/:planId/reviews/approve|unapprove` `{topic}` (approveReports) → DTO; approve notifies testers of the topic's runs (`report_approved`).
 - `markReviewsChanged(tx: Db, a: { projectId; planId; actorId; note: string; runIds?: number[]; topics?: string[] }): Promise<void>` — no-op without approved rows; affected = `@plan` + topic keys of the given runs (suite.topic and suite.name) + given topics; sets draft, changedAfterApprovalAt=now, changedById, changeNote; notifies the approver (`report_changed`, dedupe per review + timestamp).
-- [ ] e2e `apps/api/test/report-review.e2e-spec.ts`: manager approves; tester gets 403 on approve; result change by tester → status draft + changeNote + approver notified; run delete → draft; plan completed → approve OK, notes PUT 409; manager PUT notes OK, manager PUT result 403; unknown topic 404.
+- [x] e2e `apps/api/test/report-review.e2e-spec.ts`: manager approves; tester gets 403 on approve; result change by tester → status draft + changeNote + approver notified; run delete → draft; plan completed → approve OK, notes PUT 409; manager PUT notes OK, manager PUT result 403; unknown topic 404.
 
 ### Task 4: API comments threads, resolve, pictures
 
@@ -80,7 +80,7 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 - Create: permission `read` on the route; service requires `commentReports` for `topic_report`, else `comment`. parentId must be a top-level comment of the same entity (422 `BAD_PARENT`). New `topic_report` comment notifies testers of the topic + earlier participants (`report_comment`).
 - `POST comments/:id/resolve`, `POST comments/:id/reopen` (commentReports; only top-level `topic_report` comments, else 422 `NOT_RESOLVABLE`).
 - Attachment upload to `entity_type=comment` whose comment is `topic_report`: allowed for `commentReports`.
-- [ ] e2e in the same spec file: manager comments + reply + picture upload; reply to reply 422; resolve/reopen; open count in GET reviews.
+- [x] e2e in the same spec file: manager comments + reply + picture upload; reply to reply 422; resolve/reopen; open count in GET reviews.
 
 ### Task 5: Exports carry the status
 
@@ -88,7 +88,7 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 
 - `ReportScopeInfo` += `status`, `approvedBy`, `approvedAt`; workbook `plan.reviewStatus`, `plan.approvedBy`, `plan.approvedAt`. Topic export → that review; run export → its suite's review; plan export → `planReviewStatus`.
 - Built-in Team form: "Status" row under the title (`DRAFT` / `APPROVED <name> · <date>`). Built-in test plan: column "Status" per row + plan status in header.
-- [ ] Unit test in excel for placeholder list; e2e: topic export contains "APPROVED" after approval.
+- [x] Unit test in excel for placeholder list; e2e: topic export contains "APPROVED" after approval.
 
 ### Task 6: Web
 
@@ -97,9 +97,9 @@ Status lives in a new `report_reviews` table instead of columns on `topic_report
 - `ReviewBar({plan, topic, label})`: pill Draft / Approved by X · date / Waiting for review (+ change note), Approve / Approve again / Undo approval for `approveReports`.
 - `ReportComments({plan, topic})`: threads, reply, Mark fixed / Reopen, pictures (paste or pick) shown as thumbnails; count of open threads in the title.
 - Topic picker items show status + open count; Test plan tab gets ReviewBar for `@plan`, comments, Status column; edit buttons for `editReports` when plan not completed.
-- [ ] Web tests: review bar per role; comment post with reply + mark fixed; Reports summary page has no Team form mode.
+- [x] Web tests: review bar per role; comment post with reply + mark fixed; Reports summary page has no Team form mode.
 
 ### Task 7: Verify and deliver
 
-- [ ] `pnpm test` (timeout 590), API e2e full, lint, build.
-- [ ] Update project docs, zip, send.
+- [x] `pnpm test` (timeout 590), API e2e full, lint, build.
+- [x] Update project docs, zip, send.

@@ -46,7 +46,7 @@
   `TestPlanDocDTO {topics: TestPlanTopicDTO[]; suites: {id; name; topic: string|null}[]}`.
 - `shownValue(typed: string, generated: string): string` (typed if non-blank else generated).
 
-- [ ] Test `shownValue` and the schemas (blank `subTopic` allowed on update? no: `requiredLine` when present), `reportDocNo` accepted; build shared; commit.
+- [x] Test `shownValue` and the schemas (blank `subTopic` allowed on update? no: `requiredLine` when present), `reportDocNo` accepted; build shared; commit.
 
 ### Task 2: Database
 
@@ -55,7 +55,7 @@
 - `test_plan_topics` (id, plan_id → test_plans cascade, name, sort_order int, created/updated_at).
 - `test_plan_rows` (id, topic_id → topics cascade, plan_id → test_plans cascade, sort_order, sub_topic, purpose, category, environment, device, pic, result, doc_no, remark — TEXT default '', not_tested bool default false, suite_ids int[] default '{}', updated_by_id → users set null, created/updated_at).
 - `test_runs.report_doc_no TEXT NOT NULL DEFAULT ''`; enum `attachment_entity_type` += `plan_row_env`, `plan_row_device`.
-- [ ] Apply to dev + test DBs, generate, schema-contract test passes, commit.
+- [x] Apply to dev + test DBs, generate, schema-contract test passes, commit.
 
 ### Task 3: API test plan module
 
@@ -65,14 +65,14 @@
 
 **Produces:** `loadTestPlan(db, plan): Promise<TestPlanDocDTO>`; `generatedFor(row, runs, notes): {device, pic, result, docNo}` in `generated.ts` (device / PIC / result as today's seed rows; Doc No. = first linked suite name or its topic whose own summary notes have a Doc No.).
 
-- [ ] e2e: first GET converts (topics from Suite.topic / suite name, one row per suite, purpose/category/overrides copied, `suiteIds` set); second GET returns the same ids; rename topic; add / edit / move / delete rows (numbers re-flow, `1.2` → `1.1`); not-tested flag; unlink suite → generated blank; copy into empty plan (Result blank) and 409 into non-empty; 409 on completed plan; 403 viewer, 200 manager; picture upload to `plan_row_env`.
-- [ ] Implement, e2e green, commit.
+- [x] e2e: first GET converts (topics from Suite.topic / suite name, one row per suite, purpose/category/overrides copied, `suiteIds` set); second GET returns the same ids; rename topic; add / edit / move / delete rows (numbers re-flow, `1.2` → `1.1`); not-tested flag; unlink suite → generated blank; copy into empty plan (Result blank) and 409 into non-empty; 409 on completed plan; 403 viewer, 200 manager; picture upload to `plan_row_env`.
+- [x] Implement, e2e green, commit.
 
 ### Task 4: Runs Report Doc No. and exports
 
 **Files:** `execution/runs.service.ts`, `execution.mapper.ts`, `packages/excel/src/export/report-data.ts` + `placeholders.ts` (`run.docNo`, topic fields `environment`, `notTested`), `templates/report-data.ts` (topics from the table; `${report.status}` for the whole plan over table rows linked to suites), `templates/test-plan-xlsx.ts` (column Test environment after Test category, grey fill `FFD9D9D9` on not-tested rows, pictures of both slots placed in their cells), web `placeholder-info.ts`.
 
-- [ ] e2e: run create/update with `reportDocNo`; `${run.docNo}` rendered; test-plan.xlsx has "Test environment" header, a grey row, and an image in the drawing; commit.
+- [x] e2e: run create/update with `reportDocNo`; `${run.docNo}` rendered; test-plan.xlsx has "Test environment" header, a grey row, and an image in the drawing; commit.
 
 ### Task 5: Web
 
@@ -80,8 +80,8 @@
 
 - Table as the mockup option 1: rowspan topic cells with "+ sub-topic", rename topic, row tools (↑ ↓, Not tested in this step, Link suites, Delete), click a cell → dialog for that row (all fields; device / PIC / result / Doc No. show the generated value as placeholder with "Use generated"; picture upload / remove for Test environment and Device), tags _generated_ / _typed_ / _no test run_, grey rows, "+ Topic", "Copy from step …" when empty (select of the project's other plans, default the latest earlier one).
 - Review bar and comments card of `@plan` stay above / below the table.
-- [ ] Web tests: renders numbering and grey row; edit PIC sends PATCH; move sends POST move; copy button only when empty; viewer sees no tools; commit.
+- [x] Web tests: renders numbering and grey row; edit PIC sends PATCH; move sends POST move; copy button only when empty; viewer sees no tools; commit.
 
 ### Task 6: Verify and deliver
 
-- [ ] `pnpm test`, API e2e, lint, build; browser check on the seeded DB; update project docs; zip.
+- [x] `pnpm test`, API e2e, lint, build; browser check on the seeded DB; update project docs; zip.
