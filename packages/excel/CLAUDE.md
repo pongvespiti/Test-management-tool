@@ -10,14 +10,14 @@
   spreadsheet library. `pnpm --filter @tmt/excel template:build` builds the default template.
 - Do not commit the lab's real workbooks; tests use generated fixtures.
 
-## Next task here: R4 Excel for Device under test
+## Device under test in Excel (R4, done)
 
-Export the Device under test table with real cells (sub-columns, merged cells like the screen,
-per-row sub-header), using the same page setup as the print page (paper, orientation, margins,
-fit, repeat header, signature boxes, page numbers, breaks). Styles: formal (black lines, grey
-header), A and C (colours); cards (B) and tree (D) fall back to the formal table. Read
-`docs/superpowers/specs/2026-11-25-device-under-test-design.md` (section on Print / PDF / Excel)
-and `docs/superpowers/plans/2026-11-26-device-under-test.md` before starting. The shared
-`DeviceTable`, `mergeSpans` and `resolvePrintSetup` in `@tmt/shared` are the inputs.
+The built-in test plan workbook (no template chosen) is written by the API, not by this package:
+`apps/api/src/modules/templates/test-plan-xlsx.ts` (sheet, page setup) and
+`device-table-xlsx.ts` (the table as real cells, merged like the screen with `mergeSpans`). Page
+setup comes from the plan's `PrintSetup` (paper, orientation, margins, fit to width, repeat header,
+page numbers, sign boxes first/last, manual and per-topic breaks). Styles: formal, A, C; B, D and F
+fall back to formal. Known limits: sign boxes "every page" act as "first", "long rows" cannot be
+honoured (Excel rows do not split), ExcelJS does not read page breaks back (tests check the XML).
 
 Tests: `pnpm --filter @tmt/excel test`.

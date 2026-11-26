@@ -7,6 +7,9 @@ import {
   type PrintSetup,
   type SignSlotDTO,
   type TestPlanItemDTO,
+  PRINT_MARGIN_MM,
+  PRINT_PAPER_MM,
+  shownDeviceTable,
 } from '@tmt/shared';
 import { ArrowLeft, Printer } from 'lucide-react';
 import Link from 'next/link';
@@ -26,7 +29,7 @@ import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
 import { notifyError } from '@/lib/notify';
 import { cn } from '@/lib/utils';
-import { DeviceTableView, shownDeviceTable } from './device-table-view';
+import { DeviceTableView } from './device-table-view';
 import { DeviceTableViews } from './device-table-views';
 import { PrintSetupPanel } from './print-setup-panel';
 
@@ -45,15 +48,13 @@ const HEADERS = [
   'Remark',
 ];
 
-const PAPER_MM = { A4: [210, 297], A3: [297, 420] } as const;
-const MARGIN_MM = { narrow: 5, normal: 10, wide: 18 } as const;
 const MM_TO_PX = 96 / 25.4;
 
 /** Printable width of the page in CSS pixels. */
 export function printableWidth(setup: PrintSetup): number {
-  const [short, long] = PAPER_MM[setup.paper];
+  const [short, long] = PRINT_PAPER_MM[setup.paper];
   const width = setup.orientation === 'landscape' ? long : short;
-  return Math.floor((width - 2 * MARGIN_MM[setup.margins]) * MM_TO_PX);
+  return Math.floor((width - 2 * PRINT_MARGIN_MM[setup.margins]) * MM_TO_PX);
 }
 
 /** The @page rule of the setup: paper, orientation, margins and the page numbers. */
@@ -61,7 +62,7 @@ export function pageRule(setup: PrintSetup): string {
   const numbers = setup.pageNumbers
     ? ' @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 8pt; }'
     : '';
-  return `@page { size: ${setup.paper} ${setup.orientation}; margin: ${MARGIN_MM[setup.margins]}mm;${numbers} }`;
+  return `@page { size: ${setup.paper} ${setup.orientation}; margin: ${PRINT_MARGIN_MM[setup.margins]}mm;${numbers} }`;
 }
 
 /** Screen views print in full: no row limits. */

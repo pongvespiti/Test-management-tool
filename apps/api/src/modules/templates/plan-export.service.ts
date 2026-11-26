@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { renderReport } from '@tmt/excel';
-import { PLAN_REVIEW_TOPIC, safeFileName, type AttachmentDTO } from '@tmt/shared';
+import {
+  PLAN_REVIEW_TOPIC,
+  resolvePrintSetup,
+  safeFileName,
+  shownDeviceTable,
+  type AttachmentDTO,
+} from '@tmt/shared';
 import { loadSignBoxes } from './sign-boxes.js';
 import type { ReportPicture } from '@tmt/excel';
 import { StorageService } from '../storage/storage.service.js';
@@ -14,6 +20,7 @@ const PICTURE_EXT: Record<string, string> = {
 import { AppConfig } from '../../config/app-config.js';
 import type { ProjectContext } from '../../common/types/auth.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { libraryOfRow } from '../dimensions/dimensions.service.js';
 import { getPlanInProject } from '../execution/execution.queries.js';
 import { buildPlanReportData, type PlanReportData, type ReportScope } from './report-data.js';
 import { testPlanWorkbook } from './test-plan-xlsx.js';
@@ -122,6 +129,11 @@ export class PlanExportService {
         renderReport(template.buffer, { runSheet: template.runSheet }, data),
       );
     } else {
+      const rows = data.testPlanDoc.topics.flatMap((t) => t.rows);
+      const project = await this.prisma.db.project.findUniqueOrThrow({
+        where: { id: ctx.id },
+        select: { deviceLibrary: true, envDimensions: true },
+      });
       buffer = await testPlanWorkbook(
         await this.withPictures(data),
         await loadSignBoxes(
@@ -131,6 +143,12 @@ export class PlanExportService {
           blank,
           this.config.reportTimezone,
         ),
+        {
+          tables: rows.map((r) => shownDeviceTable(r)),
+          rowIds: rows.map((r) => r.id),
+          setup: resolvePrintSetup(data.testPlanDoc.printSetup),
+          library: libraryOfRow(project).library,
+        },
       );
     }
     return {

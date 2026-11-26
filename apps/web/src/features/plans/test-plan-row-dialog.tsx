@@ -1,6 +1,12 @@
 'use client';
 
-import type { AttachmentDTO, DeviceTable, TestPlanDocDTO, TestPlanItemDTO } from '@tmt/shared';
+import {
+  shownDeviceTable,
+  type AttachmentDTO,
+  type DeviceTable,
+  type TestPlanDocDTO,
+  type TestPlanItemDTO,
+} from '@tmt/shared';
 import { ImagePlus, RotateCcw, Table2, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { IconButton } from '@/components/common/icon-button';
@@ -25,7 +31,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { DeviceTableEditor } from './device-table-editor';
-import { DeviceTableView, shownDeviceTable } from './device-table-view';
+import { DeviceTableView } from './device-table-view';
 import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/services/collab';
 import { useOptions } from '@/services/options';
 import { useEditTestPlan, useTestPlan } from '@/services/test-plan';

@@ -116,3 +116,16 @@ export function mergeSpans(table: DeviceTable): number[][] {
   }
   return spans;
 }
+
+/**
+ * The table a test plan row shows: the stored one, else the one from the runs, unless the row has
+ * typed text (shown as text). null = nothing to show as a table.
+ */
+export function shownDeviceTable(row: {
+  deviceTable: DeviceTable | null;
+  device: string;
+  generatedDeviceTable: DeviceTable;
+}): DeviceTable | null {
+  const table = row.deviceTable ?? (row.device.trim() ? null : row.generatedDeviceTable);
+  return isEmptyTable(table) ? null : table;
+}

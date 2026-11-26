@@ -9,6 +9,7 @@ import {
   type DeviceTable,
   type TestPlanItemDTO,
   type TestPlanTopicDTO,
+  shownDeviceTable,
 } from '@tmt/shared';
 import {
   ArrowDown,
@@ -68,7 +69,7 @@ import { useProject } from '@/providers/project-provider';
 import { Composer, ReportComments } from './report-comments';
 import { ReviewBar, ReviewPill } from './review-bar';
 import { DeviceTableSheet } from './device-table-sheet';
-import { DeviceTableView, shownDeviceTable, withCell } from './device-table-view';
+import { DeviceTableView, withCell } from './device-table-view';
 import { DeviceTableFooter } from './device-table-footer';
 import { DeviceTableViews, summaryText } from './device-table-views';
 import {

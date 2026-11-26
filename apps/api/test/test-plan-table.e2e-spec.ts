@@ -360,6 +360,35 @@ describe('device under test table', () => {
     );
     expect(copied.topics[0]!.rows[0]!.deviceTable).toEqual(table);
 
+    // Excel: the stored table is written as cells, with the page setup of the plan.
+    expectBody(
+      await tester.put(`${P}/plans/${next.id}/test-plan/print-setup`, {
+        ...copied.printSetup,
+        paper: 'A3',
+        deviceStyle: 'C',
+      }),
+      200,
+    );
+    const file = await binary(viewer.get(`${P}/plans/${next.id}/test-plan.xlsx`));
+    expect(file.status).toBe(200);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(file.body as never);
+    const sheet = book.getWorksheet('TestPlan')!;
+    expect(sheet.pageSetup.paperSize).toBe(8);
+    const cells: string[] = [];
+    sheet.eachRow((r) => r.eachCell((c) => cells.push(String(c.value ?? ''))));
+    expect(cells).toEqual(expect.arrayContaining(['Phone', 'Unit', 'Phone A', 'Phone B']));
+    // ACU-01 is repeated in both rows: one merged cell (the second row points at the first).
+    let unit: { row: number | string; col: number | string; address: string } | undefined;
+    sheet.eachRow((r) =>
+      r.eachCell((c) => {
+        if (c.value === 'ACU-01') unit ??= c;
+      }),
+    );
+    expect(sheet.getCell(Number(unit!.row) + 1, Number(unit!.col)).master.address).toBe(
+      unit!.address,
+    );
+
     after = expectBody<TestPlanDocDTO>(await tester.patch(url, { deviceTable: null }), 200)
       .topics[0]!.rows[0]!;
     expect(after.deviceTable).toBeNull();

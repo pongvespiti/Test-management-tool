@@ -1,25 +1,9 @@
 'use client';
 
-import {
-  isEmptyTable,
-  mergeSpans,
-  parentHint,
-  type DeviceLibrary,
-  type DeviceTable,
-  type TestPlanItemDTO,
-} from '@tmt/shared';
+import { mergeSpans, parentHint, type DeviceLibrary, type DeviceTable } from '@tmt/shared';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { CellValue, Dot, dotColor } from './device-table-format';
-
-/**
- * The table a row shows: the stored one, else the one from the runs, unless the row has typed
- * text (shown as text). null = nothing to show as a table.
- */
-export function shownDeviceTable(row: TestPlanItemDTO): DeviceTable | null {
-  const table = row.deviceTable ?? (row.device.trim() ? null : row.generatedDeviceTable);
-  return isEmptyTable(table) ? null : table;
-}
 
 /** Sets a cell and every cell its merged block covers. */
 export function withCell(table: DeviceTable, row: number, col: number, value: string): DeviceTable {
