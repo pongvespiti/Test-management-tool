@@ -162,9 +162,22 @@ describe('Test plan tab (own table)', () => {
     expect(first).toHaveTextContent('Approved');
     const api = screen.getByRole('row', { name: '2.1 API test' });
     expect(api).toHaveTextContent('Not tested in this step');
-    expect(api).toHaveTextContent('Partner');
+    expect(api).not.toHaveTextContent('Partner');
     expect(screen.queryByRole('button', { name: /^Move 1\.2/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy from step…' })).not.toBeInTheDocument();
+  });
+
+  it('collapses a not-tested row to one line and opens it on request', async () => {
+    stub();
+    const { user } = renderWithProviders(<PlanDetailPage view="form" />, as('viewer'));
+    const row = await screen.findByRole('row', { name: '2.1 API test' });
+    expect(row).not.toHaveTextContent('Partner');
+
+    await user.click(within(row).getByRole('button', { name: 'Show 2.1 API test' }));
+    expect(screen.getByRole('row', { name: '2.1 API test' })).toHaveTextContent('Partner');
+
+    await user.click(screen.getByRole('button', { name: 'Hide 2.1 API test' }));
+    expect(screen.getByRole('row', { name: '2.1 API test' })).not.toHaveTextContent('Partner');
   });
 
   it('edits a row in its dialog; empty PIC uses the generated one', async () => {

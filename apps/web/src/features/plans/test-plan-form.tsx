@@ -29,6 +29,7 @@ import Link from 'next/link';
 import { routes } from '@/lib/routes';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
+import { ExpandToggle } from '@/components/common/expand-toggle';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { IconButton } from '@/components/common/icon-button';
 import { StatusPill } from '@/components/common/status-pill';
@@ -558,6 +559,14 @@ function TopicRows({
   onCell: (anchor: string, label: string) => void;
 }) {
   const span = Math.max(1, t.rows.length);
+  // Rows marked “Not tested in this step” show on one line until opened (screen only).
+  const [shown, setShown] = useState<ReadonlySet<TestPlanItemDTO['id']>>(new Set());
+  const toggleShown = (id: TestPlanItemDTO['id']) =>
+    setShown((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const topicCells = (
     <>
       <TableCell rowSpan={span} className="pl-5 align-middle font-semibold">
@@ -667,77 +676,8 @@ function TopicRows({
               : open,
           };
         };
-        return (
-          <TableRow
-            key={r.id}
-            aria-label={`${r.no} ${r.subTopic}`}
-            className={cn('align-top hover:bg-transparent', r.notTested && 'text-muted-foreground')}
-          >
-            {i === 0 && topicCells}
-            <TableCell className={cell} onClick={open}>
-              {r.no}
-            </TableCell>
-            <TableCell {...cellProps('subTopic', 'max-w-[200px] font-medium whitespace-normal')}>
-              {r.subTopic}
-              {diff?.isNew && (
-                <span className="ml-1 rounded bg-[#339AF0] px-1 text-[10px] font-semibold text-white">
-                  new
-                </span>
-              )}
-              {r.notTested && (
-                <div className="text-[11px] font-semibold">Not tested in this step</div>
-              )}
-              <OpenCount n={openAt(`row:${r.id}:subTopic`)} />
-            </TableCell>
-            <TableCell {...cellProps('purpose', 'max-w-[240px] text-sm')}>
-              {r.purpose || <span className="text-muted-foreground">—</span>}
-              <OpenCount n={openAt(`row:${r.id}:purpose`)} />
-            </TableCell>
-            <TableCell {...cellProps('category', 'max-w-[220px] text-sm')}>
-              {r.category}
-              <OpenCount n={openAt(`row:${r.id}:category`)} />
-            </TableCell>
-            <TableCell {...cellProps('environment', 'max-w-[240px] text-xs')}>
-              {r.environment}
-              <Pictures list={r.pictures.environment} />
-              <OpenCount n={openAt(`row:${r.id}:environment`)} />
-            </TableCell>
-            <TableCell {...cellProps('device', 'max-w-[420px] text-xs')}>
-              <DeviceCell
-                row={r}
-                editable={editable && !reviewMode}
-                onSave={(table) =>
-                  run({ kind: 'updateRow', rowId: r.id, patch: { deviceTable: table } })
-                }
-                onReset={() =>
-                  void run({ kind: 'updateRow', rowId: r.id, patch: { deviceTable: null } })
-                }
-              />
-              <Pictures list={r.pictures.device} />
-              <OpenCount n={openAt(`row:${r.id}:device`)} />
-            </TableCell>
-            <TableCell {...cellProps('pic', 'text-sm whitespace-normal')}>
-              {r.shown.pic}
-              {!r.pic && r.shown.pic && <Generated />}
-              <OpenCount n={openAt(`row:${r.id}:pic`)} />
-            </TableCell>
-            <TableCell {...cellProps('result', '')}>
-              {r.shown.result && (
-                <StatusPill tone={RESULT_TONES[r.shown.result] ?? { fg: '#495057', bg: '#F1F3F5' }}>
-                  {r.shown.result}
-                </StatusPill>
-              )}
-              {!r.result && r.shown.result && <Generated />}
-              <OpenCount n={openAt(`row:${r.id}:result`)} />
-            </TableCell>
-            <TableCell {...cellProps('docNo', 'font-mono text-xs')}>
-              {r.shown.docNo}
-              <OpenCount n={openAt(`row:${r.id}:docNo`)} />
-            </TableCell>
-            <TableCell {...cellProps('remark', 'max-w-[180px] text-sm')}>
-              {r.remark}
-              <OpenCount n={openAt(`row:${r.id}:remark`)} />
-            </TableCell>
+        const tailCells = (
+          <>
             <TableCell className={cn('align-top', grey)}>
               <ReviewPill review={reviewOf(r.subTopic)} />
               <RowMarks row={r} run={run} />
@@ -790,6 +730,116 @@ function TopicRows({
                 </div>
               )}
             </TableCell>
+          </>
+        );
+        const collapsed = r.notTested && !reviewMode && !shown.has(r.id);
+        if (collapsed) {
+          return (
+            <TableRow
+              key={r.id}
+              aria-label={`${r.no} ${r.subTopic}`}
+              className="align-top text-muted-foreground hover:bg-transparent"
+            >
+              {i === 0 && topicCells}
+              <TableCell className={cell} onClick={open}>
+                {r.no}
+              </TableCell>
+              <TableCell colSpan={9} className={cn(cell, 'py-1.5 whitespace-normal')}>
+                <div className="flex items-center gap-2">
+                  <ExpandToggle
+                    open={false}
+                    label={`Show ${r.no} ${r.subTopic}`}
+                    onClick={() => toggleShown(r.id)}
+                  />
+                  <span className="font-medium">{r.subTopic}</span>
+                  <span className="text-[11px] font-semibold">Not tested in this step</span>
+                </div>
+              </TableCell>
+              {tailCells}
+            </TableRow>
+          );
+        }
+        return (
+          <TableRow
+            key={r.id}
+            aria-label={`${r.no} ${r.subTopic}`}
+            className={cn('align-top hover:bg-transparent', r.notTested && 'text-muted-foreground')}
+          >
+            {i === 0 && topicCells}
+            <TableCell className={cell} onClick={open}>
+              {r.no}
+            </TableCell>
+            <TableCell {...cellProps('subTopic', 'max-w-[200px] font-medium whitespace-normal')}>
+              {r.subTopic}
+              {diff?.isNew && (
+                <span className="ml-1 rounded bg-[#339AF0] px-1 text-[10px] font-semibold text-white">
+                  new
+                </span>
+              )}
+              {r.notTested && (
+                <div className="flex items-center gap-1 text-[11px] font-semibold">
+                  {!reviewMode && (
+                    <ExpandToggle
+                      open
+                      label={`Hide ${r.no} ${r.subTopic}`}
+                      onClick={() => toggleShown(r.id)}
+                    />
+                  )}
+                  Not tested in this step
+                </div>
+              )}
+              <OpenCount n={openAt(`row:${r.id}:subTopic`)} />
+            </TableCell>
+            <TableCell {...cellProps('purpose', 'max-w-[240px] text-sm')}>
+              {r.purpose || <span className="text-muted-foreground">—</span>}
+              <OpenCount n={openAt(`row:${r.id}:purpose`)} />
+            </TableCell>
+            <TableCell {...cellProps('category', 'max-w-[220px] text-sm')}>
+              {r.category}
+              <OpenCount n={openAt(`row:${r.id}:category`)} />
+            </TableCell>
+            <TableCell {...cellProps('environment', 'max-w-[240px] text-xs')}>
+              {r.environment}
+              <Pictures list={r.pictures.environment} />
+              <OpenCount n={openAt(`row:${r.id}:environment`)} />
+            </TableCell>
+            <TableCell {...cellProps('device', 'max-w-[420px] text-xs')}>
+              <DeviceCell
+                row={r}
+                editable={editable && !reviewMode}
+                onSave={(table) =>
+                  run({ kind: 'updateRow', rowId: r.id, patch: { deviceTable: table } })
+                }
+                onReset={() =>
+                  void run({ kind: 'updateRow', rowId: r.id, patch: { deviceTable: null } })
+                }
+              />
+              <Pictures list={r.pictures.device} />
+              <OpenCount n={openAt(`row:${r.id}:device`)} />
+            </TableCell>
+            <TableCell {...cellProps('pic', 'text-sm whitespace-normal')}>
+              {r.shown.pic}
+              {!r.pic && r.shown.pic && <Generated />}
+              <OpenCount n={openAt(`row:${r.id}:pic`)} />
+            </TableCell>
+            <TableCell {...cellProps('result', '')}>
+              {r.shown.result && (
+                <StatusPill tone={RESULT_TONES[r.shown.result] ?? { fg: '#495057', bg: '#F1F3F5' }}>
+                  {r.shown.result}
+                </StatusPill>
+              )}
+              {!r.result && r.shown.result && <Generated />}
+              <OpenCount n={openAt(`row:${r.id}:result`)} />
+            </TableCell>
+            <TableCell {...cellProps('docNo', 'font-mono text-xs')}>
+              {r.shown.docNo}
+              <OpenCount n={openAt(`row:${r.id}:docNo`)} />
+            </TableCell>
+            <TableCell {...cellProps('remark', 'max-w-[180px] text-sm')}>
+              {r.remark}
+              <OpenCount n={openAt(`row:${r.id}:remark`)} />
+            </TableCell>
+            {tailCells}
           </TableRow>
         );
       })}
