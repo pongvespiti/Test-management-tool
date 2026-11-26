@@ -1,3 +1,4 @@
+import { MAX_API_TOKEN_DAYS } from '@tmt/shared';
 import { z } from 'zod';
 
 const boolish = z
@@ -13,22 +14,26 @@ const optional = <T extends z.ZodType>(schema: T) =>
     schema.optional(),
   );
 
-/** Comma list of whole days 1–365 for the report period choices, sorted, without twins. */
-const dayList = z.string().transform((v, ctx) => {
-  const days = v
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map(Number);
-  if (days.length === 0 || days.some((d) => !Number.isInteger(d) || d < 1 || d > 365)) {
-    ctx.addIssue({
-      code: 'custom',
-      message: 'Expected whole days between 1 and 365, comma separated',
-    });
-    return z.NEVER;
-  }
-  return [...new Set(days)].sort((a, b) => a - b);
-});
+/** Comma list of whole days 1–`max`, sorted, without twins. */
+const days = (max: number) =>
+  z.string().transform((v, ctx) => {
+    const list = v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map(Number);
+    if (list.length === 0 || list.some((d) => !Number.isInteger(d) || d < 1 || d > max)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Expected whole days between 1 and ${max}, comma separated`,
+      });
+      return z.NEVER;
+    }
+    return [...new Set(list)].sort((a, b) => a - b);
+  });
+
+const dayList = days(365);
+const tokenDayList = days(MAX_API_TOKEN_DAYS);
 
 const csv = z.string().transform((v) =>
   v
@@ -90,12 +95,19 @@ export const envSchema = z
     /** Report period choices (days) and the one chosen by default (must be in the list). */
     REPORT_PERIOD_DAYS: dayList.default([7, 14, 30, 90]),
     REPORT_DEFAULT_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    /** Expiry choices (days) of a new API token and the one chosen by default (must be in the list). */
+    TOKEN_EXPIRY_DAYS: tokenDayList.default([30, 90, 365]),
+    TOKEN_DEFAULT_EXPIRY_DAYS: z.coerce.number().int().min(1).max(MAX_API_TOKEN_DAYS).default(90),
     /** Key material for sealing integration secrets (≥ 32 chars); generated into DATA_DIR if unset. */
     APP_SECRET: optional(z.string().min(32)),
   })
   .refine((e) => e.REPORT_PERIOD_DAYS.includes(e.REPORT_DEFAULT_DAYS), {
     path: ['REPORT_DEFAULT_DAYS'],
     message: 'Must be one of REPORT_PERIOD_DAYS',
+  })
+  .refine((e) => e.TOKEN_EXPIRY_DAYS.includes(e.TOKEN_DEFAULT_EXPIRY_DAYS), {
+    path: ['TOKEN_DEFAULT_EXPIRY_DAYS'],
+    message: 'Must be one of TOKEN_EXPIRY_DAYS',
   });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import { emptyCounts, type MyWorkDTO } from '@tmt/shared';
-import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
+import { followUrl, mockApi, openUrl, testOptions, urlParams } from '@/features/cases/test-utils';
 import { makeTopics } from '@/features/topics/test-fixtures';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { MyWorkPage } from './my-work-page';
@@ -120,6 +120,16 @@ describe('MyWorkPage', () => {
     expect(await screen.findByText('Nothing is waiting for you')).toBeInTheDocument();
     expect(screen.getByText('No results recorded in this period')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Defects I reported' })).not.toBeInTheDocument();
+  });
+
+  it('offers only the period lengths the server lists', async () => {
+    mockApi({
+      'GET /options': { ...testOptions(), myWorkRanges: ['week'] },
+      'GET /projects/3/my-work': makeMyWork(),
+    });
+    renderWithProviders(<MyWorkPage />, { project });
+    expect(await screen.findByRole('radio', { name: 'Week' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Day' })).not.toBeInTheDocument();
   });
 
   it('switches to the week and pages through periods using the URL', async () => {

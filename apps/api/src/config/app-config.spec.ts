@@ -77,6 +77,25 @@ describe('AppConfig.fromEnv', () => {
     );
   });
 
+  it('reads the token expiry choices and checks the default is one of them', () => {
+    const c = AppConfig.fromEnv({
+      ...base,
+      TOKEN_EXPIRY_DAYS: '365, 7',
+      TOKEN_DEFAULT_EXPIRY_DAYS: '7',
+    });
+    expect(c.tokenExpiryDays).toEqual([7, 365]);
+    expect(c.tokenDefaultExpiryDays).toBe(7);
+    const fresh = AppConfig.fromEnv(base);
+    expect(fresh.tokenExpiryDays).toEqual([30, 90, 365]);
+    expect(fresh.tokenDefaultExpiryDays).toBe(90);
+    expect(() => AppConfig.fromEnv({ ...base, TOKEN_DEFAULT_EXPIRY_DAYS: '45' })).toThrow(
+      /TOKEN_DEFAULT_EXPIRY_DAYS.*one of TOKEN_EXPIRY_DAYS/,
+    );
+    expect(() => AppConfig.fromEnv({ ...base, TOKEN_EXPIRY_DAYS: '30,4000' })).toThrow(
+      /TOKEN_EXPIRY_DAYS/,
+    );
+  });
+
   it('reports every invalid variable in one error', () => {
     let message = '';
     try {

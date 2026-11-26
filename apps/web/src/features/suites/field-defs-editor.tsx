@@ -26,13 +26,7 @@ import { slugKey } from '@/lib/slug';
 import { errorAt } from '@/lib/form-errors';
 import { TagsInput } from '@/features/cases/tags-input';
 import { useOptions } from '@/services/options';
-import {
-  FIELD_TYPE_LABELS,
-  MAX_FIELDS,
-  newFieldRow,
-  type FieldRow,
-  type SuiteFormValues,
-} from './suite-form';
+import { FIELD_TYPE_LABELS, newFieldRow, type FieldRow, type SuiteFormValues } from './suite-form';
 
 /** Editor for a suite's custom fields (extra Excel columns such as "Test ID", "Register", "Value"). */
 export function FieldDefsEditor({
@@ -48,7 +42,9 @@ export function FieldDefsEditor({
   });
   const rows = useWatch({ control: form.control, name: 'fieldDefs' }) as FieldRow[];
   const listError = errorAt(form.formState.errors, 'fieldDefs');
-  const fieldTypes = useOptions().data?.fieldTypes;
+  const options = useOptions().data;
+  const fieldTypes = options?.fieldTypes;
+  const limit = options?.limits.maxSuiteFields;
 
   /** Row errors are positional: start over after the rows moved. */
   const restructure = (change: () => void) => {
@@ -226,7 +222,7 @@ export function FieldDefsEditor({
           type="button"
           variant="outline"
           className="w-fit"
-          disabled={fields.length >= MAX_FIELDS}
+          disabled={limit === undefined || fields.length >= limit}
           onClick={() => restructure(() => append(newFieldRow(rows.map((r) => r.key))))}
         >
           <Plus />

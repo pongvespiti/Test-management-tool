@@ -66,7 +66,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Options',
     summary: 'Choice lists and limits for the web app',
     notes:
-      'Any signed-in account, technicians included. Report periods come from `REPORT_PERIOD_DAYS` / `REPORT_DEFAULT_DAYS`.',
+      'Any signed-in account, technicians included. Report periods come from `REPORT_PERIOD_DAYS` / `REPORT_DEFAULT_DAYS`, token expiry choices from `TOKEN_EXPIRY_DAYS` / `TOKEN_DEFAULT_EXPIRY_DAYS`.',
     success: 200,
     response: 'OptionsDTO',
   },

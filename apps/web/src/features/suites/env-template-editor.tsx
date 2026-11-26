@@ -11,7 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { errorAt } from '@/lib/form-errors';
-import { MAX_LABELS, mergeEnvLabels, type EnvRow, type SuiteFormValues } from './suite-form';
+import { useOptions } from '@/services/options';
+import { mergeEnvLabels, type EnvRow, type SuiteFormValues } from './suite-form';
 
 /** Ordered environment labels (device models, FW versions …) that every run of the suite asks for. */
 export function EnvTemplateEditor({
@@ -29,7 +30,8 @@ export function EnvTemplateEditor({
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   const pasteId = useId();
-  const full = fields.length >= MAX_LABELS;
+  const limit = useOptions().data?.limits.maxEnvRows;
+  const full = limit === undefined || fields.length >= limit;
   const listError = errorAt(form.formState.errors, 'envTemplate');
 
   /** Row errors are positional: start over after the rows moved. */
@@ -149,7 +151,11 @@ export function EnvTemplateEditor({
                     type="button"
                     size="sm"
                     onClick={() => {
-                      restructure(() => replace(mergeEnvLabels(rows, pasted.split(/\r?\n|\t/))));
+                      restructure(() =>
+                        replace(
+                          mergeEnvLabels(rows, pasted.split(/\r?\n|\t/), limit ?? rows.length),
+                        ),
+                      );
                       setPasted('');
                       setPasteOpen(false);
                     }}

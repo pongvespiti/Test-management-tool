@@ -16,6 +16,8 @@ import {
   type SourceWorkbook,
 } from '@tmt/excel';
 import {
+  MAX_ENV_ROWS,
+  MAX_SUITE_FIELDS,
   roleAtLeast,
   normalizeReferences,
   type CaseStatus,
@@ -35,8 +37,6 @@ import { suitePrefixTaken } from '../library/library.errors.js';
 import { envTemplateOf, fieldDefsOf } from '../library/library.mapper.js';
 import { loadSectionTree, type SectionTree } from '../library/section-tree.js';
 
-const MAX_FIELDS = 40;
-const MAX_ENV_LABELS = 80;
 const SAMPLE_SIZE = 100;
 
 export interface ImportContext {
@@ -182,7 +182,7 @@ function mergedEnvTemplate(
   const merged = [...current];
   for (const raw of block.labels) {
     const label = raw.trim().slice(0, 100);
-    if (label && !seen.has(label.toLowerCase()) && merged.length < MAX_ENV_LABELS) {
+    if (label && !seen.has(label.toLowerCase()) && merged.length < MAX_ENV_ROWS) {
       seen.add(label.toLowerCase());
       merged.push(label);
     }
@@ -287,10 +287,10 @@ export async function planImport(db: Db, ctx: ImportContext, lock = false): Prom
     showInTable: false,
   }));
   const fieldDefs = [...existingDefs, ...newFields];
-  if (fieldDefs.length > MAX_FIELDS) {
+  if (fieldDefs.length > MAX_SUITE_FIELDS) {
     throw unprocessable(
       'TOO_MANY_FIELDS',
-      `A suite can have at most ${MAX_FIELDS} custom fields — the import would add ${newFields.length}`,
+      `A suite can have at most ${MAX_SUITE_FIELDS} custom fields — the import would add ${newFields.length}`,
     );
   }
   for (const c of parsed.cases) {

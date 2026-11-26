@@ -8,7 +8,12 @@ import { anon, createTestApp, createUser, expectBody, login, type TestApp } from
 let t: TestApp;
 
 beforeAll(async () => {
-  t = await createTestApp({ reportPeriodDays: [7, 60], reportDefaultDays: 60 });
+  t = await createTestApp({
+    reportPeriodDays: [7, 60],
+    reportDefaultDays: 60,
+    tokenExpiryDays: [14, 60],
+    tokenDefaultExpiryDays: 14,
+  });
   await createUser(t.prisma, 'ann');
   await createUser(t.prisma, 'tech', { isTechnician: true });
 });
@@ -38,11 +43,14 @@ describe('GET /options', () => {
         'NOT STARTED',
       ],
       reportPeriods: { days: [7, 60], defaultDays: 60 },
+      tokenExpiry: { days: [14, 60], defaultDays: 14 },
+      myWorkRanges: ['day', 'week'],
       runCaseStatuses: ['ready', 'in_review', 'draft'],
       fieldTypes: ['text', 'longtext', 'select'],
       caseTemplates: ['text', 'steps'],
       limits: {
         maxEnvRows: 80,
+        maxSuiteFields: 40,
         maxUploadBytes: t.config.maxUploadBytes,
         maxAttachmentBytes: t.config.maxAttachmentBytes,
         maxDeviceTableColumns: 20,

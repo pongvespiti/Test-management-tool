@@ -4,6 +4,7 @@
  */
 import type { DeviceLibrary } from './logic/device-library';
 import type { DeviceTable } from './logic/device-table';
+import type { MyWorkRange } from './schemas/execution';
 import type { PrintSetup } from './schemas/test-plan';
 import type { DeviceRun, DeviceTableSettings } from './logic/device-table-views';
 import type { EnvDimension } from './logic/env-dimensions';
@@ -1950,11 +1951,16 @@ export interface OptionsDTO {
   testPlanResults: string[];
   topicSummaryResults: string[];
   reportPeriods: { days: number[]; defaultDays: number };
+  /** Expiry choices (days) of a new API token and the one chosen by default; "never" is always offered. */
+  tokenExpiry: { days: number[]; defaultDays: number };
+  /** Period lengths of "My work", in display order. */
+  myWorkRanges: MyWorkRange[];
   runCaseStatuses: RunCaseStatus[];
   fieldTypes: FieldType[];
   caseTemplates: CaseTemplate[];
   limits: {
     maxEnvRows: number;
+    maxSuiteFields: number;
     maxUploadBytes: number;
     maxAttachmentBytes: number;
     maxDeviceTableColumns: number;

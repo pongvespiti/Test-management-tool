@@ -1,9 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { makeSuite } from '@/features/cases/test-utils';
+import { makeSuite, testOptions } from '@/features/cases/test-utils';
 import {
   FIELD_TYPE_LABELS,
   fieldRow,
-  MAX_LABELS,
   mergeEnvLabels,
   newFieldRow,
   savedFormValues,
@@ -116,15 +115,14 @@ describe('suite form model', () => {
   });
 
   it('merges a pasted list of labels', () => {
-    expect(mergeEnvLabels([{ label: 'Model' }], ['model', ' FW ', '', 'Master', 'FW'])).toEqual([
-      { label: 'Model' },
-      { label: 'FW' },
-      { label: 'Master' },
-    ]);
-    const full = Array.from({ length: MAX_LABELS - 1 }, (_, i) => ({ label: `L${i}` }));
-    expect(mergeEnvLabels(full, ['x', 'y'])).toHaveLength(MAX_LABELS);
-    expect(mergeEnvLabels([...full, { label: 'z' }, { label: 'w' }], ['x'])).toHaveLength(
-      MAX_LABELS + 1,
+    const limit = testOptions().limits.maxEnvRows;
+    expect(
+      mergeEnvLabels([{ label: 'Model' }], ['model', ' FW ', '', 'Master', 'FW'], limit),
+    ).toEqual([{ label: 'Model' }, { label: 'FW' }, { label: 'Master' }]);
+    const full = Array.from({ length: limit - 1 }, (_, i) => ({ label: `L${i}` }));
+    expect(mergeEnvLabels(full, ['x', 'y'], limit)).toHaveLength(limit);
+    expect(mergeEnvLabels([...full, { label: 'z' }, { label: 'w' }], ['x'], limit)).toHaveLength(
+      limit + 1,
     );
   });
 });

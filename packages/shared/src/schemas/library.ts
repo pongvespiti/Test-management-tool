@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_ENV_ROWS } from '../constants';
+import { MAX_ENV_ROWS, MAX_SUITE_FIELDS } from '../constants';
 import {
   CASE_PRIORITIES,
   CASE_STATUSES,
@@ -39,7 +39,7 @@ export const suitePrefixSchema = z
 
 const fieldDefsSchema = z
   .array(fieldDefSchema)
-  .max(40)
+  .max(MAX_SUITE_FIELDS)
   .refine((defs) => new Set(defs.map((d) => d.key)).size === defs.length, {
     message: 'Field keys must be unique',
   });

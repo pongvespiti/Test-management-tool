@@ -43,9 +43,12 @@ Colours (R5): `device-colors.ts` (`useDeviceColors()` reads the project's colour
 group name / header colour per type in `type-details-dialog.tsx`, colour per value in the Device
 library page. Presets and the contrast limit come from `GET /options` (`colors`).
 
-Known differences from the approved mockup: footer text is "Type 1 · Platform 3 · 3 rows", deep
-trees in D are denser than the mockup, the column header row of view C is a darker shade of the
-group colour (mockup #1B365D, here #20385D by default).
+Known differences from the approved mockup: deep trees in D are a little denser than the mockup,
+and the column header row of view C is a darker shade of the group colour (mockup #1B365D, here
+#20385D by default).
+
+Choice lists and limits that used to be constants here (suite field and label limits, token expiry
+choices, My work period lengths) now come from `useOptions()`; the web keeps only display text.
 
 ## Pending here
 

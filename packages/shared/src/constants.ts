@@ -19,6 +19,8 @@ export const MAX_PAGE_SIZE = 500;
 
 /** Most environment rows a run, session or suite template may have. */
 export const MAX_ENV_ROWS = 80;
+/** Most custom fields one suite may define. */
+export const MAX_SUITE_FIELDS = 40;
 
 /** Paper sizes (short side, long side) and page margins of a printed test plan, in millimetres. */
 export const PRINT_PAPER_MM = { A4: [210, 297], A3: [297, 420] } as const;

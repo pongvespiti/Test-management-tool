@@ -125,9 +125,12 @@ export type ListBuildsQuery = z.infer<typeof listBuildsQuerySchema>;
 
 // ---------------------------------------------------------------- API tokens
 
+/** Longest lifetime of an API token, in days. */
+export const MAX_API_TOKEN_DAYS = 3650;
+
 export const createTokenSchema = z.object({
   name: requiredLine(100),
   /** Days until the token expires; null/omitted = never. */
-  expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
+  expiresInDays: z.number().int().min(1).max(MAX_API_TOKEN_DAYS).nullable().optional(),
 });
 export type CreateTokenInput = z.infer<typeof createTokenSchema>;

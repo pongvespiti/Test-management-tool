@@ -39,7 +39,7 @@ pnpm --filter @tmt/web test
 - After editing `packages/shared` run `pnpm --filter @tmt/shared build` before the apps see it.
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-11-26): shared 141, API unit 627, API e2e 359, web 886;
+- Test counts when last green (2026-11-26): shared 143, API unit 628, API e2e 359, web 893;
   lint 0 errors.
 
 ## Owner's standing rules (must follow)
@@ -79,19 +79,17 @@ pnpm --filter @tmt/web test
 
 Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views B/C/D/F, per-user
 view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
-the mockup), OptionsDTO, device library + Pick from library, menu regrouping.
+the mockup), 6 (suite field limit, token expiry choices and My work ranges come from the backend), OptionsDTO, device library + Pick from library, menu regrouping.
 
-1. **6** move remaining hard-coded values to the backend: suite field limit (40), token expiry
-   choices, My work ranges.
-2. **6.1** replace plain `<table>`/`<button>` with shadcn where possible; document the exceptions
+1. **6.1** replace plain `<table>`/`<button>` with shadcn where possible; document the exceptions
    in `docs/conventions.md`.
-3. **6.2** tune the shadcn theme (colours, IBM Plex Sans Thai, radius 0.75rem, card shadows,
+2. **6.2** tune the shadcn theme (colours, IBM Plex Sans Thai, radius 0.75rem, card shadows,
    uppercase table headings, white selected-menu card with blue left bar). Do not use Astryx.
-4. **7** small device-library leftovers (deeper pick choices, per-item rename, note editing,
+3. **7** small device-library leftovers (deeper pick choices, per-item rename, note editing,
    pick can exceed the row limit, Link… keeps old model text).
-5. **8** QR codes for test stands + mobile stand page.
-6. **9** update the manual and slides to the new menu (after 1–5).
-7. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
+4. **8** QR codes for test stands + mobile stand page.
+5. **9** update the manual and slides to the new menu (after 1–4).
+6. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
    over several builds, Traceability filter, finish the Thai translation, time-based
    notifications, reusable case sets.
 
@@ -101,12 +99,13 @@ MCP server, manual hour logging, SSO/LDAP (for now), e-approval.
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **65 commits on `main` were never pushed** (the git proxy
+- The work was done in a cloud session; **67 commits on `main` were never pushed** (the git proxy
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
   `20261203000000_device_table_views`, `20261204000000_print_setup`.
 - Optional env: `REPORT_PERIOD_DAYS` (default `7,14,30,90`), `REPORT_DEFAULT_DAYS` (default 30,
-  must be in the list; the API refuses to start otherwise).
+  must be in the list; the API refuses to start otherwise), `TOKEN_EXPIRY_DAYS` (default `30,90,365`,
+  up to 3650) and `TOKEN_DEFAULT_EXPIRY_DAYS` (default 90, must be in the list).
 - The team still has to test with real Jira and real Excel files, try backup/restore
   (`scripts/backup.sh`, `scripts/restore.sh`) and set a backup cron.

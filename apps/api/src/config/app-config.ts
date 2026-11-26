@@ -32,6 +32,8 @@ export class AppConfig {
   readonly reportTimezone!: string;
   readonly reportPeriodDays!: number[];
   readonly reportDefaultDays!: number;
+  readonly tokenExpiryDays!: number[];
+  readonly tokenDefaultExpiryDays!: number;
   readonly appSecret!: string | null;
 
   constructor(values: AppConfig) {
@@ -79,6 +81,8 @@ export class AppConfig {
       reportTimezone: e.REPORT_TIMEZONE,
       reportPeriodDays: e.REPORT_PERIOD_DAYS,
       reportDefaultDays: e.REPORT_DEFAULT_DAYS,
+      tokenExpiryDays: e.TOKEN_EXPIRY_DAYS,
+      tokenDefaultExpiryDays: e.TOKEN_DEFAULT_EXPIRY_DAYS,
       appSecret: e.APP_SECRET ?? null,
     } as AppConfig);
   }

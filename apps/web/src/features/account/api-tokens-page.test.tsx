@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import type { ApiTokenDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '@/test/render';
-import { apiError, mockApi } from '../cases/test-utils';
+import { apiError, mockApi, testOptions } from '../cases/test-utils';
 import { ApiTokensPage, expirySoon, isExpired, MAX_ACTIVE } from './api-tokens-page';
 import { junitUploadCommand, whoAmICommand } from './token-examples';
 
@@ -90,6 +90,25 @@ describe('ApiTokensPage', () => {
     expect(api.find('POST', '/auth/tokens')[0]!.body).toEqual({
       name: 'Script',
       expiresInDays: 30,
+    });
+  });
+
+  it('offers the expiry choices of the server and preselects its default', async () => {
+    const { user, api } = renderPage([], {
+      'GET /options': { ...testOptions(), tokenExpiry: { days: [14, 730], defaultDays: 730 } },
+      'POST /auth/tokens': { ...token(), token: 'tmt_x' },
+    });
+    await user.click((await screen.findAllByRole('button', { name: 'New token' }))[0]!);
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('radio', { name: '14 days' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: '2 years' })).toBeChecked();
+    expect(within(dialog).queryByRole('radio', { name: '30 days' })).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Name'), 'Script');
+    await user.click(within(dialog).getByRole('button', { name: 'Create token' }));
+    await waitFor(() => expect(api.find('POST', '/auth/tokens')).toHaveLength(1));
+    expect(api.find('POST', '/auth/tokens')[0]!.body).toEqual({
+      name: 'Script',
+      expiresInDays: 730,
     });
   });
 

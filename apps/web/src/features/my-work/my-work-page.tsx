@@ -31,13 +31,13 @@ import { formatDate, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
+import { useOptions } from '@/services/options';
 import { MyTopics } from './my-topics';
 import { periodTitle, shiftDate, stepOf, summaryText } from './my-work-format';
 
-const RANGES = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-] as const;
+/** Display text of the period lengths the backend offers (`OptionsDTO.myWorkRanges`). */
+const RANGE_LABELS: Record<MyWorkRange, string> = { day: 'Day', week: 'Week' };
+const DEFAULT_RANGE: MyWorkRange = 'day';
 const DATE_PARAM = /^\d{4}-\d{2}-\d{2}$/;
 const TH = 'h-9 bg-muted text-xs font-semibold text-muted-foreground';
 
@@ -59,7 +59,8 @@ export function MyWorkPage() {
 function MyWork() {
   const { project, projectId, can } = useProject();
   const [params, setParams] = useUrlSearchParams();
-  const range: MyWorkRange = params.get('range') === 'week' ? 'week' : 'day';
+  const ranges = useOptions().data?.myWorkRanges;
+  const range: MyWorkRange = ranges?.find((r) => r === params.get('range')) ?? DEFAULT_RANGE;
   const dateParam = params.get('date');
   const date = dateParam && DATE_PARAM.test(dateParam) ? dateParam : null;
   const userParam = Number(params.get('user'));
@@ -86,7 +87,7 @@ function MyWork() {
     setParams((prev) => {
       const out = new URLSearchParams(prev);
       const r = next.range ?? range;
-      if (r === 'day') out.delete('range');
+      if (r === DEFAULT_RANGE) out.delete('range');
       else out.set('range', r);
       const d = next.date === undefined ? date : next.date;
       if (d) out.set('date', d);
@@ -145,12 +146,14 @@ function MyWork() {
               />
               <Waiting data={data} projectId={projectId} other={userId !== null} />
               <section aria-label="Period" className="flex flex-wrap items-center gap-3">
-                <SegmentedControl
-                  aria-label="Period length"
-                  value={range}
-                  options={RANGES}
-                  onChange={(next) => go({ range: next, date: data.from })}
-                />
+                {ranges && (
+                  <SegmentedControl
+                    aria-label="Period length"
+                    value={range}
+                    options={ranges.map((r) => ({ value: r, label: RANGE_LABELS[r] }))}
+                    onChange={(next) => go({ range: next, date: data.from })}
+                  />
+                )}
                 <div className="flex items-center gap-1">
                   <Button
                     variant="outline"

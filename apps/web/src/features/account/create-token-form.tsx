@@ -19,6 +19,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/common/error-alert';
+import { useOptions } from '@/services/options';
 import { useCreateToken } from '@/services/tokens';
 import { formatDate } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
@@ -27,39 +29,69 @@ import { SegmentedControl } from '@/components/common/list-controls';
 import { CodeBlock } from './code-block';
 import { junitUploadCommand, whoAmICommand } from './token-examples';
 
-const EXPIRY_OPTIONS = [
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: '365', label: '1 year' },
-  { value: 'never', label: 'Never' },
-] as const;
+const NEVER = 'never';
+const DAYS_PER_YEAR = 365;
 
-type Expiry = (typeof EXPIRY_OPTIONS)[number]['value'];
+/** "30 days", "1 year", "2 years" — whole years read better than 365/730 days. */
+export function expiryLabel(days: number): string {
+  if (days % DAYS_PER_YEAR === 0) {
+    const years = days / DAYS_PER_YEAR;
+    return `${years} ${years === 1 ? 'year' : 'years'}`;
+  }
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
+/** The expiry choices the backend offers, then "Never". */
+export const expiryChoices = (days: readonly number[]) => [
+  ...days.map((d) => ({ value: String(d), label: expiryLabel(d) })),
+  { value: NEVER, label: 'Never' },
+];
 
 interface Values {
   name: string;
-  expiry: Expiry;
+  expiry: string;
 }
 
 const toBody = (v: Values) => ({
   name: v.name,
-  expiresInDays: v.expiry === 'never' ? null : Number(v.expiry),
+  expiresInDays: v.expiry === NEVER ? null : Number(v.expiry),
 });
 
 /** "New API token" dialog: the form, then the token shown once with example commands. */
-export function CreateTokenForm({
-  onClose,
-  onCreated,
-}: {
+export function CreateTokenForm(props: {
   onClose: () => void;
   /** Called when the token is shown (the dialog should then not close by accident). */
   onCreated?: () => void;
+}) {
+  const expiry = useOptions().data?.tokenExpiry;
+  if (!expiry) return <TokenFormSkeleton />;
+  return <TokenForm {...props} days={expiry.days} defaultDays={expiry.defaultDays} />;
+}
+
+function TokenFormSkeleton() {
+  return (
+    <div className="flex justify-center py-8" aria-busy="true">
+      <Spinner className="size-5 animate-spin text-muted-foreground" />
+    </div>
+  );
+}
+
+function TokenForm({
+  onClose,
+  onCreated,
+  days,
+  defaultDays,
+}: {
+  onClose: () => void;
+  onCreated?: () => void;
+  days: number[];
+  defaultDays: number;
 }) {
   const create = useCreateToken();
   const [now] = useState(() => new Date());
   const [created, setCreated] = useState<CreatedTokenDTO | null>(null);
   const form = useForm<Values>({
-    defaultValues: { name: '', expiry: '90' },
+    defaultValues: { name: '', expiry: String(defaultDays) },
     resolver: flatResolver((v) =>
       schemaErrors(createTokenSchema, toBody(v), (p) => (p === 'expiresInDays' ? 'expiry' : p)),
     ),
@@ -111,14 +143,14 @@ export function CreateTokenForm({
               </p>
               <SegmentedControl
                 aria-labelledby="token-expiry-label"
-                options={EXPIRY_OPTIONS}
+                options={expiryChoices(days)}
                 value={field.value}
                 onChange={field.onChange}
                 size="default"
                 className="w-full"
               />
               <p className="text-xs text-muted-foreground">
-                {expiry === 'never'
+                {expiry === NEVER
                   ? 'The token works until you revoke it. Prefer an expiry for tokens stored in CI systems.'
                   : `The token stops working on ${formatDate(addDays(now, Number(expiry)).toISOString())}.`}
               </p>
