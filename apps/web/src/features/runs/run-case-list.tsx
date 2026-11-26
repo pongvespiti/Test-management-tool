@@ -308,7 +308,7 @@ function GroupRow({
             aria-expanded={!collapsed}
             onClick={() => onToggle(group.key)}
             title={label}
-            className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md px-1 hover:bg-[#e9ecef] focus-visible:outline-2 focus-visible:outline-[#1971c2]"
+            className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md px-1 hover:bg-[#e9ecef] focus-visible:outline-2 focus-visible:outline-primary"
           >
             {collapsed ? (
               <ChevronRight className="size-3.5 shrink-0" aria-hidden />
@@ -358,7 +358,7 @@ const CaseRow = memo(function CaseRow({
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onOpen(rc.id)}
       className={cn(
-        'h-[52px] cursor-pointer bg-white hover:bg-[#f8f9fa] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1971c2] aria-selected:bg-[#e7f5ff] aria-selected:[&>td:first-child]:shadow-[inset_3px_0_0_#1971c2]',
+        'h-[52px] cursor-pointer bg-white hover:bg-[#f8f9fa] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-selected:bg-[#e7f5ff] aria-selected:[&>td:first-child]:shadow-[inset_3px_0_0_#1971c2]',
         checked && 'bg-[#f3f9ff]',
       )}
     >
@@ -421,7 +421,7 @@ const CaseRow = memo(function CaseRow({
         <ResultBadge status={rc.status} />
         {dirty && (
           <span
-            className="ml-1.5 inline-block size-2 rounded-full bg-[#1971c2] align-middle"
+            className="ml-1.5 inline-block size-2 rounded-full bg-primary align-middle"
             title="Unsaved changes"
           >
             <span className="sr-only">Unsaved changes</span>

@@ -227,9 +227,7 @@ function LinkDefectBody({
               onClick={() => void onLink(d.id, d.key)}
               className="flex items-center gap-2 rounded-lg border border-[#e3e6ea] px-2.5 py-2 text-left hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60"
             >
-              <span className="shrink-0 font-mono text-sm font-semibold text-[#1971c2]">
-                {d.key}
-              </span>
+              <span className="shrink-0 font-mono text-sm font-semibold text-primary">{d.key}</span>
               <span className="min-w-0 flex-1 truncate text-sm" title={d.title}>
                 {d.title}
               </span>

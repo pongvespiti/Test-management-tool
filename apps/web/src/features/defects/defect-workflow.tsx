@@ -50,7 +50,7 @@ function WorkflowPath({ status }: { status: DefectStatus }) {
               className={cn(
                 'inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold',
                 done && 'bg-[#2f9e44] text-white',
-                isCurrent && 'bg-[#1971c2] text-white',
+                isCurrent && 'bg-primary text-white',
                 !done && !isCurrent && 'border-2 border-[#adb5bd] bg-white text-[#5c6670]',
               )}
             >

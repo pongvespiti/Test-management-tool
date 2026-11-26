@@ -74,7 +74,7 @@ export function SegmentedControl<T extends string>({
         <ToggleGroupItem
           key={o.value}
           value={o.value}
-          className="px-3 data-[state=on]:font-semibold"
+          className="flex-none px-3 data-[state=on]:font-semibold"
         >
           {o.label}
         </ToggleGroupItem>

@@ -282,7 +282,7 @@ function DefectActivity({ defectId }: { defectId: number }) {
             <li key={a.id} className="relative">
               <span
                 aria-hidden
-                className="absolute top-1.5 -left-[22px] size-2.5 rounded-full border-2 border-white bg-[#1971c2]"
+                className="absolute top-1.5 -left-[22px] size-2.5 rounded-full border-2 border-white bg-primary"
               />
               <p className="text-sm">{a.summary}</p>
               <p className="text-xs text-muted-foreground" title={formatDateTime(a.createdAt)}>

@@ -3,25 +3,26 @@
 
 /*
  * TMT design tokens — palette of the approved mockup (WCAG AA text contrast):
- * page #F5F6F8, card #FFFFFF, border #E3E6EA, text #212529, muted text #5C6670, primary #1971C2.
+ * page #F5F6F8, card #FFFFFF, border #E3E6EA, text #212529, muted text #5C6670, primary #2457D6
+ * (theme variant B: radius 0.75rem, IBM Plex Sans Thai, soft card shadow, white selected-menu card).
  * shadcn/ui components read these CSS variables; status colours live in src/lib/status.ts.
  */
 :root {
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   --background: #f5f6f8;
   --foreground: #212529;
   --card: #ffffff;
   --card-foreground: #212529;
   --popover: #ffffff;
   --popover-foreground: #212529;
-  --primary: #1971c2;
+  --primary: #2457d6;
   --primary-foreground: #ffffff;
   --secondary: #f1f3f5;
   --secondary-foreground: #212529;
   --muted: #f8f9fa;
   --muted-foreground: #5c6670;
-  --accent: #e7f5ff;
-  --accent-foreground: #1864ab;
+  --accent: #e8eefc;
+  --accent-foreground: #1b3f9e;
   --destructive: #c92a2a;
   --destructive-foreground: #ffffff;
   --success: #237032;
@@ -29,24 +30,25 @@
   --border: #e3e6ea;
   --input: #ced4da;
   --divider: #edf0f2;
-  --ring: #1971c2;
-  --chart-1: #1971c2;
+  --ring: #2457d6;
+  --chart-1: #2457d6;
   --chart-2: #40c057;
   --chart-3: #c92a2a;
   --chart-4: #f08c00;
   --chart-5: #0c8599;
-  --sidebar: #ffffff;
+  --sidebar: #eef1f6;
   --sidebar-foreground: #212529;
-  --sidebar-primary: #1971c2;
+  --sidebar-primary: #2457d6;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e7f5ff;
-  --sidebar-accent-foreground: #1864ab;
-  --sidebar-border: #e3e6ea;
-  --sidebar-ring: #1971c2;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #212529;
+  --sidebar-border: #dde2ea;
+  --sidebar-ring: #2457d6;
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -98,7 +100,6 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: 'cv11', 'ss01';
   }
 }
 

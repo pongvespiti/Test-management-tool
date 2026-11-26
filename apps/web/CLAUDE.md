@@ -19,6 +19,10 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (Web section).
   `mockApi` from `features/cases/test-utils.ts` (returns `testOptions()` for `GET /options`),
   `findByRole` for things that load asynchronously. Import Jest globals from `@jest/globals`.
 
+## Theme (variant B)
+
+Tokens in `src/app/globals.css`: radius 0.75rem, primary #2457d6, IBM Plex Sans Thai (`@fontsource`), `--shadow-card` on `Card`, uppercase table headings (`ui/table.tsx`), sidebar selected item = white card with a blue left bar. The tint of the sidebar (#eef1f6) and the accent colours were set from the written spec; the mockup image is not in the repo.
+
 ## Device under test (the part most recently built)
 
 Files in `src/features/plans/`:
@@ -55,8 +59,6 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- 6.2 theme tuning
-  (variant B: radius 0.75rem, primary #2457d6, IBM Plex Sans Thai, card shadows, uppercase table
-  headings, white selected-menu card with a blue left bar), roadmap 8 (stand QR page).
+- Roadmap 6.3 (collapse grey “Not tested” rows) and 8 (stand QR page).
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

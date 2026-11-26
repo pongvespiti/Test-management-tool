@@ -38,8 +38,8 @@ function SidebarSection({
                 className={cn(
                   'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                   active
-                    ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-                    : 'font-medium text-sidebar-foreground hover:bg-muted',
+                    ? 'relative bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-card before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-sidebar-primary'
+                    : 'font-medium text-sidebar-foreground hover:bg-sidebar-border/50',
                 )}
               >
                 <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.8} />
