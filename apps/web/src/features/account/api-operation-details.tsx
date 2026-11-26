@@ -7,6 +7,14 @@ import { StatusPill } from '@/components/common/status-pill';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { GREEN, ORANGE, OUTLINE } from '@/lib/status';
 import { CodeBlock } from './code-block';
 import { InlineMarkdown } from './inline-markdown';
@@ -20,6 +28,7 @@ import {
   type ApiOperation,
   type SchemaField,
 } from './openapi';
+import { cn } from '@/lib/utils';
 
 const STATUS_TEXT: Record<string, string> = {
   '200': 'OK',
@@ -37,6 +46,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const FIELD_HEAD = 'h-auto px-3 py-1.5';
+const FIELD_CELL = 'px-3 py-1.5 align-top';
+
 function FieldTable({
   rows,
   showIn = false,
@@ -45,36 +57,43 @@ function FieldTable({
   showIn?: boolean;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full min-w-[560px] text-sm">
-        <thead className="bg-muted text-left">
-          <tr>
-            <th className="px-3 py-1.5 font-semibold">Name</th>
-            {showIn && <th className="w-[70px] px-3 py-1.5 font-semibold">In</th>}
-            <th className="px-3 py-1.5 font-semibold">Type</th>
-            <th className="px-3 py-1.5 font-semibold">Notes</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="rounded-md border">
+      <Table className="min-w-[560px]">
+        <TableHeader className="bg-muted">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={FIELD_HEAD}>Name</TableHead>
+            {showIn && <TableHead className={cn(FIELD_HEAD, 'w-[70px]')}>In</TableHead>}
+            <TableHead className={FIELD_HEAD}>Type</TableHead>
+            <TableHead className={FIELD_HEAD}>Notes</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r) => (
-            <tr key={`${r.in ?? ''}:${r.name}`} className="border-t align-top">
-              <td className="px-3 py-1.5 whitespace-nowrap">
+            <TableRow key={`${r.in ?? ''}:${r.name}`} className="align-top hover:bg-transparent">
+              <TableCell className={cn(FIELD_CELL, 'whitespace-nowrap')}>
                 <span className="font-mono font-semibold">{r.name}</span>
                 {r.required && (
                   <span className="ml-1.5 text-xs font-semibold text-destructive">required</span>
                 )}
-              </td>
-              {showIn && <td className="px-3 py-1.5 text-muted-foreground">{r.in}</td>}
-              <td className="px-3 py-1.5 font-mono text-xs text-foreground/80 [overflow-wrap:anywhere]">
+              </TableCell>
+              {showIn && (
+                <TableCell className={cn(FIELD_CELL, 'text-muted-foreground')}>{r.in}</TableCell>
+              )}
+              <TableCell
+                className={cn(
+                  FIELD_CELL,
+                  'font-mono text-xs text-foreground/80 [overflow-wrap:anywhere]',
+                )}
+              >
                 {r.type}
-              </td>
-              <td className="px-3 py-1.5 text-muted-foreground">
+              </TableCell>
+              <TableCell className={cn(FIELD_CELL, 'text-muted-foreground')}>
                 {[r.description, ...r.notes].filter(Boolean).join(' · ') || '—'}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

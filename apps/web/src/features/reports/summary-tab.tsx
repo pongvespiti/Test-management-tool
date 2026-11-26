@@ -9,7 +9,7 @@ import {
   type SummaryCellDTO,
   type SummaryDTO,
 } from '@tmt/shared';
-import { ArrowLeftRight, Download, Grid3x3, X } from 'lucide-react';
+import { ArrowLeftRight, Download, Grid3x3 } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useMemo } from 'react';
 import { MatrixCellBadge } from '@/components/common/badges';
@@ -50,6 +50,7 @@ import {
   type CellDisplay,
 } from './summary-format';
 import { HEAD_ROW, ReportState, SectionCard, StatTile, TH } from './report-ui';
+import { ClearButton } from '@/components/common/clear-button';
 
 /** Most run links shown in one cell before "+n more". */
 const RUNS_SHOWN = 3;
@@ -170,14 +171,11 @@ function DimensionList({
             )}
             <span className="inline-flex items-center gap-1 rounded-full border bg-muted/50 py-0.5 pr-1 pl-2.5 text-sm">
               {dimensionLabel(data, k)}
-              <button
-                type="button"
-                aria-label={`Remove ${dimensionLabel(data, k)} from ${label.toLowerCase()}`}
-                className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              <ClearButton
+                label={`Remove ${dimensionLabel(data, k)} from ${label.toLowerCase()}`}
+                className="rounded-full"
                 onClick={() => onChange(keys.filter((x) => x !== k))}
-              >
-                <X className="size-3.5" />
-              </button>
+              />
             </span>
           </Fragment>
         ))}

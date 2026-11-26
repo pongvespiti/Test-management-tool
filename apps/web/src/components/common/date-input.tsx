@@ -1,13 +1,14 @@
 'use client';
 
 import { format, isValid, parseISO, type Locale } from 'date-fns';
-import { CalendarDays, X } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { ClearButton } from './clear-button';
 
 /** `YYYY-MM-DD` ↔ Date (local calendar day, no time zone shift). */
 export function parseDateOnly(value: string | null | undefined): Date | undefined {
@@ -88,14 +89,11 @@ export function DateInput({
         </PopoverContent>
       </Popover>
       {clearable && selected && !disabled && (
-        <button
-          type="button"
-          aria-label="Clear date"
+        <ClearButton
+          label="Clear date"
           onClick={() => onChange(null)}
-          className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted"
-        >
-          <X className="size-3.5" aria-hidden />
-        </button>
+          className="absolute top-1/2 right-1.5 -translate-y-1/2"
+        />
       )}
     </div>
   );

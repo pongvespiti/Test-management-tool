@@ -96,6 +96,30 @@ src/
 - **Feedback**: `notifySuccess` / `notifyError` toasts, `confirmDelete` / `confirmAction` dialogs,
   `QueryState` for loading/error, `EmptyState` for empty lists.
 
+### shadcn first, and the allowed exceptions
+
+Use the shadcn parts in `components/ui` (`Table…`, `Button`, `Input`, `Checkbox` …) and the shared
+pieces built on them in `components/common` (`IconButton` for icon actions with a tooltip,
+`ClearButton` for “×” inside inputs and chips, `ExpandToggle` for open/close chevrons). A plain
+element is allowed only in these cases:
+
+- **Plain `<table>`**: tables that need `rowSpan`/`colSpan` merges or per-cell colours
+  (Device under test views, its editor grid and colour preview); print pages and the run report,
+  which follow the print stylesheet (`test-plan-print.tsx`, `run-report-page.tsx`); long lists with
+  a sticky header inside their own scroll box (`defects-tab`, `trend-charts`, `import/preview-step`,
+  `runs/run-case-list`), because the shadcn `Table` wraps the table in its own scroll container.
+  Where possible these still use `TableHeader`/`TableRow`/`TableHead`/`TableCell` inside.
+- **Plain `<button>`**: elements that are a whole card, row or chip with their own layout, not a
+  button with a label: selectable cards and options (stand board and booking timeline, shared step
+  picker, suite list, defect picker), notification rows, the stepper steps, colour swatches, the
+  result buttons, run filter toggles, the copy-code chip, the manual page-break marks of the print
+  page, and the root `global-error.tsx` (it renders outside the providers).
+- **Plain `<input>`**: hidden file pickers (dropzones), the native colour picker, the text field
+  inside the tags input, and the seamless cells of the Device under test editor and quick edit.
+
+Anything else (text actions, icon actions, links that act, toggles) uses `Button` or one of the
+shared pieces above.
+
 ## Tests (Jest everywhere)
 
 | Workspace    | Command                           | Kind                                                 |

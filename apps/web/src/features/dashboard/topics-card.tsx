@@ -18,8 +18,18 @@ import { TopicStatePill } from '@/features/topics/topic-state';
 import { formatDate, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { GRAY, ORANGE, RED } from '@/lib/status';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 const LINK = 'text-sm font-semibold text-primary hover:underline';
+const HEAD = 'h-auto py-2.5 text-xs text-muted-foreground';
 
 /** "Overdue by 2 days", "Due today", "Due in 1 day". */
 export function dueLabel(daysLeft: number): string {
@@ -63,54 +73,55 @@ export function TopicsCard({
           description="Each run belongs to a suite; suites with the same topic are counted together."
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse text-sm">
-            <thead>
-              <tr className="border-y border-divider bg-muted/50 text-left text-xs font-semibold text-muted-foreground">
-                <th scope="col" className="px-5 py-2.5">
-                  Topic
-                </th>
-                <th scope="col" className="px-3 py-2.5">
-                  Progress
-                </th>
-                <th scope="col" className="px-3 py-2.5">
-                  State
-                </th>
-                <th scope="col" className="px-5 py-2.5 pl-3">
-                  Next due
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {topics.map((t) => (
-                <tr key={t.topic} className="border-b border-divider last:border-b-0">
-                  <th scope="row" className="px-5 py-3 text-left align-top font-normal">
-                    <span className="block font-semibold">{t.topic}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {pluralize(t.suites, 'suite')} · {pluralize(t.runs, 'run')}
-                    </span>
-                  </th>
-                  <td className="min-w-[180px] px-3 py-3 align-top">
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1">
-                        <StackedProgress counts={t.counts} height={8} />
-                      </div>
-                      <span className="w-10 text-right text-[13px] font-semibold">
-                        {totalOf(t.counts) === 0 ? '—' : formatPercent(progressOf(t.counts))}
-                      </span>
+        <Table className="min-w-[520px]">
+          <TableHeader>
+            <TableRow className="border-y border-divider bg-muted/50 text-xs text-muted-foreground hover:bg-muted/50">
+              <TableHead scope="col" className={cn(HEAD, 'px-5')}>
+                Topic
+              </TableHead>
+              <TableHead scope="col" className={cn(HEAD, 'px-3')}>
+                Progress
+              </TableHead>
+              <TableHead scope="col" className={cn(HEAD, 'px-3')}>
+                State
+              </TableHead>
+              <TableHead scope="col" className={cn(HEAD, 'px-5 pl-3')}>
+                Next due
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {topics.map((t) => (
+              <TableRow
+                key={t.topic}
+                className="border-divider last:border-b-0 hover:bg-transparent"
+              >
+                <TableHead scope="row" className="h-auto px-5 py-3 align-top font-normal">
+                  <span className="block font-semibold">{t.topic}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {pluralize(t.suites, 'suite')} · {pluralize(t.runs, 'run')}
+                  </span>
+                </TableHead>
+                <TableCell className="min-w-[180px] px-3 py-3 align-top">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <StackedProgress counts={t.counts} height={8} />
                     </div>
-                  </td>
-                  <td className="px-3 py-3 align-top">
-                    <TopicStatePill state={t.state} overdue={t.overdue} />
-                  </td>
-                  <td className="px-5 py-3 pl-3 align-top whitespace-nowrap">
-                    {formatDate(t.dueDate)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <span className="w-10 text-right text-[13px] font-semibold">
+                      {totalOf(t.counts) === 0 ? '—' : formatPercent(progressOf(t.counts))}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell className="px-3 py-3 align-top">
+                  <TopicStatePill state={t.state} overdue={t.overdue} />
+                </TableCell>
+                <TableCell className="px-5 py-3 pl-3 align-top whitespace-nowrap">
+                  {formatDate(t.dueDate)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </SectionCard>
   );

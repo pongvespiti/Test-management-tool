@@ -1,7 +1,6 @@
 'use client';
 
 import type { TopicGroupDTO, TopicRunDTO, TopicSuiteDTO } from '@tmt/shared';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { ResultBadge } from '@/components/common/badges';
@@ -14,26 +13,12 @@ import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { TopicStatePill } from './topic-state';
+import { ExpandToggle } from '@/components/common/expand-toggle';
 
 function DueText({ date, overdue }: { date: string | null; overdue: boolean }) {
   if (!date) return <span className="text-muted-foreground">No due date</span>;
   return (
     <span className={cn(overdue && 'font-medium text-destructive')}>Due {formatDate(date)}</span>
-  );
-}
-
-function Toggle({ open, onClick, label }: { open: boolean; onClick: () => void; label: string }) {
-  const Icon = open ? ChevronDown : ChevronRight;
-  return (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-label={label}
-      onClick={onClick}
-      className="flex size-6 flex-none items-center justify-center rounded text-muted-foreground hover:bg-muted"
-    >
-      <Icon className="size-4" />
-    </button>
   );
 }
 
@@ -77,7 +62,7 @@ function RunSections({
         return (
           <li key={g.key} className="rounded-md border bg-card">
             <div className="flex items-center gap-2 px-2 py-1.5">
-              <Toggle
+              <ExpandToggle
                 open={isOpen}
                 onClick={() => toggle(g.key)}
                 label={`${isOpen ? 'Hide' : 'Show'} cases of ${g.path.join(PATH_SEP) || 'no section'}`}
@@ -127,7 +112,7 @@ function RunRow({
   return (
     <li className="border-t first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
-        <Toggle
+        <ExpandToggle
           open={open}
           onClick={() => setOpen((v) => !v)}
           label={`${open ? 'Hide' : 'Show'} sections of ${run.code}`}

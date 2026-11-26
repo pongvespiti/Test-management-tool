@@ -18,6 +18,7 @@ import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import { addItem, flattenLibrary } from './device-library-model';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 
 const keyOf = (v: UnlistedValueDTO) => `${v.label}\u0000${v.value}`;
 
@@ -183,15 +184,15 @@ export function UnlistedValues({
         )}
       </div>
       <div className="overflow-hidden rounded-lg border">
-        <table className="w-full text-sm">
-          <tbody>
+        <Table>
+          <TableBody>
             {values.map((v) => {
               const name = `${v.label} ${v.value}`;
               const listedType = typeOfLabel(library, v.label);
               return (
-                <tr key={keyOf(v)} className="border-b last:border-0">
+                <TableRow key={keyOf(v)} className="hover:bg-transparent">
                   {editable && (
-                    <td className="w-8 py-1.5 pl-3">
+                    <TableCell className="w-8 py-1.5 pr-0 pl-3">
                       <Checkbox
                         aria-label={`Select ${name}`}
                         checked={selected.has(keyOf(v))}
@@ -204,15 +205,17 @@ export function UnlistedValues({
                           })
                         }
                       />
-                    </td>
+                    </TableCell>
                   )}
-                  <td className="py-1.5 pl-3 text-xs text-muted-foreground">{v.label}</td>
-                  <td className="py-1.5 font-medium">{v.value}</td>
-                  <td className="py-1.5 text-xs text-muted-foreground">
+                  <TableCell className="py-1.5 pl-3 text-xs text-muted-foreground">
+                    {v.label}
+                  </TableCell>
+                  <TableCell className="px-0 py-1.5 font-medium">{v.value}</TableCell>
+                  <TableCell className="py-1.5 text-xs text-muted-foreground">
                     {pluralize(v.runs, 'run')}
-                  </td>
+                  </TableCell>
                   {editable && (
-                    <td className="py-1 pr-2 text-right">
+                    <TableCell className="py-1 pr-2 text-right">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -231,13 +234,13 @@ export function UnlistedValues({
                           Same as…
                         </Button>
                       )}
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <AddToLibraryDialog
         library={library}

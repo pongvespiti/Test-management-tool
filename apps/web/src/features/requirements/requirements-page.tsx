@@ -201,16 +201,17 @@ function RequirementRow({
         <MonoId>{r.key}</MonoId>
       </TableCell>
       <TableCell className="font-medium">
-        <button
+        <Button
           type="button"
-          className="text-left hover:underline"
+          variant="link"
+          className="h-auto p-0 text-left font-medium whitespace-normal text-foreground"
           onClick={(e) => {
             e.stopPropagation();
             onOpen();
           }}
         >
           {r.title}
-        </button>
+        </Button>
         {r.needsReview && (
           <span
             className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900"

@@ -144,14 +144,15 @@ function Thread({
       className={cn('rounded-lg border px-3 py-2.5', fixed && 'bg-muted/40')}
     >
       {where && (
-        <button
+        <Button
           type="button"
-          className="mb-1 flex items-center gap-1 text-xs text-primary hover:underline"
+          variant="link"
+          className="mb-1 h-auto justify-start gap-1 p-0 text-xs"
           onClick={onJump}
         >
           <MapPin className="size-3" aria-hidden />
           {where}
-        </button>
+        </Button>
       )}
       <CommentItem
         comment={comment}

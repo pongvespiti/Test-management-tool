@@ -2,7 +2,7 @@
 
 import { jiraIssueKeySchema, type DefectDTO, type IntegrationsStatusDTO } from '@tmt/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link2, RefreshCw, Send, TriangleAlert, Unlink, X } from 'lucide-react';
+import { Link2, RefreshCw, Send, TriangleAlert, Unlink } from 'lucide-react';
 import { useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -20,6 +20,7 @@ import { formatDateTime, formatRelative } from '@/lib/format';
 import { errorMessage, notifySuccess } from '@/lib/notify';
 import { jiraIssueUrl, jiraMessages } from './defect-model';
 import { JiraKey } from './jira';
+import { ClearButton } from '@/components/common/clear-button';
 
 type JiraStatus = NonNullable<IntegrationsStatusDTO['jira']>;
 
@@ -99,14 +100,11 @@ export function JiraPanel({
               </p>
             ))}
           </AlertDescription>
-          <button
-            type="button"
-            aria-label="Dismiss"
+          <ClearButton
+            label="Dismiss"
             onClick={() => setError(null)}
-            className="absolute top-2.5 right-2.5 flex size-6 items-center justify-center rounded-sm hover:bg-destructive/10"
-          >
-            <X className="size-3.5" aria-hidden />
-          </button>
+            className="absolute top-2.5 right-2.5 text-current hover:bg-destructive/10"
+          />
         </Alert>
       ) : null}
 

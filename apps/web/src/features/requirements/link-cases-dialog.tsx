@@ -1,7 +1,6 @@
 'use client';
 
 import { CASE_SEARCH_MIN_LENGTH, type RequirementDTO } from '@tmt/shared';
-import { X } from 'lucide-react';
 import { useState } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { SearchInput } from '@/components/common/list-controls';
@@ -20,6 +19,7 @@ import { useSetRequirementCases } from '@/services/requirements';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
+import { ClearButton } from '@/components/common/clear-button';
 
 interface Picked {
   id: number;
@@ -132,14 +132,11 @@ export function LinkCasesDialog({
                   >
                     <MonoId>{c.displayId}</MonoId>
                     <span className="max-w-48 truncate">{c.title}</span>
-                    <button
-                      type="button"
-                      aria-label={`Unlink ${c.displayId}`}
+                    <ClearButton
+                      label={`Unlink ${c.displayId}`}
                       onClick={() => toggle(c, false)}
-                      className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-secondary"
-                    >
-                      <X className="size-3.5" />
-                    </button>
+                      className="size-5 rounded-full"
+                    />
                   </li>
                 ))}
               </ul>

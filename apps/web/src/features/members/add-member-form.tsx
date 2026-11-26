@@ -1,7 +1,7 @@
 'use client';
 
 import { PROJECT_ROLES, ROLE_LABELS, type ProjectRole, type UserRef } from '@tmt/shared';
-import { Check, ChevronsUpDown, UserPlus, X } from 'lucide-react';
+import { Check, ChevronsUpDown, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +23,7 @@ import {
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useUserLookup } from '@/services/users';
 import { cn } from '@/lib/utils';
+import { ClearButton } from '@/components/common/clear-button';
 
 const userLabel = (u: UserRef) => `${u.displayName} (${u.username})`;
 
@@ -111,14 +112,11 @@ export function AddMemberForm({
             </PopoverContent>
           </Popover>
           {picked && (
-            <button
-              type="button"
-              aria-label="Clear the selected person"
+            <ClearButton
+              label="Clear the selected person"
               onClick={() => setPicked(null)}
-              className="absolute top-1/2 right-8 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
+              className="absolute top-1/2 right-8 -translate-y-1/2"
+            />
           )}
         </div>
       </div>

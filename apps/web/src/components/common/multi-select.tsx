@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { matchLabel } from '@/components/common/combobox-select';
+import { ClearButton } from './clear-button';
 
 export interface MultiOption {
   value: string;
@@ -127,14 +128,11 @@ export function MultiSelect({
         </PopoverContent>
       </Popover>
       {value.length > 0 && !disabled && (
-        <button
-          type="button"
-          aria-label="Clear selection"
+        <ClearButton
+          label="Clear selection"
           onClick={() => onChange([])}
-          className="absolute top-1/2 right-8 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted"
-        >
-          <X className="size-3.5" aria-hidden />
-        </button>
+          className="absolute top-1/2 right-8 -translate-y-1/2"
+        />
       )}
     </div>
   );

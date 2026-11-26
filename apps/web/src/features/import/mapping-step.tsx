@@ -275,23 +275,23 @@ function EnvBlockCard({ block, headerRow }: { block: ImportEnvBlock | null; head
         </p>
       </div>
       <div className="max-h-[300px] overflow-auto rounded-md border">
-        <table className="w-full text-xs">
-          <tbody>
+        <Table className="text-xs">
+          <TableBody>
             {block.labels.map((label, i) => (
-              <tr key={`${label}-${i}`} className="border-b last:border-0">
-                <td className="w-[45%] px-2 py-1 align-top font-semibold">{label}</td>
+              <TableRow key={`${label}-${i}`} className="hover:bg-transparent">
+                <TableCell className="w-[45%] px-2 py-1 align-top font-semibold">{label}</TableCell>
                 {columns.map((values, k) => (
-                  <td
+                  <TableCell
                     key={k}
                     className={cn('px-2 py-1 align-top', !values[i] && 'text-muted-foreground')}
                   >
                     {values[i] || '—'}
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </Card>
   );

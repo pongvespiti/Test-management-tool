@@ -1,7 +1,7 @@
 'use client';
 
 import { emptyCounts, type TraceabilityRowDTO } from '@tmt/shared';
-import { ChevronDown, ChevronRight, Download, Link2 } from 'lucide-react';
+import { Download, Link2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DefectStatusBadge, ResultBadge } from '@/components/common/badges';
@@ -18,6 +18,7 @@ import { routes } from '@/lib/routes';
 import { saveTextFile } from '@/lib/save-file';
 import { ReportState, SectionCard, StatTile } from './report-ui';
 import { needsAttention, traceabilityCsv, type TraceFilter } from './traceability-format';
+import { ExpandToggle } from '@/components/common/expand-toggle';
 
 const FILTERS = [
   { value: 'all', label: 'All references' },
@@ -109,19 +110,14 @@ export function TraceabilityTab({
 function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: number }) {
   const [open, setOpen] = useState(false);
   const { counts } = row;
-  const Icon = open ? ChevronDown : ChevronRight;
   return (
     <li className="px-5 py-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={`${open ? 'Hide' : 'Show'} cases of ${row.reference}`}
+        <ExpandToggle
+          open={open}
+          label={`${open ? 'Hide' : 'Show'} cases of ${row.reference}`}
           onClick={() => setOpen((v) => !v)}
-          className="flex size-6 flex-none items-center justify-center rounded text-muted-foreground hover:bg-muted"
-        >
-          <Icon className="size-4" />
-        </button>
+        />
         <span className="min-w-[140px] font-medium">{row.reference}</span>
         {row.requirement && (
           <>

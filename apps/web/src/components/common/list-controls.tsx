@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Spinner } from '@/components/common/error-alert';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
+import { ClearButton } from './clear-button';
 
 /** Small upper-case caption above a value (detail panels, step columns, side lists). */
 export function FieldCaption({ children, className }: { children: ReactNode; className?: string }) {
@@ -107,14 +108,11 @@ export function SearchInput({
         className="pr-9 pl-9"
       />
       {value && (
-        <button
-          type="button"
-          aria-label="Clear search"
+        <ClearButton
+          label="Clear search"
           onClick={onClear ?? (() => onValueChange(''))}
-          className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-        >
-          <X className="size-3.5" />
-        </button>
+          className="absolute top-1/2 right-2 -translate-y-1/2"
+        />
       )}
     </div>
   );

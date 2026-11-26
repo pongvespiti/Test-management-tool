@@ -7,8 +7,9 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (Web section).
   tokens) · `src/components/common` shared pieces · `src/services` **all API calls** (React Query
   hooks, keys in `keys.ts`, only `services/client.ts` calls `fetch`; no axios) · `src/lib` routes,
   forms, status colours · `src/providers` · `src/test` render helpers/mocks.
-- UI is **shadcn/ui everywhere** with Tailwind utilities. Some pages still use plain
-  `<table>`/`<button>` (roadmap 6.1 replaces them where possible). Keep the approved look: grey
+- UI is **shadcn/ui everywhere** with Tailwind utilities. Plain `<table>`/`<button>`/`<input>` only
+  in the cases listed in `docs/conventions.md` (“shadcn first”); use `IconButton`, `ClearButton`
+  and `ExpandToggle` from `components/common` for icon actions, × and chevrons. Keep the approved look: grey
   page with cards, palette in `src/app/globals.css`, status colours in `src/lib/status.ts`.
 - Data lists and limits come from the backend: `useOptions()` (`services/options.ts`). Never add a
   constant list for backend-owned data. Forms: react-hook-form + shared Zod schema.
@@ -54,7 +55,7 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- 6.1 shadcn clean-up, 6.2 theme tuning
+- 6.2 theme tuning
   (variant B: radius 0.75rem, primary #2457d6, IBM Plex Sans Thai, card shadows, uppercase table
   headings, white selected-menu card with a blue left bar), roadmap 8 (stand QR page).
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`

@@ -6,6 +6,14 @@ import { useState } from 'react';
 import { QueryState } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useCaseVersions } from '@/services/library';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
@@ -101,30 +109,30 @@ function Changes({ changes }: { changes: FieldChange[] }) {
         {open ? 'Hide details' : 'Show details'}
       </Button>
       <CollapsibleContent>
-        <table className="mt-2 w-full table-fixed border text-xs">
-          <thead className="bg-muted">
-            <tr>
-              <th className="w-[120px] border-b px-2 py-1.5 text-left font-semibold">Field</th>
-              <th className="border-b px-2 py-1.5 text-left font-semibold">Before</th>
-              <th className="border-b px-2 py-1.5 text-left font-semibold">After</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="mt-2 table-fixed border text-xs">
+          <TableHeader className="bg-muted">
+            <TableRow>
+              <TableHead className="h-auto w-[120px] px-2 py-1.5 text-xs">Field</TableHead>
+              <TableHead className="h-auto px-2 py-1.5 text-xs">Before</TableHead>
+              <TableHead className="h-auto px-2 py-1.5 text-xs">After</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {changes.map((c) => (
-              <tr key={c.label} className="border-b align-top last:border-0">
-                <td className="px-2 py-1.5 font-semibold">{c.label}</td>
-                <td className="px-2 py-1.5">
+              <TableRow key={c.label} className="align-top hover:bg-transparent">
+                <TableCell className="px-2 py-1.5 align-top font-semibold">{c.label}</TableCell>
+                <TableCell className="px-2 py-1.5 align-top">
                   <p className="line-clamp-6 text-muted-foreground whitespace-multiline">
                     {c.before}
                   </p>
-                </td>
-                <td className="px-2 py-1.5">
+                </TableCell>
+                <TableCell className="px-2 py-1.5 align-top">
                   <p className="line-clamp-6 whitespace-multiline">{c.after}</p>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </CollapsibleContent>
     </Collapsible>
   );
