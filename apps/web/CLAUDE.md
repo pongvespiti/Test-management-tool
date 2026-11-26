@@ -21,7 +21,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (Web section).
 
 ## Theme (variant B)
 
-Tokens in `src/app/globals.css`: radius 0.75rem, primary #2457d6, IBM Plex Sans Thai (`@fontsource`), `--shadow-card` on `Card`, uppercase table headings (`ui/table.tsx`), sidebar selected item = white card with a blue left bar. The approved mockup is in `docs/mockups/theme-b/`; the current tokens still differ from it (see root `PENDING.md` B1, roadmap 6.2b).
+Tokens in `src/app/globals.css` (page #eef2f8, primary #2457d6, radius 0.75rem, `--shadow-card`, `--shadow-bar`, `--shadow-primary`, sidebar gradient `--sidebar` to `--sidebar-end`). Fonts: Inter for English, then IBM Plex Sans Thai (`@fontsource`). Uppercase only for column headers (`ui/table.tsx`; `scope="row"` cells keep normal text). Selected menu item = white card, blue text, blue left bar. Approved mockup: `docs/mockups/theme-b/`. Known difference: the Dashboard topic table headings are uppercase, the mockup has normal case.
 
 ## Test plan table
 
@@ -63,6 +63,6 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- Roadmap 6.2b (theme to match mockup B; `TableHead scope="row"` must not get the uppercase heading style) and 8 (stand QR page).
+- Roadmap 7 (device-library leftovers) and 8 (stand QR page).
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

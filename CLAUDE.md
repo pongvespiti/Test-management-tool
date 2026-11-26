@@ -88,17 +88,13 @@ pnpm --filter @tmt/web test
 
 Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views B/C/D/F, per-user
 view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
-the mockup), 6.2 (theme variant B), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping.
+the mockup), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping.
 
-1. **6.2b** make the theme match the approved mockup B (`docs/mockups/theme-b/`): row-header
-   cells became uppercase (bug), Inter for English + IBM Plex Sans Thai for Thai, page/sidebar
-   colours, blue selected menu text, borderless 16px cards, 10px buttons, header shadow. Full list
-   in `PENDING.md` B1.
-2. **7** small device-library leftovers (deeper pick choices, per-item rename, "add selected" only
+1. **7** small device-library leftovers (deeper pick choices, per-item rename, "add selected" only
    at top level, note editing, pick can exceed the row limit, Link… keeps old model text).
-3. **8** QR codes for test stands + mobile stand page.
-4. **9** update the manual and slides to the new menu (after 1–3).
-5. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
+2. **8** QR codes for test stands + mobile stand page.
+3. **9** update the manual and slides to the new menu (after 1–2).
+4. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
    over several builds, Traceability filter, finish the Thai translation, time-based
    notifications, reusable case sets.
 
@@ -108,7 +104,7 @@ MCP server, manual hour logging, SSO/LDAP (for now).
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **75 commits on `main` were never pushed** (the git proxy
+- The work was done in a cloud session; **77 commits on `main` were never pushed** (the git proxy
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
