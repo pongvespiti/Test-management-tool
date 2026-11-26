@@ -529,7 +529,7 @@ describe('Device under test views', () => {
     await user.keyboard('{Escape}');
 
     await user.click(screen.getByRole('button', { name: 'Collapse all' }));
-    expect(await screen.findByText('Unit 2 · Mobile 2 · 3 rows')).toBeInTheDocument();
+    expect(await screen.findByText('2 units · 2 mobiles · 3 combinations')).toBeInTheDocument();
     expect(window.localStorage.getItem('tmt:dutCollapsed')).toBe('1');
 
     // One row can be opened again on its own.

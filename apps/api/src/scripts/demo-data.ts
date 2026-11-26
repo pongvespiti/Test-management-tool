@@ -225,7 +225,7 @@ const DEMO_LIBRARY_ROWS: [string, string, string?][] = [
 /** Group names shown above the columns of a branch in view C (type label → group). */
 const DEMO_LIBRARY_GROUPS: Record<string, string> = {
   Type: 'UNIT',
-  Platform: 'MOBILE',
+  Platform: 'PHONE',
   'Adapter type': 'ADAPTER',
 };
 

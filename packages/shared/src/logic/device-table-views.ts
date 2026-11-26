@@ -145,25 +145,35 @@ export interface DeviceTreeNode {
   children: DeviceTreeNode[];
 }
 
-/** Rows as a tree, one level per column; equal values under the same parent are one node. */
+/**
+ * Rows as a tree, one level per column; equal values under the same parent are one node. An empty
+ * cell makes no node: what follows it moves up to the level above (a unit without a phone has no
+ * blank "Phone" line).
+ */
 export function deviceTree(table: DeviceTable): DeviceTreeNode[] {
   const build = (rows: string[][], col: number): DeviceTreeNode[] => {
     if (col >= table.columns.length) return [];
     const order: string[] = [];
     const byValue = new Map<string, string[][]>();
     for (const r of rows) {
-      const v = r[col] ?? '';
+      const v = (r[col] ?? '').trim() ? (r[col] ?? '') : '';
       if (!byValue.has(v)) {
         byValue.set(v, []);
         order.push(v);
       }
       byValue.get(v)!.push(r);
     }
-    return order.map((v) => ({
-      column: table.columns[col]!.label,
-      value: v,
-      children: build(byValue.get(v)!, col + 1),
-    }));
+    return order.flatMap((v) =>
+      v === ''
+        ? build(byValue.get(v)!, col + 1)
+        : [
+            {
+              column: table.columns[col]!.label,
+              value: v,
+              children: build(byValue.get(v)!, col + 1),
+            },
+          ],
+    );
   };
   return build(table.rows, 0);
 }
@@ -248,8 +258,8 @@ export function headerGroups(
 }
 
 /**
- * One-line summary for "Collapse all": per group, how many different value sets it has, and the
- * number of rows (combinations).
+ * One-line summary for "Collapse all": per group (its name, else the type's label), how many
+ * different value sets it has, and the number of rows (combinations).
  */
 export function tableSummary(
   table: DeviceTable,
@@ -266,7 +276,8 @@ export function tableSummary(
           .filter((values) => values.some(Boolean))
           .map((values) => JSON.stringify(values)),
       );
-      return { label: lib.types.find((t) => t.id === g)?.label ?? '', count: sets.size };
+      const type = lib.types.find((t) => t.id === g);
+      return { label: type ? type.group || type.label : '', count: sets.size };
     }),
     rows: table.rows.length,
   };

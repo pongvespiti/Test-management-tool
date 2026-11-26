@@ -64,6 +64,14 @@ describe('groups', () => {
     });
   });
 
+  it('names a group in the summary by its group name, else by the type label', () => {
+    const named: DeviceLibrary = {
+      ...lib,
+      types: lib.types.map((t) => (t.id === 'tp' ? { ...t, group: 'PHONE' } : t)),
+    };
+    expect(tableSummary(table, named).groups.map((g) => g.label)).toEqual(['Unit', 'PHONE']);
+  });
+
   it('puts the most varied group on the matrix rows', () => {
     expect(defaultAxes(table, lib)).toEqual({ rowCol: 3, colCol: 0 });
     const plain: DeviceTable = {
@@ -109,6 +117,27 @@ describe('tree, cards, filter, combinations', () => {
     expect(tree[0]!.children.map((n) => n.value)).toEqual(['1.0']);
     expect(tree[0]!.children[0]!.children.map((n) => n.value)).toEqual(['Android', 'iOS']);
     expect(treeLeaves(tree)).toBe(3);
+  });
+
+  it('makes no node for an empty cell: what follows moves up a level', () => {
+    const t: DeviceTable = {
+      columns: [
+        { label: 'Unit', typeId: null },
+        { label: 'Platform', typeId: null },
+        { label: 'Phone', typeId: null },
+      ],
+      rows: [
+        ['ACU-01', '', ''],
+        ['ACU-01', 'Android', 'Phone A'],
+        ['ACU-02', '  ', 'Phone B'],
+      ],
+    };
+    const tree = deviceTree(t);
+    expect(tree.map((n) => n.value)).toEqual(['ACU-01', 'ACU-02']);
+    // ACU-01: the empty platform row has nothing below it; the Android row keeps its phone.
+    expect(tree[0]!.children.map((n) => [n.column, n.value])).toEqual([['Platform', 'Android']]);
+    // ACU-02: no platform, so the phone sits directly under the unit.
+    expect(tree[1]!.children.map((n) => [n.column, n.value])).toEqual([['Phone', 'Phone B']]);
   });
 
   it('makes one card per unit with the rest of its rows', () => {

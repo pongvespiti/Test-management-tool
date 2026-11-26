@@ -44,12 +44,15 @@ export interface MatrixAxes {
   cols: string;
 }
 
-/** "Unit 2 · Platform 3 · 3 rows" for collapsed cells. */
+const plural = (n: number, word: string) =>
+  `${n} ${n === 1 || /s$/i.test(word) ? word : `${word}s`}`;
+
+/** "2 units · 8 phones · 16 combinations": group names (else type labels) for collapsed cells. */
 export function summaryText(table: DeviceTable, library: DeviceLibrary): string {
   const s = tableSummary(table, library);
   return [
-    ...s.groups.map((g) => `${g.label} ${g.count}`),
-    `${s.rows} ${s.rows === 1 ? 'row' : 'rows'}`,
+    ...s.groups.map((g) => plural(g.count, g.label.toLowerCase())),
+    plural(s.rows, 'combination'),
   ].join(' · ');
 }
 
@@ -251,6 +254,25 @@ function isLeafChain(node: DeviceTreeNode): boolean {
   return n.children.length === 0;
 }
 
+/** A node and the single children of its group that share its line (a phone with its OS). */
+function chainOf(
+  node: DeviceTreeNode,
+  depth: number,
+  groupOf: (column: string) => string | null | undefined,
+): DeviceTreeNode[] {
+  const chain = [node];
+  let last = node;
+  while (
+    depth > 0 &&
+    last.children.length === 1 &&
+    groupOf(last.children[0]!.column) === groupOf(last.column)
+  ) {
+    last = last.children[0]!;
+    chain.push(last);
+  }
+  return chain;
+}
+
 const TREE_LABEL = 'text-[9px] font-normal uppercase tracking-wide text-muted-foreground';
 
 /** One tree line: a node and the single children of its group, then the branches under it. */
@@ -269,16 +291,8 @@ function TreeNode({
   table: DeviceTable;
   library: DeviceLibrary;
 }) {
-  const chain = [node];
-  let last = node;
-  while (
-    depth > 0 &&
-    last.children.length === 1 &&
-    groupOf(last.children[0]!.column) === groupOf(last.column)
-  ) {
-    last = last.children[0]!;
-    chain.push(last);
-  }
+  const chain = chainOf(node, depth, groupOf);
+  const last = chain.at(-1)!;
   const showLabels = labelled || last.children.length > 0;
   const color = depth === 0 ? dotColor(table, library, 0, node.value) : null;
   return (
@@ -323,11 +337,22 @@ function TreeList({
   table: DeviceTable;
   library: DeviceLibrary;
 }) {
-  const leaves = nodes.length > 1 && nodes.every(isLeafChain) && depth > 0;
+  // One small heading for plain sibling leaves; a node with branches under it names itself.
+  const leaves =
+    nodes.length > 1 &&
+    depth > 0 &&
+    nodes.every((n) => isLeafChain(n) && chainOf(n, depth, groupOf).at(-1)!.children.length === 0);
   return (
     <ul
       aria-label={label}
-      className={cn('flex flex-col gap-1', depth > 0 && 'ml-1 border-l border-border pl-3')}
+      className={cn(
+        'flex flex-col',
+        // Top-level branches sit apart; deeper levels get slightly less indent each.
+        depth === 0 ? 'gap-2.5' : 'gap-1',
+        depth > 0 && 'ml-1 border-l border-border',
+        depth === 1 && 'pl-3',
+        depth > 1 && 'pl-2',
+      )}
     >
       {leaves && <li className={TREE_LABEL}>{nodes[0]!.column}</li>}
       {nodes.map((n, i) => (
