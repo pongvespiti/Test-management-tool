@@ -75,7 +75,7 @@ export function StatTile({
   return (
     <Card className="gap-1.5 px-5 py-[18px]">
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className="text-[30px] leading-[38px] font-bold">{value}</p>
+      <p className="text-[34px] leading-[40px] font-bold tracking-[-0.03em]">{value}</p>
       {children}
     </Card>
   );

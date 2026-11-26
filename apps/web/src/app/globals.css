@@ -3,52 +3,56 @@
 
 /*
  * TMT design tokens — palette of the approved mockup (WCAG AA text contrast):
- * page #F5F6F8, card #FFFFFF, border #E3E6EA, text #212529, muted text #5C6670, primary #2457D6
- * (theme variant B: radius 0.75rem, IBM Plex Sans Thai, soft card shadow, white selected-menu card).
+ * page #EEF2F8, card #FFFFFF, border #E3E8F1, text #101828, muted text #5B6577, primary #2457D6
+ * (theme variant B, mockup in docs/mockups/theme-b: radius 0.75rem, Inter + IBM Plex Sans Thai, soft card shadow, white selected-menu card).
  * shadcn/ui components read these CSS variables; status colours live in src/lib/status.ts.
  */
 :root {
   --radius: 0.75rem;
-  --background: #f5f6f8;
-  --foreground: #212529;
+  --background: #eef2f8;
+  --foreground: #101828;
   --card: #ffffff;
-  --card-foreground: #212529;
+  --card-foreground: #101828;
   --popover: #ffffff;
   --popover-foreground: #212529;
   --primary: #2457d6;
   --primary-foreground: #ffffff;
   --secondary: #f1f3f5;
   --secondary-foreground: #212529;
-  --muted: #f8f9fa;
-  --muted-foreground: #5c6670;
-  --accent: #e8eefc;
-  --accent-foreground: #1b3f9e;
+  --muted: #f5f7fb;
+  --muted-foreground: #5b6577;
+  --accent: #e8efff;
+  --accent-foreground: #1e40af;
   --destructive: #c92a2a;
   --destructive-foreground: #ffffff;
   --success: #237032;
   --warning: #b45309;
-  --border: #e3e6ea;
-  --input: #ced4da;
-  --divider: #edf0f2;
+  --border: #e3e8f1;
+  --input: #d0d7e3;
+  --divider: #edf1f7;
   --ring: #2457d6;
   --chart-1: #2457d6;
   --chart-2: #40c057;
   --chart-3: #c92a2a;
   --chart-4: #f08c00;
   --chart-5: #0c8599;
-  --sidebar: #eef1f6;
+  --sidebar: #f8faff;
+  --sidebar-end: #f2f5fc;
   --sidebar-foreground: #212529;
   --sidebar-primary: #2457d6;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ffffff;
-  --sidebar-accent-foreground: #212529;
-  --sidebar-border: #dde2ea;
+  --sidebar-accent-foreground: #1d4ed8;
+  --sidebar-border: #e3e8f1;
   --sidebar-ring: #2457d6;
 }
 
 @theme inline {
-  --font-sans: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  /* Inter has no Thai glyphs, so Thai text falls through to IBM Plex Sans Thai. */
+  --font-sans: 'Inter Variable', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -12px rgb(16 24 40 / 0.12);
+  --shadow-bar: 0 1px 0 var(--border), 0 6px 16px -10px rgb(16 24 40 / 0.18);
+  --shadow-primary: 0 1px 2px rgb(16 24 40 / 0.08), 0 4px 10px -4px rgb(36 87 214 / 0.55);
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -82,6 +86,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-end: var(--sidebar-end);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
@@ -99,7 +104,10 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans tracking-[-0.006em] antialiased;
+  }
+  h1 {
+    @apply tracking-[-0.025em];
   }
 }
 

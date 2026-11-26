@@ -34,7 +34,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="no-print fixed inset-x-0 top-0 z-40 h-[61px] border-b bg-card">
+      <header className="no-print fixed inset-x-0 top-0 z-40 h-[61px] bg-card shadow-bar">
         <div className="flex h-full items-center gap-4 px-3 sm:px-6">
           <Button
             variant="ghost"
@@ -69,7 +69,7 @@ export function AppShell({
         </div>
       </header>
 
-      <aside className="no-print fixed top-[61px] bottom-0 left-0 z-30 hidden w-60 border-r bg-sidebar lg:block">
+      <aside className="no-print fixed top-[61px] bottom-0 left-0 z-30 hidden w-60 border-r bg-gradient-to-b from-sidebar to-sidebar-end lg:block">
         <AppSidebar />
       </aside>
 
