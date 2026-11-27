@@ -104,7 +104,7 @@ MCP server, manual hour logging, SSO/LDAP (for now).
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **77 commits on `main` were never pushed** (the git proxy
+- The work was done in a cloud session; **78 commits on `main` were never pushed** (the git proxy
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
