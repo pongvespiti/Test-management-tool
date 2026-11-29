@@ -75,6 +75,6 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- Roadmap B13 (Retire in Device library), then 9 (manuals and slides).
+- Roadmap 10a–10d (help ⓘ + Thai, defects in Test run, Traceability filter + case sets, time-based notifications), then B13 (Retire in Device library), B15 (Other work), then a small manuals/slides update.
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.
