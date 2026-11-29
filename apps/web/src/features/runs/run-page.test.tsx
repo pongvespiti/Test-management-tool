@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { urlParams } from '../cases/test-utils';
 import { draftsKey } from './drafts';
 import { cases, rc2, rc3, rc4, renderRun, savedRow, wideScreen } from './run-test-setup';
-import { alice, bob, makeDetail, makeRun } from './test-fixtures';
+import { alice, bob, makeDefectItem, makeDetail, makeRun } from './test-fixtures';
 
 const caseRow = (id: string) => screen.getByRole('row', { name: new RegExp(id) });
 
@@ -401,5 +401,47 @@ describe('RunPage', () => {
     expect(await screen.findByText('No cases in this run')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Add cases' }).length).toBeGreaterThan(0);
     expect(cases).toHaveLength(4);
+  });
+
+  it('lists the defects of the run under a fold and counts the rest', async () => {
+    const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+      handlers: {
+        'GET /projects/3/defects': {
+          items: [
+            makeDefectItem({ foundInBuild: { id: 9, name: 'B9' } }),
+            makeDefectItem({ id: 13, key: 'BUG-13', title: 'Timer resets', severity: 'minor' }),
+          ],
+          total: 3,
+          page: 1,
+          pageSize: 2,
+        },
+      },
+    });
+    const fold = await screen.findByRole('button', { name: /Defects of this run/ });
+    await waitFor(() => expect(fold).toHaveTextContent('3'));
+    expect(api.find('GET', '/projects/3/defects').at(-1)!.query.get('runId')).toBe('7');
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Fan does not start')).not.toBeInTheDocument();
+
+    await user.click(fold);
+    expect(screen.getByRole('link', { name: 'BUG-12' })).toHaveAttribute(
+      'href',
+      '/projects/3/defects/12',
+    );
+    expect(screen.getByText('Fan does not start')).toBeInTheDocument();
+    expect(screen.getByText('Found in B9')).toBeInTheDocument();
+    expect(screen.getByText('1 more in the Defects list.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Defects' })).toHaveAttribute(
+      'href',
+      '/projects/3/defects',
+    );
+  });
+
+  it('says when no defect is linked to the run', async () => {
+    const { user } = renderRun('/projects/3/runs/7?case=102');
+    const fold = await screen.findByRole('button', { name: /Defects of this run/ });
+    await waitFor(() => expect(fold).toHaveTextContent('None'));
+    await user.click(fold);
+    expect(screen.getByText('No defect is linked to a result of this run.')).toBeInTheDocument();
   });
 });

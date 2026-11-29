@@ -6,6 +6,7 @@ import {
   ChartLine,
   Flag,
   GitCompareArrows,
+  Layers3,
   Grid3x3,
   Link2,
   RotateCcw,
@@ -24,6 +25,7 @@ import { useOptions } from '@/services/options';
 import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
+import { BuildMatrixTab } from './build-matrix-tab';
 import { CompareTab } from './compare-tab';
 import { CoverageTab } from './coverage-tab';
 import { DefectsTab } from './defects-tab';
@@ -42,6 +44,7 @@ const TAB_ITEMS: { value: ReportTab; label: string; icon: ReactNode }[] = [
   { value: 'defects', label: 'Defects', icon: <Bug /> },
   { value: 'reopens', label: 'Reopens', icon: <RotateCcw /> },
   { value: 'compare', label: 'Compare', icon: <GitCompareArrows /> },
+  { value: 'builds', label: 'By build', icon: <Layers3 /> },
   { value: 'releases', label: 'Releases', icon: <Flag /> },
   { value: 'coverage', label: 'Coverage', icon: <Target /> },
   { value: 'traceability', label: 'Traceability', icon: <Link2 /> },
@@ -179,6 +182,9 @@ function Reports() {
         </TabsContent>
         <TabsContent value="compare">
           <CompareTab projectId={projectId} />
+        </TabsContent>
+        <TabsContent value="builds">
+          <BuildMatrixTab projectId={projectId} releaseId={releaseId} />
         </TabsContent>
         <TabsContent value="releases">
           <ReleasesTab />

@@ -4,6 +4,7 @@
  */
 import { jest } from '@jest/globals';
 import type {
+  BuildMatrixDTO,
   CompareDTO,
   CoverageRowDTO,
   DashboardDTO,
@@ -601,6 +602,55 @@ export function makeSchedule(overrides: Partial<ScheduleDTO> = {}): ScheduleDTO 
       item(2, { suite: 'Adapter Model A', topic: 'Adapter operation test', due: '2026-11-20' }),
       item(3, { start: null, due: null, tester: null, topic: null, suite: 'Modbus' }),
     ],
+    ...overrides,
+  };
+}
+
+export function makeBuildMatrix(overrides: Partial<BuildMatrixDTO> = {}): BuildMatrixDTO {
+  const suite = 'Unit operation test';
+  const zero = { untested: 0, ok: 0, ng: 0, ok_cond: 0, blocked: 0, nt: 0, na: 0 };
+  return {
+    builds: [
+      { id: 1, name: 'B1', release: 'Step 1', counts: { ...zero, ok: 3, ng: 1 }, passRate: 0.75 },
+      { id: 2, name: 'B2', release: 'Step 1', counts: { ...zero, ok: 2, ng: 2 }, passRate: 0.5 },
+      { id: 3, name: 'B3', release: 'Step 1', counts: { ...zero, ok: 4 }, passRate: 1 },
+    ],
+    rows: [
+      {
+        testCaseId: 1,
+        displayId: 'UO-001',
+        title: 'Power on',
+        suite,
+        results: ['ok', 'ng', 'ng'],
+        change: 'regression',
+      },
+      {
+        testCaseId: 2,
+        displayId: 'UO-002',
+        title: 'Power off',
+        suite,
+        results: ['ng', null, 'ok'],
+        change: 'fixed',
+      },
+      {
+        testCaseId: 3,
+        displayId: 'UO-003',
+        title: 'Reset',
+        suite,
+        results: ['ok', 'ok', 'ok'],
+        change: 'unchanged',
+      },
+    ],
+    summary: {
+      regression: 1,
+      still_failing: 0,
+      not_run: 0,
+      newly_run: 0,
+      fixed: 1,
+      only_base: 0,
+      only_target: 0,
+      unchanged: 1,
+    },
     ...overrides,
   };
 }

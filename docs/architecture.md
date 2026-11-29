@@ -42,33 +42,33 @@ from the others.
 
 ## API structure (`apps/api/src`)
 
-| Folder                                             | Content                                                                                                   |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `common/`                                          | decorators (`@ProjectPermission`, `@AdminOnly`, `@SessionOnly`), guards, error filter, CSRF, rate limiter |
-| `config/`                                          | `env.schema.ts` (Zod) and the typed `AppConfig`                                                           |
-| `prisma/`                                          | `PrismaService` (single client)                                                                           |
-| `modules/auth`, `users`                            | sign-in, sessions, password change, API tokens, user administration                                       |
-| `modules/projects`                                 | projects, members, roles, project settings, releases and their builds                                     |
-| `modules/library`                                  | suites, sections, test cases, versions, review workflow, shared steps                                     |
-| `modules/imports`                                  | Excel import wizard (preview, dry run, commit), JUnit import                                              |
-| `modules/execution`                                | plans, runs, run cases, results, history, bulk actions                                                    |
-| `modules/defects`                                  | defects, links to run cases, workflow transitions                                                         |
-| `modules/templates`                                | report templates (upload, check, default)                                                                 |
-| `modules/reports`                                  | run report, plan/run Excel export, trend, summary by dimensions (+ saved views), reopens, schedule        |
-| `modules/reports` (`traceability`, `compare`)      | requirement → case → result → defect table; comparison of two runs or builds                              |
-| `modules/dimensions`                               | environment dimension lists of a project (Platform → OS ver / Mobile model), stored with the project      |
-| `modules/requirements`                             | requirements table, Excel import, read-only Jira import/refresh, links to cases                           |
-| `modules/sessions`                                 | exploratory sessions: charter, time box, notes timeline, linked defects                                   |
-| `modules/dashboard`                                | release overview, results per build, readiness, retest queue, topics, due runs, requirement coverage      |
-| `modules/topics`                                   | progress by topic → suite → run in a release (whole team or one person), handing suites to a person       |
-| `modules/my-work`                                  | cases waiting for the signed-in user and a day/week summary of their results                              |
-| `modules/notifications`                            | in-app notifications: assignment, due soon / overdue, retest, changed requirement                         |
-| `modules/devices`                                  | test device registry (units, phones, routers) with check-out / return                                     |
-| `modules/stands`                                   | lab test stands (not per project): zones, stands, bookings, install requests, stand sheet import          |
-| `modules/collab`                                   | comments, attachments                                                                                     |
-| `modules/integrations`                             | Jira settings and client                                                                                  |
-| `modules/automation`                               | JUnit XML upload for CI                                                                                   |
-| `modules/activity`, `storage`, `openapi`, `health` | audit log, file storage, OpenAPI document, health check                                                   |
+| Folder                                             | Content                                                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `common/`                                          | decorators (`@ProjectPermission`, `@AdminOnly`, `@SessionOnly`), guards, error filter, CSRF, rate limiter                             |
+| `config/`                                          | `env.schema.ts` (Zod) and the typed `AppConfig`                                                                                       |
+| `prisma/`                                          | `PrismaService` (single client)                                                                                                       |
+| `modules/auth`, `users`                            | sign-in, sessions, password change, API tokens, user administration                                                                   |
+| `modules/projects`                                 | projects, members, roles, project settings, releases and their builds                                                                 |
+| `modules/library`                                  | suites, sections, test cases, versions, review workflow, shared steps                                                                 |
+| `modules/imports`                                  | Excel import wizard (preview, dry run, commit), JUnit import                                                                          |
+| `modules/execution`                                | plans, runs, run cases, results, history, bulk actions                                                                                |
+| `modules/defects`                                  | defects, links to run cases, workflow transitions                                                                                     |
+| `modules/templates`                                | report templates (upload, check, default)                                                                                             |
+| `modules/reports`                                  | run report, plan/run Excel export, trend, summary by dimensions (+ saved views), reopens, schedule                                    |
+| `modules/reports` (`traceability`, `compare`)      | requirement → case → result → defect table; comparison of two runs or builds; `build-matrix` = latest result per case over 2–8 builds |
+| `modules/dimensions`                               | environment dimension lists of a project (Platform → OS ver / Mobile model), stored with the project                                  |
+| `modules/requirements`                             | requirements table, Excel import, read-only Jira import/refresh, links to cases                                                       |
+| `modules/sessions`                                 | exploratory sessions: charter, time box, notes timeline, linked defects                                                               |
+| `modules/dashboard`                                | release overview, results per build, readiness, retest queue, topics, due runs, requirement coverage                                  |
+| `modules/topics`                                   | progress by topic → suite → run in a release (whole team or one person), handing suites to a person                                   |
+| `modules/my-work`                                  | cases waiting for the signed-in user and a day/week summary of their results                                                          |
+| `modules/notifications`                            | in-app notifications: assignment, due soon / overdue, retest, changed requirement                                                     |
+| `modules/devices`                                  | test device registry (units, phones, routers) with check-out / return                                                                 |
+| `modules/stands`                                   | lab test stands (not per project): zones, stands, bookings, install requests, stand sheet import                                      |
+| `modules/collab`                                   | comments, attachments                                                                                                                 |
+| `modules/integrations`                             | Jira settings and client                                                                                                              |
+| `modules/automation`                               | JUnit XML upload for CI                                                                                                               |
+| `modules/activity`, `storage`, `openapi`, `health` | audit log, file storage, OpenAPI document, health check                                                                               |
 
 Request flow:
 

@@ -21,6 +21,8 @@ export const MAX_PAGE_SIZE = 500;
 export const MAX_ENV_ROWS = 80;
 /** Longest note of one device-library item. */
 export const MAX_LIBRARY_NOTE = 500;
+/** Builds side by side in the "By build" report (at least two). */
+export const MAX_MATRIX_BUILDS = 8;
 /** Most custom fields one suite may define. */
 export const MAX_SUITE_FIELDS = 40;
 

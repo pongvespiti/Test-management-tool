@@ -76,6 +76,11 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
   (English + Thai, about / steps / note); the manual link comes from `MANUAL_URL`.
 - Known limits: the API's error messages and the words `pluralize()` builds ("2 steps") stay English.
 
+## Reports "By build" and run defects
+
+- `features/reports/build-matrix-tab.tsx` (+ `build-matrix-format.ts`): Reports tab `builds`. Builds are chosen in a `MultiSelect` (limit `options.limits.maxMatrixBuilds`), kept in the URL as `builds=3,5,8` (order = column order), optional `suite=`; data from `useBuildMatrix()` (`GET /reports/build-matrix`). Filters All / Changed / Regression / Fixed / Still failing, CSV export.
+- `features/runs/run-defects-card.tsx`: fold under the run summary; defects linked to any result of the run (`useDefects` with `runId`); the fold state is remembered in localStorage.
+
 ## QR pages and stickers
 
 - `components/common/qr-code.tsx` (SVG drawn from the `qrcode` library, no image, no network),
@@ -90,6 +95,6 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- Roadmap 10b–10d (defects in Test run, Traceability filter + case sets, time-based notifications), then B13 (Retire in Device library), B15 (Other work), then a small manuals/slides update.
+- Roadmap 10c–10d (Traceability filter + case sets, time-based notifications), then B13 (Retire in Device library), B15 (Other work), then a small manuals/slides update.
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

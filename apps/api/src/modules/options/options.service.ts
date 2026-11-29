@@ -6,6 +6,7 @@ import {
   MAX_DEVICE_TABLE_COLUMNS,
   MAX_DEVICE_TABLE_ROWS,
   MAX_LIBRARY_NOTE,
+  MAX_MATRIX_BUILDS,
   CASE_LINK_HITS,
   CASE_SEARCH_HITS,
   MAX_ACTIVE_TOKENS,
@@ -64,6 +65,7 @@ export class OptionsService {
         maxDeviceTableColumns: MAX_DEVICE_TABLE_COLUMNS,
         maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
         maxLibraryNote: MAX_LIBRARY_NOTE,
+        maxMatrixBuilds: MAX_MATRIX_BUILDS,
       },
       colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
     };

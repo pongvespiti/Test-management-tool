@@ -51,6 +51,7 @@ import {
   sectionOptions,
   tagOptions,
 } from './run-cases';
+import { RunDefectsCard } from './run-defects-card';
 import { RunHeader, RunSummary } from './run-header';
 import { useRunUrlState } from './use-run-url-state';
 
@@ -471,6 +472,7 @@ function RunExecution({ run }: { run: RunDTO }) {
           statusFilter={filters.status}
           onStatusFilter={(status) => update({ status })}
         />
+        <RunDefectsCard projectId={projectId} runId={run.id} />
       </div>
 
       <div

@@ -1039,6 +1039,14 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'CompareDTO',
   },
+  'GET /api/v1/projects/{projectId}/reports/build-matrix': {
+    tag: 'Reports',
+    summary: 'The latest result of every test case on two or more builds, side by side',
+    notes:
+      '`builds` is a comma-separated list of build ids (two up to `limits.maxMatrixBuilds` of `GET /options`), shown oldest build first; `suiteId` limits it to one suite. Per case, `change` compares the first build with the last one.',
+    success: 200,
+    response: 'BuildMatrixDTO',
+  },
   'GET /api/v1/projects/{projectId}/requirements': {
     tag: 'Requirements',
     summary: 'List requirements with the number of cases linked to or citing each',

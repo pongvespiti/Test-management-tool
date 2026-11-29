@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   filtersToParams,
+  type BuildMatrixDTO,
   type CompareDTO,
   type CompareSideDTO,
   type CoverageRowDTO,
@@ -177,6 +178,17 @@ export function useCompareReport(projectId: number, base: string | null, target:
     queryKey: qk.report(projectId, 'compare', params),
     queryFn: () => api.get<CompareDTO>(`/projects/${projectId}/reports/compare`, params),
     enabled: base !== null && target !== null,
+    ...keepFrame,
+  });
+}
+
+/** Latest result of each case on two or more builds; waits until enough builds are chosen. */
+export function useBuildMatrix(projectId: number, buildIds: readonly number[], suiteId?: number) {
+  const params = { builds: buildIds.join(','), suiteId };
+  return useQuery({
+    queryKey: qk.report(projectId, 'build-matrix', params),
+    queryFn: () => api.get<BuildMatrixDTO>(`/projects/${projectId}/reports/build-matrix`, params),
+    enabled: buildIds.length >= 2,
     ...keepFrame,
   });
 }

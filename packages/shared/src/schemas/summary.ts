@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_MATRIX_BUILDS } from '../constants';
 import { requiredLine } from './common';
 import { reportScopeSchema } from './execution';
 
@@ -79,3 +80,14 @@ export const reportCompareQuerySchema = z.object({
   target: compareSideSchema,
 });
 export type ReportCompareQuery = z.infer<typeof reportCompareQuerySchema>;
+
+/** Builds for the "By build" matrix: `builds=3,5,8` (two to `MAX_MATRIX_BUILDS`), optionally one suite. */
+export const reportBuildMatrixQuerySchema = z.object({
+  builds: z
+    .string()
+    .regex(/^[1-9]\d{0,9}(,[1-9]\d{0,9})*$/, 'Use a list of build ids, e.g. 3,5')
+    .transform((v) => [...new Set(v.split(',').map(Number))])
+    .pipe(z.array(z.number().int()).min(2).max(MAX_MATRIX_BUILDS)),
+  suiteId: z.coerce.number().int().positive().optional(),
+});
+export type ReportBuildMatrixQuery = z.infer<typeof reportBuildMatrixQuerySchema>;

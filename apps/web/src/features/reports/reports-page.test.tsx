@@ -10,10 +10,11 @@ import {
   urlParams,
   type ApiCall,
 } from '@/features/cases/test-utils';
-import { makePlan, makeRelease } from '@/features/plans/test-fixtures';
+import { makeBuild, makePlan, makeRelease } from '@/features/plans/test-fixtures';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { ReportsPage } from './reports-page';
 import {
+  makeBuildMatrix,
   makeCompare,
   makeCoverage,
   makeReopens,
@@ -412,6 +413,49 @@ describe('ReportsPage', () => {
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent('UO-001 Power on');
     expect(rows[1]).toHaveTextContent('Regression');
+  });
+
+  it('shows the latest result of each case over the chosen builds', async () => {
+    openUrl('/projects/3/reports?tab=builds&builds=1,2,3&suite=4');
+    const api = stubReports({
+      'GET /projects/3/builds': [
+        makeBuild({ id: 1, name: 'B1' }),
+        makeBuild({ id: 2, name: 'B2' }),
+        makeBuild({ id: 3, name: 'B3' }),
+      ],
+      'GET /projects/3/suites': [],
+      'GET /projects/3/reports/build-matrix': makeBuildMatrix(),
+    });
+    const { user } = renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByText('Latest result per build')).toBeInTheDocument();
+    const call = api.find('GET', '/projects/3/reports/build-matrix').at(-1)!;
+    expect(call.query.get('builds')).toBe('1,2,3');
+    expect(call.query.get('suiteId')).toBe('4');
+    expect(tile('B1')).toHaveTextContent('75%');
+    expect(tile('B3')).toHaveTextContent('100%');
+
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Case', 'Suite', 'B1', 'B2', 'B3', 'Change']);
+    await user.click(screen.getByRole('radio', { name: 'Regression' }));
+    const rows = within(table).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveTextContent('UO-001 Power on');
+  });
+
+  it('asks for two builds before building the matrix', async () => {
+    openUrl('/projects/3/reports?tab=builds&builds=1');
+    const api = stubReports({
+      'GET /projects/3/builds': [makeBuild({ id: 1, name: 'B1' })],
+      'GET /projects/3/suites': [],
+    });
+    renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByText('Pick two or more builds')).toBeInTheDocument();
+    expect(api.find('GET', '/projects/3/reports/build-matrix')).toHaveLength(0);
   });
 
   it('asks for two runs or builds before comparing', async () => {

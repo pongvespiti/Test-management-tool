@@ -17,6 +17,25 @@ export const TH_REPORTS: Readonly<Record<string, string>> = {
   'Export CSV': 'ส่งออก CSV',
   'No case matches this filter.': 'ไม่มีเคสที่ตรงกับตัวกรองนี้',
   Change: 'การเปลี่ยนแปลง',
+  // By build
+  'Choose the builds': 'เลือกบิลด์',
+  'The latest result of each case on every chosen build, over all its runs. Pick two or more, oldest first.':
+    'ผลล่าสุดของแต่ละเคสในทุกบิลด์ที่เลือก รวมทุกรอบทดสอบของบิลด์นั้น เลือกตั้งแต่สองบิลด์ขึ้นไป เรียงจากเก่าไปใหม่',
+  Builds: 'บิลด์',
+  'Builds to compare': 'บิลด์ที่จะเปรียบเทียบ',
+  'Pick builds': 'เลือกบิลด์',
+  'No builds': 'ไม่มีบิลด์',
+  '{runs} runs': '{runs} รอบ',
+  'Up to {max} builds, shown in the order you picked them.':
+    'เลือกได้สูงสุด {max} บิลด์ แสดงตามลำดับที่เลือก',
+  'Pick two or more builds': 'เลือกตั้งแต่สองบิลด์ขึ้นไป',
+  'You will see, for every case, the latest result on each build and whether it got worse or was fixed.':
+    'คุณจะเห็นผลล่าสุดของทุกเคสในแต่ละบิลด์ และดูว่าแย่ลงหรือแก้แล้ว',
+  'Pass rate per build': 'อัตราผ่านของแต่ละบิลด์',
+  '{ok} OK · {ng} NG · {blocked} Blocked': '{ok} OK · {ng} NG · {blocked} Blocked',
+  'Latest result per build': 'ผลล่าสุดแยกตามบิลด์',
+  '{cases} cases · {regression} regressions · {fixed} fixed':
+    '{cases} เคส · แย่ลง {regression} · แก้แล้ว {fixed}',
   // Coverage
   "Coverage compares each suite's test cases with the runs of the chosen release.":
     'ความครอบคลุมเปรียบเทียบเทสต์เคสของแต่ละชุดทดสอบกับรอบทดสอบของรุ่นที่ปล่อยที่เลือก',

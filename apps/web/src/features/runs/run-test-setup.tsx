@@ -69,6 +69,7 @@ export function runHandlers(overrides: Record<string, unknown> = {}, runDto: Run
     'GET /projects/3/members': members,
     'GET /projects/3/integrations': { jira: null },
     'GET /projects/3/comments': [],
+    'GET /projects/3/defects': { items: [], total: 0, page: 1, pageSize: 25 },
     ...Object.fromEntries(
       cases.map((rc) => [`GET /projects/3/run-cases/${rc.id}`, makeDetail(rc)]),
     ),

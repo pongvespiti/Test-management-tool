@@ -1625,6 +1625,34 @@ export interface CompareDTO {
   summary: Record<CompareChange, number>;
 }
 
+/** One build column of the "By build" matrix. */
+export interface BuildMatrixBuildDTO {
+  id: number;
+  name: string;
+  release: string;
+  /** Latest result of each case on this build, counted by result. */
+  counts: Record<ResultStatus, number>;
+  /** (OK + OK w/ cond.) ÷ (OK + OK w/ cond. + NG + Blocked); null when nothing has a verdict. */
+  passRate: number | null;
+}
+
+export interface BuildMatrixRowDTO {
+  testCaseId: number;
+  displayId: string;
+  title: string;
+  suite: string;
+  /** Latest result per build, in the order of `builds`; null = the case was not run on that build. */
+  results: (ResultStatus | null)[];
+  /** First build with a verdict against the last build with one. */
+  change: CompareChange;
+}
+
+export interface BuildMatrixDTO {
+  builds: BuildMatrixBuildDTO[];
+  rows: BuildMatrixRowDTO[];
+  summary: Record<CompareChange, number>;
+}
+
 export interface SavedViewDTO {
   id: number;
   name: string;
@@ -2004,6 +2032,7 @@ export interface OptionsDTO {
     maxDeviceTableColumns: number;
     maxDeviceTableRows: number;
     maxLibraryNote: number;
+    maxMatrixBuilds: number;
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };

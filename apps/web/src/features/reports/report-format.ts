@@ -232,6 +232,7 @@ export const REPORT_TABS = [
   'defects',
   'reopens',
   'compare',
+  'builds',
   'releases',
   'coverage',
   'traceability',
@@ -246,6 +247,7 @@ export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; day
   defects: { release: true, plan: false, days: true },
   reopens: { release: true, plan: false, days: false },
   compare: { release: false, plan: false, days: false },
+  builds: { release: true, plan: false, days: false },
   releases: { release: false, plan: false, days: false },
   coverage: { release: true, plan: false, days: false },
   traceability: { release: true, plan: false, days: false },
@@ -266,6 +268,7 @@ const TAB_SUBJECT: Partial<Record<ReportTab, string>> = {
   defects: 'Defects are',
   schedule: 'The schedule is',
   reopens: 'Reopen counts are',
+  builds: 'The build list is',
   coverage: 'Coverage is',
   traceability: 'Traceability is',
 };

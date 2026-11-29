@@ -1,5 +1,12 @@
 /** Thai wording of the Test run pages, the run report and Exploratory sessions. */
 export const TH_RUNS: Readonly<Record<string, string>> = {
+  // Defects of this run
+  'Defects of this run': 'Defect ของรอบทดสอบนี้',
+  'Defects could not be loaded': 'โหลด defect ไม่ได้',
+  'No defect is linked to a result of this run.': 'ไม่มี defect ที่ผูกกับผลของรอบทดสอบนี้',
+  'Found in {build}': 'พบในบิลด์ {build}',
+  '{count} more in the Defects list.': 'อีก {count} รายการในหน้า Defects',
+  'Open Defects': 'เปิดหน้า Defects',
   // Add cases / run form
   'Cases come from suite': 'เคสมาจากชุดทดสอบ',
   'and are appended in library order. Cases already in this run are skipped. Empty filters include everything.':
