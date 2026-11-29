@@ -12,6 +12,7 @@ import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
 import { RequirementSourceBadge } from '@/features/requirements/requirement-badges';
 import { VIA_LABELS } from '@/features/requirements/requirement-dialog';
+import { useT } from '@/lib/i18n';
 import { useTraceabilityReport } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -33,6 +34,7 @@ export function TraceabilityTab({
   projectId: number;
   releaseId: number | null;
 }) {
+  const t = useT();
   const query = useTraceabilityReport(projectId, { releaseId });
   const [filter, setFilter] = useState<TraceFilter>('all');
   const data = query.data;
@@ -43,39 +45,43 @@ export function TraceabilityTab({
       {!data || data.rows.length === 0 ? (
         <EmptyState
           icon={<Link2 className="size-6" strokeWidth={1.6} />}
-          title="No references yet"
-          description="Add requirements (Excel, Jira or by hand) and link cases to them, or write requirement ids, Jira keys or spec numbers in the References field of a test case."
+          title={t('No references yet')}
+          description={t(
+            'Add requirements (Excel, Jira or by hand) and link cases to them, or write requirement ids, Jira keys or spec numbers in the References field of a test case.',
+          )}
         />
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-1 gap-4 min-[576px]:grid-cols-3">
-            <StatTile label="References" value={formatNumber(data.rows.length)}>
-              <p className="text-sm text-muted-foreground">Written in the cases of the project</p>
-            </StatTile>
-            <StatTile
-              label="Need attention"
-              value={formatNumber(data.rows.filter(needsAttention).length)}
-            >
+            <StatTile label={t('References')} value={formatNumber(data.rows.length)}>
               <p className="text-sm text-muted-foreground">
-                No case, failed, open defect, or never run
+                {t('Written in the cases of the project')}
               </p>
             </StatTile>
             <StatTile
-              label="Cases without reference"
+              label={t('Need attention')}
+              value={formatNumber(data.rows.filter(needsAttention).length)}
+            >
+              <p className="text-sm text-muted-foreground">
+                {t('No case, failed, open defect, or never run')}
+              </p>
+            </StatTile>
+            <StatTile
+              label={t('Cases without reference')}
               value={formatNumber(data.casesWithoutReference)}
             >
               <p className="text-sm text-muted-foreground">
-                Out of {formatNumber(data.totalCases)} cases
+                {t('Out of')} {formatNumber(data.totalCases)} {t('cases')}
               </p>
             </StatTile>
           </div>
           <SectionCard
-            title="Reference → cases → latest result → defects"
-            subtitle="Spellings such as “req 1” and “REQ-1” count as one reference."
+            title={t('Reference → cases → latest result → defects')}
+            subtitle={t('Spellings such as “req 1” and “REQ-1” count as one reference.')}
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <SegmentedControl
-                  aria-label="Show"
+                  aria-label={t('Show')}
                   value={filter}
                   onChange={(v) => setFilter(v as TraceFilter)}
                   options={[...FILTERS]}
@@ -85,19 +91,19 @@ export function TraceabilityTab({
                   size="sm"
                   onClick={() => saveTextFile('traceability.csv', traceabilityCsv(data))}
                 >
-                  <Download className="size-4" /> Export CSV
+                  <Download className="size-4" /> {t('Export CSV')}
                 </Button>
               </div>
             }
           >
-            <ul className="divide-y" aria-label="References">
+            <ul className="divide-y" aria-label={t('References')}>
               {rows.map((row) => (
                 <ReferenceRow key={row.reference} row={row} projectId={projectId} />
               ))}
             </ul>
             {rows.length === 0 && (
               <p className="px-5 py-4 text-sm text-muted-foreground">
-                Nothing needs attention in this scope.
+                {t('Nothing needs attention in this scope.')}
               </p>
             )}
           </SectionCard>
@@ -108,6 +114,7 @@ export function TraceabilityTab({
 }
 
 function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: number }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const { counts } = row;
   return (
@@ -125,7 +132,7 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
             <RequirementSourceBadge source={row.requirement.source} />
             {row.requirement.needsReview && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-                Review
+                {t('Review')}
               </span>
             )}
             {row.requirement.externalStatus && (
@@ -136,7 +143,7 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
           </>
         )}
         {counts.total === 0 ? (
-          <span className="text-sm font-semibold text-destructive">No case tests it</span>
+          <span className="text-sm font-semibold text-destructive">{t('No case tests it')}</span>
         ) : (
           <span className="text-sm text-muted-foreground">
             {counts.total} {counts.total === 1 ? 'case' : 'cases'}
@@ -156,8 +163,8 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
         )}
         {counts.total > 0 && (
           <span className="text-sm text-muted-foreground">
-            {counts.passed} passed · {counts.failed} failed · {counts.notExecuted + counts.neverRun}{' '}
-            not run
+            {counts.passed} {t('passed ·')} {counts.failed} {t('failed ·')}{' '}
+            {counts.notExecuted + counts.neverRun} {t('not run')}
           </span>
         )}
         {row.defects.length > 0 && (
@@ -171,7 +178,9 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
         <div className="mt-3 ml-9 flex flex-col gap-3">
           {row.cases.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              No case is linked to {row.reference} or cites it in its References.
+              {t('No case is linked to {reference} or cites it in its References.', {
+                reference: row.reference,
+              })}
             </p>
           )}
           <ul aria-label={`Cases of ${row.reference}`} className="flex flex-col gap-1.5">
@@ -191,7 +200,7 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
                 {c.status ? (
                   <ResultBadge status={c.status} />
                 ) : (
-                  <span className="text-muted-foreground">Never run</span>
+                  <span className="text-muted-foreground">{t('Never run')}</span>
                 )}
               </li>
             ))}

@@ -23,6 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { pastedImageName } from '@/features/collab/dom';
 import { UserAvatar } from '@/features/collab/user-avatar';
 import { SectionCard } from '@/features/reports/report-ui';
+import { useT } from '@/lib/i18n';
 import {
   attachmentUrl,
   useAttachments,
@@ -59,6 +60,7 @@ export function ReportComments({
   /** Scrolls to the cell of a comment. */
   onJump?: (anchor: string) => void;
 }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const reviewId = review?.id ?? null;
   const comments = useComments(projectId, 'topic_report', reviewId);
@@ -71,25 +73,28 @@ export function ReportComments({
     <SectionCard
       title={
         <span className="flex items-center gap-2">
-          Comments
+          {t('Comments')}
           {open > 0 && (
             <span className="rounded-full bg-[#FFE3E3] px-2 text-xs font-bold text-[#C92A2A]">
-              {open} open
+              {t('{open} open', { open })}
             </span>
           )}
         </span>
       }
-      subtitle="Review notes for the tester. Name the part (e.g. “Purpose” or a Test ID); paste a screenshot to point at it."
+      subtitle={t(
+        'Review notes for the tester. Name the part (e.g. “Purpose” or a Test ID); paste a screenshot to point at it.',
+      )}
     >
       <div className="flex flex-col gap-3">
         {reviewId === null || threads.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <MessageSquare className="size-4" aria-hidden />
-            No comments yet.
+
+            {t('No comments yet.')}
           </p>
         ) : (
           <QueryState query={comments}>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Comment threads">
+            <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label={t('Comment threads')}>
               {threads.map((c) => (
                 <Thread
                   key={c.id}
@@ -125,6 +130,7 @@ function Thread({
   where: string | null;
   onJump?: () => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const resolve = useResolveComment(projectId, planId);
   const [replying, setReplying] = useState(false);
@@ -166,14 +172,15 @@ function Thread({
               onClick={() => void toggle()}
             >
               {!resolve.isPending && (fixed ? <RotateCcw /> : <CheckCircle2 />)}
-              {fixed ? 'Reopen' : 'Mark fixed'}
+              {fixed ? t('Reopen') : t('Mark fixed')}
             </Button>
           )
         }
         badge={
           fixed && (
             <StatusPill tone={FIXED_TONE}>
-              Fixed{comment.resolvedBy ? ` by ${comment.resolvedBy.displayName}` : ''}
+              {t('Fixed')}
+              {comment.resolvedBy ? ` by ${comment.resolvedBy.displayName}` : ''}
             </StatusPill>
           )
         }
@@ -199,7 +206,8 @@ function Thread({
         ) : (
           <Button variant="ghost" size="sm" className="mt-1 h-7" onClick={() => setReplying(true)}>
             <Reply />
-            Reply
+
+            {t('Reply')}
           </Button>
         ))}
     </li>
@@ -215,6 +223,7 @@ function CommentItem({
   actions?: React.ReactNode;
   badge?: React.ReactNode;
 }) {
+  const t = useT();
   const { projectId, role } = useProject();
   const { user } = useAuth();
   const remove = useDeleteComment(projectId);
@@ -225,7 +234,7 @@ function CommentItem({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <p className="flex flex-wrap items-center gap-1.5 text-sm">
-            <span className="font-semibold">{c.author?.displayName ?? 'Deleted user'}</span>
+            <span className="font-semibold">{c.author?.displayName ?? t('Deleted user')}</span>
             <span className="text-xs text-muted-foreground" title={formatDateTime(c.createdAt)}>
               · {formatRelative(c.createdAt)}
             </span>
@@ -235,7 +244,7 @@ function CommentItem({
             {actions}
             {mayDelete && (
               <IconButton
-                label="Delete comment"
+                label={t('Delete comment')}
                 className="size-7"
                 onClick={() =>
                   confirmAction({
@@ -326,6 +335,7 @@ export function Composer({
   onDone?: () => void;
   autoFocus?: boolean;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const id = useId();
   const create = useCreateComment(projectId);
@@ -401,7 +411,7 @@ export function Composer({
         }}
       />
       {files.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Pictures to send">
+        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t('Pictures to send')}>
           {files.map((f, i) => (
             <li
               key={`${f.name}-${i}`}
@@ -445,7 +455,7 @@ export function Composer({
           accept="image/*"
           multiple
           hidden
-          aria-label="Pictures"
+          aria-label={t('Pictures')}
           onChange={(e) => {
             const picked = Array.from(e.currentTarget.files ?? []);
             setFiles((prev) => [...prev, ...picked.map((f) => ({ file: f, name: f.name }))]);
@@ -454,15 +464,16 @@ export function Composer({
         />
         {onDone && (
           <Button variant="ghost" size="sm" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
         )}
         <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>
           <ImagePlus />
-          Picture
+
+          {t('Picture')}
         </Button>
         <Button size="sm" onClick={() => void submit()} loading={busy} disabled={!body.trim()}>
-          {parentId === undefined ? 'Comment' : 'Reply'}
+          {parentId === undefined ? t('Comment') : t('Reply')}
         </Button>
       </div>
     </div>

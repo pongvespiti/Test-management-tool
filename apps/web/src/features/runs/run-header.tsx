@@ -41,6 +41,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
+import { useT } from '@/lib/i18n';
 import { downloadRunReport } from '@/services/automation';
 import { formatDate } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
@@ -63,6 +64,7 @@ export interface RunActions {
 
 /** Breadcrumbs, title, run actions and the read-only notice of a completed plan. */
 export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }) {
+  const t = useT();
   const { projectId } = useProject();
   const [downloading, setDownloading] = useState(false);
   const locked = run.planStatus === 'completed';
@@ -83,6 +85,7 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
   return (
     <>
       <PageHeader
+        help="run"
         breadcrumbs={[
           { label: 'Test plans', href: routes.plans(projectId) },
           {
@@ -93,7 +96,7 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
         ]}
         eyebrow={
           <span>
-            Test ID <MonoId>{run.code}</MonoId>
+            {t('Test ID')} <MonoId>{run.code}</MonoId>
           </span>
         }
         badges={
@@ -105,7 +108,7 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
                 className="inline-flex h-[22px] items-center gap-1 rounded-sm bg-secondary px-2 text-xs font-semibold text-[#495057] hover:bg-[#e9ecef]"
               >
                 <Repeat className="size-3" aria-hidden />
-                Re-run of {run.sourceRun.code}
+                {t('Re-run of')} {run.sourceRun.code}
               </Link>
             )}
           </>
@@ -113,7 +116,7 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
         title={run.scenario || run.code}
         subtitle={
           <span title={`${run.planDocNo} — ${run.planTitle}`}>
-            Suite {run.suite.name} · Tester {run.tester?.displayName ?? 'not set'}
+            {t('Suite')} {run.suite.name} {t('· Tester')} {run.tester?.displayName ?? 'not set'}
             {run.build ? ` · Build ${run.build.name}` : ''}
             {run.testedDate ? ` · Tested ${formatDate(run.testedDate)}` : ''}
             {due ? ` · Due ${formatDate(due.date)}${due.overdue ? ' (overdue)' : ''}` : ''}
@@ -124,18 +127,19 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
             <Button asChild variant="outline">
               <Link href={routes.runReport(projectId, run.id)}>
                 <FileChartColumn />
-                Test run report
+
+                {t('Test run report')}
               </Link>
             </Button>
             <Button variant="outline" loading={downloading} onClick={() => void download()}>
               {!downloading && <Download />}
-              Excel
+              {t('Excel')}
             </Button>
             {more && (
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline">
-                    More
+                    {t('More')}
                     <Ellipsis />
                   </Button>
                 </DropdownMenuTrigger>
@@ -143,19 +147,22 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
                   {actions.onJunit && (
                     <DropdownMenuItem onSelect={actions.onJunit}>
                       <FileCode />
-                      Upload JUnit results…
+
+                      {t('Upload JUnit results…')}
                     </DropdownMenuItem>
                   )}
                   {actions.onAddCases && (
                     <DropdownMenuItem onSelect={actions.onAddCases}>
                       <ListPlus />
-                      Add cases…
+
+                      {t('Add cases…')}
                     </DropdownMenuItem>
                   )}
                   {actions.onRerun && (
                     <DropdownMenuItem onSelect={actions.onRerun}>
                       <Repeat />
-                      Re-run…
+
+                      {t('Re-run…')}
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
@@ -164,7 +171,8 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
             {actions.onEdit && (
               <Button variant="outline" onClick={actions.onEdit}>
                 <Pencil />
-                Edit test run
+
+                {t('Edit test run')}
               </Button>
             )}
           </>
@@ -173,17 +181,19 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
       {locked && (
         <Alert className="mb-4 bg-[#f8f9fa]">
           <Lock />
-          <AlertTitle>Read-only</AlertTitle>
+          <AlertTitle>{t('Read-only')}</AlertTitle>
           <AlertDescription>
             <p>
-              Test plan{' '}
+              {t('Test plan')}{' '}
               <Link
                 href={routes.plan(projectId, run.planId)}
                 className="font-mono text-primary hover:underline"
               >
                 {run.planDocNo}
               </Link>{' '}
-              is completed, so results of this run cannot be changed. A lead can reopen the plan.
+              {t(
+                'is completed, so results of this run cannot be changed. A lead can reopen the plan.',
+              )}
             </p>
           </AlertDescription>
         </Alert>
@@ -215,6 +225,7 @@ export function RunSummary({
   statusFilter: ResultStatus[];
   onStatusFilter: (status: ResultStatus[]) => void;
 }) {
+  const t = useT();
   const [envOpen, setEnvOpen] = useState(() => storageGet(ENV_OPEN_KEY) === '1');
   const counts = run.counts;
   const total = totalOf(counts);
@@ -236,7 +247,7 @@ export function RunSummary({
       <div className="flex flex-wrap items-center gap-6">
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-1.5">
           <StackedProgress counts={counts} height={10} />
-          <div role="group" aria-label="Filter by result" className="flex flex-wrap gap-0.5">
+          <div role="group" aria-label={t('Filter by result')} className="flex flex-wrap gap-0.5">
             {shown.map((s) => {
               const only = statusFilter.length === 1 && statusFilter[0] === s;
               const label = statusLabelOf(s, RESULT_LABELS);
@@ -245,7 +256,7 @@ export function RunSummary({
                   key={s}
                   type="button"
                   aria-pressed={only}
-                  title={only ? 'Show all results' : `Show only ${label}`}
+                  title={only ? t('Show all results') : `Show only ${label}`}
                   onClick={() => onStatusFilter(only ? [] : [s])}
                   className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs text-[#495057] hover:bg-secondary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                 >
@@ -261,18 +272,20 @@ export function RunSummary({
                 </button>
               );
             })}
-            {total === 0 && <span className="text-xs text-muted-foreground">No cases yet</span>}
+            {total === 0 && (
+              <span className="text-xs text-muted-foreground">{t('No cases yet')}</span>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-start gap-8">
           <Stat
-            label="Executed"
+            label={t('Executed')}
             value={`${executed} / ${total}`}
             hint={total ? formatPercent(progressOf(counts)) : undefined}
           />
-          <Stat label="Pass rate" value={formatPercent(passRateOf(counts))} />
+          <Stat label={t('Pass rate')} value={formatPercent(passRateOf(counts))} />
           <Stat
-            label="Remaining estimate"
+            label={t('Remaining estimate')}
             value={formatMinutes(run.estimate.remainingMinutes) || '—'}
             hint={
               run.estimate.totalMinutes
@@ -281,7 +294,7 @@ export function RunSummary({
             }
           />
           <Stat
-            label="Judgement"
+            label={t('Judgement')}
             value={<JudgementBadge judgement={run.judgement} />}
             hint={
               run.suggestedJudgement && run.suggestedJudgement !== run.judgement
@@ -304,7 +317,7 @@ export function RunSummary({
         ) : (
           <ChevronRight className="size-4 shrink-0" aria-hidden />
         )}
-        <span className="shrink-0 text-sm font-semibold">Environment</span>
+        <span className="shrink-0 text-sm font-semibold">{t('Environment')}</span>
         <span className="shrink-0 text-xs text-muted-foreground">
           {run.environment.length} {run.environment.length === 1 ? 'value' : 'values'}
         </span>

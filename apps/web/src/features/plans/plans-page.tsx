@@ -14,6 +14,7 @@ import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { Refreshing } from '@/features/reports/report-ui';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { useT } from '@/lib/i18n';
 import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
@@ -37,6 +38,7 @@ export function PlansPage() {
 }
 
 function PlansList() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const [params, setParams] = useUrlSearchParams();
   const releaseId = toId(params.get('release'));
@@ -80,13 +82,15 @@ function PlansList() {
   const newButton = canWrite && (
     <Button onClick={() => creator.open(true)}>
       <Plus />
-      New test plan
+
+      {t('New test plan')}
     </Button>
   );
 
   return (
     <>
       <PageHeader
+        help="plans"
         title="Test plans"
         subtitle={`${project.name} · one plan per controlled test report, with a run per configuration`}
         actions={newButton}
@@ -94,8 +98,8 @@ function PlansList() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchInput
-          aria-label="Search test plans"
-          placeholder="Search doc no., title or run code"
+          aria-label={t('Search test plans')}
+          placeholder={t('Search doc no., title or run code')}
           value={text}
           onValueChange={(v) => {
             setText(v);
@@ -110,18 +114,18 @@ function PlansList() {
         />
         <div className="w-[220px]">
           <label htmlFor="plans-release" className="sr-only">
-            Filter by release
+            {t('Filter by release')}
           </label>
           <ReleaseSelect
             id="plans-release"
             projectId={projectId}
-            placeholder="All releases"
+            placeholder={t('All releases')}
             value={releaseId}
             onChange={(id) => setParam('release', id ? String(id) : null)}
           />
         </div>
         <SegmentedControl<'all' | PlanStatus>
-          aria-label="Filter by status"
+          aria-label={t('Filter by status')}
           value={status ?? 'all'}
           onChange={(v) => setParam('status', v === 'all' ? null : v)}
           options={[
@@ -139,24 +143,26 @@ function PlansList() {
           {all.length === 0 && releaseId === null ? (
             <EmptyState
               icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
-              title="No test plans yet"
-              description="A test plan carries the Doc No., purpose, test method and judgement criteria of one test report. Add a run for each configuration you test."
+              title={t('No test plans yet')}
+              description={t(
+                'A test plan carries the Doc No., purpose, test method and judgement criteria of one test report. Add a run for each configuration you test.',
+              )}
               action={newButton}
             />
           ) : visible.length === 0 ? (
             <EmptyState
               compact
               icon={<FunnelX className="size-6" strokeWidth={1.6} />}
-              title={filtering ? 'No test plans match your filters' : 'No test plans'}
+              title={filtering ? t('No test plans match your filters') : t('No test plans')}
               description={
                 releaseId !== null && all.length === 0
-                  ? 'This release has no test plans yet.'
+                  ? t('This release has no test plans yet.')
                   : undefined
               }
               action={
                 filtering ? (
                   <Button variant="outline" onClick={clearFilters}>
-                    Clear filters
+                    {t('Clear filters')}
                   </Button>
                 ) : undefined
               }

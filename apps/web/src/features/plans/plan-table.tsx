@@ -18,6 +18,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { HEAD_ROW, TH } from '@/features/reports/report-ui';
 import { formatDate, formatDateTime, formatRelative, pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
@@ -42,6 +43,7 @@ export function PlanTable({
   runs = 'count',
   showUpdated = false,
 }: PlanTableProps) {
+  const t = useT();
   const { projectId } = useProject();
   const router = useRouter();
   const open = (e: MouseEvent<HTMLTableRowElement>, href: string) => {
@@ -54,15 +56,15 @@ export function PlanTable({
     <Table className={showRelease || showUpdated ? 'min-w-[1040px]' : 'min-w-[920px]'}>
       <TableHeader>
         <TableRow className={HEAD_ROW}>
-          <TableHead className={cn(TH, 'pl-5')}>Test plan</TableHead>
-          {showRelease && <TableHead className={TH}>Release</TableHead>}
+          <TableHead className={cn(TH, 'pl-5')}>{t('Test plan')}</TableHead>
+          {showRelease && <TableHead className={TH}>{t('Release')}</TableHead>}
           <TableHead className={TH}>
-            {runs === 'chips' ? 'Test runs (configurations)' : 'Runs'}
+            {runs === 'chips' ? t('Test runs (configurations)') : t('Runs')}
           </TableHead>
-          <TableHead className={cn(TH, 'min-w-[230px]')}>Progress</TableHead>
-          <TableHead className={TH}>Judgement</TableHead>
-          <TableHead className={cn(TH, !showUpdated && 'pr-5')}>Status</TableHead>
-          {showUpdated && <TableHead className={cn(TH, 'pr-5')}>Updated</TableHead>}
+          <TableHead className={cn(TH, 'min-w-[230px]')}>{t('Progress')}</TableHead>
+          <TableHead className={TH}>{t('Judgement')}</TableHead>
+          <TableHead className={cn(TH, !showUpdated && 'pr-5')}>{t('Status')}</TableHead>
+          {showUpdated && <TableHead className={cn(TH, 'pr-5')}>{t('Updated')}</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -95,7 +97,7 @@ export function PlanTable({
               </TableCell>
               <TableCell className="min-w-[230px] py-3 align-top">
                 {total === 0 ? (
-                  <span className="text-sm text-muted-foreground">No test runs yet</span>
+                  <span className="text-sm text-muted-foreground">{t('No test runs yet')}</span>
                 ) : (
                   <StackedProgress counts={p.counts} showPercent showSummary />
                 )}
@@ -104,7 +106,7 @@ export function PlanTable({
                 <JudgementBadge judgement={p.overallJudgement} />
                 {!p.overallJudgement && p.suggestedJudgement && (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Suggested: {JUDGEMENT_LABELS[p.suggestedJudgement]}
+                    {t('Suggested:')} {JUDGEMENT_LABELS[p.suggestedJudgement]}
                   </p>
                 )}
               </TableCell>
@@ -137,6 +139,7 @@ export function PlanTable({
 
 /** Run codes as small chips (`KR_01  AP · iOS`); the rest folds into "+N more". */
 function RunChips({ runs }: { runs: RunSummaryDTO[] }) {
+  const t = useT();
   if (runs.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
   const shown = runs.slice(0, MAX_CHIPS);
   const rest = runs.slice(MAX_CHIPS);
@@ -159,7 +162,7 @@ function RunChips({ runs }: { runs: RunSummaryDTO[] }) {
         <Tooltip>
           <TooltipTrigger asChild>
             <span tabIndex={0} className="text-xs font-semibold text-muted-foreground">
-              +{rest.length} more
+              {t('+{count} more', { count: rest.length })}
             </span>
           </TooltipTrigger>
           <TooltipContent>{rest.map((r) => r.code).join(', ')}</TooltipContent>

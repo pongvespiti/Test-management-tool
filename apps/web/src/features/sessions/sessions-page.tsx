@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/table';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { useSessions } from '@/services/sessions';
 import { formatRelative } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -52,6 +53,7 @@ export function useNow(ms = 30_000, active = true): number {
 
 /** Route `/projects/[projectId]/sessions`: exploratory sessions of the project. */
 export function SessionsPage() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const { user } = useAuth();
   const router = useRouter();
@@ -82,24 +84,27 @@ export function SessionsPage() {
   return (
     <>
       <PageHeader
+        help="sessions"
         eyebrow={project.name}
         title="Exploratory sessions"
-        subtitle="Unscripted, time-boxed testing with a charter — notes and defects stay with the session"
+        subtitle={t(
+          'Unscripted, time-boxed testing with a charter — notes and defects stay with the session',
+        )}
         actions={
           can('execute') && (
             <Button onClick={() => creator.open('new')}>
-              <Plus /> New session
+              <Plus /> {t('New session')}
             </Button>
           )
         }
       />
       <div
         role="group"
-        aria-label="Session filters"
+        aria-label={t('Session filters')}
         className="mb-4 flex flex-wrap items-center gap-3"
       >
         <SegmentedControl
-          aria-label="Status"
+          aria-label={t('Status')}
           value={status}
           onChange={(v) => update({ status: v === 'all' ? null : v })}
           options={FILTERS.map((f) => ({
@@ -108,7 +113,7 @@ export function SessionsPage() {
           }))}
         />
         <SegmentedControl
-          aria-label="Owner"
+          aria-label={t('Owner')}
           value={mine ? 'mine' : 'everyone'}
           onChange={(v) => update({ mine: v === 'mine' ? '1' : null })}
           options={[
@@ -121,12 +126,16 @@ export function SessionsPage() {
         {items.length === 0 ? (
           <EmptyState
             icon={<Compass className="size-6" strokeWidth={1.6} />}
-            title={status === 'all' && !mine ? 'No exploratory sessions yet' : 'No sessions match'}
-            description="Start a session when you test without a script — for example after an unexpected result — and record what you find."
+            title={
+              status === 'all' && !mine ? t('No exploratory sessions yet') : t('No sessions match')
+            }
+            description={t(
+              'Start a session when you test without a script — for example after an unexpected result — and record what you find.',
+            )}
             action={
               can('execute') ? (
                 <Button onClick={() => creator.open('new')}>
-                  <Plus /> New session
+                  <Plus /> {t('New session')}
                 </Button>
               ) : undefined
             }
@@ -136,15 +145,15 @@ export function SessionsPage() {
             <Table className="min-w-[960px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[88px]">Key</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="w-[112px]">Status</TableHead>
-                  <TableHead className="w-[150px]">Tester</TableHead>
-                  <TableHead className="w-[170px]">Release / build</TableHead>
-                  <TableHead className="w-[130px]">Time</TableHead>
-                  <TableHead className="w-[64px] text-right">Notes</TableHead>
-                  <TableHead className="w-[72px] text-right">Defects</TableHead>
-                  <TableHead className="w-[104px]">Started</TableHead>
+                  <TableHead className="w-[88px]">{t('Key')}</TableHead>
+                  <TableHead>{t('Title')}</TableHead>
+                  <TableHead className="w-[112px]">{t('Status')}</TableHead>
+                  <TableHead className="w-[150px]">{t('Tester')}</TableHead>
+                  <TableHead className="w-[170px]">{t('Release / build')}</TableHead>
+                  <TableHead className="w-[130px]">{t('Time')}</TableHead>
+                  <TableHead className="w-[64px] text-right">{t('Notes')}</TableHead>
+                  <TableHead className="w-[72px] text-right">{t('Defects')}</TableHead>
+                  <TableHead className="w-[104px]">{t('Started')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -185,6 +194,7 @@ function SessionRow({
   onOpen: () => void;
   href: string;
 }) {
+  const t = useT();
   const box = timeBox(s, now);
   return (
     <TableRow className="cursor-pointer" onClick={onOpen}>
@@ -226,7 +236,9 @@ function SessionRow({
             {s.timeBoxMinutes ? ` / ${formatMinutes(s.timeBoxMinutes)}` : ''}
           </span>
         ) : s.timeBoxMinutes ? (
-          <span className="text-muted-foreground">{formatMinutes(s.timeBoxMinutes)} box</span>
+          <span className="text-muted-foreground">
+            {formatMinutes(s.timeBoxMinutes)} {t('box')}
+          </span>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}

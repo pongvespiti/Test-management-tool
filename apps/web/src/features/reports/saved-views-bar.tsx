@@ -18,6 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useT } from '@/lib/i18n';
 import { useDeleteView, useSavedViews, useSaveView, type SummaryView } from '@/services/reports';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
@@ -34,6 +35,7 @@ export function SavedViewsBar({
   view: SummaryView;
   onApply: (view: SummaryView) => void;
 }) {
+  const t = useT();
   const { role } = useProject();
   const { user } = useAuth();
   const views = useSavedViews(projectId);
@@ -44,9 +46,9 @@ export function SavedViewsBar({
   const canDelete = active !== null && (active.owner?.id === user?.id || roleAtLeast(role, 'lead'));
 
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Saved views">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Saved views')}>
       <ComboboxSelect
-        aria-label="Saved views"
+        aria-label={t('Saved views')}
         className="w-[240px] max-w-full"
         icon={<Bookmark className="size-4" />}
         options={list.map((v) => ({
@@ -59,8 +61,8 @@ export function SavedViewsBar({
           const picked = list.find((v) => String(v.id) === id);
           if (picked) onApply(picked.config);
         }}
-        placeholder={list.length === 0 ? 'No saved views' : 'Saved views'}
-        emptyText="No saved views"
+        placeholder={list.length === 0 ? t('No saved views') : t('Saved views')}
+        emptyText={t('No saved views')}
         searchable={list.length > 6}
         disabled={list.length === 0}
       />
@@ -70,7 +72,7 @@ export function SavedViewsBar({
         onClick={() => setSaving(true)}
         disabled={active !== null}
       >
-        Save view…
+        {t('Save view…')}
       </Button>
       {canDelete && active && (
         <IconButton
@@ -106,6 +108,7 @@ function SaveViewDialog({
   view: SummaryView;
   onClose: () => void;
 }) {
+  const t = useT();
   const save = useSaveView(projectId);
   const [name, setName] = useState('');
   const [shared, setShared] = useState(false);
@@ -130,10 +133,11 @@ function SaveViewDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Save this view</DialogTitle>
+          <DialogTitle>{t('Save this view')}</DialogTitle>
           <DialogDescription>
-            Keeps the rows, columns and filters you chose now, so you can come back to them in one
-            click.
+            {t(
+              'Keeps the rows, columns and filters you chose now, so you can come back to them in one click.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -144,7 +148,7 @@ function SaveViewDialog({
           }}
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="view-name">Name</Label>
+            <Label htmlFor="view-name">{t('Name')}</Label>
             <Input
               id="view-name"
               value={name}
@@ -157,15 +161,15 @@ function SaveViewDialog({
           <div className="flex items-center gap-2">
             <Switch id="view-shared" checked={shared} onCheckedChange={setShared} />
             <Label htmlFor="view-shared" className="font-normal">
-              Share with everyone in the project
+              {t('Share with everyone in the project')}
             </Label>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" disabled={!trimmed || save.isPending}>
-              Save view
+              {t('Save view')}
             </Button>
           </DialogFooter>
         </form>

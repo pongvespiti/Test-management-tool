@@ -224,8 +224,13 @@ Reports added later, all computed on request (no stored aggregates):
   or by citing the key, with their results and open defects), `${table:dimensions.*}` (results by
   environment label value and build) and `${table:sessions.*}` (exploratory sessions of the plan's
   release). They are built from the run snapshots and the project's requirements and sessions.
-- **Language.** The side menu and page titles can be shown in Thai (account menu); the wording
-  lives in `apps/web/src/lib/i18n/th.ts`, text that is not listed stays as it is.
+- **Language.** Every page can be shown in Thai (account menu). The English text is the key:
+  `useT()` gives `t(text, values?)`, toasts and dialogs use `translateNow()`; the Thai wording lives
+  in `apps/web/src/lib/i18n/th/` (one file per area, `kept.ts` lists texts that stay English). A text
+  without an entry shows in English. `th-coverage.test.ts` fails when a text written in the sources
+  has no Thai (the stands page keeps its own dictionary and test). Each page has an ⓘ next to its
+  title (`PageHeader help="…"`, wording in `components/common/page-help-content.ts`, English and
+  Thai) with a link to the manual.
 
 A run may name a build of its plan's release (422 `BAD_BUILD` otherwise). Defects take a
 "found in" and a "fixed in" build; a defect reported from a result starts with the build of that

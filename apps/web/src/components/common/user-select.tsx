@@ -1,6 +1,7 @@
 'use client';
 
 import type { ProjectRole } from '@tmt/shared';
+import { useT } from '@/lib/i18n';
 import { useMembers } from '@/services/projects';
 import {
   Select,
@@ -38,6 +39,7 @@ export function UserSelect({
   /** Restrict to these roles (e.g. reviewers = leads). */
   roles?: readonly ProjectRole[];
 }) {
+  const t = useT();
   const members = useMembers(projectId);
   const options = (members.data ?? [])
     .filter((m) => !roles || roles.includes(m.role))
@@ -55,7 +57,7 @@ export function UserSelect({
       <SelectContent>
         {clearable && (
           <SelectItem value={NONE}>
-            {placeholder === 'Select a person' ? 'Nobody' : placeholder}
+            {placeholder === 'Select a person' ? t('Nobody') : placeholder}
           </SelectItem>
         )}
         {options.map((o) => (

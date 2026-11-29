@@ -5,6 +5,7 @@ import { useId, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export interface CheckOption<T extends string> {
@@ -41,6 +42,7 @@ export function CheckMenu<T extends string>({
   /** Width of the dropdown. */
   className?: string;
 }) {
+  const t = useT();
   const id = useId();
   const summary =
     value.length === 0
@@ -96,7 +98,7 @@ export function CheckMenu<T extends string>({
               className="mt-1 h-6 w-fit px-2 text-xs"
               onClick={() => onChange([])}
             >
-              Clear
+              {t('Clear')}
             </Button>
           )}
         </div>

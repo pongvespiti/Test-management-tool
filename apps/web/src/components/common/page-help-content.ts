@@ -1,0 +1,646 @@
+import type { Locale } from '@/lib/i18n';
+
+/** What the ⓘ next to a page title shows: what the page is for and the usual way to use it. */
+export interface HelpText {
+  about: string;
+  steps: readonly string[];
+  note?: string;
+}
+
+export const HELP_KEYS = [
+  'projects',
+  'dashboard',
+  'my-work',
+  'plans',
+  'plan',
+  'run',
+  'run-report',
+  'defects',
+  'defect',
+  'cases',
+  'import',
+  'requirements',
+  'reviews',
+  'shared-steps',
+  'sessions',
+  'session',
+  'reports',
+  'releases',
+  'team',
+  'members',
+  'suites',
+  'settings',
+  'templates',
+  'integrations',
+  'devices',
+  'device-stickers',
+  'stands',
+  'stand-stickers',
+  'notifications',
+  'api-tokens',
+  'api-docs',
+  'users',
+] as const;
+export type HelpKey = (typeof HELP_KEYS)[number];
+
+export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>> = {
+  projects: {
+    en: {
+      about: 'Every project you are a member of. A project holds its own library, plans and team.',
+      steps: [
+        'Click a project to open its dashboard.',
+        'Use the project switcher in the top bar to move between projects.',
+        'Ask a system administrator if a project you need is missing.',
+      ],
+    },
+    th: {
+      about: 'โปรเจกต์ทั้งหมดที่คุณเป็นสมาชิก แต่ละโปรเจกต์มีคลังเทสต์ แผนการทดสอบ และทีมของตัวเอง',
+      steps: [
+        'คลิกโปรเจกต์เพื่อเปิดแดชบอร์ด',
+        'สลับโปรเจกต์ได้จากตัวเลือกโปรเจกต์ที่แถบด้านบน',
+        'ถ้าไม่เห็นโปรเจกต์ที่ต้องการ ให้ติดต่อผู้ดูแลระบบ',
+      ],
+    },
+  },
+  dashboard: {
+    en: {
+      about:
+        'How far testing has got in the current release: results, progress by topic and open defects.',
+      steps: [
+        'Pick a release at the top to see its numbers.',
+        'Click a figure or a topic to jump to the plans, runs or defects behind it.',
+        'Use Reports for a trend or a report you can export.',
+      ],
+    },
+    th: {
+      about:
+        'ความคืบหน้าการทดสอบของรุ่นที่ปล่อยปัจจุบัน ได้แก่ ผลทดสอบ ความคืบหน้าตามหัวข้อ และ defect ที่ยังเปิดอยู่',
+      steps: [
+        'เลือกรุ่นที่ปล่อย (release) ด้านบนเพื่อดูตัวเลขของรุ่นนั้น',
+        'คลิกตัวเลขหรือหัวข้อเพื่อไปยังแผน รอบทดสอบ หรือ defect ที่อยู่เบื้องหลัง',
+        'ใช้หน้ารายงานเมื่ออยากดูแนวโน้มหรือส่งออกรายงาน',
+      ],
+    },
+  },
+  'my-work': {
+    en: {
+      about:
+        'Your own list: topics handed to you, cases waiting for you and what you tested lately.',
+      steps: [
+        'Open a topic to continue the run it belongs to.',
+        'Switch the range (a day, a week …) to see what you tested in that time.',
+        'Due dates set by a manager show here and in your notifications.',
+      ],
+    },
+    th: {
+      about:
+        'รายการของคุณเอง ได้แก่ หัวข้อที่ได้รับมอบหมาย เทสต์เคสที่รอคุณ และสิ่งที่คุณทดสอบไปแล้วเมื่อเร็วๆ นี้',
+      steps: [
+        'เปิดหัวข้อเพื่อทำรอบทดสอบที่เกี่ยวข้องต่อ',
+        'เปลี่ยนช่วงเวลา (หนึ่งวัน หนึ่งสัปดาห์ …) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
+        'กำหนดส่งที่ผู้จัดการตั้งไว้จะแสดงที่นี่และในการแจ้งเตือน',
+      ],
+    },
+  },
+  plans: {
+    en: {
+      about:
+        'Test plans. One plan is one controlled test report, with a run for each configuration tested.',
+      steps: [
+        'Create a plan, then add the rows (what is tested, how, and the expected result).',
+        'Add a run for each configuration (phone, unit, app version …).',
+        'Open a plan to fill in the rows, review it and export the report.',
+      ],
+    },
+    th: {
+      about:
+        'แผนการทดสอบ หนึ่งแผนคือรายงานผลการทดสอบหนึ่งฉบับ และมีรอบทดสอบ (run) ต่อหนึ่งชุดการตั้งค่าที่ทดสอบ',
+      steps: [
+        'สร้างแผน แล้วเพิ่มแถว (ทดสอบอะไร ทดสอบอย่างไร และผลที่คาดหวัง)',
+        'เพิ่มรอบทดสอบสำหรับแต่ละชุดการตั้งค่า (มือถือ ยูนิต เวอร์ชันแอป …)',
+        'เปิดแผนเพื่อกรอกแถว ส่งรีวิว และส่งออกรายงาน',
+      ],
+    },
+  },
+  plan: {
+    en: {
+      about: 'One test plan: its rows, the device under test table, the runs and the sign-off.',
+      steps: [
+        'Edit the rows and the Device under test table while the plan is open.',
+        'Open a run to record results; the plan shows the totals.',
+        'Print or export the report; Make, Check and Approve sign it in the app.',
+      ],
+      note: 'A completed plan is locked; reopen it first to change it.',
+    },
+    th: {
+      about: 'แผนการทดสอบหนึ่งแผน ได้แก่ แถวของแผน ตาราง Device under test รอบทดสอบ และการลงนาม',
+      steps: [
+        'แก้แถวและตาราง Device under test ได้ขณะที่แผนยังเปิดอยู่',
+        'เปิดรอบทดสอบเพื่อบันทึกผล แผนจะแสดงยอดรวม',
+        'พิมพ์หรือส่งออกรายงาน ผู้จัดทำ ผู้ตรวจสอบ และผู้อนุมัติลงนามในระบบ',
+      ],
+      note: 'แผนที่เสร็จแล้วจะถูกล็อก ต้องเปิดแผนอีกครั้งก่อนจึงแก้ได้',
+    },
+  },
+  run: {
+    en: {
+      about: 'One test run: the cases of a plan tested on one configuration.',
+      steps: [
+        'Set the result of each case (Pass, Fail, Blocked …) and add a remark or a picture.',
+        'Use Fail to report a defect straight from the case.',
+        'Finish the run when every case has a result.',
+      ],
+    },
+    th: {
+      about: 'รอบทดสอบหนึ่งรอบ คือเทสต์เคสของแผนที่ทดสอบกับการตั้งค่าหนึ่งชุด',
+      steps: [
+        'ตั้งผลของแต่ละเคส (ผ่าน ไม่ผ่าน ถูกบล็อก …) และเพิ่มหมายเหตุหรือรูป',
+        'กด Fail เพื่อแจ้ง defect ได้จากเคสนั้นเลย',
+        'จบรอบเมื่อทุกเคสมีผลแล้ว',
+      ],
+    },
+  },
+  'run-report': {
+    en: {
+      about: 'The report of one run in the controlled form, ready to print or export.',
+      steps: [
+        'Check the document number, environment and results.',
+        'Print the page or export it to Excel.',
+        'Reviewers can comment before the report is signed.',
+      ],
+    },
+    th: {
+      about: 'รายงานของรอบทดสอบหนึ่งรอบตามฟอร์มควบคุม พร้อมพิมพ์หรือส่งออก',
+      steps: [
+        'ตรวจเลขที่เอกสาร สภาพแวดล้อม และผลทดสอบ',
+        'พิมพ์หน้านี้หรือส่งออกเป็น Excel',
+        'ผู้รีวิวแสดงความเห็นได้ก่อนลงนามรายงาน',
+      ],
+    },
+  },
+  defects: {
+    en: {
+      about: 'Every defect found in testing, with its status, severity and the run it came from.',
+      steps: [
+        'Filter by status, severity or assignee.',
+        'Open a defect to comment, change its status or link it to the tracker.',
+        'A fixed defect shows up for retest in the tester’s notifications.',
+      ],
+    },
+    th: {
+      about: 'defect ทั้งหมดที่พบระหว่างทดสอบ พร้อมสถานะ ความรุนแรง และรอบทดสอบที่พบ',
+      steps: [
+        'กรองตามสถานะ ความรุนแรง หรือผู้รับผิดชอบ',
+        'เปิด defect เพื่อแสดงความเห็น เปลี่ยนสถานะ หรือเชื่อมกับตัวติดตามงาน',
+        'defect ที่แก้แล้วจะแจ้งเตือนผู้ทดสอบให้ทดสอบซ้ำ',
+      ],
+    },
+  },
+  defect: {
+    en: {
+      about:
+        'One defect: what happened, how to reproduce it, its history and the run it was found in.',
+      steps: [
+        'Change the status as the work moves on.',
+        'Add comments and attach pictures or logs.',
+        'Retest from the linked run once it is fixed.',
+      ],
+    },
+    th: {
+      about: 'defect หนึ่งรายการ ได้แก่ สิ่งที่เกิดขึ้น วิธีทำซ้ำ ประวัติ และรอบทดสอบที่พบ',
+      steps: [
+        'เปลี่ยนสถานะตามความคืบหน้าของงาน',
+        'เพิ่มความเห็นและแนบรูปหรือล็อก',
+        'ทดสอบซ้ำจากรอบทดสอบที่เชื่อมไว้เมื่อแก้แล้ว',
+      ],
+    },
+  },
+  cases: {
+    en: {
+      about: 'The test case library: suites, sections and every case the team can reuse in plans.',
+      steps: [
+        'Pick a suite and a section on the left, then add or edit cases.',
+        'Search and filter to find a case; drag a case to move it.',
+        'Import many cases at once from an Excel file.',
+      ],
+    },
+    th: {
+      about: 'คลังเทสต์เคส ได้แก่ ชุดทดสอบ หมวด และเทสต์เคสทั้งหมดที่ทีมนำไปใช้ซ้ำในแผนได้',
+      steps: [
+        'เลือกชุดทดสอบและหมวดทางซ้าย แล้วเพิ่มหรือแก้เคส',
+        'ค้นหาและกรองเพื่อหาเคส ลากเคสเพื่อย้าย',
+        'นำเข้าเคสจำนวนมากจากไฟล์ Excel ได้ในครั้งเดียว',
+      ],
+    },
+  },
+  import: {
+    en: {
+      about: 'Bring test cases in from the team’s Excel workbooks.',
+      steps: [
+        'Choose the file and the sheet.',
+        'Check how the columns were matched and fix any that are wrong.',
+        'Review the preview, then import.',
+      ],
+      note: 'Nothing is saved until you confirm the import.',
+    },
+    th: {
+      about: 'นำเทสต์เคสเข้าจากไฟล์ Excel ของทีม',
+      steps: [
+        'เลือกไฟล์และชีต',
+        'ตรวจว่าจับคู่คอลัมน์ถูกต้องหรือไม่ แล้วแก้ที่ผิด',
+        'ดูตัวอย่าง แล้วกดนำเข้า',
+      ],
+      note: 'ระบบจะยังไม่บันทึกอะไรจนกว่าคุณจะยืนยันการนำเข้า',
+    },
+  },
+  requirements: {
+    en: {
+      about: 'What the product must do. Each requirement shows the cases that test it.',
+      steps: [
+        'Add requirements by hand, from Excel or from Jira.',
+        'Link cases to a requirement to see coverage.',
+        'A changed requirement flags the cases and tests that depend on it.',
+      ],
+    },
+    th: {
+      about: 'สิ่งที่ผลิตภัณฑ์ต้องทำได้ แต่ละข้อกำหนดจะแสดงเทสต์เคสที่ทดสอบข้อนั้น',
+      steps: [
+        'เพิ่มข้อกำหนดเอง นำเข้าจาก Excel หรือจาก Jira',
+        'เชื่อมเทสต์เคสกับข้อกำหนดเพื่อดูความครอบคลุม',
+        'เมื่อข้อกำหนดเปลี่ยน ระบบจะทำเครื่องหมายเคสและผลทดสอบที่เกี่ยวข้อง',
+      ],
+    },
+  },
+  reviews: {
+    en: {
+      about: 'Cases sent for review, and the reviews waiting for you.',
+      steps: [
+        'Open a review to read the case and its changes.',
+        'Approve it or send it back with a comment.',
+        'Rules (who may review) are set in the project settings.',
+      ],
+    },
+    th: {
+      about: 'เทสต์เคสที่ส่งรีวิว และรีวิวที่รอคุณ',
+      steps: [
+        'เปิดรีวิวเพื่ออ่านเคสและสิ่งที่เปลี่ยน',
+        'อนุมัติ หรือส่งกลับพร้อมความเห็น',
+        'กฎ (ใครรีวิวได้) ตั้งในการตั้งค่าโปรเจกต์',
+      ],
+    },
+  },
+  'shared-steps': {
+    en: {
+      about:
+        'Reusable step sets, such as logging in or pairing the adapter, that cases can include.',
+      steps: [
+        'Create a set once and add its steps.',
+        'Include it in a step-by-step case instead of copying the steps.',
+        'Editing a set updates every case that uses it.',
+      ],
+    },
+    th: {
+      about: 'ชุดขั้นตอนที่ใช้ซ้ำได้ เช่น เข้าสู่ระบบ หรือจับคู่อะแดปเตอร์ ซึ่งเทสต์เคสนำไปรวมได้',
+      steps: [
+        'สร้างชุดขั้นตอนครั้งเดียวและเพิ่มขั้นตอน',
+        'ใส่ชุดนั้นในเคสแบบทีละขั้นตอนแทนการคัดลอกขั้นตอน',
+        'เมื่อแก้ชุด ทุกเคสที่ใช้ชุดนั้นจะเปลี่ยนตาม',
+      ],
+    },
+  },
+  sessions: {
+    en: {
+      about: 'Exploratory testing: unscripted, time-boxed sessions with a charter.',
+      steps: [
+        'Start a session with a charter (what to explore and why).',
+        'Take notes and report defects while you test.',
+        'End the session and review what was found.',
+      ],
+    },
+    th: {
+      about: 'การทดสอบเชิงสำรวจ เป็นเซสชันที่ไม่มีสคริปต์ จำกัดเวลา และมี charter กำกับ',
+      steps: [
+        'เริ่มเซสชันพร้อม charter (จะสำรวจอะไรและเพราะอะไร)',
+        'จดบันทึกและแจ้ง defect ระหว่างทดสอบ',
+        'จบเซสชันและทบทวนสิ่งที่พบ',
+      ],
+    },
+  },
+  session: {
+    en: {
+      about: 'One exploratory session: its charter, notes, time and the defects found.',
+      steps: [
+        'Write notes as you go; they stay with the session.',
+        'Report a defect from here and it is linked to the session.',
+        'Finish the session when the time is up.',
+      ],
+    },
+    th: {
+      about: 'เซสชันเชิงสำรวจหนึ่งเซสชัน ได้แก่ charter บันทึก เวลา และ defect ที่พบ',
+      steps: [
+        'จดบันทึกไปเรื่อยๆ บันทึกจะอยู่กับเซสชัน',
+        'แจ้ง defect จากหน้านี้แล้วจะเชื่อมกับเซสชันให้',
+        'จบเซสชันเมื่อหมดเวลา',
+      ],
+    },
+  },
+  reports: {
+    en: {
+      about: 'Trend, summary report, defects, releases, coverage and traceability for the project.',
+      steps: [
+        'Choose a report and the period.',
+        'Open a result to see the plans or defects behind it.',
+        'Export the summary report into the controlled form.',
+      ],
+    },
+    th: {
+      about: 'แนวโน้ม รายงานสรุปผล defect รุ่นที่ปล่อย ความครอบคลุม และ traceability ของโปรเจกต์',
+      steps: [
+        'เลือกรายงานและช่วงเวลา',
+        'เปิดผลลัพธ์เพื่อดูแผนหรือ defect ที่อยู่เบื้องหลัง',
+        'ส่งออกรายงานสรุปผลลงฟอร์มควบคุม',
+      ],
+    },
+  },
+  releases: {
+    en: {
+      about:
+        'Releases of the product. A release is one step; list the application builds you test under it.',
+      steps: [
+        'Create a release and give it dates.',
+        'Add the builds (app versions) tested in it.',
+        'Plans are grouped under their release on the dashboard.',
+      ],
+    },
+    th: {
+      about:
+        'รุ่นที่ปล่อยของผลิตภัณฑ์ หนึ่งรุ่นคือหนึ่งขั้น ให้ใส่รายการบิลด์ของแอปที่ทดสอบในรุ่นนั้น',
+      steps: [
+        'สร้างรุ่นที่ปล่อยและกำหนดวันที่',
+        'เพิ่มบิลด์ (เวอร์ชันแอป) ที่ทดสอบในรุ่นนั้น',
+        'แผนจะถูกจัดกลุ่มตามรุ่นที่ปล่อยบนแดชบอร์ด',
+      ],
+    },
+  },
+  team: {
+    en: {
+      about: 'Who holds which topic in a release, how far they are and what still has no owner.',
+      steps: [
+        'Pick a release.',
+        'Give an unowned topic to someone, or move it to another person.',
+        'Set a due date to remind the owner.',
+      ],
+      note: 'Only managers and leads can open this page.',
+    },
+    th: {
+      about: 'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
+      steps: [
+        'เลือกรุ่นที่ปล่อย',
+        'มอบหัวข้อที่ยังไม่มีเจ้าของให้ใครสักคน หรือย้ายไปให้คนอื่น',
+        'ตั้งกำหนดส่งเพื่อเตือนเจ้าของงาน',
+      ],
+      note: 'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
+    },
+  },
+  members: {
+    en: {
+      about: 'Who is in this project and what each person may do.',
+      steps: [
+        'Add a user and choose a role: Viewer, Tester, Manager or Lead.',
+        'Change a role or remove a member at any time.',
+        'System administrators have lead access to every project.',
+      ],
+    },
+    th: {
+      about: 'ใครอยู่ในโปรเจกต์นี้ และแต่ละคนทำอะไรได้บ้าง',
+      steps: [
+        'เพิ่มผู้ใช้และเลือกบทบาท: Viewer, Tester, Manager หรือ Lead',
+        'เปลี่ยนบทบาทหรือเอาสมาชิกออกได้ทุกเมื่อ',
+        'ผู้ดูแลระบบมีสิทธิ์หัวหน้าทีมในทุกโปรเจกต์',
+      ],
+    },
+  },
+  suites: {
+    en: {
+      about: 'Suites, their custom fields and the environment labels each suite uses.',
+      steps: [
+        'Add a suite and choose the fields its cases have.',
+        'Set the environment labels shown in runs and reports.',
+        'Only leads can edit; everyone else sees it read only.',
+      ],
+    },
+    th: {
+      about: 'ชุดทดสอบ ฟิลด์ที่กำหนดเอง และป้ายสภาพแวดล้อมที่แต่ละชุดใช้',
+      steps: [
+        'เพิ่มชุดทดสอบและเลือกฟิลด์ที่เคสของชุดนั้นมี',
+        'ตั้งป้ายสภาพแวดล้อมที่แสดงในรอบทดสอบและรายงาน',
+        'เฉพาะหัวหน้าทีมแก้ได้ คนอื่นดูได้อย่างเดียว',
+      ],
+    },
+  },
+  settings: {
+    en: {
+      about: 'Project name, document numbers and the review rules.',
+      steps: [
+        'Set the document number pattern used by new plans and reports.',
+        'Choose who must review cases.',
+        'Report templates and integrations are on their own tabs.',
+      ],
+    },
+    th: {
+      about: 'ชื่อโปรเจกต์ เลขที่เอกสาร และกฎการรีวิว',
+      steps: [
+        'ตั้งรูปแบบเลขที่เอกสารที่แผนและรายงานใหม่ใช้',
+        'เลือกว่าใครต้องรีวิวเทสต์เคส',
+        'เทมเพลตรายงานและการเชื่อมต่ออยู่ในแท็บของตัวเอง',
+      ],
+    },
+  },
+  templates: {
+    en: {
+      about: 'The controlled Excel forms that test reports are exported into.',
+      steps: [
+        'Upload the form once.',
+        'Choose which template each kind of report uses.',
+        'Export a report to check it matches the paper form.',
+      ],
+    },
+    th: {
+      about: 'ฟอร์ม Excel ควบคุมที่ใช้ส่งออกรายงานผลการทดสอบ',
+      steps: [
+        'อัปโหลดฟอร์มหนึ่งครั้ง',
+        'เลือกว่ารายงานแต่ละชนิดใช้เทมเพลตไหน',
+        'ส่งออกรายงานเพื่อตรวจว่าตรงกับฟอร์มกระดาษ',
+      ],
+    },
+  },
+  integrations: {
+    en: {
+      about: 'Connect TMT to your issue tracker so defects and requirements can be linked.',
+      steps: [
+        'Enter the tracker address and an access token.',
+        'Test the connection.',
+        'Then report defects to the tracker from a run, or import requirements.',
+      ],
+    },
+    th: {
+      about: 'เชื่อม TMT กับตัวติดตามงาน เพื่อเชื่อม defect และข้อกำหนดเข้าด้วยกัน',
+      steps: [
+        'ใส่ที่อยู่ของตัวติดตามงานและโทเคนเข้าถึง',
+        'ทดสอบการเชื่อมต่อ',
+        'จากนั้นแจ้ง defect ไปยังตัวติดตามงานจากรอบทดสอบ หรือนำเข้าข้อกำหนดได้',
+      ],
+    },
+  },
+  devices: {
+    en: {
+      about:
+        'The device library (models and versions) and the lab’s own units, phones and routers.',
+      steps: [
+        'Library: keep the models and versions the team picks from in test plans.',
+        'Lab devices: register each unit and see who holds it now.',
+        'Scan the QR sticker on a device to take or return it.',
+      ],
+    },
+    th: {
+      about: 'คลังอุปกรณ์ (รุ่นและเวอร์ชัน) และยูนิต มือถือ เราเตอร์ที่มีอยู่จริงในแล็บ',
+      steps: [
+        'คลัง: เก็บรุ่นและเวอร์ชันที่ทีมเลือกใช้ในแผนการทดสอบ',
+        'เครื่องในแล็บ: ลงทะเบียนแต่ละเครื่องและดูว่าตอนนี้ใครถืออยู่',
+        'สแกน QR ที่ติดบนอุปกรณ์เพื่อยืมหรือคืน',
+      ],
+    },
+  },
+  'device-stickers': {
+    en: {
+      about: 'A sheet of QR stickers for the lab devices.',
+      steps: [
+        'Print the sheet and stick one on each unit, phone or router.',
+        'Scanning a sticker shows who holds the device.',
+        'Set PUBLIC_URL on the server so phones can reach the address in the code.',
+      ],
+    },
+    th: {
+      about: 'แผ่นสติกเกอร์ QR สำหรับอุปกรณ์ในแล็บ',
+      steps: [
+        'พิมพ์แผ่นสติกเกอร์แล้วติดหนึ่งแผ่นที่ยูนิต มือถือ หรือเราเตอร์แต่ละเครื่อง',
+        'สแกนสติกเกอร์เพื่อดูว่าใครถืออุปกรณ์นั้นอยู่',
+        'ตั้งค่า PUBLIC_URL ที่เซิร์ฟเวอร์เพื่อให้มือถือเข้าถึงที่อยู่ใน QR ได้',
+      ],
+    },
+  },
+  stands: {
+    en: {
+      about:
+        'Which AC model is on which stand, who has a stand booked and the requests to technicians.',
+      steps: [
+        'Book a stand for a time, or ask a technician to install or uninstall a model.',
+        'Report a problem on a stand; the technicians are told.',
+        'Scan the QR sticker on a stand to do the same from a phone.',
+      ],
+    },
+    th: {
+      about: 'แอร์รุ่นไหนติดอยู่สแตนด์ไหน ใครจองสแตนด์ไว้ และคำขอที่ส่งถึงช่าง',
+      steps: [
+        'จองสแตนด์ตามช่วงเวลา หรือขอให้ช่างติดตั้งหรือถอดแอร์',
+        'แจ้งปัญหาที่สแตนด์ ช่างจะได้รับแจ้ง',
+        'สแกน QR ที่ติดบนสแตนด์เพื่อทำสิ่งเดียวกันจากมือถือ',
+      ],
+    },
+  },
+  'stand-stickers': {
+    en: {
+      about: 'A sheet of QR stickers for the test stands.',
+      steps: [
+        'Print the sheet; the first sticker is for the lab entrance or a wall.',
+        'Stick one on each stand.',
+        'Set PUBLIC_URL on the server so phones can reach the address in the code.',
+      ],
+    },
+    th: {
+      about: 'แผ่นสติกเกอร์ QR สำหรับสแตนด์ทดสอบ',
+      steps: [
+        'พิมพ์แผ่นสติกเกอร์ แผ่นแรกใช้ติดหน้าห้องแล็บหรือที่ผนัง',
+        'ติดหนึ่งแผ่นที่แต่ละสแตนด์',
+        'ตั้งค่า PUBLIC_URL ที่เซิร์ฟเวอร์เพื่อให้มือถือเข้าถึงที่อยู่ใน QR ได้',
+      ],
+    },
+  },
+  notifications: {
+    en: {
+      about:
+        'Runs given to you, due dates, fixes to retest, changed requirements and report reviews.',
+      steps: [
+        'Open a notification to go to the item.',
+        'Mark one or all as read.',
+        'Filter to see only what is unread.',
+      ],
+    },
+    th: {
+      about:
+        'งานที่ได้รับมอบหมาย กำหนดส่ง defect ที่รอทดสอบซ้ำ ข้อกำหนดที่เปลี่ยน และการรีวิวรายงาน',
+      steps: [
+        'เปิดการแจ้งเตือนเพื่อไปยังรายการนั้น',
+        'ทำเครื่องหมายว่าอ่านแล้วทีละรายการหรือทั้งหมด',
+        'กรองเพื่อดูเฉพาะที่ยังไม่อ่าน',
+      ],
+    },
+  },
+  'api-tokens': {
+    en: {
+      about:
+        'Personal tokens for scripts and CI pipelines. A token acts as you, with your project roles.',
+      steps: [
+        'Create a token and choose how long it lasts.',
+        'Copy it at once; it is shown only one time.',
+        'Revoke a token you no longer use.',
+      ],
+    },
+    th: {
+      about: 'โทเคนส่วนตัวสำหรับสคริปต์และ CI โทเคนทำงานในนามคุณ ด้วยบทบาทโปรเจกต์ของคุณ',
+      steps: [
+        'สร้างโทเคนและเลือกอายุการใช้งาน',
+        'คัดลอกทันที เพราะแสดงให้เห็นครั้งเดียวเท่านั้น',
+        'เพิกถอนโทเคนที่ไม่ใช้แล้ว',
+      ],
+    },
+  },
+  'api-docs': {
+    en: {
+      about: 'The REST API: every endpoint, its parameters and the answers it gives.',
+      steps: [
+        'Create an API token first.',
+        'Send it as a bearer token with each request.',
+        'Use the examples here as a starting point for scripts.',
+      ],
+    },
+    th: {
+      about: 'REST API ได้แก่ ทุก endpoint พารามิเตอร์ และผลลัพธ์ที่ได้',
+      steps: [
+        'สร้างโทเคน API ก่อน',
+        'ส่งโทเคนแบบ bearer ไปกับทุกคำขอ',
+        'ใช้ตัวอย่างในหน้านี้เป็นจุดเริ่มต้นของสคริปต์',
+      ],
+    },
+  },
+  users: {
+    en: {
+      about: 'Local accounts. Project roles are given on each project’s Members page.',
+      steps: [
+        'Create an account, or a technician account for the lab.',
+        'Reset a password or turn an account off.',
+        'Make someone an administrator only when they must manage every project.',
+      ],
+      note: 'Only system administrators can open this page.',
+    },
+    th: {
+      about: 'บัญชีในระบบ บทบาทในแต่ละโปรเจกต์กำหนดที่หน้าสมาชิกของโปรเจกต์นั้น',
+      steps: [
+        'สร้างบัญชีผู้ใช้ หรือบัญชีช่างสำหรับแล็บ',
+        'รีเซ็ตรหัสผ่านหรือปิดบัญชี',
+        'ตั้งใครเป็นผู้ดูแลระบบเมื่อเขาต้องดูแลทุกโปรเจกต์เท่านั้น',
+      ],
+      note: 'เฉพาะผู้ดูแลระบบเท่านั้นที่เปิดหน้านี้ได้',
+    },
+  },
+};

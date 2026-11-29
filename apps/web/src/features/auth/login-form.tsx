@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { formResolver, safeNextPath } from '@/lib/forms';
 import { errorMessage } from '@/lib/notify';
@@ -41,6 +42,7 @@ export function loginErrorMessage(err: unknown): string {
 }
 
 export function LoginForm() {
+  const t = useT();
   const { me, login } = useAuth();
   const router = useRouter();
   const next = safeNextPath(useSearchParams().get('next'));
@@ -83,7 +85,7 @@ export function LoginForm() {
           name="username"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username</FormLabel>
+              <FormLabel>{t('Username')}</FormLabel>
               <FormControl>
                 <Input autoComplete="username" autoFocus required {...field} />
               </FormControl>
@@ -96,7 +98,7 @@ export function LoginForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel>{t('Password')}</FormLabel>
               <FormControl>
                 <PasswordInput autoComplete="current-password" required {...field} />
               </FormControl>
@@ -105,7 +107,7 @@ export function LoginForm() {
           )}
         />
         <Button type="submit" size="lg" className="w-full" loading={submitting}>
-          Sign in
+          {t('Sign in')}
         </Button>
       </form>
     </Form>

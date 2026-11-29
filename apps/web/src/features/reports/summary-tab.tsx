@@ -28,6 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { useSummaryReport, type SummaryView } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -77,6 +78,7 @@ export function SummaryTab({
   planId: number | null;
   defaultView?: SummaryView & { display?: CellDisplay };
 }) {
+  const t = useT();
   const [params, setParams] = useUrlSearchParams();
   const chosen = useMemo(() => readView(params), [params]);
   const untouched =
@@ -111,8 +113,10 @@ export function SummaryTab({
   return (
     <div className="flex flex-col gap-6">
       <SectionCard
-        title="Choose what to see"
-        subtitle="Nest any dimensions on the rows and the columns, and keep only the values you care about."
+        title={t('Choose what to see')}
+        subtitle={t(
+          'Nest any dimensions on the rows and the columns, and keep only the values you care about.',
+        )}
         actions={<SavedViewsBar projectId={projectId} view={view} onApply={setView} />}
       >
         <ViewControls data={data} view={view} onChange={setView} />
@@ -122,8 +126,10 @@ export function SummaryTab({
         {!data || data.scopeRuns === 0 ? (
           <EmptyState
             icon={<Grid3x3 className="size-6" strokeWidth={1.6} />}
-            title="No runs in this scope"
-            description="Runs appear here once a plan has runs with their environment filled in."
+            title={t('No runs in this scope')}
+            description={t(
+              'Runs appear here once a plan has runs with their environment filled in.',
+            )}
           />
         ) : (
           <SummaryResult
@@ -156,6 +162,7 @@ function DimensionList({
   empty: string;
   data: SummaryDTO | undefined;
 }) {
+  const t = useT();
   const free = options.filter((o) => !keys.includes(o.value));
   return (
     <div className="flex flex-col gap-2">
@@ -185,7 +192,7 @@ function DimensionList({
             options={free}
             value={null}
             onChange={(v) => v && onChange([...keys, v])}
-            placeholder={keys.length === 0 ? 'Add a dimension' : 'Add'}
+            placeholder={keys.length === 0 ? t('Add a dimension') : t('Add')}
             searchable={free.length > 8}
             className="h-8 w-auto min-w-[150px]"
           />
@@ -204,6 +211,7 @@ function ViewControls({
   view: SummaryView;
   onChange: (view: SummaryView) => void;
 }) {
+  const t = useT();
   const dims = data?.dimensions ?? [];
   const dimOptions = dims.map((d) => ({ value: d.key, label: d.label }));
   // A dimension chosen earlier (URL, saved view) that the scope no longer carries stays selectable.
@@ -222,35 +230,35 @@ function ViewControls({
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_auto_1fr]">
         <DimensionList
-          label="Rows"
+          label={t('Rows')}
           keys={view.rows}
           options={dimOptions.filter((o) => !view.cols.includes(o.value))}
           onChange={(rows) => onChange({ ...view, rows })}
-          empty="One row"
+          empty={t('One row')}
           data={data}
         />
         <Button
           variant="ghost"
           size="sm"
           className="self-center"
-          aria-label="Swap rows and columns"
+          aria-label={t('Swap rows and columns')}
           disabled={view.rows.length === 0 && view.cols.length === 0}
           onClick={() => onChange({ ...view, rows: view.cols, cols: view.rows })}
         >
           <ArrowLeftRight />
         </Button>
         <DimensionList
-          label="Columns"
+          label={t('Columns')}
           keys={view.cols}
           options={dimOptions.filter((o) => !view.rows.includes(o.value))}
           onChange={(cols) => onChange({ ...view, cols })}
-          empty="Result counts"
+          empty={t('Result counts')}
           data={data}
         />
       </div>
       {filterable.length > 0 && (
         <div>
-          <FieldCaption>Only runs where</FieldCaption>
+          <FieldCaption>{t('Only runs where')}</FieldCaption>
           <div className="grid grid-cols-1 gap-3 min-[576px]:grid-cols-2 lg:grid-cols-4">
             {filterable.map((d) => (
               <div key={d.key} className="flex flex-col gap-1">
@@ -264,7 +272,7 @@ function ViewControls({
                   }))}
                   value={view.filters[d.key] ?? []}
                   onChange={(values) => setFilter(d.key, values)}
-                  placeholder="Any"
+                  placeholder={t('Any')}
                   searchable={d.options.length > 8}
                 />
               </div>
@@ -291,18 +299,19 @@ function SummaryResult({
   onDisplay: (display: CellDisplay) => void;
   onClear: () => void;
 }) {
+  const t = useT();
   const { totals } = data;
   const rate = passRateOf(totals.counts);
   if (totals.runs === 0) {
     return (
       <EmptyState
         icon={<Grid3x3 className="size-6" strokeWidth={1.6} />}
-        title="No run matches these filters"
+        title={t('No run matches these filters')}
         description={`${formatNumber(data.scopeRuns)} runs are in the scope; none has all the values you chose.`}
         action={
           filters > 0 ? (
             <Button variant="outline" onClick={onClear}>
-              Clear filters
+              {t('Clear filters')}
             </Button>
           ) : undefined
         }
@@ -312,19 +321,19 @@ function SummaryResult({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 min-[576px]:grid-cols-3">
-        <StatTile label="Runs" value={formatNumber(totals.runs)}>
+        <StatTile label={t('Runs')} value={formatNumber(totals.runs)}>
           <p className="text-sm text-muted-foreground">
             {totals.runs === data.scopeRuns
-              ? 'All runs in the scope'
+              ? t('All runs in the scope')
               : `of ${formatNumber(data.scopeRuns)} in the scope`}
           </p>
         </StatTile>
-        <StatTile label="Pass rate" value={rate === null ? '—' : formatPercent(rate)}>
+        <StatTile label={t('Pass rate')} value={rate === null ? '—' : formatPercent(rate)}>
           <p className="text-sm text-muted-foreground">
-            OK and OK w/ cond. over OK, NG and Blocked
+            {t('OK and OK w/ cond. over OK, NG and Blocked')}
           </p>
         </StatTile>
-        <StatTile label="Run cases" value={formatNumber(totalOf(totals.counts))}>
+        <StatTile label={t('Run cases')} value={formatNumber(totalOf(totals.counts))}>
           <p className="text-sm text-muted-foreground">{countsSummary(totals.counts)}</p>
         </StatTile>
       </div>
@@ -335,11 +344,11 @@ function SummaryResult({
           <>
             {filters > 0 && (
               <Button variant="ghost" size="sm" onClick={onClear}>
-                Clear filters
+                {t('Clear filters')}
               </Button>
             )}
             <SegmentedControl
-              aria-label="Show in the cells"
+              aria-label={t('Show in the cells')}
               value={display}
               onChange={onDisplay}
               options={DISPLAY_OPTIONS}
@@ -349,7 +358,7 @@ function SummaryResult({
               size="sm"
               onClick={() => saveTextFile('summary.csv', summaryCsv(data))}
             >
-              <Download className="size-4" /> Export CSV
+              <Download className="size-4" /> {t('Export CSV')}
             </Button>
           </>
         }
@@ -393,8 +402,9 @@ function RunLinks({ cell, projectId }: { cell: SummaryCellDTO; projectId: number
 
 /** Row header cells: a value is shown only where it differs from the row above (outer first). */
 function RowHeads({ data, rows, index }: { data: SummaryDTO; rows: string[][]; index: number }) {
+  const t = useT();
   if (data.rows.length === 0) {
-    return <TableCell className="pl-5 align-top font-medium">All test runs</TableCell>;
+    return <TableCell className="pl-5 align-top font-medium">{t('All test runs')}</TableCell>;
   }
   const row = rows[index]!;
   const prev = index > 0 ? rows[index - 1]! : null;
@@ -420,10 +430,11 @@ function RowHeads({ data, rows, index }: { data: SummaryDTO; rows: string[][]; i
 }
 
 function RowHeadNames({ data, rowSpan }: { data: SummaryDTO; rowSpan?: number }) {
+  const t = useT();
   if (data.rows.length === 0) {
     return (
       <TableHead rowSpan={rowSpan} className={cn(TH, 'pl-5')}>
-        Runs
+        {t('Runs')}
       </TableHead>
     );
   }
@@ -452,6 +463,7 @@ function GroupTable({
   projectId: number;
   display: CellDisplay;
 }) {
+  const t = useT();
   const right = cn(TH, 'text-right');
   const lookup = cellLookup(data);
   return (
@@ -460,10 +472,10 @@ function GroupTable({
         <TableHeader>
           <TableRow className={HEAD_ROW}>
             <RowHeadNames data={data} />
-            <TableHead className={right}>Runs</TableHead>
-            <TableHead className={right}>Pass rate</TableHead>
-            {display === 'result' && <TableHead className={TH}>Result</TableHead>}
-            <TableHead className={cn(TH, 'w-[40%] pr-5')}>Results</TableHead>
+            <TableHead className={right}>{t('Runs')}</TableHead>
+            <TableHead className={right}>{t('Pass rate')}</TableHead>
+            {display === 'result' && <TableHead className={TH}>{t('Result')}</TableHead>}
+            <TableHead className={cn(TH, 'w-[40%] pr-5')}>{t('Results')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

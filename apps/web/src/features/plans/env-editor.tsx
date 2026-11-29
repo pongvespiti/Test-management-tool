@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 import { IconButton } from '@/components/common/icon-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n';
 import { useDeviceLibrary } from '@/services/device-library';
 import { useDevices } from '@/services/devices';
 import { useOptions } from '@/services/options';
@@ -26,6 +27,7 @@ const ROW = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_32px] items-start gap-2
 
 /** Editable test environment (configuration): item name + value per line. */
 export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProps) {
+  const t = useT();
   const update = (index: number, patch: Partial<EnvRow>) =>
     onChange(value.map((r, i) => (i === index ? { ...r, ...patch } : r)));
 
@@ -54,20 +56,22 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
     <div className="flex flex-col gap-2">
       {types.length > 0 && (
         <datalist id={`${listId}-labels`}>
-          {types.map((t) => (
-            <option key={t.id} value={t.label} />
+          {types.map((type) => (
+            <option key={type.id} value={type.label} />
           ))}
         </datalist>
       )}
       {value.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {emptyText ??
-            'No environment items. Add what you record for this configuration, e.g. unit model, adapter FW, phone and OS.'}
+            t(
+              'No environment items. Add what you record for this configuration, e.g. unit model, adapter FW, phone and OS.',
+            )}
         </p>
       ) : (
         <div aria-hidden className={ROW}>
-          <span className="text-xs font-semibold text-muted-foreground">Item</span>
-          <span className="text-xs font-semibold text-muted-foreground">Value</span>
+          <span className="text-xs font-semibold text-muted-foreground">{t('Item')}</span>
+          <span className="text-xs font-semibold text-muted-foreground">{t('Value')}</span>
         </div>
       )}
       {value.map((row, index) => {
@@ -79,7 +83,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
             <div>
               <Input
                 aria-label={`Environment item ${index + 1}`}
-                placeholder="Item"
+                placeholder={t('Item')}
                 value={row.label}
                 aria-invalid={labelError ? true : undefined}
                 list={types.length > 0 ? `${listId}-labels` : undefined}
@@ -90,7 +94,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
             <div>
               <Input
                 aria-label={`Value of ${name}`}
-                placeholder="Value"
+                placeholder={t('Value')}
                 value={row.value}
                 aria-invalid={valueError ? true : undefined}
                 list={suggestionsFor(row).length > 0 ? `${listId}-${row.uid}` : undefined}
@@ -126,7 +130,8 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
           onClick={() => onChange([...value, emptyEnvRow()])}
         >
           <Plus />
-          Add item
+
+          {t('Add item')}
         </Button>
         {library.items.length > 0 && (
           <Button
@@ -137,7 +142,8 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
             onClick={() => setPicking(true)}
           >
             <ListTree />
-            Pick from library
+
+            {t('Pick from library')}
           </Button>
         )}
       </div>

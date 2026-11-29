@@ -17,6 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { useT } from '@/lib/i18n';
 import { useChangePassword } from '@/services/auth';
 import { ApiError } from '@/services/client';
 import { formResolver } from '@/lib/forms';
@@ -45,6 +46,7 @@ export const changePasswordFormSchema = z
   });
 
 export function ChangePasswordForm() {
+  const t = useT();
   const { user, logout } = useAuth();
   const router = useRouter();
   const change = useChangePassword();
@@ -75,7 +77,9 @@ export function ChangePasswordForm() {
         {forced && (
           <Alert variant="info">
             <Info />
-            <AlertDescription>Please set your own password before you continue.</AlertDescription>
+            <AlertDescription>
+              {t('Please set your own password before you continue.')}
+            </AlertDescription>
           </Alert>
         )}
         <FormField
@@ -83,7 +87,7 @@ export function ChangePasswordForm() {
           name="currentPassword"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Current password</FormLabel>
+              <FormLabel>{t('Current password')}</FormLabel>
               <FormControl>
                 <PasswordInput autoComplete="current-password" required {...field} />
               </FormControl>
@@ -96,11 +100,13 @@ export function ChangePasswordForm() {
           name="newPassword"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>New password</FormLabel>
+              <FormLabel>{t('New password')}</FormLabel>
               <FormControl>
                 <PasswordInput autoComplete="new-password" required {...field} />
               </FormControl>
-              <FormDescription>At least {PASSWORD_MIN} characters</FormDescription>
+              <FormDescription>
+                {t('At least {PASSWORD_MIN} characters', { PASSWORD_MIN })}
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -110,7 +116,7 @@ export function ChangePasswordForm() {
           name="confirm"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Repeat new password</FormLabel>
+              <FormLabel>{t('Repeat new password')}</FormLabel>
               <FormControl>
                 <PasswordInput autoComplete="new-password" required {...field} />
               </FormControl>
@@ -128,15 +134,15 @@ export function ChangePasswordForm() {
                 router.replace(routes.login());
               }}
             >
-              Sign out
+              {t('Sign out')}
             </Button>
           ) : (
             <Button type="button" variant="outline" onClick={() => router.back()}>
-              Cancel
+              {t('Cancel')}
             </Button>
           )}
           <Button type="submit" loading={change.isPending}>
-            Change password
+            {t('Change password')}
           </Button>
         </div>
       </form>

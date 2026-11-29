@@ -73,36 +73,42 @@ export function UserMenu({ manualUrl = null }: { manualUrl?: string | null }) {
             <DropdownMenuItem asChild>
               <Link href={routes.adminUsers}>
                 <Users />
-                Manage users
+
+                {t('Manage users')}
               </Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
             <Link href={routes.changePassword}>
               <KeyRound />
-              Change password
+
+              {t('Change password')}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setSigning(true)}>
             <PenLine />
-            My signature
+
+            {t('My signature')}
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href={routes.apiTokens}>
               <Ticket />
-              API tokens
+
+              {t('API tokens')}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href={routes.apiDocs}>
               <Braces />
-              REST API docs
+
+              {t('REST API docs')}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
             <Languages className="size-4" aria-hidden />
-            Menu language
+
+            {t('Menu language')}
           </DropdownMenuLabel>
           {LOCALES.map((l) => (
             <DropdownMenuItem
@@ -124,7 +130,8 @@ export function UserMenu({ manualUrl = null }: { manualUrl?: string | null }) {
             }}
           >
             <LogOut />
-            Sign out
+
+            {t('Sign out')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

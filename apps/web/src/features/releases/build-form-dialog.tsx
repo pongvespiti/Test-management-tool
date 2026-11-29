@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreateBuild, useUpdateBuild } from '@/services/builds';
 import { formResolver } from '@/lib/forms';
@@ -45,6 +46,7 @@ function BuildForm({
   build: BuildDTO | null;
   onDone: () => void;
 }) {
+  const t = useT();
   const create = useCreateBuild(projectId);
   const update = useUpdateBuild(projectId);
   const form = useForm({
@@ -56,7 +58,11 @@ function BuildForm({
     try {
       if (build) await update.mutateAsync({ buildId: build.id, ...values });
       else await create.mutateAsync({ releaseId, ...values });
-      notifySuccess(build ? `Build ${values.name} saved.` : `Build ${values.name} added.`);
+      notifySuccess(
+        build
+          ? translateNow('Build {name} saved.', { name: values.name })
+          : translateNow('Build {name} added.', { name: values.name }),
+      );
       onDone();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'BUILD_NAME_TAKEN') {
@@ -75,7 +81,7 @@ function BuildForm({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Build</FormLabel>
+              <FormLabel>{t('Build')}</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. 1.1.7(2.0.0)" required autoFocus {...field} />
               </FormControl>
@@ -88,7 +94,7 @@ function BuildForm({
           name="builtDate"
           render={({ field }) => (
             <FormItem className="w-[220px]">
-              <FormLabel>Build date</FormLabel>
+              <FormLabel>{t('Build date')}</FormLabel>
               <FormControl>
                 <DateInput value={field.value} onChange={field.onChange} />
               </FormControl>
@@ -101,11 +107,11 @@ function BuildForm({
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Notes</FormLabel>
+              <FormLabel>{t('Notes')}</FormLabel>
               <FormControl>
                 <Textarea
                   rows={2}
-                  placeholder="What changed in this build (e.g. bug fixes)"
+                  placeholder={t('What changed in this build (e.g. bug fixes)')}
                   {...field}
                   value={field.value ?? ''}
                 />
@@ -116,10 +122,10 @@ function BuildForm({
         />
         <DialogFooter className="mt-2">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending || update.isPending}>
-            {build ? 'Save' : 'Add build'}
+            {build ? t('Save') : t('Add build')}
           </Button>
         </DialogFooter>
       </form>
@@ -144,11 +150,12 @@ export function BuildFormDialog({
   formKey: number;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>{build ? 'Edit build' : 'New build'}</DialogTitle>
+          <DialogTitle>{build ? t('Edit build') : t('New build')}</DialogTitle>
         </DialogHeader>
         <BuildForm
           key={formKey}

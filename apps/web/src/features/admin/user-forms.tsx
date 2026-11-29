@@ -30,6 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import {
   useCreateUser,
@@ -55,6 +56,7 @@ function GeneratedPasswordField<V extends FieldValues>({
   label: string;
   description?: string;
 }) {
+  const t = useT();
   return (
     <FormField
       control={form.control}
@@ -84,7 +86,8 @@ function GeneratedPasswordField<V extends FieldValues>({
               }
             >
               <RefreshCw />
-              Generate
+
+              {t('Generate')}
             </Button>
           </div>
           {description && <FormDescription>{description}</FormDescription>}
@@ -127,28 +130,32 @@ export function CredentialsNotice({
   username: string;
   password: string;
 }) {
+  const t = useT();
   return (
     <Alert variant="success">
       <CircleCheck />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="gap-2">
         <p className="text-foreground">
-          Give these sign-in details to {displayName}. They must choose a new password when they
-          first sign in. The password is not shown again.
+          {t(
+            'Give these sign-in details to {displayName}. They must choose a new password when they first sign in. The password is not shown again.',
+            { displayName },
+          )}
         </p>
-        <CredentialRow label="Username" value={username} copyLabel="Copy username" />
-        <CredentialRow label="Password" value={password} copyLabel="Copy password" />
+        <CredentialRow label={t('Username')} value={username} copyLabel={t('Copy username')} />
+        <CredentialRow label={t('Password')} value={password} copyLabel={t('Copy password')} />
       </AlertDescription>
     </Alert>
   );
 }
 
 function Done({ children, onDone }: { children: ReactNode; onDone: () => void }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-4">
       {children}
       <DialogFooter>
-        <Button onClick={onDone}>Done</Button>
+        <Button onClick={onDone}>{t('Done')}</Button>
       </DialogFooter>
     </div>
   );
@@ -156,6 +163,7 @@ function Done({ children, onDone }: { children: ReactNode; onDone: () => void })
 
 /** Body of the "New user" dialog; after success it shows the initial credentials. */
 export function CreateUserForm({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const create = useCreateUser();
   const [initialPassword] = useState(generatePassword);
   const [created, setCreated] = useState<{
@@ -195,7 +203,7 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
   if (created)
     return (
       <Done onDone={onDone}>
-        <CredentialsNotice title="User created" {...created} />
+        <CredentialsNotice title={t('User created')} {...created} />
       </Done>
     );
 
@@ -208,11 +216,11 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
             name="username"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Username</FormLabel>
+                <FormLabel>{t('Username')}</FormLabel>
                 <FormControl>
                   <Input required autoComplete="off" autoFocus {...field} />
                 </FormControl>
-                <FormDescription>Used to sign in</FormDescription>
+                <FormDescription>{t('Used to sign in')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -222,11 +230,11 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
             name="displayName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Display name</FormLabel>
+                <FormLabel>{t('Display name')}</FormLabel>
                 <FormControl>
                   <Input required {...field} />
                 </FormControl>
-                <FormDescription>Shown in results and reports</FormDescription>
+                <FormDescription>{t('Shown in results and reports')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -237,7 +245,7 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{t('Email')}</FormLabel>
               <FormControl>
                 <Input type="email" autoComplete="off" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -248,8 +256,8 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
         <GeneratedPasswordField
           form={form}
           name="password"
-          label="Initial password"
-          description="At least 8 characters. The user must change it at first sign-in."
+          label={t('Initial password')}
+          description={t('At least 8 characters. The user must change it at first sign-in.')}
         />
         <FormField
           control={form.control}
@@ -264,8 +272,8 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
                 />
               </FormControl>
               <div className="grid gap-1">
-                <FormLabel>Administrator</FormLabel>
-                <FormDescription>Can manage users and every project</FormDescription>
+                <FormLabel>{t('Administrator')}</FormLabel>
+                <FormDescription>{t('Can manage users and every project')}</FormDescription>
               </div>
             </FormItem>
           )}
@@ -283,10 +291,11 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
                 />
               </FormControl>
               <div className="grid gap-1">
-                <FormLabel>Technician</FormLabel>
+                <FormLabel>{t('Technician')}</FormLabel>
                 <FormDescription>
-                  Sees only the test stands and handles install / uninstall requests; no projects or
-                  test cases
+                  {t(
+                    'Sees only the test stands and handles install / uninstall requests; no projects or test cases',
+                  )}
                 </FormDescription>
                 <FormMessage />
               </div>
@@ -295,10 +304,10 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
         />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending}>
-            Create user
+            {t('Create user')}
           </Button>
         </DialogFooter>
       </form>
@@ -308,6 +317,7 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
 
 /** Body of the "Edit user" dialog. Admins cannot demote or deactivate themselves. */
 export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => void }) {
+  const t = useT();
   const { user: me } = useAuth();
   const isSelf = me?.id === user.id;
   const update = useUpdateUser();
@@ -341,16 +351,16 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
     <Form {...form}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <div className="grid gap-2">
-          <Label htmlFor="edit-user-username">Username</Label>
+          <Label htmlFor="edit-user-username">{t('Username')}</Label>
           <Input id="edit-user-username" value={user.username} disabled />
-          <p className="text-xs text-muted-foreground">Usernames cannot be changed</p>
+          <p className="text-xs text-muted-foreground">{t('Usernames cannot be changed')}</p>
         </div>
         <FormField
           control={form.control}
           name="displayName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Display name</FormLabel>
+              <FormLabel>{t('Display name')}</FormLabel>
               <FormControl>
                 <Input required autoFocus {...field} value={field.value ?? ''} />
               </FormControl>
@@ -363,7 +373,7 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{t('Email')}</FormLabel>
               <FormControl>
                 <Input type="email" autoComplete="off" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -421,10 +431,10 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
         ))}
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={update.isPending}>
-            Save
+            {t('Save')}
           </Button>
         </DialogFooter>
       </form>
@@ -434,6 +444,7 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
 
 /** Body of the "Reset password" dialog: signs the user out everywhere and forces a change. */
 export function ResetPasswordForm({ user, onDone }: { user: UserDTO; onDone: () => void }) {
+  const t = useT();
   const reset = useResetPassword();
   const [initialPassword] = useState(generatePassword);
   const [done, setDone] = useState<string | null>(null);
@@ -455,7 +466,7 @@ export function ResetPasswordForm({ user, onDone }: { user: UserDTO; onDone: () 
     return (
       <Done onDone={onDone}>
         <CredentialsNotice
-          title="Password reset"
+          title={t('Password reset')}
           displayName={user.displayName}
           username={user.username}
           password={done}
@@ -467,20 +478,22 @@ export function ResetPasswordForm({ user, onDone }: { user: UserDTO; onDone: () 
     <Form {...form}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <p className="text-sm">
-          {user.displayName} ({user.username}) will be signed out on every device and must choose a
-          new password at next sign-in.
+          {t(
+            '{displayName} ({username}) will be signed out on every device and must choose a new password at next sign-in.',
+            { displayName: user.displayName, username: user.username },
+          )}
         </p>
-        <GeneratedPasswordField form={form} name="newPassword" label="Temporary password" />
+        <GeneratedPasswordField form={form} name="newPassword" label={t('Temporary password')} />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             type="submit"
             loading={reset.isPending}
             className="bg-warning text-white hover:bg-warning/90"
           >
-            Reset password
+            {t('Reset password')}
           </Button>
         </DialogFooter>
       </form>

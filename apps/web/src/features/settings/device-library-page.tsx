@@ -36,6 +36,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { ApiError } from '@/services/client';
 import {
@@ -118,6 +119,7 @@ export function AddItemDialog({
   onClose: () => void;
   onAdd: (typeLabel: string, value: string) => void;
 }) {
+  const t = useT();
   const id = useId();
   const [type, setType] = useState('');
   const [value, setValue] = useState('');
@@ -133,8 +135,9 @@ export function AddItemDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            The type becomes the item name in a run environment and a column of the Device under
-            test table.
+            {t(
+              'The type becomes the item name in a run environment and a column of the Device under test table.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -145,7 +148,7 @@ export function AddItemDialog({
           }}
         >
           <div className="grid gap-1.5">
-            <Label htmlFor={`${id}-type`}>Type</Label>
+            <Label htmlFor={`${id}-type`}>{t('Type')}</Label>
             <Input
               id={`${id}-type`}
               list={`${id}-types`}
@@ -154,13 +157,13 @@ export function AddItemDialog({
               onChange={(e) => setType(e.currentTarget.value)}
             />
             <datalist id={`${id}-types`}>
-              {types.map((t) => (
-                <option key={t} value={t} />
+              {types.map((name) => (
+                <option key={name} value={name} />
               ))}
             </datalist>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor={`${id}-value`}>Value</Label>
+            <Label htmlFor={`${id}-value`}>{t('Value')}</Label>
             <Input
               id={`${id}-value`}
               autoFocus
@@ -170,10 +173,10 @@ export function AddItemDialog({
           </div>
           <DialogFooter className="mt-1">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" disabled={!type.trim() || !value.trim()}>
-              Add
+              {t('Add')}
             </Button>
           </DialogFooter>
         </form>
@@ -194,8 +197,9 @@ function MoveUnderDialog({
   onClose: () => void;
   onMove: (parentId: string | null) => void;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState('');
-  const typeOf = (i: LibraryItem) => lib.types.find((t) => t.id === i.typeId)?.label ?? '';
+  const typeOf = (i: LibraryItem) => lib.types.find((type) => type.id === i.typeId)?.label ?? '';
   const choices = item
     ? flattenLibrary(lib).filter(({ item: i }) => moveUnder(lib, item.id, i.id) !== null)
     : [];
@@ -203,8 +207,8 @@ function MoveUnderDialog({
     <Dialog open={item !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Move {item?.value} under…</DialogTitle>
-          <DialogDescription>Its own items move with it.</DialogDescription>
+          <DialogTitle>{t('Move {value} under…', { value: item?.value })}</DialogTitle>
+          <DialogDescription>{t('Its own items move with it.')}</DialogDescription>
         </DialogHeader>
         <RadioGroup
           value={picked}
@@ -212,8 +216,9 @@ function MoveUnderDialog({
           className="max-h-[50vh] gap-1 overflow-auto"
         >
           <label className="flex items-center gap-2 text-sm">
-            <RadioGroupItem value="@top" aria-label="Top level" />
-            Top level
+            <RadioGroupItem value="@top" aria-label={t('Top level')} />
+
+            {t('Top level')}
           </label>
           {choices.map(({ item: i, depth }) => (
             <label
@@ -228,10 +233,10 @@ function MoveUnderDialog({
         </RadioGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button disabled={!picked} onClick={() => onMove(picked === '@top' ? null : picked)}>
-            Move
+            {t('Move')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -249,6 +254,7 @@ function NoteDialog({
   onClose: () => void;
   onSave: (note: string) => void;
 }) {
+  const t = useT();
   const max = useOptions().data?.limits.maxLibraryNote;
   const [text, setText] = useState('');
   const [shown, setShown] = useState<LibraryItem | null>(null);
@@ -260,13 +266,13 @@ function NoteDialog({
     <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <DialogTitle>Note for {item?.value}</DialogTitle>
+          <DialogTitle>{t('Note for {value}', { value: item?.value })}</DialogTitle>
           <DialogDescription>
-            Shown beside the item here, for example where the unit is kept or what it is for.
+            {t('Shown beside the item here, for example where the unit is kept or what it is for.')}
           </DialogDescription>
         </DialogHeader>
         <Textarea
-          aria-label="Note"
+          aria-label={t('Note')}
           rows={4}
           maxLength={max}
           value={text}
@@ -279,10 +285,10 @@ function NoteDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button disabled={max === undefined} onClick={() => onSave(text)}>
-            Save note
+            {t('Save note')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -325,17 +331,18 @@ function RenameImpact({
   description: string;
   preview: RenamePreviewDTO | undefined;
 }) {
+  const t = useT();
   return (
     <p role="note" className="rounded-md bg-muted px-3 py-2 text-sm">
       {description}{' '}
       {preview === undefined
-        ? 'Counting runs…'
+        ? t('Counting runs…')
         : `It is used in ${pluralize(preview.runs, 'run')}, which are changed too.`}
       {preview !== undefined && preview.skippedRuns > 0 && (
         <>
           {' '}
-          {pluralize(preview.skippedRuns, 'run')} of completed test plans stay as signed; reopen the
-          plan first to change them.
+          {pluralize(preview.skippedRuns, 'run')}{' '}
+          {t('of completed test plans stay as signed; reopen the plan first to change them.')}
         </>
       )}
     </p>
@@ -354,6 +361,7 @@ function RenameDialog({
   target: RenameTarget | null;
   onClose: () => void;
 }) {
+  const t = useT();
   const rename = useRenameEnv(projectId);
   const preview = useRenamePreview(projectId, target);
   const [text, setText] = useState('');
@@ -397,8 +405,9 @@ function RenameDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            The new name is also written into existing runs (not those of completed test plans),
-            suite environment templates and saved summary views.
+            {t(
+              'The new name is also written into existing runs (not those of completed test plans), suite environment templates and saved summary views.',
+            )}
           </DialogDescription>
         </DialogHeader>
         {target && (
@@ -412,7 +421,7 @@ function RenameDialog({
           }}
         >
           <Input
-            aria-label="New name"
+            aria-label={t('New name')}
             aria-invalid={error !== null}
             autoFocus
             value={text}
@@ -428,10 +437,10 @@ function RenameDialog({
           )}
           <DialogFooter className="mt-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" disabled={!text.trim() || rename.isPending}>
-              Rename
+              {t('Rename')}
             </Button>
           </DialogFooter>
         </form>
@@ -446,6 +455,7 @@ function RenameDialog({
  * from it; values typed outside it are listed below for a lead to add or map.
  */
 export function DeviceLibraryPanel() {
+  const t = useT();
   const { projectId, can } = useProject();
   const query = useDeviceLibrary(projectId);
   const save = useSaveDeviceLibrary(projectId);
@@ -457,7 +467,7 @@ export function DeviceLibraryPanel() {
   const [noting, setNoting] = useState<LibraryItem | null>(null);
   const [renaming, setRenaming] = useState<RenameTarget | null>(null);
   const [detailing, setDetailing] = useState<LibraryType | null>(null);
-  const typeOf = (i: LibraryItem) => lib.types.find((t) => t.id === i.typeId);
+  const typeOf = (i: LibraryItem) => lib.types.find((type) => type.id === i.typeId);
 
   const commit = async (next: DeviceLibrary | null, refused?: string) => {
     if (!next) {
@@ -491,8 +501,9 @@ export function DeviceLibraryPanel() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Units, adapters, phones and their versions as a tree — put any item under any item. Runs
-          pick their environment from here; lab devices take their model from here.
+          {t(
+            'Units, adapters, phones and their versions as a tree — put any item under any item. Runs pick their environment from here; lab devices take their model from here.',
+          )}
         </p>
         {editable && (
           <div className="flex flex-wrap gap-2">
@@ -501,10 +512,10 @@ export function DeviceLibraryPanel() {
               onClick={() => void runTidy()}
               disabled={lib.items.length === 0 || tidy.isPending}
             >
-              Tidy existing runs
+              {t('Tidy existing runs')}
             </Button>
             <Button onClick={() => setAdding({ parentId: null, title: 'Add item' })}>
-              <Plus /> Add item
+              <Plus /> {t('Add item')}
             </Button>
           </div>
         )}
@@ -513,12 +524,14 @@ export function DeviceLibraryPanel() {
         {rows.length === 0 ? (
           <EmptyState
             icon={<ListTree className="size-6" strokeWidth={1.6} />}
-            title="No items yet"
-            description="Add a top-level item such as Type RA, Platform Android or Adapter type Gen 2, then add items under it."
+            title={t('No items yet')}
+            description={t(
+              'Add a top-level item such as Type RA, Platform Android or Adapter type Gen 2, then add items under it.',
+            )}
           />
         ) : (
           <Card className="gap-0 p-2">
-            <ul role="tree" aria-label="Device library" className="flex flex-col">
+            <ul role="tree" aria-label={t('Device library')} className="flex flex-col">
               {rows.map(({ item, depth }) => {
                 const type = typeOf(item);
                 const hasChildren = lib.items.some((i) => i.parentId === item.id);
@@ -608,7 +621,7 @@ export function DeviceLibraryPanel() {
                           label={`Delete ${item.value}`}
                           tone="danger"
                           disabled={hasChildren}
-                          title={hasChildren ? 'Delete or move its items first' : undefined}
+                          title={hasChildren ? t('Delete or move its items first') : undefined}
                           onClick={() => void commit(removeItem(lib, item.id))}
                         >
                           <Trash2 />
@@ -623,38 +636,38 @@ export function DeviceLibraryPanel() {
         )}
 
         {lib.types.length > 0 && (
-          <section aria-label="Types" className="mt-6 flex flex-col gap-2">
-            <h2 className="text-sm font-semibold">Types</h2>
+          <section aria-label={t('Types')} className="mt-6 flex flex-col gap-2">
+            <h2 className="text-sm font-semibold">{t('Types')}</h2>
             <div className="flex flex-wrap gap-2">
-              {lib.types.map((t) => (
+              {lib.types.map((type) => (
                 <span
-                  key={t.id}
+                  key={type.id}
                   className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-2 py-1 text-sm"
                 >
                   {editable ? (
                     <TypeColour
-                      label={t.label}
-                      color={t.color}
-                      onPick={(c) => void commit(setTypeColor(lib, t.id, c))}
+                      label={type.label}
+                      color={type.color}
+                      onPick={(c) => void commit(setTypeColor(lib, type.id, c))}
                     />
                   ) : (
-                    t.color && (
-                      <span className="size-2.5 rounded-full" style={{ background: t.color }} />
+                    type.color && (
+                      <span className="size-2.5 rounded-full" style={{ background: type.color }} />
                     )
                   )}
-                  {t.label}
-                  {t.group && <span className="text-muted-foreground">· {t.group}</span>}
+                  {type.label}
+                  {type.group && <span className="text-muted-foreground">· {type.group}</span>}
                   {editable && (
                     <>
                       <IconButton
-                        label={`Rename type ${t.label}`}
-                        onClick={() => setRenaming({ kind: 'list', from: t.label })}
+                        label={`Rename type ${type.label}`}
+                        onClick={() => setRenaming({ kind: 'list', from: type.label })}
                       >
                         <Pencil />
                       </IconButton>
                       <IconButton
-                        label={`Group and header colour of ${t.label}`}
-                        onClick={() => setDetailing(t)}
+                        label={`Group and header colour of ${type.label}`}
+                        onClick={() => setDetailing(type)}
                       >
                         <Palette />
                       </IconButton>

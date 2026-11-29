@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useT } from '@/lib/i18n';
 
 type Tool = 'rect' | 'arrow' | 'pen' | 'highlight' | 'text';
 
@@ -83,6 +84,7 @@ export function AnnotateDialog({
   onClose: () => void;
   onDone: (png: Blob) => void;
 }) {
+  const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [base, setBase] = useState<HTMLImageElement | null>(null);
   const [tool, setTool] = useState<Tool>('rect');
@@ -123,9 +125,9 @@ export function AnnotateDialog({
     <Dialog open={image !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[920px]">
         <DialogHeader>
-          <DialogTitle>Draw on the picture</DialogTitle>
+          <DialogTitle>{t('Draw on the picture')}</DialogTitle>
           <DialogDescription>
-            Point at the spot: a box, an arrow, a highlight or a short note.
+            {t('Point at the spot: a box, an arrow, a highlight or a short note.')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">
@@ -133,21 +135,21 @@ export function AnnotateDialog({
             type="single"
             value={tool}
             onValueChange={(v) => v && setTool(v as Tool)}
-            aria-label="Drawing tool"
+            aria-label={t('Drawing tool')}
           >
-            <ToggleGroupItem value="rect" aria-label="Box">
+            <ToggleGroupItem value="rect" aria-label={t('Box')}>
               <Square />
             </ToggleGroupItem>
-            <ToggleGroupItem value="arrow" aria-label="Arrow">
+            <ToggleGroupItem value="arrow" aria-label={t('Arrow')}>
               <ArrowUpRight />
             </ToggleGroupItem>
-            <ToggleGroupItem value="pen" aria-label="Pen">
+            <ToggleGroupItem value="pen" aria-label={t('Pen')}>
               <Pen />
             </ToggleGroupItem>
-            <ToggleGroupItem value="highlight" aria-label="Highlighter">
+            <ToggleGroupItem value="highlight" aria-label={t('Highlighter')}>
               <Highlighter />
             </ToggleGroupItem>
-            <ToggleGroupItem value="text" aria-label="Text">
+            <ToggleGroupItem value="text" aria-label={t('Text')}>
               <Type />
             </ToggleGroupItem>
           </ToggleGroup>
@@ -158,7 +160,8 @@ export function AnnotateDialog({
             onClick={() => setShapes((s) => s.slice(0, -1))}
           >
             <Undo2 />
-            Undo
+
+            {t('Undo')}
           </Button>
         </div>
         <div className="max-h-[60vh] overflow-auto rounded-md border bg-muted/30">
@@ -167,7 +170,7 @@ export function AnnotateDialog({
               ref={canvas}
               width={width}
               height={height}
-              aria-label="Picture to draw on"
+              aria-label={t('Picture to draw on')}
               className="block w-full cursor-crosshair touch-none"
               onPointerDown={(e) => {
                 const [x, y] = pos(e);
@@ -202,13 +205,13 @@ export function AnnotateDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             disabled={!base}
             onClick={() => canvas.current?.toBlob((b) => b && onDone(b), 'image/png')}
           >
-            Use this picture
+            {t('Use this picture')}
           </Button>
         </DialogFooter>
       </DialogContent>

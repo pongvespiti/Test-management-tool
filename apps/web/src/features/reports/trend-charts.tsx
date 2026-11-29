@@ -19,6 +19,7 @@ import {
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
   burndownRows,
@@ -130,11 +131,12 @@ export function BurndownChart({
   points: TrendPointDTO[];
   height?: number;
 }) {
+  const t = useT();
   return (
     <AreaTrend
       data={burndownRows(points)}
       dataKey="remaining"
-      label="Remaining untested"
+      label={t('Remaining untested')}
       height={height}
     />
   );
@@ -184,6 +186,7 @@ export function TrendTable({
   remaining?: boolean;
   passRate?: boolean;
 }) {
+  const t = useT();
   const rows = points.toReversed();
   const head = cn(TH, 'sticky top-0 z-[1] text-right');
   return (
@@ -196,16 +199,16 @@ export function TrendTable({
       >
         <TableHeader>
           <TableRow className={HEAD_ROW}>
-            <TableHead className={cn(TH, 'sticky top-0 z-[1]')}>Date</TableHead>
-            <TableHead className={head}>Executed</TableHead>
+            <TableHead className={cn(TH, 'sticky top-0 z-[1]')}>{t('Date')}</TableHead>
+            <TableHead className={head}>{t('Executed')}</TableHead>
             {statuses &&
               EXECUTED_SERIES.map((s) => (
                 <TableHead key={s.key} className={head}>
                   {s.label}
                 </TableHead>
               ))}
-            {remaining && <TableHead className={head}>Remaining</TableHead>}
-            {passRate && <TableHead className={head}>Pass rate</TableHead>}
+            {remaining && <TableHead className={head}>{t('Remaining')}</TableHead>}
+            {passRate && <TableHead className={head}>{t('Pass rate')}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody className="tabular-nums">

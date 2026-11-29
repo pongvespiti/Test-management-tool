@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreateSession, useUpdateSession } from '@/services/sessions';
 import { schemaErrors } from '@/lib/form-errors';
@@ -50,6 +51,7 @@ const LABEL = 'text-sm font-medium';
 
 /** Create or edit an exploratory session: charter, who, what is under test, time box, environment. */
 export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
+  const t = useT();
   const { projectId } = useProject();
   const { user } = useAuth();
   const create = useCreateSession(projectId);
@@ -104,7 +106,11 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
       const saved = session
         ? await update.mutateAsync({ sessionId: session.id, ...body() })
         : await create.mutateAsync(body());
-      notifySuccess(session ? `${saved.key} saved.` : `Session ${saved.key} created.`);
+      notifySuccess(
+        session
+          ? translateNow('{key} saved.', { key: saved.key })
+          : translateNow('Session {key} created.', { key: saved.key }),
+      );
       onSaved?.(saved);
       onClose();
     } catch (err) {
@@ -118,10 +124,13 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{session ? `Edit ${session.key}` : 'New exploratory session'}</DialogTitle>
+          <DialogTitle>
+            {session ? `Edit ${session.key}` : t('New exploratory session')}
+          </DialogTitle>
           <DialogDescription>
-            A time-boxed session with a charter: what to explore and what to look for. Write notes
-            and link defects while you test.
+            {t(
+              'A time-boxed session with a charter: what to explore and what to look for. Write notes and link defects while you test.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -134,7 +143,7 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
         >
           <div className={FIELD}>
             <label htmlFor="session-title" className={LABEL}>
-              Title
+              {t('Title')}
             </label>
             <Input
               id="session-title"
@@ -149,14 +158,14 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
           </div>
           <div className={FIELD}>
             <label htmlFor="session-charter" className={LABEL}>
-              Charter
+              {t('Charter')}
             </label>
             <Textarea
               id="session-charter"
               rows={3}
               value={charter}
               onChange={(e) => setCharter(e.target.value)}
-              placeholder="Explore … with … to discover …"
+              placeholder={t('Explore … with … to discover …')}
               aria-invalid={!!errors.charter}
             />
             {errors.charter && <p className="text-sm text-destructive">{errors.charter}</p>}
@@ -164,7 +173,7 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className={FIELD}>
               <label htmlFor="session-owner" className={LABEL}>
-                Tester
+                {t('Tester')}
               </label>
               <UserSelect
                 id="session-owner"
@@ -172,12 +181,12 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
                 value={ownerId}
                 onChange={setOwnerId}
                 roles={['tester', 'lead']}
-                placeholder="No one yet"
+                placeholder={t('No one yet')}
               />
             </div>
             <div className={FIELD}>
               <label htmlFor="session-time-box" className={LABEL}>
-                Time box (minutes)
+                {t('Time box (minutes)')}
               </label>
               <Input
                 id="session-time-box"
@@ -193,7 +202,7 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
             </div>
             <div className={FIELD}>
               <label htmlFor="session-release" className={LABEL}>
-                Release
+                {t('Release')}
               </label>
               <ReleaseSelect
                 id="session-release"
@@ -207,7 +216,7 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
             </div>
             <div className={FIELD}>
               <label htmlFor="session-build" className={LABEL}>
-                Build
+                {t('Build')}
               </label>
               <BuildSelect
                 id="session-build"
@@ -223,18 +232,18 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
           </div>
           <div className={FIELD}>
             <label htmlFor="session-references" className={LABEL}>
-              References
+              {t('References')}
             </label>
             <Input
               id="session-references"
               value={references}
               onChange={(e) => setReferences(e.target.value)}
-              placeholder="Requirement IDs or Jira keys, e.g. REQ-12, IOT-345"
+              placeholder={t('Requirement IDs or Jira keys, e.g. REQ-12, IOT-345')}
               aria-invalid={!!errors.references}
             />
             {errors.references && <p className="text-sm text-destructive">{errors.references}</p>}
           </div>
-          <LabeledDivider label="Test environment" />
+          <LabeledDivider label={t('Test environment')} />
           <EnvEditor
             value={rows}
             onChange={setRows}
@@ -242,10 +251,10 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
           />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" loading={pending}>
-              {session ? 'Save' : 'Create session'}
+              {session ? t('Save') : t('Create session')}
             </Button>
           </DialogFooter>
         </form>

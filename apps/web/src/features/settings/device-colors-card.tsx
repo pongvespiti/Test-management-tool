@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useOptions } from '@/services/options';
 import { useUpdateProject } from '@/services/projects';
@@ -32,36 +33,37 @@ const FALLBACK_STRIPE = '#F8F9FA';
 
 /** Small sample of view A and C with the colours being edited. */
 function Preview({ colors }: { colors: DeviceTableColors }) {
+  const t = useT();
   const cell = 'px-2 py-1 text-[11px]';
   return (
     <table
-      aria-label="Colour preview"
+      aria-label={t('Colour preview')}
       className="border-collapse overflow-hidden rounded-md border"
     >
       <thead>
         <tr style={{ backgroundColor: colors.groupBg, color: colors.groupText }}>
           <th colSpan={2} className={`${cell} text-[10px] tracking-wide uppercase`}>
-            Group
+            {t('Group')}
           </th>
         </tr>
         <tr style={{ backgroundColor: shade(colors.groupBg, -0.25), color: colors.groupText }}>
-          <th className={`${cell} text-left`}>Unit</th>
-          <th className={`${cell} text-left`}>Phone</th>
+          <th className={`${cell} text-left`}>{t('Unit')}</th>
+          <th className={`${cell} text-left`}>{t('Phone')}</th>
         </tr>
         <tr style={{ backgroundColor: colors.headerBg, color: colors.headerText }}>
-          <th className={`${cell} text-left`}>Unit</th>
-          <th className={`${cell} text-left`}>Phone</th>
+          <th className={`${cell} text-left`}>{t('Unit')}</th>
+          <th className={`${cell} text-left`}>{t('Phone')}</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td rowSpan={2} className={cell} style={{ backgroundColor: colors.mergedFill }}>
-            ACU-01
+            {t('ACU-01')}
           </td>
-          <td className={cell}>Phone A</td>
+          <td className={cell}>{t('Phone A')}</td>
         </tr>
         <tr style={colors.stripe ? { backgroundColor: colors.stripe } : undefined}>
-          <td className={cell}>Phone B</td>
+          <td className={cell}>{t('Phone B')}</td>
         </tr>
       </tbody>
     </table>
@@ -76,6 +78,7 @@ export function DeviceColorsCard({
   project: ProjectDTO;
   readOnly: boolean;
 }) {
+  const t = useT();
   const update = useUpdateProject(project.id);
   const options = useOptions();
   const [draft, setDraft] = useState<DeviceTableColors>(project.deviceTableSettings.colors);
@@ -108,12 +111,12 @@ export function DeviceColorsCard({
   return (
     <Card className="gap-1 px-5" aria-labelledby="dut-colors-title">
       <h2 id="dut-colors-title" className="font-semibold">
-        Device under test colours
+        {t('Device under test colours')}
       </h2>
       <p className="mb-3 text-sm text-muted-foreground">
-        Used by views A and C, by the &quot;as on screen&quot; print styles and by Excel styles A
-        and C. The formal style stays black and white. Colours of single types and values are set in
-        the Device library.
+        {t(
+          'Used by views A and C, by the "as on screen" print styles and by Excel styles A and C. The formal style stays black and white. Colours of single types and values are set in the Device library.',
+        )}
       </p>
       <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
         <div className="grid max-w-[680px] flex-1 gap-4 sm:grid-cols-2">
@@ -135,11 +138,11 @@ export function DeviceColorsCard({
                 disabled={readOnly}
                 onCheckedChange={(on) => set({ stripe: on ? FALLBACK_STRIPE : null })}
               />
-              <Label htmlFor="dut-striped">Striped rows</Label>
+              <Label htmlFor="dut-striped">{t('Striped rows')}</Label>
             </div>
             {draft.stripe !== null && (
               <ColorField
-                label="Stripe colour"
+                label={t('Stripe colour')}
                 value={draft.stripe}
                 presets={presets}
                 disabled={readOnly}
@@ -154,9 +157,9 @@ export function DeviceColorsCard({
         <ul role="alert" className="mt-3 text-sm text-amber-700">
           {warnings.map((w) => (
             <li key={w.text}>
-              {w.text} is hard to read on its background
-              {minContrast ? ` (aim for a contrast of at least ${minContrast}:1)` : ''}. Try{' '}
-              {readableText(w.bg) === '#FFFFFF' ? 'white' : 'dark'} text.
+              {w.text} {t('is hard to read on its background')}
+              {minContrast ? ` (aim for a contrast of at least ${minContrast}:1)` : ''}
+              {t('. Try')} {readableText(w.bg) === '#FFFFFF' ? 'white' : 'dark'} {t('text.')}
             </li>
           ))}
         </ul>
@@ -168,10 +171,10 @@ export function DeviceColorsCard({
             onClick={() => setDraft(DEFAULT_DEVICE_TABLE_COLORS)}
             disabled={update.isPending}
           >
-            Reset to default
+            {t('Reset to default')}
           </Button>
           <Button loading={update.isPending} onClick={() => void save()}>
-            Save colours
+            {t('Save colours')}
           </Button>
         </div>
       )}

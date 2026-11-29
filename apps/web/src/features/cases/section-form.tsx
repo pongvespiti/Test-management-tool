@@ -22,6 +22,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { translateNow, useT } from '@/lib/i18n';
 import { useCreateSection, useUpdateSection } from '@/services/library';
 import { formResolver, toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -47,6 +48,7 @@ interface SectionFormProps {
 
 /** Create a (sub-)section or rename/move one. */
 function SectionForm({ projectId, suiteId, tree, dialog, onDone }: SectionFormProps) {
+  const t = useT();
   const create = useCreateSection(projectId);
   const update = useUpdateSection(projectId);
   const editing = dialog.mode === 'edit' ? dialog.node : null;
@@ -72,7 +74,11 @@ function SectionForm({ projectId, suiteId, tree, dialog, onDone }: SectionFormPr
       const section = editing
         ? await update.mutateAsync({ sectionId: editing.id, ...values })
         : await create.mutateAsync({ suiteId, ...values });
-      notifySuccess(editing ? `Section ${values.name} saved.` : `Section ${values.name} created.`);
+      notifySuccess(
+        editing
+          ? translateNow('Section {name} saved.', { name: values.name })
+          : translateNow('Section {name} created.', { name: values.name }),
+      );
       onDone(section);
     } catch (err) {
       notifyError(err, 'Could not save the section');
@@ -88,7 +94,7 @@ function SectionForm({ projectId, suiteId, tree, dialog, onDone }: SectionFormPr
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Name</FormLabel>
+                <FormLabel>{t('Name')}</FormLabel>
                 <FormControl>
                   <Input required autoFocus {...field} />
                 </FormControl>
@@ -101,11 +107,11 @@ function SectionForm({ projectId, suiteId, tree, dialog, onDone }: SectionFormPr
             name="code"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Code</FormLabel>
+                <FormLabel>{t('Code')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
-                <FormDescription>Optional, e.g. 3.2 or A-01</FormDescription>
+                <FormDescription>{t('Optional, e.g. 3.2 or A-01')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -116,7 +122,7 @@ function SectionForm({ projectId, suiteId, tree, dialog, onDone }: SectionFormPr
           name="parentId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Parent section</FormLabel>
+              <FormLabel>{t('Parent section')}</FormLabel>
               <FormControl>
                 <ComboboxSelect
                   options={parentOptions}
@@ -124,7 +130,7 @@ function SectionForm({ projectId, suiteId, tree, dialog, onDone }: SectionFormPr
                     field.value === null || field.value === undefined ? '' : String(field.value)
                   }
                   onChange={(v) => field.onChange(toId(v))}
-                  searchPlaceholder="Search sections…"
+                  searchPlaceholder={t('Search sections…')}
                 />
               </FormControl>
               <FormMessage />
@@ -133,10 +139,10 @@ function SectionForm({ projectId, suiteId, tree, dialog, onDone }: SectionFormPr
         />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={() => onDone()}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending || update.isPending}>
-            {editing ? 'Save' : 'Create section'}
+            {editing ? t('Save') : t('Create section')}
           </Button>
         </DialogFooter>
       </form>
@@ -155,11 +161,14 @@ export function SectionFormDialog({
   formKey: number;
   onClose: (section?: SectionNode) => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>{props.dialog.mode === 'edit' ? 'Edit section' : 'New section'}</DialogTitle>
+          <DialogTitle>
+            {props.dialog.mode === 'edit' ? t('Edit section') : t('New section')}
+          </DialogTitle>
         </DialogHeader>
         <SectionForm key={formKey} {...props} onDone={onClose} />
       </DialogContent>

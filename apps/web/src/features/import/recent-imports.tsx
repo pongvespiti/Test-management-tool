@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { useImports } from '@/services/imports';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -25,6 +26,7 @@ const LINK = 'text-primary underline-offset-4 hover:underline';
 
 /** Latest imports of the project (Excel/CSV cases and JUnit results). */
 export function RecentImports({ limit = 10 }: { limit?: number }) {
+  const t = useT();
   const { projectId } = useProject();
   const imports = useImports(projectId);
   const list = (imports.data ?? []).slice(0, limit);
@@ -32,10 +34,10 @@ export function RecentImports({ limit = 10 }: { limit?: number }) {
   return (
     <Card className="gap-0 py-0">
       <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-3">
-        <h2 className="font-semibold">Recent imports</h2>
+        <h2 className="font-semibold">{t('Recent imports')}</h2>
         {imports.data && imports.data.length > limit && (
           <span className="text-xs text-muted-foreground">
-            Latest {limit} of {imports.data.length}
+            {t('Latest {limit} of {count}', { limit, count: imports.data.length })}
           </span>
         )}
       </div>
@@ -44,17 +46,17 @@ export function RecentImports({ limit = 10 }: { limit?: number }) {
           <EmptyState
             compact
             icon={<History className="size-6" strokeWidth={1.6} />}
-            title="No imports yet"
-            description="Imported workbooks are listed here with what they created."
+            title={t('No imports yet')}
+            description={t('Imported workbooks are listed here with what they created.')}
           />
         ) : (
           <Table className="min-w-[760px]">
             <TableHeader>
               <TableRow>
-                <TableHead>File</TableHead>
-                <TableHead className="w-[200px]">Into</TableHead>
-                <TableHead>Result</TableHead>
-                <TableHead className="w-[150px]">When</TableHead>
+                <TableHead>{t('File')}</TableHead>
+                <TableHead className="w-[200px]">{t('Into')}</TableHead>
+                <TableHead>{t('Result')}</TableHead>
+                <TableHead className="w-[150px]">{t('When')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -65,10 +67,10 @@ export function RecentImports({ limit = 10 }: { limit?: number }) {
                       {r.fileName}
                     </p>
                     {r.kind === 'junit' ? (
-                      <StatusPill tone={GRAY}>JUnit results</StatusPill>
+                      <StatusPill tone={GRAY}>{t('JUnit results')}</StatusPill>
                     ) : (
                       <p className="truncate text-xs text-muted-foreground">
-                        Sheet {r.sheet}
+                        {t('Sheet')} {r.sheet}
                         {r.layout ? ` · ${LAYOUT_LABELS[r.layout] ?? r.layout}` : ''}
                       </p>
                     )}
@@ -83,7 +85,7 @@ export function RecentImports({ limit = 10 }: { limit?: number }) {
                     )}
                     {r.run && (
                       <p className="text-xs text-muted-foreground">
-                        Run{' '}
+                        {t('Run')}{' '}
                         <Link href={routes.run(projectId, r.run.id)} className={LINK}>
                           {r.run.code}
                         </Link>

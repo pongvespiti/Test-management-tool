@@ -34,6 +34,7 @@ import {
 import { Kbd } from '@/components/ui/kbd';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { translateNow, useT } from '@/lib/i18n';
 import { useSetResult, type SetResultBody } from '@/services/runs';
 import { notifyError } from '@/lib/notify';
 import { cn } from '@/lib/utils';
@@ -145,6 +146,7 @@ function StepExecution({
   editable: boolean;
   onChange: (index: number, patch: Partial<StepResultDTO>) => void;
 }) {
+  const t = useT();
   return (
     <ol className="m-0 flex list-none flex-col gap-2 p-0">
       {steps.map((s, i) => {
@@ -157,10 +159,12 @@ function StepExecution({
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="text-sm font-bold">Step {i + 1}</span>
+                <span className="text-sm font-bold">
+                  {t('Step')} {i + 1}
+                </span>
                 {s.sharedStepName && (
                   <span
-                    title="From a shared step"
+                    title={t('From a shared step')}
                     className="min-w-0 truncate rounded-sm bg-secondary px-1.5 py-0.5 text-xs font-medium text-[#495057]"
                   >
                     {s.sharedStepName}
@@ -172,13 +176,13 @@ function StepExecution({
             <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-x-4 gap-y-2">
               <div className="min-w-0">
                 <FieldLabel as="div" className="mb-0.5">
-                  Action
+                  {t('Action')}
                 </FieldLabel>
                 <MultilineText value={s.action} />
               </div>
               <div className="min-w-0">
                 <FieldLabel as="div" className="mb-0.5">
-                  Expected
+                  {t('Expected')}
                 </FieldLabel>
                 <MultilineText value={s.expected} />
               </div>
@@ -194,7 +198,7 @@ function StepExecution({
                   rows={1}
                   maxLength={10000}
                   aria-label={`Actual result of step ${i + 1}`}
-                  placeholder="Actual result of this step (optional)"
+                  placeholder={t('Actual result of this step (optional)')}
                   className="max-h-48 min-h-8 py-1 text-xs md:text-xs"
                   value={r.actual}
                   onChange={(e) => onChange(i, { actual: e.currentTarget.value })}
@@ -203,7 +207,7 @@ function StepExecution({
             ) : (
               r.actual && (
                 <p className="mt-1.5 text-xs whitespace-multiline">
-                  <span className="font-semibold">Actual: </span>
+                  <span className="font-semibold">{t('Actual:')} </span>
                   {r.actual}
                 </p>
               )
@@ -232,6 +236,7 @@ interface Props {
  * update, JUnit import). Keyboard shortcuts of the page call the handle.
  */
 export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
+  const t = useT();
   const { projectId } = useProject();
   const setResult = useSetResult(projectId);
   const base = useMemo(() => draftFromCase(rc), [rc]);
@@ -270,8 +275,8 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
 
   useEffect(() => {
     if (savedAt === null) return;
-    const t = window.setTimeout(() => setSavedAt(null), 2500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setSavedAt(null), 2500);
+    return () => window.clearTimeout(timer);
   }, [savedAt]);
 
   const dirty = !sameDraft(draft, base);
@@ -311,7 +316,9 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
         setEdit((cur) => (cur && !sameDraft(cur, d) ? cur : null));
         setSavedAt(Date.now());
       })
-      .catch((err) => notifyError(err, `Could not save ${rc.displayId}`))
+      .catch((err) =>
+        notifyError(err, translateNow('Could not save {displayId}', { displayId: rc.displayId })),
+      )
       .finally(() => {
         if (mounted.current) setSaving(false);
       });
@@ -329,7 +336,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
 
   const resetResult = () =>
     confirmAction({
-      title: `Reset ${rc.displayId} to untested?`,
+      title: translateNow('Reset {displayId} to untested?', { displayId: rc.displayId }),
       message:
         'The current result, actual result, remark, elapsed time and step results are cleared. Earlier results stay in the history.',
       confirmLabel: 'Reset',
@@ -358,7 +365,12 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
             store.set(rcId, null);
             if (mounted.current) setEdit(null);
           })
-          .catch((err) => notifyError(err, `Could not reset ${rc.displayId}`))
+          .catch((err) =>
+            notifyError(
+              err,
+              translateNow('Could not reset {displayId}', { displayId: rc.displayId }),
+            ),
+          )
           .finally(() => {
             if (mounted.current) setSaving(false);
           });
@@ -375,7 +387,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
       <div className="flex flex-col gap-4">
         {stepCount > 0 && (
           <div className="flex flex-col gap-1.5">
-            <FieldLabel>Steps</FieldLabel>
+            <FieldLabel>{t('Steps')}</FieldLabel>
             <StepExecution
               steps={rc.steps}
               results={draft.stepResults}
@@ -385,20 +397,20 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <FieldLabel as="div">Result</FieldLabel>
+          <FieldLabel as="div">{t('Result')}</FieldLabel>
           <ResultBadge status={rc.status} size="md" />
           {rc.elapsedSec ? (
             <span className="text-sm text-muted-foreground">
-              Elapsed {formatClock(rc.elapsedSec)}
+              {t('Elapsed')} {formatClock(rc.elapsedSec)}
             </span>
           ) : null}
         </div>
         <div className="flex flex-col gap-1.5">
-          <FieldLabel as="div">Actual result</FieldLabel>
+          <FieldLabel as="div">{t('Actual result')}</FieldLabel>
           <MultilineText value={rc.actualResult} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <FieldLabel as="div">Remark</FieldLabel>
+          <FieldLabel as="div">{t('Remark')}</FieldLabel>
           <MultilineText value={rc.resultRemark} />
         </div>
       </div>
@@ -410,9 +422,9 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
       {stepCount > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <FieldLabel>Steps</FieldLabel>
+            <FieldLabel>{t('Steps')}</FieldLabel>
             <span className="text-xs text-muted-foreground">
-              {stepsDone} of {stepCount} executed
+              {t('{stepsDone} of {stepCount} executed', { stepsDone, stepCount })}
             </span>
           </div>
           <StepExecution
@@ -425,12 +437,12 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
       )}
 
       <div className="flex flex-col gap-2">
-        <FieldLabel id={`result-label-${rcId}`}>Result</FieldLabel>
+        <FieldLabel id={`result-label-${rcId}`}>{t('Result')}</FieldLabel>
         {suggestion && suggestion !== draft.status && (
           <Alert variant="info" className="py-2">
             <Sparkles />
             <AlertDescription className="flex flex-row flex-wrap items-center gap-2 text-[13px]">
-              <span>All steps executed — suggested result</span>
+              <span>{t('All steps executed — suggested result')}</span>
               <ResultBadge status={suggestion} />
               <Button
                 size="sm"
@@ -438,7 +450,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
                 className="h-6 px-2 text-xs"
                 onClick={() => update({ status: suggestion })}
               >
-                Apply
+                {t('Apply')}
               </Button>
             </AlertDescription>
           </Alert>
@@ -448,21 +460,21 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
           onChange={setStatus}
         />
         <p className="text-xs leading-6 text-muted-foreground">
-          Keys: <Kbd>O</Kbd> OK · <Kbd>N</Kbd> NG · <Kbd>C</Kbd> OK w/ cond. · <Kbd>B</Kbd> Blocked
-          · <Kbd>T</Kbd> N/T · <Kbd>A</Kbd> N/A · <Kbd>J</Kbd>/<Kbd>K</Kbd> next/previous ·{' '}
-          <Kbd>Enter</Kbd> save &amp; next
+          {t('Keys:')} <Kbd>O</Kbd> {t('OK ·')} <Kbd>N</Kbd> {t('NG ·')} <Kbd>C</Kbd>{' '}
+          {t('OK w/ cond. ·')} <Kbd>B</Kbd> {t('Blocked ·')} <Kbd>T</Kbd> N/T · <Kbd>A</Kbd> N/A ·{' '}
+          <Kbd>J</Kbd>/<Kbd>K</Kbd> {t('next/previous ·')} <Kbd>Enter</Kbd> {t('save & next')}
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`actual-${rcId}`} className={FIELD_LABEL}>
-          Actual result
+          {t('Actual result')}
         </label>
         <Textarea
           id={`actual-${rcId}`}
           rows={2}
           maxLength={20000}
-          placeholder="What happened? (required for NG)"
+          placeholder={t('What happened? (required for NG)')}
           className="max-h-72"
           value={draft.actualResult}
           onChange={(e) => update({ actualResult: e.currentTarget.value })}
@@ -470,13 +482,13 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`remark-${rcId}`} className={FIELD_LABEL}>
-          Remark
+          {t('Remark')}
         </label>
         <Textarea
           id={`remark-${rcId}`}
           rows={1}
           maxLength={20000}
-          placeholder="Optional — e.g. reproduced 3/3 times"
+          placeholder={t('Optional — e.g. reproduced 3/3 times')}
           className="max-h-48 min-h-9"
           value={draft.remark}
           onChange={(e) => update({ remark: e.currentTarget.value })}
@@ -488,7 +500,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <TipButton
-              label={running ? 'Pause timer' : 'Start timer'}
+              label={running ? t('Pause timer') : t('Start timer')}
               variant={running ? 'default' : 'outline'}
               onClick={() =>
                 setEdit((cur) => {
@@ -504,7 +516,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
             <TimerDisplay draft={draft} />
             {(draft.elapsedSec > 0 || running) && (
               <TipButton
-                label="Reset timer"
+                label={t('Reset timer')}
                 variant="ghost"
                 className="size-7"
                 onClick={() => update({ elapsedSec: 0, timerStartedAt: null })}
@@ -517,30 +529,32 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
             {savedAt !== null && !dirty ? (
               <span role="status" className="text-xs font-semibold text-success">
                 <Check className="mr-0.5 inline size-3.5 align-[-2px]" aria-hidden />
-                Saved
+
+                {t('Saved')}
               </span>
             ) : dirty ? (
               <span role="status" className="text-xs text-muted-foreground">
-                Unsaved changes
+                {t('Unsaved changes')}
               </span>
             ) : null}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="outline" aria-label="More result actions">
+                <Button size="icon" variant="outline" aria-label={t('More result actions')}>
                   <Ellipsis />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" side="top">
                 <DropdownMenuItem disabled={!dirty} onSelect={() => setEdit(null)}>
                   <RotateCcw />
-                  Discard changes
+
+                  {t('Discard changes')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
                   disabled={rc.status === 'untested' && !rc.actualResult && !rc.resultRemark}
                   onSelect={resetResult}
                 >
-                  Reset to untested…
+                  {t('Reset to untested…')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -550,14 +564,14 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
               loading={saving}
               disabled={!dirty && draft.status === 'untested'}
             >
-              Save
+              {t('Save')}
             </Button>
             <Button
               onClick={() => save(true)}
               disabled={saving && !dirty}
               title={`Save and go to the next case (Enter)${draft.status === 'untested' ? '' : ` — ${RESULT_LABELS[draft.status]}`}`}
             >
-              Save &amp; next
+              {t('Save & next')}
               <ArrowRight />
             </Button>
           </div>

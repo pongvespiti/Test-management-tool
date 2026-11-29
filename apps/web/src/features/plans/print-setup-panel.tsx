@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { useT } from '@/lib/i18n';
 import { VIEW_LABELS } from './device-table-views';
 
 type Choice<K extends keyof PrintSetup> = { value: PrintSetup[K] & string; label: string }[];
@@ -65,6 +66,7 @@ export function PrintSetupPanel({
   onChange: (next: PrintSetup) => void;
   readOnly: boolean;
 }) {
+  const t = useT();
   const select = <K extends keyof PrintSetup>(key: K, label: string, options: Choice<K>) => (
     <div className="grid gap-1">
       <Label htmlFor={`print-${key}`} className="text-xs">
@@ -101,7 +103,7 @@ export function PrintSetupPanel({
   );
   return (
     <section
-      aria-label="Page setup"
+      aria-label={t('Page setup')}
       className="no-print grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       {select('paper', 'Paper', PAPER)}
@@ -118,9 +120,9 @@ export function PrintSetupPanel({
         {toggle('breakPerTopic', 'New page for every topic')}
       </div>
       <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-4">
-        Click &ldquo;Page break&rdquo; between two rows below to start a new page there. In the
-        browser&apos;s print dialog, switch off &ldquo;Headers and footers&rdquo; so the browser
-        does not add its own date and address.
+        {t(
+          "Click “Page break” between two rows below to start a new page there. In the browser's print dialog, switch off “Headers and footers” so the browser does not add its own date and address.",
+        )}
         {readOnly ? ' Only testers and leads can save the page setup.' : ''}
       </p>
     </section>

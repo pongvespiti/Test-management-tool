@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { useReopenReport } from '@/services/reports';
 import { formatDate, formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -31,6 +32,7 @@ export function ReopensTab({
   projectId: number;
   releaseId: number | null;
 }) {
+  const t = useT();
   const query = useReopenReport(projectId, { releaseId });
   const data = query.data;
   return (
@@ -38,8 +40,8 @@ export function ReopensTab({
       {!data || data.totals.defects === 0 ? (
         <EmptyState
           icon={<RotateCcw className="size-6" strokeWidth={1.6} />}
-          title="No defects in this scope"
-          description="Reopen counts appear once defects are reported and moved to Reopened."
+          title={t('No defects in this scope')}
+          description={t('Reopen counts appear once defects are reported and moved to Reopened.')}
         />
       ) : (
         <ReopensContent data={data} projectId={projectId} />
@@ -49,24 +51,25 @@ export function ReopensTab({
 }
 
 function ReopensContent({ data, projectId }: { data: ReopenReportDTO; projectId: number }) {
+  const t = useT();
   const { totals } = data;
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 min-[576px]:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Reopened defects" value={formatNumber(totals.reopenedDefects)}>
+        <StatTile label={t('Reopened defects')} value={formatNumber(totals.reopenedDefects)}>
           <p className="text-sm text-muted-foreground">
-            {formatPercent(share(totals.reopenedDefects, totals.defects))} of{' '}
-            {formatNumber(totals.defects)} defects
+            {formatPercent(share(totals.reopenedDefects, totals.defects))} {t('of')}{' '}
+            {formatNumber(totals.defects)} {t('defects')}
           </p>
         </StatTile>
-        <StatTile label="Times reopened" value={formatNumber(totals.reopens)}>
-          <p className="text-sm text-muted-foreground">Every change of status to Reopened</p>
+        <StatTile label={t('Times reopened')} value={formatNumber(totals.reopens)}>
+          <p className="text-sm text-muted-foreground">{t('Every change of status to Reopened')}</p>
         </StatTile>
-        <StatTile label="Reopened 2+ times" value={formatNumber(totals.repeatedDefects)}>
-          <p className="text-sm text-muted-foreground">Defects that keep coming back</p>
+        <StatTile label={t('Reopened 2+ times')} value={formatNumber(totals.repeatedDefects)}>
+          <p className="text-sm text-muted-foreground">{t('Defects that keep coming back')}</p>
         </StatTile>
         <StatTile
-          label="Reopens per reopened defect"
+          label={t('Reopens per reopened defect')}
           value={
             totals.reopenedDefects === 0
               ? '—'
@@ -76,20 +79,20 @@ function ReopensContent({ data, projectId }: { data: ReopenReportDTO; projectId:
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <GroupCard title="By release" groups={data.byRelease} />
+        <GroupCard title={t('By release')} groups={data.byRelease} />
         <GroupCard
-          title="By build"
-          subtitle="The build the defect was found in"
+          title={t('By build')}
+          subtitle={t('The build the defect was found in')}
           groups={data.byBuild}
         />
         <GroupCard
-          title="By platform"
-          subtitle="Platform of the first run linked to the defect"
+          title={t('By platform')}
+          subtitle={t('Platform of the first run linked to the defect')}
           groups={data.byPlatform}
         />
         <GroupCard
-          title="By topic"
-          subtitle="Topic of the first run linked to the defect"
+          title={t('By topic')}
+          subtitle={t('Topic of the first run linked to the defect')}
           groups={data.byTopic}
         />
       </div>
@@ -108,8 +111,9 @@ function GroupCard({
   subtitle?: string;
   groups: readonly ReopenGroupDTO[];
 }) {
+  const t = useT();
   return (
-    <SectionCard title={title} subtitle={subtitle ?? 'Times reopened (reopened of all defects)'}>
+    <SectionCard title={title} subtitle={subtitle ?? t('Times reopened (reopened of all defects)')}>
       <BarList
         items={groups.map((g) => ({
           key: g.value || 'none',
@@ -118,38 +122,39 @@ function GroupCard({
           color: PRIMARY,
           note: `(${g.reopenedDefects} of ${g.defects})`,
         }))}
-        empty="No defects."
+        empty={t('No defects.')}
       />
     </SectionCard>
   );
 }
 
 function RepeatedTable({ data, projectId }: { data: ReopenReportDTO; projectId: number }) {
+  const t = useT();
   const right = cn(TH, 'text-right');
   return (
     <SectionCard
-      title="Reopened 2 or more times"
-      subtitle="Most reopens first"
+      title={t('Reopened 2 or more times')}
+      subtitle={t('Most reopens first')}
       flush
       className="min-w-0"
     >
       {data.repeated.length === 0 ? (
         <p className="px-5 pb-5 text-sm text-muted-foreground">
-          No defect has been reopened more than once.
+          {t('No defect has been reopened more than once.')}
         </p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow className={HEAD_ROW}>
-              <TableHead className={cn(TH, 'pl-5')}>Defect</TableHead>
-              <TableHead className={TH}>Status</TableHead>
-              <TableHead className={TH}>Severity</TableHead>
-              <TableHead className={right}>Reopens</TableHead>
-              <TableHead className={TH}>Last reopened</TableHead>
-              <TableHead className={TH}>Release</TableHead>
-              <TableHead className={TH}>Build</TableHead>
-              <TableHead className={TH}>Platform</TableHead>
-              <TableHead className={cn(TH, 'pr-5')}>Topic</TableHead>
+              <TableHead className={cn(TH, 'pl-5')}>{t('Defect')}</TableHead>
+              <TableHead className={TH}>{t('Status')}</TableHead>
+              <TableHead className={TH}>{t('Severity')}</TableHead>
+              <TableHead className={right}>{t('Reopens')}</TableHead>
+              <TableHead className={TH}>{t('Last reopened')}</TableHead>
+              <TableHead className={TH}>{t('Release')}</TableHead>
+              <TableHead className={TH}>{t('Build')}</TableHead>
+              <TableHead className={TH}>{t('Platform')}</TableHead>
+              <TableHead className={cn(TH, 'pr-5')}>{t('Topic')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

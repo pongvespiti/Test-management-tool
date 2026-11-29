@@ -32,6 +32,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { DeviceTableEditor } from './device-table-editor';
 import { DeviceTableView } from './device-table-view';
+import { translateNow, useT } from '@/lib/i18n';
 import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/services/collab';
 import { useOptions } from '@/services/options';
 import { useEditTestPlan, useTestPlan } from '@/services/test-plan';
@@ -82,6 +83,7 @@ export function TestPlanRowDialog({
   onClose: () => void;
   onChanged: (doc: TestPlanDocDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const edit = useEditTestPlan(projectId, planId);
   const results = useOptions().data?.testPlanResults;
@@ -99,7 +101,9 @@ export function TestPlanRowDialog({
     if (!row || !draft) return;
     try {
       await edit.mutateAsync({ kind: 'updateRow', rowId: row.id, patch: draft });
-      notifySuccess(`${row.no} ${draft.subTopic} saved.`);
+      notifySuccess(
+        translateNow('{no} {subTopic} saved.', { no: row.no, subTopic: draft.subTopic }),
+      );
       onClose();
     } catch (err) {
       notifyError(err, 'Could not save the row');
@@ -135,7 +139,8 @@ export function TestPlanRowDialog({
           {draft[key] && generated && (
             <Button type="button" variant="ghost" size="sm" onClick={() => set({ [key]: '' })}>
               <RotateCcw />
-              Use generated
+
+              {t('Use generated')}
             </Button>
           )}
         </div>
@@ -161,8 +166,9 @@ export function TestPlanRowDialog({
             {row?.no} {row?.subTopic}
           </DialogTitle>
           <DialogDescription>
-            Empty Device under test, PIC, Result and Doc No. use the values of the linked suites
-            (their runs in this plan and their summary report).
+            {t(
+              'Empty Device under test, PIC, Result and Doc No. use the values of the linked suites (their runs in this plan and their summary report).',
+            )}
           </DialogDescription>
         </DialogHeader>
         {row && draft && (
@@ -175,7 +181,7 @@ export function TestPlanRowDialog({
             }}
           >
             <div className="grid gap-1.5">
-              <Label htmlFor={`${id}-sub`}>Sub topic</Label>
+              <Label htmlFor={`${id}-sub`}>{t('Sub topic')}</Label>
               <Input
                 id={`${id}-sub`}
                 required
@@ -188,13 +194,14 @@ export function TestPlanRowDialog({
               <Checkbox
                 checked={draft.notTested}
                 onCheckedChange={(v) => set({ notTested: v === true })}
-                aria-label="Not tested in this step"
+                aria-label={t('Not tested in this step')}
               />
-              Not tested in this step (grey; the data stays)
+
+              {t('Not tested in this step (grey; the data stays)')}
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-purpose`}>Purpose</Label>
+                <Label htmlFor={`${id}-purpose`}>{t('Purpose')}</Label>
                 <Textarea
                   id={`${id}-purpose`}
                   rows={3}
@@ -204,7 +211,7 @@ export function TestPlanRowDialog({
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-cat`}>Test category</Label>
+                <Label htmlFor={`${id}-cat`}>{t('Test category')}</Label>
                 <Textarea
                   id={`${id}-cat`}
                   rows={3}
@@ -215,7 +222,7 @@ export function TestPlanRowDialog({
               </div>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor={`${id}-env`}>Test environment</Label>
+              <Label htmlFor={`${id}-env`}>{t('Test environment')}</Label>
               <Textarea
                 id={`${id}-env`}
                 rows={2}
@@ -246,14 +253,14 @@ export function TestPlanRowDialog({
                         onClick={() => setEditingTable(true)}
                       >
                         <Table2 />
-                        {draft.device.trim() ? 'Turn into a table…' : 'Edit as a table…'}
+                        {draft.device.trim() ? t('Turn into a table…') : t('Edit as a table…')}
                       </Button>
                     </>
                   );
                 return (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <Label>Device under test</Label>
+                      <Label>{t('Device under test')}</Label>
                       <Button
                         type="button"
                         variant="outline"
@@ -261,7 +268,8 @@ export function TestPlanRowDialog({
                         onClick={() => setEditingTable(true)}
                       >
                         <Table2 />
-                        Edit table…
+
+                        {t('Edit table…')}
                       </Button>
                     </div>
                     <div className="overflow-auto">
@@ -271,7 +279,7 @@ export function TestPlanRowDialog({
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {row.deviceTable ? 'Edited table.' : 'From the linked test runs.'}
+                      {row.deviceTable ? t('Edited table.') : t('From the linked test runs.')}
                     </p>
                   </>
                 );
@@ -303,18 +311,19 @@ export function TestPlanRowDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               {generatedField('pic', 'PIC')}
               <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-result`}>Result</Label>
+                <Label htmlFor={`${id}-result`}>{t('Result')}</Label>
                 <Select
                   value={draft.result || GENERATED}
                   onValueChange={(v) => set({ result: v === GENERATED ? '' : v })}
                   disabled={!results}
                 >
-                  <SelectTrigger id={`${id}-result`} aria-label="Result" className="w-full">
+                  <SelectTrigger id={`${id}-result`} aria-label={t('Result')} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={GENERATED}>
-                      From the results{row.generated.result ? ` (${row.generated.result})` : ''}
+                      {t('From the results')}
+                      {row.generated.result ? ` (${row.generated.result})` : ''}
                     </SelectItem>
                     {(results ?? []).map((r) => (
                       <SelectItem key={r} value={r}>
@@ -326,7 +335,7 @@ export function TestPlanRowDialog({
               </div>
               {generatedField('docNo', 'Doc No. of the test summary')}
               <div className="grid gap-1.5">
-                <Label htmlFor={`${id}-remark`}>Remark</Label>
+                <Label htmlFor={`${id}-remark`}>{t('Remark')}</Label>
                 <Input
                   id={`${id}-remark`}
                   maxLength={4000}
@@ -336,10 +345,12 @@ export function TestPlanRowDialog({
               </div>
             </div>
             <fieldset className="grid gap-1.5">
-              <legend className="mb-1 text-sm font-medium">Linked suites (results from TMT)</legend>
+              <legend className="mb-1 text-sm font-medium">
+                {t('Linked suites (results from TMT)')}
+              </legend>
               {suites.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  The plan has no test runs; fill the row by hand.
+                  {t('The plan has no test runs; fill the row by hand.')}
                 </p>
               ) : (
                 <div className="grid gap-1 sm:grid-cols-2">
@@ -368,10 +379,10 @@ export function TestPlanRowDialog({
         )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" form={`${id}-form`} loading={edit.isPending}>
-            Save row
+            {t('Save row')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -393,6 +404,7 @@ function PictureList({
   planId: number;
   onChanged: (doc: TestPlanDocDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const upload = useUploadAttachment(projectId);
   const remove = useDeleteAttachment(projectId);
@@ -433,7 +445,7 @@ function PictureList({
         type="file"
         accept="image/png,image/jpeg,image/gif"
         hidden
-        aria-label={slot === 'plan_row_env' ? 'Environment picture' : 'Device picture'}
+        aria-label={slot === 'plan_row_env' ? t('Environment picture') : t('Device picture')}
         onChange={async (e) => {
           const file = e.currentTarget.files?.[0];
           e.currentTarget.value = '';
@@ -454,7 +466,8 @@ function PictureList({
         onClick={() => picker.current?.click()}
       >
         <ImagePlus />
-        Attach picture
+
+        {t('Attach picture')}
       </Button>
     </div>
   );

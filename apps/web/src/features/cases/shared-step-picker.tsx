@@ -10,6 +10,7 @@ import { StepsView } from '@/components/common/steps-view';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
+import { useT } from '@/lib/i18n';
 import { useSharedSteps } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -41,6 +42,7 @@ export function SharedStepPicker({
   onPick: (sharedStep: SharedStepDTO) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const list = useSharedSteps(projectId);
   const [q, setQ] = useState('');
@@ -62,7 +64,7 @@ export function SharedStepPicker({
     body = (
       <ErrorAlert
         error={list.error}
-        title="Shared steps could not be loaded"
+        title={t('Shared steps could not be loaded')}
         onRetry={() => void list.refetch()}
       />
     );
@@ -71,13 +73,15 @@ export function SharedStepPicker({
       <EmptyState
         compact
         icon={<Layers className="size-6" strokeWidth={1.6} />}
-        title="No shared steps yet"
-        description="Shared steps are reusable step sets such as “Log in to the app” or “Pair the adapter”. Create them once, then insert them into any case."
+        title={t('No shared steps yet')}
+        description={t(
+          'Shared steps are reusable step sets such as “Log in to the app” or “Pair the adapter”. Create them once, then insert them into any case.',
+        )}
         action={
           can('writeSharedSteps') && (
             <Button asChild variant="outline" size="sm">
               <a href={routes.sharedSteps(projectId)} target="_blank" rel="noopener">
-                Open the Shared steps page
+                {t('Open the Shared steps page')}
               </a>
             </Button>
           )
@@ -89,9 +93,12 @@ export function SharedStepPicker({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="max-h-[380px] overflow-y-auto">
           {items.length === 0 ? (
-            <p className="p-2 text-sm text-muted-foreground">No shared steps match “{q.trim()}”.</p>
+            <p className="p-2 text-sm text-muted-foreground">
+              {t('No shared steps match “')}
+              {q.trim()}”.
+            </p>
           ) : (
-            <div role="listbox" aria-label="Shared steps" className="flex flex-col gap-1">
+            <div role="listbox" aria-label={t('Shared steps')} className="flex flex-col gap-1">
               {items.map((s) => {
                 const active = selected?.id === s.id;
                 return (
@@ -109,10 +116,10 @@ export function SharedStepPicker({
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-semibold">{s.name}</span>
-                      {usedIds.has(s.id) && <Badge variant="secondary">In this case</Badge>}
+                      {usedIds.has(s.id) && <Badge variant="secondary">{t('In this case')}</Badge>}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {pluralize(s.steps.length, 'step')} · used by{' '}
+                      {pluralize(s.steps.length, 'step')} {t('· used by')}{' '}
                       {pluralize(s.usageCount, 'case')}
                     </span>
                   </button>
@@ -136,7 +143,9 @@ export function SharedStepPicker({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Pick a shared step to see its steps.</p>
+            <p className="text-sm text-muted-foreground">
+              {t('Pick a shared step to see its steps.')}
+            </p>
           )}
         </div>
       </div>
@@ -146,11 +155,13 @@ export function SharedStepPicker({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        The case refers to the shared steps: later edits of the shared steps apply to this case too.
+        {t(
+          'The case refers to the shared steps: later edits of the shared steps apply to this case too.',
+        )}
       </p>
       <SearchInput
-        placeholder="Search by name or step text"
-        aria-label="Search shared steps"
+        placeholder={t('Search by name or step text')}
+        aria-label={t('Search shared steps')}
         value={q}
         onValueChange={setQ}
         autoFocus
@@ -158,10 +169,10 @@ export function SharedStepPicker({
       {body}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="button" disabled={!selected} onClick={() => selected && onPick(selected)}>
-          Insert shared steps
+          {t('Insert shared steps')}
         </Button>
       </DialogFooter>
     </div>

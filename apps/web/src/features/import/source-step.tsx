@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatBytes, pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { suggestPrefix } from '@/lib/slug';
 import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect } from '@/components/common/combobox-select';
@@ -68,6 +69,7 @@ export function fieldAria(id: string, description: boolean, error?: string) {
 
 /** Header row input: applies on blur/Enter, resets an invalid entry (remount it per header row). */
 function HeaderRowInput({ value, onApply }: { value: number; onApply: (row: number) => void }) {
+  const t = useT();
   const [row, setRow] = useState(String(value));
   const apply = () => {
     const n = Number.parseInt(row, 10);
@@ -75,7 +77,11 @@ function HeaderRowInput({ value, onApply }: { value: number; onApply: (row: numb
     else setRow(String(value));
   };
   return (
-    <WizardField id="import-header-row" label="Header row" description="Row with the column titles">
+    <WizardField
+      id="import-header-row"
+      label={t('Header row')}
+      description={t('Row with the column titles')}
+    >
       <Input
         {...fieldAria('import-header-row', true)}
         type="number"
@@ -120,6 +126,7 @@ export function SourceStep({
   onRestart: () => void;
   errors: TargetErrors;
 }) {
+  const t = useT();
   const { can } = useProject();
   const canCreateSuite = can('manageSuites');
   const hidden = analysis.sheets.filter((s) => s.state !== 'visible').length;
@@ -131,7 +138,7 @@ export function SourceStep({
       type="single"
       variant="outline"
       size="sm"
-      aria-label="Existing or new suite"
+      aria-label={t('Existing or new suite')}
       value={target.mode}
       onValueChange={(v) => v && onTarget({ ...target, mode: v as ImportTargetState['mode'] })}
       className="bg-card"
@@ -141,14 +148,14 @@ export function SourceStep({
         disabled={suites.length === 0}
         className="px-3 data-[state=on]:font-semibold"
       >
-        Existing suite
+        {t('Existing suite')}
       </ToggleGroupItem>
       <ToggleGroupItem
         value="new"
         disabled={!canCreateSuite}
         className="px-3 data-[state=on]:font-semibold"
       >
-        New suite
+        {t('New suite')}
       </ToggleGroupItem>
     </ToggleGroup>
   );
@@ -176,17 +183,18 @@ export function SourceStep({
         </div>
         <Button variant="ghost" size="sm" onClick={onRestart}>
           <RefreshCw />
-          Upload another file
+
+          {t('Upload another file')}
         </Button>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="gap-4 px-5">
-          <h2 className="font-semibold">Source</h2>
+          <h2 className="font-semibold">{t('Source')}</h2>
           <WizardField
             id="import-sheet"
-            label="Sheet"
-            description="The engine picks the most likely test-case sheet"
+            label={t('Sheet')}
+            description={t('The engine picks the most likely test-case sheet')}
           >
             <ComboboxSelect
               {...fieldAria('import-sheet', true)}
@@ -208,12 +216,12 @@ export function SourceStep({
             />
             {analysis.headerCandidates.length > 1 && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">Candidates:</span>
+                <span className="text-xs text-muted-foreground">{t('Candidates:')}</span>
                 <ToggleGroup
                   type="single"
                   variant="outline"
                   size="sm"
-                  aria-label="Header row candidates"
+                  aria-label={t('Header row candidates')}
                   value={String(analysis.headerRow)}
                   onValueChange={(v) => v && onHeaderRow(Number(v))}
                   className="bg-card"
@@ -224,7 +232,7 @@ export function SourceStep({
                       value={String(r)}
                       className="h-7 px-2.5 text-xs data-[state=on]:font-semibold"
                     >
-                      Row {r}
+                      {t('Row {r}', { r })}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
@@ -234,7 +242,7 @@ export function SourceStep({
         </Card>
 
         <Card className="gap-4 px-5">
-          <h2 className="font-semibold">Import into</h2>
+          <h2 className="font-semibold">{t('Import into')}</h2>
           {canCreateSuite ? (
             modes
           ) : (
@@ -243,15 +251,15 @@ export function SourceStep({
                 <div className="w-fit">{modes}</div>
               </TooltipTrigger>
               <TooltipContent side="top" align="start">
-                Creating a suite needs the lead role
+                {t('Creating a suite needs the lead role')}
               </TooltipContent>
             </Tooltip>
           )}
           {target.mode === 'existing' ? (
             <WizardField
               id="import-suite"
-              label="Suite"
-              description="Existing cases with the same case code are updated (see options)"
+              label={t('Suite')}
+              description={t('Existing cases with the same case code are updated (see options)')}
               error={errors.suite}
             >
               <ComboboxSelect
@@ -262,7 +270,7 @@ export function SourceStep({
                 }))}
                 value={target.suiteId}
                 onChange={(v) => onTarget({ ...target, suiteId: v })}
-                placeholder={suites.length === 0 ? 'No suites yet' : 'Choose a suite'}
+                placeholder={suites.length === 0 ? t('No suites yet') : t('Choose a suite')}
                 searchable={suites.length > 8}
               />
             </WizardField>
@@ -270,13 +278,13 @@ export function SourceStep({
             <div className="flex flex-wrap items-start gap-4">
               <WizardField
                 id="import-suite-name"
-                label="Suite name"
+                label={t('Suite name')}
                 error={errors.name}
                 className="grid min-w-[200px] flex-1 gap-2"
               >
                 <Input
                   {...fieldAria('import-suite-name', false, errors.name)}
-                  placeholder="Unit operation test"
+                  placeholder={t('Unit operation test')}
                   value={target.name}
                   onChange={(e) => {
                     const name = e.currentTarget.value;
@@ -290,14 +298,14 @@ export function SourceStep({
               </WizardField>
               <WizardField
                 id="import-suite-prefix"
-                label="ID prefix"
-                description="System ids: PREFIX-001"
+                label={t('ID prefix')}
+                description={t('System ids: PREFIX-001')}
                 error={errors.prefix}
                 className="grid w-[170px] gap-2"
               >
                 <Input
                   {...fieldAria('import-suite-prefix', true, errors.prefix)}
-                  placeholder="UOP"
+                  placeholder={t('UOP')}
                   className="font-mono"
                   value={target.prefix}
                   onChange={(e) =>
@@ -313,7 +321,7 @@ export function SourceStep({
           )}
           {suites.length === 0 && !canCreateSuite && (
             <p className="text-sm text-muted-foreground">
-              This project has no suite yet — ask a lead to create one, or to run the import.
+              {t('This project has no suite yet — ask a lead to create one, or to run the import.')}
             </p>
           )}
         </Card>
@@ -324,15 +332,17 @@ export function SourceStep({
         <AlertDescription className="block">
           {recognised ? (
             <>
-              <b>Layout recognised: {LAYOUT_LABELS[analysis.layout]}.</b>{' '}
+              <b>
+                {t('Layout recognised:')} {LAYOUT_LABELS[analysis.layout]}.
+              </b>{' '}
             </>
           ) : (
             <>
-              <b>No known layout</b> — check the column mapping in the next step.{' '}
+              <b>{t('No known layout')}</b> {t('— check the column mapping in the next step.')}{' '}
             </>
           )}
-          Header on row {analysis.headerRow}, {pluralize(analysis.dataRowCount, 'data row')},{' '}
-          {pluralize(analysis.columns.length, 'column')} ({mappedAuto} mapped automatically)
+          {t('Header on row')} {analysis.headerRow}, {pluralize(analysis.dataRowCount, 'data row')},{' '}
+          {pluralize(analysis.columns.length, 'column')} ({mappedAuto} {t('mapped automatically)')}
           {analysis.envBlock
             ? `, environment block with ${pluralize(analysis.envBlock.labels.length, 'label')} above the table`
             : ''}

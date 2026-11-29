@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreateProject } from '@/services/projects';
 import { formResolver } from '@/lib/forms';
@@ -32,6 +33,7 @@ import { routes } from '@/lib/routes';
 const EMPTY = { key: '', name: '', description: '', docNoPattern: DEFAULT_DOC_NO_PATTERN };
 
 export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const create = useCreateProject();
   const router = useRouter();
   const form = useForm({ resolver: formResolver(createProjectSchema), defaultValues: EMPTY });
@@ -44,7 +46,7 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const project = await create.mutateAsync(values);
-      notifySuccess(`Project ${project.key} created.`);
+      notifySuccess(translateNow('Project {key} created.', { key: project.key }));
       close();
       router.push(routes.project(project.id));
     } catch (err) {
@@ -60,10 +62,11 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>New project</DialogTitle>
+          <DialogTitle>{t('New project')}</DialogTitle>
           <DialogDescription>
-            A project holds the test case library, releases, test plans and defects of one product
-            line.
+            {t(
+              'A project holds the test case library, releases, test plans and defects of one product line.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -74,7 +77,7 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
                 name="key"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Key</FormLabel>
+                    <FormLabel>{t('Key')}</FormLabel>
                     <FormControl>
                       <Input
                         required
@@ -82,7 +85,7 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
                         onChange={(e) => field.onChange(e.currentTarget.value.toUpperCase())}
                       />
                     </FormControl>
-                    <FormDescription>2–10 letters/digits, e.g. ACS</FormDescription>
+                    <FormDescription>{t('2–10 letters/digits, e.g. ACS')}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -92,9 +95,9 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>{t('Name')}</FormLabel>
                     <FormControl>
-                      <Input placeholder="ACS Smart control system" required {...field} />
+                      <Input placeholder={t('ACS Smart control system')} required {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -106,7 +109,7 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>{t('Description')}</FormLabel>
                   <FormControl>
                     <Textarea rows={2} {...field} value={field.value ?? ''} />
                   </FormControl>
@@ -119,13 +122,14 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
               name="docNoPattern"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Document number pattern</FormLabel>
+                  <FormLabel>{t('Document number pattern')}</FormLabel>
                   <FormControl>
                     <Input className="font-mono" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormDescription>
-                    Tokens {'{YY} {YYYY} {MM} {SEQ}'} — used to suggest the next Doc no. of a test
-                    plan
+                    {t(
+                      'Tokens {YY} {YYYY} {MM} {SEQ} — used to suggest the next Doc no. of a test plan',
+                    )}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -133,10 +137,10 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
             />
             <DialogFooter className="mt-2">
               <Button type="button" variant="outline" onClick={close}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button type="submit" loading={create.isPending}>
-                Create project
+                {t('Create project')}
               </Button>
             </DialogFooter>
           </form>

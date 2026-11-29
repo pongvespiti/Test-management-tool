@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { useCreateDefect, useUpdateDefect } from '@/services/defects';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -68,6 +69,7 @@ export function DefectForm({
   showExternalKey,
   onDone,
 }: Props) {
+  const t = useT();
   const create = useCreateDefect(projectId);
   const update = useUpdateDefect(projectId);
   const form = useForm<DefectFormValues, unknown, ReturnType<typeof defectFormSchema.parse>>({
@@ -82,7 +84,11 @@ export function DefectForm({
       const saved = defect
         ? await update.mutateAsync({ defectId: defect.id, ...values })
         : await create.mutateAsync({ ...values, ...(runCaseId !== undefined && { runCaseId }) });
-      notifySuccess(defect ? `${saved.key} saved.` : `${saved.key} reported.`);
+      notifySuccess(
+        defect
+          ? translateNow('{key} saved.', { key: saved.key })
+          : translateNow('{key} reported.', { key: saved.key }),
+      );
       onDone(saved);
     } catch (err) {
       notifyError(err, defect ? 'Could not save the defect' : 'Could not create the defect');
@@ -115,7 +121,9 @@ export function DefectForm({
         {linkLabel && (
           <Alert variant="info">
             <Link2 />
-            <AlertDescription>The defect will be linked to {linkLabel}.</AlertDescription>
+            <AlertDescription>
+              {t('The defect will be linked to {linkLabel}.', { linkLabel })}
+            </AlertDescription>
           </Alert>
         )}
         <FormField
@@ -123,7 +131,7 @@ export function DefectForm({
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel>{t('Title')}</FormLabel>
               <FormControl>
                 <Input required autoFocus {...field} />
               </FormControl>
@@ -137,7 +145,7 @@ export function DefectForm({
             name="severity"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Severity</FormLabel>
+                <FormLabel>{t('Severity')}</FormLabel>
                 <Select value={field.value ?? 'major'} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="w-full">
@@ -161,7 +169,7 @@ export function DefectForm({
             name="priority"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Priority</FormLabel>
+                <FormLabel>{t('Priority')}</FormLabel>
                 <Select value={field.value ?? 'medium'} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="w-full">
@@ -185,11 +193,11 @@ export function DefectForm({
             name="assigneeId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Assignee</FormLabel>
+                <FormLabel>{t('Assignee')}</FormLabel>
                 <FormControl>
                   <UserSelect
                     projectId={projectId}
-                    placeholder="Unassigned"
+                    placeholder={t('Unassigned')}
                     value={idValue(field.value)}
                     onChange={field.onChange}
                   />
@@ -203,7 +211,7 @@ export function DefectForm({
             name="releaseId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Release</FormLabel>
+                <FormLabel>{t('Release')}</FormLabel>
                 <FormControl>
                   <ReleaseSelect
                     projectId={projectId}
@@ -225,7 +233,7 @@ export function DefectForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    {name === 'foundInBuildId' ? 'Found in build' : 'Fixed in build'}
+                    {name === 'foundInBuildId' ? t('Found in build') : t('Fixed in build')}
                   </FormLabel>
                   <FormControl>
                     <BuildSelect
@@ -237,8 +245,8 @@ export function DefectForm({
                   </FormControl>
                   <FormDescription>
                     {name === 'foundInBuildId'
-                      ? 'Application build the defect was seen on'
-                      : 'Build that contains the fix'}
+                      ? t('Application build the defect was seen on')
+                      : t('Build that contains the fix')}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -258,11 +266,11 @@ export function DefectForm({
             name="foundIn"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Found in</FormLabel>
+                <FormLabel>{t('Found in')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
-                <FormDescription>Build / firmware / app version</FormDescription>
+                <FormDescription>{t('Build / firmware / app version')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -272,11 +280,11 @@ export function DefectForm({
             name="fixedIn"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Fixed in</FormLabel>
+                <FormLabel>{t('Fixed in')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
-                <FormDescription>Filled when the fix is delivered</FormDescription>
+                <FormDescription>{t('Filled when the fix is delivered')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -289,11 +297,13 @@ export function DefectForm({
             name="externalKey"
             render={({ field }) => (
               <FormItem className="sm:w-80">
-                <FormLabel>External key</FormLabel>
+                <FormLabel>{t('External key')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
-                <FormDescription>Jira or other tracker reference, e.g. TEAM-123</FormDescription>
+                <FormDescription>
+                  {t('Jira or other tracker reference, e.g. TEAM-123')}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -301,10 +311,10 @@ export function DefectForm({
         )}
         <div className="mt-1 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => onDone()}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending || update.isPending}>
-            {defect ? 'Save' : 'Create defect'}
+            {defect ? t('Save') : t('Create defect')}
           </Button>
         </div>
       </form>

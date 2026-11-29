@@ -26,6 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { BLUE, GRAY } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { matchLabel } from '@/components/common/combobox-select';
@@ -54,6 +55,7 @@ function TargetSelect({
   label: string;
   invalid: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const selected = groups.flatMap((g) => g.items).find((i) => i.value === value);
   return (
@@ -68,15 +70,15 @@ function TargetSelect({
           aria-invalid={invalid || undefined}
           className="w-full justify-between px-3 font-normal"
         >
-          <span className="truncate">{selected?.label ?? 'Select…'}</span>
+          <span className="truncate">{selected?.label ?? t('Select…')}</span>
           <ChevronsUpDown className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-[240px] p-0">
         <Command filter={matchLabel}>
-          <CommandInput placeholder="Search…" />
+          <CommandInput placeholder={t('Search…')} />
           <CommandList className="max-h-[320px]">
-            <CommandEmpty>Nothing found</CommandEmpty>
+            <CommandEmpty>{t('Nothing found')}</CommandEmpty>
             {groups.map((g) => (
               <CommandGroup key={g.group} heading={g.group}>
                 {g.items.map((item) => (
@@ -120,6 +122,7 @@ export function MappingStep({
   /** Show blocking errors (after "Next" was pressed). */
   showErrors: boolean;
 }) {
+  const t = useT();
   const options = useMemo(() => targetOptions(fieldDefs), [fieldDefs]);
   const byCol = useMemo(() => new Map(mapping.map((m) => [m.col, m])), [mapping]);
   const imported = mapping.filter((m) => m.target !== 'ignore').length;
@@ -131,13 +134,13 @@ export function MappingStep({
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Card className="min-w-0 gap-0 py-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
-          <h2 className="font-semibold">Column mapping</h2>
+          <h2 className="font-semibold">{t('Column mapping')}</h2>
           <div className="flex items-center gap-2">
             <StatusPill tone={analysis.layout === 'generic' ? GRAY : BLUE}>
               {LAYOUT_LABELS[analysis.layout]}
             </StatusPill>
             <span className="text-sm text-muted-foreground">
-              {imported} of {pluralize(analysis.columns.length, 'column')} imported
+              {imported} {t('of')} {pluralize(analysis.columns.length, 'column')} {t('imported')}
             </span>
           </div>
         </div>
@@ -150,10 +153,12 @@ export function MappingStep({
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[200px]">Column in file</TableHead>
-              <TableHead>Sample (row {analysis.headerRow + 1}…)</TableHead>
-              <TableHead className="w-[230px]">Import as</TableHead>
-              <TableHead className="w-[230px]">Note</TableHead>
+              <TableHead className="w-[200px]">{t('Column in file')}</TableHead>
+              <TableHead>
+                {t('Sample (row')} {analysis.headerRow + 1}…)
+              </TableHead>
+              <TableHead className="w-[230px]">{t('Import as')}</TableHead>
+              <TableHead className="w-[230px]">{t('Note')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -177,13 +182,13 @@ export function MappingStep({
                         )}
                         title={c.header}
                       >
-                        {c.header || <i>(no header)</i>}
+                        {c.header || <i>{t('(no header)')}</i>}
                       </span>
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-normal">
                     {c.samples.length === 0 ? (
-                      <span className="text-sm text-muted-foreground">(empty)</span>
+                      <span className="text-sm text-muted-foreground">{t('(empty)')}</span>
                     ) : (
                       <span
                         className={cn('line-clamp-2 text-sm', ignored && 'text-muted-foreground')}
@@ -208,7 +213,7 @@ export function MappingStep({
                         <Input
                           aria-label={`Name of the new field from column ${range}`}
                           aria-invalid={error ? true : undefined}
-                          placeholder="Field name"
+                          placeholder={t('Field name')}
                           className="h-8"
                           value={m.newFieldLabel ?? ''}
                           onChange={(e) =>
@@ -221,7 +226,7 @@ export function MappingStep({
                             error ? 'text-destructive' : 'text-muted-foreground',
                           )}
                         >
-                          {error ?? 'New field of the suite'}
+                          {error ?? t('New field of the suite')}
                         </span>
                       </div>
                     ) : error ? (
@@ -241,11 +246,12 @@ export function MappingStep({
       <div className="flex min-w-0 flex-col gap-4">
         <EnvBlockCard block={analysis.envBlock} headerRow={analysis.headerRow} />
         <Card className="gap-1.5 px-5">
-          <h2 className="font-semibold">What gets imported</h2>
+          <h2 className="font-semibold">{t('What gets imported')}</h2>
           <p className="text-sm text-muted-foreground">
-            {pluralize(analysis.dataRowCount, 'data row')} below row {analysis.headerRow}. Rows
-            whose only content is a section name open a section; rows without a title or code are
-            added to the case above. The preview shows exactly what will happen.
+            {pluralize(analysis.dataRowCount, 'data row')} {t('below row')} {analysis.headerRow}
+            {t(
+              '. Rows whose only content is a section name open a section; rows without a title or code are added to the case above. The preview shows exactly what will happen.',
+            )}
           </p>
         </Card>
       </div>
@@ -254,12 +260,16 @@ export function MappingStep({
 }
 
 function EnvBlockCard({ block, headerRow }: { block: ImportEnvBlock | null; headerRow: number }) {
+  const t = useT();
   if (!block || block.labels.length === 0)
     return (
       <Card className="gap-1.5 px-5">
-        <h2 className="font-semibold">Environment block</h2>
+        <h2 className="font-semibold">{t('Environment block')}</h2>
         <p className="text-sm text-muted-foreground">
-          No environment labels (device model, FW version …) were found above row {headerRow}.
+          {t(
+            'No environment labels (device model, FW version …) were found above row {headerRow}.',
+            { headerRow },
+          )}
         </p>
       </Card>
     );
@@ -267,11 +277,11 @@ function EnvBlockCard({ block, headerRow }: { block: ImportEnvBlock | null; head
   return (
     <Card className="gap-3 px-5">
       <div>
-        <h2 className="font-semibold">Environment block</h2>
+        <h2 className="font-semibold">{t('Environment block')}</h2>
         <p className="text-xs text-muted-foreground">
-          {pluralize(block.labels.length, 'label')} above the table
-          {block.columns.length > 0 ? ` · ${pluralize(block.columns.length, 'value column')}` : ''}.
-          The labels can become the suite’s environment template (next step).
+          {pluralize(block.labels.length, 'label')} {t('above the table')}
+          {block.columns.length > 0 ? ` · ${pluralize(block.columns.length, 'value column')}` : ''}
+          {t('. The labels can become the suite’s environment template (next step).')}
         </p>
       </div>
       <div className="max-h-[300px] overflow-auto rounded-md border">

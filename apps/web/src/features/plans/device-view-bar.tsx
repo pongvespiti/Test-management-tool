@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useT } from '@/lib/i18n';
 import { storageGet, storageSet } from '@/lib/storage';
 import { notifyError } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
@@ -97,6 +98,7 @@ export function DeviceViewBar({
   onAxes: (a: MatrixAxes) => void;
   onCollapsed: (c: boolean) => void;
 }) {
+  const t = useT();
   const headers = headersOf(tables);
   const axisSelect = (label: string, value: string, onChange: (v: string) => void) => (
     <Select
@@ -107,7 +109,7 @@ export function DeviceViewBar({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={DEFAULT_AXIS}>{label}: automatic</SelectItem>
+        <SelectItem value={DEFAULT_AXIS}>{t('{label}: automatic', { label })}</SelectItem>
         {headers.map((h) => (
           <SelectItem key={h} value={h}>
             {label}: {h}
@@ -118,9 +120,9 @@ export function DeviceViewBar({
   );
   return (
     <div className="flex flex-wrap items-center gap-2 border-b px-5 py-2">
-      <span className="text-xs font-medium text-muted-foreground">Device under test</span>
+      <span className="text-xs font-medium text-muted-foreground">{t('Device under test')}</span>
       <SegmentedControl
-        aria-label="Device under test view"
+        aria-label={t('Device under test view')}
         value={state.view}
         onChange={onView}
         options={DEVICE_TABLE_VIEWS.map((v) => ({ value: v, label: `${v} · ${VIEW_LABELS[v]}` }))}
@@ -139,7 +141,7 @@ export function DeviceViewBar({
         onClick={() => onCollapsed(!state.collapsed)}
       >
         {state.collapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
-        {state.collapsed ? 'Expand all' : 'Collapse all'}
+        {state.collapsed ? t('Expand all') : t('Collapse all')}
       </Button>
     </div>
   );

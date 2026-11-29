@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { flatResolver, schemaErrors } from '@/lib/form-errors';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreatePlan, useUpdatePlan } from '@/services/plans';
 import { useReleases } from '@/services/projects';
@@ -113,6 +114,7 @@ interface PlanFormProps {
 
 /** Create or edit a test plan (header fields of the controlled test report). */
 export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: PlanFormProps) {
+  const t = useT();
   const create = useCreatePlan(projectId);
   const update = useUpdatePlan(projectId);
   const templates = useTemplates(projectId);
@@ -132,7 +134,11 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
       const saved = plan
         ? await update.mutateAsync({ planId: plan.id, ...body })
         : await create.mutateAsync(body);
-      notifySuccess(plan ? `${saved.docNo} saved.` : `Test plan ${saved.docNo} created.`);
+      notifySuccess(
+        plan
+          ? translateNow('{docNo} saved.', { docNo: saved.docNo })
+          : translateNow('Test plan {docNo} created.', { docNo: saved.docNo }),
+      );
       onDone(saved);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'DOC_NO_TAKEN')
@@ -152,7 +158,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="docNo"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Doc No.</FormLabel>
+                <FormLabel>{t('Doc No.')}</FormLabel>
                 <FormControl>
                   <Input
                     className="font-mono"
@@ -161,7 +167,9 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
                     {...field}
                   />
                 </FormControl>
-                <FormDescription>The number from the company document system</FormDescription>
+                <FormDescription>
+                  {t('The number from the company document system')}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -171,31 +179,33 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="releaseId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Release</FormLabel>
+                <FormLabel>{t('Release')}</FormLabel>
                 <FormControl>
                   <ReleaseSelect
                     projectId={projectId}
-                    placeholder="No release"
+                    placeholder={t('No release')}
                     value={field.value}
                     onChange={field.onChange}
                   />
                 </FormControl>
-                <FormDescription>Groups plans on the dashboard and in reports</FormDescription>
+                <FormDescription>
+                  {t('Groups plans on the dashboard and in reports')}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <DateField control={form.control} name="startDate" label="Start date" />
-          <DateField control={form.control} name="dueDate" label="Due date" />
+          <DateField control={form.control} name="startDate" label={t('Start date')} />
+          <DateField control={form.control} name="dueDate" label={t('Due date')} />
         </div>
         <FormField
           control={form.control}
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel>{t('Title')}</FormLabel>
               <FormControl>
                 <Input
                   placeholder="e.g. Unit operation test — ACU18BV1S"
@@ -213,9 +223,9 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
           name="purpose"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Purpose</FormLabel>
+              <FormLabel>{t('Purpose')}</FormLabel>
               <FormControl>
-                <Textarea placeholder="To confirm …" rows={2} {...field} />
+                <Textarea placeholder={t('To confirm …')} rows={2} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -226,7 +236,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
           name="testMethod"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Test method</FormLabel>
+              <FormLabel>{t('Test method')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} />
               </FormControl>
@@ -239,7 +249,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
           name="judgementCriteria"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Judgement criteria</FormLabel>
+              <FormLabel>{t('Judgement criteria')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} />
               </FormControl>
@@ -253,11 +263,11 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="rawDataPath"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Raw data path</FormLabel>
+                <FormLabel>{t('Raw data path')}</FormLabel>
                 <FormControl>
                   <Input className="font-mono" placeholder="\\server\share\raw-data" {...field} />
                 </FormControl>
-                <FormDescription>Folder with logs, screenshots and videos</FormDescription>
+                <FormDescription>{t('Folder with logs, screenshots and videos')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -267,7 +277,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="templateId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Report template</FormLabel>
+                <FormLabel>{t('Report template')}</FormLabel>
                 <Select
                   value={field.value}
                   onValueChange={field.onChange}
@@ -287,7 +297,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
                   </SelectContent>
                 </Select>
                 <FormDescription>
-                  Excel form filled when the test report is exported
+                  {t('Excel form filled when the test report is exported')}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -299,10 +309,10 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
           name="reportMode"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Test reports</FormLabel>
+              <FormLabel>{t('Test reports')}</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
-                  <SelectTrigger className="w-full" aria-label="Test reports">
+                  <SelectTrigger className="w-full" aria-label={t('Test reports')}>
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
@@ -315,7 +325,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
                 </SelectContent>
               </Select>
               <FormDescription>
-                How the test reports of this plan are cut when exported
+                {t('How the test reports of this plan are cut when exported')}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -323,10 +333,10 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
         />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={() => onDone()}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending || update.isPending}>
-            {plan ? 'Save' : 'Create test plan'}
+            {plan ? t('Save') : t('Create test plan')}
           </Button>
         </DialogFooter>
       </form>
@@ -351,6 +361,7 @@ export function PlanFormDialog({
   onClose: () => void;
   onSaved?: (plan: PlanDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -360,7 +371,7 @@ export function PlanFormDialog({
         onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{plan ? `Edit ${plan.docNo}` : 'New test plan'}</DialogTitle>
+          <DialogTitle>{plan ? `Edit ${plan.docNo}` : t('New test plan')}</DialogTitle>
         </DialogHeader>
         <PlanForm
           key={formKey}

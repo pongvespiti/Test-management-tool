@@ -21,6 +21,7 @@ import {
   FormLabel,
 } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
+import { translateNow, useT } from '@/lib/i18n';
 import { useTemplateCheck, useUpdateTemplate, useUploadTemplate } from '@/services/templates';
 import { formatBytes } from '@/lib/format';
 import { fromId, toId } from '@/lib/forms';
@@ -79,6 +80,7 @@ export function TemplateUploadForm({
   onUploaded: (template: TemplateDTO) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const upload = useUploadTemplate(projectId);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -138,7 +140,7 @@ export function TemplateUploadForm({
           isDefault: values.isDefault,
         },
       });
-      notifySuccess(`Template ${template.name} uploaded.`);
+      notifySuccess(translateNow('Template {name} uploaded.', { name: template.name }));
       onUploaded(template);
     } catch (err) {
       const code = errorCode(err);
@@ -187,17 +189,17 @@ export function TemplateUploadForm({
                 <p className="text-sm font-semibold [overflow-wrap:anywhere]">{file.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {formatBytes(file.size)}
-                  {sheets ? ` · ${sheets.length} sheet${sheets.length === 1 ? '' : 's'}` : ''} ·
-                  drop or click to choose another file
+                  {sheets ? ` · ${sheets.length} sheet${sheets.length === 1 ? '' : 's'}` : ''}{' '}
+                  {t('· drop or click to choose another file')}
                 </p>
               </div>
             ) : (
               <div>
                 <p className="text-sm font-semibold">
-                  Drop the blank form here, or click to choose it
+                  {t('Drop the blank form here, or click to choose it')}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Excel workbook (.xlsx) with ${'{…}'} placeholders
+                  {t('Excel workbook (.xlsx) with ${…} placeholders')}
                 </p>
               </div>
             )}
@@ -218,19 +220,21 @@ export function TemplateUploadForm({
                 <Switch checked={field.value} onCheckedChange={field.onChange} className="mt-0.5" />
               </FormControl>
               <div className="grid gap-1">
-                <FormLabel>Use as the default template for exports</FormLabel>
-                <FormDescription>Used for every plan that has no template chosen.</FormDescription>
+                <FormLabel>{t('Use as the default template for exports')}</FormLabel>
+                <FormDescription>
+                  {t('Used for every plan that has no template chosen.')}
+                </FormDescription>
               </div>
             </FormItem>
           )}
         />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={upload.isPending}>
             {!upload.isPending && <Upload />}
-            Upload and check
+            {t('Upload and check')}
           </Button>
         </DialogFooter>
       </form>
@@ -250,6 +254,7 @@ export function TemplateEditForm({
   suites: readonly SuiteDTO[] | undefined;
   onDone: () => void;
 }) {
+  const t = useT();
   const update = useUpdateTemplate(projectId);
   // The check lists the workbook's sheets: suggestions (and a guard) for the run sheet.
   const check = useTemplateCheck(projectId, template.id);
@@ -286,7 +291,7 @@ export function TemplateEditForm({
         suiteId: toId(values.suiteId),
         runSheet: values.runSheet,
       });
-      notifySuccess(`Template ${values.name} saved.`);
+      notifySuccess(translateNow('Template {name} saved.', { name: values.name }));
       onDone();
     } catch (err) {
       if (errorCode(err) === 'BAD_SUITE') form.setError('suiteId', { message: SUITE_GONE });
@@ -306,10 +311,10 @@ export function TemplateEditForm({
         />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={update.isPending}>
-            Save template
+            {t('Save template')}
           </Button>
         </DialogFooter>
       </form>

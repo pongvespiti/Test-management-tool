@@ -35,6 +35,7 @@ export function NotificationsPage() {
   return (
     <>
       <PageHeader
+        help="notifications"
         eyebrow={project.name}
         title="Notifications"
         subtitle={t(
@@ -52,7 +53,7 @@ export function NotificationsPage() {
       />
       <div className="mb-4">
         <SegmentedControl
-          aria-label="Show"
+          aria-label={t('Show')}
           value={unreadOnly ? 'unread' : 'all'}
           onChange={(v) =>
             setParams((prev) => {
@@ -79,7 +80,7 @@ export function NotificationsPage() {
           />
         ) : (
           <ul
-            aria-label="Notifications"
+            aria-label={t('Notifications')}
             className="divide-y overflow-hidden rounded-xl border bg-card"
           >
             {items.map((n) => (

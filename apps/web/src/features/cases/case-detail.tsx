@@ -13,6 +13,7 @@ import { TagList } from '@/components/common/tag-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { translateNow, useT } from '@/lib/i18n';
 import { useComments } from '@/services/collab';
 import { useCase, useCloneCase, useDeleteCase } from '@/services/library';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -45,6 +46,7 @@ export function CaseDetail({
   onOpenCase,
   showClose = true,
 }: CaseDetailProps) {
+  const t = useT();
   const { projectId, can } = useProject();
   const query = useCase(projectId, caseId);
   const clone = useCloneCase(projectId);
@@ -64,7 +66,7 @@ export function CaseDetail({
       <div className="flex flex-col gap-3">
         <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
         <Button variant="outline" className="w-fit" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </div>
     );
@@ -74,7 +76,12 @@ export function CaseDetail({
   const onClone = async () => {
     try {
       const copy = await clone.mutateAsync(tc.id);
-      notifySuccess(`${copy.displayId} created as a copy of ${tc.displayId}.`);
+      notifySuccess(
+        translateNow('{displayId} created as a copy of {displayId2}.', {
+          displayId: copy.displayId,
+          displayId2: tc.displayId,
+        }),
+      );
       onOpenCase(copy.id);
     } catch (err) {
       notifyError(err, 'Could not clone the case');
@@ -85,7 +92,7 @@ export function CaseDetail({
     confirmDelete(`test case ${tc.displayId}`, async () => {
       try {
         await remove.mutateAsync(tc.id);
-        notifySuccess(`${tc.displayId} deleted.`);
+        notifySuccess(translateNow('{displayId} deleted.', { displayId: tc.displayId }));
         onClose();
       } catch (err) {
         notifyError(err, 'Could not delete the case');
@@ -113,14 +120,14 @@ export function CaseDetail({
             {tc.title}
           </h2>
           <p className="text-xs text-muted-foreground">
-            {tc.sectionPath.length > 0 ? tc.sectionPath.join(' › ') : 'No section'}
+            {tc.sectionPath.length > 0 ? tc.sectionPath.join(' › ') : t('No section')}
           </p>
           {tc.tags.length > 0 && <TagList tags={tc.tags} max={6} wrap />}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <CopyButton value={link} label="Copy link to this case" />
+          <CopyButton value={link} label={t('Copy link to this case')} />
           {showClose && (
-            <IconButton label="Close case details" onClick={onClose}>
+            <IconButton label={t('Close case details')} onClick={onClose}>
               <X />
             </IconButton>
           )}
@@ -131,7 +138,8 @@ export function CaseDetail({
         <div className="flex flex-wrap gap-1.5">
           <Button size="sm" onClick={() => onEdit(tc)}>
             <Pencil />
-            Edit
+
+            {t('Edit')}
           </Button>
           <Button
             size="sm"
@@ -140,7 +148,8 @@ export function CaseDetail({
             onClick={() => void onClone()}
           >
             <CopyPlus />
-            Clone
+
+            {t('Clone')}
           </Button>
           {can('deleteLibrary') && (
             <Button
@@ -150,7 +159,8 @@ export function CaseDetail({
               onClick={onDelete}
             >
               <Trash2 />
-              Delete
+
+              {t('Delete')}
             </Button>
           )}
         </div>
@@ -160,17 +170,17 @@ export function CaseDetail({
 
       <Tabs defaultValue="details">
         <TabsList>
-          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="details">{t('Details')}</TabsTrigger>
           <TabsTrigger value="comments">
-            Comments
+            {t('Comments')}
             {commentCount > 0 && (
               <Badge variant="secondary" className="h-5 min-w-5 rounded-full px-1.5">
                 {commentCount}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="results">Results</TabsTrigger>
-          <TabsTrigger value="history">History</TabsTrigger>
+          <TabsTrigger value="results">{t('Results')}</TabsTrigger>
+          <TabsTrigger value="history">{t('History')}</TabsTrigger>
         </TabsList>
         <TabsContent value="details" className="pt-1">
           <CaseDetailsTab testCase={tc} suite={suite} />

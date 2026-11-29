@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { translateNow, useT } from '@/lib/i18n';
 import { useBulkCases, type BulkCasesBody } from '@/services/library';
 import { useTags } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
@@ -71,6 +72,7 @@ export function BulkActionsBar({
   ids: number[];
   onDone: () => void;
 }) {
+  const t = useT();
   const { projectId, project, can } = useProject();
   const reviewGated = project.requireCaseReview && !can('reviewCases');
   const bulk = useBulkCases(projectId);
@@ -110,15 +112,16 @@ export function BulkActionsBar({
         <PopoverTrigger asChild>
           <Button size="sm" variant="outline" className={MENU_BUTTON}>
             <Move />
-            Move
+
+            {t('Move')}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[320px] p-3">
-          <p className="mb-2 text-sm font-medium">Target section</p>
+          <p className="mb-2 text-sm font-medium">{t('Target section')}</p>
           <Command filter={matchLabel} className="rounded-md border">
-            <CommandInput placeholder="Search sections…" autoFocus />
+            <CommandInput placeholder={t('Search sections…')} autoFocus />
             <CommandList className="max-h-[220px]">
-              <CommandEmpty>No sections</CommandEmpty>
+              <CommandEmpty>{t('No sections')}</CommandEmpty>
               {sectionOptions.map((o) => (
                 <CommandItem
                   key={o.value}
@@ -134,7 +137,7 @@ export function BulkActionsBar({
           </Command>
           <div className="mt-3 flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setMoveOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               size="sm"
@@ -145,7 +148,7 @@ export function BulkActionsBar({
                 void run({ action: 'move', sectionId: toId(target) }, 'Moved');
               }}
             >
-              Move {count}
+              {t('Move {count}', { count })}
             </Button>
           </div>
         </PopoverContent>
@@ -153,7 +156,7 @@ export function BulkActionsBar({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" className={MENU_BUTTON}>
-            Status
+            {t('Status')}
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
@@ -174,7 +177,7 @@ export function BulkActionsBar({
           ))}
           {reviewGated && (
             <DropdownMenuLabel className="max-w-[220px] text-xs font-normal whitespace-normal text-muted-foreground">
-              Ready needs a lead’s approval: use Review → Submit for review.
+              {t('Ready needs a lead’s approval: use Review → Submit for review.')}
             </DropdownMenuLabel>
           )}
         </DropdownMenuContent>
@@ -182,7 +185,7 @@ export function BulkActionsBar({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" className={MENU_BUTTON}>
-            Priority
+            {t('Priority')}
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
@@ -206,17 +209,19 @@ export function BulkActionsBar({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" className={MENU_BUTTON}>
-            Type
+            {t('Type')}
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {CASE_TYPES.map((t) => (
+          {CASE_TYPES.map((caseType) => (
             <DropdownMenuItem
-              key={t}
-              onSelect={() => void run({ action: 'setType', caseType: t }, `Type set to ${t}`)}
+              key={caseType}
+              onSelect={() =>
+                void run({ action: 'setType', caseType: caseType }, `Type set to ${caseType}`)
+              }
             >
-              {t}
+              {caseType}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -226,32 +231,38 @@ export function BulkActionsBar({
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" className={MENU_BUTTON}>
             <Tag />
-            Tags
+
+            {t('Tags')}
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setDialog('addTags')}>Add tags…</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog('removeTags')}>Remove tags…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDialog('addTags')}>
+            {t('Add tags…')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDialog('removeTags')}>
+            {t('Remove tags…')}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" className={MENU_BUTTON}>
-            Review
+            {t('Review')}
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setDialog('submitReview')}>
             <Send />
-            Submit for review…
+
+            {t('Submit for review…')}
           </DropdownMenuItem>
           {can('reviewCases') && (
             <DropdownMenuItem
               onSelect={() =>
                 confirmAction({
-                  title: `Approve ${count}?`,
+                  title: translateNow('Approve {count}?', { count }),
                   message:
                     'Cases in review become Ready. Selected cases that are not in review are skipped.',
                   confirmLabel: 'Approve',
@@ -260,7 +271,8 @@ export function BulkActionsBar({
               }
             >
               <CheckCheck />
-              Approve
+
+              {t('Approve')}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -272,7 +284,7 @@ export function BulkActionsBar({
           className={cn(MENU_BUTTON, 'text-destructive hover:text-destructive')}
           onClick={() =>
             confirmAction({
-              title: `Delete ${count}?`,
+              title: translateNow('Delete {count}?', { count }),
               message:
                 'Deleted cases disappear from the library. Results already recorded in runs are kept.',
               confirmLabel: 'Delete',
@@ -282,12 +294,14 @@ export function BulkActionsBar({
           }
         >
           <Trash2 />
-          Delete
+
+          {t('Delete')}
         </Button>
       )}
       <Button size="sm" variant="ghost" className="h-8" onClick={onDone}>
         <X />
-        Clear
+
+        {t('Clear')}
       </Button>
 
       <Dialog open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)}>
@@ -350,6 +364,7 @@ function BulkTagsForm({
   onCancel: () => void;
   onSubmit: (tags: string[]) => Promise<void>;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const suggestions = useTags(projectId);
   const [tags, setTags] = useState<string[]>([]);
@@ -357,25 +372,25 @@ function BulkTagsForm({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-2">
-        <Label htmlFor={id}>Tags</Label>
+        <Label htmlFor={id}>{t('Tags')}</Label>
         <TagsInput
           id={id}
           aria-describedby={`${id}-description`}
           value={tags}
           onChange={setTags}
-          suggestions={(suggestions.data ?? []).map((t) => t.tag)}
+          suggestions={(suggestions.data ?? []).map((tag) => tag.tag)}
           maxTags={30}
           autoFocus
         />
         <p id={`${id}-description`} className="text-xs text-muted-foreground">
           {mode === 'addTags'
-            ? 'Added to every selected case (a case keeps at most 30 tags)'
-            : 'Removed from every selected case that has them'}
+            ? t('Added to every selected case (a case keeps at most 30 tags)')
+            : t('Removed from every selected case that has them')}
         </p>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           type="button"
@@ -384,7 +399,7 @@ function BulkTagsForm({
           loading={loading}
           onClick={() => void onSubmit(tags)}
         >
-          {mode === 'addTags' ? 'Add tags' : 'Remove tags'}
+          {mode === 'addTags' ? t('Add tags') : t('Remove tags')}
         </Button>
       </DialogFooter>
     </div>
@@ -400,21 +415,24 @@ function BulkSubmitReviewForm({
   onCancel: () => void;
   onSubmit: (reviewerId: number | null) => Promise<void>;
 }) {
+  const t = useT();
   const [reviewer, setReviewer] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Draft and Ready cases go to the review queue; cases already in review or deprecated are
-        skipped.
+        {t(
+          'Draft and Ready cases go to the review queue; cases already in review or deprecated are skipped.',
+        )}
       </p>
       <ReviewerField value={reviewer} onChange={setReviewer} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="button" loading={loading} onClick={() => void onSubmit(toId(reviewer))}>
           <Send />
-          Submit for review
+
+          {t('Submit for review')}
         </Button>
       </DialogFooter>
     </div>

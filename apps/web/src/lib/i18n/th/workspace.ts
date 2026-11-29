@@ -1,0 +1,115 @@
+/** Thai wording of Members, My work, Projects, Releases, Topics and Team. */
+export const TH_WORKSPACE: Readonly<Record<string, string>> = {
+  // Members
+  'Add a person': 'เพิ่มคน',
+  'Type a name or username': 'พิมพ์ชื่อหรือชื่อผู้ใช้',
+  'No active user found (or already a member)': 'ไม่พบผู้ใช้ที่ใช้งานอยู่ (หรือเป็นสมาชิกอยู่แล้ว)',
+  'Clear the selected person': 'ล้างคนที่เลือก',
+  Role: 'บทบาท',
+  'Remove from project': 'เอาออกจากโปรเจกต์',
+  'No members yet.': 'ยังไม่มีสมาชิก',
+  Roles: 'บทบาท',
+  // My work
+  'My topics': 'หัวข้อของฉัน',
+  'Everything handed out in the release, finished topics included. Open a run to see its sections and cases.':
+    'ทุกหัวข้อที่มอบหมายในรุ่นที่ปล่อย รวมหัวข้อที่เสร็จแล้ว เปิดรอบทดสอบเพื่อดูหมวดและเคส',
+  'No topic is handed to you in this release': 'ไม่มีหัวข้อที่มอบให้คุณในรุ่นนี้',
+  'Nothing handed out': 'ยังไม่มีการมอบหมาย',
+  'A manager or a lead gives suites to people from the Team page.':
+    'ผู้จัดการหรือหัวหน้าทีมมอบชุดทดสอบให้แต่ละคนจากหน้าทีม',
+  'The topics handed to you, the cases waiting for you, and what you tested in a day or a week.':
+    'หัวข้อที่มอบให้คุณ เคสที่รอคุณ และสิ่งที่คุณทดสอบใน 1 วันหรือ 1 สัปดาห์',
+  Me: 'ฉัน',
+  'Showing the work of another member (read-only view).':
+    'กำลังดูงานของสมาชิกคนอื่น (ดูได้อย่างเดียว)',
+  'Period length': 'ความยาวของช่วงเวลา',
+  'Previous week': 'สัปดาห์ก่อน',
+  'Previous day': 'วันก่อน',
+  'Next week': 'สัปดาห์ถัดไป',
+  'Next day': 'วันถัดไป',
+  Today: 'วันนี้',
+  'Copy summary': 'คัดลอกสรุป',
+  'Waiting for me': 'รอฉันอยู่',
+  'Cases assigned to you, or in your runs and not assigned to anyone, in plans that are not completed.':
+    'เคสที่มอบให้คุณ หรืออยู่ในรอบทดสอบของคุณและยังไม่มอบใคร ในแผนที่ยังไม่เสร็จ',
+  'Cases show up here when a run is theirs or a case is assigned to them.':
+    'เคสจะแสดงที่นี่เมื่อรอบทดสอบเป็นของคุณหรือเคสถูกมอบให้คุณ',
+  'Release · build': 'รุ่นที่ปล่อย · บิลด์',
+  'Showing the first {count} of {total} cases (NG and blocked first).':
+    'แสดง {count} จาก {total} เคสแรก (NG และถูกบล็อกก่อน)',
+  'Cases tested': 'เคสที่ทดสอบ',
+  'Time spent': 'เวลาที่ใช้',
+  'Results by release and build': 'ผลตามรุ่นที่ปล่อยและบิลด์',
+  'No results recorded in this period': 'ไม่มีผลที่บันทึกในช่วงนี้',
+  'Results recorded on a run appear here.': 'ผลที่บันทึกในรอบทดสอบจะแสดงที่นี่',
+  'Each case is counted once, by its latest result in the period.':
+    'แต่ละเคสนับครั้งเดียว ตามผลล่าสุดในช่วงเวลานั้น',
+  'By day': 'รายวัน',
+  Day: 'วัน',
+  'Defects I reported': 'defect ที่ฉันแจ้ง',
+  // Projects
+  'New project': 'โปรเจกต์ใหม่',
+  'A project holds the test case library, releases, test plans and defects of one product line.':
+    'โปรเจกต์เก็บคลังเทสต์เคส รุ่นที่ปล่อย แผนการทดสอบ และ defect ของผลิตภัณฑ์หนึ่งสาย',
+  '2–10 letters/digits, e.g. ACS': 'ตัวอักษรหรือตัวเลข 2–10 ตัว เช่น ACS',
+  'Tokens {YY} {YYYY} {MM} {SEQ} — used to suggest the next Doc no. of a test plan':
+    'ใช้ {YY} {YYYY} {MM} {SEQ} — ใช้เสนอเลขที่เอกสารถัดไปของแผนการทดสอบ',
+  'Create project': 'สร้างโปรเจกต์',
+  'Project not available': 'ไม่พบโปรเจกต์',
+  'Back to projects': 'กลับไปรายการโปรเจกต์',
+  'Choose a project to open its dashboard, library and test plans.':
+    'เลือกโปรเจกต์เพื่อเปิดแดชบอร์ด คลังเทสต์ และแผนการทดสอบ',
+  'Create your first project': 'สร้างโปรเจกต์แรกของคุณ',
+  'You are not a member of any project yet': 'คุณยังไม่เป็นสมาชิกของโปรเจกต์ใด',
+  'Ask a project lead or an administrator to add you as a member.':
+    'ขอให้หัวหน้าโปรเจกต์หรือผู้ดูแลระบบเพิ่มคุณเป็นสมาชิก',
+  // Releases
+  'Build date': 'วันที่บิลด์',
+  'What changed in this build (e.g. bug fixes)': 'บิลด์นี้เปลี่ยนอะไร (เช่น แก้บั๊ก)',
+  'Add build': 'เพิ่มบิลด์',
+  'Edit build': 'แก้ไขบิลด์',
+  'New build': 'บิลด์ใหม่',
+  'No builds yet. Add the application builds you test, e.g. 1.1.7(1.0.0).':
+    'ยังไม่มีบิลด์ เพิ่มบิลด์ของแอปที่ทดสอบ เช่น 1.1.7(1.0.0)',
+  'End date': 'วันสิ้นสุด',
+  'Create release': 'สร้างรุ่นที่ปล่อย',
+  'Edit release': 'แก้ไขรุ่นที่ปล่อย',
+  'New release': 'รุ่นที่ปล่อยใหม่',
+  'Releases are optional. Create one to filter the dashboard and plans by release.':
+    'รุ่นที่ปล่อยไม่บังคับ สร้างไว้เพื่อกรองแดชบอร์ดและแผนตามรุ่น',
+  Start: 'เริ่ม',
+  End: 'สิ้นสุด',
+  // Topics
+  'No due date': 'ไม่มีกำหนดส่ง',
+  'Could not load the cases.': 'โหลดเคสไม่ได้',
+  'Not assigned': 'ยังไม่มอบหมาย',
+  // Team
+  'Hand out {name}': 'มอบหมาย {name}',
+  'No one (take the topic back)': 'ไม่มีใคร (เอาหัวข้อคืน)',
+  'Leave empty to keep the due dates the runs already have.':
+    'เว้นว่างไว้เพื่อคงกำหนดส่งเดิมของรอบทดสอบ',
+  'Hand out': 'มอบหมาย',
+  'Take back': 'เอาคืน',
+  'Only managers and leads can open this page':
+    'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
+  'Ask a lead of the project to change your role if you need it.':
+    'ขอให้หัวหน้าโปรเจกต์เปลี่ยนบทบาทของคุณหากจำเป็น',
+  'Who holds which topic in a release, how far they are, and what still has no owner.':
+    'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
+  'Load per person': 'ภาระงานต่อคน',
+  'Open work in the release.': 'งานที่ยังค้างในรุ่นที่ปล่อย',
+  'No open work in this release.': 'ไม่มีงานค้างในรุ่นนี้',
+  Topics: 'หัวข้อ',
+  'Topic → suite → run → section → case. Hand a suite to one person with its button.':
+    'หัวข้อ → ชุดทดสอบ → รอบทดสอบ → หมวด → เคส มอบชุดทดสอบให้คนหนึ่งด้วยปุ่มของชุดนั้น',
+  'No runs in this release': 'ไม่มีรอบทดสอบในรุ่นนี้',
+  'Create runs under a plan of the release, then hand their suites out here.':
+    'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายชุดทดสอบที่นี่',
+  'Not handed out yet': 'ยังไม่ได้มอบหมาย',
+  'Runs without a tester, and suites that have no run in this release.':
+    'รอบทดสอบที่ยังไม่มีผู้ทดสอบ และชุดทดสอบที่ยังไม่มีรอบทดสอบในรุ่นนี้',
+  'Not handed out': 'ยังไม่ได้มอบหมาย',
+  '{name} · no run yet': '{name} · ยังไม่มีรอบทดสอบ',
+  Assign: 'มอบหมาย',
+  'QR stickers for devices': 'สติกเกอร์ QR ของอุปกรณ์',
+};

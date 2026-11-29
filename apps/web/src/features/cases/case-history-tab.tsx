@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { useCaseVersions } from '@/services/library';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
@@ -29,6 +30,7 @@ export function CaseHistoryTab({
   fieldDefs: FieldDef[];
   sectionName: (id: number) => string | null;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const versions = useCaseVersions(projectId, caseId);
   const list = versions.data ?? [];
@@ -36,9 +38,9 @@ export function CaseHistoryTab({
   return (
     <QueryState query={versions}>
       {list.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No history recorded.</p>
+        <p className="text-sm text-muted-foreground">{t('No history recorded.')}</p>
       ) : (
-        <ol aria-label="Versions" className="flex flex-col">
+        <ol aria-label={t('Versions')} className="flex flex-col">
           {list.map((v, i) => {
             const older = list[i + 1];
             const changes = older
@@ -61,7 +63,9 @@ export function CaseHistoryTab({
                 <VersionTitle version={v} />
                 {changes === null ? (
                   <p className="text-sm text-muted-foreground">
-                    {i === list.length - 1 && v.version === 1 ? 'Created' : 'Oldest stored version'}
+                    {i === list.length - 1 && v.version === 1
+                      ? t('Created')
+                      : t('Oldest stored version')}
                   </p>
                 ) : (
                   <Changes changes={changes} />
@@ -76,28 +80,30 @@ export function CaseHistoryTab({
 }
 
 function VersionTitle({ version: v }: { version: CaseVersionDTO }) {
+  const t = useT();
   return (
     <p className="text-sm font-semibold">
-      Version {v.version}
+      {t('Version')} {v.version}
       <span
         className="text-xs font-normal text-muted-foreground"
         title={formatDateTime(v.changedAt)}
       >
         {' · '}
-        {v.changedBy?.displayName ?? 'System'} · {formatRelative(v.changedAt)}
+        {v.changedBy?.displayName ?? t('System')} · {formatRelative(v.changedAt)}
       </span>
     </p>
   );
 }
 
 function Changes({ changes }: { changes: FieldChange[] }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   if (changes.length === 0)
-    return <p className="text-sm text-muted-foreground">No visible field changes</p>;
+    return <p className="text-sm text-muted-foreground">{t('No visible field changes')}</p>;
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <p className="text-sm text-muted-foreground">
-        Changed: {changes.map((c) => c.label).join(', ')}
+        {t('Changed:')} {changes.map((c) => c.label).join(', ')}
       </p>
       <Button
         variant="ghost"
@@ -106,15 +112,15 @@ function Changes({ changes }: { changes: FieldChange[] }) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? 'Hide details' : 'Show details'}
+        {open ? t('Hide details') : t('Show details')}
       </Button>
       <CollapsibleContent>
         <Table className="mt-2 table-fixed border text-xs">
           <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead className="h-auto w-[120px] px-2 py-1.5 text-xs">Field</TableHead>
-              <TableHead className="h-auto px-2 py-1.5 text-xs">Before</TableHead>
-              <TableHead className="h-auto px-2 py-1.5 text-xs">After</TableHead>
+              <TableHead className="h-auto w-[120px] px-2 py-1.5 text-xs">{t('Field')}</TableHead>
+              <TableHead className="h-auto px-2 py-1.5 text-xs">{t('Before')}</TableHead>
+              <TableHead className="h-auto px-2 py-1.5 text-xs">{t('After')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

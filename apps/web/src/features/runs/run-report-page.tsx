@@ -25,6 +25,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { downloadRunReport, useRunReport } from '@/services/automation';
 import { formatDate } from '@/lib/format';
 import { toId } from '@/lib/forms';
@@ -80,6 +81,7 @@ const statusLabel = (s: ResultStatus) => statusLabelOf(s, RESULT_LABELS);
 
 /** Route `/projects/[projectId]/runs/[runId]/report`: printable A4 run report (PractiTest style). */
 export function RunReportPage() {
+  const t = useT();
   const { projectId } = useProject();
   const params = useParams<{ runId?: string | string[] }>();
   const raw = params?.runId;
@@ -109,6 +111,7 @@ export function RunReportPage() {
     return (
       <>
         <PageHeader
+          help="run-report"
           title="Test run report"
           breadcrumbs={[
             { label: 'Test plans', href: routes.plans(projectId) },
@@ -124,7 +127,8 @@ export function RunReportPage() {
             <Button asChild variant="outline" className="w-fit">
               <Link href={routes.run(projectId, runId)}>
                 <ArrowLeft />
-                Back to the run
+
+                {t('Back to the run')}
               </Link>
             </Button>
           )}
@@ -142,6 +146,7 @@ export function RunReportPage() {
 }
 
 function Report({ report: r }: { report: RunReportDTO }) {
+  const t = useT();
   const { projectId } = useProject();
   const [downloading, setDownloading] = useState(false);
   const tz = r.timezone;
@@ -174,42 +179,44 @@ function Report({ report: r }: { report: RunReportDTO }) {
         <Button asChild variant="outline">
           <Link href={routes.run(projectId, r.run.id)}>
             <ArrowLeft />
-            Back to run
+
+            {t('Back to run')}
           </Link>
         </Button>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" loading={downloading} onClick={() => void download()}>
             {!downloading && <Download />}
-            Download Excel
+            {t('Download Excel')}
           </Button>
           <Button onClick={() => window.print()}>
             <Printer />
-            Print / Save as PDF
+
+            {t('Print / Save as PDF')}
           </Button>
         </div>
       </div>
 
-      <article className={styles.sheet} aria-label="Test run report">
+      <article className={styles.sheet} aria-label={t('Test run report')}>
         <div className={styles.titleblock}>
           <div>
             <div className={styles.muted}>
               {r.project.name} <span className={styles.mono}>({r.project.key})</span>
             </div>
-            <div className="text-[13px] font-semibold">Test run report</div>
+            <div className="text-[13px] font-semibold">{t('Test run report')}</div>
           </div>
           <div className={cn(styles.muted, styles.generated)}>
-            Generated {inZone(r.generatedAt, tz)} ({tz})
+            {t('Generated')} {inZone(r.generatedAt, tz)} ({tz})
             <br />
-            by {r.generatedBy.displayName}
+            {t('by')} {r.generatedBy.displayName}
           </div>
         </div>
 
         <h1>
-          Run <span className={cn(styles.mono, 'text-[17px]')}>{r.run.code}</span>
+          {t('Run')} <span className={cn(styles.mono, 'text-[17px]')}>{r.run.code}</span>
           {r.run.scenario ? ` — ${r.run.scenario}` : ''} ({judgement})
         </h1>
 
-        <h2>Run information</h2>
+        <h2>{t('Run information')}</h2>
         <table className={styles.kv}>
           <tbody>
             <Kv
@@ -263,14 +270,16 @@ function Report({ report: r }: { report: RunReportDTO }) {
                 ],
               ]}
             />
-            {r.run.judgementNote && <WideKv label="Judgement note" value={r.run.judgementNote} />}
-            {r.run.remark && <WideKv label="Remark" value={r.run.remark} />}
+            {r.run.judgementNote && (
+              <WideKv label={t('Judgement note')} value={r.run.judgementNote} />
+            )}
+            {r.run.remark && <WideKv label={t('Remark')} value={r.run.remark} />}
           </tbody>
         </table>
 
-        <h2>Environment</h2>
+        <h2>{t('Environment')}</h2>
         {r.run.environment.length === 0 ? (
-          <p className={styles.muted}>No environment values recorded.</p>
+          <p className={styles.muted}>{t('No environment values recorded.')}</p>
         ) : (
           <table className={styles.kv}>
             <tbody>
@@ -282,17 +291,17 @@ function Report({ report: r }: { report: RunReportDTO }) {
           </table>
         )}
 
-        <h2>Status summary</h2>
+        <h2>{t('Status summary')}</h2>
         <div className={styles.keep}>
           <div className="mb-2">
             <StackedProgress counts={r.counts} height={10} />
           </div>
-          <table className={cn(styles.table, styles.autoWidth)} aria-label="Status summary">
+          <table className={cn(styles.table, styles.autoWidth)} aria-label={t('Status summary')}>
             <thead>
               <tr>
-                <th>Status</th>
-                <th className={styles.num}>Cases</th>
-                <th className={styles.num}>Share</th>
+                <th>{t('Status')}</th>
+                <th className={styles.num}>{t('Cases')}</th>
+                <th className={styles.num}>{t('Share')}</th>
               </tr>
             </thead>
             <tbody>
@@ -310,35 +319,36 @@ function Report({ report: r }: { report: RunReportDTO }) {
             </tbody>
             <tfoot>
               <tr>
-                <td>Total</td>
+                <td>{t('Total')}</td>
                 <td className={styles.num}>{total}</td>
                 <td className={styles.num}>{total ? '100%' : '—'}</td>
               </tr>
             </tfoot>
           </table>
           <p className="mt-1.5">
-            Executed <strong>{formatPercent(r.progress, 1)}</strong> ({total - r.counts.untested} of{' '}
-            {total}) · Pass rate <strong>{formatPercent(r.passRate, 1)}</strong>{' '}
+            {t('Executed')} <strong>{formatPercent(r.progress, 1)}</strong> (
+            {total - r.counts.untested} {t('of')} {total}
+            {t(') · Pass rate')} <strong>{formatPercent(r.passRate, 1)}</strong>{' '}
             <span className={styles.muted}>
-              (OK + OK w/ cond. over OK, OK w/ cond., NG and Blocked)
+              {t('(OK + OK w/ cond. over OK, OK w/ cond., NG and Blocked)')}
             </span>
           </p>
         </div>
 
-        <h2>Summary by section</h2>
+        <h2>{t('Summary by section')}</h2>
         <SectionTable sections={r.sections} />
 
         {r.defects.length > 0 && (
           <>
-            <h2>Defects ({r.defects.length})</h2>
-            <table className={styles.table} aria-label="Defects">
+            <h2>{t('Defects ({count})', { count: r.defects.length })}</h2>
+            <table className={styles.table} aria-label={t('Defects')}>
               <thead>
                 <tr>
-                  <th className="w-[12%]">Key</th>
-                  <th>Title</th>
-                  <th className="w-[12%]">Severity</th>
-                  <th className="w-[13%]">Status</th>
-                  <th className="w-[18%]">Jira</th>
+                  <th className="w-[12%]">{t('Key')}</th>
+                  <th>{t('Title')}</th>
+                  <th className="w-[12%]">{t('Severity')}</th>
+                  <th className="w-[13%]">{t('Status')}</th>
+                  <th className="w-[18%]">{t('Jira')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -365,18 +375,18 @@ function Report({ report: r }: { report: RunReportDTO }) {
           </>
         )}
 
-        <h2>Test instances ({r.cases.length})</h2>
+        <h2>{t('Test instances ({count})', { count: r.cases.length })}</h2>
         <div className={styles.scroll}>
-          <table className={styles.table} aria-label="Test instances">
+          <table className={styles.table} aria-label={t('Test instances')}>
             <thead>
               <tr>
                 <th className={cn(styles.num, 'w-[4%]')}>#</th>
-                <th className="w-[13%]">ID</th>
-                <th>Title</th>
-                <th className="w-[11%]">Status</th>
-                <th className="w-[13%]">Executed by</th>
-                <th className="w-[14%]">Last run</th>
-                <th className="w-[9%]">Defects</th>
+                <th className="w-[13%]">{t('ID')}</th>
+                <th>{t('Title')}</th>
+                <th className="w-[11%]">{t('Status')}</th>
+                <th className="w-[13%]">{t('Executed by')}</th>
+                <th className="w-[14%]">{t('Last run')}</th>
+                <th className="w-[9%]">{t('Defects')}</th>
               </tr>
             </thead>
             <tbody>
@@ -411,9 +421,11 @@ function Report({ report: r }: { report: RunReportDTO }) {
           </table>
         </div>
 
-        <h2>Details — NG, Blocked and OK with condition ({details.length})</h2>
+        <h2>
+          {t('Details — NG, Blocked and OK with condition ({count})', { count: details.length })}
+        </h2>
         {details.length === 0 ? (
-          <p className={styles.muted}>No case has one of these results.</p>
+          <p className={styles.muted}>{t('No case has one of these results.')}</p>
         ) : (
           details.map((c) => <CaseDetail key={c.runCaseId} c={c} tz={tz} />)
         )}
@@ -465,22 +477,23 @@ function WideKv({ label, value }: { label: string; value: string }) {
 }
 
 function SectionTable({ sections }: { sections: { path: string[]; counts: StatusCounts }[] }) {
-  if (sections.length === 0) return <p className={styles.muted}>No sections.</p>;
+  const t = useT();
+  if (sections.length === 0) return <p className={styles.muted}>{t('No sections.')}</p>;
   const sum = (s: ResultStatus) => sections.reduce((n, x) => n + x.counts[s], 0);
   return (
     <div className={styles.scroll}>
-      <table className={styles.table} aria-label="Summary by section">
+      <table className={styles.table} aria-label={t('Summary by section')}>
         <thead>
           <tr>
-            <th>Section</th>
-            <th className={styles.num}>Total</th>
+            <th>{t('Section')}</th>
+            <th className={styles.num}>{t('Total')}</th>
             {COLUMNS.map((s) => (
               <th key={s} className={styles.num}>
                 {statusLabel(s)}
               </th>
             ))}
-            <th className={styles.num}>Executed</th>
-            <th className={styles.num}>Pass rate</th>
+            <th className={styles.num}>{t('Executed')}</th>
+            <th className={styles.num}>{t('Pass rate')}</th>
           </tr>
         </thead>
         <tbody>
@@ -501,7 +514,7 @@ function SectionTable({ sections }: { sections: { path: string[]; counts: Status
         {sections.length > 1 && (
           <tfoot>
             <tr>
-              <td>Total</td>
+              <td>{t('Total')}</td>
               <td className={styles.num}>{sections.reduce((n, x) => n + totalOf(x.counts), 0)}</td>
               {COLUMNS.map((s) => (
                 <td key={s} className={styles.num}>
@@ -519,6 +532,7 @@ function SectionTable({ sections }: { sections: { path: string[]; counts: Status
 }
 
 function CaseDetail({ c, tz }: { c: RunReportCaseDTO; tz: string }) {
+  const t = useT();
   return (
     <section className={styles.case} aria-label={`${c.displayId} details`}>
       <div className="flex items-start justify-between gap-3">
@@ -540,12 +554,12 @@ function CaseDetail({ c, tz }: { c: RunReportCaseDTO; tz: string }) {
       <table className={styles.kv}>
         <tbody>
           <tr>
-            <th scope="row">Actual result</th>
+            <th scope="row">{t('Actual result')}</th>
             <td className={styles.text}>{c.actualResult || '—'}</td>
           </tr>
           {c.resultRemark && (
             <tr>
-              <th scope="row">Remark</th>
+              <th scope="row">{t('Remark')}</th>
               <td className={styles.text}>{c.resultRemark}</td>
             </tr>
           )}
@@ -557,10 +571,10 @@ function CaseDetail({ c, tz }: { c: RunReportCaseDTO; tz: string }) {
             <thead>
               <tr>
                 <th className={cn(styles.num, 'w-[5%]')}>#</th>
-                <th>Action</th>
-                <th>Expected</th>
-                <th className="w-[13%]">Result</th>
-                <th className="w-[24%]">Actual</th>
+                <th>{t('Action')}</th>
+                <th>{t('Expected')}</th>
+                <th className="w-[13%]">{t('Result')}</th>
+                <th className="w-[24%]">{t('Actual')}</th>
               </tr>
             </thead>
             <tbody>

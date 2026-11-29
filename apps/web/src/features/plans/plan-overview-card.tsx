@@ -19,6 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { SectionCard } from '@/features/reports/report-ui';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useUpdatePlan } from '@/services/plans';
 import { formatDate } from '@/lib/format';
@@ -58,6 +59,7 @@ interface Props {
 
 /** Purpose, test method, judgement criteria and raw data path — edited in place. */
 export function PlanOverviewCard({ plan, projectId, editable, lockedReason }: Props) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const update = useUpdatePlan(projectId);
   const form = useForm({ resolver: formResolver(overviewSchema), defaultValues: valuesOf(plan) });
@@ -81,7 +83,7 @@ export function PlanOverviewCard({ plan, projectId, editable, lockedReason }: Pr
   });
 
   const editButton = editing ? null : editable ? (
-    <IconButton label="Edit test overview" onClick={startEditing}>
+    <IconButton label={t('Edit test overview')} onClick={startEditing}>
       <Pencil />
     </IconButton>
   ) : lockedReason ? (
@@ -91,7 +93,7 @@ export function PlanOverviewCard({ plan, projectId, editable, lockedReason }: Pr
   ) : null;
 
   return (
-    <SectionCard title="Test overview" actions={editButton} className="h-full">
+    <SectionCard title={t('Test overview')} actions={editButton} className="h-full">
       {editing ? (
         <Form {...form}>
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
@@ -116,7 +118,7 @@ export function PlanOverviewCard({ plan, projectId, editable, lockedReason }: Pr
               name="rawDataPath"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Raw data path</FormLabel>
+                  <FormLabel>{t('Raw data path')}</FormLabel>
                   <FormControl>
                     <Input
                       className="font-mono"
@@ -131,54 +133,54 @@ export function PlanOverviewCard({ plan, projectId, editable, lockedReason }: Pr
             />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setEditing(false)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button type="submit" loading={update.isPending} disabled={!form.formState.isDirty}>
-                Save
+                {t('Save')}
               </Button>
             </div>
           </form>
         </Form>
       ) : (
         <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(110px,160px)_minmax(0,1fr)] sm:gap-y-3">
-          <Term>Schedule</Term>
+          <Term>{t('Schedule')}</Term>
           <Detail>
             {plan.startDate || plan.dueDate ? (
               <p className="text-sm">
-                {plan.startDate ? formatDate(plan.startDate) : 'No start date'} –{' '}
+                {plan.startDate ? formatDate(plan.startDate) : t('No start date')} –{' '}
                 {plan.dueDate ? formatDate(plan.dueDate) : 'no due date'}
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">Not set</p>
+              <p className="text-sm text-muted-foreground">{t('Not set')}</p>
             )}
           </Detail>
-          <Term>Purpose</Term>
+          <Term>{t('Purpose')}</Term>
           <Detail>
-            <MultilineText value={plan.purpose} empty="Not set" />
+            <MultilineText value={plan.purpose} empty={t('Not set')} />
           </Detail>
-          <Term>Test method</Term>
+          <Term>{t('Test method')}</Term>
           <Detail>
-            <MultilineText value={plan.testMethod} empty="Not set" />
+            <MultilineText value={plan.testMethod} empty={t('Not set')} />
           </Detail>
-          <Term>Judgement criteria</Term>
+          <Term>{t('Judgement criteria')}</Term>
           <Detail>
-            <MultilineText value={plan.judgementCriteria} empty="Not set" />
+            <MultilineText value={plan.judgementCriteria} empty={t('Not set')} />
           </Detail>
-          <Term>Test reports</Term>
+          <Term>{t('Test reports')}</Term>
           <Detail>
             <p className="text-sm">{REPORT_MODE_LABELS[plan.reportMode]}</p>
           </Detail>
-          <Term>Raw data</Term>
+          <Term>{t('Raw data')}</Term>
           <Detail>
             {plan.rawDataPath ? (
               <div className="flex items-center gap-2">
                 <code className="min-w-0 flex-auto rounded-md bg-muted px-2.5 py-1.5 font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
                   {plan.rawDataPath}
                 </code>
-                <CopyButton value={plan.rawDataPath} label="Copy path" />
+                <CopyButton value={plan.rawDataPath} label={t('Copy path')} />
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Not set</p>
+              <p className="text-sm text-muted-foreground">{t('Not set')}</p>
             )}
           </Detail>
         </dl>

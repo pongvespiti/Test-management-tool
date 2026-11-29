@@ -4,6 +4,7 @@ import type { ValueSuggestion } from '@tmt/shared';
 import { useId, useRef, useState } from 'react';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 /** The options shown under the input: library values matching the text, then "Use … (typed)". */
 function optionsFor(suggestions: ValueSuggestion[], text: string) {
@@ -32,6 +33,7 @@ export function SuggestInput({
   maxLength: number;
   className?: string;
 }) {
+  const t = useT();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -135,7 +137,9 @@ export function SuggestInput({
               }}
               onMouseEnter={() => setActive(matches.length)}
             >
-              Use &ldquo;{typed}&rdquo; (typed)
+              {t('Use “')}
+              {typed}
+              {t('” (typed)')}
             </li>
           )}
         </ul>

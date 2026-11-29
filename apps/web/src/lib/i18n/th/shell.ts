@@ -2,7 +2,7 @@
  * Thai wording of the side menu and the page titles (English is the source text). Only the text
  * listed here is translated; anything else — names typed by people, long help text — stays as is.
  */
-export const TH: Readonly<Record<string, string>> = {
+export const TH_SHELL: Readonly<Record<string, string>> = {
   // Menu groups
   Overview: 'ภาพรวม',
   Testing: 'งานทดสอบ',
@@ -77,6 +77,10 @@ export const TH: Readonly<Record<string, string>> = {
   'Stand request': 'คำขอช่าง',
   'Stand request update': 'อัปเดตคำขอช่าง',
   'Created by': 'ผู้คิดค้นระบบ',
+  // Page help (ⓘ)
+  'Help for this page': 'วิธีใช้หน้านี้',
+  'How to use it': 'วิธีใช้',
+  'Open the user manual': 'เปิดคู่มือการใช้งาน',
   'Summary report': 'รายงานสรุปผล',
   'Test report': 'รายงานผลการทดสอบ',
 };

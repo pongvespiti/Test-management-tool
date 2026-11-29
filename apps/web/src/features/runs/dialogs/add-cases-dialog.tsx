@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useT } from '@/lib/i18n';
 import { useAddRunCases } from '@/services/automation';
 import { useSectionTree } from '@/services/library';
 import { useTags } from '@/services/shared-steps';
@@ -48,6 +49,7 @@ export function flattenSections(nodes: SectionNode[], depth = 0, out: MultiOptio
 }
 
 function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
+  const t = useT();
   const { projectId } = useProject();
   const id = useId();
   const tree = useSectionTree(projectId, run.suite.id);
@@ -60,7 +62,7 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
 
   const sectionOptions = useMemo(() => flattenSections(tree.data?.sections ?? []), [tree.data]);
   const tagOptions = useMemo(
-    () => (tags.data ?? []).map((t) => ({ value: t.tag, label: `${t.tag} (${t.count})` })),
+    () => (tags.data ?? []).map((tag) => ({ value: tag.tag, label: `${tag.tag} (${tag.count})` })),
     [tags.data],
   );
 
@@ -88,31 +90,33 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
         <Info />
         <AlertDescription>
           <p>
-            Cases come from suite <strong>{run.suite.name}</strong> and are appended in library
-            order. Cases already in this run are skipped. Empty filters include everything.
+            {t('Cases come from suite')} <strong>{run.suite.name}</strong>{' '}
+            {t(
+              'and are appended in library order. Cases already in this run are skipped. Empty filters include everything.',
+            )}
           </p>
         </AlertDescription>
       </Alert>
       {tree.isError && <ErrorAlert error={tree.error} onRetry={() => void tree.refetch()} />}
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-sections`}>Sections</Label>
+        <Label htmlFor={`${id}-sections`}>{t('Sections')}</Label>
         <MultiSelect
           id={`${id}-sections`}
           aria-describedby={`${id}-sections-hint`}
-          placeholder="All sections"
-          emptyText="No sections"
+          placeholder={t('All sections')}
+          emptyText={t('No sections')}
           options={sectionOptions}
           value={sectionIds}
           onChange={setSectionIds}
           disabled={tree.isPending}
         />
         <p id={`${id}-sections-hint`} className="text-xs text-muted-foreground">
-          Includes their sub-sections
+          {t('Includes their sub-sections')}
         </p>
       </div>
       <div className="grid gap-2">
         <p id={`${id}-priority`} className="text-sm font-medium">
-          Priority
+          {t('Priority')}
         </p>
         <ToggleGroup
           type="multiple"
@@ -131,12 +135,12 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
         </ToggleGroup>
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-tags`}>Tags</Label>
+        <Label htmlFor={`${id}-tags`}>{t('Tags')}</Label>
         <MultiSelect
           id={`${id}-tags`}
           aria-describedby={`${id}-tags-hint`}
-          placeholder="Any tag"
-          emptyText="No tags in this project"
+          placeholder={t('Any tag')}
+          emptyText={t('No tags in this project')}
           options={tagOptions}
           value={tagValues}
           onChange={setTagValues}
@@ -144,14 +148,16 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
           disabled={tags.isPending}
         />
         <p id={`${id}-tags-hint`} className="text-xs text-muted-foreground">
-          Cases with at least one of these tags
+          {t('Cases with at least one of these tags')}
         </p>
       </div>
       <div className="grid gap-1.5">
         <p id={`${id}-status`} className="text-sm font-medium">
-          Review status
+          {t('Review status')}
         </p>
-        <p className="text-xs text-muted-foreground">Only ready cases are normally executed</p>
+        <p className="text-xs text-muted-foreground">
+          {t('Only ready cases are normally executed')}
+        </p>
         <div role="group" aria-labelledby={`${id}-status`} className="mt-1 flex flex-wrap gap-4">
           {REVIEW_STATUSES.map((s) => (
             <label key={s} className="flex items-center gap-2 text-sm">
@@ -173,14 +179,14 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
       </div>
       <DialogFooter className="mt-1">
         <Button variant="outline" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           onClick={() => void submit()}
           loading={add.isPending}
           disabled={statuses.length === 0}
         >
-          Add cases
+          {t('Add cases')}
         </Button>
       </DialogFooter>
     </div>
@@ -200,11 +206,12 @@ export function AddCasesDialog({
   run: RunDTO;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[620px]">
         <DialogHeader>
-          <DialogTitle>Add cases to {run.code}</DialogTitle>
+          <DialogTitle>{t('Add cases to {code}', { code: run.code })}</DialogTitle>
         </DialogHeader>
         {open && <AddCasesForm run={run} onDone={onClose} />}
       </DialogContent>

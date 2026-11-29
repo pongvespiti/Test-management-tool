@@ -24,6 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { useT } from '@/lib/i18n';
 import { DeviceTableView } from './device-table-view';
 
 const NONE = '__none__';
@@ -48,6 +49,7 @@ export function DeviceTableSheet({
   table: DeviceTable | null;
   onClose: () => void;
 }) {
+  const t = useT();
   const [search, setSearch] = useState('');
   const [filterCol, setFilterCol] = useState<number | null>(null);
   const [filterValue, setFilterValue] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export function DeviceTableSheet({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NONE}>None</SelectItem>
+          <SelectItem value={NONE}>{t('None')}</SelectItem>
           {table?.columns.map((c, i) => (
             <SelectItem key={i} value={String(i)}>
               {c.label}
@@ -99,7 +101,7 @@ export function DeviceTableSheet({
         className="w-full gap-0 overflow-y-auto sm:max-w-[min(900px,92vw)]"
       >
         <SheetHeader>
-          <SheetTitle>Device under test · {name}</SheetTitle>
+          <SheetTitle>{t('Device under test · {name}', { name })}</SheetTitle>
           <SheetDescription>
             {table ? `${shown?.rows.length ?? 0} of ${table.rows.length} rows` : ''}
           </SheetDescription>
@@ -108,7 +110,7 @@ export function DeviceTableSheet({
           <div className="flex flex-col gap-4 px-4 pb-6">
             <div className="flex flex-wrap items-end gap-3">
               <div className="grid gap-1">
-                <Label htmlFor="dut-search">Search</Label>
+                <Label htmlFor="dut-search">{t('Search')}</Label>
                 <Input
                   id="dut-search"
                   className="w-56"
@@ -122,16 +124,16 @@ export function DeviceTableSheet({
               })}
               {filterCol !== null && (
                 <div className="grid gap-1">
-                  <Label htmlFor="dut-filter-value">Value</Label>
+                  <Label htmlFor="dut-filter-value">{t('Value')}</Label>
                   <Select
                     value={filterValue ?? NONE}
                     onValueChange={(v) => setFilterValue(v === NONE ? null : v)}
                   >
-                    <SelectTrigger id="dut-filter-value" aria-label="Value" className="w-44">
+                    <SelectTrigger id="dut-filter-value" aria-label={t('Value')} className="w-44">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NONE}>Any</SelectItem>
+                      <SelectItem value={NONE}>{t('Any')}</SelectItem>
                       {valuesOf(table, filterCol).map((v) => (
                         <SelectItem key={v} value={v}>
                           {v}
@@ -144,7 +146,7 @@ export function DeviceTableSheet({
               {columnSelect('dut-group-col', 'Group by', groupCol, setGroupCol)}
             </div>
             {shown.rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No rows match.</p>
+              <p className="text-sm text-muted-foreground">{t('No rows match.')}</p>
             ) : groupCol === null ? (
               <div className="overflow-auto">
                 <DeviceTableView table={shown} library={library} label={`All devices of ${name}`} />

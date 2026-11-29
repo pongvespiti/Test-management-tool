@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { translateNow, useT } from '@/lib/i18n';
 import { useAssignRunCases, useRemoveRunCases } from '@/services/automation';
 import { ApiError } from '@/services/client';
 import { useMembers } from '@/services/projects';
@@ -47,6 +48,7 @@ export function RunBulkBar({
   canWrite: boolean;
   onDone: () => void;
 }) {
+  const t = useT();
   const { projectId, role } = useProject();
   const bulk = useBulkResults(projectId);
   const assign = useAssignRunCases(projectId);
@@ -118,7 +120,7 @@ export function RunBulkBar({
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="outline" loading={bulk.isPending}>
-              Set result
+              {t('Set result')}
               <ChevronDown />
             </Button>
           </DropdownMenuTrigger>
@@ -144,22 +146,23 @@ export function RunBulkBar({
           <PopoverTrigger asChild>
             <Button size="sm" variant="outline">
               <UserPlus />
-              Assign
+
+              {t('Assign')}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[300px]">
             <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium">Assign to</p>
+              <p className="text-sm font-medium">{t('Assign to')}</p>
               <ComboboxSelect
-                aria-label="Assign to"
-                placeholder="Choose a tester"
+                aria-label={t('Assign to')}
+                placeholder={t('Choose a tester')}
                 options={assigneeOptions}
                 value={assignee}
                 onChange={setAssignee}
               />
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="outline" onClick={() => setAssignOpen(false)}>
-                  Cancel
+                  {t('Cancel')}
                 </Button>
                 <Button
                   size="sm"
@@ -167,7 +170,7 @@ export function RunBulkBar({
                   loading={assign.isPending}
                   onClick={() => void doAssign()}
                 >
-                  Assign {count}
+                  {t('Assign {count}', { count })}
                 </Button>
               </div>
             </div>
@@ -182,7 +185,7 @@ export function RunBulkBar({
           loading={remove.isPending}
           onClick={() =>
             confirmAction({
-              title: `Remove ${count} from this run?`,
+              title: translateNow('Remove {count} from this run?', { count }),
               message: removeMessage,
               confirmLabel: 'Remove',
               danger: true,
@@ -191,12 +194,13 @@ export function RunBulkBar({
           }
         >
           {!remove.isPending && <Trash2 />}
-          Remove
+          {t('Remove')}
         </Button>
       )}
       <Button size="sm" variant="ghost" onClick={onDone}>
         <X />
-        Clear
+
+        {t('Clear')}
       </Button>
     </SelectionBar>
   );

@@ -17,6 +17,7 @@ import { Form } from '@/components/ui/form';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { errorAt, flatResolver } from '@/lib/form-errors';
 import { LabeledDivider } from '@/components/common/list-controls';
+import { translateNow, useT } from '@/lib/i18n';
 import { useRerun } from '@/services/automation';
 import { ApiError } from '@/services/client';
 import { useInvalidateReports } from '@/services/reports';
@@ -86,6 +87,7 @@ const editResolver = flatResolver<EditRunValues>(validateEditRun);
 
 /** Edit a run: code, scenario, tester, date, environment, judgement and notes. */
 export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'planRuns'>) {
+  const t = useT();
   const update = useUpdateRun(projectId);
   const invalidateReports = useInvalidateReports(projectId);
   const [formError, setFormError] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
     try {
       const saved = await update.mutateAsync({ runId: run.id, ...editRunBody(values) });
       invalidateReports();
-      notifySuccess(`Run ${saved.code} saved.`);
+      notifySuccess(translateNow('Run {code} saved.', { code: saved.code }));
       onDone();
     } catch (err) {
       const mapped = handleRunError(
@@ -117,15 +119,22 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
   return (
     <Form {...form}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <FormAlert message={formError} title="Run not saved" />
+        <FormAlert message={formError} title={t('Run not saved')} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField control={form.control} name="code" label="Test ID" mono required autoFocus />
-          <TextField control={form.control} name="scenario" label="Scenario / configuration" />
+          <TextField
+            control={form.control}
+            name="code"
+            label={t('Test ID')}
+            mono
+            required
+            autoFocus
+          />
+          <TextField control={form.control} name="scenario" label={t('Scenario / configuration')} />
           <TextField
             control={form.control}
             name="reportDocNo"
-            label="Report Doc No."
-            placeholder="From the company system"
+            label={t('Report Doc No.')}
+            placeholder={t('From the company system')}
             mono
           />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
@@ -135,11 +144,11 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
             projectId={projectId}
             releaseId={run.planReleaseId}
           />
-          <DateField control={form.control} name="dueDate" label="Due date" />
-          <DateField control={form.control} name="testedDate" label="Tested date" />
+          <DateField control={form.control} name="dueDate" label={t('Due date')} />
+          <DateField control={form.control} name="testedDate" label={t('Tested date')} />
         </div>
 
-        <LabeledDivider label="Test environment" />
+        <LabeledDivider label={t('Test environment')} />
         <EnvEditor
           value={environment}
           onChange={(rows) =>
@@ -151,9 +160,9 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
           errorOf={(i, part) => errorAt(form.formState.errors, `environment.${i}.${part}`)}
         />
 
-        <LabeledDivider label="Judgement" />
+        <LabeledDivider label={t('Judgement')} />
         <JudgementToggle
-          label="Run judgement"
+          label={t('Run judgement')}
           value={judgement}
           onChange={(j) => form.setValue('judgement', j, { shouldDirty: true })}
         />
@@ -162,9 +171,17 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
           current={judgement}
           onUse={(j) => form.setValue('judgement', j, { shouldDirty: true })}
         />
-        <TextareaField control={form.control} name="judgementNote" label="Judgement explanation" />
-        <TextareaField control={form.control} name="remark" label="Remark" />
-        <FormButtons onCancel={onDone} submitLabel="Save test run" loading={update.isPending} />
+        <TextareaField
+          control={form.control}
+          name="judgementNote"
+          label={t('Judgement explanation')}
+        />
+        <TextareaField control={form.control} name="remark" label={t('Remark')} />
+        <FormButtons
+          onCancel={onDone}
+          submitLabel={t('Save test run')}
+          loading={update.isPending}
+        />
       </form>
     </Form>
   );
@@ -180,21 +197,22 @@ function SuggestionLine({
   current: Judgement | null;
   onUse: (judgement: Judgement) => void;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Info aria-hidden className="size-4 text-primary" />
       {suggested ? (
         <div className="flex items-center gap-1.5 text-sm">
-          Suggested from results: <JudgementBadge judgement={suggested} />
+          {t('Suggested from results:')} <JudgementBadge judgement={suggested} />
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          No suggestion yet — untested or blocked cases remain.
+          {t('No suggestion yet — untested or blocked cases remain.')}
         </p>
       )}
       {suggested && current !== suggested && (
         <Button type="button" variant="secondary" size="sm" onClick={() => onUse(suggested)}>
-          Use
+          {t('Use')}
         </Button>
       )}
     </div>
@@ -207,6 +225,7 @@ const duplicateResolver = flatResolver<DuplicateRunValues>(validateDuplicateRun)
 
 /** Same cases with fresh results — for the next configuration (another Test ID). */
 export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
+  const t = useT();
   const duplicate = useDuplicateRun(projectId);
   const invalidateReports = useInvalidateReports(projectId);
   const [formError, setFormError] = useState<string | null>(null);
@@ -239,26 +258,26 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
     <Form {...form}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Creates a run with the same {pluralize(totalOf(run.counts), 'case')} as{' '}
-          <span className="font-mono font-semibold text-foreground">{run.code}</span> and fresh
-          (untested) results. Update the environment for the new configuration.
+          {t('Creates a run with the same')} {pluralize(totalOf(run.counts), 'case')} {t('as')}{' '}
+          <span className="font-mono font-semibold text-foreground">{run.code}</span>{' '}
+          {t('and fresh (untested) results. Update the environment for the new configuration.')}
         </p>
-        <FormAlert message={formError} title="Run not created" />
+        <FormAlert message={formError} title={t('Run not created')} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             control={form.control}
             name="code"
-            label="Test ID of the copy"
+            label={t('Test ID of the copy')}
             mono
             required
             autoFocus
           />
-          <TextField control={form.control} name="scenario" label="Scenario / configuration" />
+          <TextField control={form.control} name="scenario" label={t('Scenario / configuration')} />
           <TextField
             control={form.control}
             name="reportDocNo"
-            label="Report Doc No."
-            placeholder="From the company system"
+            label={t('Report Doc No.')}
+            placeholder={t('From the company system')}
             mono
           />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
@@ -269,7 +288,7 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
             releaseId={run.planReleaseId}
           />
         </div>
-        <LabeledDivider label="Test environment" />
+        <LabeledDivider label={t('Test environment')} />
         <EnvEditor
           value={environment}
           onChange={(rows) =>
@@ -282,7 +301,7 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
         />
         <FormButtons
           onCancel={onDone}
-          submitLabel="Duplicate test run"
+          submitLabel={t('Duplicate test run')}
           loading={duplicate.isPending}
         />
       </form>
@@ -296,6 +315,7 @@ const rerunResolver = flatResolver<RerunValues>(validateRerun);
 
 /** New run with the source run's cases whose current result is in the chosen statuses. */
 export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
+  const t = useT();
   const rerun = useRerun(projectId);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<RerunValues>({
@@ -333,14 +353,16 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
     <Form {...form}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Creates a new run in this plan with the cases of{' '}
-          <span className="font-mono font-semibold text-foreground">{run.code}</span> whose current
-          result is one of the chosen ones — typically NG and Blocked after a fix.
+          {t('Creates a new run in this plan with the cases of')}{' '}
+          <span className="font-mono font-semibold text-foreground">{run.code}</span>{' '}
+          {t(
+            'whose current result is one of the chosen ones — typically NG and Blocked after a fix.',
+          )}
         </p>
-        <FormAlert message={formError} title="Re-run not created" />
+        <FormAlert message={formError} title={t('Re-run not created')} />
         <div className="flex flex-col gap-1.5">
           <p id="rerun-statuses-label" className="text-sm font-medium">
-            Include cases with result <span className="text-destructive">*</span>
+            {t('Include cases with result')} <span className="text-destructive">*</span>
           </p>
           <ToggleGroup
             type="multiple"
@@ -361,7 +383,7 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
                 value={s}
                 className="flex-none rounded-full! border! px-3 data-[state=on]:font-semibold"
               >
-                {s === 'untested' ? 'Untested' : RESULT_LABELS[s]} ({run.counts[s]})
+                {s === 'untested' ? t('Untested') : RESULT_LABELS[s]} ({run.counts[s]})
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -375,7 +397,7 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
               )}
             >
               {matching === 0
-                ? 'No case currently has these results.'
+                ? t('No case currently has these results.')
                 : `${pluralize(matching, 'case')} will be copied into the re-run.`}
             </p>
           )}
@@ -384,37 +406,39 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
           <TextField
             control={form.control}
             name="code"
-            label="Test ID of the re-run"
+            label={t('Test ID of the re-run')}
             mono
             required
             autoFocus
           />
-          <TextField control={form.control} name="scenario" label="Scenario / configuration" />
+          <TextField control={form.control} name="scenario" label={t('Scenario / configuration')} />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
           <BuildField
             control={form.control}
             name="buildId"
             projectId={projectId}
             releaseId={run.planReleaseId}
-            label="Build to re-test"
+            label={t('Build to re-test')}
           />
         </div>
         <div className="flex flex-col gap-3">
           <SwitchField
             control={form.control}
             name="keepAssignees"
-            label="Keep each case's assignee"
+            label={t("Keep each case's assignee")}
           />
           <SwitchField
             control={form.control}
             name="refreshFromLibrary"
-            label="Refresh cases from the library"
-            description="Off: re-test with the same steps the failure was found with. On: use the current library version."
+            label={t('Refresh cases from the library')}
+            description={t(
+              'Off: re-test with the same steps the failure was found with. On: use the current library version.',
+            )}
           />
           <SwitchField
             control={form.control}
             name="copyEnvironment"
-            label="Copy the environment of the source run"
+            label={t('Copy the environment of the source run')}
           />
         </div>
         {!copyEnvironment && (
@@ -431,7 +455,7 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
         )}
         <FormButtons
           onCancel={onDone}
-          submitLabel="Create re-run"
+          submitLabel={t('Create re-run')}
           loading={rerun.isPending}
           disabled={matching === 0}
         />

@@ -2,6 +2,7 @@
 
 import { mergeSpans, parentHint, type DeviceLibrary, type DeviceTable } from '@tmt/shared';
 import { useState } from 'react';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { bodyFill, columnHeaderColor, headerStyle, useDeviceColors } from './device-colors';
 import { CellValue, Dot, dotColor } from './device-table-format';
@@ -55,6 +56,7 @@ export function DeviceTableView({
   label: string;
   onSaveCell?: (row: number, col: number, value: string) => void;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState<{ row: number; col: number; value: string } | null>(null);
   const spans = mergeSpans(table);
   const s = STYLES[variant];
@@ -95,7 +97,7 @@ export function DeviceTableView({
                     rowSpan={span > 1 ? span : undefined}
                     className={cn(s.td, span > 1 && s.merged, editable && 'cursor-text')}
                     style={rich ? bodyFill(colors, span > 1, ri) : undefined}
-                    title={editable ? 'Double-click to edit' : undefined}
+                    title={editable ? t('Double-click to edit') : undefined}
                     onDoubleClick={
                       editable ? () => setEditing({ row: ri, col: ci, value }) : undefined
                     }

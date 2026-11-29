@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { addItem, flattenLibrary, suggestTypes } from '@/features/settings/device-library-model';
+import { useT } from '@/lib/i18n';
 
 /** The library tree as radio buttons (optionally with a "Top level" choice). */
 function TreeRadios({
@@ -28,13 +29,15 @@ function TreeRadios({
   onChange: (v: string) => void;
   withTop?: boolean;
 }) {
-  const typeOf = (typeId: string) => library.types.find((t) => t.id === typeId)?.label ?? '';
+  const t = useT();
+  const typeOf = (typeId: string) => library.types.find((type) => type.id === typeId)?.label ?? '';
   return (
     <RadioGroup value={value} onValueChange={onChange} className="max-h-[45vh] gap-1 overflow-auto">
       {withTop && (
         <label className="flex items-center gap-2 text-sm">
-          <RadioGroupItem value="@top" aria-label="Top level" />
-          Top level
+          <RadioGroupItem value="@top" aria-label={t('Top level')} />
+
+          {t('Top level')}
         </label>
       )}
       {flattenLibrary(library).map(({ item, depth }) => (
@@ -67,6 +70,7 @@ export function LinkDeviceDialog({
   /** Offered (leads) when the device's model is not in the library yet. */
   onAddModel?: (device: DeviceDTO) => void;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState('');
   const [shown, setShown] = useState<DeviceDTO | null>(null);
   if (device !== shown) {
@@ -77,23 +81,23 @@ export function LinkDeviceDialog({
     <Dialog open={device !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Link {device?.name} to a library model</DialogTitle>
+          <DialogTitle>{t('Link {name} to a library model', { name: device?.name })}</DialogTitle>
           <DialogDescription>
-            Its model is then shown from the library and its OS values are offered.
+            {t('Its model is then shown from the library and its OS values are offered.')}
           </DialogDescription>
         </DialogHeader>
         <TreeRadios library={library} value={picked} onChange={setPicked} />
         <DialogFooter>
           {onAddModel && device?.model && (
             <Button variant="ghost" className="sm:mr-auto" onClick={() => onAddModel(device)}>
-              Add “{device.model}” to the library
+              {t('Add “{model}” to the library', { model: device.model })}
             </Button>
           )}
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button disabled={!picked} onClick={() => onLink(picked)}>
-            Link
+            {t('Link')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -114,6 +118,7 @@ export function AddModelDialog({
   /** The library with the new item, and the new item's id. */
   onAdd: (next: DeviceLibrary, itemId: string) => void;
 }) {
+  const t = useT();
   const id = useId();
   const [picked, setPicked] = useState('@top');
   const [type, setType] = useState('');
@@ -128,11 +133,11 @@ export function AddModelDialog({
     <Dialog open={device !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Add “{device?.model}” to the library</DialogTitle>
-          <DialogDescription>Choose its type and what it belongs under.</DialogDescription>
+          <DialogTitle>{t('Add “{model}” to the library', { model: device?.model })}</DialogTitle>
+          <DialogDescription>{t('Choose its type and what it belongs under.')}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-type`}>Type</Label>
+          <Label htmlFor={`${id}-type`}>{t('Type')}</Label>
           <Input
             id={`${id}-type`}
             list={`${id}-types`}
@@ -141,15 +146,15 @@ export function AddModelDialog({
             onChange={(e) => setType(e.currentTarget.value)}
           />
           <datalist id={`${id}-types`}>
-            {suggestTypes(library, parentId).map((t) => (
-              <option key={t} value={t} />
+            {suggestTypes(library, parentId).map((name) => (
+              <option key={name} value={name} />
             ))}
           </datalist>
         </div>
         <TreeRadios library={library} value={picked} onChange={setPicked} withTop />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             disabled={!type.trim() || !device?.model}
@@ -158,7 +163,7 @@ export function AddModelDialog({
               onAdd(next, next.items.at(-1)!.id);
             }}
           >
-            Add and link
+            {t('Add and link')}
           </Button>
         </DialogFooter>
       </DialogContent>

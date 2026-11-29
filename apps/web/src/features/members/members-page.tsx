@@ -32,6 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { translateNow, useT } from '@/lib/i18n';
 import { useMembers, useSetMembers } from '@/services/projects';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
@@ -54,6 +55,7 @@ export function sortMembers(members: readonly MemberDTO[]): MemberDTO[] {
 }
 
 export function MembersPage() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const { user: me, isAdmin } = useAuth();
   const members = useMembers(projectId);
@@ -102,20 +104,24 @@ export function MembersPage() {
 
   const remove = (m: MemberDTO) =>
     confirmAction({
-      title: `Remove ${m.user.displayName}?`,
+      title: translateNow('Remove {displayName}?', { displayName: m.user.displayName }),
       message: 'They lose access to this project. Their results, comments and defects are kept.',
       confirmLabel: 'Remove',
       danger: true,
       onConfirm: () =>
         save(
           toBody(list).filter((x) => x.userId !== m.user.id),
-          `${m.user.displayName} removed from ${project.key}.`,
+          translateNow('{displayName} removed from {key}.', {
+            displayName: m.user.displayName,
+            key: project.key,
+          }),
         ),
     });
 
   return (
     <>
       <PageHeader
+        help="members"
         title="Members"
         subtitle={`${project.name} · system administrators have lead access to every project.`}
       />
@@ -130,11 +136,11 @@ export function MembersPage() {
             <Table className="min-w-[560px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="w-[200px]">Role</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead className="w-[200px]">{t('Role')}</TableHead>
                   {canManage && (
                     <TableHead className="w-[60px]">
-                      <span className="sr-only">Remove</span>
+                      <span className="sr-only">{t('Remove')}</span>
                     </TableHead>
                   )}
                 </TableRow>
@@ -172,7 +178,7 @@ export function MembersPage() {
                           {m.user.id === me?.id && (
                             <span className="text-xs font-normal text-muted-foreground">
                               {' '}
-                              (you)
+                              {t('(you)')}
                             </span>
                           )}
                         </p>
@@ -211,7 +217,7 @@ export function MembersPage() {
                               </span>
                             </TooltipTrigger>
                             <TooltipContent>
-                              {lastLead ? LAST_LEAD : 'Remove from project'}
+                              {lastLead ? LAST_LEAD : t('Remove from project')}
                             </TooltipContent>
                           </Tooltip>
                         </TableCell>
@@ -222,7 +228,7 @@ export function MembersPage() {
               </TableBody>
             </Table>
             {list.length === 0 && (
-              <p className="p-4 text-sm text-muted-foreground">No members yet.</p>
+              <p className="p-4 text-sm text-muted-foreground">{t('No members yet.')}</p>
             )}
           </QueryState>
         </Card>

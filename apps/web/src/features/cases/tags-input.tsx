@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ClearButton } from '@/components/common/clear-button';
 
@@ -63,6 +64,7 @@ export function TagsInput({
   id,
   ...aria
 }: TagsInputProps) {
+  const t = useT();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
@@ -75,7 +77,9 @@ export function TagsInput({
   const matches = useMemo(() => {
     const needle = text.trim().toLowerCase();
     return suggestions
-      .filter((s) => !value.some((t) => same(t, s)) && s.toLowerCase().includes(needle))
+      .filter(
+        (s) => !value.some((existing) => same(existing, s)) && s.toLowerCase().includes(needle),
+      )
       .slice(0, MAX_SUGGESTIONS);
   }, [suggestions, value, text]);
   const showList = open && editable && !full && matches.length > 0;
@@ -175,7 +179,7 @@ export function TagsInput({
           />
         )}
         {clearable && editable && value.length > 0 && (
-          <ClearButton label="Remove all" className="ml-auto" onClick={() => onChange([])} />
+          <ClearButton label={t('Remove all')} className="ml-auto" onClick={() => onChange([])} />
         )}
       </div>
       {showList && (

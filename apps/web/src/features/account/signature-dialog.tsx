@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useT } from '@/lib/i18n';
 import { mySignatureUrl, useSaveSignature } from '@/services/auth';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
@@ -21,6 +22,7 @@ const H = 180;
 
 /** Draw or upload the signature used to sign test plans and reports (Make / Check / Approve). */
 export function SignatureDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const { me } = useAuth();
   const save = useSaveSignature();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -65,19 +67,20 @@ export function SignatureDialog({ open, onClose }: { open: boolean; onClose: () 
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>My signature</DialogTitle>
+          <DialogTitle>{t('My signature')}</DialogTitle>
           <DialogDescription>
-            Used in the Make / Check / Approve boxes of test plans and reports, with the date. Only
-            you can sign with it.
+            {t(
+              'Used in the Make / Check / Approve boxes of test plans and reports, with the date. Only you can sign with it.',
+            )}
           </DialogDescription>
         </DialogHeader>
         {me?.hasSignature && (
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground">Current:</span>
+            <span className="text-muted-foreground">{t('Current:')}</span>
             {/* eslint-disable-next-line @next/next/no-img-element -- served by the API */}
             <img
               src={mySignatureUrl(version)}
-              alt="Current signature"
+              alt={t('Current signature')}
               className="h-14 rounded border bg-white object-contain px-2"
             />
           </div>
@@ -86,7 +89,7 @@ export function SignatureDialog({ open, onClose }: { open: boolean; onClose: () 
           ref={canvas}
           width={W}
           height={H}
-          aria-label="Signature pad"
+          aria-label={t('Signature pad')}
           className="w-full touch-none rounded-md border bg-white"
           onPointerDown={(e) => {
             drawing.current = true;
@@ -116,7 +119,7 @@ export function SignatureDialog({ open, onClose }: { open: boolean; onClose: () 
           type="file"
           accept="image/png,image/jpeg"
           hidden
-          aria-label="Signature picture"
+          aria-label={t('Signature picture')}
           onChange={(e) => {
             const file = e.currentTarget.files?.[0];
             e.currentTarget.value = '';
@@ -130,11 +133,13 @@ export function SignatureDialog({ open, onClose }: { open: boolean; onClose: () 
           <div className="flex gap-2">
             <Button variant="outline" onClick={clear}>
               <Eraser />
-              Clear
+
+              {t('Clear')}
             </Button>
             <Button variant="outline" onClick={() => picker.current?.click()}>
               <Upload />
-              Upload picture
+
+              {t('Upload picture')}
             </Button>
           </div>
           <div className="flex gap-2">
@@ -151,7 +156,7 @@ export function SignatureDialog({ open, onClose }: { open: boolean; onClose: () 
                   }
                 }}
               >
-                Remove
+                {t('Remove')}
               </Button>
             )}
             <Button
@@ -159,7 +164,7 @@ export function SignatureDialog({ open, onClose }: { open: boolean; onClose: () 
               loading={save.isPending}
               onClick={() => void store(canvas.current!.toDataURL('image/png'))}
             >
-              Save drawing
+              {t('Save drawing')}
             </Button>
           </div>
         </DialogFooter>

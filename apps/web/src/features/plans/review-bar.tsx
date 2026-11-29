@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { translateNow, useT } from '@/lib/i18n';
 import { useMembers } from '@/services/projects';
 import { signatureUrl, useReviewAction, type ReviewAction } from '@/services/reviews';
 import { formatDate, formatDateTime } from '@/lib/format';
@@ -75,6 +76,7 @@ function SignBox({
   review: ReportReviewDTO | undefined;
   planId: number;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   return (
     <div
@@ -100,7 +102,11 @@ function SignBox({
         {sign ? (
           <>
             <div className="truncate font-medium text-foreground">{sign.by?.displayName}</div>
-            {sign.for && <div className="truncate">for {sign.for.displayName}</div>}
+            {sign.for && (
+              <div className="truncate">
+                {t('for {displayName}', { displayName: sign.for.displayName })}
+              </div>
+            )}
             <div>{formatDate(sign.at)}</div>
           </>
         ) : (
@@ -131,6 +137,7 @@ export function ReviewBar({
   name: string;
   beforeSign?: () => string | null;
 }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const { isAdmin, me } = useAuth();
   const action = useReviewAction(projectId, plan.id);
@@ -146,10 +153,10 @@ export function ReviewBar({
       await action.mutateAsync({ action: kind, topic, forUserId });
       notifySuccess(
         {
-          submit: `${name} submitted for review.`,
-          check: `${name} checked.`,
-          approve: `${name} approved.`,
-          reset: `Signatures of ${name} cleared.`,
+          submit: translateNow('{name} submitted for review.', { name }),
+          check: translateNow('{name} checked.', { name }),
+          approve: translateNow('{name} approved.', { name }),
+          reset: translateNow('Signatures of {name} cleared.', { name }),
           ensure: '',
         }[kind],
       );
@@ -182,7 +189,7 @@ export function ReviewBar({
       {!made && can('submitReports') && (
         <Button size="sm" loading={action.isPending} onClick={() => void run('submit')}>
           {!action.isPending && <Send />}
-          Submit for review
+          {t('Submit for review')}
         </Button>
       )}
       {!checked && (made || approved) && can('checkReports') && (
@@ -192,7 +199,7 @@ export function ReviewBar({
           onClick={() => signWithWarning('check', () => void run('check'))}
         >
           {!action.isPending && <ShieldCheck />}
-          Check
+          {t('Check')}
         </Button>
       )}
       {!approved && mayApprove && (
@@ -206,7 +213,7 @@ export function ReviewBar({
           }
         >
           {!action.isPending && <CheckCircle2 />}
-          {can('approveReports') ? 'Approve' : 'Approve for a manager…'}
+          {can('approveReports') ? t('Approve') : t('Approve for a manager…')}
         </Button>
       )}
       {signedAny && (can('resetReports') || isAdmin) && (
@@ -224,13 +231,15 @@ export function ReviewBar({
           }
         >
           <RotateCcw />
-          Clear signatures
+
+          {t('Clear signatures')}
         </Button>
       )}
       {!me?.hasSignature && (can('submitReports') || can('checkReports') || mayApprove) && (
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <PenLine className="size-3.5" />
-          Save your signature: account menu → My signature
+
+          {t('Save your signature: account menu → My signature')}
         </span>
       )}
     </div>
@@ -239,29 +248,44 @@ export function ReviewBar({
   return (
     <div
       role="status"
-      aria-label="Review status"
+      aria-label={t('Review status')}
       className="flex flex-col gap-3 rounded-xl border bg-card px-5 py-3 shadow-xs lg:flex-row lg:items-center lg:justify-between"
     >
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <ReviewPill review={review} />
           {review && review.openComments > 0 && (
-            <span className="text-muted-foreground">{review.openComments} open comments</span>
+            <span className="text-muted-foreground">
+              {t('{openComments} open comments', { openComments: review.openComments })}
+            </span>
           )}
         </div>
         {state === 'changed' && (
           <p className="text-sm text-[#7A3E00]">
-            Changed after signing on {formatDateTime(review?.changedAfterApprovalAt)}
+            {t('Changed after signing on')} {formatDateTime(review?.changedAfterApprovalAt)}
             {review?.changedBy && ` by ${review.changedBy.displayName}`}
-            {review?.changeNote && ` — ${review.changeNote}`}. All signatures were cleared.
+            {review?.changeNote && ` — ${review.changeNote}`}
+            {t('. All signatures were cleared.')}
           </p>
         )}
         {buttons}
       </div>
       <div className="flex shrink-0 gap-2">
-        <SignBox label="Approve" slot="approved" sign={approved} review={review} planId={plan.id} />
-        <SignBox label="Check" slot="checked" sign={checked} review={review} planId={plan.id} />
-        <SignBox label="Make" slot="made" sign={made} review={review} planId={plan.id} />
+        <SignBox
+          label={t('Approve')}
+          slot="approved"
+          sign={approved}
+          review={review}
+          planId={plan.id}
+        />
+        <SignBox
+          label={t('Check')}
+          slot="checked"
+          sign={checked}
+          review={review}
+          planId={plan.id}
+        />
+        <SignBox label={t('Make')} slot="made" sign={made} review={review} planId={plan.id} />
       </div>
       <ApproveForDialog
         open={approvingFor}
@@ -285,6 +309,7 @@ function ApproveForDialog({
   onClose: () => void;
   onApprove: (userId: number) => Promise<void>;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const members = useMembers(projectId);
   const managers = (members.data ?? []).filter((m) => m.role === 'manager');
@@ -293,16 +318,16 @@ function ApproveForDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Approve for a manager</DialogTitle>
+          <DialogTitle>{t('Approve for a manager')}</DialogTitle>
           <DialogDescription>
-            You sign with your own signature; the box says which manager you approved for.
+            {t('You sign with your own signature; the box says which manager you approved for.')}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
-          <Label htmlFor="approve-for">Manager</Label>
+          <Label htmlFor="approve-for">{t('Manager')}</Label>
           <Select value={picked} onValueChange={setPicked}>
-            <SelectTrigger id="approve-for" aria-label="Manager" className="w-full">
-              <SelectValue placeholder="Choose the manager" />
+            <SelectTrigger id="approve-for" aria-label={t('Manager')} className="w-full">
+              <SelectValue placeholder={t('Choose the manager')} />
             </SelectTrigger>
             <SelectContent>
               {managers.map((m) => (
@@ -315,10 +340,10 @@ function ApproveForDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button disabled={!picked} onClick={() => void onApprove(Number(picked))}>
-            Approve
+            {t('Approve')}
           </Button>
         </DialogFooter>
       </DialogContent>

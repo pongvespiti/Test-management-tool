@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { SectionCard } from '@/features/reports/report-ui';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useUpdatePlan } from '@/services/plans';
 import { pluralize } from '@/lib/format';
@@ -30,6 +31,7 @@ interface Props {
 
 /** Overall judgement of the test report + explanation, with the judgement suggested by the results. */
 export function PlanJudgementCard({ plan, projectId, editable }: Props) {
+  const t = useT();
   const noteId = useId();
   const update = useUpdatePlan(projectId);
   // null = showing the saved values; a draft exists only while the user changes something.
@@ -66,11 +68,11 @@ export function PlanJudgementCard({ plan, projectId, editable }: Props) {
         : `No suggestion yet — ${resultBreakdown(plan.counts)}.`;
 
   return (
-    <SectionCard title="Overall judgement" className="h-full">
+    <SectionCard title={t('Overall judgement')} className="h-full">
       <div className="flex flex-col gap-4">
         {editable ? (
           <JudgementToggle
-            label="Overall judgement"
+            label={t('Overall judgement')}
             value={current.judgement}
             onChange={(judgement) => change({ judgement })}
           />
@@ -87,8 +89,8 @@ export function PlanJudgementCard({ plan, projectId, editable }: Props) {
               <p className="text-sm text-[#495057]">{suggestionText}</p>
             ) : (
               <div className="text-sm text-[#495057]">
-                Suggested from results: <JudgementBadge judgement={suggested} /> —{' '}
-                {resultBreakdown(plan.counts)} across {pluralize(plan.runs.length, 'run')}.
+                {t('Suggested from results:')} <JudgementBadge judgement={suggested} /> —{' '}
+                {resultBreakdown(plan.counts)} {t('across')} {pluralize(plan.runs.length, 'run')}.
               </div>
             )}
             {editable && suggested && current.judgement !== suggested && (
@@ -99,7 +101,7 @@ export function PlanJudgementCard({ plan, projectId, editable }: Props) {
                 className="w-fit"
                 onClick={() => change({ judgement: suggested })}
               >
-                Use suggestion
+                {t('Use suggestion')}
               </Button>
             )}
           </div>
@@ -107,11 +109,11 @@ export function PlanJudgementCard({ plan, projectId, editable }: Props) {
 
         {editable ? (
           <div className="grid gap-2">
-            <Label htmlFor={noteId}>Judgement explanation</Label>
+            <Label htmlFor={noteId}>{t('Judgement explanation')}</Label>
             <Textarea
               id={noteId}
               rows={3}
-              placeholder="Why this judgement — conditions, agreed workarounds, open issues"
+              placeholder={t('Why this judgement — conditions, agreed workarounds, open issues')}
               value={current.note}
               onChange={(e) => change({ note: e.currentTarget.value })}
             />
@@ -119,19 +121,19 @@ export function PlanJudgementCard({ plan, projectId, editable }: Props) {
         ) : (
           <div>
             <p className="mb-1 text-sm font-semibold text-muted-foreground">
-              Judgement explanation
+              {t('Judgement explanation')}
             </p>
-            <MultilineText value={plan.judgementNote} empty="No explanation" />
+            <MultilineText value={plan.judgementNote} empty={t('No explanation')} />
           </div>
         )}
 
         {editable && dirty && (
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setDraft(null)}>
-              Discard
+              {t('Discard')}
             </Button>
             <Button type="button" onClick={() => void save()} loading={update.isPending}>
-              Save judgement
+              {t('Save judgement')}
             </Button>
           </div>
         )}

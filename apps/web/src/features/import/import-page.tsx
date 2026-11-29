@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import {
   useImportAnalyze,
@@ -75,6 +76,7 @@ export function ImportPage() {
 }
 
 function ImportWizard() {
+  const t = useT();
   const { projectId, can } = useProject();
   const presetSuiteId = toId(useSearchParams().get('suite'));
   const suitesQuery = useSuites(projectId);
@@ -156,10 +158,10 @@ function ImportWizard() {
       const res = await uploadMutation.mutateAsync({ file: f, onProgress: setProgress });
       setProgress(1);
       setUpload(res);
-      const t = defaultTarget(res.fileName, suites, presetSuiteId, can('manageSuites'));
-      setTarget(t);
+      const initial = defaultTarget(res.fileName, suites, presetSuiteId, can('manageSuites'));
+      setTarget(initial);
       const a = await analyze(
-        { suiteId: t.mode === 'existing' ? (toId(t.suiteId) ?? undefined) : undefined },
+        { suiteId: initial.mode === 'existing' ? (toId(initial.suiteId) ?? undefined) : undefined },
         res.uploadId,
       );
       if (a) setStep(1);
@@ -267,6 +269,7 @@ function ImportWizard() {
 
   const header = (
     <PageHeader
+      help="import"
       title="Import test cases from Excel"
       breadcrumbs={[
         { label: 'Test cases', href: routes.cases(projectId, { suite: presetSuiteId }) },
@@ -282,10 +285,11 @@ function ImportWizard() {
         <div className="flex flex-col gap-6">
           <Alert className="bg-secondary">
             <Info />
-            <AlertTitle>Importing needs the tester role</AlertTitle>
+            <AlertTitle>{t('Importing needs the tester role')}</AlertTitle>
             <AlertDescription>
-              You can see what was imported below. Ask a project lead for the tester role to import
-              workbooks yourself.
+              {t(
+                'You can see what was imported below. Ask a project lead for the tester role to import workbooks yourself.',
+              )}
             </AlertDescription>
           </Alert>
           <RecentImports />
@@ -296,12 +300,13 @@ function ImportWizard() {
   const errorBox = !error ? null : isUploadGone(error) ? (
     <Alert variant="warning">
       <TriangleAlert />
-      <AlertTitle>The uploaded file expired</AlertTitle>
+      <AlertTitle>{t('The uploaded file expired')}</AlertTitle>
       <AlertDescription>
-        <p>Uploads are kept for 2 hours. Upload the file again to continue.</p>
+        <p>{t('Uploads are kept for 2 hours. Upload the file again to continue.')}</p>
         <Button size="sm" className="mt-1" onClick={reset}>
           <Upload />
-          Upload again
+
+          {t('Upload again')}
         </Button>
       </AlertDescription>
     </Alert>
@@ -310,9 +315,9 @@ function ImportWizard() {
       error={error}
       title={
         step === 0
-          ? 'The file could not be read'
+          ? t('The file could not be read')
           : step >= 3
-            ? 'The import could not be prepared'
+            ? t('The import could not be prepared')
             : undefined
       }
     />
@@ -323,7 +328,7 @@ function ImportWizard() {
       {header}
       <div className="flex flex-col gap-6">
         <WizardStepper
-          label="Import steps"
+          label={t('Import steps')}
           active={step === DONE ? STEPS.length : step}
           steps={STEPS.map((label, i) => ({
             label,
@@ -411,12 +416,12 @@ function ImportWizard() {
               }}
             >
               <ArrowLeft />
-              {step === 1 ? 'Start over' : 'Back'}
+              {step === 1 ? t('Start over') : t('Back')}
             </Button>
             <div className="flex flex-wrap items-center gap-3">
               {step === 4 && toImport === 0 && (
                 <span className="text-sm text-muted-foreground">
-                  Nothing to import with these options.
+                  {t('Nothing to import with these options.')}
                 </span>
               )}
               <Button

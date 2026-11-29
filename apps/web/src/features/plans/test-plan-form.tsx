@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
@@ -155,9 +156,10 @@ function OpenCount({ n }: { n: number }) {
 }
 
 function Generated() {
+  const t = useT();
   return (
     <span className="ml-1 rounded bg-[#E7F5FF] px-1 text-[10px] font-semibold text-[#1864AB]">
-      from runs
+      {t('from runs')}
     </span>
   );
 }
@@ -254,6 +256,7 @@ export function TestPlanFormView({
   editable: boolean;
   onExport: () => void;
 }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const doc = useTestPlan(projectId, plan.id);
   const edit = useEditTestPlan(projectId, plan.id);
@@ -282,11 +285,11 @@ export function TestPlanFormView({
   const anchorLabel = (anchor: string): string | null => {
     const topicMatch = /^topic:(\d+)$/.exec(anchor);
     if (topicMatch) {
-      const t = topics.find((x) => x.id === Number(topicMatch[1]));
-      return t ? `Topic ${t.no} ${t.name}` : null;
+      const topic = topics.find((x) => x.id === Number(topicMatch[1]));
+      return topic ? `Topic ${topic.no} ${topic.name}` : null;
     }
     const m = /^row:(\d+):(\w+)$/.exec(anchor);
-    const r = m && topics.flatMap((t) => t.rows).find((x) => x.id === Number(m[1]));
+    const r = m && topics.flatMap((topic) => topic.rows).find((x) => x.id === Number(m[1]));
     return r && m
       ? `${r.no} ${r.subTopic} · ${FIELD_LABELS[m[2] as keyof typeof FIELD_LABELS] ?? m[2]}`
       : null;
@@ -324,7 +327,7 @@ export function TestPlanFormView({
         review={planReview}
         name="Test plan"
         beforeSign={() => {
-          const rows = topics.flatMap((t) => t.rows);
+          const rows = topics.flatMap((topic) => topic.rows);
           const unmarked = rows.filter((r) => !r.leadReviewed && !r.managerReviewed).length;
           const open = planReview?.openComments ?? 0;
           const parts = [
@@ -335,8 +338,10 @@ export function TestPlanFormView({
         }}
       />
       <SectionCard
-        title="Test plan"
-        subtitle="The document of this step: click a row to edit it. Grey rows are not tested in this step; their data is kept for the next steps."
+        title={t('Test plan')}
+        subtitle={t(
+          'The document of this step: click a row to edit it. Grey rows are not tested in this step; their data is kept for the next steps.',
+        )}
         actions={
           <>
             {can('commentReports') && (
@@ -346,18 +351,20 @@ export function TestPlanFormView({
                 onClick={() => setReviewMode((v) => !v)}
               >
                 <MessageSquarePlus />
-                {reviewMode ? 'Review mode: click a cell' : 'Review mode'}
+                {reviewMode ? t('Review mode: click a cell') : t('Review mode')}
               </Button>
             )}
             {editable && !reviewMode && (
               <>
                 <Button variant="outline" onClick={() => setCopying(true)}>
                   <Copy />
-                  Copy from step…
+
+                  {t('Copy from step…')}
                 </Button>
                 <Button variant="outline" onClick={addTopic}>
                   <Plus />
-                  Topic
+
+                  {t('Topic')}
                 </Button>
               </>
             )}
@@ -365,32 +372,36 @@ export function TestPlanFormView({
               value={compareWith ? String(compareWith) : NO_COMPARE}
               onValueChange={(v) => setCompareWith(v === NO_COMPARE ? null : Number(v))}
             >
-              <SelectTrigger aria-label="Compare with step" className="w-[220px]">
+              <SelectTrigger aria-label={t('Compare with step')} className="w-[220px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_COMPARE}>No comparison</SelectItem>
+                <SelectItem value={NO_COMPARE}>{t('No comparison')}</SelectItem>
                 {otherPlans.map((p) => (
                   <SelectItem key={p.id} value={String(p.id)}>
-                    Compare with {p.docNo} · {p.title}
+                    {t('Compare with {docNo} · {title}', { docNo: p.docNo, title: p.title })}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {compareWith && (
               <Button variant="ghost" asChild>
-                <Link href={routes.testPlanForm(projectId, compareWith)}>Open that step</Link>
+                <Link href={routes.testPlanForm(projectId, compareWith)}>
+                  {t('Open that step')}
+                </Link>
               </Button>
             )}
             <Button variant="outline" asChild>
               <Link href={routes.testPlanPrint(projectId, plan.id)}>
                 <Printer />
-                Print / PDF
+
+                {t('Print / PDF')}
               </Link>
             </Button>
             <Button variant="outline" onClick={onExport}>
               <FileSpreadsheet />
-              Export test plan
+
+              {t('Export test plan')}
             </Button>
           </>
         }
@@ -408,15 +419,17 @@ export function TestPlanFormView({
           <EmptyState
             compact
             icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
-            title="No topics yet"
-            description="Copy the test plan of an earlier step, add a topic, or add test runs to the plan."
+            title={t('No topics yet')}
+            description={t(
+              'Copy the test plan of an earlier step, add a topic, or add test runs to the plan.',
+            )}
           />
         ) : (
           <DeviceViewContext.Provider value={dut.state}>
             <DeviceViewBar
               state={dut.state}
-              tables={topics.flatMap((t) =>
-                t.rows.flatMap((r) => {
+              tables={topics.flatMap((topic) =>
+                topic.rows.flatMap((r) => {
                   const table = shownDeviceTable(r);
                   return table ? [table] : [];
                 }),
@@ -449,15 +462,15 @@ export function TestPlanFormView({
                       </TableHead>
                     ))}
                     <TableHead className={cn(TH, 'pr-5')}>
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t('Actions')}</span>
                     </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {topics.map((t, ti) => (
+                  {topics.map((topic, ti) => (
                     <TopicRows
-                      key={t.id}
-                      topic={t}
+                      key={topic.id}
+                      topic={topic}
                       first={ti === 0}
                       last={ti === topics.length - 1}
                       editable={editable}
@@ -465,7 +478,7 @@ export function TestPlanFormView({
                       run={run}
                       reviewOf={reviewOf}
                       reviewMode={reviewMode}
-                      diffOf={(r) => diffOf(t.name, r)}
+                      diffOf={(r) => diffOf(topic.name, r)}
                       openAt={openAt}
                       onCell={(anchor, label) => setCellComment({ anchor, label })}
                     />
@@ -492,10 +505,11 @@ export function TestPlanFormView({
       <Dialog open={cellComment !== null} onOpenChange={(o) => !o && setCellComment(null)}>
         <DialogContent className="sm:max-w-[560px]">
           <DialogHeader>
-            <DialogTitle>Comment on {cellComment?.label}</DialogTitle>
+            <DialogTitle>{t('Comment on {label}', { label: cellComment?.label })}</DialogTitle>
             <DialogDescription>
-              The cell stays yellow until the comment is marked fixed. Add a picture and draw on it
-              to point at the spot.
+              {t(
+                'The cell stays yellow until the comment is marked fixed. Add a picture and draw on it to point at the spot.',
+              )}
             </DialogDescription>
           </DialogHeader>
           {cellComment && (
@@ -516,7 +530,9 @@ export function TestPlanFormView({
         planId={plan.id}
         onClose={() => setEditing(null)}
         onChanged={(next: TestPlanDocDTO) => {
-          const fresh = next.topics.flatMap((t) => t.rows).find((r) => r.id === editing?.id);
+          const fresh = next.topics
+            .flatMap((topic) => topic.rows)
+            .find((r) => r.id === editing?.id);
           if (fresh) setEditing(fresh);
         }}
       />
@@ -534,7 +550,7 @@ export function TestPlanFormView({
 }
 
 function TopicRows({
-  topic: t,
+  topic,
   first,
   last,
   editable,
@@ -558,7 +574,8 @@ function TopicRows({
   openAt: (anchor: string) => number;
   onCell: (anchor: string, label: string) => void;
 }) {
-  const span = Math.max(1, t.rows.length);
+  const t = useT();
+  const span = Math.max(1, topic.rows.length);
   // Rows marked “Not tested in this step” show on one line until opened (screen only).
   const [shown, setShown] = useState<ReadonlySet<TestPlanItemDTO['id']>>(new Set());
   const toggleShown = (id: TestPlanItemDTO['id']) =>
@@ -570,64 +587,70 @@ function TopicRows({
   const topicCells = (
     <>
       <TableCell rowSpan={span} className="pl-5 align-middle font-semibold">
-        {t.no}
+        {topic.no}
       </TableCell>
       <TableCell
         rowSpan={span}
-        data-anchor={`topic:${t.id}`}
+        data-anchor={`topic:${topic.id}`}
         className={cn(
           'relative max-w-[180px] align-middle whitespace-normal',
-          openAt(`topic:${t.id}`) > 0 && 'bg-[#FFF3BF]',
+          openAt(`topic:${topic.id}`) > 0 && 'bg-[#FFF3BF]',
           reviewMode && 'cursor-crosshair',
         )}
-        onClick={reviewMode ? () => onCell(`topic:${t.id}`, `Topic ${t.no} ${t.name}`) : undefined}
+        onClick={
+          reviewMode
+            ? () => onCell(`topic:${topic.id}`, `Topic ${topic.no} ${topic.name}`)
+            : undefined
+        }
       >
-        <div className="font-semibold">{t.name}</div>
-        <OpenCount n={openAt(`topic:${t.id}`)} />
+        <div className="font-semibold">{topic.name}</div>
+        <OpenCount n={openAt(`topic:${topic.id}`)} />
         {editable && !reviewMode && (
           <div className="mt-1 flex flex-wrap gap-0.5">
             <IconButton
-              label={`Rename topic ${t.name}`}
+              label={`Rename topic ${topic.name}`}
               className="size-7"
               onClick={() => {
-                const name = window.prompt('Topic name', t.name);
-                if (name?.trim() && name.trim() !== t.name)
-                  void run({ kind: 'renameTopic', topicId: t.id, name: name.trim() });
+                const name = window.prompt('Topic name', topic.name);
+                if (name?.trim() && name.trim() !== topic.name)
+                  void run({ kind: 'renameTopic', topicId: topic.id, name: name.trim() });
               }}
             >
               <Pencil className="size-3.5" />
             </IconButton>
             <IconButton
-              label={`Add a sub-topic to ${t.name}`}
+              label={`Add a sub-topic to ${topic.name}`}
               className="size-7"
-              onClick={() => void run({ kind: 'addRow', topicId: t.id })}
+              onClick={() => void run({ kind: 'addRow', topicId: topic.id })}
             >
               <Plus className="size-3.5" />
             </IconButton>
             {!first && (
               <IconButton
-                label={`Move topic ${t.name} up`}
+                label={`Move topic ${topic.name} up`}
                 className="size-7"
-                onClick={() => void run({ kind: 'moveTopic', topicId: t.id, direction: 'up' })}
+                onClick={() => void run({ kind: 'moveTopic', topicId: topic.id, direction: 'up' })}
               >
                 <ArrowUp className="size-3.5" />
               </IconButton>
             )}
             {!last && (
               <IconButton
-                label={`Move topic ${t.name} down`}
+                label={`Move topic ${topic.name} down`}
                 className="size-7"
-                onClick={() => void run({ kind: 'moveTopic', topicId: t.id, direction: 'down' })}
+                onClick={() =>
+                  void run({ kind: 'moveTopic', topicId: topic.id, direction: 'down' })
+                }
               >
                 <ArrowDown className="size-3.5" />
               </IconButton>
             )}
             <IconButton
-              label={`Delete topic ${t.name}`}
+              label={`Delete topic ${topic.name}`}
               className="size-7"
               onClick={() =>
-                confirmDelete(`topic ${t.name} and its ${t.rows.length} sub-topic(s)`, () =>
-                  run({ kind: 'deleteTopic', topicId: t.id }),
+                confirmDelete(`topic ${topic.name} and its ${topic.rows.length} sub-topic(s)`, () =>
+                  run({ kind: 'deleteTopic', topicId: topic.id }),
                 )
               }
             >
@@ -639,12 +662,12 @@ function TopicRows({
     </>
   );
 
-  if (t.rows.length === 0) {
+  if (topic.rows.length === 0) {
     return (
       <TableRow className="hover:bg-transparent">
         {topicCells}
         <TableCell colSpan={12} className="text-sm text-muted-foreground">
-          No sub-topics — add one with +.
+          {t('No sub-topics — add one with +.')}
         </TableCell>
       </TableRow>
     );
@@ -652,7 +675,7 @@ function TopicRows({
 
   return (
     <>
-      {t.rows.map((r, i) => {
+      {topic.rows.map((r, i) => {
         const grey = r.notTested && GREY;
         const cell = cn('align-top whitespace-pre-line', grey, editable && 'cursor-pointer');
         const open = editable ? () => onEdit(r) : undefined;
@@ -752,7 +775,7 @@ function TopicRows({
                     onClick={() => toggleShown(r.id)}
                   />
                   <span className="font-medium">{r.subTopic}</span>
-                  <span className="text-[11px] font-semibold">Not tested in this step</span>
+                  <span className="text-[11px] font-semibold">{t('Not tested in this step')}</span>
                 </div>
               </TableCell>
               {tailCells}
@@ -773,7 +796,7 @@ function TopicRows({
               {r.subTopic}
               {diff?.isNew && (
                 <span className="ml-1 rounded bg-[#339AF0] px-1 text-[10px] font-semibold text-white">
-                  new
+                  {t('new')}
                 </span>
               )}
               {r.notTested && (
@@ -785,7 +808,7 @@ function TopicRows({
                       onClick={() => toggleShown(r.id)}
                     />
                   )}
-                  Not tested in this step
+                  {t('Not tested in this step')}
                 </div>
               )}
               <OpenCount n={openAt(`row:${r.id}:subTopic`)} />
@@ -908,6 +931,7 @@ function CopyDialog({
   onClose: () => void;
   onCopy: (fromPlanId: number) => Promise<void>;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const plans = usePlans(projectId);
   const others = (plans.data ?? []).filter((p) => p.id !== plan.id);
@@ -922,19 +946,20 @@ function CopyDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Copy the test plan of another step</DialogTitle>
+          <DialogTitle>{t('Copy the test plan of another step')}</DialogTitle>
           <DialogDescription>
-            Topics, sub-topics, texts, pictures, links and grey rows are copied; Result starts
-            empty.
+            {t(
+              'Topics, sub-topics, texts, pictures, links and grey rows are copied; Result starts empty.',
+            )}
             {hasRows &&
               ' This replaces the rows filled from the test runs; it is refused once someone edited this test plan.'}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
-          <Label htmlFor="copy-from">Copy from</Label>
+          <Label htmlFor="copy-from">{t('Copy from')}</Label>
           <Select value={value} onValueChange={setPicked}>
-            <SelectTrigger id="copy-from" aria-label="Copy from" className="w-full">
-              <SelectValue placeholder="Choose a test plan" />
+            <SelectTrigger id="copy-from" aria-label={t('Copy from')} className="w-full">
+              <SelectValue placeholder={t('Choose a test plan')} />
             </SelectTrigger>
             <SelectContent>
               {others.map((p) => (
@@ -947,7 +972,7 @@ function CopyDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             disabled={!value}
@@ -958,7 +983,7 @@ function CopyDialog({
               setBusy(false);
             }}
           >
-            Copy
+            {t('Copy')}
           </Button>
         </DialogFooter>
       </DialogContent>

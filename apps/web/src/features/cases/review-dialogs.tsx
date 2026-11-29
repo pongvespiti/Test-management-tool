@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useMembers } from '@/services/projects';
 import { useReviewDecision, useSubmitReview } from '@/services/shared-steps';
@@ -54,12 +55,13 @@ export function ReviewerField({
   onChange: (value: string | null) => void;
   error?: string | null;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const reviewers = useReviewerOptions(projectId);
   const id = useId();
   return (
     <div className="grid gap-2">
-      <Label htmlFor={id}>Reviewer</Label>
+      <Label htmlFor={id}>{t('Reviewer')}</Label>
       <ComboboxSelect
         id={id}
         aria-describedby={`${id}-description`}
@@ -67,13 +69,13 @@ export function ReviewerField({
         options={reviewers.data}
         value={value}
         onChange={onChange}
-        placeholder="Any lead"
-        clearLabel="Any lead"
+        placeholder={t('Any lead')}
+        clearLabel={t('Any lead')}
         searchable={reviewers.data.length > 8}
         disabled={reviewers.isPending}
       />
       <p id={`${id}-description`} className="text-xs text-muted-foreground">
-        Optional — any lead can review when nobody is chosen
+        {t('Optional — any lead can review when nobody is chosen')}
       </p>
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
@@ -97,6 +99,7 @@ export function SubmitReviewForm({
   testCase: CaseRef;
   onDone: (saved?: TestCaseDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const submit = useSubmitReview(projectId);
   const [reviewer, setReviewer] = useState<string | null>(null);
@@ -111,7 +114,9 @@ export function SubmitReviewForm({
         reviewerId: toId(reviewer),
         note,
       });
-      notifySuccess(`${saved.displayId} submitted for review.`);
+      notifySuccess(
+        translateNow('{displayId} submitted for review.', { displayId: saved.displayId }),
+      );
       onDone(saved);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'BAD_REVIEWER') setReviewerError(err.message);
@@ -131,11 +136,11 @@ export function SubmitReviewForm({
         error={reviewerError}
       />
       <div className="grid gap-2">
-        <Label htmlFor={noteId}>Note for the reviewer</Label>
+        <Label htmlFor={noteId}>{t('Note for the reviewer')}</Label>
         <Textarea
           id={noteId}
           aria-describedby={`${noteId}-description`}
-          placeholder="What changed, what to look at…"
+          placeholder={t('What changed, what to look at…')}
           rows={3}
           maxLength={5000}
           value={note}
@@ -143,16 +148,17 @@ export function SubmitReviewForm({
           autoFocus
         />
         <p id={`${noteId}-description`} className="text-xs text-muted-foreground">
-          Optional — added to the case&apos;s comments
+          {t("Optional — added to the case's comments")}
         </p>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onDone()}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="button" loading={submit.isPending} onClick={() => void onSubmit()}>
           <Send />
-          Submit for review
+
+          {t('Submit for review')}
         </Button>
       </DialogFooter>
     </div>
@@ -169,6 +175,7 @@ export function ReviewDecisionForm({
   decision: ReviewDecision;
   onDone: (saved?: TestCaseDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const decide = useReviewDecision(projectId);
   const [note, setNote] = useState('');
@@ -185,8 +192,10 @@ export function ReviewDecisionForm({
       const saved = await decide.mutateAsync({ caseId: testCase.id, decision, note });
       notifySuccess(
         approve
-          ? `${saved.displayId} approved — it is Ready.`
-          : `Changes requested — ${saved.displayId} is back in Draft.`,
+          ? translateNow('{displayId} approved — it is Ready.', { displayId: saved.displayId })
+          : translateNow('Changes requested — {displayId} is back in Draft.', {
+              displayId: saved.displayId,
+            }),
       );
       onDone(saved);
     } catch (err) {
@@ -203,7 +212,7 @@ export function ReviewDecisionForm({
       <CaseLine testCase={testCase} />
       <div className="grid gap-2">
         <Label htmlFor={noteId} className={error ? 'text-destructive' : undefined}>
-          {approve ? 'Note' : 'What needs to change?'}
+          {approve ? t('Note') : t('What needs to change?')}
         </Label>
         <Textarea
           id={noteId}
@@ -221,14 +230,14 @@ export function ReviewDecisionForm({
         />
         <p id={`${noteId}-description`} className="text-xs text-muted-foreground">
           {approve
-            ? 'Optional — added to the case’s comments'
-            : 'Required — the author sees it in the case’s comments'}
+            ? t('Optional — added to the case’s comments')
+            : t('Required — the author sees it in the case’s comments')}
         </p>
         {error && <p className="text-xs text-destructive">{error}</p>}
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onDone()}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           type="button"
@@ -237,7 +246,7 @@ export function ReviewDecisionForm({
           onClick={() => void onSubmit()}
         >
           {approve ? <Check /> : <MessageSquareWarning />}
-          {approve ? 'Approve' : 'Request changes'}
+          {approve ? t('Approve') : t('Request changes')}
         </Button>
       </DialogFooter>
     </div>

@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useDefects } from '@/services/defects';
 import {
@@ -48,6 +49,7 @@ import { useNow } from './sessions-page';
 
 /** Route `/projects/[projectId]/sessions/[sessionId]`. */
 export function SessionDetailPage() {
+  const t = useT();
   const { projectId } = useProject();
   const params = useParams<{ sessionId?: string | string[] }>();
   const raw = params?.sessionId;
@@ -58,8 +60,11 @@ export function SessionDetailPage() {
   if (sessionId === null)
     return (
       <>
-        <PageHeader title="Session" breadcrumbs={crumbs} />
-        <ErrorAlert error={new Error('This session address is not valid.')} title="Not found" />
+        <PageHeader help="session" title="Session" breadcrumbs={crumbs} />
+        <ErrorAlert
+          error={new Error('This session address is not valid.')}
+          title={t('Not found')}
+        />
       </>
     );
   if (session.isPending)
@@ -71,11 +76,15 @@ export function SessionDetailPage() {
   if (session.isError || !session.data)
     return (
       <>
-        <PageHeader title="Session" breadcrumbs={[...crumbs, { label: `#${sessionId}` }]} />
+        <PageHeader
+          help="session"
+          title="Session"
+          breadcrumbs={[...crumbs, { label: `#${sessionId}` }]}
+        />
         <div className="flex max-w-[560px] flex-col gap-4">
           <ErrorAlert error={session.error} onRetry={() => void session.refetch()} />
           <Button asChild variant="outline" className="w-fit">
-            <Link href={routes.sessions(projectId)}>Back to sessions</Link>
+            <Link href={routes.sessions(projectId)}>{t('Back to sessions')}</Link>
           </Button>
         </div>
       </>
@@ -90,6 +99,7 @@ const ACTIONS: Record<SessionAction, { label: string; done: string; icon: ReactN
 };
 
 function SessionDetail({ session }: { session: SessionDTO }) {
+  const t = useT();
   const { projectId, can, role } = useProject();
   const { user } = useAuth();
   const router = useRouter();
@@ -112,7 +122,7 @@ function SessionDetail({ session }: { session: SessionDTO }) {
       await act.mutateAsync({ sessionId: session.id, action });
       notifySuccess(`${session.key} ${ACTIONS[action].done}.`);
     } catch (err) {
-      notifyError(err, `Could not ${action} the session`);
+      notifyError(err, translateNow('Could not {action} the session', { action }));
     }
   };
 
@@ -122,7 +132,7 @@ function SessionDetail({ session }: { session: SessionDTO }) {
       async () => {
         try {
           await remove.mutateAsync(session.id);
-          notifySuccess(`${session.key} deleted.`);
+          notifySuccess(translateNow('{key} deleted.', { key: session.key }));
           router.push(routes.sessions(projectId));
         } catch (err) {
           notifyError(err, 'Could not delete the session');
@@ -134,6 +144,7 @@ function SessionDetail({ session }: { session: SessionDTO }) {
   return (
     <>
       <PageHeader
+        help="session"
         breadcrumbs={[
           { label: 'Exploratory', href: routes.sessions(projectId) },
           { label: session.key },
@@ -145,11 +156,11 @@ function SessionDetail({ session }: { session: SessionDTO }) {
           canExecute && (
             <>
               <Button variant="outline" onClick={() => editor.open('edit')}>
-                <Pencil /> Edit
+                <Pencil /> {t('Edit')}
               </Button>
               {canDelete && (
-                <Button variant="outline" onClick={del} aria-label="Delete session">
-                  <Trash2 /> Delete
+                <Button variant="outline" onClick={del} aria-label={t('Delete session')}>
+                  <Trash2 /> {t('Delete')}
                 </Button>
               )}
               {next && (
@@ -164,17 +175,17 @@ function SessionDetail({ session }: { session: SessionDTO }) {
       />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-5">
-          <SectionCard title="Charter">
+          <SectionCard title={t('Charter')}>
             <div className="flex flex-col gap-4">
-              <MultilineText value={session.charter} empty="No charter written." />
+              <MultilineText value={session.charter} empty={t('No charter written.')} />
               {session.references && (
                 <div className="flex flex-col gap-1">
-                  <FieldLabel>References</FieldLabel>
+                  <FieldLabel>{t('References')}</FieldLabel>
                   <p className="text-sm">{session.references}</p>
                 </div>
               )}
               <div className="flex flex-col gap-2">
-                <FieldLabel>Test environment</FieldLabel>
+                <FieldLabel>{t('Test environment')}</FieldLabel>
                 <EnvGrid entries={session.environment} />
               </div>
             </div>
@@ -183,11 +194,11 @@ function SessionDetail({ session }: { session: SessionDTO }) {
           <DebriefSection session={session} canWrite={canExecute} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <SectionCard title="Session">
+          <SectionCard title={t('Session')}>
             <div className="flex flex-col gap-4">
               <TimerBlock session={session} used={box.used} state={box.state} ratio={box.ratio} />
               <dl className="m-0 grid grid-cols-[100px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-                <dt className="text-muted-foreground">Tester</dt>
+                <dt className="text-muted-foreground">{t('Tester')}</dt>
                 <dd className="m-0 flex items-center gap-2">
                   {session.owner ? (
                     <>
@@ -198,15 +209,15 @@ function SessionDetail({ session }: { session: SessionDTO }) {
                     '—'
                   )}
                 </dd>
-                <dt className="text-muted-foreground">Release</dt>
+                <dt className="text-muted-foreground">{t('Release')}</dt>
                 <dd className="m-0">{session.release?.name ?? '—'}</dd>
-                <dt className="text-muted-foreground">Build</dt>
+                <dt className="text-muted-foreground">{t('Build')}</dt>
                 <dd className="m-0">{session.build?.name ?? '—'}</dd>
-                <dt className="text-muted-foreground">Started</dt>
+                <dt className="text-muted-foreground">{t('Started')}</dt>
                 <dd className="m-0">
                   {session.startedAt ? formatDateTime(session.startedAt) : '—'}
                 </dd>
-                <dt className="text-muted-foreground">Ended</dt>
+                <dt className="text-muted-foreground">{t('Ended')}</dt>
                 <dd className="m-0">{session.endedAt ? formatDateTime(session.endedAt) : '—'}</dd>
               </dl>
             </div>
@@ -230,10 +241,11 @@ function TimerBlock({
   state: 'none' | 'within' | 'near' | 'over';
   ratio: number;
 }) {
+  const t = useT();
   if (!session.startedAt)
     return (
       <p className="text-sm text-muted-foreground">
-        Not started.
+        {t('Not started.')}
         {session.timeBoxMinutes ? ` Time box ${formatMinutes(session.timeBoxMinutes)}.` : ''}
       </p>
     );
@@ -247,17 +259,17 @@ function TimerBlock({
         </span>
         {session.timeBoxMinutes ? (
           <span className="text-sm text-muted-foreground">
-            of {formatMinutes(session.timeBoxMinutes)}
+            {t('of')} {formatMinutes(session.timeBoxMinutes)}
           </span>
         ) : (
-          <span className="text-sm text-muted-foreground">no time box</span>
+          <span className="text-sm text-muted-foreground">{t('no time box')}</span>
         )}
       </div>
       {session.timeBoxMinutes ? (
         <>
           <div
             role="progressbar"
-            aria-label="Time box used"
+            aria-label={t('Time box used')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.min(100, Math.round(ratio * 100))}
@@ -270,7 +282,7 @@ function TimerBlock({
           </div>
           {state === 'over' && session.status === 'in_progress' && (
             <p className="text-sm font-medium text-destructive">
-              Time box passed — wrap up or complete the session.
+              {t('Time box passed — wrap up or complete the session.')}
             </p>
           )}
         </>
@@ -280,6 +292,7 @@ function TimerBlock({
 }
 
 function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: boolean }) {
+  const t = useT();
   const { projectId, role } = useProject();
   const { user } = useAuth();
   const add = useAddSessionNote(projectId);
@@ -303,12 +316,12 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
   };
 
   return (
-    <SectionCard title="Notes" subtitle={`${session.notes.length} in order of time`}>
+    <SectionCard title={t('Notes')} subtitle={`${session.notes.length} in order of time`}>
       <div className="flex flex-col gap-4">
         {canWrite && (
           <div className="flex flex-col gap-2">
             <SegmentedControl
-              aria-label="Note kind"
+              aria-label={t('Note kind')}
               value={kind}
               onChange={setKind}
               options={SESSION_NOTE_KINDS.map((k) => ({
@@ -317,14 +330,14 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
               }))}
             />
             <Textarea
-              aria-label="New note"
+              aria-label={t('New note')}
               rows={2}
               value={body}
               disabled={completed}
               placeholder={
                 completed
-                  ? 'The session is completed — resume it to add notes'
-                  : 'What did you try, see or wonder? Ctrl+Enter to add'
+                  ? t('The session is completed — resume it to add notes')
+                  : t('What did you try, see or wonder? Ctrl+Enter to add')
               }
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
@@ -340,13 +353,13 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
                 loading={add.isPending}
                 disabled={completed || body.trim() === ''}
               >
-                Add note
+                {t('Add note')}
               </Button>
             </div>
           </div>
         )}
         {session.notes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No notes yet.</p>
+          <p className="text-sm text-muted-foreground">{t('No notes yet.')}</p>
         ) : (
           <ol className="m-0 flex list-none flex-col gap-3 p-0">
             {session.notes.map((n) => {
@@ -356,7 +369,7 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <NoteKindBadge kind={n.kind} />
-                      <span>{n.author?.displayName ?? 'Unknown'}</span>
+                      <span>{n.author?.displayName ?? t('Unknown')}</span>
                       <span title={formatDateTime(n.createdAt)}>{formatRelative(n.createdAt)}</span>
                     </div>
                     <MultilineText value={n.body} />
@@ -365,7 +378,7 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label="Delete note"
+                      aria-label={t('Delete note')}
                       loading={remove.isPending && remove.variables?.noteId === n.id}
                       onClick={() =>
                         remove
@@ -387,6 +400,7 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
 }
 
 function DebriefSection({ session, canWrite }: { session: SessionDTO; canWrite: boolean }) {
+  const t = useT();
   const { projectId } = useProject();
   const update = useUpdateSession(projectId);
   const [text, setText] = useState(session.summary ?? '');
@@ -402,25 +416,25 @@ function DebriefSection({ session, canWrite }: { session: SessionDTO; canWrite: 
   };
 
   return (
-    <SectionCard title="Debrief" subtitle="What was found, what is left, what to do next">
+    <SectionCard title={t('Debrief')} subtitle={t('What was found, what is left, what to do next')}>
       <div className="flex flex-col gap-3">
         {canWrite ? (
           <>
             <Textarea
-              aria-label="Debrief"
+              aria-label={t('Debrief')}
               rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Summary for the team"
+              placeholder={t('Summary for the team')}
             />
             <div className="flex justify-end">
               <Button onClick={() => void save()} loading={update.isPending} disabled={!dirty}>
-                Save debrief
+                {t('Save debrief')}
               </Button>
             </div>
           </>
         ) : (
-          <MultilineText value={session.summary} empty="No debrief written." />
+          <MultilineText value={session.summary} empty={t('No debrief written.')} />
         )}
       </div>
     </SectionCard>
@@ -428,14 +442,15 @@ function DebriefSection({ session, canWrite }: { session: SessionDTO; canWrite: 
 }
 
 function DefectsSection({ session, canWrite }: { session: SessionDTO; canWrite: boolean }) {
+  const t = useT();
   const { projectId } = useProject();
   const unlink = useUnlinkSessionDefect(projectId);
 
   return (
-    <SectionCard title="Defects found" subtitle={`${session.defects.length} linked`}>
+    <SectionCard title={t('Defects found')} subtitle={`${session.defects.length} linked`}>
       <div className="flex flex-col gap-3">
         {session.defects.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No defects linked.</p>
+          <p className="text-sm text-muted-foreground">{t('No defects linked.')}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {session.defects.map((d) => (
@@ -477,6 +492,7 @@ function DefectsSection({ session, canWrite }: { session: SessionDTO; canWrite: 
 
 /** Links a defect of the project (the 100 newest not yet linked) to the session. */
 function DefectPicker({ session }: { session: SessionDTO }) {
+  const t = useT();
   const { projectId } = useProject();
   const link = useLinkSessionDefect(projectId);
   const defects = useDefects(projectId, { pageSize: 100 });
@@ -488,7 +504,7 @@ function DefectPicker({ session }: { session: SessionDTO }) {
   return (
     <>
       <ComboboxSelect
-        aria-label="Link a defect"
+        aria-label={t('Link a defect')}
         options={options}
         value={null}
         onChange={(v) => {
@@ -498,16 +514,16 @@ function DefectPicker({ session }: { session: SessionDTO }) {
             .mutateAsync({ sessionId: session.id, defectId })
             .catch((err) => notifyError(err, 'Could not link the defect'));
         }}
-        placeholder="Link an existing defect…"
-        searchPlaceholder="Search defects"
-        emptyText="No other defects"
+        placeholder={t('Link an existing defect…')}
+        searchPlaceholder={t('Search defects')}
+        emptyText={t('No other defects')}
       />
       <p className="text-xs text-muted-foreground">
-        Report a new defect on the{' '}
+        {t('Report a new defect on the')}{' '}
         <Link className="underline" href={routes.defects(projectId)}>
-          Defects page
+          {t('Defects page')}
         </Link>
-        , then link it here.
+        {t(', then link it here.')}
       </p>
     </>
   );

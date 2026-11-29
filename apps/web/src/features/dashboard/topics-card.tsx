@@ -16,6 +16,7 @@ import { StatusPill } from '@/components/common/status-pill';
 import { SectionCard } from '@/features/reports/report-ui';
 import { TopicStatePill } from '@/features/topics/topic-state';
 import { formatDate, pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { GRAY, ORANGE, RED } from '@/lib/status';
 import {
@@ -51,14 +52,15 @@ export function TopicsCard({
   /** Managers and leads get a link to the Team page, where topics are handed out. */
   canSeeTeam: boolean;
 }) {
+  const t = useT();
   return (
     <SectionCard
-      title="Progress by test topic"
-      subtitle="Runs of the plans in scope grouped by the topic of their suite"
+      title={t('Progress by test topic')}
+      subtitle={t('Runs of the plans in scope grouped by the topic of their suite')}
       actions={
         canSeeTeam && (
           <Link href={routes.team(projectId, { release: releaseId })} className={LINK}>
-            Team
+            {t('Team')}
           </Link>
         )
       }
@@ -69,54 +71,56 @@ export function TopicsCard({
         <EmptyState
           compact
           icon={<Layers className="size-6" strokeWidth={1.6} />}
-          title="No test runs yet"
-          description="Each run belongs to a suite; suites with the same topic are counted together."
+          title={t('No test runs yet')}
+          description={t(
+            'Each run belongs to a suite; suites with the same topic are counted together.',
+          )}
         />
       ) : (
         <Table className="min-w-[520px]">
           <TableHeader>
             <TableRow className="border-y border-divider bg-muted/50 text-xs text-muted-foreground hover:bg-muted/50">
               <TableHead scope="col" className={cn(HEAD, 'px-5')}>
-                Topic
+                {t('Topic')}
               </TableHead>
               <TableHead scope="col" className={cn(HEAD, 'px-3')}>
-                Progress
+                {t('Progress')}
               </TableHead>
               <TableHead scope="col" className={cn(HEAD, 'px-3')}>
-                State
+                {t('State')}
               </TableHead>
               <TableHead scope="col" className={cn(HEAD, 'px-5 pl-3')}>
-                Next due
+                {t('Next due')}
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {topics.map((t) => (
+            {topics.map((topic) => (
               <TableRow
-                key={t.topic}
+                key={topic.topic}
                 className="border-divider last:border-b-0 hover:bg-transparent"
               >
                 <TableHead scope="row" className="h-auto px-5 py-3 align-top font-normal">
-                  <span className="block font-semibold">{t.topic}</span>
+                  <span className="block font-semibold">{topic.topic}</span>
                   <span className="text-xs text-muted-foreground">
-                    {pluralize(t.suites, 'suite')} · {pluralize(t.runs, 'run')}
+                    {pluralize(topic.suites, 'suite')} · {pluralize(topic.runs, 'run')}
                   </span>
                 </TableHead>
                 <TableCell className="min-w-[180px] px-3 py-3 align-top">
                   <div className="flex items-center gap-2">
                     <div className="flex-1">
-                      <StackedProgress counts={t.counts} height={8} />
+                      <StackedProgress counts={topic.counts} height={8} />
                     </div>
                     <span className="w-10 text-right text-[13px] font-semibold">
-                      {totalOf(t.counts) === 0 ? '—' : formatPercent(progressOf(t.counts))}
+                      {totalOf(topic.counts) === 0 ? '—' : formatPercent(progressOf(topic.counts))}
                     </span>
                   </div>
                 </TableCell>
                 <TableCell className="px-3 py-3 align-top">
-                  <TopicStatePill state={t.state} overdue={t.overdue} />
+                  <TopicStatePill state={topic.state} overdue={topic.overdue} />
                 </TableCell>
                 <TableCell className="px-5 py-3 pl-3 align-top whitespace-nowrap">
-                  {formatDate(t.dueDate)}
+                  {formatDate(topic.dueDate)}
                 </TableCell>
               </TableRow>
             ))}
@@ -137,10 +141,11 @@ export function DueRunsCard({
   total: number;
   items: DashboardDueRunDTO[];
 }) {
+  const t = useT();
   return (
     <SectionCard
-      title="Due soon & overdue runs"
-      subtitle="Open runs due within 2 days or already late"
+      title={t('Due soon & overdue runs')}
+      subtitle={t('Open runs due within 2 days or already late')}
       flush
       className="h-full"
     >
@@ -148,8 +153,10 @@ export function DueRunsCard({
         <EmptyState
           compact
           icon={<CalendarCheck className="size-6" strokeWidth={1.6} />}
-          title="Nothing is due"
-          description="Runs with a due date show up here 2 days before it, and stay while they are late."
+          title={t('Nothing is due')}
+          description={t(
+            'Runs with a due date show up here 2 days before it, and stay while they are late.',
+          )}
         />
       ) : (
         <ul className="m-0 list-none p-0">
@@ -188,7 +195,10 @@ export function DueRunsCard({
       )}
       {total > items.length && (
         <p className="border-t border-divider px-5 py-3 text-sm text-muted-foreground">
-          Showing {items.length} of {total} runs (most overdue first).
+          {t('Showing {count} of {total} runs (most overdue first).', {
+            count: items.length,
+            total,
+          })}
         </p>
       )}
     </SectionCard>

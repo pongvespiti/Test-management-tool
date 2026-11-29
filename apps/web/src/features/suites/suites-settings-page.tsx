@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { useT } from '@/lib/i18n';
 import { useSuites } from '@/services/library';
 import { toId } from '@/lib/forms';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,7 @@ export function SuitesSettingsPage() {
 }
 
 function SuitesSettings() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const canManage = can('manageSuites');
   const [showArchived, setShowArchived] = useState(false);
@@ -60,13 +62,15 @@ function SuitesSettings() {
   const newButton = canManage && (
     <Button onClick={() => creator.open(true)}>
       <Plus />
-      New suite
+
+      {t('New suite')}
     </Button>
   );
 
   return (
     <>
       <PageHeader
+        help="suites"
         title="Suites & fields"
         subtitle={`${project.name} · custom fields and environment labels per suite${canManage ? '' : ' (read only — leads can edit)'}`}
         actions={newButton}
@@ -76,15 +80,17 @@ function SuitesSettings() {
           <Card>
             <EmptyState
               icon={<FolderPlus className="size-6" strokeWidth={1.6} />}
-              title="No suites yet"
-              description="Create a suite for each family of test cases, or import an Excel workbook to create one."
+              title={t('No suites yet')}
+              description={t(
+                'Create a suite for each family of test cases, or import an Excel workbook to create one.',
+              )}
               action={newButton}
             />
           </Card>
         ) : (
           <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
             <Card className="gap-1 p-2">
-              <nav aria-label="Suites" className="flex flex-col gap-1">
+              <nav aria-label={t('Suites')} className="flex flex-col gap-1">
                 {visible.map((s) => {
                   const active = selected?.id === s.id;
                   return (
@@ -107,12 +113,15 @@ function SuitesSettings() {
                         >
                           {s.name}
                         </span>
-                        {s.isArchived && <Badge variant="secondary">Archived</Badge>}
+                        {s.isArchived && <Badge variant="secondary">{t('Archived')}</Badge>}
                       </span>
                       <span className="flex items-center gap-1.5">
                         <MonoId>{s.prefix}</MonoId>
                         <span className="text-xs text-muted-foreground">
-                          · {s.caseCount} cases · {s.fieldDefs.length} fields
+                          {t('· {caseCount} cases · {count} fields', {
+                            caseCount: s.caseCount,
+                            count: s.fieldDefs.length,
+                          })}
                         </span>
                       </span>
                     </button>
@@ -126,7 +135,7 @@ function SuitesSettings() {
                       onCheckedChange={setShowArchived}
                     />
                     <Label htmlFor={switchId} className="text-xs font-normal">
-                      Show archived ({archivedCount})
+                      {t('Show archived ({archivedCount})', { archivedCount })}
                     </Label>
                   </div>
                 )}
@@ -142,7 +151,7 @@ function SuitesSettings() {
               />
             ) : (
               <Card>
-                <EmptyState compact title="Select a suite" />
+                <EmptyState compact title={t('Select a suite')} />
               </Card>
             )}
           </div>

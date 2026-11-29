@@ -7,6 +7,7 @@ import { DeviceStatusBadge } from '@/components/common/badges';
 import { QueryState } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
 import { formatRelative } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
@@ -18,6 +19,7 @@ import { useCheckOutDevice, useDevice, useReturnDevice } from '@/services/device
  * phone — what the device is, who holds it, and a big Take / Return button.
  */
 export function DeviceMobilePage({ deviceId }: { deviceId: number }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const { user } = useAuth();
   const query = useDevice(projectId, deviceId);
@@ -55,7 +57,7 @@ export function DeviceMobilePage({ deviceId }: { deviceId: number }) {
                     {d.heldSince && (
                       <span className="text-muted-foreground">
                         {' '}
-                        · since {formatRelative(d.heldSince)}
+                        {t('· since')} {formatRelative(d.heldSince)}
                       </span>
                     )}
                   </span>
@@ -64,13 +66,13 @@ export function DeviceMobilePage({ deviceId }: { deviceId: number }) {
             </header>
 
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-2 text-sm">
-              <dt className="text-muted-foreground">OS / firmware</dt>
+              <dt className="text-muted-foreground">{t('OS / firmware')}</dt>
               <dd>{d.osVersion ?? '—'}</dd>
-              <dt className="text-muted-foreground">Serial</dt>
+              <dt className="text-muted-foreground">{t('Serial')}</dt>
               <dd className="font-mono">{d.serial ?? '—'}</dd>
               {d.note && (
                 <>
-                  <dt className="text-muted-foreground">Note</dt>
+                  <dt className="text-muted-foreground">{t('Note')}</dt>
                   <dd>{d.note}</dd>
                 </>
               )}
@@ -88,7 +90,7 @@ export function DeviceMobilePage({ deviceId }: { deviceId: number }) {
                   )
                 }
               >
-                Take this device
+                {t('Take this device')}
               </Button>
             )}
             {canWrite &&
@@ -106,11 +108,11 @@ export function DeviceMobilePage({ deviceId }: { deviceId: number }) {
                     )
                   }
                 >
-                  Return this device
+                  {t('Return this device')}
                 </Button>
               )}
             <Button asChild variant="ghost">
-              <Link href={routes.devices(projectId)}>All devices</Link>
+              <Link href={routes.devices(projectId)}>{t('All devices')}</Link>
             </Button>
           </>
         )}

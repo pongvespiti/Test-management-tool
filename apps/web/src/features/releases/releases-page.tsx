@@ -20,6 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { useBuilds, useDeleteBuild } from '@/services/builds';
 import { ApiError } from '@/services/client';
 import { useDeleteRelease, useReleases } from '@/services/projects';
@@ -31,6 +32,7 @@ import { ReleaseBuilds } from './release-builds';
 import { ReleaseFormDialog } from './release-form-dialog';
 
 export function ReleasesPage() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const releases = useReleases(projectId);
   const remove = useDeleteRelease(projectId);
@@ -48,7 +50,7 @@ export function ReleasesPage() {
     confirmDelete(`build “${b.name}”`, async () => {
       try {
         await removeBuild.mutateAsync(b.id);
-        notifySuccess(`Build ${b.name} deleted.`);
+        notifySuccess(translateNow('Build {name} deleted.', { name: b.name }));
       } catch (err) {
         if (err instanceof ApiError && err.code === 'BUILD_IN_USE') {
           notifyError(
@@ -65,7 +67,7 @@ export function ReleasesPage() {
     confirmDelete(`release “${r.name}”`, async () => {
       try {
         await remove.mutateAsync(r.id);
-        notifySuccess(`Release ${r.name} deleted.`);
+        notifySuccess(translateNow('Release {name} deleted.', { name: r.name }));
       } catch (err) {
         if (err instanceof ApiError && err.code === 'RELEASE_IN_USE') {
           notifyError(
@@ -83,13 +85,15 @@ export function ReleasesPage() {
   const newButton = canManage && (
     <Button onClick={() => editor.open('new')}>
       <Plus />
-      New release
+
+      {t('New release')}
     </Button>
   );
 
   return (
     <>
       <PageHeader
+        help="releases"
         title="Releases"
         subtitle={`${project.name} · a release is a step of the product; list the application builds you test under it.`}
         actions={newButton}
@@ -99,21 +103,23 @@ export function ReleasesPage() {
           {list.length === 0 ? (
             <EmptyState
               icon={<Flag className="size-6" strokeWidth={1.6} />}
-              title="No releases yet"
-              description="Releases are optional. Create one to filter the dashboard and plans by release."
+              title={t('No releases yet')}
+              description={t(
+                'Releases are optional. Create one to filter the dashboard and plans by release.',
+              )}
               action={newButton}
             />
           ) : (
             <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Release</TableHead>
-                  <TableHead className="w-[130px]">Status</TableHead>
-                  <TableHead className="w-[140px]">Start</TableHead>
-                  <TableHead className="w-[140px]">End</TableHead>
+                  <TableHead>{t('Release')}</TableHead>
+                  <TableHead className="w-[130px]">{t('Status')}</TableHead>
+                  <TableHead className="w-[140px]">{t('Start')}</TableHead>
+                  <TableHead className="w-[140px]">{t('End')}</TableHead>
                   {canManage && (
                     <TableHead className="w-[96px]">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t('Actions')}</span>
                     </TableHead>
                   )}
                 </TableRow>

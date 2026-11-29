@@ -36,6 +36,7 @@ export function StandStickersPage() {
   return (
     <>
       <PageHeader
+        help="stand-stickers"
         eyebrow={t('Lab')}
         title={t('QR stickers for the stands')}
         subtitle={t('Stick one on each stand; the first one is for the lab entrance or a wall.')}

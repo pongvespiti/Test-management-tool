@@ -4,6 +4,7 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { errorMessage } from '@/lib/notify';
 
@@ -17,6 +18,7 @@ export function ErrorAlert({
   title?: string;
   onRetry?: () => void;
 }) {
+  const t = useT();
   if (!error) return null;
   const status = error instanceof ApiError ? error.status : null;
   const heading =
@@ -29,12 +31,12 @@ export function ErrorAlert({
   return (
     <Alert variant="destructive">
       <AlertTriangle />
-      <AlertTitle>{heading}</AlertTitle>
+      <AlertTitle>{t(heading)}</AlertTitle>
       <AlertDescription>
         <span>{errorMessage(error)}</span>
         {onRetry && (
           <Button size="sm" variant="outline" className="mt-1" onClick={onRetry}>
-            Try again
+            {t('Try again')}
           </Button>
         )}
       </AlertDescription>
@@ -43,9 +45,10 @@ export function ErrorAlert({
 }
 
 export function Spinner({ className }: { className?: string }) {
+  const t = useT();
   return (
     <Loader2
-      aria-label="Loading"
+      aria-label={t('Loading')}
       className={className ?? 'size-5 animate-spin text-muted-foreground'}
     />
   );

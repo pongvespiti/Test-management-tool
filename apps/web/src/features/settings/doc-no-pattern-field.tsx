@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 const TOKENS = [
   { token: '{YY}', meaning: 'Year, two digits' },
@@ -47,6 +48,7 @@ export function DocNoPatternField({
   /** Document numbers of the existing plans (null while loading or unavailable). */
   docNos: string[] | null;
 }) {
+  const t = useT();
   const id = useId();
   const input = useRef<HTMLInputElement | null>(null);
   // One reference date per mount: the preview must not change between renders.
@@ -70,7 +72,7 @@ export function DocNoPatternField({
     <div className="flex flex-col gap-3">
       <div className="grid gap-2">
         <Label htmlFor={id} className={error ? 'text-destructive' : undefined}>
-          Document number pattern
+          {t('Document number pattern')}
         </Label>
         <Input
           id={id}
@@ -89,8 +91,10 @@ export function DocNoPatternField({
           aria-describedby={`${id}-description${error ? ` ${id}-error` : ''}`}
         />
         <p id={`${id}-description`} className="text-xs text-muted-foreground">
-          Suggests the Doc. No. of new test plans. Leave empty for the default{' '}
-          {DEFAULT_DOC_NO_PATTERN}.
+          {t(
+            'Suggests the Doc. No. of new test plans. Leave empty for the default {DEFAULT_DOC_NO_PATTERN}.',
+            { DEFAULT_DOC_NO_PATTERN },
+          )}
         </p>
         {error && (
           <p id={`${id}-error`} className="text-xs text-destructive">
@@ -101,28 +105,28 @@ export function DocNoPatternField({
       {!readOnly && (
         <div
           role="group"
-          aria-label="Insert a token"
+          aria-label={t('Insert a token')}
           className="flex flex-wrap items-center gap-1.5"
         >
-          <span className="mr-1 text-xs text-muted-foreground">Insert:</span>
-          {TOKENS.map((t) => (
+          <span className="mr-1 text-xs text-muted-foreground">{t('Insert:')}</span>
+          {TOKENS.map((token) => (
             <Button
-              key={t.token}
+              key={token.token}
               type="button"
               size="sm"
               variant="secondary"
               className="h-7 px-2 font-mono text-accent-foreground"
-              onClick={() => insert(t.token)}
-              aria-label={`Insert ${t.token}`}
+              onClick={() => insert(token.token)}
+              aria-label={`Insert ${token.token}`}
             >
-              {t.token}
+              {token.token}
             </Button>
           ))}
         </div>
       )}
       <div className="rounded-md border bg-muted p-4">
         <p className="text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">
-          Next suggested number
+          {t('Next suggested number')}
         </p>
         <p
           aria-live="polite"
@@ -131,29 +135,32 @@ export function DocNoPatternField({
           {next}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          For a plan created in {format(now, 'MMMM yyyy')}
-          {docNos ? `, after the ${pluralize(docNos.length, 'existing plan')}` : ''}. Testers can
-          still type another number — the official one comes from document control.
+          {t('For a plan created in')} {format(now, 'MMMM yyyy')}
+          {docNos ? `, after the ${pluralize(docNos.length, 'existing plan')}` : ''}
+          {t(
+            '. Testers can still type another number — the official one comes from document control.',
+          )}
         </p>
         {!pattern.includes('{SEQ}') && (
           <p className="mt-1.5 text-xs text-warning">
-            Without {'{SEQ}'} every plan of a month gets the same suggestion.
+            {t('Without {SEQ} every plan of a month gets the same suggestion.')}
           </p>
         )}
         {unknown.length > 0 && (
           <p className="mt-1.5 text-xs text-warning">
             {unknown.join(', ')}{' '}
-            {unknown.length === 1 ? 'is not a token and stays' : 'are not tokens and stay'} as text.
+            {unknown.length === 1 ? 'is not a token and stays' : 'are not tokens and stay'}{' '}
+            {t('as text.')}
           </p>
         )}
       </div>
       <dl className="m-0">
-        {TOKENS.map((t) => (
-          <div key={t.token} className="flex items-baseline gap-3 py-0.5">
-            <dt className="w-16 shrink-0 font-mono text-sm font-semibold">{t.token}</dt>
+        {TOKENS.map((token) => (
+          <div key={token.token} className="flex items-baseline gap-3 py-0.5">
+            <dt className="w-16 shrink-0 font-mono text-sm font-semibold">{token.token}</dt>
             <dd className="m-0 text-sm text-muted-foreground">
-              <span className="mr-3 font-mono text-foreground/80">{example(t.token, now)}</span>
-              {t.meaning}
+              <span className="mr-3 font-mono text-foreground/80">{example(token.token, now)}</span>
+              {token.meaning}
             </dd>
           </div>
         ))}

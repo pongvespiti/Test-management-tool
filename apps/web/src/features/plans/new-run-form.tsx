@@ -26,6 +26,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { errorAt, flatResolver } from '@/lib/form-errors';
 import { LabeledDivider } from '@/components/common/list-controls';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useSectionTree, useSuites } from '@/services/library';
 import { useOptions } from '@/services/options';
@@ -71,6 +72,7 @@ interface Props {
 
 /** New run: suite, which cases (sections, priority, tags, review status), environment, tester. */
 export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone }: Props) {
+  const t = useT();
   const { user } = useAuth();
   const suites = useSuites(projectId);
   const members = useMembers(projectId);
@@ -92,7 +94,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
   const tree = useSectionTree(projectId, suite?.id ?? null);
   const sections = useMemo(() => sectionOptions(tree.data?.sections ?? []), [tree.data]);
   const tagOptions = useMemo(
-    () => (tags.data ?? []).map((t) => ({ value: t.tag, label: t.tag, hint: t.count })),
+    () => (tags.data ?? []).map((tag) => ({ value: tag.tag, label: tag.tag, hint: tag.count })),
     [tags.data],
   );
 
@@ -161,21 +163,21 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
   return (
     <Form {...form}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <FormAlert message={formError} title="Run not created" />
+        <FormAlert message={formError} title={t('Run not created')} />
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
             control={form.control}
             name="suiteId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Suite</FormLabel>
+                <FormLabel>{t('Suite')}</FormLabel>
                 <FormControl>
                   <ComboboxSelect
                     options={suiteList.map((s) => ({ value: String(s.id), label: s.name }))}
                     value={field.value}
                     onChange={chooseSuite}
-                    placeholder={suites.isPending ? 'Loading suites…' : 'Choose a suite'}
-                    emptyText="No suites"
+                    placeholder={suites.isPending ? t('Loading suites…') : t('Choose a suite')}
+                    emptyText={t('No suites')}
                   />
                 </FormControl>
                 <FormMessage />
@@ -185,7 +187,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           <TextField
             control={form.control}
             name="code"
-            label="Test ID"
+            label={t('Test ID')}
             placeholder="e.g. KR_01"
             mono
             required
@@ -193,14 +195,14 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           <TextField
             control={form.control}
             name="scenario"
-            label="Scenario / configuration"
+            label={t('Scenario / configuration')}
             placeholder="e.g. AP mode · iOS"
           />
           <TextField
             control={form.control}
             name="reportDocNo"
-            label="Report Doc No."
-            placeholder="From the company system"
+            label={t('Report Doc No.')}
+            placeholder={t('From the company system')}
             mono
           />
           <TesterField control={form.control} name="testerId" projectId={projectId} />
@@ -210,16 +212,16 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
             projectId={projectId}
             releaseId={releaseId}
           />
-          <DateField control={form.control} name="dueDate" label="Due date" />
-          <DateField control={form.control} name="testedDate" label="Tested date" />
+          <DateField control={form.control} name="dueDate" label={t('Due date')} />
+          <DateField control={form.control} name="testedDate" label={t('Tested date')} />
         </div>
 
-        <LabeledDivider label="Cases to include" />
+        <LabeledDivider label={t('Cases to include')} />
         <p className="-mt-2 text-sm text-muted-foreground">
           {suite ? (
             <>
-              <MonoId>{suite.prefix}</MonoId> · {pluralize(suite.caseCount, 'case')} in the suite.
-              Leave a filter empty to include everything; filters are combined.
+              <MonoId>{suite.prefix}</MonoId> · {pluralize(suite.caseCount, 'case')}{' '}
+              {t('in the suite. Leave a filter empty to include everything; filters are combined.')}
             </>
           ) : (
             'Choose a suite to filter its cases.'
@@ -230,25 +232,25 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           name="sectionIds"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Sections</FormLabel>
+              <FormLabel>{t('Sections')}</FormLabel>
               <FormControl>
                 <MultiSelect
                   options={sections}
                   value={field.value}
                   onChange={field.onChange}
-                  placeholder="All sections"
-                  emptyText="No sections"
+                  placeholder={t('All sections')}
+                  emptyText={t('No sections')}
                   disabled={!suite || tree.isPending}
                 />
               </FormControl>
-              <FormDescription>A section includes its sub-sections</FormDescription>
+              <FormDescription>{t('A section includes its sub-sections')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
         <div className="flex flex-col gap-2">
           <p id="run-priority-label" className="text-sm font-medium">
-            Priority
+            {t('Priority')}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <ToggleGroup
@@ -271,7 +273,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
               ))}
             </ToggleGroup>
             {priorities.length === 0 && (
-              <span className="text-xs text-muted-foreground">Any priority</span>
+              <span className="text-xs text-muted-foreground">{t('Any priority')}</span>
             )}
           </div>
         </div>
@@ -280,24 +282,26 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           name="tags"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tags</FormLabel>
+              <FormLabel>{t('Tags')}</FormLabel>
               <FormControl>
                 <MultiSelect
                   options={tagOptions}
                   value={field.value}
                   onChange={field.onChange}
-                  placeholder="Any tag"
-                  emptyText={tags.isError ? 'Tags could not be loaded' : 'No tags'}
+                  placeholder={t('Any tag')}
+                  emptyText={tags.isError ? t('Tags could not be loaded') : t('No tags')}
                 />
               </FormControl>
-              <FormDescription>Cases with at least one of these tags</FormDescription>
+              <FormDescription>{t('Cases with at least one of these tags')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="text-sm font-medium">Review status of the cases</legend>
-          <p className="text-xs text-muted-foreground">Only approved (ready) cases by default</p>
+          <legend className="text-sm font-medium">{t('Review status of the cases')}</legend>
+          <p className="text-xs text-muted-foreground">
+            {t('Only approved (ready) cases by default')}
+          </p>
           <div className="mt-1 flex flex-wrap gap-5">
             {statusChoices.map((s) => {
               const id = `run-case-status-${s}`;
@@ -327,7 +331,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           {statusError && <p className="text-xs text-destructive">{statusError}</p>}
         </fieldset>
 
-        <LabeledDivider label="Test environment" />
+        <LabeledDivider label={t('Test environment')} />
         <EnvEditor
           value={environment}
           onChange={(rows) =>
@@ -336,14 +340,16 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
           errorOf={(i, part) => errorAt(form.formState.errors, `environment.${i}.${part}`)}
           emptyText={
             suite
-              ? 'This suite has no environment template. Add the items you record for this configuration.'
-              : 'Choose a suite — its environment template fills this list.'
+              ? t(
+                  'This suite has no environment template. Add the items you record for this configuration.',
+                )
+              : t('Choose a suite — its environment template fills this list.')
           }
         />
 
         <FormButtons
           onCancel={() => onDone()}
-          submitLabel="Create test run"
+          submitLabel={t('Create test run')}
           loading={create.isPending}
         />
       </form>

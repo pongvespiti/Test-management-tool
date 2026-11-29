@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatDate } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ClearButton } from './clear-button';
 
@@ -51,6 +52,7 @@ export function DateInput({
   locale,
   ...aria
 }: DateInputProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const selected = parseDateOnly(value);
 
@@ -90,7 +92,7 @@ export function DateInput({
       </Popover>
       {clearable && selected && !disabled && (
         <ClearButton
-          label="Clear date"
+          label={t('Clear date')}
           onClick={() => onChange(null)}
           className="absolute top-1/2 right-1.5 -translate-y-1/2"
         />

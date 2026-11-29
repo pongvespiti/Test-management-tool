@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useT } from '@/lib/i18n';
 import { useSectionTree } from '@/services/library';
 import { pluralize } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
@@ -77,6 +78,7 @@ export function OptionsStep({
   envBlock: ImportEnvBlock | null;
   sectionError?: string;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const tree = useSectionTree(projectId, suite?.id ?? null);
   const sectionOptions = useSectionOptions(tree.data, true).map((o) =>
@@ -89,7 +91,7 @@ export function OptionsStep({
     <div className="grid gap-4 md:grid-cols-2">
       <Card className="gap-6 px-5">
         <RadioField
-          label="Same case code twice in the file"
+          label={t('Same case code twice in the file')}
           description="e.g. two rows numbered 3-2-1"
           value={options.onDuplicateInFile}
           onChange={(v) => set({ onDuplicateInFile: v })}
@@ -99,11 +101,11 @@ export function OptionsStep({
           ]}
         />
         <RadioField
-          label="Case code already in the suite"
+          label={t('Case code already in the suite')}
           description={
             suite
               ? `Cases of “${suite.name}” with the same case code`
-              : 'Only applies when importing into an existing suite'
+              : t('Only applies when importing into an existing suite')
           }
           value={options.onExisting}
           onChange={(v) => set({ onExisting: v })}
@@ -125,11 +127,11 @@ export function OptionsStep({
       <Card className="gap-6 px-5">
         <WizardField
           id="import-parent-section"
-          label="Put the imported cases under"
+          label={t('Put the imported cases under')}
           description={
             suite
-              ? 'Sections from the file are created inside this section'
-              : 'A new suite starts empty: sections come from the file'
+              ? t('Sections from the file are created inside this section')
+              : t('A new suite starts empty: sections come from the file')
           }
           error={sectionError}
         >
@@ -155,17 +157,19 @@ export function OptionsStep({
             <Label htmlFor="import-save-env" className="leading-snug font-normal">
               {envLabels > 0
                 ? `Save the ${pluralize(envLabels, 'environment label')} as the suite’s environment template`
-                : 'Save environment labels as the suite’s environment template'}
+                : t('Save environment labels as the suite’s environment template')}
             </Label>
             <p id="import-save-env-description" className="text-xs text-muted-foreground">
               {envLabels > 0
-                ? 'New runs of the suite then ask for these values (device model, FW version …). Labels the suite already has are kept.'
-                : 'No environment block was found above the table.'}
+                ? t(
+                    'New runs of the suite then ask for these values (device model, FW version …). Labels the suite already has are kept.',
+                  )
+                : t('No environment block was found above the table.')}
             </p>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          The next step is a dry run: nothing is saved until you press Import.
+          {t('The next step is a dry run: nothing is saved until you press Import.')}
         </p>
       </Card>
     </div>

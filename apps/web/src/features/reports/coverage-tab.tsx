@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { useCoverageReport } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -60,6 +61,7 @@ export function CoverageTab({
   projectId: number;
   releaseId: number | null;
 }) {
+  const t = useT();
   const coverage = useCoverageReport(projectId, { releaseId });
   const rows = coverage.data ?? [];
   return (
@@ -67,8 +69,10 @@ export function CoverageTab({
       {rows.length === 0 ? (
         <EmptyState
           icon={<Target className="size-6" strokeWidth={1.6} />}
-          title="No suites yet"
-          description="Coverage compares each suite's test cases with the runs of the chosen release."
+          title={t('No suites yet')}
+          description={t(
+            "Coverage compares each suite's test cases with the runs of the chosen release.",
+          )}
         />
       ) : (
         <CoverageContent rows={rows} projectId={projectId} />
@@ -78,32 +82,40 @@ export function CoverageTab({
 }
 
 function CoverageContent({ rows, projectId }: { rows: CoverageRowDTO[]; projectId: number }) {
+  const t = useT();
   const totals = coverageTotals(rows);
   const right = cn(TH, 'text-right');
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 min-[576px]:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Test cases" value={formatNumber(totals.cases)}>
-          <p className="text-sm text-muted-foreground">Library cases that are not deprecated</p>
-        </StatTile>
-        <StatTile label="In scope" value={formatPercent(share(totals.inScope, totals.cases))}>
+        <StatTile label={t('Test cases')} value={formatNumber(totals.cases)}>
           <p className="text-sm text-muted-foreground">
-            {formatNumber(totals.inScope)} cases in at least one run
+            {t('Library cases that are not deprecated')}
           </p>
         </StatTile>
-        <StatTile label="Executed" value={formatPercent(share(totals.executed, totals.inScope))}>
+        <StatTile label={t('In scope')} value={formatPercent(share(totals.inScope, totals.cases))}>
           <p className="text-sm text-muted-foreground">
-            {formatNumber(totals.executed)} of the cases in scope have a result
+            {formatNumber(totals.inScope)} {t('cases in at least one run')}
           </p>
         </StatTile>
-        <StatTile label="Never run" value={formatNumber(totals.neverRun)}>
-          <p className="text-sm text-muted-foreground">Cases without any run in this scope</p>
+        <StatTile
+          label={t('Executed')}
+          value={formatPercent(share(totals.executed, totals.inScope))}
+        >
+          <p className="text-sm text-muted-foreground">
+            {formatNumber(totals.executed)} {t('of the cases in scope have a result')}
+          </p>
+        </StatTile>
+        <StatTile label={t('Never run')} value={formatNumber(totals.neverRun)}>
+          <p className="text-sm text-muted-foreground">
+            {t('Cases without any run in this scope')}
+          </p>
         </StatTile>
       </div>
 
       <SectionCard
-        title="Coverage per suite"
-        subtitle="Latest result of each library case in the scope"
+        title={t('Coverage per suite')}
+        subtitle={t('Latest result of each library case in the scope')}
       >
         <div className="mb-3">
           <SeriesLegend items={COVERAGE_LEGEND} />
@@ -150,18 +162,18 @@ function CoverageContent({ rows, projectId }: { rows: CoverageRowDTO[]; projectI
         </ChartContainer>
       </SectionCard>
 
-      <SectionCard title="Suites" flush>
+      <SectionCard title={t('Suites')} flush>
         <Table className="min-w-[980px]">
           <TableHeader>
             <TableRow className={HEAD_ROW}>
-              <TableHead className={cn(TH, 'pl-5')}>Suite</TableHead>
-              <TableHead className={right}>Cases</TableHead>
-              <TableHead className={right}>In scope</TableHead>
-              <TableHead className={right}>Executed</TableHead>
-              <TableHead className={right}>Passed</TableHead>
-              <TableHead className={right}>NG / blocked</TableHead>
-              <TableHead className={right}>Never run</TableHead>
-              <TableHead className={cn(TH, 'pr-5')}>By priority</TableHead>
+              <TableHead className={cn(TH, 'pl-5')}>{t('Suite')}</TableHead>
+              <TableHead className={right}>{t('Cases')}</TableHead>
+              <TableHead className={right}>{t('In scope')}</TableHead>
+              <TableHead className={right}>{t('Executed')}</TableHead>
+              <TableHead className={right}>{t('Passed')}</TableHead>
+              <TableHead className={right}>{t('NG / blocked')}</TableHead>
+              <TableHead className={right}>{t('Never run')}</TableHead>
+              <TableHead className={cn(TH, 'pr-5')}>{t('By priority')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="tabular-nums">

@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useDeviceLibrary } from '@/services/device-library';
 import { useDevices } from '@/services/devices';
@@ -79,6 +80,7 @@ export function DeviceTableEditor({
   onClose: () => void;
   onSave: (table: DeviceTable | null) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const library: DeviceLibrary = useDeviceLibrary(projectId).data ?? { types: [], items: [] };
   const limits = useOptions().data?.limits;
@@ -113,7 +115,9 @@ export function DeviceTableEditor({
   const entriesLeftOf = (r: string[], col: number): EnvEntryDTO[] =>
     draft.columns.slice(0, col).map((c, i) => ({ label: c.label, value: r[i] ?? '' }));
   const addPicked = (rows: EnvEntryDTO[][]) => {
-    setDraft((t) => rows.reduce((acc, entries) => addEntriesRow(acc, entries, typeIdOf), t));
+    setDraft((current) =>
+      rows.reduce((acc, entries) => addEntriesRow(acc, entries, typeIdOf), current),
+    );
     setPicking(false);
   };
 
@@ -121,7 +125,7 @@ export function DeviceTableEditor({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[min(960px,calc(100%-2rem))]">
         <DialogHeader>
-          <DialogTitle>Device under test</DialogTitle>
+          <DialogTitle>{t('Device under test')}</DialogTitle>
           <DialogDescription>
             {row.no} {row.subTopic}
             {' · '}
@@ -142,7 +146,8 @@ export function DeviceTableEditor({
               onClick={() => setPicking(true)}
             >
               <Plus />
-              Pick from library
+
+              {t('Pick from library')}
             </Button>
           )}
           <Button
@@ -153,29 +158,32 @@ export function DeviceTableEditor({
             onClick={() => setDraft(row.generatedDeviceTable)}
           >
             <ArrowDown />
-            Fill from test runs
+
+            {t('Fill from test runs')}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            aria-label="Add row"
+            aria-label={t('Add row')}
             disabled={!canAddRow}
             onClick={() => setDraft(addRow)}
           >
             <Plus />
-            Row
+
+            {t('Row')}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            aria-label="Add column"
+            aria-label={t('Add column')}
             disabled={!canAddColumn}
-            onClick={() => setDraft((t) => addColumn(t, ''))}
+            onClick={() => setDraft((current) => addColumn(current, ''))}
           >
             <Plus />
-            Column
+
+            {t('Column')}
           </Button>
           {pictures}
         </div>
@@ -183,7 +191,7 @@ export function DeviceTableEditor({
         <div className="max-h-[55vh] overflow-auto rounded-lg border">
           {draft.columns.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">
-              No columns yet. Add a column, fill from the test runs or pick from the library.
+              {t('No columns yet. Add a column, fill from the test runs or pick from the library.')}
             </p>
           ) : (
             <table className="w-full border-collapse text-sm">
@@ -204,7 +212,8 @@ export function DeviceTableEditor({
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
-                        if (dragFrom !== null) setDraft((t) => moveColumnTo(t, dragFrom, ci));
+                        if (dragFrom !== null)
+                          setDraft((current) => moveColumnTo(current, dragFrom, ci));
                         setDragFrom(null);
                         setOverColumn(null);
                       }}
@@ -213,7 +222,7 @@ export function DeviceTableEditor({
                         <span
                           draggable
                           aria-hidden
-                          title="Drag to move the column"
+                          title={t('Drag to move the column')}
                           className="cursor-grab text-muted-foreground/60"
                           onDragStart={(e) => {
                             e.dataTransfer.effectAllowed = 'move';
@@ -228,7 +237,7 @@ export function DeviceTableEditor({
                         </span>
                         <span
                           aria-hidden
-                          title={c.typeId ? 'From the library' : 'Own column'}
+                          title={c.typeId ? t('From the library') : t('Own column')}
                           className={cn(
                             'size-2 shrink-0 rounded-full',
                             c.typeId ? 'bg-indigo-500' : 'bg-slate-400',
@@ -239,33 +248,33 @@ export function DeviceTableEditor({
                           className="h-9 min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase outline-none focus:outline-2 focus:-outline-offset-2 focus:outline-primary"
                           maxLength={100}
                           value={c.label}
-                          suggestions={library.types.map((t) => ({
-                            value: t.label,
+                          suggestions={library.types.map((type) => ({
+                            value: type.label,
                             parent: null,
                             detail: '',
                           }))}
                           onChange={(label) =>
-                            setDraft((t) => renameColumn(t, ci, label, typeIdOf(label)))
+                            setDraft((current) => renameColumn(current, ci, label, typeIdOf(label)))
                           }
                         />
                         <span className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                           <IconButton
                             label={`Move column ${c.label || ci + 1} left`}
                             disabled={ci === 0}
-                            onClick={() => setDraft((t) => moveColumn(t, ci, -1))}
+                            onClick={() => setDraft((current) => moveColumn(current, ci, -1))}
                           >
                             <ArrowLeft />
                           </IconButton>
                           <IconButton
                             label={`Move column ${c.label || ci + 1} right`}
                             disabled={ci === draft.columns.length - 1}
-                            onClick={() => setDraft((t) => moveColumn(t, ci, 1))}
+                            onClick={() => setDraft((current) => moveColumn(current, ci, 1))}
                           >
                             <ArrowRight />
                           </IconButton>
                           <IconButton
                             label={`Delete column ${c.label || ci + 1}`}
-                            onClick={() => setDraft((t) => removeColumn(t, ci))}
+                            onClick={() => setDraft((current) => removeColumn(current, ci))}
                           >
                             <Trash2 />
                           </IconButton>
@@ -289,7 +298,7 @@ export function DeviceTableEditor({
                             maxLength={200}
                             value={value}
                             suggestions={suggestItems(library, header, entriesLeftOf(r, ci))}
-                            onChange={(v) => setDraft((t) => setCell(t, ri, ci, v))}
+                            onChange={(v) => setDraft((current) => setCell(current, ri, ci, v))}
                           />
                         </td>
                       );
@@ -298,7 +307,7 @@ export function DeviceTableEditor({
                       <IconButton
                         label={`Delete row ${ri + 1}`}
                         className="text-muted-foreground/60"
-                        onClick={() => setDraft((t) => removeRow(t, ri))}
+                        onClick={() => setDraft((current) => removeRow(current, ri))}
                       >
                         <X />
                       </IconButton>
@@ -312,11 +321,13 @@ export function DeviceTableEditor({
         <p className="flex items-center gap-3 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <span aria-hidden className="size-2 rounded-full bg-indigo-500" />
-            from library
+
+            {t('from library')}
           </span>
           <span className="inline-flex items-center gap-1">
             <span aria-hidden className="size-2 rounded-full bg-slate-400" />
-            own column
+
+            {t('own column')}
           </span>
         </p>
         {error && (
@@ -330,16 +341,17 @@ export function DeviceTableEditor({
             {row.deviceTable && (
               <Button type="button" variant="ghost" disabled={saving} onClick={() => onSave(null)}>
                 <RotateCcw />
-                Reset to values from runs
+
+                {t('Reset to values from runs')}
               </Button>
             )}
           </div>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="button" disabled={saving} onClick={save}>
-              Save table
+              {t('Save table')}
             </Button>
           </div>
         </DialogFooter>

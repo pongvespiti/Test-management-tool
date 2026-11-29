@@ -13,6 +13,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { CASE_PRIORITY_DOTS, RESULT_TONES } from '@/lib/status';
 import { ComboboxSelect, type ComboOption } from '@/components/common/combobox-select';
 import { SearchInput } from '@/components/common/list-controls';
@@ -53,6 +54,7 @@ export function RunCaseToolbar({
   shown,
   total,
 }: Props) {
+  const t = useT();
   const [text, setText] = useState(filters.q);
   const [syncedQ, setSyncedQ] = useState(filters.q);
   const commit = useDebouncedCallback((value: string) => onChange({ q: value.trim() }), 250);
@@ -73,7 +75,10 @@ export function RunCaseToolbar({
       })),
     [counts],
   );
-  const tagData = useMemo<ComboOption[]>(() => tags.map((t) => ({ value: t, label: t })), [tags]);
+  const tagData = useMemo<ComboOption[]>(
+    () => tags.map((tag) => ({ value: tag, label: tag })),
+    [tags],
+  );
   const sectionData = useMemo<ComboOption[]>(
     () =>
       sections.map((s) => ({
@@ -88,8 +93,8 @@ export function RunCaseToolbar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchInput
-        placeholder="Filter by id, code or title"
-        aria-label="Filter cases by id, code or title"
+        placeholder={t('Filter by id, code or title')}
+        aria-label={t('Filter cases by id, code or title')}
         className="min-w-40 flex-[1_1_200px]"
         value={text}
         onValueChange={(value) => {
@@ -115,15 +120,15 @@ export function RunCaseToolbar({
         }}
       />
       <CheckMenu<ResultStatus>
-        label="Result"
+        label={t('Result')}
         options={statusOptions}
         value={filters.status}
         onChange={(status) => onChange({ status })}
       />
       <ComboboxSelect
-        aria-label="Filter by assignee"
-        placeholder="Anyone"
-        clearLabel="Anyone"
+        aria-label={t('Filter by assignee')}
+        placeholder={t('Anyone')}
+        clearLabel={t('Anyone')}
         options={assigneeOptions}
         value={filters.assignee === null ? null : String(filters.assignee)}
         onChange={(v) =>
@@ -132,7 +137,7 @@ export function RunCaseToolbar({
         className="w-[170px]"
       />
       <CheckMenu<CasePriority>
-        label="Priority"
+        label={t('Priority')}
         options={PRIORITY_OPTIONS}
         value={filters.priority}
         onChange={(priority) => onChange({ priority })}
@@ -140,9 +145,9 @@ export function RunCaseToolbar({
       />
       {tags.length > 0 && (
         <ComboboxSelect
-          aria-label="Filter by tag"
-          placeholder="Any tag"
-          clearLabel="Any tag"
+          aria-label={t('Filter by tag')}
+          placeholder={t('Any tag')}
+          clearLabel={t('Any tag')}
           options={tagData}
           value={filters.tag}
           onChange={(tag) => onChange({ tag })}
@@ -151,9 +156,9 @@ export function RunCaseToolbar({
       )}
       {sections.length > 0 && (
         <ComboboxSelect
-          aria-label="Filter by section"
-          placeholder="All sections"
-          clearLabel="All sections"
+          aria-label={t('Filter by section')}
+          placeholder={t('All sections')}
+          clearLabel={t('All sections')}
           options={sectionData}
           value={filters.section}
           onChange={(section) => onChange({ section })}
@@ -163,7 +168,7 @@ export function RunCaseToolbar({
       {active && (
         <div className="ml-auto flex items-center gap-1">
           <span aria-live="polite" className="text-xs whitespace-nowrap text-muted-foreground">
-            {formatNumber(shown)} of {formatNumber(total)}
+            {formatNumber(shown)} {t('of')} {formatNumber(total)}
           </span>
           <Button
             size="sm"
@@ -175,7 +180,7 @@ export function RunCaseToolbar({
               onChange(NO_FILTERS);
             }}
           >
-            Clear
+            {t('Clear')}
           </Button>
         </div>
       )}

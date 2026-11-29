@@ -7,6 +7,7 @@ import {
   type ResultStatus,
   type StatusCounts,
 } from '@tmt/shared';
+import { useT } from '@/lib/i18n';
 import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
 
 /** Text like "27 OK · 2 NG · 1 N/T · 4 untested" (zero counts omitted). */
@@ -72,6 +73,7 @@ export function StackedProgress({
 
 /** Colour legend for result statuses. */
 export function ResultLegend({ statuses = RESULT_BAR_ORDER }: { statuses?: ResultStatus[] }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap gap-3.5">
       {statuses.map((s) => (
@@ -84,7 +86,7 @@ export function ResultLegend({ statuses = RESULT_BAR_ORDER }: { statuses?: Resul
               border: s === 'untested' ? '1px solid #CED4DA' : undefined,
             }}
           />
-          {s === 'untested' ? 'Untested' : RESULT_LABELS[s]}
+          {s === 'untested' ? t('Untested') : RESULT_LABELS[s]}
         </span>
       ))}
     </div>

@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { suggestRerunCode } from '@/features/runs/run-cases';
+import { translateNow, useT } from '@/lib/i18n';
 import { useRerun } from '@/services/automation';
 import { ApiError } from '@/services/client';
 import { formResolver } from '@/lib/forms';
@@ -51,6 +52,7 @@ function RetestForm({
   target: RetestTarget;
   onDone: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const rerun = useRerun(projectId);
   const form = useForm<Values, unknown, z.output<typeof schema>>({
@@ -67,7 +69,10 @@ function RetestForm({
         runCaseIds: target.cases.map((c) => c.runCaseId),
         statuses: ['ng', 'blocked'],
       });
-      notifySuccess(`Retest run ${created.code} created.`, `Tested on ${target.build.name}.`);
+      notifySuccess(
+        translateNow('Retest run {code} created.', { code: created.code }),
+        translateNow('Tested on {name}.', { name: target.build.name }),
+      );
       onDone();
       router.push(routes.run(projectId, created.id));
     } catch (err) {
@@ -89,12 +94,14 @@ function RetestForm({
           name="code"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Test ID of the retest run</FormLabel>
+              <FormLabel>{t('Test ID of the retest run')}</FormLabel>
               <FormControl>
                 <Input className="font-mono" required autoFocus {...field} />
               </FormControl>
               <FormDescription>
-                Added to the same test plan, linked to {target.runCode}.
+                {t('Added to the same test plan, linked to {runCode}.', {
+                  runCode: target.runCode,
+                })}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -109,10 +116,10 @@ function RetestForm({
         </ul>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={rerun.isPending}>
-            Create retest run
+            {t('Create retest run')}
           </Button>
         </DialogFooter>
       </form>
@@ -130,11 +137,12 @@ export function RetestDialog({
   target: RetestTarget | null;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={target !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Retest on {target?.build.name}</DialogTitle>
+          <DialogTitle>{t('Retest on {name}', { name: target?.build.name })}</DialogTitle>
           <DialogDescription>
             {target &&
               `${pluralize(target.cases.length, 'failed case')} of ${target.runCode} will be tested again.`}

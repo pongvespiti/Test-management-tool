@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
+import { useT } from '@/lib/i18n';
 import { useDeleteJiraConfig, useSaveJiraConfig, useTestJira } from '@/services/integrations';
 import { formatDateTime } from '@/lib/format';
 import { errorMessage, notifyError, notifySuccess } from '@/lib/notify';
@@ -80,6 +81,7 @@ export function JiraSettingsForm({
   projectId: number;
   config: JiraConfigDTO | null;
 }) {
+  const t = useT();
   const save = useSaveJiraConfig(projectId);
   const remove = useDeleteJiraConfig(projectId);
   const test = useTestJira(projectId);
@@ -172,8 +174,10 @@ export function JiraSettingsForm({
             <SwitchRow
               checked={field.value}
               onChange={field.onChange}
-              label="Enabled"
-              description="Testers can create Jira issues from defects, link existing issues and sync their status."
+              label={t('Enabled')}
+              description={t(
+                'Testers can create Jira issues from defects, link existing issues and sync their status.',
+              )}
             />
           )}
         />
@@ -182,7 +186,7 @@ export function JiraSettingsForm({
           name="baseUrl"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Jira URL</FormLabel>
+              <FormLabel>{t('Jira URL')}</FormLabel>
               <FormControl>
                 <Input
                   placeholder="https://jira.example.com  or  https://your-site.atlassian.net"
@@ -191,7 +195,7 @@ export function JiraSettingsForm({
                 />
               </FormControl>
               <FormDescription>
-                Address of your Jira site, without /browse/… or /rest/…
+                {t('Address of your Jira site, without /browse/… or /rest/…')}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -203,17 +207,17 @@ export function JiraSettingsForm({
             name="projectKey"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Project key</FormLabel>
+                <FormLabel>{t('Project key')}</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="TEAM"
+                    placeholder={t('TEAM')}
                     required
                     className="font-mono"
                     {...field}
                     onChange={(e) => field.onChange(e.currentTarget.value.toUpperCase())}
                   />
                 </FormControl>
-                <FormDescription>Jira project for new issues</FormDescription>
+                <FormDescription>{t('Jira project for new issues')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -223,11 +227,11 @@ export function JiraSettingsForm({
             name="issueType"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Issue type</FormLabel>
+                <FormLabel>{t('Issue type')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Bug" required {...field} />
+                  <Input placeholder={t('Bug')} required {...field} />
                 </FormControl>
-                <FormDescription>Type of the created issues</FormDescription>
+                <FormDescription>{t('Type of the created issues')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -240,7 +244,7 @@ export function JiraSettingsForm({
           render={({ field }) => (
             <div className="grid gap-2">
               <p id="jira-auth-label" className="text-sm font-medium">
-                Authentication
+                {t('Authentication')}
               </p>
               <RadioGroup
                 aria-labelledby="jira-auth-label"
@@ -276,11 +280,11 @@ export function JiraSettingsForm({
             name="username"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Atlassian account e-mail</FormLabel>
+                <FormLabel>{t('Atlassian account e-mail')}</FormLabel>
                 <FormControl>
                   <Input placeholder="name@company.com" required autoComplete="off" {...field} />
                 </FormControl>
-                <FormDescription>The account the API token belongs to</FormDescription>
+                <FormDescription>{t('The account the API token belongs to')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -291,7 +295,7 @@ export function JiraSettingsForm({
           name="secret"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{isBasic ? 'API token' : 'Personal access token'}</FormLabel>
+              <FormLabel>{isBasic ? t('API token') : t('Personal access token')}</FormLabel>
               <FormControl>
                 <PasswordInput
                   autoComplete="new-password"
@@ -301,10 +305,12 @@ export function JiraSettingsForm({
               </FormControl>
               <FormDescription>
                 {storedUsable
-                  ? 'Leave blank to keep the stored token; type a new one to replace it.'
+                  ? t('Leave blank to keep the stored token; type a new one to replace it.')
                   : stored?.hasSecret
-                    ? 'The stored token is only sent to the Jira server it was saved for — enter it for this URL.'
-                    : 'Stored encrypted on the TMT server and never shown again.'}
+                    ? t(
+                        'The stored token is only sent to the Jira server it was saved for — enter it for this URL.',
+                      )
+                    : t('Stored encrypted on the TMT server and never shown again.')}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -318,8 +324,10 @@ export function JiraSettingsForm({
             <SwitchRow
               checked={field.value}
               onChange={field.onChange}
-              label="Verify the server's TLS certificate"
-              description="Keep this on. Turn it off only for a Jira server whose certificate the TMT server does not trust."
+              label={t("Verify the server's TLS certificate")}
+              description={t(
+                'Keep this on. Turn it off only for a Jira server whose certificate the TMT server does not trust.',
+              )}
             />
           )}
         />
@@ -327,9 +335,11 @@ export function JiraSettingsForm({
           <Alert variant="warning">
             <TriangleAlert />
             <AlertDescription className="block">
-              Certificate checks are off for this Jira server, so the connection could be
-              intercepted. Prefer installing your company&apos;s CA certificate on the TMT server (
-              <span className="font-mono">NODE_EXTRA_CA_CERTS</span>) and keep verification on.
+              {t(
+                "Certificate checks are off for this Jira server, so the connection could be intercepted. Prefer installing your company's CA certificate on the TMT server (",
+              )}
+              <span className="font-mono">{t('NODE_EXTRA_CA_CERTS')}</span>
+              {t(') and keep verification on.')}
             </AlertDescription>
           </Alert>
         )}
@@ -348,7 +358,7 @@ export function JiraSettingsForm({
               ? `Last saved ${formatDateTime(stored.updatedAt)}${
                   stored.updatedBy ? ` by ${stored.updatedBy.displayName}` : ''
                 }`
-              : 'Not saved yet'}
+              : t('Not saved yet')}
           </p>
           <div className="flex flex-wrap gap-2.5">
             {stored && (
@@ -360,7 +370,7 @@ export function JiraSettingsForm({
                 loading={remove.isPending}
               >
                 {!remove.isPending && <Trash2 />}
-                Remove
+                {t('Remove')}
               </Button>
             )}
             <Button
@@ -370,14 +380,14 @@ export function JiraSettingsForm({
               loading={test.isPending}
             >
               {!test.isPending && <PlugZap />}
-              Test connection
+              {t('Test connection')}
             </Button>
             <Button
               type="submit"
               loading={save.isPending}
               disabled={stored !== null && !form.formState.isDirty}
             >
-              Save
+              {t('Save')}
             </Button>
           </div>
         </div>

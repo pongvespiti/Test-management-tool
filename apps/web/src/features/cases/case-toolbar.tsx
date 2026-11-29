@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
+import { useT } from '@/lib/i18n';
 import { useTags } from '@/services/shared-steps';
 import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect, type ComboOption } from '@/components/common/combobox-select';
@@ -48,6 +49,7 @@ interface CaseToolbarProps {
 
 /** Search (debounced, server-side) and type/status/priority/tag filters of the case list. */
 export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: CaseToolbarProps) {
+  const t = useT();
   const { projectId } = useProject();
   const tags = useTags(projectId);
   const [text, setText] = useState(q);
@@ -61,13 +63,13 @@ export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: Ca
   }
 
   const tagOptions = useMemo(() => {
-    const list: ComboOption[] = (tags.data ?? []).map((t) => ({
-      value: t.tag,
-      label: t.tag,
-      hint: t.count,
+    const list: ComboOption[] = (tags.data ?? []).map((entry) => ({
+      value: entry.tag,
+      label: entry.tag,
+      hint: entry.count,
     }));
     // A tag from a link may not be in the list (or the list failed to load): keep it selectable.
-    if (tag && !list.some((t) => t.value.toLowerCase() === tag.toLowerCase()))
+    if (tag && !list.some((item) => item.value.toLowerCase() === tag.toLowerCase()))
       list.unshift({ value: tag, label: tag });
     return list;
   }, [tags.data, tag]);
@@ -79,8 +81,8 @@ export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: Ca
   return (
     <div className="flex min-w-0 flex-[1_1_auto] flex-wrap items-center gap-2">
       <SearchInput
-        placeholder="Search this suite: id, code, title, steps…"
-        aria-label="Search cases in this suite"
+        placeholder={t('Search this suite: id, code, title, steps…')}
+        aria-label={t('Search cases in this suite')}
         className="max-w-[380px] flex-[1_1_240px]"
         value={text}
         onValueChange={(value) => {
@@ -102,14 +104,14 @@ export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: Ca
         value={caseType ?? ALL}
         onValueChange={(v) => onChange({ caseType: v === ALL ? null : (v as CaseType) })}
       >
-        <SelectTrigger aria-label="Filter by type" className="w-[130px]">
+        <SelectTrigger aria-label={t('Filter by type')} className="w-[130px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>All types</SelectItem>
-          {CASE_TYPES.map((t) => (
-            <SelectItem key={t} value={t}>
-              {t}
+          <SelectItem value={ALL}>{t('All types')}</SelectItem>
+          {CASE_TYPES.map((kind) => (
+            <SelectItem key={kind} value={kind}>
+              {kind}
             </SelectItem>
           ))}
         </SelectContent>
@@ -118,11 +120,11 @@ export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: Ca
         value={status ?? ALL}
         onValueChange={(v) => onChange({ status: v === ALL ? null : (v as CaseStatus) })}
       >
-        <SelectTrigger aria-label="Filter by status" className="w-[145px]">
+        <SelectTrigger aria-label={t('Filter by status')} className="w-[145px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>All statuses</SelectItem>
+          <SelectItem value={ALL}>{t('All statuses')}</SelectItem>
           {CASE_STATUSES.map((s) => (
             <SelectItem key={s} value={s}>
               {CASE_STATUS_LABELS[s]}
@@ -134,11 +136,11 @@ export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: Ca
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            aria-label="Filter by priority"
+            aria-label={t('Filter by priority')}
             className="min-w-[150px] justify-between px-3 font-normal"
           >
             {priority.length === 0 ? (
-              <span className="text-muted-foreground">All priorities</span>
+              <span className="text-muted-foreground">{t('All priorities')}</span>
             ) : (
               <span className="flex items-center gap-2.5">
                 {priority.map((p) => (
@@ -171,23 +173,23 @@ export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: Ca
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => onChange({ priority: [] })}>
-                All priorities
+                {t('All priorities')}
               </DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
       <ComboboxSelect
-        aria-label="Filter by tag"
+        aria-label={t('Filter by tag')}
         className="w-[170px]"
         icon={<Tag className="size-3.5 shrink-0 text-muted-foreground" />}
         options={tagOptions}
         value={selectedTag}
         onChange={(v) => onChange({ tag: v ?? '' })}
-        placeholder="All tags"
-        clearLabel="All tags"
-        searchPlaceholder="Search tags…"
-        emptyText={tags.isError ? 'Tags could not be loaded' : 'No tags'}
+        placeholder={t('All tags')}
+        clearLabel={t('All tags')}
+        searchPlaceholder={t('Search tags…')}
+        emptyText={tags.isError ? t('Tags could not be loaded') : t('No tags')}
       />
       {filtered && (
         <Button
@@ -201,7 +203,8 @@ export function CaseToolbar({ q, caseType, status, priority, tag, onChange }: Ca
           }}
         >
           <FunnelX />
-          Clear filters
+
+          {t('Clear filters')}
         </Button>
       )}
     </div>

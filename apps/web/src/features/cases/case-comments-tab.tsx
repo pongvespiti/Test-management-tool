@@ -9,6 +9,7 @@ import { IconButton } from '@/components/common/icon-button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
 import { useComments, useCreateComment, useDeleteComment } from '@/services/collab';
 import { formatDateTime, formatRelative, initials } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
@@ -17,6 +18,7 @@ import { useProject } from '@/providers/project-provider';
 
 /** Comment thread of a library case (review notes are posted here by the server too). */
 export function CaseCommentsTab({ caseId }: { caseId: number }) {
+  const t = useT();
   const { projectId, can, role } = useProject();
   const { user } = useAuth();
   const comments = useComments(projectId, 'test_case', caseId);
@@ -43,8 +45,8 @@ export function CaseCommentsTab({ caseId }: { caseId: number }) {
           <EmptyState
             compact
             icon={<MessagesSquare className="size-6" strokeWidth={1.6} />}
-            title="No comments yet"
-            description="Discuss the case here. Review notes also appear in this thread."
+            title={t('No comments yet')}
+            description={t('Discuss the case here. Review notes also appear in this thread.')}
           />
         ) : (
           <ul className="flex flex-col gap-3">
@@ -72,7 +74,7 @@ export function CaseCommentsTab({ caseId }: { caseId: number }) {
                       </p>
                       {canDelete && (
                         <IconButton
-                          label="Delete comment"
+                          label={t('Delete comment')}
                           className="size-7"
                           onClick={() =>
                             confirmAction({
@@ -106,8 +108,8 @@ export function CaseCommentsTab({ caseId }: { caseId: number }) {
       {can('comment') && (
         <div className="flex flex-col gap-2">
           <Textarea
-            aria-label="New comment"
-            placeholder="Write a comment…"
+            aria-label={t('New comment')}
+            placeholder={t('Write a comment…')}
             rows={2}
             maxLength={5000}
             value={body}
@@ -120,14 +122,14 @@ export function CaseCommentsTab({ caseId }: { caseId: number }) {
             }}
           />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">Ctrl + Enter to post</span>
+            <span className="text-xs text-muted-foreground">{t('Ctrl + Enter to post')}</span>
             <Button
               size="sm"
               onClick={() => void post()}
               loading={create.isPending}
               disabled={!body.trim()}
             >
-              Comment
+              {t('Comment')}
             </Button>
           </div>
         </div>

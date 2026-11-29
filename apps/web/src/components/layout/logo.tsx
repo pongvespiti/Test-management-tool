@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** Product mark + name from the approved mockup. */
@@ -10,6 +11,7 @@ export function Logo({
   withText?: boolean;
   className?: string;
 }) {
+  const t = useT();
   return (
     <span className={cn('inline-flex items-center gap-2.5 whitespace-nowrap', className)}>
       <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24">
@@ -25,7 +27,7 @@ export function Logo({
       </svg>
       {withText && (
         <span className="text-base font-bold tracking-[-0.01em] text-foreground">
-          Test Management
+          {t('Test Management')}
         </span>
       )}
     </span>

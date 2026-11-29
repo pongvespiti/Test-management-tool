@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useT } from '@/lib/i18n';
 import { useRunCase } from '@/services/runs';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -65,6 +66,7 @@ export function RunCaseDetail({
   formRef,
   getDraft,
 }: Props) {
+  const t = useT();
   const { projectId } = useProject();
   const detail = useRunCase(projectId, rc.id);
   const assignee = effectiveAssignee(rc, run);
@@ -92,13 +94,13 @@ export function RunCaseDetail({
           </div>
           <h2 className="text-xl leading-7 font-semibold [overflow-wrap:anywhere]">{rc.title}</h2>
           <p className="text-xs text-muted-foreground">
-            {rc.sectionPath.length ? rc.sectionPath.join(PATH_SEP) : 'No section'}
+            {rc.sectionPath.length ? rc.sectionPath.join(PATH_SEP) : t('No section')}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <CopyButton value={link} label="Copy link to this case" />
+          <CopyButton value={link} label={t('Copy link to this case')} />
           {onClose && (
-            <IconButton label="Close case" onClick={onClose}>
+            <IconButton label={t('Close case')} onClick={onClose}>
               <X />
             </IconButton>
           )}
@@ -106,7 +108,7 @@ export function RunCaseDetail({
       </div>
 
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-        <Property label="Assignee">
+        <Property label={t('Assignee')}>
           {assignee.user ? (
             <span className="flex items-center gap-1.5">
               <UserAvatar user={assignee.user} size={22} inherited={assignee.inherited} />
@@ -114,17 +116,17 @@ export function RunCaseDetail({
                 {assignee.user.displayName}
                 {assignee.inherited && (
                   <span className="block text-xs font-normal text-muted-foreground">
-                    run tester
+                    {t('run tester')}
                   </span>
                 )}
               </span>
             </span>
           ) : (
-            <span className="text-muted-foreground">Unassigned</span>
+            <span className="text-muted-foreground">{t('Unassigned')}</span>
           )}
         </Property>
-        <Property label="Estimate">{formatMinutes(rc.estimateMinutes) || '—'}</Property>
-        <Property label="Last executed">
+        <Property label={t('Estimate')}>{formatMinutes(rc.estimateMinutes) || '—'}</Property>
+        <Property label={t('Last executed')}>
           {rc.executedAt ? (
             <span title={formatDateTime(rc.executedAt)}>
               {formatRelative(rc.executedAt)}
@@ -134,9 +136,9 @@ export function RunCaseDetail({
             '—'
           )}
         </Property>
-        {rc.references && <Property label="References">{rc.references}</Property>}
+        {rc.references && <Property label={t('References')}>{rc.references}</Property>}
         {rc.tags.length > 0 && (
-          <Property label="Tags">
+          <Property label={t('Tags')}>
             <TagList tags={rc.tags} max={6} wrap />
           </Property>
         )}
@@ -147,14 +149,14 @@ export function RunCaseDetail({
         ))}
       </dl>
 
-      {rc.precondition && <TextBlock label="Precondition" value={rc.precondition} />}
+      {rc.precondition && <TextBlock label={t('Precondition')} value={rc.precondition} />}
       {rc.steps.length === 0 && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
-          <TextBlock label="Test procedure" value={rc.procedure} />
-          <TextBlock label="Expected result" value={rc.expected} />
+          <TextBlock label={t('Test procedure')} value={rc.procedure} />
+          <TextBlock label={t('Expected result')} value={rc.expected} />
         </div>
       )}
-      {rc.caseRemark && <TextBlock label="Case note" value={rc.caseRemark} />}
+      {rc.caseRemark && <TextBlock label={t('Case note')} value={rc.caseRemark} />}
 
       <ResultForm
         key={rc.id}
@@ -168,7 +170,10 @@ export function RunCaseDetail({
 
       <Separator />
       <section className="flex flex-col gap-2">
-        <FieldLabel>Evidence ({detail.data?.attachments.length ?? rc.attachmentCount})</FieldLabel>
+        <FieldLabel>
+          {t('Evidence (')}
+          {detail.data?.attachments.length ?? rc.attachmentCount})
+        </FieldLabel>
         {detail.isError ? (
           <ErrorAlert error={detail.error} onRetry={retry} />
         ) : (
@@ -183,7 +188,10 @@ export function RunCaseDetail({
       </section>
 
       <section className="flex flex-col gap-2">
-        <FieldLabel>Linked defects ({detail.data?.defects.length ?? rc.defectCount})</FieldLabel>
+        <FieldLabel>
+          {t('Linked defects (')}
+          {detail.data?.defects.length ?? rc.defectCount})
+        </FieldLabel>
         <RunCaseDefects
           rc={rc}
           run={run}
@@ -197,22 +205,25 @@ export function RunCaseDetail({
       <Tabs defaultValue="history">
         <TabsList>
           <TabsTrigger value="history">
-            History{history.length ? ` (${history.length})` : ''}
+            {t('History')}
+            {history.length ? ` (${history.length})` : ''}
           </TabsTrigger>
-          <TabsTrigger value="comments">Comments</TabsTrigger>
+          <TabsTrigger value="comments">{t('Comments')}</TabsTrigger>
           <TabsTrigger value="runs">
-            Other runs{otherRuns.length ? ` (${otherRuns.length})` : ''}
+            {t('Other runs')}
+            {otherRuns.length ? ` (${otherRuns.length})` : ''}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="history" className="pt-1">
           {detail.isError ? (
             <ErrorAlert error={detail.error} onRetry={retry} />
           ) : detail.isPending ? (
-            <p className="text-sm text-muted-foreground">Loading history…</p>
+            <p className="text-sm text-muted-foreground">{t('Loading history…')}</p>
           ) : history.length === 0 ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <History className="size-4" aria-hidden />
-              No results recorded yet.
+
+              {t('No results recorded yet.')}
             </p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -228,7 +239,7 @@ export function RunCaseDetail({
         <TabsContent value="runs" className="pt-1">
           {otherRuns.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {detail.isPending ? 'Loading…' : 'This case has not been run elsewhere.'}
+              {detail.isPending ? t('Loading…') : t('This case has not been run elsewhere.')}
             </p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -244,6 +255,7 @@ export function RunCaseDetail({
 }
 
 function HistoryItem({ item: h, rc }: { item: ResultHistoryDTO; rc: RunCaseDTO }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const hasSteps = Boolean(h.stepResults?.length) && rc.steps.length > 0;
   return (
@@ -251,7 +263,7 @@ function HistoryItem({ item: h, rc }: { item: ResultHistoryDTO; rc: RunCaseDTO }
       <div className="flex flex-wrap items-center gap-2">
         <ResultBadge status={h.status} />
         <span className="text-sm">
-          {h.executedBy?.displayName ?? 'Unknown'}{' '}
+          {h.executedBy?.displayName ?? t('Unknown')}{' '}
           <span className="text-xs text-muted-foreground" title={formatDateTime(h.executedAt)}>
             · {formatDateTime(h.executedAt)}
           </span>
@@ -271,7 +283,7 @@ function HistoryItem({ item: h, rc }: { item: ResultHistoryDTO; rc: RunCaseDTO }
       )}
       {h.remark && (
         <p className="mt-0.5 text-xs whitespace-multiline text-muted-foreground">
-          Remark: {h.remark}
+          {t('Remark: {remark}', { remark: h.remark })}
         </p>
       )}
       {hasSteps && (
@@ -283,7 +295,7 @@ function HistoryItem({ item: h, rc }: { item: ResultHistoryDTO; rc: RunCaseDTO }
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? 'Hide step results' : 'Show step results'}
+            {open ? t('Hide step results') : t('Show step results')}
           </Button>
           {open && (
             <div className="mt-1.5">
@@ -297,6 +309,7 @@ function HistoryItem({ item: h, rc }: { item: ResultHistoryDTO; rc: RunCaseDTO }
 }
 
 function OtherRun({ item: r, projectId }: { item: CaseRunHistoryItem; projectId: number }) {
+  const t = useT();
   return (
     <li className="flex items-center justify-between gap-2">
       <div className="min-w-0">
@@ -305,7 +318,7 @@ function OtherRun({ item: r, projectId }: { item: CaseRunHistoryItem; projectId:
             href={routes.run(projectId, r.runId, { case: r.runCaseId })}
             className="text-primary hover:underline"
           >
-            Run {r.runCode}
+            {t('Run {runCode}', { runCode: r.runCode })}
           </Link>{' '}
           <span className="font-mono text-xs text-muted-foreground">{r.planDocNo}</span>
         </p>
@@ -313,7 +326,7 @@ function OtherRun({ item: r, projectId }: { item: CaseRunHistoryItem; projectId:
           {r.releaseName ? `${r.releaseName} · ` : ''}
           {r.executedAt
             ? `${formatRelative(r.executedAt)}${r.executedBy ? ` · ${r.executedBy.displayName}` : ''}`
-            : 'Not executed'}
+            : t('Not executed')}
         </p>
       </div>
       <ResultBadge status={r.status} />
@@ -323,14 +336,15 @@ function OtherRun({ item: r, projectId }: { item: CaseRunHistoryItem; projectId:
 
 /** Notice when the selected case id is not in this run. */
 export function MissingRunCase({ onClose }: { onClose: () => void }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <ErrorAlert
-        title="Case not in this run"
+        title={t('Case not in this run')}
         error={new Error('This run case does not exist in the run (it may have been removed).')}
       />
       <Button variant="outline" className="w-fit" onClick={onClose}>
-        Close
+        {t('Close')}
       </Button>
     </div>
   );

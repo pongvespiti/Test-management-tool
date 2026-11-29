@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { translateNow, useT } from '@/lib/i18n';
 
 interface ConfirmRequest {
   title: string;
@@ -34,6 +35,12 @@ export function confirmAction(request: ConfirmRequest): void {
   emit();
 }
 
+/** "run R-1" → the kind of thing ("run") in the language in use, then its name as written. */
+function nameOfWhat(what: string): string {
+  const named = /^(test case|test plan|the view|\w+) (.+)$/.exec(what);
+  return named ? `${translateNow(named[1]!)} ${named[2]}` : translateNow(what);
+}
+
 /** Standard "Delete …? This cannot be undone." confirmation. */
 export function confirmDelete(
   what: string,
@@ -41,10 +48,10 @@ export function confirmDelete(
   extra?: ReactNode,
 ): void {
   confirmAction({
-    title: `Delete ${what}?`,
+    title: translateNow('Delete {what}?', { what: nameOfWhat(what) }),
     message: (
       <>
-        This cannot be undone.
+        {translateNow('This cannot be undone.')}
         {extra}
       </>
     ),
@@ -61,6 +68,7 @@ function close() {
 
 /** Renders the pending confirmation (mounted once in the app providers). */
 export function ConfirmHost() {
+  const t = useT();
   const request = useSyncExternalStore(
     (l) => {
       listeners.add(l);
@@ -74,13 +82,17 @@ export function ConfirmHost() {
     <AlertDialog open={!!request} onOpenChange={(open) => !open && !busy && close()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{request?.title}</AlertDialogTitle>
+          <AlertDialogTitle>{request && t(request.title)}</AlertDialogTitle>
           <AlertDialogDescription asChild>
-            <div className="text-sm text-muted-foreground">{request?.message}</div>
+            <div className="text-sm text-muted-foreground">
+              {typeof request?.message === 'string' ? t(request.message) : request?.message}
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{request?.cancelLabel ?? 'Cancel'}</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>
+            {t(request?.cancelLabel ?? 'Cancel')}
+          </AlertDialogCancel>
           <Button
             variant={request?.danger ? 'destructive' : 'default'}
             disabled={busy}
@@ -97,7 +109,7 @@ export function ConfirmHost() {
             }}
           >
             {busy && <Loader2 className="animate-spin" />}
-            {request?.confirmLabel ?? 'Confirm'}
+            {t(request?.confirmLabel ?? 'Confirm')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

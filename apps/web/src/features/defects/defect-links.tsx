@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { translateNow, useT } from '@/lib/i18n';
 import { useLinkDefect, useUnlinkDefect } from '@/services/defects';
 import { usePlans } from '@/services/plans';
 import { useRunCases, useRuns } from '@/services/runs';
@@ -36,6 +37,7 @@ import { ComboboxSelect } from '@/components/common/combobox-select';
 
 /** Run cases (results) this defect was found in / affects, with add and remove. */
 export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: boolean }) {
+  const t = useT();
   const { projectId } = useProject();
   const unlink = useUnlinkDefect(projectId);
   const [adding, setAdding] = useState(false);
@@ -43,17 +45,17 @@ export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: b
   return (
     <div className="flex flex-col gap-3">
       {defect.links.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Not linked to any test result.</p>
+        <p className="text-sm text-muted-foreground">{t('Not linked to any test result.')}</p>
       ) : (
         <Table className="min-w-[520px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[100px] px-2">Result</TableHead>
-              <TableHead className="px-2">Test case</TableHead>
-              <TableHead className="w-[190px] px-2">Plan / test run</TableHead>
+              <TableHead className="w-[100px] px-2">{t('Result')}</TableHead>
+              <TableHead className="px-2">{t('Test case')}</TableHead>
+              <TableHead className="w-[190px] px-2">{t('Plan / test run')}</TableHead>
               {canEdit && (
                 <TableHead className="w-11 px-2">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('Actions')}</span>
                 </TableHead>
               )}
             </TableRow>
@@ -75,12 +77,12 @@ export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: b
                       className="text-sm text-primary hover:underline"
                     >
                       <MonoId className="mr-1.5">{l.caseDisplayId ?? '—'}</MonoId>
-                      {l.caseTitle ?? 'Run case'}
+                      {l.caseTitle ?? t('Run case')}
                     </Link>
                   ) : (
                     <span className="text-sm">
                       <MonoId className="mr-1.5">{l.caseDisplayId ?? '—'}</MonoId>
-                      {l.caseTitle ?? 'Deleted run case'}
+                      {l.caseTitle ?? t('Deleted run case')}
                     </span>
                   )}
                   {l.caseCode && (
@@ -99,7 +101,9 @@ export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: b
                     <span className="text-muted-foreground">—</span>
                   )}
                   {l.runCode && (
-                    <p className="font-mono text-xs text-muted-foreground">Run {l.runCode}</p>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      {t('Run {runCode}', { runCode: l.runCode })}
+                    </p>
                   )}
                 </TableCell>
                 {canEdit && (
@@ -132,13 +136,14 @@ export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: b
       {canEdit && (
         <Button size="sm" variant="outline" className="w-fit" onClick={() => setAdding(true)}>
           <Plus />
-          Link to a test result
+
+          {t('Link to a test result')}
         </Button>
       )}
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent className="sm:max-w-[620px]">
           <DialogHeader>
-            <DialogTitle>Link to a test result</DialogTitle>
+            <DialogTitle>{t('Link to a test result')}</DialogTitle>
           </DialogHeader>
           {adding && <LinkResultForm defect={defect} onDone={() => setAdding(false)} />}
         </DialogContent>
@@ -149,6 +154,7 @@ export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: b
 
 /** Pick plan → run → run case and link it to the defect. */
 function LinkResultForm({ defect, onDone }: { defect: DefectDTO; onDone: () => void }) {
+  const t = useT();
   const { projectId } = useProject();
   const id = useId();
   const link = useLinkDefect(projectId);
@@ -191,7 +197,7 @@ function LinkResultForm({ defect, onDone }: { defect: DefectDTO; onDone: () => v
     if (!runCaseId) return;
     try {
       await link.mutateAsync({ defectId: defect.id, runCaseId });
-      notifySuccess(`${defect.key} linked.`);
+      notifySuccess(translateNow('{key} linked.', { key: defect.key }));
       onDone();
     } catch (err) {
       notifyError(err, 'Could not link the result');
@@ -203,11 +209,11 @@ function LinkResultForm({ defect, onDone }: { defect: DefectDTO; onDone: () => v
     <div className="flex min-w-0 flex-col gap-4">
       {error ? <ErrorAlert error={error} /> : null}
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-plan`}>Test plan</Label>
+        <Label htmlFor={`${id}-plan`}>{t('Test plan')}</Label>
         <ComboboxSelect
           id={`${id}-plan`}
-          placeholder={plans.isPending ? 'Loading…' : 'Choose a plan'}
-          emptyText="No plans"
+          placeholder={plans.isPending ? t('Loading…') : t('Choose a plan')}
+          emptyText={t('No plans')}
           options={planOptions}
           value={planId === null ? null : String(planId)}
           onChange={(v) => {
@@ -218,13 +224,17 @@ function LinkResultForm({ defect, onDone }: { defect: DefectDTO; onDone: () => v
         />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-run`}>Run</Label>
+        <Label htmlFor={`${id}-run`}>{t('Run')}</Label>
         <ComboboxSelect
           id={`${id}-run`}
           placeholder={
-            planId ? (runs.isPending ? 'Loading…' : 'Choose a test run') : 'Choose a plan first'
+            planId
+              ? runs.isPending
+                ? t('Loading…')
+                : t('Choose a test run')
+              : t('Choose a plan first')
           }
-          emptyText="No runs"
+          emptyText={t('No runs')}
           options={runOptions}
           value={runId === null ? null : String(runId)}
           onChange={(v) => {
@@ -235,13 +245,17 @@ function LinkResultForm({ defect, onDone }: { defect: DefectDTO; onDone: () => v
         />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-case`}>Run case</Label>
+        <Label htmlFor={`${id}-case`}>{t('Run case')}</Label>
         <ComboboxSelect
           id={`${id}-case`}
           placeholder={
-            runId ? (runCases.isPending ? 'Loading…' : 'Search id or title') : 'Choose a run first'
+            runId
+              ? runCases.isPending
+                ? t('Loading…')
+                : t('Search id or title')
+              : t('Choose a run first')
           }
-          emptyText="No run case matches"
+          emptyText={t('No run case matches')}
           options={caseOptions}
           value={runCaseId === null ? null : String(runCaseId)}
           onChange={(v) => setRunCaseId(v ? Number(v) : null)}
@@ -250,11 +264,11 @@ function LinkResultForm({ defect, onDone }: { defect: DefectDTO; onDone: () => v
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button onClick={() => void submit()} disabled={!runCaseId} loading={link.isPending}>
           {!link.isPending && <Link2 />}
-          Link
+          {t('Link')}
         </Button>
       </DialogFooter>
     </div>

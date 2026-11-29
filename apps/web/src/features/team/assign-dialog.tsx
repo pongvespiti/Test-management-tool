@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useT } from '@/lib/i18n';
 import { useAssignSuites } from '@/services/topics';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -31,6 +32,7 @@ export function AssignSuiteDialog({
   suite: TopicSuiteDTO;
   onClose: () => void;
 }) {
+  const t = useT();
   const assign = useAssignSuites(projectId);
   const current = suite.runs.find((r) => r.tester)?.tester ?? null;
   const [testerId, setTesterId] = useState<number | null>(current?.id ?? null);
@@ -62,16 +64,18 @@ export function AssignSuiteDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Hand out {suite.suite.name}</DialogTitle>
+          <DialogTitle>{t('Hand out {name}', { name: suite.suite.name })}</DialogTitle>
           <DialogDescription>
-            {topic} — all {pluralize(suite.runs.length, 'run')} of this suite in the release go to
-            the person you pick. A run can still be changed one by one.
+            {topic} {t('— all')} {pluralize(suite.runs.length, 'run')}{' '}
+            {t(
+              'of this suite in the release go to the person you pick. A run can still be changed one by one.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="assign-person" className="text-sm font-medium">
-              Person
+              {t('Person')}
             </label>
             <UserSelect
               id="assign-person"
@@ -79,25 +83,25 @@ export function AssignSuiteDialog({
               value={testerId}
               onChange={setTesterId}
               roles={['tester', 'lead']}
-              placeholder="No one (take the topic back)"
+              placeholder={t('No one (take the topic back)')}
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="assign-due" className="text-sm font-medium">
-              Due date
+              {t('Due date')}
             </label>
             <DateInput id="assign-due" value={dueDate} onChange={(v) => setDueDate(v ?? '')} />
             <p className="text-xs text-muted-foreground">
-              Leave empty to keep the due dates the runs already have.
+              {t('Leave empty to keep the due dates the runs already have.')}
             </p>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button onClick={submit} disabled={assign.isPending}>
-            {testerId ? 'Hand out' : 'Take back'}
+            {testerId ? t('Hand out') : t('Take back')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useProjectById } from '@/services/projects';
 import { routes } from '@/lib/routes';
@@ -38,6 +39,7 @@ export function ProjectScope({ children }: { children: ReactNode }) {
 
 /** Content of `/projects/[projectId]/…`: spinner while loading, an error when not accessible. */
 export function ProjectGate({ children }: { children: ReactNode }) {
+  const t = useT();
   const projectId = useRouteProjectId();
   const valid = projectId !== null && !Number.isNaN(projectId);
   const project = useProjectById(valid ? projectId : null);
@@ -56,10 +58,10 @@ export function ProjectGate({ children }: { children: ReactNode }) {
       <div className="flex max-w-[560px] flex-col gap-4">
         <ErrorAlert
           error={project.error ?? new ApiError(404, 'NOT_FOUND', 'This project does not exist.')}
-          title="Project not available"
+          title={t('Project not available')}
         />
         <Button asChild variant="outline" className="w-fit">
-          <Link href={routes.projects}>Back to projects</Link>
+          <Link href={routes.projects}>{t('Back to projects')}</Link>
         </Button>
       </div>
     );

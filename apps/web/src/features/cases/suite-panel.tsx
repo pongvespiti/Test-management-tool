@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { useDeleteSection } from '@/services/library';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -47,6 +48,7 @@ export function SuitePanel({
   onSectionChange,
   onUnsectionedSelect,
 }: SuitePanelProps) {
+  const t = useT();
   const { projectId, can } = useProject();
   const canWrite = can('writeLibrary');
   const canDelete = can('deleteLibrary');
@@ -57,7 +59,7 @@ export function SuitePanel({
   const deleteSection = (node: SectionNode) => {
     const hasContent = node.totalCount > 0 || node.children.length > 0;
     confirmAction({
-      title: `Delete section “${node.name}”?`,
+      title: translateNow('Delete section “{name}”?', { name: node.name }),
       message: hasContent
         ? `Its ${pluralize(node.totalCount, 'test case')} and ${pluralize(node.children.length, 'sub-section')} move to ${
             node.parentId ? 'the parent section' : 'the top level'
@@ -68,7 +70,7 @@ export function SuitePanel({
       onConfirm: async () => {
         try {
           await remove.mutateAsync({ sectionId: node.id, moveContentToParent: hasContent });
-          notifySuccess(`Section ${node.name} deleted.`);
+          notifySuccess(translateNow('Section {name} deleted.', { name: node.name }));
           if (sectionId === node.id) onSectionChange(node.parentId);
         } catch (err) {
           notifyError(err, 'Could not delete the section');
@@ -94,16 +96,19 @@ export function SuitePanel({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => dialog.open({ mode: 'create', parentId: node.id })}>
               <FolderPlus />
-              Add sub-section
+
+              {t('Add sub-section')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => dialog.open({ mode: 'edit', node })}>
               <Pencil />
-              Rename or move
+
+              {t('Rename or move')}
             </DropdownMenuItem>
             {canDelete && (
               <DropdownMenuItem variant="destructive" onSelect={() => deleteSection(node)}>
                 <Trash2 />
-                Delete section
+
+                {t('Delete section')}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -114,18 +119,18 @@ export function SuitePanel({
   return (
     <Card className="min-w-0 gap-3 px-3 py-3">
       <div className="grid gap-2">
-        <Label htmlFor={suiteSelectId}>Suite</Label>
+        <Label htmlFor={suiteSelectId}>{t('Suite')}</Label>
         <ComboboxSelect
           id={suiteSelectId}
           options={suites.map((s) => ({ value: String(s.id), label: `${s.name} (${s.prefix})` }))}
           value={String(suite.id)}
           onChange={(v) => v && onSuiteChange(Number(v))}
           searchable={suites.length > 8}
-          searchPlaceholder="Search suites…"
+          searchPlaceholder={t('Search suites…')}
         />
       </div>
       <div>
-        <FieldCaption>Sections</FieldCaption>
+        <FieldCaption>{t('Sections')}</FieldCaption>
         {tree.isPending ? (
           <div className="flex justify-center py-4">
             <Spinner />
@@ -157,7 +162,8 @@ export function SuitePanel({
           onClick={() => dialog.open({ mode: 'create', parentId: null })}
         >
           <Plus />
-          New section
+
+          {t('New section')}
         </Button>
       )}
       {dialog.target && tree.data && (

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/common/empty-state';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { useScheduleReport } from '@/services/reports';
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -30,6 +31,7 @@ export function ScheduleTab({
   projectId: number;
   releaseId: number | null;
 }) {
+  const t = useT();
   const [params, setParams] = useUrlSearchParams();
   const by: GanttGroup = params.get('by') === 'person' ? 'person' : 'topic';
   const query = useScheduleReport(projectId, { releaseId });
@@ -40,17 +42,21 @@ export function ScheduleTab({
       {!model ? (
         <EmptyState
           icon={<CalendarRange className="size-6" strokeWidth={1.6} />}
-          title="Nothing on the calendar yet"
-          description="Give a plan a start date and a due date (and runs their own due dates) and they appear here as bars."
+          title={t('Nothing on the calendar yet')}
+          description={t(
+            'Give a plan a start date and a due date (and runs their own due dates) and they appear here as bars.',
+          )}
         />
       ) : (
         <SectionCard
-          title={query.data?.release ? `${query.data.release.name} schedule` : 'Schedule'}
-          subtitle="A run runs from the start date of its plan to its due date (or the plan's)."
+          title={query.data?.release ? `${query.data.release.name} schedule` : t('Schedule')}
+          subtitle={t(
+            "A run runs from the start date of its plan to its due date (or the plan's).",
+          )}
           flush
           actions={
             <SegmentedControl
-              aria-label="Group rows"
+              aria-label={t('Group rows')}
               value={by}
               onChange={(v) =>
                 setParams((prev) => {
@@ -75,24 +81,25 @@ export function ScheduleTab({
 }
 
 function Gantt({ model, projectId }: { model: GanttModel; projectId: number }) {
+  const t = useT();
   const pct = (day: number) => `${(day / model.days) * 100}%`;
   return (
     <div className="overflow-x-auto px-5 pb-4">
       <div
         role="table"
-        aria-label="Schedule"
+        aria-label={t('Schedule')}
         style={{ minWidth: LABEL_WIDTH + model.days * MIN_DAY_WIDTH }}
       >
         <div className="flex border-b">
           <div style={{ width: LABEL_WIDTH }} className="flex-none" />
           <div className="relative h-7 flex-1">
-            {model.ticks.map((t) => (
+            {model.ticks.map((tick) => (
               <span
-                key={t.day}
-                style={{ left: pct(t.day) }}
+                key={tick.day}
+                style={{ left: pct(tick.day) }}
                 className="absolute top-1 -translate-x-1/2 text-xs whitespace-nowrap text-muted-foreground"
               >
-                {t.label}
+                {tick.label}
               </span>
             ))}
           </div>
@@ -196,13 +203,14 @@ function BarLink({
 }
 
 function Unscheduled({ items, projectId }: { items: ScheduleItemDTO[]; projectId: number }) {
+  const t = useT();
   return (
     <div className="border-t px-5 py-4">
-      <h3 className="text-sm font-semibold">Without dates</h3>
+      <h3 className="text-sm font-semibold">{t('Without dates')}</h3>
       <p className="mb-2 text-sm text-muted-foreground">
-        These runs have no start and no due date, so they have no bar.
+        {t('These runs have no start and no due date, so they have no bar.')}
       </p>
-      <ul aria-label="Runs without dates" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <ul aria-label={t('Runs without dates')} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {items.map((i) => (
           <li key={i.runId}>
             <Link href={routes.run(projectId, i.runId)} className="text-primary hover:underline">

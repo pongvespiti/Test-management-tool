@@ -2,6 +2,7 @@
 
 import type { SectionNode, SectionTreeDTO } from '@tmt/shared';
 import { useMemo, useState, type ReactNode } from 'react';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ExpandToggle } from './expand-toggle';
 
@@ -34,6 +35,7 @@ export function SectionTree({
   allLabel?: string;
   unsectionedSelectable?: boolean;
 }) {
+  const t = useT();
   const [toggled, setExpanded] = useState<Set<number>>(
     () => new Set(tree.sections.map((s) => s.id)),
   );
@@ -53,7 +55,7 @@ export function SectionTree({
     });
 
   return (
-    <nav aria-label="Sections" className="flex flex-col gap-px">
+    <nav aria-label={t('Sections')} className="flex flex-col gap-px">
       <TreeRow
         depth={0}
         label={allLabel}
@@ -77,7 +79,7 @@ export function SectionTree({
       {tree.unsectionedCount > 0 && (
         <TreeRow
           depth={0}
-          label="Unsectioned"
+          label={t('Unsectioned')}
           count={tree.unsectionedCount}
           active={selected === 'none'}
           onClick={unsectionedSelectable ? () => onSelect('none') : undefined}

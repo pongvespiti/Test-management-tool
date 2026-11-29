@@ -61,6 +61,21 @@ choices, My work period lengths, step limits, token limit, notification/search s
 interval) now come from `useOptions()`; the web keeps only display text. Paged lists send no
 `pageSize` and read it from the page the server returns.
 
+## Language (English / Thai) and page help
+
+- English text is the key. In a component: `const t = useT();` then `t('Save')` or
+  `t('Run {code} saved.', { code })`. Outside components (toasts, `confirmAction`, `confirmDelete`)
+  the helpers translate for you (`notifySuccess('…')`, `translateNow('…', values)`); `EmptyState`,
+  `ErrorAlert` and `PageHeader` translate their string props.
+- Write whole sentences as one key with `{placeholders}`; do not glue sentence pieces. Keep a
+  space next to inline elements with `{' '}` (the key is trimmed).
+- Thai wording: `src/lib/i18n/th/*.ts` (one file per area, merged in `th/index.ts`), texts that stay
+  English in `th/kept.ts`. `lib/i18n/th-coverage.test.ts` fails for a `t('…')` text, a
+  `PageHeader` title or a toast without Thai. Stands page: own `stand-i18n.ts` + test.
+- ⓘ help: `<PageHeader help="plans" …>`; content in `components/common/page-help-content.ts`
+  (English + Thai, about / steps / note); the manual link comes from `MANUAL_URL`.
+- Known limits: the API's error messages and the words `pluralize()` builds ("2 steps") stay English.
+
 ## QR pages and stickers
 
 - `components/common/qr-code.tsx` (SVG drawn from the `qrcode` library, no image, no network),
@@ -75,6 +90,6 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- Roadmap 10a–10d (help ⓘ + Thai, defects in Test run, Traceability filter + case sets, time-based notifications), then B13 (Retire in Device library), B15 (Other work), then a small manuals/slides update.
+- Roadmap 10b–10d (defects in Test run, Traceability filter + case sets, time-based notifications), then B13 (Retire in Device library), B15 (Other work), then a small manuals/slides update.
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

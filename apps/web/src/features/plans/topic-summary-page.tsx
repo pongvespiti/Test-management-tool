@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { HEAD_ROW, Refreshing, SectionCard, TH } from '@/features/reports/report-ui';
+import { useT } from '@/lib/i18n';
 import {
   downloadTopicSummary,
   usePlans,
@@ -130,6 +131,7 @@ function useSummaryParams(): [TopicSummaryParams, (patch: Partial<TopicSummaryPa
  * it, groups A, B, C …, overall result, report texts, a reference plan and the Excel file.
  */
 export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const [params, setParams] = useSummaryParams();
   const summary = useTopicSummary(projectId, plan.id, plan.runs.length > 0 ? params : null);
@@ -162,8 +164,10 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
       <Card>
         <EmptyState
           icon={<ClipboardX className="size-6" strokeWidth={1.6} />}
-          title="No test runs yet"
-          description="Add test runs to the plan; the summary report is built from their results."
+          title={t('No test runs yet')}
+          description={t(
+            'Add test runs to the plan; the summary report is built from their results.',
+          )}
         />
       </Card>
     );
@@ -175,8 +179,10 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
     <>
       <div className="flex flex-col gap-4">
         <SectionCard
-          title={data ? `${data.topic} — team form` : 'Team form'}
-          subtitle="Every test run of a topic or sub-topic: groups A, B, C …, one column per function, as the team's summary sheet"
+          title={data ? `${data.topic} — team form` : t('Team form')}
+          subtitle={t(
+            "Every test run of a topic or sub-topic: groups A, B, C …, one column per function, as the team's summary sheet",
+          )}
           actions={
             <Button
               variant="outline"
@@ -185,18 +191,18 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
               disabled={!data}
             >
               {!exporting && <FileSpreadsheet />}
-              Export Excel
+              {t('Export Excel')}
             </Button>
           }
         >
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Field label="Topic">
+            <Field label={t('Topic')}>
               <Select
                 value={data?.topic ?? params.topic}
                 onValueChange={(topic) => setParams({ topic })}
               >
-                <SelectTrigger aria-label="Topic" className="w-full">
-                  <SelectValue placeholder="Choose a topic" />
+                <SelectTrigger aria-label={t('Topic')} className="w-full">
+                  <SelectValue placeholder={t('Choose a topic')} />
                 </SelectTrigger>
                 <SelectContent>
                   {(data?.scopes ?? [{ value: params.topic, number: '', level: 1 as const }]).map(
@@ -213,12 +219,12 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Function columns from">
+            <Field label={t('Function columns from')}>
               <Select
                 value={params.columns}
                 onValueChange={(v) => setParams({ columns: v as MatrixGroupBy })}
               >
-                <SelectTrigger aria-label="Function columns from" className="w-full">
+                <SelectTrigger aria-label={t('Function columns from')} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -230,16 +236,16 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Split into groups by">
+            <Field label={t('Split into groups by')}>
               <Select
                 value={params.groupBy ?? NONE}
                 onValueChange={(v) => setParams({ groupBy: v === NONE ? null : v })}
               >
-                <SelectTrigger aria-label="Split into groups by" className="w-full">
+                <SelectTrigger aria-label={t('Split into groups by')} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE}>Suite only</SelectItem>
+                  <SelectItem value={NONE}>{t('Suite only')}</SelectItem>
                   {[
                     ...new Set([
                       ...(data?.groupByOptions ?? []),
@@ -247,22 +253,22 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
                     ]),
                   ].map((o) => (
                     <SelectItem key={o} value={o}>
-                      Suite + {o}
+                      {t('Suite + {o}', { o })}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Reference (earlier step)">
+            <Field label={t('Reference (earlier step)')}>
               <Select
                 value={params.refPlanId ? String(params.refPlanId) : NONE}
                 onValueChange={(v) => setParams({ refPlanId: v === NONE ? null : Number(v) })}
               >
-                <SelectTrigger aria-label="Reference plan" className="w-full">
+                <SelectTrigger aria-label={t('Reference plan')} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE}>No reference</SelectItem>
+                  <SelectItem value={NONE}>{t('No reference')}</SelectItem>
                   {otherPlans.map((p) => (
                     <SelectItem key={p.id} value={String(p.id)}>
                       {p.docNo} · {p.title}
@@ -290,7 +296,7 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
                 name={`${data.topic} report`}
               />
               <OverviewCard data={data} editable={editable} onEdit={() => setEditing(true)} />
-              <PartView part={data.current} heading="Overall result" projectId={projectId} />
+              <PartView part={data.current} heading={t('Overall result')} projectId={projectId} />
               {data.reference && (
                 <PartView
                   part={data.reference}
@@ -364,6 +370,7 @@ function OverviewCard({
   editable: boolean;
   onEdit: () => void;
 }) {
+  const t = useT();
   const n = data.notes;
   const facts: [string, string][] = [
     ...(n.docNo ? ([['Document No.', n.docNo]] as [string, string][]) : []),
@@ -374,17 +381,18 @@ function OverviewCard({
   ];
   return (
     <SectionCard
-      title="Test overview"
+      title={t('Test overview')}
       subtitle={
         n.updatedAt
           ? `Saved ${formatDateTime(n.updatedAt)}${n.updatedBy ? ` by ${n.updatedBy.displayName}` : ''}`
-          : 'Texts of the report; a new test plan starts from the last ones saved for this topic'
+          : t('Texts of the report; a new test plan starts from the last ones saved for this topic')
       }
       actions={
         editable && (
           <Button variant="outline" onClick={onEdit}>
             <Pencil />
-            Edit texts
+
+            {t('Edit texts')}
           </Button>
         )
       }
@@ -394,8 +402,8 @@ function OverviewCard({
           <div className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm">
             <Info aria-hidden className="mt-0.5 size-[18px] shrink-0 text-primary" />
             <span>
-              Copied from {n.copiedFrom.docNo} · {n.copiedFrom.title}.{' '}
-              {editable ? 'Check them and save to keep them for this plan.' : ''}
+              {t('Copied from')} {n.copiedFrom.docNo} · {n.copiedFrom.title}.{' '}
+              {editable ? t('Check them and save to keep them for this plan.') : ''}
             </span>
           </div>
         )}
@@ -413,7 +421,7 @@ function OverviewCard({
           {NOTE_FIELDS.map((f) => (
             <div key={f.key}>
               <p className="mb-1 text-sm font-semibold text-muted-foreground">{f.label}</p>
-              <MultilineText value={n[f.key] || null} empty="Not written yet" />
+              <MultilineText value={n[f.key] || null} empty={t('Not written yet')} />
             </div>
           ))}
         </div>
@@ -454,11 +462,12 @@ function PartView({
   note?: string;
   projectId: number;
 }) {
+  const t = useT();
   if (part.groups.length === 0) {
     return (
       <SectionCard title={heading} subtitle={note}>
         <p className="text-sm text-muted-foreground">
-          No test runs of this topic in {part.plan.docNo}.
+          {t('No test runs of this topic in {docNo}.', { docNo: part.plan.docNo })}
         </p>
       </SectionCard>
     );
@@ -470,7 +479,7 @@ function PartView({
           <Table className="min-w-max">
             <TableHeader>
               <TableRow className={HEAD_ROW}>
-                <TableHead className={cn(TH, 'pl-5')}>Test group</TableHead>
+                <TableHead className={cn(TH, 'pl-5')}>{t('Test group')}</TableHead>
                 {['Configs', 'Checkpoints', 'Pass', 'NG', 'N/A', 'N/T', 'Open', 'Pass rate'].map(
                   (h) => (
                     <TableHead key={h} className={cn(TH, 'text-right')}>
@@ -478,7 +487,7 @@ function PartView({
                     </TableHead>
                   ),
                 )}
-                <TableHead className={TH}>Judgement</TableHead>
+                <TableHead className={TH}>{t('Judgement')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -496,14 +505,14 @@ function PartView({
                 </TableRow>
               ))}
               <TableRow className="bg-muted/50 hover:bg-muted/50">
-                <TableCell className="pl-5 font-semibold">Total</TableCell>
+                <TableCell className="pl-5 font-semibold">{t('Total')}</TableCell>
                 <TotalsCells t={part.totals} strong />
               </TableRow>
             </TableBody>
           </Table>
         </div>
         <p className="px-5 py-3 text-xs text-muted-foreground">
-          Pass rate = Pass ÷ (Pass + NG). Open = blocked, in progress or untested functions.
+          {t('Pass rate = Pass ÷ (Pass + NG). Open = blocked, in progress or untested functions.')}
         </p>
       </SectionCard>
       {part.groups.map((g) => (
@@ -522,6 +531,7 @@ function GroupTable({
   part: TopicSummaryPartDTO;
   projectId: number;
 }) {
+  const t = useT();
   const hasBuild = part.builds.length > 0;
   return (
     <div id={`group-${part.plan.id}-${g.letter}`} className="scroll-mt-20">
@@ -535,13 +545,13 @@ function GroupTable({
           <Table className="min-w-max">
             <TableHeader>
               <TableRow className={HEAD_ROW}>
-                <TableHead className={cn(TH, 'sticky left-0 z-[1] pl-5')}>Test ID</TableHead>
+                <TableHead className={cn(TH, 'sticky left-0 z-[1] pl-5')}>{t('Test ID')}</TableHead>
                 {g.envLabels.map((l) => (
                   <TableHead key={l} className={TH}>
                     {l}
                   </TableHead>
                 ))}
-                {hasBuild && <TableHead className={TH}>Build</TableHead>}
+                {hasBuild && <TableHead className={TH}>{t('Build')}</TableHead>}
                 {g.columns.map((c) => (
                   <TableHead
                     key={c}
@@ -553,7 +563,7 @@ function GroupTable({
                     {c}
                   </TableHead>
                 ))}
-                <TableHead className={cn(TH, 'text-center')}>Result</TableHead>
+                <TableHead className={cn(TH, 'text-center')}>{t('Result')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -608,6 +618,7 @@ function NotesDialog({
   topic: string;
   notes: TopicNotesDTO;
 }) {
+  const t = useT();
   const save = useSaveTopicNotes(projectId, planId);
   const results = useOptions().data?.topicSummaryResults;
   const formId = useId();
@@ -642,9 +653,11 @@ function NotesDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>Texts of the {topic} summary report</DialogTitle>
+          <DialogTitle>{t('Texts of the {topic} summary report', { topic })}</DialogTitle>
           <DialogDescription>
-            Saved for this test plan. The next test plan of this topic starts from these texts.
+            {t(
+              'Saved for this test plan. The next test plan of this topic starts from these texts.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -656,7 +669,7 @@ function NotesDialog({
           }}
         >
           <div className="grid gap-1.5">
-            <Label htmlFor={`${formId}-docNo`}>Document No. of this report</Label>
+            <Label htmlFor={`${formId}-docNo`}>{t('Document No. of this report')}</Label>
             <Input
               id={`${formId}-docNo`}
               maxLength={60}
@@ -668,11 +681,11 @@ function NotesDialog({
               }}
             />
             <p className="text-xs text-muted-foreground">
-              Shown in the test plan form and on the exported report of this topic.
+              {t('Shown in the test plan form and on the exported report of this topic.')}
             </p>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor={`${formId}-result`}>Result of this report</Label>
+            <Label htmlFor={`${formId}-result`}>{t('Result of this report')}</Label>
             <Select
               value={draft?.result || AUTO_RESULT}
               onValueChange={(v) =>
@@ -680,11 +693,11 @@ function NotesDialog({
               }
               disabled={!results}
             >
-              <SelectTrigger id={`${formId}-result`} aria-label="Result of this report">
+              <SelectTrigger id={`${formId}-result`} aria-label={t('Result of this report')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={AUTO_RESULT}>From the results</SelectItem>
+                <SelectItem value={AUTO_RESULT}>{t('From the results')}</SelectItem>
                 {(results ?? []).map((r) => (
                   <SelectItem key={r} value={r}>
                     {r}
@@ -711,10 +724,10 @@ function NotesDialog({
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" form={formId} loading={save.isPending}>
-            Save texts
+            {t('Save texts')}
           </Button>
         </DialogFooter>
       </DialogContent>

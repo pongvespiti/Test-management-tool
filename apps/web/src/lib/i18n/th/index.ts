@@ -1,0 +1,40 @@
+import { TH_ACCOUNT } from './account';
+import { TH_ADMIN } from './admin';
+import { TH_CASES } from './cases';
+import { TH_COMMON } from './common';
+import { TH_CONFIRM } from './confirm';
+import { TH_DASHBOARD } from './dashboard';
+import { TH_DEFECTS } from './defects';
+import { TH_FRAGMENTS } from './fragments';
+import { TH_IMPORT } from './import';
+import { TH_LIBRARY } from './library';
+import { TH_PLANS } from './plans';
+import { TH_REPORTS } from './reports';
+import { TH_RUNS } from './runs';
+import { TH_SETTINGS } from './settings';
+import { TH_SHELL } from './shell';
+import { TH_TOASTS } from './toasts';
+import { TH_WORKSPACE } from './workspace';
+
+/** The Thai wording, in one file per area. English is the source text and the key. */
+export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
+  TH_SHELL,
+  TH_COMMON,
+  TH_CONFIRM,
+  TH_ACCOUNT,
+  TH_ADMIN,
+  TH_CASES,
+  TH_DASHBOARD,
+  TH_DEFECTS,
+  TH_FRAGMENTS,
+  TH_IMPORT,
+  TH_LIBRARY,
+  TH_PLANS,
+  TH_REPORTS,
+  TH_RUNS,
+  TH_SETTINGS,
+  TH_TOASTS,
+  TH_WORKSPACE,
+];
+
+export const TH: Readonly<Record<string, string>> = Object.assign({}, ...TH_PARTS);

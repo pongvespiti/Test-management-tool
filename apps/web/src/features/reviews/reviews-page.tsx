@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { useBulkCases, useSuites } from '@/services/library';
 import { useReviewQueue } from '@/services/shared-steps';
 import { formatDateTime, formatRelative, pluralize } from '@/lib/format';
@@ -65,6 +66,7 @@ export function ReviewsPage() {
 }
 
 function ReviewQueue() {
+  const t = useT();
   const { projectId, can, project } = useProject();
   const isLead = can('reviewCases');
   const [params, setParams] = useUrlSearchParams();
@@ -110,7 +112,12 @@ function ReviewQueue() {
           notifySuccess(`Approved ${pluralize(affected, 'case')}.`);
           setPicked(new Set());
         } catch (err) {
-          notifyError(err, affected > 0 ? `Approved ${affected}, then failed` : 'Approve failed');
+          notifyError(
+            err,
+            affected > 0
+              ? translateNow('Approved {affected}, then failed', { affected })
+              : 'Approve failed',
+          );
         }
       },
     });
@@ -120,13 +127,13 @@ function ReviewQueue() {
 
   let body;
   if (queue.isPending) {
-    body = <p className="p-4 text-sm text-muted-foreground">Loading the review queue…</p>;
+    body = <p className="p-4 text-sm text-muted-foreground">{t('Loading the review queue…')}</p>;
   } else if (queue.isError) {
     body = (
       <div className="p-4">
         <ErrorAlert
           error={queue.error}
-          title="Reviews could not be loaded"
+          title={t('Reviews could not be loaded')}
           onRetry={() => void queue.refetch()}
         />
       </div>
@@ -135,16 +142,18 @@ function ReviewQueue() {
     body = (
       <EmptyState
         icon={<ClipboardCheck className="size-6" strokeWidth={1.6} />}
-        title={mine ? 'Nothing is waiting for you' : 'No test cases are waiting for review'}
+        title={mine ? t('Nothing is waiting for you') : t('No test cases are waiting for review')}
         description={
           mine
-            ? 'Cases assigned to you or to any lead show up here when someone submits them.'
-            : 'Testers send cases here with “Submit for review” in the case panel or the bulk actions of the test case library.'
+            ? t('Cases assigned to you or to any lead show up here when someone submits them.')
+            : t(
+                'Testers send cases here with “Submit for review” in the case panel or the bulk actions of the test case library.',
+              )
         }
         action={
           <Button asChild variant="outline">
             <Link href={routes.cases(projectId)}>
-              Open the test case library
+              {t('Open the test case library')}
               <ArrowRight />
             </Link>
           </Button>
@@ -159,7 +168,7 @@ function ReviewQueue() {
             {isLead && (
               <TableHead className="w-10">
                 <Checkbox
-                  aria-label="Select all cases in the queue"
+                  aria-label={t('Select all cases in the queue')}
                   checked={allSelected ? true : selected.size > 0 ? 'indeterminate' : false}
                   onCheckedChange={(on) =>
                     setPicked(on === true ? new Set(items.map((c) => c.id)) : new Set())
@@ -167,14 +176,14 @@ function ReviewQueue() {
                 />
               </TableHead>
             )}
-            <TableHead className="w-[110px]">ID</TableHead>
-            <TableHead>Test case</TableHead>
-            <TableHead className="w-[150px]">Requested by</TableHead>
-            <TableHead className="w-[140px]">Requested</TableHead>
-            <TableHead className="w-[140px]">Reviewer</TableHead>
-            <TableHead className="w-[220px]">Note</TableHead>
+            <TableHead className="w-[110px]">{t('ID')}</TableHead>
+            <TableHead>{t('Test case')}</TableHead>
+            <TableHead className="w-[150px]">{t('Requested by')}</TableHead>
+            <TableHead className="w-[140px]">{t('Requested')}</TableHead>
+            <TableHead className="w-[140px]">{t('Reviewer')}</TableHead>
+            <TableHead className="w-[220px]">{t('Note')}</TableHead>
             <TableHead className={isLead ? 'w-[200px]' : 'w-20'}>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t('Actions')}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -224,7 +233,7 @@ function ReviewQueue() {
                   {r.reviewer ? (
                     r.reviewer.displayName
                   ) : (
-                    <span className="text-muted-foreground">Any lead</span>
+                    <span className="text-muted-foreground">{t('Any lead')}</span>
                   )}
                 </TableCell>
                 <TableCell className="max-w-[220px] whitespace-normal">
@@ -251,7 +260,8 @@ function ReviewQueue() {
                           onClick={() => decision.open({ testCase: c, decision: 'approve' })}
                         >
                           <Check />
-                          Approve
+
+                          {t('Approve')}
                         </Button>
                         <IconButton
                           label={`Request changes on ${c.displayId}`}
@@ -286,11 +296,12 @@ function ReviewQueue() {
   return (
     <>
       <PageHeader
+        help="reviews"
         title="Case reviews"
         subtitle={
           project.requireCaseReview
-            ? 'Test cases waiting for a lead’s approval. Only approved cases become Ready.'
-            : 'Test cases waiting for a lead’s approval.'
+            ? t('Test cases waiting for a lead’s approval. Only approved cases become Ready.')
+            : t('Test cases waiting for a lead’s approval.')
         }
       />
       <Card className="gap-0 py-0">
@@ -298,7 +309,7 @@ function ReviewQueue() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <SegmentedControl
-                aria-label="Which cases to show"
+                aria-label={t('Which cases to show')}
                 options={SCOPES}
                 value={mine ? 'mine' : 'all'}
                 onChange={(v) =>
@@ -311,7 +322,7 @@ function ReviewQueue() {
               />
               {mine && (
                 <span className="text-xs text-muted-foreground">
-                  Assigned to you, or to any lead
+                  {t('Assigned to you, or to any lead')}
                 </span>
               )}
             </div>
@@ -329,7 +340,8 @@ function ReviewQueue() {
                 onClick={approveSelected}
               >
                 <CheckCheck />
-                Approve selected
+
+                {t('Approve selected')}
               </Button>
               <Button
                 size="sm"
@@ -337,7 +349,7 @@ function ReviewQueue() {
                 className="h-8"
                 onClick={() => setPicked(new Set())}
               >
-                Clear
+                {t('Clear')}
               </Button>
             </SelectionBar>
           )}

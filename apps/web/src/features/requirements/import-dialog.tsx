@@ -29,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { translateNow, useT } from '@/lib/i18n';
 import { useImportUpload } from '@/services/imports';
 import {
   useAnalyzeRequirementImport,
@@ -66,6 +67,7 @@ const ACTION_LABEL = {
 
 /** Upload an Excel/CSV list, choose which column is what, preview, import. */
 export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { projectId } = useProject();
   const upload = useImportUpload(projectId);
   const analyze = useAnalyzeRequirementImport(projectId);
@@ -145,8 +147,12 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
       const r = await commit.mutateAsync(b);
       notifySuccess(
         'Requirements imported',
-        `${r.created} new, ${r.updated} updated, ${r.skipped} skipped` +
-          (r.invalid > 0 ? `, ${r.invalid} invalid` : '') +
+        translateNow('{created} new, {updated} updated, {skipped} skipped', {
+          created: r.created,
+          updated: r.updated,
+          skipped: r.skipped,
+        }) +
+          (r.invalid > 0 ? translateNow(', {invalid} invalid', { invalid: r.invalid }) : '') +
           '.',
       );
       onClose();
@@ -170,10 +176,11 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Import requirements from Excel or CSV</DialogTitle>
+          <DialogTitle>{t('Import requirements from Excel or CSV')}</DialogTitle>
           <DialogDescription>
-            One requirement per row. An ID that already exists is updated (or left alone — you
-            choose). Requirements that came from Jira are never overwritten.
+            {t(
+              'One requirement per row. An ID that already exists is updated (or left alone — you choose). Requirements that came from Jira are never overwritten.',
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -204,14 +211,14 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
                   setFile(null);
                 }}
               >
-                <RefreshCw /> Another file
+                <RefreshCw /> {t('Another file')}
               </Button>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="req-import-sheet" className="text-sm font-medium">
-                  Sheet
+                  {t('Sheet')}
                 </label>
                 <ComboboxSelect
                   id="req-import-sheet"
@@ -227,7 +234,7 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="req-import-header" className="text-sm font-medium">
-                  Header row
+                  {t('Header row')}
                 </label>
                 <HeaderRowInput
                   key={analysis.headerRow}
@@ -254,17 +261,17 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
                     onChange={(v) =>
                       changed(() => setMapping({ ...mapping, [f]: v ? Number(v) : null }))
                     }
-                    placeholder="Not in the file"
-                    clearLabel={REQUIRED.includes(f) ? undefined : 'Not in the file'}
+                    placeholder={t('Not in the file')}
+                    clearLabel={REQUIRED.includes(f) ? undefined : t('Not in the file')}
                   />
                 </div>
               ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm font-medium">An ID that exists already</span>
+              <span className="text-sm font-medium">{t('An ID that exists already')}</span>
               <SegmentedControl
-                aria-label="Existing IDs"
+                aria-label={t('Existing IDs')}
                 value={onExisting}
                 onChange={(v) => changed(() => setOnExisting(v))}
                 options={[
@@ -276,7 +283,8 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
 
             {missing.length > 0 && (
               <p className="text-sm text-muted-foreground">
-                Choose a column for {missing.map((f) => REQUIREMENT_FIELD_LABELS[f]).join(' and ')}.
+                {t('Choose a column for')}{' '}
+                {missing.map((f) => REQUIREMENT_FIELD_LABELS[f]).join(' and ')}.
               </p>
             )}
 
@@ -288,7 +296,7 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           {analysis && (
             <>
@@ -298,14 +306,14 @@ export function ImportRequirementsDialog({ onClose }: { onClose: () => void }) {
                 loading={previewM.isPending}
                 disabled={missing.length > 0}
               >
-                Preview
+                {t('Preview')}
               </Button>
               <Button
                 onClick={() => void runCommit()}
                 loading={commit.isPending}
                 disabled={!preview || preview.create + preview.update === 0}
               >
-                Import
+                {t('Import')}
               </Button>
             </>
           )}
@@ -347,21 +355,22 @@ function HeaderRowInput({ value, onApply }: { value: number; onApply: (row: numb
 }
 
 function PreviewTable({ preview }: { preview: RequirementImportPreviewDTO }) {
+  const t = useT();
   return (
-    <div className="flex flex-col gap-2" aria-label="Import preview" role="region">
+    <div className="flex flex-col gap-2" aria-label={t('Import preview')} role="region">
       <p className="text-sm">
-        <b>{preview.create}</b> new · <b>{preview.update}</b> updated · <b>{preview.skip}</b>{' '}
-        skipped · <b>{preview.invalid}</b> invalid
+        <b>{preview.create}</b> {t('new ·')} <b>{preview.update}</b> {t('updated ·')}{' '}
+        <b>{preview.skip}</b> {t('skipped ·')} <b>{preview.invalid}</b> {t('invalid')}
         {preview.truncated && ' — the sheet is longer than the import limit and is cut'}
       </p>
       <div className="max-h-64 overflow-auto rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-14">Row</TableHead>
-              <TableHead className="w-32">ID</TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead className="w-48">What happens</TableHead>
+              <TableHead className="w-14">{t('Row')}</TableHead>
+              <TableHead className="w-32">{t('ID')}</TableHead>
+              <TableHead>{t('Title')}</TableHead>
+              <TableHead className="w-48">{t('What happens')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

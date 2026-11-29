@@ -16,6 +16,7 @@ import { useDropzone, type FileRejection } from 'react-dropzone';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { IconButton } from '@/components/common/icon-button';
 import { Progress } from '@/components/ui/progress';
+import { translateNow, useT } from '@/lib/i18n';
 import {
   attachmentUrl,
   useDeleteAttachment,
@@ -51,7 +52,10 @@ function FileIcon({ mime }: { mime: string }) {
 
 function onReject(rejections: FileRejection[]) {
   for (const r of rejections) {
-    notifyError(new Error(r.errors.map((e) => e.message).join('; ')), `${r.file.name} rejected`);
+    notifyError(
+      new Error(r.errors.map((e) => e.message).join('; ')),
+      translateNow('{name} rejected', { name: r.file.name }),
+    );
   }
 }
 
@@ -73,6 +77,7 @@ export function AttachmentsPanel({
   canUpload: boolean;
   pasteToUpload?: boolean;
 }) {
+  const t = useT();
   const { projectId, role } = useProject();
   const { user } = useAuth();
   const { mutateAsync: uploadFile } = useUploadAttachment(projectId);
@@ -92,7 +97,7 @@ export function AttachmentsPanel({
         onProgress: (f) =>
           setPending((p) => p.map((x) => (x.id === id ? { ...x, progress: f } : x))),
       })
-        .catch((err) => notifyError(err, `Could not upload ${name}`))
+        .catch((err) => notifyError(err, translateNow('Could not upload {name}', { name })))
         .finally(() => setPending((p) => p.filter((x) => x.id !== id)));
     },
     [uploadFile, entityType, entityId],
@@ -127,7 +132,7 @@ export function AttachmentsPanel({
   return (
     <div className="flex flex-col gap-2">
       {attachments.length === 0 && pending.length === 0 && !canUpload && (
-        <p className="text-sm text-muted-foreground">No files attached.</p>
+        <p className="text-sm text-muted-foreground">{t('No files attached.')}</p>
       )}
       {(attachments.length > 0 || pending.length > 0) && (
         <ul className="m-0 flex list-none flex-wrap items-start gap-2.5 p-0">
@@ -216,7 +221,7 @@ export function AttachmentsPanel({
           <input {...getInputProps()} />
           <Upload className="size-5 shrink-0 text-[#495057]" strokeWidth={1.6} aria-hidden />
           <p className="text-sm text-muted-foreground">
-            Drop files here or click to choose
+            {t('Drop files here or click to choose')}
             {pasteToUpload ? ' — or paste a screenshot (Ctrl+V)' : ''}
           </p>
         </div>

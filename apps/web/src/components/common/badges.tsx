@@ -13,6 +13,7 @@ import type {
 } from '@tmt/shared';
 import { ROLE_LABELS } from '@tmt/shared';
 import { StatusPill } from './status-pill';
+import { useT } from '@/lib/i18n';
 import {
   CASE_STATUS_TONES,
   DEFECT_STATUS_TONES,
@@ -43,10 +44,11 @@ export function JudgementBadge({
   judgement: Judgement | null;
   size?: 'sm' | 'md';
 }) {
+  const t = useT();
   if (!judgement)
     return (
-      <span style={{ fontSize: 13, color: '#5C6670' }} title="No judgement yet">
-        Pending
+      <span style={{ fontSize: 13, color: '#5C6670' }} title={t('No judgement yet')}>
+        {t('Pending')}
       </span>
     );
   return (
@@ -86,8 +88,9 @@ export function MatrixCellBadge({ cell }: { cell: MatrixCell | null }) {
 }
 
 export function RoleBadge({ role }: { role: ProjectRole | 'admin' }) {
+  const t = useT();
   if (role === 'admin')
-    return <StatusPill tone={{ fg: '#C92A2A', bg: '#FFF5F5' }}>Admin</StatusPill>;
+    return <StatusPill tone={{ fg: '#C92A2A', bg: '#FFF5F5' }}>{t('Admin')}</StatusPill>;
   return <StatusPill tone={ROLE_TONES[role]}>{ROLE_LABELS[role]}</StatusPill>;
 }
 
@@ -113,12 +116,13 @@ export function PriorityLabel({ priority }: { priority: DefectPriority }) {
 }
 
 export function CaseTypeBadge({ type }: { type: string }) {
+  const t = useT();
   const abnormal = type === 'Abnormal';
   return (
     <StatusPill
       tone={abnormal ? { fg: '#B45309', bg: '#FFF4E6' } : { fg: '#495057', bg: '#F1F3F5' }}
     >
-      {type || 'Normal'}
+      {type || t('Normal')}
     </StatusPill>
   );
 }

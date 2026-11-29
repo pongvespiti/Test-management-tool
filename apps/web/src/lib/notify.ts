@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { translateNow } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 
 /** Human message for any thrown error (API envelope message when available). */
@@ -8,14 +9,21 @@ export function errorMessage(err: unknown): string {
   return 'Something went wrong.';
 }
 
+/** Titles and messages written in the source are English; shown in the chosen language when a Thai text exists. */
 export function notifyError(err: unknown, title = 'Something went wrong'): void {
-  toast.error(title, { description: errorMessage(err), duration: 8000 });
+  toast.error(translateNow(title), { description: errorMessage(err), duration: 8000 });
 }
 
 export function notifyInfo(message: string, description?: string): void {
-  toast.info(message, { description, duration: 2500 });
+  toast.info(translateNow(message), {
+    description: description && translateNow(description),
+    duration: 2500,
+  });
 }
 
 export function notifySuccess(message: string, description?: string): void {
-  toast.success(message, { description, duration: 3500 });
+  toast.success(translateNow(message), {
+    description: description && translateNow(description),
+    duration: 3500,
+  });
 }

@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCompletePlan, useDeletePlan, usePlan, useReopenPlan } from '@/services/plans';
 import { formatDate, formatDateTime, pluralize } from '@/lib/format';
@@ -59,6 +60,7 @@ export type PlanView = 'runs' | 'form' | 'summary';
  * and its summary report (any dimensions, or the team form by topic).
  */
 export function PlanDetailPage({ view = 'runs' }: { view?: PlanView }) {
+  const t = useT();
   const { projectId } = useProject();
   const params = useParams<{ planId?: string | string[] }>();
   const raw = params?.planId;
@@ -71,18 +73,18 @@ export function PlanDetailPage({ view = 'runs' }: { view?: PlanView }) {
       planId === null || (plan.error instanceof ApiError && plan.error.status === 404);
     const back = (
       <Button asChild variant="outline" className="w-fit">
-        <Link href={routes.plans(projectId)}>Back to test plans</Link>
+        <Link href={routes.plans(projectId)}>{t('Back to test plans')}</Link>
       </Button>
     );
     return (
       <>
-        <PageHeader title="Test plan" breadcrumbs={crumbs} />
+        <PageHeader help="plan" title="Test plan" breadcrumbs={crumbs} />
         {notFound ? (
           <Card>
             <EmptyState
               icon={<ClipboardX className="size-6" strokeWidth={1.6} />}
-              title="Test plan not found"
-              description="It may have been deleted, or the link is wrong."
+              title={t('Test plan not found')}
+              description={t('It may have been deleted, or the link is wrong.')}
               action={back}
             />
           </Card>
@@ -105,6 +107,7 @@ export function PlanDetailPage({ view = 'runs' }: { view?: PlanView }) {
 }
 
 function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const router = useRouter();
   const editor = useModalTarget<true>();
@@ -141,12 +144,13 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
         <span className="flex flex-col gap-2">
           {plan.counts.untested > 0 && (
             <span className="font-semibold text-warning">
-              {pluralize(plan.counts.untested, 'run case is', 'run cases are')} still untested.
+              {pluralize(plan.counts.untested, 'run case is', 'run cases are')}{' '}
+              {t('still untested.')}
             </span>
           )}
           {!plan.overallJudgement && (
             <span>
-              No overall judgement is set
+              {t('No overall judgement is set')}
               {plan.suggestedJudgement
                 ? ` (suggested: ${JUDGEMENT_LABELS[plan.suggestedJudgement]})`
                 : ''}
@@ -154,9 +158,9 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
             </span>
           )}
           <span>
-            Results, runs and plan details become read-only
-            {can('reopenPlan') ? ' until you reopen the plan' : ' — only a lead can reopen it'}.
-            Then export the report, sign it and attach the scan.
+            {t('Results, runs and plan details become read-only')}
+            {can('reopenPlan') ? ' until you reopen the plan' : ' — only a lead can reopen it'}
+            {t('. Then export the report, sign it and attach the scan.')}
           </span>
         </span>
       ),
@@ -164,7 +168,9 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
       onConfirm: async () => {
         try {
           await complete.mutateAsync(plan.id);
-          notifySuccess(`${plan.docNo} completed — results are locked.`);
+          notifySuccess(
+            translateNow('{docNo} completed — results are locked.', { docNo: plan.docNo }),
+          );
         } catch (err) {
           notifyError(err, 'Could not complete the plan');
         }
@@ -180,7 +186,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
       onConfirm: async () => {
         try {
           await reopen.mutateAsync(plan.id);
-          notifySuccess(`${plan.docNo} reopened.`);
+          notifySuccess(translateNow('{docNo} reopened.', { docNo: plan.docNo }));
         } catch (err) {
           notifyError(err, 'Could not reopen the plan');
         }
@@ -193,14 +199,15 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
       async () => {
         try {
           await remove.mutateAsync(plan.id);
-          notifySuccess(`Test plan ${plan.docNo} deleted.`);
+          notifySuccess(translateNow('Test plan {docNo} deleted.', { docNo: plan.docNo }));
           router.push(routes.plans(projectId));
         } catch (err) {
           notifyError(err, 'Could not delete the test plan');
         }
       },
       <span className="mt-2 block">
-        Its {pluralize(plan.runs.length, 'run')} and {pluralize(total, 'result')} are deleted too.
+        {t('Its')} {pluralize(plan.runs.length, 'run')} {t('and')} {pluralize(total, 'result')}{' '}
+        {t('are deleted too.')}
       </span>,
     );
 
@@ -214,7 +221,8 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
         }}
       >
         <FileSpreadsheet />
-        Export report
+
+        {t('Export report')}
       </Button>
 
       {canWrite && (
@@ -223,7 +231,8 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
             <span tabIndex={locked ? 0 : undefined} className="inline-flex">
               <Button variant="outline" onClick={() => editor.open(true)} disabled={locked}>
                 <Pencil />
-                Edit
+
+                {t('Edit')}
               </Button>
             </span>
           </TooltipTrigger>
@@ -233,30 +242,31 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
       {!locked && can('completePlan') && (
         <Button onClick={onComplete} loading={complete.isPending}>
           {!complete.isPending && <Lock />}
-          Complete &amp; lock results
+          {t('Complete & lock results')}
         </Button>
       )}
       {locked && can('reopenPlan') && (
         <Button variant="outline" onClick={onReopen} loading={reopen.isPending}>
           {!reopen.isPending && <LockOpen />}
-          Reopen
+          {t('Reopen')}
         </Button>
       )}
       {can('deletePlans') && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" aria-label="More plan actions">
+            <Button variant="outline" size="icon" aria-label={t('More plan actions')}>
               <Ellipsis />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem variant="destructive" disabled={locked} onSelect={onDelete}>
               <Trash2 />
-              Delete plan
+
+              {t('Delete plan')}
             </DropdownMenuItem>
             {locked && (
               <DropdownMenuLabel className="text-xs font-normal whitespace-normal text-muted-foreground">
-                Reopen the plan to delete it.
+                {t('Reopen the plan to delete it.')}
               </DropdownMenuLabel>
             )}
           </DropdownMenuContent>
@@ -268,14 +278,15 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
   return (
     <>
       <PageHeader
+        help="plan"
         breadcrumbs={crumbs}
-        eyebrow={<span className="font-mono">Doc no. {plan.docNo}</span>}
+        eyebrow={<span className="font-mono">{t('Doc no. {docNo}', { docNo: plan.docNo })}</span>}
         badges={
           <>
             <PlanStatusPill status={plan.status} />
             {!locked && allExecuted && (
               <StatusPill tone={PLAN_STATUS_TONES.in_progress}>
-                All runs finished · ready to complete
+                {t('All runs finished · ready to complete')}
               </StatusPill>
             )}
           </>
@@ -307,14 +318,14 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
           {locked && (
             <Alert className="bg-secondary">
               <Lock />
-              <AlertTitle>Completed — results are locked</AlertTitle>
+              <AlertTitle>{t('Completed — results are locked')}</AlertTitle>
               <AlertDescription className="text-foreground">
                 <p>
-                  Completed {formatDateTime(plan.completedAt)}
+                  {t('Completed')} {formatDateTime(plan.completedAt)}
                   {plan.completedBy ? ` by ${plan.completedBy.displayName}` : ''}
                 </p>
                 <p>
-                  Runs, results and plan details can no longer be changed
+                  {t('Runs, results and plan details can no longer be changed')}
                   {can('reopenPlan')
                     ? ' — reopen the plan to make changes.'
                     : ' — ask a lead to reopen the plan if something must change.'}
@@ -375,6 +386,7 @@ function PlanTabs({
   planId: number;
   view: PlanView;
 }) {
+  const t = useT();
   const tabs: { value: PlanView; label: string; href: string }[] = [
     // In the order of the work: plan the topics, run the tests, report the results.
     { value: 'form', label: 'Test plan', href: routes.testPlanForm(projectId, planId) },
@@ -382,20 +394,20 @@ function PlanTabs({
     { value: 'summary', label: 'Test report', href: routes.topicSummary(projectId, planId) },
   ];
   return (
-    <nav aria-label="Test plan views" className="mb-6 flex gap-1 border-b">
-      {tabs.map((t) => (
+    <nav aria-label={t('Test plan views')} className="mb-6 flex gap-1 border-b">
+      {tabs.map((tab) => (
         <Link
-          key={t.value}
-          href={t.href}
-          aria-current={view === t.value ? 'page' : undefined}
+          key={tab.value}
+          href={tab.href}
+          aria-current={view === tab.value ? 'page' : undefined}
           className={cn(
             '-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-            view === t.value
+            view === tab.value
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
-          {t.label}
+          {tab.label}
         </Link>
       ))}
     </nav>

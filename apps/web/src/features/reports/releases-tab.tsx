@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { useReleaseComparison } from '@/services/reports';
 import { pluralize } from '@/lib/format';
 import { routes, toQueryString } from '@/lib/routes';
@@ -28,6 +29,7 @@ import { DotLabel, HEAD_ROW, ReportState, SectionCard, TH } from './report-ui';
 
 /** Releases side by side: pass rate bars and a comparison table (newest first). */
 export function ReleasesTab() {
+  const t = useT();
   const { projectId, can } = useProject();
   const comparison = useReleaseComparison(projectId);
   const rows = comparison.data ?? [];
@@ -37,12 +39,14 @@ export function ReleasesTab() {
       {rows.length === 0 ? (
         <EmptyState
           icon={<Flag className="size-6" strokeWidth={1.6} />}
-          title="No releases yet"
-          description="Group test plans and defects by firmware or product release to compare them here."
+          title={t('No releases yet')}
+          description={t(
+            'Group test plans and defects by firmware or product release to compare them here.',
+          )}
           action={
             can('manageReleases') ? (
               <Button asChild variant="outline">
-                <Link href={routes.releases(projectId)}>Manage releases</Link>
+                <Link href={routes.releases(projectId)}>{t('Manage releases')}</Link>
               </Button>
             ) : undefined
           }
@@ -50,8 +54,10 @@ export function ReleasesTab() {
       ) : (
         <div className="flex flex-col gap-6">
           <SectionCard
-            title="Pass rate by release"
-            subtitle="Passed ÷ (passed + NG + blocked) over all results of the release; no bar = no results yet"
+            title={t('Pass rate by release')}
+            subtitle={t(
+              'Passed ÷ (passed + NG + blocked) over all results of the release; no bar = no results yet',
+            )}
           >
             <ChartContainer
               config={{ passRate: { label: 'Pass rate', color: PRIMARY } }}
@@ -99,16 +105,16 @@ export function ReleasesTab() {
             </ChartContainer>
           </SectionCard>
 
-          <SectionCard title="Release comparison" flush>
+          <SectionCard title={t('Release comparison')} flush>
             <Table className="min-w-[1000px]">
               <TableHeader>
                 <TableRow className={HEAD_ROW}>
-                  <TableHead className={cn(TH, 'pl-5')}>Release</TableHead>
-                  <TableHead className={TH}>Plans · runs</TableHead>
-                  <TableHead className={cn(TH, 'min-w-[230px]')}>Progress</TableHead>
-                  <TableHead className={cn(TH, 'text-right')}>Pass rate</TableHead>
-                  <TableHead className={cn(TH, 'text-right')}>Defects</TableHead>
-                  <TableHead className={cn(TH, 'pr-5')}>Plan judgements</TableHead>
+                  <TableHead className={cn(TH, 'pl-5')}>{t('Release')}</TableHead>
+                  <TableHead className={TH}>{t('Plans · runs')}</TableHead>
+                  <TableHead className={cn(TH, 'min-w-[230px]')}>{t('Progress')}</TableHead>
+                  <TableHead className={cn(TH, 'text-right')}>{t('Pass rate')}</TableHead>
+                  <TableHead className={cn(TH, 'text-right')}>{t('Defects')}</TableHead>
+                  <TableHead className={cn(TH, 'pr-5')}>{t('Plan judgements')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -134,7 +140,7 @@ export function ReleasesTab() {
                     </TableCell>
                     <TableCell className="min-w-[230px] py-3 align-top">
                       {totalOf(r.counts) === 0 ? (
-                        <span className="text-sm text-muted-foreground">No run cases</span>
+                        <span className="text-sm text-muted-foreground">{t('No run cases')}</span>
                       ) : (
                         <StackedProgress counts={r.counts} showPercent showSummary />
                       )}
@@ -144,9 +150,11 @@ export function ReleasesTab() {
                     </TableCell>
                     <TableCell className="py-3 text-right align-top whitespace-nowrap">
                       <p className={cn('text-sm', r.defectsOpen > 0 && 'font-semibold')}>
-                        {r.defectsOpen} open
+                        {t('{defectsOpen} open', { defectsOpen: r.defectsOpen })}
                       </p>
-                      <p className="text-xs text-muted-foreground">of {r.defectsTotal}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t('of {defectsTotal}', { defectsTotal: r.defectsTotal })}
+                      </p>
                     </TableCell>
                     <TableCell className="py-3 pr-5 align-top">
                       <div className="flex flex-col gap-0.5 text-sm">
@@ -156,7 +164,9 @@ export function ReleasesTab() {
                           </DotLabel>
                         ))}
                         {r.judgements.none > 0 && (
-                          <span className="text-muted-foreground">{r.judgements.none} pending</span>
+                          <span className="text-muted-foreground">
+                            {t('{none} pending', { none: r.judgements.none })}
+                          </span>
                         )}
                         {r.planCount === 0 && <span className="text-muted-foreground">—</span>}
                       </div>

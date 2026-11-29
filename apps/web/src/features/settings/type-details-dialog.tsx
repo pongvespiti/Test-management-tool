@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { ColorField } from './color-field';
 
@@ -26,6 +27,7 @@ export function TypeDetailsDialog({
   onClose: () => void;
   onSave: (details: { group: string; headerColor: string | null }) => void;
 }) {
+  const t = useT();
   const options = useOptions();
   const [group, setGroup] = useState('');
   const [color, setColor] = useState<string | null>(null);
@@ -39,15 +41,18 @@ export function TypeDetailsDialog({
     <Dialog open={type !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{type?.label} · group and header colour</DialogTitle>
+          <DialogTitle>
+            {t('{label} · group and header colour', { label: type?.label })}
+          </DialogTitle>
           <DialogDescription>
-            The group name is shown above the columns of this branch in view C and Excel C (for
-            example UNIT or MOBILE). Leave it empty to show the type name.
+            {t(
+              'The group name is shown above the columns of this branch in view C and Excel C (for example UNIT or MOBILE). Leave it empty to show the type name.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <div className="grid gap-1.5">
-            <Label htmlFor="type-group">Group name</Label>
+            <Label htmlFor="type-group">{t('Group name')}</Label>
             <Input
               id="type-group"
               value={group}
@@ -56,7 +61,7 @@ export function TypeDetailsDialog({
             />
           </div>
           <ColorField
-            label="Column header colour"
+            label={t('Column header colour')}
             value={color ?? '#F1F3F5'}
             presets={options.data?.colors.presets ?? []}
             disabled={!options.data}
@@ -68,15 +73,15 @@ export function TypeDetailsDialog({
               className="h-auto justify-start p-0"
               onClick={() => setColor(null)}
             >
-              Use the project&apos;s header colour
+              {t("Use the project's header colour")}
             </Button>
           )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
-          <Button onClick={() => onSave({ group, headerColor: color })}>Save</Button>
+          <Button onClick={() => onSave({ group, headerColor: color })}>{t('Save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

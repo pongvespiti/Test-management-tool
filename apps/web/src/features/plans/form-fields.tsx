@@ -20,6 +20,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
 
 interface FieldProps<V extends FieldValues> {
   control: Control<V>;
@@ -226,10 +227,11 @@ export function FormButtons({
   loading: boolean;
   disabled?: boolean;
 }) {
+  const t = useT();
   return (
     <DialogFooter className="mt-1">
       <Button type="button" variant="outline" onClick={onCancel}>
-        Cancel
+        {t('Cancel')}
       </Button>
       <Button type="submit" loading={loading} disabled={disabled}>
         {submitLabel}

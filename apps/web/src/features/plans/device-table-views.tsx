@@ -23,6 +23,7 @@ import {
 import { Maximize2 } from 'lucide-react';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { TOPIC_JUDGEMENT_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { bodyFill, columnHeaderColor, headerStyle, useDeviceColors } from './device-colors';
@@ -62,6 +63,7 @@ const sliceRows = (t: DeviceTable, n: number): DeviceTable => ({
 });
 
 function ShowAll({ hidden, onShowAll }: { hidden: number; onShowAll: () => void }) {
+  const t = useT();
   if (hidden <= 0) return null;
   return (
     <Button
@@ -75,7 +77,8 @@ function ShowAll({ hidden, onShowAll }: { hidden: number; onShowAll: () => void 
       }}
     >
       <Maximize2 />
-      Show all (+{hidden})
+      {t('Show all (+')}
+      {hidden})
     </Button>
   );
 }
@@ -165,6 +168,7 @@ function Cards({
   limit: number;
   label: string;
 }) {
+  const t = useT();
   const cards = deviceCards(table, library);
   const colOf = (l: string) => table.columns.findIndex((c) => c.label === l);
   return (
@@ -215,7 +219,7 @@ function Cards({
                 })}
                 {c.items.length > limit && (
                   <li className="self-center px-1 text-[10px] text-muted-foreground">
-                    +{c.items.length - limit} more
+                    +{c.items.length - limit} {t('more')}
                   </li>
                 )}
               </ul>
@@ -412,13 +416,16 @@ function Matrix({
   limits: { rows: number; cols: number };
   label: string;
 }) {
+  const t = useT();
   const at = (header: string) =>
     header ? table.columns.findIndex((c) => envKey(c.label) === envKey(header)) : -1;
   const fallback = defaultAxes(table, library);
   const rowCol = at(axes.rows) >= 0 ? at(axes.rows) : fallback?.rowCol;
   const colCol = at(axes.cols) >= 0 ? at(axes.cols) : fallback?.colCol;
   if (rowCol === undefined || colCol === undefined || rowCol === colCol)
-    return <p className="text-[11px] text-muted-foreground">Needs two columns for a matrix.</p>;
+    return (
+      <p className="text-[11px] text-muted-foreground">{t('Needs two columns for a matrix.')}</p>
+    );
   const m = deviceMatrix(table, rowCol, colCol, runs);
   const cols = m.cols.slice(0, limits.cols);
   return (

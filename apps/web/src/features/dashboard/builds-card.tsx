@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { SectionCard } from '@/features/reports/report-ui';
+import { useT } from '@/lib/i18n';
 import { routes, toQueryString } from '@/lib/routes';
 import { pluralize } from '@/lib/format';
 
@@ -27,9 +28,10 @@ export function BuildsCard({
   releaseName: string;
   builds: BuildSummaryDTO[];
 }) {
+  const t = useT();
   return (
     <SectionCard
-      title="Results by build"
+      title={t('Results by build')}
       subtitle={`Runs tested on each application build of ${releaseName}`}
       flush
     >
@@ -37,17 +39,17 @@ export function BuildsCard({
         <EmptyState
           compact
           icon={<Package className="size-6" strokeWidth={1.6} />}
-          title="No builds yet"
-          description="Add builds on the Releases page, then choose one on each test run."
+          title={t('No builds yet')}
+          description={t('Add builds on the Releases page, then choose one on each test run.')}
         />
       ) : (
         <Table className="min-w-[560px]">
           <TableHeader>
             <TableRow>
-              <TableHead>Build</TableHead>
-              <TableHead className="w-[100px]">Test runs</TableHead>
-              <TableHead className="min-w-[230px]">Results</TableHead>
-              <TableHead className="w-[130px]">Open defects</TableHead>
+              <TableHead>{t('Build')}</TableHead>
+              <TableHead className="w-[100px]">{t('Test runs')}</TableHead>
+              <TableHead className="min-w-[230px]">{t('Results')}</TableHead>
+              <TableHead className="w-[130px]">{t('Open defects')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -57,7 +59,7 @@ export function BuildsCard({
                 <TableCell>{b.runCount}</TableCell>
                 <TableCell>
                   {totalOf(b.counts) === 0 ? (
-                    <span className="text-sm text-muted-foreground">Not tested yet</span>
+                    <span className="text-sm text-muted-foreground">{t('Not tested yet')}</span>
                   ) : (
                     <StackedProgress counts={b.counts} showPercent showSummary />
                   )}

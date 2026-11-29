@@ -7,6 +7,7 @@ import { CaseStatusBadge } from '@/components/common/badges';
 import { Button } from '@/components/ui/button';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { formatDateTime, formatRelative } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { CASE_STATUS_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
@@ -31,6 +32,7 @@ function Who({ user, at }: { user: UserRef | null; at: string | null }) {
  * draft/ready), approve or request changes (leads; in review).
  */
 export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
+  const t = useT();
   const { can, project } = useProject();
   const dialog = useModalTarget<ReviewDialogMode>();
   const r = tc.review;
@@ -46,10 +48,10 @@ export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
     summary = (
       <>
         <p className="text-sm">
-          Waiting for <b>{r.reviewer?.displayName ?? 'any lead'}</b>
+          {t('Waiting for')} <b>{r.reviewer?.displayName ?? 'any lead'}</b>
         </p>
         <p className="text-sm text-muted-foreground">
-          Requested by <Who user={r.requestedBy} at={r.requestedAt} />
+          {t('Requested by')} <Who user={r.requestedBy} at={r.requestedAt} />
         </p>
       </>
     );
@@ -57,12 +59,12 @@ export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
     summary = (
       <>
         <p className="text-sm">
-          {tc.status === 'ready' ? 'Approved by ' : 'Last reviewed by '}
+          {tc.status === 'ready' ? t('Approved by') : t('Last reviewed by')}{' '}
           <Who user={r.reviewedBy} at={r.reviewedAt} />
         </p>
         {r.requestedBy && (
           <p className="text-sm text-muted-foreground">
-            Submitted by <Who user={r.requestedBy} at={r.requestedAt} />
+            {t('Submitted by')} <Who user={r.requestedBy} at={r.requestedAt} />
           </p>
         )}
       </>
@@ -71,12 +73,12 @@ export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
     summary = (
       <p className="text-sm text-muted-foreground">
         {tc.status === 'deprecated'
-          ? 'Deprecated cases are not reviewed.'
+          ? t('Deprecated cases are not reviewed.')
           : tc.status === 'ready'
-            ? 'Ready without a review.'
+            ? t('Ready without a review.')
             : project.requireCaseReview
-              ? 'Not reviewed yet. A lead’s approval makes the case Ready.'
-              : 'Not reviewed yet.'}
+              ? t('Not reviewed yet. A lead’s approval makes the case Ready.')
+              : t('Not reviewed yet.')}
       </p>
     );
   }
@@ -84,7 +86,7 @@ export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
   const tone = CASE_STATUS_TONES[tc.status];
   return (
     <section
-      aria-label="Review"
+      aria-label={t('Review')}
       className="flex flex-col gap-1.5 rounded-lg border p-3"
       style={{
         borderLeft: `3px solid ${tone.fg}`,
@@ -93,7 +95,7 @@ export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
     >
       <div className="flex items-center gap-2">
         <ClipboardCheck aria-hidden className="size-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">Review</span>
+        <span className="text-sm font-semibold">{t('Review')}</span>
         <CaseStatusBadge status={tc.status} />
       </div>
       {summary}
@@ -112,11 +114,13 @@ export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
                 onClick={() => dialog.open('approve')}
               >
                 <Check />
-                Approve
+
+                {t('Approve')}
               </Button>
               <Button size="sm" variant="outline" onClick={() => dialog.open('request_changes')}>
                 <MessageSquareWarning />
-                Request changes
+
+                {t('Request changes')}
               </Button>
             </>
           )}
@@ -128,7 +132,9 @@ export function CaseReviewPanel({ testCase: tc }: { testCase: TestCaseDTO }) {
               onClick={() => dialog.open('submit')}
             >
               <Send />
-              {tc.status === 'ready' && reviewed ? 'Submit for review again' : 'Submit for review'}
+              {tc.status === 'ready' && reviewed
+                ? t('Submit for review again')
+                : t('Submit for review')}
             </Button>
           )}
         </div>

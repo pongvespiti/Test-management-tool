@@ -55,6 +55,7 @@ function SidebarSection({
 
 /** Left navigation: project sections inside a project, the workspace otherwise. */
 export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useT();
   const pathname = usePathname();
   const project = useOptionalProject();
   const { isAdmin, isTechnician } = useAuth();
@@ -67,7 +68,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <ScrollArea className="h-full">
-      <nav aria-label="Main" className="flex flex-col gap-1 p-3 pb-8">
+      <nav aria-label={t('Main')} className="flex flex-col gap-1 p-3 pb-8">
         {sections.map((section) => (
           <SidebarSection
             key={section.title}

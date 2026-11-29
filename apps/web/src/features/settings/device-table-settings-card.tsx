@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { VIEW_LABELS } from '@/features/plans/device-table-views';
+import { useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useUpdateProject } from '@/services/projects';
 
@@ -41,6 +42,7 @@ export function DeviceTableSettingsCard({
   project: ProjectDTO;
   readOnly: boolean;
 }) {
+  const t = useT();
   const update = useUpdateProject(project.id);
   const [draft, setDraft] = useState(project.deviceTableSettings);
   const [error, setError] = useState<string | null>(null);
@@ -69,15 +71,16 @@ export function DeviceTableSettingsCard({
   return (
     <Card className="gap-1 px-5" aria-labelledby="dut-settings-title">
       <h2 id="dut-settings-title" className="font-semibold">
-        Device under test tables
+        {t('Device under test tables')}
       </h2>
       <p className="mb-3 text-sm text-muted-foreground">
-        The view everyone sees until they pick their own, and how much each view shows in the test
-        plan before &quot;Show all&quot;.
+        {t(
+          'The view everyone sees until they pick their own, and how much each view shows in the test plan before "Show all".',
+        )}
       </p>
       <div className="grid max-w-[640px] gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label htmlFor="dut-default-view">Default view</Label>
+          <Label htmlFor="dut-default-view">{t('Default view')}</Label>
           <Select
             value={draft.defaultView}
             onValueChange={(v) => setDraft((d) => ({ ...d, defaultView: v as DeviceTableView }))}
@@ -119,7 +122,7 @@ export function DeviceTableSettingsCard({
       {!readOnly && (
         <div className="mt-3 flex justify-end">
           <Button loading={update.isPending} onClick={() => void save()}>
-            Save view settings
+            {t('Save view settings')}
           </Button>
         </div>
       )}

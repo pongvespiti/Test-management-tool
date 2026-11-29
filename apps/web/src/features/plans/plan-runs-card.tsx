@@ -50,6 +50,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { useInvalidateReports } from '@/services/reports';
 import { useDeleteRun, useRuns } from '@/services/runs';
 import { formatDate, pluralize } from '@/lib/format';
@@ -81,6 +82,7 @@ interface Props {
 
 /** Runs (configurations / Test IDs) of a plan with their progress, judgement and actions. */
 export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
+  const t = useT();
   const { projectId } = useProject();
   const runs = useRuns(projectId, plan.id);
   const removeRun = useDeleteRun(projectId);
@@ -99,14 +101,14 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         try {
           await removeRun.mutateAsync(run.id);
           invalidateReports();
-          notifySuccess(`Run ${run.code} deleted.`);
+          notifySuccess(translateNow('Run {code} deleted.', { code: run.code }));
         } catch (err) {
           notifyError(err, 'Could not delete the run');
         }
       },
       <span className="mt-2 block">
-        Its {pluralize(totalOf(run.counts), 'case')} and{' '}
-        {pluralize(executedOf(run.counts), 'recorded result')} are deleted with it.
+        {t('Its')} {pluralize(totalOf(run.counts), 'case')} {t('and')}{' '}
+        {pluralize(executedOf(run.counts), 'recorded result')} {t('are deleted with it.')}
       </span>,
     );
 
@@ -116,7 +118,8 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         <span tabIndex={locked ? 0 : undefined} className="inline-flex">
           <Button onClick={() => creator.open(true)} disabled={!editable}>
             <Plus />
-            New test run
+
+            {t('New test run')}
           </Button>
         </span>
       </TooltipTrigger>
@@ -126,8 +129,10 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
 
   return (
     <SectionCard
-      title="Test runs (configurations)"
-      subtitle="Topics and sub-topics (suites) of the plan; each test run executes a suite on one configuration — its Test ID"
+      title={t('Test runs (configurations)')}
+      subtitle={t(
+        'Topics and sub-topics (suites) of the plan; each test run executes a suite on one configuration — its Test ID',
+      )}
       actions={newRunButton}
       flush
     >
@@ -143,22 +148,24 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         <EmptyState
           compact
           icon={<Play className="size-6" strokeWidth={1.6} />}
-          title="No test runs yet"
-          description="Add a run for each configuration you test: pick a suite, filter its cases and record the test environment."
+          title={t('No test runs yet')}
+          description={t(
+            'Add a run for each configuration you test: pick a suite, filter its cases and record the test environment.',
+          )}
           action={newRunButton}
         />
       ) : (
         <Table className="min-w-[960px]">
           <TableHeader>
             <TableRow className={HEAD_ROW}>
-              <TableHead className={cn(TH, 'pl-5')}>Test ID</TableHead>
-              <TableHead className={TH}>Environment</TableHead>
-              <TableHead className={TH}>Tester · date</TableHead>
-              <TableHead className={cn(TH, 'min-w-[190px]')}>Results</TableHead>
-              <TableHead className={cn(TH, 'text-right')}>Pass rate</TableHead>
-              <TableHead className={TH}>Judgement</TableHead>
+              <TableHead className={cn(TH, 'pl-5')}>{t('Test ID')}</TableHead>
+              <TableHead className={TH}>{t('Environment')}</TableHead>
+              <TableHead className={TH}>{t('Tester · date')}</TableHead>
+              <TableHead className={cn(TH, 'min-w-[190px]')}>{t('Results')}</TableHead>
+              <TableHead className={cn(TH, 'text-right')}>{t('Pass rate')}</TableHead>
+              <TableHead className={TH}>{t('Judgement')}</TableHead>
               <TableHead className={cn(TH, 'w-14 pr-5')}>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('Actions')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -238,7 +245,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       <RunDialog
         open={editor.opened}
         onClose={editor.close}
-        title={editor.target ? `Edit test run ${editor.target.code}` : 'Edit test run'}
+        title={editor.target ? `Edit test run ${editor.target.code}` : t('Edit test run')}
       >
         {editor.target && (
           <EditRunForm
@@ -253,7 +260,9 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         open={duplicator.opened}
         onClose={duplicator.close}
         title={
-          duplicator.target ? `Duplicate test run ${duplicator.target.code}` : 'Duplicate test run'
+          duplicator.target
+            ? `Duplicate test run ${duplicator.target.code}`
+            : t('Duplicate test run')
         }
       >
         {duplicator.target && (
@@ -269,7 +278,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       <RunDialog
         open={rerunner.opened}
         onClose={rerunner.close}
-        title={rerunner.target ? `Re-run ${rerunner.target.code}` : 'Re-run'}
+        title={rerunner.target ? `Re-run ${rerunner.target.code}` : t('Re-run')}
         narrow
       >
         {rerunner.target && (
@@ -342,6 +351,7 @@ function RunRow({
   onRerun,
   onDelete,
 }: RunRowProps) {
+  const t = useT();
   const href = routes.run(projectId, run.id);
   const due = runDue(run);
   const filledEnv = run.environment.filter((e) => e.value.trim() !== '');
@@ -363,7 +373,8 @@ function RunRow({
         )}
         {run.build && (
           <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">
-            Build <span className="font-mono font-semibold text-foreground">{run.build.name}</span>
+            {t('Build')}{' '}
+            <span className="font-mono font-semibold text-foreground">{run.build.name}</span>
           </p>
         )}
         {run.sourceRun && (
@@ -373,13 +384,13 @@ function RunRow({
             className="mt-1.5 inline-flex items-center gap-1 rounded-sm bg-[#f3f0ff] px-1.5 py-0.5 text-xs font-semibold [overflow-wrap:anywhere] text-[#5f3dc4] hover:underline"
           >
             <Repeat aria-hidden className="size-3 shrink-0" strokeWidth={2} />
-            Re-run of {run.sourceRun.code}
+            {t('Re-run of')} {run.sourceRun.code}
           </Link>
         )}
       </TableCell>
       <TableCell className="max-w-[200px] py-3 align-top whitespace-normal">
         {filledEnv.length === 0 ? (
-          <span className="text-sm text-muted-foreground">Not recorded</span>
+          <span className="text-sm text-muted-foreground">{t('Not recorded')}</span>
         ) : (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -393,7 +404,7 @@ function RunRow({
                 </p>
                 {filledEnv.length > ENV_SHOWN && (
                   <p className="text-xs text-muted-foreground">
-                    +{filledEnv.length - ENV_SHOWN} more
+                    +{filledEnv.length - ENV_SHOWN} {t('more')}
                   </p>
                 )}
               </div>
@@ -413,7 +424,7 @@ function RunRow({
       <TableCell className="py-3 align-top whitespace-nowrap">
         <p className="text-sm">{run.tester?.displayName ?? '—'}</p>
         <p className="text-xs text-muted-foreground">
-          {run.testedDate ? formatDate(run.testedDate) : 'No date'}
+          {run.testedDate ? formatDate(run.testedDate) : t('No date')}
         </p>
         {due && (
           <p
@@ -421,7 +432,7 @@ function RunRow({
               due.overdue ? 'text-xs font-medium text-destructive' : 'text-xs text-muted-foreground'
             }
           >
-            Due {formatDate(due.date)}
+            {t('Due')} {formatDate(due.date)}
             {due.overdue && ' · overdue'}
           </p>
         )}
@@ -436,7 +447,7 @@ function RunRow({
         <JudgementBadge judgement={run.judgement} />
         {!run.judgement && run.suggestedJudgement && (
           <p className="mt-1 text-xs text-muted-foreground">
-            Suggested: {JUDGEMENT_LABELS[run.suggestedJudgement]}
+            {t('Suggested:')} {JUDGEMENT_LABELS[run.suggestedJudgement]}
           </p>
         )}
       </TableCell>
@@ -456,13 +467,15 @@ function RunRow({
             <DropdownMenuItem asChild>
               <Link href={href}>
                 <ExternalLink />
-                Open run
+
+                {t('Open run')}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href={routes.runReport(projectId, run.id)}>
                 <FileText />
-                Test run report
+
+                {t('Test run report')}
               </Link>
             </DropdownMenuItem>
             {canWrite && (
@@ -475,15 +488,18 @@ function RunRow({
                 )}
                 <DropdownMenuItem onSelect={onEdit} disabled={locked}>
                   <Pencil />
-                  Edit test run…
+
+                  {t('Edit test run…')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onDuplicate} disabled={locked}>
                   <Copy />
-                  Duplicate for a new configuration…
+
+                  {t('Duplicate for a new configuration…')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onRerun} disabled={locked}>
                   <Repeat />
-                  Re-run NG / blocked…
+
+                  {t('Re-run NG / blocked…')}
                 </DropdownMenuItem>
               </>
             )}
@@ -492,7 +508,8 @@ function RunRow({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onDelete} disabled={locked}>
                   <Trash2 />
-                  Delete test run
+
+                  {t('Delete test run')}
                 </DropdownMenuItem>
               </>
             )}
@@ -505,6 +522,7 @@ function RunRow({
 
 /** Opens the summary report of a topic or sub-topic (all its test runs). */
 function SummaryLink({ href, topic }: { href: string; topic: string }) {
+  const t = useT();
   return (
     <Link
       href={href}
@@ -512,7 +530,8 @@ function SummaryLink({ href, topic }: { href: string; topic: string }) {
       className="ml-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
     >
       <Sheet aria-hidden className="size-3.5" />
-      Test report
+
+      {t('Test report')}
     </Link>
   );
 }

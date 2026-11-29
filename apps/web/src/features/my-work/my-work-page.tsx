@@ -25,6 +25,7 @@ import {
 import { formatDuration } from '@/features/runs/time';
 import { Refreshing, SectionCard, StatTile } from '@/features/reports/report-ui';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { useMyWork } from '@/services/my-work';
 import { copyText } from '@/lib/clipboard';
 import { formatDate, pluralize } from '@/lib/format';
@@ -57,6 +58,7 @@ export function MyWorkPage() {
 }
 
 function MyWork() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const [params, setParams] = useUrlSearchParams();
   const ranges = useOptions().data?.myWorkRanges;
@@ -108,15 +110,18 @@ function MyWork() {
   return (
     <>
       <PageHeader
+        help="my-work"
         eyebrow={project.name}
         title="My work"
-        subtitle="The topics handed to you, the cases waiting for you, and what you tested in a day or a week."
+        subtitle={t(
+          'The topics handed to you, the cases waiting for you, and what you tested in a day or a week.',
+        )}
       />
       <div className="flex flex-col gap-6">
         {can('viewTeam') && (
           <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="my-work-person" className="text-sm font-medium">
-              Person
+              {t('Person')}
             </label>
             <div className="w-72">
               <UserSelect
@@ -124,12 +129,12 @@ function MyWork() {
                 projectId={projectId}
                 value={userId}
                 onChange={pickUser}
-                placeholder="Me"
+                placeholder={t('Me')}
               />
             </div>
             {userId !== null && (
               <p className="text-sm text-muted-foreground">
-                Showing the work of another member (read-only view).
+                {t('Showing the work of another member (read-only view).')}
               </p>
             )}
           </div>
@@ -145,10 +150,10 @@ function MyWork() {
                 own={userId === null}
               />
               <Waiting data={data} projectId={projectId} other={userId !== null} />
-              <section aria-label="Period" className="flex flex-wrap items-center gap-3">
+              <section aria-label={t('Period')} className="flex flex-wrap items-center gap-3">
                 {ranges && (
                   <SegmentedControl
-                    aria-label="Period length"
+                    aria-label={t('Period length')}
                     value={range}
                     options={ranges.map((r) => ({ value: r, label: RANGE_LABELS[r] }))}
                     onChange={(next) => go({ range: next, date: data.from })}
@@ -158,7 +163,7 @@ function MyWork() {
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label={range === 'week' ? 'Previous week' : 'Previous day'}
+                    aria-label={range === 'week' ? t('Previous week') : t('Previous day')}
                     onClick={() => go({ date: shiftDate(data.from, -stepOf(range)) })}
                   >
                     <ChevronLeft />
@@ -166,20 +171,20 @@ function MyWork() {
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label={range === 'week' ? 'Next week' : 'Next day'}
+                    aria-label={range === 'week' ? t('Next week') : t('Next day')}
                     onClick={() => go({ date: shiftDate(data.from, stepOf(range)) })}
                   >
                     <ChevronRight />
                   </Button>
                   <Button variant="outline" onClick={() => go({ date: null })}>
-                    Today
+                    {t('Today')}
                   </Button>
                 </div>
                 <p className="text-sm font-semibold">
                   {periodTitle(data.range, data.from, data.to)}
                 </p>
                 <Button className="ml-auto" variant="outline" onClick={() => void copy()}>
-                  <ClipboardCopy /> Copy summary
+                  <ClipboardCopy /> {t('Copy summary')}
                 </Button>
               </section>
               <Refreshing active={query.isFetching}>
@@ -202,21 +207,25 @@ function Waiting({
   projectId: number;
   other: boolean;
 }) {
+  const t = useT();
   const { assigned } = data;
   const name = data.user.displayName;
   return (
     <SectionCard
-      title={other ? `Waiting for ${name}` : 'Waiting for me'}
+      title={other ? `Waiting for ${name}` : t('Waiting for me')}
       subtitle={
         other
           ? `Cases assigned to ${name}, or in their runs and not assigned to anyone, in plans that are not completed.`
-          : 'Cases assigned to you, or in your runs and not assigned to anyone, in plans that are not completed.'
+          : t(
+              'Cases assigned to you, or in your runs and not assigned to anyone, in plans that are not completed.',
+            )
       }
       flush
       actions={
         assigned.total > 0 && (
           <span className="text-sm text-muted-foreground">
-            {assigned.ng} NG · {assigned.blocked} blocked · {assigned.untested} untested
+            {assigned.ng} {t('NG ·')} {assigned.blocked} {t('blocked ·')} {assigned.untested}{' '}
+            {t('untested')}
             {assigned.remainingEstimateMinutes > 0 &&
               ` · about ${formatDuration(assigned.remainingEstimateMinutes * 60)} left`}
           </span>
@@ -227,20 +236,20 @@ function Waiting({
         <EmptyState
           compact
           icon={<ListTodo className="size-6" strokeWidth={1.6} />}
-          title={other ? `Nothing is waiting for ${name}` : 'Nothing is waiting for you'}
-          description="Cases show up here when a run is theirs or a case is assigned to them."
+          title={other ? `Nothing is waiting for ${name}` : t('Nothing is waiting for you')}
+          description={t('Cases show up here when a run is theirs or a case is assigned to them.')}
         />
       ) : (
         <>
           <Table className="min-w-[760px]">
             <TableHeader>
               <TableRow>
-                <TableHead className={`${TH} w-[110px]`}>Case</TableHead>
-                <TableHead className={TH}>Title</TableHead>
-                <TableHead className={`${TH} w-[100px]`}>Status</TableHead>
-                <TableHead className={`${TH} w-[100px]`}>Priority</TableHead>
-                <TableHead className={`${TH} w-[190px]`}>Run</TableHead>
-                <TableHead className={`${TH} w-[200px]`}>Release · build</TableHead>
+                <TableHead className={`${TH} w-[110px]`}>{t('Case')}</TableHead>
+                <TableHead className={TH}>{t('Title')}</TableHead>
+                <TableHead className={`${TH} w-[100px]`}>{t('Status')}</TableHead>
+                <TableHead className={`${TH} w-[100px]`}>{t('Priority')}</TableHead>
+                <TableHead className={`${TH} w-[190px]`}>{t('Run')}</TableHead>
+                <TableHead className={`${TH} w-[200px]`}>{t('Release · build')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -251,8 +260,10 @@ function Waiting({
           </Table>
           {assigned.truncated && (
             <p className="px-5 py-3 text-sm text-muted-foreground">
-              Showing the first {assigned.items.length} of {assigned.total} cases (NG and blocked
-              first).
+              {t('Showing the first {count} of {total} cases (NG and blocked first).', {
+                count: assigned.items.length,
+                total: assigned.total,
+              })}
             </p>
           )}
         </>
@@ -294,45 +305,48 @@ function WaitingRow({ item, projectId }: { item: MyWorkItemDTO; projectId: numbe
 }
 
 function Done({ data, other }: { data: MyWorkDTO; other: boolean }) {
+  const t = useT();
   const { summary } = data;
   const { counts } = summary;
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Cases tested" value={summary.executed} />
-        <StatTile label="OK" value={counts.ok + counts.ok_cond} />
-        <StatTile label="NG" value={counts.ng} />
-        <StatTile label="Time spent" value={formatDuration(summary.elapsedSec)} />
+        <StatTile label={t('Cases tested')} value={summary.executed} />
+        <StatTile label={t('OK')} value={counts.ok + counts.ok_cond} />
+        <StatTile label={t('NG')} value={counts.ng} />
+        <StatTile label={t('Time spent')} value={formatDuration(summary.elapsedSec)} />
       </div>
       {summary.executed === 0 ? (
-        <SectionCard title="Results by release and build" flush>
+        <SectionCard title={t('Results by release and build')} flush>
           <EmptyState
             compact
             icon={<ListTodo className="size-6" strokeWidth={1.6} />}
-            title="No results recorded in this period"
-            description="Results recorded on a run appear here."
+            title={t('No results recorded in this period')}
+            description={t('Results recorded on a run appear here.')}
           />
         </SectionCard>
       ) : (
         <SectionCard
-          title="Results by release and build"
-          subtitle="Each case is counted once, by its latest result in the period."
+          title={t('Results by release and build')}
+          subtitle={t('Each case is counted once, by its latest result in the period.')}
           flush
         >
           <Table className="min-w-[560px]">
             <TableHeader>
               <TableRow>
-                <TableHead className={TH}>Release · build</TableHead>
-                <TableHead className={`${TH} w-[90px]`}>Cases</TableHead>
-                <TableHead className={`${TH} min-w-[230px]`}>Results</TableHead>
-                <TableHead className={`${TH} w-[110px]`}>Time</TableHead>
+                <TableHead className={TH}>{t('Release · build')}</TableHead>
+                <TableHead className={`${TH} w-[90px]`}>{t('Cases')}</TableHead>
+                <TableHead className={`${TH} min-w-[230px]`}>{t('Results')}</TableHead>
+                <TableHead className={`${TH} w-[110px]`}>{t('Time')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {summary.groups.map((g) => (
                 <TableRow key={`${g.release?.id ?? 0}-${g.build?.id ?? 0}`}>
                   <TableCell>
-                    {g.release?.name ?? <span className="text-muted-foreground">No release</span>}
+                    {g.release?.name ?? (
+                      <span className="text-muted-foreground">{t('No release')}</span>
+                    )}
                     {g.build && <span className="block font-mono text-xs">{g.build.name}</span>}
                   </TableCell>
                   <TableCell>{g.executed}</TableCell>
@@ -347,13 +361,13 @@ function Done({ data, other }: { data: MyWorkDTO; other: boolean }) {
         </SectionCard>
       )}
       {data.range === 'week' && summary.executed > 0 && (
-        <SectionCard title="By day" flush>
+        <SectionCard title={t('By day')} flush>
           <Table className="min-w-[420px]">
             <TableHeader>
               <TableRow>
-                <TableHead className={TH}>Day</TableHead>
-                <TableHead className={`${TH} w-[110px]`}>Cases</TableHead>
-                <TableHead className={`${TH} w-[130px]`}>Time</TableHead>
+                <TableHead className={TH}>{t('Day')}</TableHead>
+                <TableHead className={`${TH} w-[110px]`}>{t('Cases')}</TableHead>
+                <TableHead className={`${TH} w-[130px]`}>{t('Time')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -372,7 +386,7 @@ function Done({ data, other }: { data: MyWorkDTO; other: boolean }) {
       )}
       {summary.defects.length > 0 && (
         <SectionCard
-          title={other ? `Defects ${data.user.displayName} reported` : 'Defects I reported'}
+          title={other ? `Defects ${data.user.displayName} reported` : t('Defects I reported')}
           subtitle={pluralize(summary.defects.length, 'defect')}
           flush
         >

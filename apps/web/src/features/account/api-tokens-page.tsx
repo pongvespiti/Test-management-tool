@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useOptions } from '@/services/options';
 import { useRevokeToken, useTokens } from '@/services/tokens';
@@ -53,11 +54,12 @@ export function expirySoon(expiresAt: string, now: Date): string | null {
 }
 
 function Expiry({ token, now }: { token: ApiTokenDTO; now: Date }) {
-  if (!token.expiresAt) return <span className="text-muted-foreground">Never</span>;
+  const t = useT();
+  if (!token.expiresAt) return <span className="text-muted-foreground">{t('Never')}</span>;
   if (isExpired(token, now))
     return (
       <>
-        <StatusPill tone={RED}>Expired</StatusPill>
+        <StatusPill tone={RED}>{t('Expired')}</StatusPill>
         <p className="mt-0.5 text-xs text-muted-foreground">{formatDate(token.expiresAt)}</p>
       </>
     );
@@ -71,6 +73,7 @@ function Expiry({ token, now }: { token: ApiTokenDTO; now: Date }) {
 }
 
 export function ApiTokensPage() {
+  const t = useT();
   const tokens = useTokens();
   const revoke = useRevokeToken();
   const creator = useModalTarget<true>();
@@ -78,7 +81,7 @@ export function ApiTokensPage() {
   const [now] = useState(() => new Date());
 
   const list = tokens.data ?? [];
-  const active = list.filter((t) => !isExpired(t, now)).length;
+  const active = list.filter((token) => !isExpired(token, now)).length;
   const maxActive = useOptions().data?.limits.maxActiveTokens;
   const full = maxActive !== undefined && active >= maxActive;
 
@@ -87,19 +90,19 @@ export function ApiTokensPage() {
     creator.open(true);
   };
 
-  const onRevoke = (t: ApiTokenDTO) =>
+  const onRevoke = (token: ApiTokenDTO) =>
     confirmAction({
-      title: `Revoke “${t.name}”?`,
+      title: translateNow('Revoke “{name}”?', { name: token.name }),
       message: 'Scripts and CI jobs that use this token stop working immediately.',
       confirmLabel: 'Revoke token',
       danger: true,
       onConfirm: async () => {
         try {
-          await revoke.mutateAsync(t.id);
-          notifySuccess(`Token ${t.name} revoked.`);
+          await revoke.mutateAsync(token.id);
+          notifySuccess(translateNow('Token {name} revoked.', { name: token.name }));
         } catch (err) {
           if (err instanceof ApiError && err.code === 'TOKEN_NOT_FOUND')
-            notifySuccess(`Token ${t.name} was already revoked.`);
+            notifySuccess(translateNow('Token {name} was already revoked.', { name: token.name }));
           else notifyError(err, 'Could not revoke the token');
         }
       },
@@ -108,7 +111,8 @@ export function ApiTokensPage() {
   const button = (
     <Button onClick={openCreator} disabled={full || tokens.isError}>
       <Plus />
-      New token
+
+      {t('New token')}
     </Button>
   );
   const newButton = full ? (
@@ -116,7 +120,9 @@ export function ApiTokensPage() {
       <TooltipTrigger asChild>
         <span className="inline-flex">{button}</span>
       </TooltipTrigger>
-      <TooltipContent>You have {maxActive} active tokens — revoke one first</TooltipContent>
+      <TooltipContent>
+        {t('You have {maxActive} active tokens — revoke one first', { maxActive })}
+      </TooltipContent>
     </Tooltip>
   ) : (
     button
@@ -125,8 +131,11 @@ export function ApiTokensPage() {
   return (
     <>
       <PageHeader
+        help="api-tokens"
         title="API tokens"
-        subtitle="Personal tokens for scripts and CI pipelines. A token acts as you, with your project roles."
+        subtitle={t(
+          'Personal tokens for scripts and CI pipelines. A token acts as you, with your project roles.',
+        )}
         actions={newButton}
       />
       <div className="flex flex-col gap-6">
@@ -135,8 +144,10 @@ export function ApiTokensPage() {
             {list.length === 0 ? (
               <EmptyState
                 icon={<KeyRound className="size-6" strokeWidth={1.6} />}
-                title="No API tokens yet"
-                description="Create a token to upload JUnit results from CI or to call the REST API from your own scripts."
+                title={t('No API tokens yet')}
+                description={t(
+                  'Create a token to upload JUnit results from CI or to call the REST API from your own scripts.',
+                )}
                 action={newButton}
               />
             ) : (
@@ -144,43 +155,46 @@ export function ApiTokensPage() {
                 <Table className="min-w-[680px]">
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead className="w-[130px]">Created</TableHead>
-                      <TableHead className="w-[140px]">Last used</TableHead>
-                      <TableHead className="w-[170px]">Expires</TableHead>
+                      <TableHead>{t('Name')}</TableHead>
+                      <TableHead className="w-[130px]">{t('Created')}</TableHead>
+                      <TableHead className="w-[140px]">{t('Last used')}</TableHead>
+                      <TableHead className="w-[170px]">{t('Expires')}</TableHead>
                       <TableHead className="w-[96px]">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('Actions')}</span>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {list.map((t) => (
-                      <TableRow key={t.id} className={cn(isExpired(t, now) && 'opacity-70')}>
+                    {list.map((token) => (
+                      <TableRow
+                        key={token.id}
+                        className={cn(isExpired(token, now) && 'opacity-70')}
+                      >
                         <TableCell>
-                          <p className="font-semibold">{t.name}</p>
-                          <p className="font-mono text-xs text-muted-foreground">{t.prefix}…</p>
+                          <p className="font-semibold">{token.name}</p>
+                          <p className="font-mono text-xs text-muted-foreground">{token.prefix}…</p>
                         </TableCell>
-                        <TableCell title={formatDateTime(t.createdAt)}>
-                          {formatDate(t.createdAt)}
+                        <TableCell title={formatDateTime(token.createdAt)}>
+                          {formatDate(token.createdAt)}
                         </TableCell>
                         <TableCell
-                          className={cn(!t.lastUsedAt && 'text-muted-foreground')}
-                          title={t.lastUsedAt ? formatDateTime(t.lastUsedAt) : undefined}
+                          className={cn(!token.lastUsedAt && 'text-muted-foreground')}
+                          title={token.lastUsedAt ? formatDateTime(token.lastUsedAt) : undefined}
                         >
-                          {t.lastUsedAt ? formatRelative(t.lastUsedAt) : 'Never'}
+                          {token.lastUsedAt ? formatRelative(token.lastUsedAt) : 'Never'}
                         </TableCell>
                         <TableCell>
-                          <Expiry token={t} now={now} />
+                          <Expiry token={token} now={now} />
                         </TableCell>
                         <TableCell>
                           <Button
                             size="sm"
                             variant="ghost"
                             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => onRevoke(t)}
-                            aria-label={`Revoke ${t.name}`}
+                            onClick={() => onRevoke(token)}
+                            aria-label={`Revoke ${token.name}`}
                           >
-                            Revoke
+                            {t('Revoke')}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -188,8 +202,8 @@ export function ApiTokensPage() {
                   </TableBody>
                 </Table>
                 <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-                  {active} of {maxActive ?? '…'} active tokens. Last use is updated at most every 5
-                  minutes.
+                  {active} {t('of')} {maxActive ?? '…'}{' '}
+                  {t('active tokens. Last use is updated at most every 5 minutes.')}
                 </p>
               </>
             )}
@@ -198,39 +212,42 @@ export function ApiTokensPage() {
         <Card className="gap-4 px-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-[1_1_420px]">
-              <h2 className="font-semibold">Using a token</h2>
+              <h2 className="font-semibold">{t('Using a token')}</h2>
               <p className="text-sm text-muted-foreground">
-                Send it in the <b>Authorization</b> header — no CSRF header is needed with a token.
-                Windows PowerShell: use <b>curl.exe</b> and <b>$env:TMT_TOKEN</b>.
+                {t('Send it in the')} <b>{t('Authorization')}</b>{' '}
+                {t('header — no CSRF header is needed with a token. Windows PowerShell: use')}{' '}
+                <b>{t('curl.exe')}</b> {t('and')} <b>{t('$env:TMT_TOKEN')}</b>.
               </p>
             </div>
             <Button asChild variant="secondary" className="text-accent-foreground">
               <Link href={routes.apiDocs}>
                 <BookOpen />
-                REST API reference
+
+                {t('REST API reference')}
               </Link>
             </Button>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <p className="text-sm font-semibold">Check the token</p>
-              <CodeBlock code={whoAmICommand()} copyLabel="Copy command" />
+              <p className="text-sm font-semibold">{t('Check the token')}</p>
+              <CodeBlock code={whoAmICommand()} copyLabel={t('Copy command')} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <p className="text-sm font-semibold">Upload JUnit XML results to a test run</p>
-              <CodeBlock code={junitUploadCommand()} copyLabel="Copy command" />
+              <p className="text-sm font-semibold">{t('Upload JUnit XML results to a test run')}</p>
+              <CodeBlock code={junitUploadCommand()} copyLabel={t('Copy command')} />
               <p className="text-xs text-muted-foreground">
-                The ids are in the address of the run page:{' '}
-                <span className="font-mono">/projects/&lt;projectId&gt;/runs/&lt;runId&gt;</span>.
-                Add <b>dryRun=true</b> to preview without saving.
+                {t('The ids are in the address of the run page:')}{' '}
+                <span className="font-mono">{t('/projects/<projectId>/runs/<runId>')}</span>
+                {t('. Add')} <b>{t('dryRun=true')}</b> {t('to preview without saving.')}
               </p>
             </div>
           </div>
           <Alert className="bg-secondary">
             <Info />
             <AlertDescription>
-              Tokens cannot manage tokens, passwords or users. Revoke a token as soon as a script no
-              longer needs it; administrators can revoke all tokens of a user.
+              {t(
+                'Tokens cannot manage tokens, passwords or users. Revoke a token as soon as a script no longer needs it; administrators can revoke all tokens of a user.',
+              )}
             </AlertDescription>
           </Alert>
         </Card>
@@ -245,9 +262,9 @@ export function ApiTokensPage() {
             onEscapeKeyDown={(e) => locked && e.preventDefault()}
           >
             <DialogHeader>
-              <DialogTitle>{locked ? 'Your new API token' : 'New API token'}</DialogTitle>
+              <DialogTitle>{locked ? t('Your new API token') : t('New API token')}</DialogTitle>
               <DialogDescription className="sr-only">
-                Personal API token for scripts and CI jobs.
+                {t('Personal API token for scripts and CI jobs.')}
               </DialogDescription>
             </DialogHeader>
             <CreateTokenForm

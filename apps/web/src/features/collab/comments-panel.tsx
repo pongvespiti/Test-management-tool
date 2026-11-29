@@ -8,6 +8,7 @@ import { QueryState } from '@/components/common/error-alert';
 import { IconButton } from '@/components/common/icon-button';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
 import { useComments, useCreateComment, useDeleteComment } from '@/services/collab';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
@@ -25,6 +26,7 @@ export function CommentsPanel({
   entityId: number;
   canComment: boolean;
 }) {
+  const t = useT();
   const { projectId, role } = useProject();
   const { user } = useAuth();
   const comments = useComments(projectId, entityType, entityId);
@@ -50,7 +52,8 @@ export function CommentsPanel({
         {list.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <MessageSquare className="size-4" aria-hidden />
-            No comments yet.
+
+            {t('No comments yet.')}
           </p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -63,7 +66,7 @@ export function CommentsPanel({
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <p className="text-sm">
                         <span className="font-semibold">
-                          {c.author?.displayName ?? 'Deleted user'}
+                          {c.author?.displayName ?? t('Deleted user')}
                         </span>{' '}
                         <span
                           className="text-xs text-muted-foreground"
@@ -74,7 +77,7 @@ export function CommentsPanel({
                       </p>
                       {mayDelete && (
                         <IconButton
-                          label="Delete comment"
+                          label={t('Delete comment')}
                           className="size-7"
                           onClick={() =>
                             confirmAction({
@@ -104,8 +107,8 @@ export function CommentsPanel({
       {canComment && (
         <div className="flex flex-col gap-1.5">
           <Textarea
-            aria-label="Add a comment"
-            placeholder="Add a comment… (Ctrl+Enter to send)"
+            aria-label={t('Add a comment')}
+            placeholder={t('Add a comment… (Ctrl+Enter to send)')}
             rows={2}
             maxLength={5000}
             value={body}
@@ -124,7 +127,7 @@ export function CommentsPanel({
               loading={create.isPending}
               disabled={!body.trim()}
             >
-              Comment
+              {t('Comment')}
             </Button>
           </div>
         </div>

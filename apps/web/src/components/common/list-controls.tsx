@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/pagination';
 import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ClearButton } from './clear-button';
 
@@ -95,6 +96,7 @@ export function SearchInput({
   onValueChange: (value: string) => void;
   onClear?: () => void;
 }) {
+  const t = useT();
   return (
     <div className={cn('relative', className)}>
       <Search
@@ -109,7 +111,7 @@ export function SearchInput({
       />
       {value && (
         <ClearButton
-          label="Clear search"
+          label={t('Clear search')}
           onClick={onClear ?? (() => onValueChange(''))}
           className="absolute top-1/2 right-2 -translate-y-1/2"
         />

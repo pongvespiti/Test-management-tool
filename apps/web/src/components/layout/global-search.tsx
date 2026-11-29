@@ -8,6 +8,7 @@ import { CasePriorityLabel } from '@/components/common/case-priority-label';
 import { MonoId } from '@/components/common/mono-id';
 import { Input } from '@/components/ui/input';
 import { useDebouncedValue } from '@/hooks/use-debounce';
+import { useT } from '@/lib/i18n';
 import { useCaseSearch } from '@/services/library';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,7 @@ export function GlobalSearch() {
 }
 
 function ProjectSearch({ projectId }: { projectId: number }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -108,13 +110,13 @@ function ProjectSearch({ projectId }: { projectId: number }) {
       />
       <Input
         role="combobox"
-        aria-label="Search the test case library"
+        aria-label={t('Search the test case library')}
         aria-expanded={expanded}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={activeHit ? `${listId}-${activeHit.id}` : undefined}
         autoComplete="off"
-        placeholder="Search test cases (title, code, text)…"
+        placeholder={t('Search test cases (title, code, text)…')}
         value={value}
         onChange={(e) => {
           setValue(e.currentTarget.value);
@@ -129,7 +131,7 @@ function ProjectSearch({ projectId }: { projectId: number }) {
           <ul
             id={listId}
             role="listbox"
-            aria-label="Matching test cases"
+            aria-label={t('Matching test cases')}
             className="max-h-[60vh] overflow-y-auto py-1"
           >
             {hits.map((hit, index) => (
@@ -190,26 +192,32 @@ function SearchStatus({
   shown: number;
   total: number;
 }) {
-  if (failed) return <>Search is not available right now.</>;
+  const t = useT();
+  if (failed) return <>{t('Search is not available right now.')}</>;
   if (!settled) {
     return (
       <>
         <Loader2 aria-hidden className="size-3.5 animate-spin" />
-        Searching…
+
+        {t('Searching…')}
       </>
     );
   }
-  if (total === 0) return <>No test case matches “{text}”.</>;
+  if (total === 0) return <>{t('No test case matches “{text}”.', { text })}</>;
   if (total > shown) {
     return (
       <>
-        Showing {shown} of {total} matches — press Enter to filter the library.
+        {t('Showing {shown} of {total} matches — press Enter to filter the library.', {
+          shown,
+          total,
+        })}
       </>
     );
   }
   return (
     <>
-      {total} {total === 1 ? 'match' : 'matches'} in all suites — press Enter to filter the library.
+      {total} {total === 1 ? 'match' : 'matches'}{' '}
+      {t('in all suites — press Enter to filter the library.')}
     </>
   );
 }

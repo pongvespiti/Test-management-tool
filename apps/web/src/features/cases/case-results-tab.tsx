@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { useCaseRuns } from '@/services/library';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -20,6 +21,7 @@ import { useProject } from '@/providers/project-provider';
 
 /** Results of this library case in every run (newest first). */
 export function CaseResultsTab({ caseId }: { caseId: number }) {
+  const t = useT();
   const { projectId } = useProject();
   const runs = useCaseRuns(projectId, caseId);
   const list = runs.data ?? [];
@@ -30,17 +32,17 @@ export function CaseResultsTab({ caseId }: { caseId: number }) {
         <EmptyState
           compact
           icon={<History className="size-6" strokeWidth={1.6} />}
-          title="Not run yet"
-          description="Results appear here once this case is part of a test run."
+          title={t('Not run yet')}
+          description={t('Results appear here once this case is part of a test run.')}
         />
       ) : (
         <Table className="min-w-[520px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="px-2">Plan / test run</TableHead>
-              <TableHead className="w-[110px] px-2">Result</TableHead>
-              <TableHead className="px-2">Actual result</TableHead>
-              <TableHead className="w-[140px] px-2">Executed</TableHead>
+              <TableHead className="px-2">{t('Plan / test run')}</TableHead>
+              <TableHead className="w-[110px] px-2">{t('Result')}</TableHead>
+              <TableHead className="px-2">{t('Actual result')}</TableHead>
+              <TableHead className="w-[140px] px-2">{t('Executed')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -60,7 +62,7 @@ export function CaseResultsTab({ caseId }: { caseId: number }) {
                     href={routes.run(projectId, r.runId)}
                     className="text-xs text-primary hover:underline"
                   >
-                    Run {r.runCode}
+                    {t('Run {runCode}', { runCode: r.runCode })}
                   </Link>
                   {r.releaseName && (
                     <span className="text-xs text-muted-foreground"> · {r.releaseName}</span>

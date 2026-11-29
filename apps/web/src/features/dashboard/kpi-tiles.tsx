@@ -14,6 +14,7 @@ import { StackedProgress } from '@/components/common/stacked-progress';
 import { reportLink } from '@/features/reports/report-format';
 import { StatTile } from '@/features/reports/report-ui';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { SEVERITY_DOTS } from '@/lib/status';
 import { planStatusParts } from './dashboard-format';
 
@@ -46,6 +47,7 @@ export function KpiTiles({
   projectId: number;
   releaseId: number | null;
 }) {
+  const t = useT();
   const covered = requirements.total - requirements.notCovered;
   const total = totalOf(kpis.counts);
   const executed = executedOf(kpis.counts);
@@ -54,33 +56,33 @@ export function KpiTiles({
 
   return (
     <section
-      aria-label="Key figures"
+      aria-label={t('Key figures')}
       className="grid grid-cols-1 gap-4 min-[576px]:grid-cols-2 xl:grid-cols-5 [&>*:last-child]:min-[576px]:max-xl:col-span-2"
     >
-      <StatTile label="Test plans" value={formatNumber(kpis.planCount)}>
+      <StatTile label={t('Test plans')} value={formatNumber(kpis.planCount)}>
         <p className="text-sm text-muted-foreground">
-          {planParts.length ? planParts.join(' · ') : 'No test plans yet'}
+          {planParts.length ? planParts.join(' · ') : t('No test plans yet')}
         </p>
       </StatTile>
       <StatTile
-        label="Execution progress"
+        label={t('Execution progress')}
         value={total === 0 ? '—' : formatPercent(progressOf(kpis.counts))}
       >
         <StackedProgress counts={kpis.counts} height={6} />
         <p className="text-sm text-muted-foreground">
           {total === 0
-            ? 'No run cases yet'
+            ? t('No run cases yet')
             : `${formatNumber(executed)} of ${formatNumber(total)} run cases executed`}
         </p>
       </StatTile>
-      <StatTile label="Pass rate" value={formatPercent(passRateOf(kpis.counts), 1)}>
+      <StatTile label={t('Pass rate')} value={formatPercent(passRateOf(kpis.counts), 1)}>
         <p className="text-sm text-muted-foreground">
-          Passed ÷ (passed + NG + blocked) · N/A and N/T excluded
+          {t('Passed ÷ (passed + NG + blocked) · N/A and N/T excluded')}
         </p>
       </StatTile>
-      <StatTile label="Open defects" value={formatNumber(kpis.openDefects)}>
+      <StatTile label={t('Open defects')} value={formatNumber(kpis.openDefects)}>
         {severities.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No open defects</p>
+          <p className="text-sm text-muted-foreground">{t('No open defects')}</p>
         ) : (
           <div className="flex flex-wrap gap-3">
             {severities.map((s) => (
@@ -97,7 +99,7 @@ export function KpiTiles({
         )}
       </StatTile>
       <StatTile
-        label="Requirements covered"
+        label={t('Requirements covered')}
         value={
           requirements.total === 0
             ? '—'
@@ -106,19 +108,19 @@ export function KpiTiles({
       >
         <p className="text-sm text-muted-foreground">
           {requirements.total === 0
-            ? 'No requirements yet'
+            ? t('No requirements yet')
             : requirementParts(requirements).join(' · ')}
         </p>
         {requirements.needsReview > 0 && (
           <p className="text-sm font-medium text-[#B45309]">
-            {formatNumber(requirements.needsReview)} changed — review the cases
+            {formatNumber(requirements.needsReview)} {t('changed — review the cases')}
           </p>
         )}
         <Link
           href={reportLink(projectId, 'traceability', releaseId)}
           className="text-sm font-semibold text-primary hover:underline"
         >
-          Traceability
+          {t('Traceability')}
         </Link>
       </StatTile>
     </section>

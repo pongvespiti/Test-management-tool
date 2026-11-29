@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreateSuite } from '@/services/library';
 import { formResolver } from '@/lib/forms';
@@ -39,6 +40,7 @@ function CreateSuiteForm({
   onCreated: (suite: SuiteDTO) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const create = useCreateSuite(projectId);
   const [prefixEdited, setPrefixEdited] = useState(false);
   const form = useForm({
@@ -49,7 +51,7 @@ function CreateSuiteForm({
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const suite = await create.mutateAsync(values);
-      notifySuccess(`Suite ${suite.name} created.`);
+      notifySuccess(translateNow('Suite {name} created.', { name: suite.name }));
       onCreated(suite);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'SUITE_PREFIX_TAKEN')
@@ -67,10 +69,10 @@ function CreateSuiteForm({
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Name</FormLabel>
+                <FormLabel>{t('Name')}</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Modbus system test"
+                    placeholder={t('Modbus system test')}
                     required
                     autoFocus
                     {...field}
@@ -90,10 +92,10 @@ function CreateSuiteForm({
             name="prefix"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>ID prefix</FormLabel>
+                <FormLabel>{t('ID prefix')}</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="MBS"
+                    placeholder={t('MBS')}
                     required
                     {...field}
                     onChange={(e) => {
@@ -102,7 +104,7 @@ function CreateSuiteForm({
                     }}
                   />
                 </FormControl>
-                <FormDescription>System ids: PREFIX-001</FormDescription>
+                <FormDescription>{t('System ids: PREFIX-001')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -113,13 +115,14 @@ function CreateSuiteForm({
           name="topic"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Topic</FormLabel>
+              <FormLabel>{t('Topic')}</FormLabel>
               <FormControl>
                 <Input {...field} value={field.value ?? ''} />
               </FormControl>
               <FormDescription>
-                Suites of one topic are listed together (e.g. one suite per unit model). Empty = the
-                suite name.
+                {t(
+                  'Suites of one topic are listed together (e.g. one suite per unit model). Empty = the suite name.',
+                )}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -130,7 +133,7 @@ function CreateSuiteForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{t('Description')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} value={field.value ?? ''} />
               </FormControl>
@@ -140,10 +143,10 @@ function CreateSuiteForm({
         />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending}>
-            Create suite
+            {t('Create suite')}
           </Button>
         </DialogFooter>
       </form>
@@ -165,14 +168,16 @@ export function CreateSuiteDialog({
   onClose: () => void;
   onCreated: (suite: SuiteDTO) => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>New suite</DialogTitle>
+          <DialogTitle>{t('New suite')}</DialogTitle>
           <DialogDescription>
-            A suite is one family of test cases, usually one Excel workbook (e.g. Unit operation
-            test, Modbus system test).
+            {t(
+              'A suite is one family of test cases, usually one Excel workbook (e.g. Unit operation test, Modbus system test).',
+            )}
           </DialogDescription>
         </DialogHeader>
         <CreateSuiteForm

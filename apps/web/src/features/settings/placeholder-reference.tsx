@@ -4,6 +4,7 @@ import { QueryState } from '@/components/common/error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useT } from '@/lib/i18n';
 import { useTemplatePlaceholders } from '@/services/templates';
 import { PlaceholderList } from './placeholder-list';
 import { describePlaceholder, PLACEHOLDER_GROUPS, type PlaceholderNames } from './placeholder-info';
@@ -16,13 +17,15 @@ export function PlaceholderReference({
   projectId: number;
   names: PlaceholderNames;
 }) {
+  const t = useT();
   const reference = useTemplatePlaceholders(projectId);
   return (
     <Card className="gap-1 px-5">
-      <h2 className="font-semibold">Placeholder reference</h2>
+      <h2 className="font-semibold">{t('Placeholder reference')}</h2>
       <p className="mb-3 text-sm text-muted-foreground">
-        Click a placeholder to copy it, then paste it into a cell of the form. Custom fields,
-        environment labels and summary groups come from this project&apos;s suites.
+        {t(
+          "Click a placeholder to copy it, then paste it into a cell of the form. Custom fields, environment labels and summary groups come from this project's suites.",
+        )}
       </p>
       <QueryState query={reference}>
         {reference.data && (
@@ -41,7 +44,7 @@ export function PlaceholderReference({
               <TabsContent key={g.key} value={g.key} className="pt-1">
                 <p className="mb-2 text-sm">{g.hint}</p>
                 {reference.data[g.key].length === 0 ? (
-                  <p className="text-sm text-muted-foreground">None for this project.</p>
+                  <p className="text-sm text-muted-foreground">{t('None for this project.')}</p>
                 ) : (
                   <PlaceholderList
                     items={reference.data[g.key].map((p) => ({

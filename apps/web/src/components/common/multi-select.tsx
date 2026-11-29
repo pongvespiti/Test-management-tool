@@ -12,6 +12,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { matchLabel } from '@/components/common/combobox-select';
 import { ClearButton } from './clear-button';
@@ -51,6 +52,7 @@ export function MultiSelect({
   'aria-label'?: string;
   'aria-describedby'?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const selected = options.filter((o) => value.includes(o.value));
   const toggle = (v: string) => {
@@ -94,7 +96,7 @@ export function MultiSelect({
           className="w-(--radix-popover-trigger-width) min-w-[240px] p-0"
         >
           <Command filter={matchLabel}>
-            {searchable && <CommandInput placeholder="Search…" />}
+            {searchable && <CommandInput placeholder={t('Search…')} />}
             <CommandList>
               <CommandEmpty>{emptyText}</CommandEmpty>
               {options.map((o) => {
@@ -129,7 +131,7 @@ export function MultiSelect({
       </Popover>
       {value.length > 0 && !disabled && (
         <ClearButton
-          label="Clear selection"
+          label={t('Clear selection')}
           onClick={() => onChange([])}
           className="absolute top-1/2 right-8 -translate-y-1/2"
         />

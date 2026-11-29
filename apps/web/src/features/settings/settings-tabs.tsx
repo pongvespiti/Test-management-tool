@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 
 /** Tab bar of the project Settings page: General · Report templates · Integrations. */
 export function SettingsTabs() {
+  const t = useT();
   const { projectId } = useProject();
   const pathname = usePathname();
   const tabs = [
@@ -15,22 +17,22 @@ export function SettingsTabs() {
     { label: 'Report templates', href: routes.settingsTemplates(projectId) },
     { label: 'Integrations', href: routes.settingsIntegrations(projectId) },
   ];
-  if (!tabs.some((t) => pathname.startsWith(t.href))) return null;
+  if (!tabs.some((tab) => pathname.startsWith(tab.href))) return null;
   return (
-    <nav aria-label="Settings" className="mb-4 flex gap-1 overflow-x-auto border-b">
-      {tabs.map((t) => {
-        const current = pathname.startsWith(t.href);
+    <nav aria-label={t('Settings')} className="mb-4 flex gap-1 overflow-x-auto border-b">
+      {tabs.map((tab) => {
+        const current = pathname.startsWith(tab.href);
         return (
           <Link
-            key={t.href}
-            href={t.href}
+            key={tab.href}
+            href={tab.href}
             aria-current={current ? 'page' : undefined}
             className={cn(
               'h-10 flex-none border-b-2 border-transparent px-3 pt-2.5 text-sm text-muted-foreground hover:text-foreground',
               current && 'border-primary text-foreground',
             )}
           >
-            {t.label}
+            {tab.label}
           </Link>
         );
       })}

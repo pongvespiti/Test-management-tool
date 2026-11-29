@@ -33,6 +33,7 @@ import { DeviceLibraryPanel } from '@/features/settings/device-library-page';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { useDeviceLibrary, useSaveDeviceLibrary } from '@/services/device-library';
 import {
   useCheckOutDevice,
@@ -72,15 +73,19 @@ const run = async (action: () => Promise<unknown>, done: string, failed: string)
  * team and who holds them) and tab "Library" (the device library tree).
  */
 export function DevicesPage() {
+  const t = useT();
   const { project } = useProject();
   const [params, setParams] = useUrlSearchParams();
   const tab = params.get('tab') === 'library' ? 'library' : 'lab';
   return (
     <>
       <PageHeader
+        help="devices"
         eyebrow={project.name}
         title="Devices"
-        subtitle="Models and versions in the library; the lab's units, phones and routers and who has each one now"
+        subtitle={t(
+          "Models and versions in the library; the lab's units, phones and routers and who has each one now",
+        )}
       />
       <Tabs
         value={tab}
@@ -94,8 +99,8 @@ export function DevicesPage() {
         }
       >
         <TabsList className="mb-4">
-          <TabsTrigger value="lab">Lab devices</TabsTrigger>
-          <TabsTrigger value="library">Library</TabsTrigger>
+          <TabsTrigger value="lab">{t('Lab devices')}</TabsTrigger>
+          <TabsTrigger value="library">{t('Library')}</TabsTrigger>
         </TabsList>
         <TabsContent value="lab">{tab === 'lab' && <LabDevices />}</TabsContent>
         <TabsContent value="library">{tab === 'library' && <DeviceLibraryPanel />}</TabsContent>
@@ -106,6 +111,7 @@ export function DevicesPage() {
 
 /** The physical devices of the lab and who holds them. */
 function LabDevices() {
+  const t = useT();
   const { projectId, can } = useProject();
   const { user } = useAuth();
   const library = useDeviceLibrary(projectId).data ?? { types: [], items: [] };
@@ -146,13 +152,13 @@ function LabDevices() {
   const stickers = (
     <Button asChild variant="outline">
       <Link href={routes.deviceStickers(projectId)}>
-        <QrCode /> QR stickers
+        <QrCode /> {t('QR stickers')}
       </Link>
     </Button>
   );
   const newButton = canWrite && (
     <Button onClick={() => editor.open(null)}>
-      <Plus /> New device
+      <Plus /> {t('New device')}
     </Button>
   );
 
@@ -160,18 +166,18 @@ function LabDevices() {
     <>
       <div
         role="group"
-        aria-label="Device filters"
+        aria-label={t('Device filters')}
         className="mb-4 flex flex-wrap items-center gap-3"
       >
         <SearchInput
-          aria-label="Search devices"
-          placeholder="Search by name, model, serial or holder"
+          aria-label={t('Search devices')}
+          placeholder={t('Search by name, model, serial or holder')}
           className="w-[320px] max-w-full"
           value={text}
           onValueChange={(v) => set({ q: v || null })}
         />
         <SegmentedControl
-          aria-label="Kind"
+          aria-label={t('Kind')}
           value={kind}
           onChange={(v) => set({ kind: v === 'all' ? null : v })}
           options={KINDS.map((k) => ({
@@ -180,7 +186,7 @@ function LabDevices() {
           }))}
         />
         <SegmentedControl
-          aria-label="Status"
+          aria-label={t('Status')}
           value={status}
           onChange={(v) => set({ status: v === 'all' ? null : v })}
           options={STATUSES.map((s) => ({
@@ -189,7 +195,7 @@ function LabDevices() {
           }))}
         />
         <SegmentedControl
-          aria-label="Holder"
+          aria-label={t('Holder')}
           value={mine ? 'mine' : 'all'}
           onChange={(v) => set({ mine: v === 'mine' ? 'true' : null })}
           options={[
@@ -206,8 +212,10 @@ function LabDevices() {
         {items.length === 0 ? (
           <EmptyState
             icon={<Smartphone className="size-6" strokeWidth={1.6} />}
-            title={filtered ? 'No devices match' : 'No devices yet'}
-            description="Register the units, phones and routers you test with. Anyone on the team can then see what is free and who has the rest."
+            title={filtered ? t('No devices match') : t('No devices yet')}
+            description={t(
+              'Register the units, phones and routers you test with. Anyone on the team can then see what is free and who has the rest.',
+            )}
             action={filtered ? undefined : newButton || undefined}
           />
         ) : (
@@ -215,13 +223,13 @@ function LabDevices() {
             <Table className="min-w-[900px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="w-[150px]">Kind</TableHead>
-                  <TableHead>Model / serial</TableHead>
-                  <TableHead className="w-[150px]">OS / firmware</TableHead>
-                  <TableHead className="w-[110px]">Status</TableHead>
-                  <TableHead className="w-[180px]">Holder</TableHead>
-                  <TableHead className="w-[250px] text-right">Actions</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead className="w-[150px]">{t('Kind')}</TableHead>
+                  <TableHead>{t('Model / serial')}</TableHead>
+                  <TableHead className="w-[150px]">{t('OS / firmware')}</TableHead>
+                  <TableHead className="w-[110px]">{t('Status')}</TableHead>
+                  <TableHead className="w-[180px]">{t('Holder')}</TableHead>
+                  <TableHead className="w-[250px] text-right">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -241,7 +249,7 @@ function LabDevices() {
                         {!d.libraryItemId && (
                           <span className="mt-1 flex items-center gap-1 whitespace-nowrap">
                             <Badge variant="outline" className="text-[11px]">
-                              Not in the library
+                              {t('Not in the library')}
                             </Badge>
                             {canWrite && library.items.length > 0 && (
                               <Button
@@ -251,7 +259,7 @@ function LabDevices() {
                                 aria-label={`Link ${d.name} to…`}
                                 onClick={() => setLinking(d)}
                               >
-                                Link…
+                                {t('Link…')}
                               </Button>
                             )}
                           </span>
@@ -272,7 +280,7 @@ function LabDevices() {
                             {d.holder.displayName}
                             {d.heldSince && (
                               <span className="block text-xs text-muted-foreground">
-                                since {formatRelative(d.heldSince)}
+                                {t('since')} {formatRelative(d.heldSince)}
                               </span>
                             )}
                           </>
@@ -295,7 +303,7 @@ function LabDevices() {
                                   )
                                 }
                               >
-                                Take
+                                {t('Take')}
                               </Button>
                             )}
                             {d.status === 'in_use' && (mineNow || can('deleteDevices')) && (
@@ -311,7 +319,7 @@ function LabDevices() {
                                   )
                                 }
                               >
-                                Return
+                                {t('Return')}
                               </Button>
                             )}
                             {d.status !== 'in_use' && (
@@ -337,7 +345,7 @@ function LabDevices() {
                                   )
                                 }
                               >
-                                {d.status === 'repair' ? 'Back from repair' : 'Repair'}
+                                {d.status === 'repair' ? t('Back from repair') : t('Repair')}
                               </Button>
                             )}
                             <Button
@@ -346,7 +354,7 @@ function LabDevices() {
                               aria-label={`Edit ${d.name}`}
                               onClick={() => editor.open(d)}
                             >
-                              Edit
+                              {t('Edit')}
                             </Button>
                             {can('deleteDevices') && (
                               <Button
@@ -363,7 +371,7 @@ function LabDevices() {
                                   )
                                 }
                               >
-                                Delete
+                                {t('Delete')}
                               </Button>
                             )}
                           </div>

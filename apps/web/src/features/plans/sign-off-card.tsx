@@ -8,6 +8,7 @@ import { confirmAction } from '@/components/common/confirm-host';
 import { IconButton } from '@/components/common/icon-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { translateNow, useT } from '@/lib/i18n';
 import { attachmentUrl } from '@/services/collab';
 import { useDeleteSignedCopy, useUploadSignedCopy } from '@/services/plans';
 import { formatBytes, formatDateTime } from '@/lib/format';
@@ -32,6 +33,7 @@ interface Props {
  * Once the plan is completed, the scanned signed report can be kept with the plan.
  */
 export function SignOffCard({ plan, projectId, canWrite }: Props) {
+  const t = useT();
   const headingId = useId();
   const upload = useUploadSignedCopy(projectId);
   const remove = useDeleteSignedCopy(projectId);
@@ -42,7 +44,7 @@ export function SignOffCard({ plan, projectId, canWrite }: Props) {
   const onFile = async (file: File) => {
     try {
       await upload.mutateAsync({ planId: plan.id, file });
-      notifySuccess(`Signed copy ${file.name} attached.`);
+      notifySuccess(translateNow('Signed copy {name} attached.', { name: file.name }));
     } catch (err) {
       notifyError(err, 'Could not attach the signed copy');
     }
@@ -82,11 +84,12 @@ export function SignOffCard({ plan, projectId, canWrite }: Props) {
       <section aria-labelledby={headingId} className="flex flex-wrap items-center gap-6">
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1.5">
           <h2 id={headingId} className="text-base leading-6 font-semibold">
-            Sign-off · hand-signed
+            {t('Sign-off · hand-signed')}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Signatures stay on paper. The exported report keeps the Approved / Checked / Made boxes
-            of your controlled form empty for signatures and dates.
+            {t(
+              'Signatures stay on paper. The exported report keeps the Approved / Checked / Made boxes of your controlled form empty for signatures and dates.',
+            )}
           </p>
         </div>
 
@@ -101,7 +104,7 @@ export function SignOffCard({ plan, projectId, canWrite }: Props) {
           })}
         >
           {canAttach && <input {...getInputProps({ 'aria-label': 'Signed copy file' })} />}
-          <p className="text-sm font-semibold">Signed copy</p>
+          <p className="text-sm font-semibold">{t('Signed copy')}</p>
           {signed ? (
             <div className="flex items-start gap-3">
               <div
@@ -120,8 +123,8 @@ export function SignOffCard({ plan, projectId, canWrite }: Props) {
                   {signed.fileName}
                 </a>
                 <p className="text-xs text-muted-foreground">
-                  {formatBytes(signed.sizeBytes)} · {signed.createdBy?.displayName ?? 'Unknown'} ·{' '}
-                  {formatDateTime(signed.createdAt)}
+                  {formatBytes(signed.sizeBytes)} · {signed.createdBy?.displayName ?? t('Unknown')}{' '}
+                  · {formatDateTime(signed.createdAt)}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-0.5">
@@ -132,7 +135,7 @@ export function SignOffCard({ plan, projectId, canWrite }: Props) {
                 </IconButton>
                 {canAttach && (
                   <IconButton
-                    label="Replace the signed copy"
+                    label={t('Replace the signed copy')}
                     onClick={open}
                     disabled={upload.isPending}
                   >
@@ -161,19 +164,21 @@ export function SignOffCard({ plan, projectId, canWrite }: Props) {
                 onClick={open}
               >
                 {!upload.isPending && <Upload />}
-                Attach scanned signed report
+                {t('Attach scanned signed report')}
               </Button>
               <p className="text-xs text-muted-foreground">
-                PDF, PNG or JPG · drop the file here or choose it · keeps the signed version with
-                this plan
+                {t(
+                  'PDF, PNG or JPG · drop the file here or choose it · keeps the signed version with this plan',
+                )}
               </p>
             </>
           ) : completed ? (
-            <p className="text-sm text-muted-foreground">No signed copy attached yet.</p>
+            <p className="text-sm text-muted-foreground">{t('No signed copy attached yet.')}</p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              After the plan is completed: export the report, sign it on paper and attach the scan
-              here.
+              {t(
+                'After the plan is completed: export the report, sign it on paper and attach the scan here.',
+              )}
             </p>
           )}
         </div>
@@ -187,10 +192,11 @@ const BOX = 'border-[#868e96]';
 
 /** The Approved / Checked / Made boxes of the controlled form, left blank. */
 function SignatureBoxes() {
+  const t = useT();
   return (
     <div
       role="img"
-      aria-label="Approved, Checked and Made boxes left blank for hand signatures"
+      aria-label={t('Approved, Checked and Made boxes left blank for hand signatures')}
       className={cn(
         'grid flex-none grid-cols-[repeat(3,92px)] border bg-card text-xs text-[#343a40]',
         BOX,

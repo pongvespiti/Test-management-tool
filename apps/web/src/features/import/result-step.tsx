@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatNumber, pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
@@ -36,6 +37,7 @@ export function ResultStep({
   suiteName: string;
   onAnother: () => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   return (
     <Card className="items-start gap-6 px-5">
@@ -47,9 +49,10 @@ export function ResultStep({
           <CircleCheck className="size-7" />
         </span>
         <div>
-          <h2 className="text-lg font-semibold">Import finished</h2>
+          <h2 className="text-lg font-semibold">{t('Import finished')}</h2>
           <p className="text-sm text-muted-foreground">
-            Into “{suiteName}”
+            {t('Into “')}
+            {suiteName}”
             {result.warnings.length > 0
               ? ` · ${pluralize(result.warnings.length, 'warning')} (see the preview)`
               : ''}
@@ -66,13 +69,14 @@ export function ResultStep({
       <div className="flex flex-wrap gap-2.5">
         <Button asChild>
           <Link href={routes.cases(projectId, { suite: result.suiteId })}>
-            Open the suite
+            {t('Open the suite')}
             <ArrowRight />
           </Link>
         </Button>
         <Button variant="outline" onClick={onAnother}>
           <Upload />
-          Import another file
+
+          {t('Import another file')}
         </Button>
       </div>
     </Card>

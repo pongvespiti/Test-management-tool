@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useDebouncedValue } from '@/hooks/use-debounce';
+import { useT } from '@/lib/i18n';
 import { useUserLookup } from '@/services/users';
 import { cn } from '@/lib/utils';
 import { ClearButton } from '@/components/common/clear-button';
@@ -37,6 +38,7 @@ export function AddMemberForm({
   busy: boolean;
   onAdd: (user: UserRef, role: ProjectRole) => Promise<boolean>;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const debounced = useDebouncedValue(search, 250);
@@ -60,7 +62,7 @@ export function AddMemberForm({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="grid w-full gap-2 sm:w-[340px]">
-        <Label htmlFor="add-member-person">Add a person</Label>
+        <Label htmlFor="add-member-person">{t('Add a person')}</Label>
         <div className="relative">
           <Popover open={open} onOpenChange={setOpen} modal>
             <PopoverTrigger asChild>
@@ -75,7 +77,9 @@ export function AddMemberForm({
                 {picked ? (
                   <span className="truncate">{userLabel(picked)}</span>
                 ) : (
-                  <span className="truncate text-muted-foreground">Type a name or username</span>
+                  <span className="truncate text-muted-foreground">
+                    {t('Type a name or username')}
+                  </span>
                 )}
                 <ChevronsUpDown className="opacity-50" />
               </Button>
@@ -84,15 +88,15 @@ export function AddMemberForm({
               {/* The server searches (active users only); cmdk must not filter again. */}
               <Command shouldFilter={false}>
                 <CommandInput
-                  placeholder="Type a name or username"
+                  placeholder={t('Type a name or username')}
                   value={search}
                   onValueChange={setSearch}
                 />
                 <CommandList>
                   <CommandEmpty>
                     {lookup.isFetching
-                      ? 'Searching…'
-                      : 'No active user found (or already a member)'}
+                      ? t('Searching…')
+                      : t('No active user found (or already a member)')}
                   </CommandEmpty>
                   {candidates.map((u) => (
                     <CommandItem
@@ -113,7 +117,7 @@ export function AddMemberForm({
           </Popover>
           {picked && (
             <ClearButton
-              label="Clear the selected person"
+              label={t('Clear the selected person')}
               onClick={() => setPicked(null)}
               className="absolute top-1/2 right-8 -translate-y-1/2"
             />
@@ -121,7 +125,7 @@ export function AddMemberForm({
         </div>
       </div>
       <div className="grid w-[140px] gap-2">
-        <Label htmlFor="add-member-role">Role</Label>
+        <Label htmlFor="add-member-role">{t('Role')}</Label>
         <Select value={role} onValueChange={(v) => setRole(v as ProjectRole)}>
           <SelectTrigger id="add-member-role" className="w-full">
             <SelectValue />
@@ -137,7 +141,7 @@ export function AddMemberForm({
       </div>
       <Button onClick={() => void submit()} disabled={!picked} loading={busy}>
         {!busy && <UserPlus />}
-        Add member
+        {t('Add member')}
       </Button>
     </div>
   );

@@ -101,6 +101,7 @@ export function StandsPage() {
   return (
     <>
       <PageHeader
+        help="stands"
         eyebrow={t('Lab')}
         title={t('Test stands')}
         subtitle={t(

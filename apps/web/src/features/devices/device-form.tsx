@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useDeviceLibrary } from '@/services/device-library';
 import { useCreateDevice, useUpdateDevice } from '@/services/devices';
@@ -34,6 +35,7 @@ const LABEL = 'text-sm font-medium';
 
 /** Register a device, or edit one. */
 export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onClose: () => void }) {
+  const t = useT();
   const { projectId } = useProject();
   const create = useCreateDevice(projectId);
   const update = useUpdateDevice(projectId);
@@ -79,9 +81,11 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{device ? `Edit ${device.name}` : 'New device'}</DialogTitle>
+          <DialogTitle>{device ? `Edit ${device.name}` : t('New device')}</DialogTitle>
           <DialogDescription>
-            A unit, phone or router the team tests with. Whoever takes it is shown as its holder.
+            {t(
+              'A unit, phone or router the team tests with. Whoever takes it is shown as its holder.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -94,10 +98,10 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
         >
           <div className={FIELD}>
             <span className={LABEL} id="device-kind-label">
-              Kind
+              {t('Kind')}
             </span>
             <SegmentedControl
-              aria-label="Kind"
+              aria-label={t('Kind')}
               value={kind}
               onChange={setKind}
               options={DEVICE_KINDS.map((k) => ({ value: k, label: DEVICE_KIND_LABELS[k] }))}
@@ -105,27 +109,27 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
           </div>
           <div className={FIELD}>
             <label htmlFor="device-name" className={LABEL}>
-              Name
+              {t('Name')}
             </label>
             <Input
               id="device-name"
               autoFocus={!device}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Unit A, Phone K9, Router R1 …"
+              placeholder={t('Unit A, Phone K9, Router R1 …')}
               aria-invalid={!!errors.name}
             />
             {error('name')}
           </div>
           {library.items.length > 0 && (
             <div className={FIELD}>
-              <span className={LABEL}>Model from the library</span>
+              <span className={LABEL}>{t('Model from the library')}</span>
               <ComboboxSelect
-                aria-label="Model from the library"
+                aria-label={t('Model from the library')}
                 options={modelOptions}
                 value={libraryItemId}
-                clearLabel="Not in the library"
-                placeholder="Not in the library"
+                clearLabel={t('Not in the library')}
+                placeholder={t('Not in the library')}
                 onChange={(v) => {
                   setLibraryItemId(v);
                   const item = library.items.find((i) => i.id === v);
@@ -137,14 +141,14 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
           <div className="grid gap-4 sm:grid-cols-2">
             <div className={FIELD}>
               <label htmlFor="device-model" className={LABEL}>
-                Model
+                {t('Model')}
               </label>
               <Input id="device-model" value={model} onChange={(e) => setModel(e.target.value)} />
               {error('model')}
             </div>
             <div className={FIELD}>
               <label htmlFor="device-serial" className={LABEL}>
-                Serial number
+                {t('Serial number')}
               </label>
               <Input
                 id="device-serial"
@@ -157,14 +161,14 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
           </div>
           <div className={FIELD}>
             <label htmlFor="device-os" className={LABEL}>
-              OS / firmware
+              {t('OS / firmware')}
             </label>
             <Input
               id="device-os"
               list={osOptions.length > 0 ? 'device-os-options' : undefined}
               value={osVersion}
               onChange={(e) => setOsVersion(e.target.value)}
-              placeholder="Android 15, FW 2.0.1 …"
+              placeholder={t('Android 15, FW 2.0.1 …')}
             />
             {osOptions.length > 0 && (
               <datalist id="device-os-options">
@@ -177,7 +181,7 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
           </div>
           <div className={FIELD}>
             <label htmlFor="device-note" className={LABEL}>
-              Note
+              {t('Note')}
             </label>
             <Textarea
               id="device-note"
@@ -189,10 +193,10 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" loading={create.isPending || update.isPending}>
-              {device ? 'Save' : 'Add device'}
+              {device ? t('Save') : t('Add device')}
             </Button>
           </DialogFooter>
         </form>

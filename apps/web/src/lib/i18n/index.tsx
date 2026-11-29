@@ -20,9 +20,32 @@ export const LOCALE_LABELS: Record<Locale, string> = { en: 'English', th: 'ภ�
 
 const STORAGE_KEY = 'tmt.locale';
 
-/** Text in the chosen language; text that has no translation is returned unchanged. */
-export function translate(locale: Locale, text: string): string {
-  return locale === 'th' ? (TH[text] ?? text) : text;
+/** Values filled into the `{name}` marks of a text. */
+/** Like a React child: missing values (`undefined`, `null`, `false`) show as nothing. */
+export type TextValues = Readonly<Record<string, string | number | boolean | null | undefined>>;
+
+/**
+ * Text in the chosen language; text that has no translation is returned unchanged. `{name}` marks
+ * in the text are replaced by `values.name`, in English as well as in Thai.
+ */
+export function translate(locale: Locale, text: string, values?: TextValues): string {
+  const base = locale === 'th' ? (TH[text] ?? text) : text;
+  if (!values) return base;
+  return base.replace(/\{(\w+)\}/g, (mark, name: string) =>
+    name in values ? shown(values[name]) : mark,
+  );
+}
+
+function shown(value: TextValues[string]): string {
+  return value === undefined || value === null || typeof value === 'boolean' ? '' : String(value);
+}
+
+/** The language in use, for code that runs outside a component (messages, dialogs). */
+let currentLocale: Locale = 'en';
+
+/** `translate` in the language in use; for text shown by plain functions such as toasts. */
+export function translateNow(text: string, values?: TextValues): string {
+  return translate(currentLocale, text, values);
 }
 
 function readStored(): Locale | null {
@@ -49,7 +72,7 @@ interface LocaleValue {
 
 const LocaleContext = createContext<LocaleValue>({ locale: 'en', setLocale: () => undefined });
 
-/** The language of the menu and page titles; remembered per browser. English until chosen. */
+/** The language of the whole app; remembered per browser. English until chosen. */
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en');
 
@@ -61,6 +84,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale;
+    currentLocale = locale;
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
@@ -87,7 +111,10 @@ export function useRelativeTime(): (iso: string) => string {
 }
 
 /** `t('Defects')` → "ข้อบกพร่อง" in Thai. */
-export function useT(): (text: string) => string {
+export function useT(): (text: string, values?: TextValues) => string {
   const { locale } = useLocale();
-  return useCallback((text: string) => translate(locale, text), [locale]);
+  return useCallback(
+    (text: string, values?: TextValues) => translate(locale, text, values),
+    [locale],
+  );
 }

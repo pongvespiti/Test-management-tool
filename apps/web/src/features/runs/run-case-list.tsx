@@ -10,6 +10,7 @@ import { IconButton } from '@/components/common/icon-button';
 import { countsSummary } from '@/components/common/stacked-progress';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { UserAvatar } from '../collab/user-avatar';
 import { effectiveAssignee, PATH_SEP, type CaseGroup } from './run-cases';
@@ -77,6 +78,7 @@ export function RunCaseList({
   draftIds,
   scrollRequest,
 }: Props) {
+  const t = useT();
   const items = useMemo(() => {
     const out: Item[] = [];
     for (const g of groups) {
@@ -172,7 +174,7 @@ export function RunCaseList({
     <div ref={scrollRef} className="relative h-full overflow-auto">
       <table
         className="w-full table-fixed border-separate border-spacing-0 text-sm"
-        aria-label="Cases in this run"
+        aria-label={t('Cases in this run')}
         aria-rowcount={items.length}
       >
         <colgroup>
@@ -189,7 +191,7 @@ export function RunCaseList({
             {selectable && (
               <th className={TH}>
                 <Checkbox
-                  aria-label="Select all cases that match the filters"
+                  aria-label={t('Select all cases that match the filters')}
                   checked={
                     checkedCount > 0 && checkedCount === allIds.length
                       ? true
@@ -201,12 +203,12 @@ export function RunCaseList({
                 />
               </th>
             )}
-            <th className={TH}>ID</th>
+            <th className={TH}>{t('ID')}</th>
             <th className={TH}>
               <div className="flex items-center justify-between gap-1">
-                <span>Title</span>
+                <span>{t('Title')}</span>
                 <IconButton
-                  label={allCollapsed ? 'Expand all sections' : 'Collapse all sections'}
+                  label={allCollapsed ? t('Expand all sections') : t('Collapse all sections')}
                   className="size-6"
                   onClick={() => onCollapseAll(!allCollapsed)}
                 >
@@ -215,15 +217,15 @@ export function RunCaseList({
               </div>
             </th>
             <th className={TH}>
-              <span className="sr-only">Priority</span>
+              <span className="sr-only">{t('Priority')}</span>
             </th>
             <th className={TH}>
-              <span className="sr-only">Assignee</span>
+              <span className="sr-only">{t('Assignee')}</span>
             </th>
             <th className={TH}>
-              <span className="sr-only">Defects</span>
+              <span className="sr-only">{t('Defects')}</span>
             </th>
-            <th className={TH}>Result</th>
+            <th className={TH}>{t('Result')}</th>
           </tr>
         </thead>
         <tbody>
@@ -350,6 +352,7 @@ const CaseRow = memo(function CaseRow({
   onOpen,
   onToggle,
 }: CaseRowProps) {
+  const t = useT();
   const assignee = effectiveAssignee(rc, run);
   return (
     <tr
@@ -396,7 +399,7 @@ const CaseRow = memo(function CaseRow({
         {assignee.user ? (
           <UserAvatar user={assignee.user} size={24} inherited={assignee.inherited} />
         ) : (
-          <span className="text-xs text-muted-foreground" title="Unassigned">
+          <span className="text-xs text-muted-foreground" title={t('Unassigned')}>
             —
           </span>
         )}
@@ -408,7 +411,7 @@ const CaseRow = memo(function CaseRow({
               <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#495057]">
                 <Bug className="size-3.5" aria-hidden />
                 {rc.defectCount}
-                <span className="sr-only"> linked defects</span>
+                <span className="sr-only"> {t('linked defects')}</span>
               </span>
             </TooltipTrigger>
             <TooltipContent>
@@ -422,9 +425,9 @@ const CaseRow = memo(function CaseRow({
         {dirty && (
           <span
             className="ml-1.5 inline-block size-2 rounded-full bg-primary align-middle"
-            title="Unsaved changes"
+            title={t('Unsaved changes')}
           >
-            <span className="sr-only">Unsaved changes</span>
+            <span className="sr-only">{t('Unsaved changes')}</span>
           </span>
         )}
       </td>

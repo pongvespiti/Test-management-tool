@@ -8,6 +8,7 @@ import { DefectStatusBadge, ResultBadge } from '@/components/common/badges';
 import { EmptyState } from '@/components/common/empty-state';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { SectionCard } from '@/features/reports/report-ui';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { SEVERITY_DOTS } from '@/lib/status';
 import { useProject } from '@/providers/project-provider';
@@ -32,16 +33,17 @@ export function AttentionList({
   /** 'this release' or 'the project' (wording of the empty state). */
   scope: string;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   return (
     <SectionCard
-      title="Needs attention — NG & conditional results"
+      title={t('Needs attention — NG & conditional results')}
       actions={
         <Link
           href={routes.plans(projectId)}
           className="text-sm font-semibold text-primary hover:underline"
         >
-          Open plans
+          {t('Open plans')}
         </Link>
       }
       flush
@@ -51,7 +53,7 @@ export function AttentionList({
         <EmptyState
           compact
           icon={<Smile className="size-6" strokeWidth={1.6} />}
-          title="Nothing needs attention"
+          title={t('Nothing needs attention')}
           description={`No NG or OK-with-condition results in ${scope}.`}
         />
       ) : (
@@ -95,7 +97,9 @@ export function AttentionList({
                     </TooltipContent>
                   </Tooltip>
                 ) : item.status === 'ng' ? (
-                  <span className="flex-none text-xs text-muted-foreground">No defect linked</span>
+                  <span className="flex-none text-xs text-muted-foreground">
+                    {t('No defect linked')}
+                  </span>
                 ) : null}
               </ListRow>
             );
@@ -117,16 +121,17 @@ export function OpenDefectsList({
   /** 'this release' or 'the project' (wording of the empty state). */
   scope: string;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   return (
     <SectionCard
-      title="Open defects"
+      title={t('Open defects')}
       actions={
         <Link
           href={routes.defects(projectId)}
           className="text-sm font-semibold text-primary hover:underline"
         >
-          {total > defects.length ? `View all ${total}` : 'View all'}
+          {total > defects.length ? `View all ${total}` : t('View all')}
         </Link>
       }
       flush
@@ -136,7 +141,7 @@ export function OpenDefectsList({
         <EmptyState
           compact
           icon={<CheckCheck className="size-6" strokeWidth={1.6} />}
-          title="No open defects"
+          title={t('No open defects')}
           description={`Open defects of ${scope} show up here until they are resolved.`}
         />
       ) : (

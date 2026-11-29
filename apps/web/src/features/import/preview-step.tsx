@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatNumber, pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { CASE_STATUS_TONES, PLAN_STATUS_TONES, type Tone } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { INFO_WARNINGS, rowsText } from './import-model';
@@ -89,6 +90,7 @@ export function PreviewStep({
   preview: ImportPreviewDTO;
   suiteLabel: string;
 }) {
+  const t = useT();
   const c = preview.counts;
   const problems = preview.warnings.filter((w) => !INFO_WARNINGS.has(w.kind));
   const infos = preview.warnings.filter((w) => INFO_WARNINGS.has(w.kind));
@@ -96,8 +98,12 @@ export function PreviewStep({
     <div className="flex flex-col gap-4">
       <Card className="gap-4 px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Check before import · {suiteLabel}</h2>
-          <span className="text-sm text-muted-foreground">Dry run — nothing is saved yet</span>
+          <h2 className="font-semibold">
+            {t('Check before import · {suiteLabel}', { suiteLabel })}
+          </h2>
+          <span className="text-sm text-muted-foreground">
+            {t('Dry run — nothing is saved yet')}
+          </span>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="test cases" value={c.cases} tone="good" />
@@ -113,7 +119,7 @@ export function PreviewStep({
         </div>
         {preview.newFields.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-sm text-muted-foreground">New fields:</span>
+            <span className="text-sm text-muted-foreground">{t('New fields:')}</span>
             {preview.newFields.map((f) => (
               <Badge key={f.key} variant="secondary">
                 {f.label}
@@ -124,7 +130,8 @@ export function PreviewStep({
         {preview.warnings.length === 0 ? (
           <p className="flex items-center gap-2 text-sm">
             <CircleCheck aria-hidden className="size-[18px] text-success" />
-            No warnings — the file reads cleanly.
+
+            {t('No warnings — the file reads cleanly.')}
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -137,16 +144,18 @@ export function PreviewStep({
       <Card className="gap-0 py-0">
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
           <h2 className="font-semibold">
-            Preview · first {formatNumber(preview.sample.length)} of {formatNumber(c.cases)}
+            {t('Preview · first')} {formatNumber(preview.sample.length)} {t('of')}{' '}
+            {formatNumber(c.cases)}
           </h2>
           <span className="text-sm text-muted-foreground">
-            How the cases will look in the library
+            {t('How the cases will look in the library')}
           </span>
         </div>
         {preview.sample.length === 0 ? (
           <p className="px-5 pb-4 text-sm text-muted-foreground">
-            No test cases were found with this mapping. Go back and check the header row and the
-            Title / Case code columns.
+            {t(
+              'No test cases were found with this mapping. Go back and check the header row and the Title / Case code columns.',
+            )}
           </p>
         ) : (
           // One scroll container for both axes, so the header row stays visible (sticky).
@@ -154,14 +163,14 @@ export function PreviewStep({
             <table className="w-full min-w-[1100px] caption-bottom text-sm [&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-card">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-14">Row</TableHead>
-                  <TableHead className="w-[180px]">Section</TableHead>
-                  <TableHead className="w-[90px]">Code</TableHead>
-                  <TableHead className="w-[220px]">Title</TableHead>
-                  <TableHead className="w-[120px]">Type · priority</TableHead>
-                  <TableHead>Procedure</TableHead>
-                  <TableHead>Expected result</TableHead>
-                  <TableHead className="w-20">Action</TableHead>
+                  <TableHead className="w-14">{t('Row')}</TableHead>
+                  <TableHead className="w-[180px]">{t('Section')}</TableHead>
+                  <TableHead className="w-[90px]">{t('Code')}</TableHead>
+                  <TableHead className="w-[220px]">{t('Title')}</TableHead>
+                  <TableHead className="w-[120px]">{t('Type · priority')}</TableHead>
+                  <TableHead>{t('Procedure')}</TableHead>
+                  <TableHead>{t('Expected result')}</TableHead>
+                  <TableHead className="w-20">{t('Action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

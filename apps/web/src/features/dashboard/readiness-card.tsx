@@ -6,6 +6,7 @@ import { StatusPill } from '@/components/common/status-pill';
 import { formatDuration } from '@/features/runs/time';
 import { SectionCard } from '@/features/reports/report-ui';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { routes, toQueryString } from '@/lib/routes';
 import { READINESS_LABELS, READINESS_TONES, readinessMessage } from './readiness-format';
 
@@ -29,13 +30,14 @@ export function ReadinessCard({
   releaseId: number | null;
   data: Pick<DashboardDTO, 'readiness' | 'kpis' | 'retest'>;
 }) {
+  const t = useT();
   const { readiness: r, kpis, retest } = data;
   const blockers = kpis.openDefectsBySeverity.critical + kpis.openDefectsBySeverity.major;
   const link = 'font-semibold text-primary hover:underline';
   return (
     <SectionCard
-      title="Release readiness"
-      subtitle="Untested cases of the open test plans against the release end date."
+      title={t('Release readiness')}
+      subtitle={t('Untested cases of the open test plans against the release end date.')}
       actions={
         <StatusPill tone={READINESS_TONES[r.state]} size="md">
           {READINESS_LABELS[r.state]}
@@ -46,22 +48,22 @@ export function ReadinessCard({
       {r.total > 0 && (
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
           <Figure
-            label="Untested"
+            label={t('Untested')}
             value={formatNumber(r.remaining)}
             hint={`of ${formatNumber(r.total)} cases`}
           />
           <Figure
-            label="Estimated time left"
+            label={t('Estimated time left')}
             value={r.remainingMinutes > 0 ? formatDuration(r.remainingMinutes * 60) : '—'}
             hint={r.remainingMinutes > 0 ? undefined : 'No case estimates'}
           />
           <Figure
-            label="Pace"
+            label={t('Pace')}
             value={`${r.perDay} / day`}
             hint={`${formatNumber(r.executedLast7Days)} cases in the last 7 days`}
           />
           <Figure
-            label="Days to the end date"
+            label={t('Days to the end date')}
             value={r.daysLeft === null ? '—' : String(r.daysLeft)}
             hint={
               r.daysLeft === null ? 'No end date' : r.daysLeft < 0 ? 'Past the end date' : undefined
@@ -70,7 +72,7 @@ export function ReadinessCard({
         </dl>
       )}
       <p className="mt-4 border-t border-divider pt-3 text-sm text-muted-foreground">
-        Also in the way:{' '}
+        {t('Also in the way:')}{' '}
         {blockers > 0 ? (
           <Link
             href={`${routes.defects(projectId)}${toQueryString({
@@ -80,21 +82,22 @@ export function ReadinessCard({
             })}`}
             className={link}
           >
-            {blockers} critical or major open defects
+            {t('{blockers} critical or major open defects', { blockers })}
           </Link>
         ) : (
           <span>
-            <span className="font-semibold text-foreground">0</span> critical or major open defects
+            <span className="font-semibold text-foreground">0</span>{' '}
+            {t('critical or major open defects')}
           </span>
         )}
         {' · '}
         <span>
-          <span className="font-semibold text-foreground">{kpis.counts.ng}</span> NG results
+          <span className="font-semibold text-foreground">{kpis.counts.ng}</span> {t('NG results')}
         </span>
         {' · '}
         <span>
-          <span className="font-semibold text-foreground">{retest.total}</span> fixes waiting for a
-          retest
+          <span className="font-semibold text-foreground">{retest.total}</span>{' '}
+          {t('fixes waiting for a retest')}
         </span>
       </p>
     </SectionCard>

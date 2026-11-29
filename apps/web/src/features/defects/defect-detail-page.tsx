@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { translateNow, useT } from '@/lib/i18n';
 import { useActivity } from '@/services/collab';
 import { useDefect, useDeleteDefect } from '@/services/defects';
 import { useIntegrationsStatus } from '@/services/integrations';
@@ -45,6 +46,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** Route `/projects/[projectId]/defects/[defectId]`. */
 export function DefectDetailPage() {
+  const t = useT();
   const { projectId } = useProject();
   const params = useParams<{ defectId?: string | string[] }>();
   const raw = params?.defectId;
@@ -55,8 +57,8 @@ export function DefectDetailPage() {
   if (defectId === null)
     return (
       <>
-        <PageHeader title="Defect" breadcrumbs={crumbs} />
-        <ErrorAlert error={new Error('This defect address is not valid.')} title="Not found" />
+        <PageHeader help="defect" title="Defect" breadcrumbs={crumbs} />
+        <ErrorAlert error={new Error('This defect address is not valid.')} title={t('Not found')} />
       </>
     );
   if (defect.isPending)
@@ -68,11 +70,15 @@ export function DefectDetailPage() {
   if (defect.isError || !defect.data)
     return (
       <>
-        <PageHeader title="Defect" breadcrumbs={[...crumbs, { label: `#${defectId}` }]} />
+        <PageHeader
+          help="defect"
+          title="Defect"
+          breadcrumbs={[...crumbs, { label: `#${defectId}` }]}
+        />
         <div className="flex max-w-[560px] flex-col gap-4">
           <ErrorAlert error={defect.error} onRetry={() => void defect.refetch()} />
           <Button asChild variant="outline" className="w-fit">
-            <Link href={routes.defects(projectId)}>Back to defects</Link>
+            <Link href={routes.defects(projectId)}>{t('Back to defects')}</Link>
           </Button>
         </div>
       </>
@@ -82,6 +88,7 @@ export function DefectDetailPage() {
 
 /** Defect detail: reproduction, linked results, evidence, discussion, workflow and Jira. */
 function DefectDetail({ defect: d }: { defect: DefectDTO }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const router = useRouter();
   const integrations = useIntegrationsStatus(projectId);
@@ -95,7 +102,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
     confirmDelete(`defect ${d.key}`, async () => {
       try {
         await remove.mutateAsync(d.id);
-        notifySuccess(`${d.key} deleted.`);
+        notifySuccess(translateNow('{key} deleted.', { key: d.key }));
         router.push(routes.defects(projectId));
       } catch (err) {
         notifyError(err, 'Could not delete the defect');
@@ -105,6 +112,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
   return (
     <>
       <PageHeader
+        help="defect"
         breadcrumbs={[{ label: 'Defects', href: routes.defects(projectId) }, { label: d.key }]}
         eyebrow={<MonoId className="text-sm">{d.key}</MonoId>}
         badges={
@@ -115,19 +123,19 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
             </span>
             <span className="text-sm text-muted-foreground">·</span>
             <span className="text-sm">
-              Priority <PriorityLabel priority={d.priority} />
+              {t('Priority')} <PriorityLabel priority={d.priority} />
             </span>
           </>
         }
         title={d.title}
         subtitle={
           <>
-            Reported by {d.reporter?.displayName ?? 'unknown'} ·{' '}
+            {t('Reported by')} {d.reporter?.displayName ?? 'unknown'} ·{' '}
             <span title={formatDateTime(d.createdAt)}>{formatRelative(d.createdAt)}</span>
             {d.updatedAt !== d.createdAt && (
               <>
                 {' '}
-                · updated{' '}
+                {t('· updated')}{' '}
                 <span title={formatDateTime(d.updatedAt)}>{formatRelative(d.updatedAt)}</span>
               </>
             )}
@@ -135,11 +143,12 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
         }
         actions={
           <>
-            <CopyButton value={link} label="Copy link to this defect" />
+            <CopyButton value={link} label={t('Copy link to this defect')} />
             {canEdit && (
               <Button onClick={() => setEditing(true)}>
                 <Pencil />
-                Edit
+
+                {t('Edit')}
               </Button>
             )}
             {can('deleteDefects') && (
@@ -149,7 +158,8 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
                 onClick={onDelete}
               >
                 <Trash2 />
-                Delete
+
+                {t('Delete')}
               </Button>
             )}
           </>
@@ -158,13 +168,17 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[992px]:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Section title="Reproduction">
+          <Section title={t('Reproduction')}>
             <div className="flex flex-col gap-4">
-              {d.description && <TextBlock label="Description" value={d.description} />}
-              <TextBlock label="Steps to reproduce" value={d.steps} empty="Not described" />
+              {d.description && <TextBlock label={t('Description')} value={d.description} />}
+              <TextBlock
+                label={t('Steps to reproduce')}
+                value={d.steps}
+                empty={t('Not described')}
+              />
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextBlock label="Expected" value={d.expected} />
-                <TextBlock label="Actual" value={d.actual} tone={d.actual ? 'red' : 'gray'} />
+                <TextBlock label={t('Expected')} value={d.expected} />
+                <TextBlock label={t('Actual')} value={d.actual} tone={d.actual ? 'red' : 'gray'} />
               </div>
             </div>
           </Section>
@@ -186,8 +200,8 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
           <Card className="px-5">
             <Tabs defaultValue="comments">
               <TabsList>
-                <TabsTrigger value="comments">Comments</TabsTrigger>
-                <TabsTrigger value="activity">Activity</TabsTrigger>
+                <TabsTrigger value="comments">{t('Comments')}</TabsTrigger>
+                <TabsTrigger value="activity">{t('Activity')}</TabsTrigger>
               </TabsList>
               <TabsContent value="comments" className="pt-2">
                 <CommentsPanel entityType="defect" entityId={d.id} canComment={can('comment')} />
@@ -200,46 +214,46 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <Section title="Workflow">
+          <Section title={t('Workflow')}>
             <DefectWorkflow defect={d} canEdit={canEdit} />
           </Section>
 
-          <Section title="Details">
+          <Section title={t('Details')}>
             <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
-              <Property label="Assignee">
+              <Property label={t('Assignee')}>
                 {d.assignee ? (
                   <span className="flex items-center gap-1.5">
                     <UserAvatar user={d.assignee} size={22} />
                     {d.assignee.displayName}
                   </span>
                 ) : (
-                  <span className="text-muted-foreground">Unassigned</span>
+                  <span className="text-muted-foreground">{t('Unassigned')}</span>
                 )}
               </Property>
-              <Property label="Reporter">{d.reporter?.displayName ?? '—'}</Property>
-              <Property label="Release">{d.release?.name ?? '—'}</Property>
-              <Property label="Found in build">{d.foundInBuild?.name ?? '—'}</Property>
-              <Property label="Fixed in build">{d.fixedInBuild?.name ?? '—'}</Property>
-              <Property label="Found in">{d.foundIn || '—'}</Property>
-              <Property label="Fixed in">{d.fixedIn || '—'}</Property>
-              <Property label="Resolved">{formatDateTime(d.resolvedAt)}</Property>
-              <Property label="Closed">{formatDateTime(d.closedAt)}</Property>
-              <Property label="Created">{formatDateTime(d.createdAt)}</Property>
+              <Property label={t('Reporter')}>{d.reporter?.displayName ?? '—'}</Property>
+              <Property label={t('Release')}>{d.release?.name ?? '—'}</Property>
+              <Property label={t('Found in build')}>{d.foundInBuild?.name ?? '—'}</Property>
+              <Property label={t('Fixed in build')}>{d.fixedInBuild?.name ?? '—'}</Property>
+              <Property label={t('Found in')}>{d.foundIn || '—'}</Property>
+              <Property label={t('Fixed in')}>{d.fixedIn || '—'}</Property>
+              <Property label={t('Resolved')}>{formatDateTime(d.resolvedAt)}</Property>
+              <Property label={t('Closed')}>{formatDateTime(d.closedAt)}</Property>
+              <Property label={t('Created')}>{formatDateTime(d.createdAt)}</Property>
             </dl>
             {d.environment && (
               <div className="mt-1 flex flex-col gap-1">
-                <FieldLabel as="div">Environment</FieldLabel>
+                <FieldLabel as="div">{t('Environment')}</FieldLabel>
                 <p className="text-sm whitespace-multiline">{d.environment}</p>
               </div>
             )}
           </Section>
 
           {jira ? (
-            <Section title="Jira">
+            <Section title={t('Jira')}>
               <JiraPanel defect={d} jira={jira} canUse={can('useIntegrations')} />
             </Section>
           ) : d.externalKey ? (
-            <Section title="External issue">
+            <Section title={t('External issue')}>
               <JiraKey issueKey={d.externalKey} url={d.externalUrl} status={d.externalStatus} />
             </Section>
           ) : null}
@@ -249,7 +263,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
-            <DialogTitle>Edit {d.key}</DialogTitle>
+            <DialogTitle>{t('Edit {key}', { key: d.key })}</DialogTitle>
           </DialogHeader>
           {editing && (
             <DefectForm
@@ -266,6 +280,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
 }
 
 function DefectActivity({ defectId }: { defectId: number }) {
+  const t = useT();
   const { projectId } = useProject();
   const activity = useActivity(projectId, { entityType: 'defect', entityId: defectId, limit: 50 });
   const list = activity.data ?? [];
@@ -274,7 +289,8 @@ function DefectActivity({ defectId }: { defectId: number }) {
       {list.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <History className="size-4" aria-hidden />
-          No activity recorded.
+
+          {t('No activity recorded.')}
         </p>
       ) : (
         <ol className="m-0 ml-1 flex list-none flex-col gap-3 border-l-2 border-[#dee2e6] p-0 pl-4">
@@ -286,7 +302,7 @@ function DefectActivity({ defectId }: { defectId: number }) {
               />
               <p className="text-sm">{a.summary}</p>
               <p className="text-xs text-muted-foreground" title={formatDateTime(a.createdAt)}>
-                {a.user?.displayName ?? 'System'} · {formatRelative(a.createdAt)}
+                {a.user?.displayName ?? t('System')} · {formatRelative(a.createdAt)}
               </p>
             </li>
           ))}

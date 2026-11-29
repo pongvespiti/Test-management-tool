@@ -12,6 +12,7 @@ import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDisclosure } from '@/hooks/use-disclosure';
+import { useT } from '@/lib/i18n';
 import { useProjects } from '@/services/projects';
 import { routes } from '@/lib/routes';
 import { GRAY } from '@/lib/status';
@@ -25,6 +26,7 @@ export function sortProjects(projects: readonly ProjectDTO[]): ProjectDTO[] {
 }
 
 function ProjectCard({ project }: { project: ProjectDTO }) {
+  const t = useT();
   return (
     <Link
       href={routes.project(project.id)}
@@ -40,7 +42,7 @@ function ProjectCard({ project }: { project: ProjectDTO }) {
         <div className="flex items-center justify-between gap-2">
           <ProjectKey className="px-2">{project.key}</ProjectKey>
           <div className="flex items-center gap-1.5">
-            {project.isArchived && <StatusPill tone={GRAY}>Archived</StatusPill>}
+            {project.isArchived && <StatusPill tone={GRAY}>{t('Archived')}</StatusPill>}
             <RoleBadge role={project.myRole} />
           </div>
         </div>
@@ -54,6 +56,7 @@ function ProjectCard({ project }: { project: ProjectDTO }) {
 }
 
 export function ProjectsPage() {
+  const t = useT();
   const { isAdmin } = useAuth();
   const projects = useProjects();
   const [createOpen, createDialog] = useDisclosure(false);
@@ -62,15 +65,17 @@ export function ProjectsPage() {
   const newProjectButton = isAdmin && (
     <Button onClick={createDialog.open}>
       <Plus />
-      New project
+
+      {t('New project')}
     </Button>
   );
 
   return (
     <>
       <PageHeader
+        help="projects"
         title="Projects"
-        subtitle="Choose a project to open its dashboard, library and test plans."
+        subtitle={t('Choose a project to open its dashboard, library and test plans.')}
         actions={newProjectButton}
       />
       <QueryState query={projects}>
@@ -79,12 +84,16 @@ export function ProjectsPage() {
             <EmptyState
               icon={<FolderPlus className="size-6" strokeWidth={1.6} />}
               title={
-                isAdmin ? 'Create your first project' : 'You are not a member of any project yet'
+                isAdmin
+                  ? t('Create your first project')
+                  : t('You are not a member of any project yet')
               }
               description={
                 isAdmin
-                  ? 'A project holds the test case library, releases, test plans and defects of one product line.'
-                  : 'Ask a project lead or an administrator to add you as a member.'
+                  ? t(
+                      'A project holds the test case library, releases, test plans and defects of one product line.',
+                    )
+                  : t('Ask a project lead or an administrator to add you as a member.')
               }
               action={newProjectButton}
             />

@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { downloadSuiteExport, useDeleteSuite, useUpdateSuite } from '@/services/library';
 import { pluralize } from '@/lib/format';
@@ -53,6 +54,7 @@ interface SuiteEditorProps {
 
 /** Name/prefix, custom fields and environment template of one suite. Mount with `key={suite.id}`. */
 export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEditorProps) {
+  const t = useT();
   const update = useUpdateSuite(projectId);
   const remove = useDeleteSuite(projectId);
   const form = useForm<SuiteFormValues>({ defaultValues: toFormValues(suite), resolver });
@@ -62,7 +64,7 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
     try {
       await update.mutateAsync({ suiteId: suite.id, ...toSuiteBody(values) });
       form.reset(savedFormValues(values));
-      notifySuccess(`Suite ${values.name} saved.`);
+      notifySuccess(translateNow('Suite {name} saved.', { name: values.name }));
     } catch (err) {
       if (err instanceof ApiError && err.code === 'SUITE_PREFIX_TAKEN')
         form.setError('prefix', { message: 'Another suite of this project uses this prefix' });
@@ -89,7 +91,11 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
   const setArchived = async (isArchived: boolean) => {
     try {
       await update.mutateAsync({ suiteId: suite.id, isArchived });
-      notifySuccess(isArchived ? `Suite ${suite.name} archived.` : `Suite ${suite.name} restored.`);
+      notifySuccess(
+        isArchived
+          ? translateNow('Suite {name} archived.', { name: suite.name })
+          : translateNow('Suite {name} restored.', { name: suite.name }),
+      );
     } catch (err) {
       notifyError(err, 'Could not change the suite');
     }
@@ -101,7 +107,7 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
       async () => {
         try {
           await remove.mutateAsync(suite.id);
-          notifySuccess(`Suite ${suite.name} deleted.`);
+          notifySuccess(translateNow('Suite {name} deleted.', { name: suite.name }));
           onDeleted();
         } catch (err) {
           if (err instanceof ApiError && err.code === 'SUITE_IN_USE')
@@ -123,17 +129,22 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-semibold">{suite.name}</h2>
-                {suite.isArchived && <Badge variant="secondary">Archived</Badge>}
+                {suite.isArchived && <Badge variant="secondary">{t('Archived')}</Badge>}
               </div>
               <p className="text-sm text-muted-foreground">
-                {pluralize(suite.caseCount, 'test case')} · system ids like{' '}
+                {pluralize(suite.caseCount, 'test case')} {t('· system ids like')}{' '}
                 <MonoId>{`${suite.prefix}-001`}</MonoId>
               </p>
             </div>
             {/* Not modal: the items open confirmations. */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" size="icon" aria-label="More suite actions">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t('More suite actions')}
+                >
                   <Ellipsis />
                 </Button>
               </DropdownMenuTrigger>
@@ -146,18 +157,20 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
                   }
                 >
                   <Download />
-                  Export cases (.xlsx)
+
+                  {t('Export cases (.xlsx)')}
                 </DropdownMenuItem>
                 {!readOnly && (
                   <>
                     <DropdownMenuItem onSelect={() => void setArchived(!suite.isArchived)}>
                       {suite.isArchived ? <ArchiveRestore /> : <Archive />}
-                      {suite.isArchived ? 'Restore suite' : 'Archive suite'}
+                      {suite.isArchived ? t('Restore suite') : t('Archive suite')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" onSelect={onDelete}>
                       <Trash2 />
-                      Delete suite
+
+                      {t('Delete suite')}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -171,7 +184,7 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>{t('Name')}</FormLabel>
                     <FormControl>
                       <Input required readOnly={readOnly} {...field} />
                     </FormControl>
@@ -184,7 +197,7 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
                 name="prefix"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>ID prefix</FormLabel>
+                    <FormLabel>{t('ID prefix')}</FormLabel>
                     <FormControl>
                       <Input
                         required
@@ -193,7 +206,7 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
                         onChange={(e) => field.onChange(e.currentTarget.value.toUpperCase())}
                       />
                     </FormControl>
-                    <FormDescription>1–10 letters/digits</FormDescription>
+                    <FormDescription>{t('1–10 letters/digits')}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -204,13 +217,14 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
               name="topic"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Topic</FormLabel>
+                  <FormLabel>{t('Topic')}</FormLabel>
                   <FormControl>
                     <Input readOnly={readOnly} {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormDescription>
-                    Suites of one topic are listed together, e.g. one suite per unit model under
-                    “Adapter operation test”. Empty = the suite name.
+                    {t(
+                      'Suites of one topic are listed together, e.g. one suite per unit model under “Adapter operation test”. Empty = the suite name.',
+                    )}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -221,7 +235,7 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>{t('Description')}</FormLabel>
                   <FormControl>
                     <Textarea rows={2} readOnly={readOnly} {...field} />
                   </FormControl>
@@ -233,19 +247,21 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
         </Card>
 
         <Card className="gap-1 px-5">
-          <h3 className="font-semibold">Custom fields</h3>
+          <h3 className="font-semibold">{t('Custom fields')}</h3>
           <p className="mb-3 text-sm text-muted-foreground">
-            Extra columns of this suite&apos;s test cases. Fields marked “Show in table” appear as
-            columns in the library.
+            {t(
+              "Extra columns of this suite's test cases. Fields marked “Show in table” appear as columns in the library.",
+            )}
           </p>
           <FieldDefsEditor form={form} readOnly={readOnly} />
         </Card>
 
         <Card className="gap-1 px-5">
-          <h3 className="font-semibold">Environment template</h3>
+          <h3 className="font-semibold">{t('Environment template')}</h3>
           <p className="mb-3 text-sm text-muted-foreground">
-            Labels a tester fills in for every test run of this suite (shown in the run header and
-            the exported report).
+            {t(
+              'Labels a tester fills in for every test run of this suite (shown in the run header and the exported report).',
+            )}
           </p>
           <EnvTemplateEditor form={form} readOnly={readOnly} />
         </Card>
@@ -258,7 +274,7 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
             )}
           >
             <p className={cn('text-sm', dirty ? 'text-foreground' : 'text-muted-foreground')}>
-              {dirty ? 'You have unsaved changes.' : 'All changes saved.'}
+              {dirty ? t('You have unsaved changes.') : t('All changes saved.')}
             </p>
             <div className="flex gap-2">
               <Button
@@ -267,10 +283,10 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
                 disabled={!dirty}
                 onClick={() => form.reset()}
               >
-                Discard
+                {t('Discard')}
               </Button>
               <Button type="submit" disabled={!dirty} loading={update.isPending}>
-                Save suite
+                {t('Save suite')}
               </Button>
             </div>
           </Card>

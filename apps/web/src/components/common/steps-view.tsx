@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { ResultBadge } from './badges';
 import { MultilineText } from './multiline-text';
 
@@ -21,16 +22,17 @@ export function StepsView({
   steps: readonly Pick<RunStepDTO, 'action' | 'expected' | 'sharedStepName'>[];
   results?: readonly StepResultDTO[] | null;
 }) {
-  if (steps.length === 0) return <p className="text-sm text-muted-foreground">No steps</p>;
+  const t = useT();
+  if (steps.length === 0) return <p className="text-sm text-muted-foreground">{t('No steps')}</p>;
   return (
     <div className="rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-11">#</TableHead>
-            <TableHead>Action</TableHead>
-            <TableHead>Expected result</TableHead>
-            {results && <TableHead className="w-28">Result</TableHead>}
+            <TableHead>{t('Action')}</TableHead>
+            <TableHead>{t('Expected result')}</TableHead>
+            {results && <TableHead className="w-28">{t('Result')}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -42,7 +44,7 @@ export function StepsView({
                 <TableCell className="align-top whitespace-normal">
                   {s.sharedStepName && (
                     <p className="mb-0.5 text-xs text-muted-foreground">
-                      Shared: {s.sharedStepName}
+                      {t('Shared: {sharedStepName}', { sharedStepName: s.sharedStepName })}
                     </p>
                   )}
                   <MultilineText value={s.action} />

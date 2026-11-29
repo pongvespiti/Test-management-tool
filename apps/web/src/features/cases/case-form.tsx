@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreateCase, useFetchCase, useUpdateCase } from '@/services/library';
 import { useOptions } from '@/services/options';
@@ -95,10 +96,12 @@ interface CaseFormProps {
  * that changed; review rules (project `requireCaseReview`) shape the status choices.
  */
 function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }: CaseFormProps) {
+  const t = useT();
   const { project, can } = useProject();
   const templates = useOptions().data?.caseTemplates;
   const templateOptions = useMemo(
-    () => (templates ?? []).map((t) => ({ value: t, label: TEMPLATE_LABELS[t] })),
+    () =>
+      (templates ?? []).map((template) => ({ value: template, label: TEMPLATE_LABELS[template] })),
     [templates],
   );
   /** Under review rules only leads make cases ready (others submit them for review). */
@@ -153,7 +156,10 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
       ? 'Ready after a lead’s review'
       : undefined;
 
-  const tagSuggestions = useMemo(() => (tagsQuery.data ?? []).map((t) => t.tag), [tagsQuery.data]);
+  const tagSuggestions = useMemo(
+    () => (tagsQuery.data ?? []).map((item) => item.tag),
+    [tagsQuery.data],
+  );
   const usedSharedIds = useMemo(() => usedSharedStepIds(values.steps), [values.steps]);
 
   const setSteps = (steps: EditorStep[]) => {
@@ -178,10 +184,17 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
       }
       if (testCase && initial.status === 'ready' && saved.status === 'draft' && reviewGated) {
         notifySuccess(
-          `${saved.displayId} saved and moved back to Draft. Submit it for review when it is ready.`,
+          translateNow(
+            '{displayId} saved and moved back to Draft. Submit it for review when it is ready.',
+            { displayId: saved.displayId },
+          ),
         );
       } else {
-        notifySuccess(testCase ? `${saved.displayId} saved.` : `${saved.displayId} created.`);
+        notifySuccess(
+          testCase
+            ? translateNow('{displayId} saved.', { displayId: saved.displayId })
+            : translateNow('{displayId} created.', { displayId: saved.displayId }),
+        );
       }
       onDone(saved);
     } catch (err) {
@@ -250,11 +263,12 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
           {conflict && (
             <Alert variant="warning">
               <TriangleAlert />
-              <AlertTitle>Changed by someone else</AlertTitle>
+              <AlertTitle>{t('Changed by someone else')}</AlertTitle>
               <AlertDescription>
                 <p>
-                  Another person saved this case while you were editing. Load their version to
-                  continue (copy your text first if you need it), or cancel.
+                  {t(
+                    'Another person saved this case while you were editing. Load their version to continue (copy your text first if you need it), or cancel.',
+                  )}
                 </p>
                 <Button
                   type="button"
@@ -262,7 +276,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                   className="mt-1 bg-warning text-white hover:bg-warning/90"
                   onClick={() => void loadLatest()}
                 >
-                  Load latest version
+                  {t('Load latest version')}
                 </Button>
               </AlertDescription>
             </Alert>
@@ -273,13 +287,13 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="sectionId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Section</FormLabel>
+                  <FormLabel>{t('Section')}</FormLabel>
                   <FormControl>
                     <ComboboxSelect
                       options={sectionOptions}
                       value={field.value}
                       onChange={(v) => field.onChange(v ?? '')}
-                      searchPlaceholder="Search sections…"
+                      searchPlaceholder={t('Search sections…')}
                     />
                   </FormControl>
                   <FormMessage />
@@ -291,11 +305,11 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Case code</FormLabel>
+                  <FormLabel>{t('Case code')}</FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
-                  <FormDescription>Your own number, e.g. 3-2-1</FormDescription>
+                  <FormDescription>{t('Your own number, e.g. 3-2-1')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -306,7 +320,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
             name="title"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Title</FormLabel>
+                <FormLabel>{t('Title')}</FormLabel>
                 <FormControl>
                   <Input required autoFocus {...field} />
                 </FormControl>
@@ -317,7 +331,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
           <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
             <div className="grid gap-2">
               <span id={typeLabelId} className="text-sm leading-none font-medium">
-                Type
+                {t('Type')}
               </span>
               <SegmentedControl
                 aria-labelledby={typeLabelId}
@@ -331,7 +345,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="priority"
               render={({ field }) => (
                 <FormItem className="w-[160px]">
-                  <FormLabel>Priority</FormLabel>
+                  <FormLabel>{t('Priority')}</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger className="w-full">
@@ -354,7 +368,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="status"
               render={({ field }) => (
                 <FormItem className="w-[180px]">
-                  <FormLabel>Status</FormLabel>
+                  <FormLabel>{t('Status')}</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange} disabled={inReview}>
                     <FormControl>
                       <SelectTrigger className="w-full">
@@ -376,8 +390,9 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
           </div>
           {reviewGated && !inReview && initial.status !== 'ready' && (
             <p className="-mt-2 text-xs text-muted-foreground">
-              This project reviews test cases: save the case as Draft, then use “Submit for review”.
-              A lead’s approval makes it Ready.
+              {t(
+                'This project reviews test cases: save the case as Draft, then use “Submit for review”. A lead’s approval makes it Ready.',
+              )}
             </p>
           )}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-12">
@@ -386,7 +401,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="tags"
               render={({ field }) => (
                 <FormItem className="col-span-2 sm:col-span-5">
-                  <FormLabel>Tags</FormLabel>
+                  <FormLabel>{t('Tags')}</FormLabel>
                   <FormControl>
                     <TagsInput
                       value={field.value}
@@ -396,7 +411,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                       placeholder="e.g. smoke, wifi"
                     />
                   </FormControl>
-                  <FormDescription>Enter or comma adds a tag</FormDescription>
+                  <FormDescription>{t('Enter or comma adds a tag')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -406,7 +421,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="estimate"
               render={({ field }) => (
                 <FormItem className="sm:col-span-3">
-                  <FormLabel>Estimate</FormLabel>
+                  <FormLabel>{t('Estimate')}</FormLabel>
                   <div className="relative">
                     <FormControl>
                       <Input
@@ -423,11 +438,11 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                       aria-hidden
                       className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground"
                     >
-                      min
+                      {t('min')}
                     </span>
                   </div>
                   <FormDescription>
-                    {estimateMinutes > 0 ? formatMinutes(estimateMinutes) : 'In minutes'}
+                    {estimateMinutes > 0 ? formatMinutes(estimateMinutes) : t('In minutes')}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -438,11 +453,11 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="references"
               render={({ field }) => (
                 <FormItem className="sm:col-span-4">
-                  <FormLabel>References</FormLabel>
+                  <FormLabel>{t('References')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="REQ-12, ACS-345" {...field} />
+                    <Input placeholder={t('REQ-12, ACS-345')} {...field} />
                   </FormControl>
-                  <FormDescription>Requirement ids, Jira keys, spec</FormDescription>
+                  <FormDescription>{t('Requirement ids, Jira keys, spec')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -453,7 +468,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
             name="precondition"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Precondition</FormLabel>
+                <FormLabel>{t('Precondition')}</FormLabel>
                 <FormControl>
                   <Textarea rows={2} {...field} />
                 </FormControl>
@@ -466,12 +481,14 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p id={templateLabelId} className="text-sm font-medium">
-                  Test steps
+                  {t('Test steps')}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {values.template === 'text'
-                    ? 'Procedure and expected result as free text (like the Excel sheets).'
-                    : 'Numbered steps, each with its own expected result; testers record a result per step.'}
+                    ? t('Procedure and expected result as free text (like the Excel sheets).')
+                    : t(
+                        'Numbered steps, each with its own expected result; testers record a result per step.',
+                      )}
                 </p>
               </div>
               <SegmentedControl
@@ -486,13 +503,13 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                 <WandSparkles />
                 <AlertDescription>
                   <p>
-                    This case has its procedure as text. Numbered lines (“1.” or “1)”) can become
-                    steps; expected-result lines go to the step with the same number. The text
-                    version stays with the case.
+                    {t(
+                      'This case has its procedure as text. Numbered lines (“1.” or “1)”) can become steps; expected-result lines go to the step with the same number. The text version stays with the case.',
+                    )}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-2">
                     <Button type="button" size="sm" onClick={convertToSteps}>
-                      Convert numbered lines to steps
+                      {t('Convert numbered lines to steps')}
                     </Button>
                     <Button
                       type="button"
@@ -503,7 +520,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                         setOffer(null);
                       }}
                     >
-                      Start with empty steps
+                      {t('Start with empty steps')}
                     </Button>
                   </div>
                 </AlertDescription>
@@ -515,8 +532,12 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                 <AlertDescription>
                   <p>
                     {textHasContent
-                      ? 'This case also has steps. You can replace the procedure and expected result below with the steps written as numbered lines.'
-                      : 'This case has steps. Write them into the procedure and expected result as numbered lines?'}
+                      ? t(
+                          'This case also has steps. You can replace the procedure and expected result below with the steps written as numbered lines.',
+                        )
+                      : t(
+                          'This case has steps. Write them into the procedure and expected result as numbered lines?',
+                        )}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-2">
                     <Button
@@ -526,11 +547,11 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                       onClick={convertToText}
                     >
                       {textHasContent
-                        ? 'Replace the text with the steps'
-                        : 'Fill procedure and expected result from the steps'}
+                        ? t('Replace the text with the steps')
+                        : t('Fill procedure and expected result from the steps')}
                     </Button>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setOffer(null)}>
-                      Keep the text as it is
+                      {t('Keep the text as it is')}
                     </Button>
                   </div>
                 </AlertDescription>
@@ -543,7 +564,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                   name="procedure"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Procedure</FormLabel>
+                      <FormLabel>{t('Procedure')}</FormLabel>
                       <FormControl>
                         <Textarea rows={3} {...field} />
                       </FormControl>
@@ -556,7 +577,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                   name="expected"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Expected result</FormLabel>
+                      <FormLabel>{t('Expected result')}</FormLabel>
                       <FormControl>
                         <Textarea rows={3} {...field} />
                       </FormControl>
@@ -583,7 +604,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="remark"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Remark</FormLabel>
+                  <FormLabel>{t('Remark')}</FormLabel>
                   <FormControl>
                     <Textarea rows={2} {...field} />
                   </FormControl>
@@ -596,11 +617,13 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
               name="summaryGroup"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Summary group</FormLabel>
+                  <FormLabel>{t('Summary group')}</FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
-                  <FormDescription>Groups cases in the report&apos;s summary table</FormDescription>
+                  <FormDescription>
+                    {t("Groups cases in the report's summary table")}
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -633,23 +656,24 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
           {backToDraft && (
             <Alert variant="warning">
               <TriangleAlert />
-              <AlertTitle>Saving moves this case back to Draft for review</AlertTitle>
+              <AlertTitle>{t('Saving moves this case back to Draft for review')}</AlertTitle>
               <AlertDescription>
-                The case is Ready and its content changed. A lead approves it again after you submit
-                it for review.
+                {t(
+                  'The case is Ready and its content changed. A lead approves it again after you submit it for review.',
+                )}
               </AlertDescription>
             </Alert>
           )}
           <DialogFooter className="mt-1">
             <Button type="button" variant="outline" onClick={() => onDone()}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               type="submit"
               loading={create.isPending || update.isPending}
               disabled={conflict}
             >
-              {testCase ? 'Save' : 'Create case'}
+              {testCase ? t('Save') : t('Create case')}
             </Button>
           </DialogFooter>
         </form>
@@ -658,7 +682,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
         <DialogContent aria-describedby={undefined} className="sm:max-w-[800px]">
           <DialogHeader>
-            <DialogTitle>Insert shared steps</DialogTitle>
+            <DialogTitle>{t('Insert shared steps')}</DialogTitle>
           </DialogHeader>
           {pickerOpen && (
             <SharedStepPicker

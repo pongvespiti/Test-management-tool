@@ -5,6 +5,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { TopicSummaryBody } from '@/features/plans/topic-summary-page';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { usePlan } from '@/services/plans';
 import { SummaryTab } from './summary-tab';
 
@@ -41,6 +42,7 @@ export function SummaryReport({
   /** Shown inside a test plan: the scope is that plan. */
   inPlan?: boolean;
 }) {
+  const t = useT();
   const [params, setParams] = useUrlSearchParams();
   if (!inPlan) {
     return <SummaryTab projectId={projectId} releaseId={releaseId} planId={planId} />;
@@ -60,7 +62,7 @@ export function SummaryReport({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl
-          aria-label="Summary report type"
+          aria-label={t('Summary report type')}
           value={mode}
           onChange={setMode}
           options={MODES}
@@ -68,8 +70,8 @@ export function SummaryReport({
         />
         <p className="text-sm text-muted-foreground">
           {mode === 'matrix'
-            ? 'Pick any dimensions for the rows and the columns, e.g. Unit × Mobile × OS ver.'
-            : "One topic in the team's summary sheet: groups A, B, C, texts and Excel."}
+            ? t('Pick any dimensions for the rows and the columns, e.g. Unit × Mobile × OS ver.')
+            : t("One topic in the team's summary sheet: groups A, B, C, texts and Excel.")}
         </p>
       </div>
       {mode === 'matrix' ? (

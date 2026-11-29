@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { useDefectReport } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -78,6 +79,7 @@ function DefectsContent({
   projectId: number;
   days: number;
 }) {
+  const t = useT();
   const { total, open, opened, closed } = defectTotals(data);
   const flow = defectFlowRows(data.trend);
 
@@ -85,8 +87,8 @@ function DefectsContent({
     return (
       <EmptyState
         icon={<Bug className="size-6" strokeWidth={1.6} />}
-        title="No defects in this scope"
-        description="Defects reported against this release (or the project) appear here."
+        title={t('No defects in this scope')}
+        description={t('Defects reported against this release (or the project) appear here.')}
       />
     );
 
@@ -95,19 +97,19 @@ function DefectsContent({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 min-[576px]:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Open defects" value={formatNumber(open)}>
-          <p className="text-sm text-muted-foreground">New, open, in progress or reopened</p>
+        <StatTile label={t('Open defects')} value={formatNumber(open)}>
+          <p className="text-sm text-muted-foreground">{t('New, open, in progress or reopened')}</p>
         </StatTile>
         <StatTile label={`Opened in ${days} days`} value={formatNumber(opened)} />
         <StatTile label={`Closed in ${days} days`} value={formatNumber(closed)} />
-        <StatTile label="All defects" value={formatNumber(total)}>
-          <p className="text-sm text-muted-foreground">Any status, in this scope</p>
+        <StatTile label={t('All defects')} value={formatNumber(total)}>
+          <p className="text-sm text-muted-foreground">{t('Any status, in this scope')}</p>
         </StatTile>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
-          title="Opened and closed per day"
+          title={t('Opened and closed per day')}
           legend={<SeriesLegend items={FLOW_SERIES} />}
           chart={
             <ChartContainer config={flowConfig} height={240}>
@@ -132,15 +134,15 @@ function DefectsContent({
           table={flowTable}
         />
         <ChartCard
-          title="Open defects over time"
-          subtitle="Open at the end of each day"
-          chart={<AreaTrend data={flow} dataKey="open" label="Open defects" height={240} />}
+          title={t('Open defects over time')}
+          subtitle={t('Open at the end of each day')}
+          chart={<AreaTrend data={flow} dataKey="open" label={t('Open defects')} height={240} />}
           table={flowTable}
         />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <SectionCard title="Open by severity" subtitle="All defects in brackets">
+        <SectionCard title={t('Open by severity')} subtitle={t('All defects in brackets')}>
           <BarList
             items={DEFECT_SEVERITIES.map((s) => ({
               key: s,
@@ -151,7 +153,7 @@ function DefectsContent({
             }))}
           />
         </SectionCard>
-        <SectionCard title="By status">
+        <SectionCard title={t('By status')}>
           <BarList
             items={DEFECT_STATUSES.map((s) => ({
               key: s,
@@ -161,9 +163,9 @@ function DefectsContent({
             }))}
           />
         </SectionCard>
-        <SectionCard title="Open by assignee">
+        <SectionCard title={t('Open by assignee')}>
           <BarList
-            empty="No open defects."
+            empty={t('No open defects.')}
             items={byOpenDefects(data.byAssignee).map((a) => ({
               key: String(a.user?.id ?? 'none'),
               label: personName(a.user),
@@ -175,21 +177,23 @@ function DefectsContent({
       </div>
 
       <SectionCard
-        title="Test cases with the most defects"
-        subtitle="Library cases by number of linked defects (top 10)"
+        title={t('Test cases with the most defects')}
+        subtitle={t('Library cases by number of linked defects (top 10)')}
         flush
       >
         {data.topCases.length === 0 ? (
           <p className="px-5 pb-5 text-sm text-muted-foreground">
-            No defect is linked to a test case yet.
+            {t('No defect is linked to a test case yet.')}
           </p>
         ) : (
           <Table className="min-w-[520px]">
             <TableHeader>
               <TableRow className={HEAD_ROW}>
-                <TableHead className={cn(TH, 'w-[140px] pl-5')}>Case</TableHead>
-                <TableHead className={TH}>Title</TableHead>
-                <TableHead className={cn(TH, 'w-[110px] pr-5 text-right')}>Defects</TableHead>
+                <TableHead className={cn(TH, 'w-[140px] pl-5')}>{t('Case')}</TableHead>
+                <TableHead className={TH}>{t('Title')}</TableHead>
+                <TableHead className={cn(TH, 'w-[110px] pr-5 text-right')}>
+                  {t('Defects')}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -217,16 +221,17 @@ function DefectsContent({
 
 /** Table twin of the defect flow charts (newest day first). */
 function FlowTable({ trend }: { trend: DefectReportDTO['trend'] }) {
+  const t = useT();
   const head = cn(TH, 'sticky top-0 z-[1]');
   return (
     <div className="max-h-[380px] overflow-auto">
       <table className="w-full min-w-[360px] caption-bottom text-sm">
         <TableHeader>
           <TableRow className={HEAD_ROW}>
-            <TableHead className={head}>Date</TableHead>
-            <TableHead className={cn(head, 'text-right')}>Opened</TableHead>
-            <TableHead className={cn(head, 'text-right')}>Closed</TableHead>
-            <TableHead className={cn(head, 'text-right')}>Open at end of day</TableHead>
+            <TableHead className={head}>{t('Date')}</TableHead>
+            <TableHead className={cn(head, 'text-right')}>{t('Opened')}</TableHead>
+            <TableHead className={cn(head, 'text-right')}>{t('Closed')}</TableHead>
+            <TableHead className={cn(head, 'text-right')}>{t('Open at end of day')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody className="tabular-nums">

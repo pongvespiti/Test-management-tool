@@ -8,6 +8,7 @@ import { MonoId } from '@/components/common/mono-id';
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/features/reports/report-ui';
 import { pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { SEVERITY_DOTS } from '@/lib/status';
 import { RetestDialog, type RetestTarget } from './retest-dialog';
@@ -31,6 +32,7 @@ export function RetestCard({
   items: RetestItemDTO[];
   canCreate: boolean;
 }) {
+  const t = useT();
   const [target, setTarget] = useState<RetestTarget | null>(null);
   // Nothing to retest: one quiet line instead of a full card.
   if (items.length === 0 && total === 0) {
@@ -38,16 +40,18 @@ export function RetestCard({
       <p className="flex items-center gap-2 rounded-xl border bg-card px-5 py-3 text-sm text-muted-foreground shadow-xs">
         <Hammer aria-hidden className="size-4" strokeWidth={1.8} />
         <span>
-          <span className="font-semibold text-foreground">Waiting for retest:</span> no resolved
-          defect is waiting for a retest on its fix build.
+          <span className="font-semibold text-foreground">{t('Waiting for retest:')}</span>{' '}
+          {t('no resolved defect is waiting for a retest on its fix build.')}
         </span>
       </p>
     );
   }
   return (
     <SectionCard
-      title="Waiting for retest"
-      subtitle="Resolved defects with a fix build whose failed cases are not tested on that build yet."
+      title={t('Waiting for retest')}
+      subtitle={t(
+        'Resolved defects with a fix build whose failed cases are not tested on that build yet.',
+      )}
       flush
     >
       {items.length === 0 ? null : (
@@ -65,7 +69,10 @@ export function RetestCard({
       )}
       {total > items.length && (
         <p className="border-t border-divider px-5 py-3 text-sm text-muted-foreground">
-          Showing {items.length} of {total} defects (most severe first).
+          {t('Showing {count} of {total} defects (most severe first).', {
+            count: items.length,
+            total,
+          })}
         </p>
       )}
       <RetestDialog projectId={projectId} target={target} onClose={() => setTarget(null)} />
@@ -84,6 +91,7 @@ function RetestRow({
   canCreate: boolean;
   onRetest: (target: RetestTarget) => void;
 }) {
+  const t = useT();
   const todo = item.cases.filter((c) => c.scheduledRun === null);
   return (
     <li className="flex flex-col gap-2 border-t border-divider px-5 py-3 first:border-t-0">
@@ -101,7 +109,7 @@ function RetestRow({
           {item.defect.title}
         </Link>
         <span className="text-sm text-muted-foreground">
-          fixed in <span className="font-mono">{item.fixedInBuild.name}</span>
+          {t('fixed in')} <span className="font-mono">{item.fixedInBuild.name}</span>
         </span>
       </div>
       <ul className="flex flex-col gap-1.5 pl-5">
@@ -111,7 +119,7 @@ function RetestRow({
           return (
             <li key={runId} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="text-muted-foreground">
-                {pluralize(cases.length, 'case')} failed in{' '}
+                {pluralize(cases.length, 'case')} {t('failed in')}{' '}
                 <Link href={routes.run(projectId, runId)} className="font-mono hover:underline">
                   {first.runCode}
                 </Link>{' '}
@@ -125,7 +133,7 @@ function RetestRow({
                       href={routes.run(projectId, c.scheduledRun.id)}
                       className="text-xs text-primary hover:underline"
                     >
-                      in {c.scheduledRun.code}
+                      {t('in {code}', { code: c.scheduledRun.code })}
                     </Link>
                   )}
                 </span>
@@ -133,7 +141,7 @@ function RetestRow({
               {needsRun.length > 0 &&
                 (first.planStatus === 'completed' ? (
                   <span className="text-xs text-muted-foreground">
-                    Plan completed — reopen it to add a retest run
+                    {t('Plan completed — reopen it to add a retest run')}
                   </span>
                 ) : (
                   canCreate && (
@@ -149,7 +157,7 @@ function RetestRow({
                         })
                       }
                     >
-                      Create retest run
+                      {t('Create retest run')}
                     </Button>
                   )
                 ))}
@@ -159,7 +167,7 @@ function RetestRow({
       </ul>
       {todo.length === 0 && (
         <p className="pl-5 text-xs text-muted-foreground">
-          Retest runs exist; record their results to close this.
+          {t('Retest runs exist; record their results to close this.')}
         </p>
       )}
     </li>

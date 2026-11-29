@@ -27,7 +27,7 @@ export function NotificationItem({
       )}
     >
       <span className="flex items-center gap-2 text-xs text-muted-foreground">
-        {!n.read && <span aria-label="Unread" className="size-2 rounded-full bg-primary" />}
+        {!n.read && <span aria-label={t('Unread')} className="size-2 rounded-full bg-primary" />}
         {t(NOTIFICATION_KIND_LABELS[n.kind])} · {time}
       </span>
       <span className={cn('text-sm', !n.read && 'font-semibold')}>{title}</span>

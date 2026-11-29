@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { translateNow, useT } from '@/lib/i18n';
 import { useCaseSearch } from '@/services/library';
 import { useSetRequirementCases } from '@/services/requirements';
 import { useDebouncedValue } from '@/hooks/use-debounce';
@@ -38,6 +39,7 @@ export function LinkCasesDialog({
   requirement: RequirementDTO;
   onClose: () => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const save = useSetRequirementCases(projectId);
   const [text, setText] = useState('');
@@ -62,7 +64,7 @@ export function LinkCasesDialog({
   const submit = async () => {
     try {
       await save.mutateAsync({ requirementId: requirement.id, caseIds: [...picked.keys()] });
-      notifySuccess(`Cases of ${requirement.key} saved.`);
+      notifySuccess(translateNow('Cases of {key} saved.', { key: requirement.key }));
       onClose();
     } catch (err) {
       notifyError(err, 'Could not link the cases');
@@ -76,24 +78,26 @@ export function LinkCasesDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Link cases to {requirement.key}</DialogTitle>
+          <DialogTitle>{t('Link cases to {key}', { key: requirement.key })}</DialogTitle>
           <DialogDescription>
-            Search the library by title or code and tick the cases that test this requirement.
+            {t(
+              'Search the library by title or code and tick the cases that test this requirement.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <SearchInput
-            aria-label="Search cases"
-            placeholder="Search cases by title or code"
+            aria-label={t('Search cases')}
+            placeholder={t('Search cases by title or code')}
             value={text}
             onValueChange={setText}
           />
           {searched ? (
             hits.length === 0 && !search.isFetching ? (
-              <p className="text-sm text-muted-foreground">No cases match.</p>
+              <p className="text-sm text-muted-foreground">{t('No cases match.')}</p>
             ) : (
               <ul
-                aria-label="Search results"
+                aria-label={t('Search results')}
                 className="flex max-h-56 flex-col overflow-auto rounded-lg border"
               >
                 {hits.map((h) => (
@@ -116,15 +120,17 @@ export function LinkCasesDialog({
             )
           ) : (
             <p className="text-sm text-muted-foreground">
-              Type at least {CASE_SEARCH_MIN_LENGTH} characters to search.
+              {t('Type at least {CASE_SEARCH_MIN_LENGTH} characters to search.', {
+                CASE_SEARCH_MIN_LENGTH,
+              })}
             </p>
           )}
           <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium">Linked ({picked.size})</h3>
+            <h3 className="text-sm font-medium">{t('Linked ({size})', { size: picked.size })}</h3>
             {picked.size === 0 ? (
-              <p className="text-sm text-muted-foreground">No cases linked.</p>
+              <p className="text-sm text-muted-foreground">{t('No cases linked.')}</p>
             ) : (
-              <ul aria-label="Linked cases" className="flex flex-wrap gap-2">
+              <ul aria-label={t('Linked cases')} className="flex flex-wrap gap-2">
                 {[...picked.values()].map((c) => (
                   <li
                     key={c.id}
@@ -145,10 +151,10 @@ export function LinkCasesDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button onClick={() => void submit()} loading={save.isPending}>
-            Save links
+            {t('Save links')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -45,6 +45,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { useRevokeUserTokens, useUpdateUser, useUsers } from '@/services/users';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -85,6 +86,7 @@ export function filterUsers(
 }
 
 export function UsersPage() {
+  const t = useT();
   const { user: me } = useAuth();
   const users = useUsers();
   const update = useUpdateUser();
@@ -116,17 +118,24 @@ export function UsersPage() {
     isActive
       ? void patch(user, { isActive }, `${user.displayName} can sign in again.`)
       : confirmAction({
-          title: `Deactivate ${user.displayName}?`,
+          title: translateNow('Deactivate {displayName}?', { displayName: user.displayName }),
           message:
             'They can no longer sign in and are signed out now. Their results and defects are kept.',
           confirmLabel: 'Deactivate',
           danger: true,
-          onConfirm: () => patch(user, { isActive }, `${user.displayName} was deactivated.`),
+          onConfirm: () =>
+            patch(
+              user,
+              { isActive },
+              translateNow('{displayName} was deactivated.', { displayName: user.displayName }),
+            ),
         });
 
   const revokeTokens = (user: UserDTO) =>
     confirmAction({
-      title: `Revoke all API tokens of ${user.displayName}?`,
+      title: translateNow('Revoke all API tokens of {displayName}?', {
+        displayName: user.displayName,
+      }),
       message:
         'Scripts and CI jobs that use their tokens stop working immediately. They can create new tokens on their API tokens page.',
       confirmLabel: 'Revoke tokens',
@@ -134,7 +143,11 @@ export function UsersPage() {
       onConfirm: async () => {
         try {
           await revokeUserTokens.mutateAsync(user.id);
-          notifySuccess(`All API tokens of ${user.displayName} were revoked.`);
+          notifySuccess(
+            translateNow('All API tokens of {displayName} were revoked.', {
+              displayName: user.displayName,
+            }),
+          );
         } catch (err) {
           notifyError(err, 'Could not revoke the tokens');
         }
@@ -144,11 +157,13 @@ export function UsersPage() {
   const setAdmin = (user: UserDTO, isAdmin: boolean) =>
     confirmAction({
       title: isAdmin
-        ? `Make ${user.displayName} an administrator?`
+        ? translateNow('Make {displayName} an administrator?', { displayName: user.displayName })
         : 'Remove administrator rights?',
       message: isAdmin
         ? 'Administrators can manage users and have lead access to every project.'
-        : `${user.displayName} keeps only the roles given in each project.`,
+        : translateNow('{displayName} keeps only the roles given in each project.', {
+            displayName: user.displayName,
+          }),
       confirmLabel: isAdmin ? 'Make administrator' : 'Remove rights',
       danger: !isAdmin,
       onConfirm: () =>
@@ -156,7 +171,9 @@ export function UsersPage() {
           user,
           { isAdmin },
           isAdmin
-            ? `${user.displayName} is now an administrator.`
+            ? translateNow('{displayName} is now an administrator.', {
+                displayName: user.displayName,
+              })
             : 'Administrator rights removed.',
         ),
     });
@@ -164,20 +181,22 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
+        help="users"
         title="Users"
-        subtitle="Local accounts. Project roles are given on each project's Members page."
+        subtitle={t("Local accounts. Project roles are given on each project's Members page.")}
         actions={
           <Button onClick={() => dialog.open({ kind: 'create' })}>
             <Plus />
-            New user
+
+            {t('New user')}
           </Button>
         }
       />
       <Card className="gap-0 py-0">
         <div className="flex flex-wrap items-center justify-between gap-4 p-4">
           <SearchInput
-            aria-label="Search users"
-            placeholder="Search name, username or email"
+            aria-label={t('Search users')}
+            placeholder={t('Search name, username or email')}
             value={search}
             onValueChange={setSearch}
             className="w-full sm:w-80"
@@ -189,7 +208,7 @@ export function UsersPage() {
               onCheckedChange={setShowInactive}
             />
             <Label htmlFor="users-show-inactive" className="font-normal">
-              Show inactive ({inactiveCount})
+              {t('Show inactive ({inactiveCount})', { inactiveCount })}
             </Label>
           </div>
         </div>
@@ -197,21 +216,21 @@ export function UsersPage() {
           {list.length === 0 ? (
             <EmptyState
               compact
-              title="No users found"
-              description="Change the search or show inactive users."
+              title={t('No users found')}
+              description={t('Change the search or show inactive users.')}
             />
           ) : (
             <Table className="min-w-[760px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Access</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last sign-in</TableHead>
-                  <TableHead>Created</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead>{t('Email')}</TableHead>
+                  <TableHead>{t('Access')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Last sign-in')}</TableHead>
+                  <TableHead>{t('Created')}</TableHead>
                   <TableHead className="w-[52px]">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('Actions')}</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -225,8 +244,7 @@ export function UsersPage() {
                           {u.displayName}
                           {isSelf && (
                             <span className="text-xs font-normal text-muted-foreground">
-                              {' '}
-                              (you)
+                              {t('(you)')}
                             </span>
                           )}
                         </p>
@@ -235,30 +253,30 @@ export function UsersPage() {
                       <TableCell>{u.email ?? '—'}</TableCell>
                       <TableCell>
                         {u.isAdmin ? (
-                          <StatusPill tone={VIOLET}>Administrator</StatusPill>
+                          <StatusPill tone={VIOLET}>{t('Administrator')}</StatusPill>
                         ) : u.isTechnician ? (
-                          <StatusPill tone={GRAY}>Technician · test stands</StatusPill>
+                          <StatusPill tone={GRAY}>{t('Technician · test stands')}</StatusPill>
                         ) : (
-                          <span className="text-muted-foreground">Project roles</span>
+                          <span className="text-muted-foreground">{t('Project roles')}</span>
                         )}
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1.5">
                           <StatusPill tone={u.isActive ? GREEN : GRAY}>
-                            {u.isActive ? 'Active' : 'Inactive'}
+                            {u.isActive ? t('Active') : t('Inactive')}
                           </StatusPill>
                           {u.isActive && u.mustChangePassword && (
                             <StatusPill
                               tone={PASSWORD_DUE}
-                              title="Must choose a new password at next sign-in"
+                              title={t('Must choose a new password at next sign-in')}
                             >
-                              Password change due
+                              {t('Password change due')}
                             </StatusPill>
                           )}
                         </div>
                       </TableCell>
                       <TableCell title={formatDateTime(u.lastLoginAt)}>
-                        {u.lastLoginAt ? formatRelative(u.lastLoginAt) : 'Never'}
+                        {u.lastLoginAt ? formatRelative(u.lastLoginAt) : t('Never')}
                       </TableCell>
                       <TableCell>{formatDate(u.createdAt)}</TableCell>
                       <TableCell>
@@ -278,17 +296,20 @@ export function UsersPage() {
                               onSelect={() => dialog.open({ kind: 'edit', user: u })}
                             >
                               <Pencil />
-                              Edit details
+
+                              {t('Edit details')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onSelect={() => dialog.open({ kind: 'reset', user: u })}
                             >
                               <KeyRound />
-                              Reset password
+
+                              {t('Reset password')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => revokeTokens(u)}>
                               <TicketX />
-                              Revoke API tokens
+
+                              {t('Revoke API tokens')}
                             </DropdownMenuItem>
                             {!isSelf && (
                               <>
@@ -297,8 +318,8 @@ export function UsersPage() {
                                   <DropdownMenuItem onSelect={() => setAdmin(u, !u.isAdmin)}>
                                     {u.isAdmin ? <ShieldOff /> : <Shield />}
                                     {u.isAdmin
-                                      ? 'Remove administrator rights'
-                                      : 'Make administrator'}
+                                      ? t('Remove administrator rights')
+                                      : t('Make administrator')}
                                   </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem
@@ -306,7 +327,7 @@ export function UsersPage() {
                                   onSelect={() => setActive(u, !u.isActive)}
                                 >
                                   {u.isActive ? <UserX /> : <UserCheck />}
-                                  {u.isActive ? 'Deactivate' : 'Reactivate'}
+                                  {u.isActive ? t('Deactivate') : t('Reactivate')}
                                 </DropdownMenuItem>
                               </>
                             )}
@@ -329,7 +350,7 @@ export function UsersPage() {
               <DialogTitle>{DIALOG_TITLES[dialog.target.kind]}</DialogTitle>
               <DialogDescription className="sr-only">
                 {dialog.target.kind === 'create'
-                  ? 'Create a local account with an initial password.'
+                  ? t('Create a local account with an initial password.')
                   : `Account of ${dialog.target.user.displayName}.`}
               </DialogDescription>
             </DialogHeader>

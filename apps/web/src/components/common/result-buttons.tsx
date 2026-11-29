@@ -7,6 +7,7 @@ import {
   type ExecutedStatus,
   type ResultStatus,
 } from '@tmt/shared';
+import { useT } from '@/lib/i18n';
 import { RESULT_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';
 
@@ -28,8 +29,9 @@ export function ResultButtons({
   compact?: boolean;
   statuses?: readonly ExecutedStatus[];
 }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="Result" className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t('Result')} className="flex flex-wrap gap-2">
       {statuses.map((s) => {
         const tone = RESULT_TONES[s];
         const selected = value === s;

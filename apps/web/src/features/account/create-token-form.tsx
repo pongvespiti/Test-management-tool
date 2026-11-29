@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/common/error-alert';
+import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { useCreateToken } from '@/services/tokens';
 import { formatDate } from '@/lib/format';
@@ -87,6 +88,7 @@ function TokenForm({
   days: number[];
   defaultDays: number;
 }) {
+  const t = useT();
   const create = useCreateToken();
   const [now] = useState(() => new Date());
   const [created, setCreated] = useState<CreatedTokenDTO | null>(null);
@@ -117,17 +119,17 @@ function TokenForm({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{t('Name')}</FormLabel>
               <FormControl>
                 <Input
-                  placeholder="Jenkins — ACS nightly JUnit upload"
+                  placeholder={t('Jenkins — ACS nightly JUnit upload')}
                   required
                   autoFocus
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                What the token is for, e.g. the CI job or script that uses it
+                {t('What the token is for, e.g. the CI job or script that uses it')}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -139,7 +141,7 @@ function TokenForm({
           render={({ field }) => (
             <div className="grid gap-2">
               <p id="token-expiry-label" className="text-sm font-medium">
-                Expires
+                {t('Expires')}
               </p>
               <SegmentedControl
                 aria-labelledby="token-expiry-label"
@@ -151,7 +153,9 @@ function TokenForm({
               />
               <p className="text-xs text-muted-foreground">
                 {expiry === NEVER
-                  ? 'The token works until you revoke it. Prefer an expiry for tokens stored in CI systems.'
+                  ? t(
+                      'The token works until you revoke it. Prefer an expiry for tokens stored in CI systems.',
+                    )
                   : `The token stops working on ${formatDate(addDays(now, Number(expiry)).toISOString())}.`}
               </p>
             </div>
@@ -159,10 +163,10 @@ function TokenForm({
         />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending}>
-            Create token
+            {t('Create token')}
           </Button>
         </DialogFooter>
       </form>
@@ -171,15 +175,18 @@ function TokenForm({
 }
 
 function TokenCreated({ token, onClose }: { token: CreatedTokenDTO; onClose: () => void }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-4">
       <Alert variant="warning">
         <TriangleAlert />
-        <AlertTitle>Copy the token now</AlertTitle>
+        <AlertTitle>{t('Copy the token now')}</AlertTitle>
         <AlertDescription className="block">
-          This is the only time it is shown. Store it like a password, e.g. as a secret variable{' '}
-          <span className="font-mono">TMT_TOKEN</span> in your CI system. It acts with your project
-          roles.
+          {t(
+            'This is the only time it is shown. Store it like a password, e.g. as a secret variable',
+          )}{' '}
+          <span className="font-mono">{t('TMT_TOKEN')}</span>{' '}
+          {t('in your CI system. It acts with your project roles.')}
         </AlertDescription>
       </Alert>
       <div>
@@ -194,25 +201,25 @@ function TokenCreated({ token, onClose }: { token: CreatedTokenDTO; onClose: () 
             className="flex-1 font-mono"
             onFocus={(e) => e.currentTarget.select()}
           />
-          <CopyButton value={token.token} label="Copy token" />
+          <CopyButton value={token.token} label={t('Copy token')} />
         </div>
         <p className="mt-1.5 text-xs text-muted-foreground">
-          {token.expiresAt ? `Expires ${formatDate(token.expiresAt)}` : 'Never expires'} · listed as{' '}
-          <span className="font-mono">{token.prefix}…</span>
+          {token.expiresAt ? `Expires ${formatDate(token.expiresAt)}` : t('Never expires')}{' '}
+          {t('· listed as')} <span className="font-mono">{token.prefix}…</span>
         </p>
       </div>
       <CodeBlock
-        label="Try it — who am I?"
+        label={t('Try it — who am I?')}
         code={whoAmICommand(token.token)}
-        copyLabel="Copy command"
+        copyLabel={t('Copy command')}
       />
       <CodeBlock
-        label="Upload JUnit results from CI"
+        label={t('Upload JUnit results from CI')}
         code={junitUploadCommand()}
-        copyLabel="Copy command"
+        copyLabel={t('Copy command')}
       />
       <DialogFooter>
-        <Button onClick={onClose}>I have copied the token</Button>
+        <Button onClick={onClose}>{t('I have copied the token')}</Button>
       </DialogFooter>
     </div>
   );

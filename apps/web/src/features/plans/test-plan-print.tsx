@@ -20,6 +20,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { attachmentUrl } from '@/services/collab';
 import { usePlan } from '@/services/plans';
 import { signatureUrl, usePlanReviews } from '@/services/reviews';
@@ -78,6 +79,7 @@ const PRINT_LIMITS: DeviceTableSettings = {
  * sign by hand), page breaks, grey rows, pictures and the Device under test style.
  */
 export function TestPlanPrintPage() {
+  const t = useT();
   const { projectId, project, can } = useProject();
   const params = useParams<{ planId?: string }>();
   const planId = Number(params?.planId ?? 0);
@@ -156,7 +158,7 @@ export function TestPlanPrintPage() {
     </td>
   );
   const signBoxes = (
-    <table className="ml-auto border-collapse" aria-label="Signatures">
+    <table className="ml-auto border-collapse" aria-label={t('Signatures')}>
       <tbody>
         <tr>
           {box('Approve', 'approved', review?.approved ?? null)}
@@ -170,11 +172,11 @@ export function TestPlanPrintPage() {
     <div className="flex items-start justify-between gap-6 text-left font-normal">
       <div>
         <h1 className="text-lg font-bold underline">
-          Test plan for {project.name}
+          {t('Test plan for')} {project.name}
           {p.release ? ` ${p.release.name}` : ''}
         </h1>
         <div className="mt-1">
-          Doc No. <span className="font-mono">{p.docNo}</span> · {p.title}
+          {t('Doc No.')} <span className="font-mono">{p.docNo}</span> · {p.title}
         </div>
       </div>
       {withSigns && signBoxes}
@@ -246,7 +248,8 @@ export function TestPlanPrintPage() {
         <Button variant="outline" asChild>
           <Link href={routes.testPlanForm(projectId, planId)}>
             <ArrowLeft />
-            Back to the test plan
+
+            {t('Back to the test plan')}
           </Link>
         </Button>
         <label className="flex items-center gap-2 text-sm">
@@ -260,21 +263,23 @@ export function TestPlanPrintPage() {
                 return q;
               })
             }
-            aria-label="Blank signature boxes"
+            aria-label={t('Blank signature boxes')}
           />
-          Blank signature boxes (to sign by hand)
+
+          {t('Blank signature boxes (to sign by hand)')}
         </label>
         <Button onClick={() => window.print()}>
           <Printer />
-          Print / Save as PDF
+
+          {t('Print / Save as PDF')}
         </Button>
         <span className="text-sm text-muted-foreground">
-          For a PDF, choose &ldquo;Save as PDF&rdquo; as the printer.
+          {t('For a PDF, choose “Save as PDF” as the printer.')}
         </span>
       </div>
       <PrintSetupPanel setup={setup} onChange={change} readOnly={!canSave} />
       <p className="no-print text-xs text-muted-foreground">
-        Preview at the printable width of {setup.paper} {setup.orientation}
+        {t('Preview at the printable width of')} {setup.paper} {setup.orientation}
         {setup.fit === 'width' && zoom < 1 ? ` · scaled to ${Math.round(zoom * 100)} %` : ''}.
         {tooWide &&
           ' The table is wider than the page at 100 % and will be cut: choose “Fit to page width”.'}
@@ -284,7 +289,7 @@ export function TestPlanPrintPage() {
         <article
           className="bg-white p-4 text-[11px] text-black shadow-sm print:p-0 print:shadow-none"
           style={{ width: width + 32 }}
-          aria-label="Printed test plan"
+          aria-label={t('Printed test plan')}
           data-print-width={width}
         >
           <div ref={content} style={{ zoom }}>
@@ -312,12 +317,12 @@ export function TestPlanPrintPage() {
                 {topics.length === 0 && (
                   <tr>
                     <td colSpan={HEADERS.length} className="border p-2">
-                      The test plan has no topics yet.
+                      {t('The test plan has no topics yet.')}
                     </td>
                   </tr>
                 )}
-                {topics.map((t, ti) =>
-                  t.rows.map((r, i) => {
+                {topics.map((topic, ti) =>
+                  topic.rows.map((r, i) => {
                     const newPage = startsPage(ti, i, r.id);
                     return (
                       <tr
@@ -333,16 +338,16 @@ export function TestPlanPrintPage() {
                         {i === 0 && (
                           <>
                             <td
-                              rowSpan={t.rows.length}
+                              rowSpan={topic.rows.length}
                               className="border border-[#b8b8b8] px-1 text-center align-middle font-bold"
                             >
-                              {t.no}
+                              {topic.no}
                             </td>
                             <td
-                              rowSpan={t.rows.length}
+                              rowSpan={topic.rows.length}
                               className="border border-[#b8b8b8] px-1 text-center align-middle font-bold"
                             >
-                              {t.name}
+                              {topic.name}
                             </td>
                           </>
                         )}
@@ -362,7 +367,7 @@ export function TestPlanPrintPage() {
                                 aria-label={`Page break before ${r.no}`}
                                 onClick={() => toggleBreak(r.id)}
                               >
-                                Page break
+                                {t('Page break')}
                               </button>
                             )}
                             {r.no}

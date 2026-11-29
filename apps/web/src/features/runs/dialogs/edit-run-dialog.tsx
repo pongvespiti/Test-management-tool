@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useUpdateRun, type UpdateRunBody } from '@/services/runs';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -76,6 +77,7 @@ export function editRunBody(v: EditRunValues): UpdateRunBody {
 const resolver = flatResolver<EditRunValues>((v) => schemaErrors(updateRunSchema, editRunBody(v)));
 
 function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
+  const t = useT();
   const { projectId } = useProject();
   const update = useUpdateRun(projectId);
   const form = useForm<EditRunValues>({
@@ -97,7 +99,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const saved = await update.mutateAsync({ runId: run.id, ...editRunBody(values) });
-      notifySuccess(`Run ${saved.code} saved.`);
+      notifySuccess(translateNow('Run {code} saved.', { code: saved.code }));
       onDone();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'RUN_CODE_TAKEN')
@@ -115,11 +117,11 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="code"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Test ID</FormLabel>
+                <FormLabel>{t('Test ID')}</FormLabel>
                 <FormControl>
                   <Input className="font-mono" required autoFocus {...field} />
                 </FormControl>
-                <FormDescription>Run code, e.g. AFW_01_KR</FormDescription>
+                <FormDescription>{t('Run code, e.g. AFW_01_KR')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -129,7 +131,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="scenario"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Scenario</FormLabel>
+                <FormLabel>{t('Scenario')}</FormLabel>
                 <FormControl>
                   <Input {...field} />
                 </FormControl>
@@ -142,11 +144,11 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="testerId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tester</FormLabel>
+                <FormLabel>{t('Tester')}</FormLabel>
                 <FormControl>
                   <UserSelect
                     projectId={projectId}
-                    placeholder="Not set"
+                    placeholder={t('Not set')}
                     value={field.value}
                     onChange={field.onChange}
                   />
@@ -160,7 +162,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="dueDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Due date</FormLabel>
+                <FormLabel>{t('Due date')}</FormLabel>
                 <FormControl>
                   <DateInput value={field.value} onChange={field.onChange} />
                 </FormControl>
@@ -173,7 +175,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="testedDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tested date</FormLabel>
+                <FormLabel>{t('Tested date')}</FormLabel>
                 <FormControl>
                   <DateInput value={field.value} onChange={field.onChange} />
                 </FormControl>
@@ -188,7 +190,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="judgement"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Judgement</FormLabel>
+                <FormLabel>{t('Judgement')}</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="w-full">
@@ -196,7 +198,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value={NONE}>No judgement yet</SelectItem>
+                    <SelectItem value={NONE}>{t('No judgement yet')}</SelectItem>
                     {JUDGEMENTS.map((j) => (
                       <SelectItem key={j} value={j}>
                         {JUDGEMENT_LABELS[j]}
@@ -207,7 +209,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
                 <FormDescription>
                   {run.suggestedJudgement
                     ? `Suggested from the results: ${JUDGEMENT_LABELS[run.suggestedJudgement]}`
-                    : 'No suggestion yet (untested or blocked cases)'}
+                    : t('No suggestion yet (untested or blocked cases)')}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -218,11 +220,11 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="judgementNote"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Judgement note</FormLabel>
+                <FormLabel>{t('Judgement note')}</FormLabel>
                 <FormControl>
                   <Textarea rows={1} className="min-h-9" {...field} />
                 </FormControl>
-                <FormDescription>Conditions or reasons for the judgement</FormDescription>
+                <FormDescription>{t('Conditions or reasons for the judgement')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -233,7 +235,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
           name="remark"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Remark</FormLabel>
+              <FormLabel>{t('Remark')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} />
               </FormControl>
@@ -244,13 +246,13 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
 
         <fieldset className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <legend className="text-sm font-medium">Environment</legend>
+            <legend className="text-sm font-medium">{t('Environment')}</legend>
             <span className="text-xs text-muted-foreground">
-              Unit model, firmware, router, phone…
+              {t('Unit model, firmware, router, phone…')}
             </span>
           </div>
           {env.fields.length === 0 && (
-            <p className="text-sm text-muted-foreground">No values yet.</p>
+            <p className="text-sm text-muted-foreground">{t('No values yet.')}</p>
           )}
           {env.fields.map((row, i) => {
             const labelError = errorAt(form.formState.errors, `environment.${i}.label`);
@@ -260,7 +262,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
                 <div className="flex-[0_1_40%]">
                   <Input
                     aria-label={`Environment label ${i + 1}`}
-                    placeholder="Label, e.g. FW version"
+                    placeholder={t('Label, e.g. FW version')}
                     aria-invalid={Boolean(labelError)}
                     {...form.register(`environment.${i}.label`)}
                   />
@@ -269,7 +271,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
                 <div className="flex-1">
                   <Input
                     aria-label={`Environment value ${i + 1}`}
-                    placeholder="Value"
+                    placeholder={t('Value')}
                     aria-invalid={Boolean(valueError)}
                     {...form.register(`environment.${i}.value`)}
                   />
@@ -294,16 +296,17 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             onClick={() => env.append({ label: '', value: '' })}
           >
             <Plus />
-            Add value
+
+            {t('Add value')}
           </Button>
         </fieldset>
 
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={update.isPending}>
-            Save
+            {t('Save')}
           </Button>
         </DialogFooter>
       </form>
@@ -321,11 +324,12 @@ export function EditRunDialog({
   run: RunDTO;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[780px]" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>Edit run {run.code}</DialogTitle>
+          <DialogTitle>{t('Edit run {code}', { code: run.code })}</DialogTitle>
         </DialogHeader>
         {open && <EditRunForm run={run} onDone={onClose} />}
       </DialogContent>

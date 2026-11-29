@@ -23,6 +23,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { flattenLibrary } from '@/features/settings/device-library-model';
+import { useT } from '@/lib/i18n';
 
 /**
  * Tick items of the device library to fill a run environment: each brings its parents and the
@@ -54,6 +55,7 @@ export function PickFromLibraryDialog({
   /** The entries already in the environment (a label already there is changed, not added). */
   current?: readonly EnvEntryDTO[];
 }) {
+  const t = useT();
   const [mode, setMode] = useState<'combine' | 'each'>('combine');
   const [picked, setPicked] = useState<string[]>([]);
   const [chosen, setChosen] = useState<Record<string, string>>({});
@@ -65,7 +67,7 @@ export function PickFromLibraryDialog({
     setChosen({});
     setSearch('');
   }
-  const typeOf = (typeId: string) => library.types.find((t) => t.id === typeId)?.label ?? '';
+  const typeOf = (typeId: string) => library.types.find((type) => type.id === typeId)?.label ?? '';
   const labOf = (itemId: string) => {
     const mine = devices.filter((d) => d.libraryItemId === itemId);
     if (mine.length === 0) return null;
@@ -92,7 +94,9 @@ export function PickFromLibraryDialog({
   let clash: string | null = null;
   const pickTypes = picked.map((id) => typeOf(library.items.find((i) => i.id === id)!.typeId));
   clash =
-    pickTypes.find((t, i) => pickTypes.findIndex((x) => envKey(x) === envKey(t)) !== i) ?? null;
+    pickTypes.find(
+      (candidate, i) => pickTypes.findIndex((x) => envKey(x) === envKey(candidate)) !== i,
+    ) ?? null;
   if (!clash) {
     const seen = new Map<string, string>();
     for (const p of expanded)
@@ -117,15 +121,16 @@ export function PickFromLibraryDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>Pick from library</DialogTitle>
+          <DialogTitle>{t('Pick from library')}</DialogTitle>
           <DialogDescription>
-            Tick the unit, adapter and phone of this run. Their parents and single values are filled
-            in; rows already in the environment get the new value.
+            {t(
+              'Tick the unit, adapter and phone of this run. Their parents and single values are filled in; rows already in the environment get the new value.',
+            )}
           </DialogDescription>
         </DialogHeader>
         <Input
-          aria-label="Search the library"
-          placeholder="Search"
+          aria-label={t('Search the library')}
+          placeholder={t('Search')}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
         />
@@ -163,7 +168,7 @@ export function PickFromLibraryDialog({
           p.choices.map((c) => (
             <div key={`${p.id}|${c.key}`} className="grid gap-1">
               <p className="text-sm font-medium">
-                {c.type.label} for {valueOf(c.ownerId)}
+                {c.type.label} {t('for')} {valueOf(c.ownerId)}
               </p>
               <RadioGroup
                 value={chosen[`${p.id}|${c.key}`] ?? ''}
@@ -186,40 +191,43 @@ export function PickFromLibraryDialog({
 
         {onPickRows && picked.length > 1 && (
           <RadioGroup
-            aria-label="Rows"
+            aria-label={t('Rows')}
             value={mode}
             onValueChange={(v) => setMode(v as 'combine' | 'each')}
             className="flex flex-wrap gap-4"
           >
             <label className="flex items-center gap-1.5 text-sm">
-              <RadioGroupItem value="combine" aria-label="Every combination" />
-              Every combination (units × phones)
+              <RadioGroupItem value="combine" aria-label={t('Every combination')} />
+
+              {t('Every combination (units × phones)')}
             </label>
             <label className="flex items-center gap-1.5 text-sm">
-              <RadioGroupItem value="each" aria-label="One row per item" />
-              One row per item
+              <RadioGroupItem value="each" aria-label={t('One row per item')} />
+
+              {t('One row per item')}
             </label>
           </RadioGroup>
         )}
         {tooMany && (
           <p role="alert" className="text-sm text-destructive">
-            This adds {adding} rows but only {Math.max(room!, 0)} more fit. Tick fewer items.
+            {t('This adds')} {adding} {t('rows but only')} {Math.max(room!, 0)}{' '}
+            {t('more fit. Tick fewer items.')}
           </p>
         )}
         {clash && !onPickRows && (
           <p role="alert" className="text-sm text-destructive">
-            Pick one {clash} per run
+            {t('Pick one {clash} per run', { clash })}
           </p>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             disabled={picked.length === 0 || missing || tooMany || (clash !== null && !onPickRows)}
             onClick={() => (pickRows && onPickRows ? onPickRows(pickRows) : onPick(entries))}
           >
-            Add
+            {t('Add')}
           </Button>
         </DialogFooter>
       </DialogContent>

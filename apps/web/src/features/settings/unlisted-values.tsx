@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useT } from '@/lib/i18n';
 import { useMapUnlisted, useSaveDeviceLibrary, useUnlistedValues } from '@/services/device-library';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -35,6 +36,7 @@ function AddToLibraryDialog({
   onClose: () => void;
   onAdd: (parentId: string | null) => void;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState('@top');
   const open = values.length > 0;
   const [shown, setShown] = useState(false);
@@ -43,7 +45,7 @@ function AddToLibraryDialog({
     setPicked('@top');
   }
   const single = values.length === 1 ? values[0]! : null;
-  const typeOf = (typeId: string) => library.types.find((t) => t.id === typeId)?.label ?? '';
+  const typeOf = (typeId: string) => library.types.find((type) => type.id === typeId)?.label ?? '';
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[480px]">
@@ -54,8 +56,8 @@ function AddToLibraryDialog({
               : `Add ${pluralize(values.length, 'value')} to the library`}
           </DialogTitle>
           <DialogDescription>
-            {single ? `As a ${single.label} item. ` : 'Each as an item of its own type. '}
-            Choose what {single ? 'it belongs' : 'they belong'} under.
+            {single ? `As a ${single.label} item. ` : t('Each as an item of its own type.')}{' '}
+            {t('Choose what')} {single ? 'it belongs' : 'they belong'} {t('under.')}
           </DialogDescription>
         </DialogHeader>
         <RadioGroup
@@ -64,8 +66,9 @@ function AddToLibraryDialog({
           className="max-h-[50vh] gap-1 overflow-auto"
         >
           <label className="flex items-center gap-2 text-sm">
-            <RadioGroupItem value="@top" aria-label="Top level" />
-            Top level
+            <RadioGroupItem value="@top" aria-label={t('Top level')} />
+
+            {t('Top level')}
           </label>
           {flattenLibrary(library).map(({ item, depth }) => (
             <label
@@ -81,9 +84,9 @@ function AddToLibraryDialog({
         </RadioGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
-          <Button onClick={() => onAdd(picked === '@top' ? null : picked)}>Add</Button>
+          <Button onClick={() => onAdd(picked === '@top' ? null : picked)}>{t('Add')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -102,6 +105,7 @@ function MapDialog({
   onClose: () => void;
   onMap: (to: string) => void;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState('');
   const type = value ? typeOfLabel(library, value.label) : undefined;
   const options = [
@@ -111,9 +115,9 @@ function MapDialog({
     <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <DialogTitle>Change “{value?.value}” in runs to…</DialogTitle>
+          <DialogTitle>{t('Change “{value}” in runs to…', { value: value?.value })}</DialogTitle>
           <DialogDescription>
-            For runs typed with a different spelling. The runs keep everything else.
+            {t('For runs typed with a different spelling. The runs keep everything else.')}
           </DialogDescription>
         </DialogHeader>
         <RadioGroup
@@ -130,10 +134,10 @@ function MapDialog({
         </RadioGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button disabled={!picked} onClick={() => onMap(picked)}>
-            Change in {pluralize(value?.runs ?? 0, 'run')}
+            {t('Change in')} {pluralize(value?.runs ?? 0, 'run')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -152,6 +156,7 @@ export function UnlistedValues({
   library: DeviceLibrary;
   editable: boolean;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const query = useUnlistedValues(projectId);
   const save = useSaveDeviceLibrary(projectId);
@@ -191,7 +196,7 @@ export function UnlistedValues({
         <div>
           <h2 className="text-sm font-semibold">{heading}</h2>
           <p className="text-xs text-muted-foreground">
-            Typed in runs but not listed above. Runs keep them as typed.
+            {t('Typed in runs but not listed above. Runs keep them as typed.')}
           </p>
         </div>
         {editable && selected.size > 0 && (
@@ -200,7 +205,7 @@ export function UnlistedValues({
             variant="outline"
             onClick={() => setAdding(values.filter((v) => selected.has(keyOf(v))))}
           >
-            Add {selected.size} selected…
+            {t('Add {size} selected…', { size: selected.size })}
           </Button>
         )}
       </div>
@@ -243,7 +248,7 @@ export function UnlistedValues({
                         aria-label={`Add ${name} to the library`}
                         onClick={() => setAdding([v])}
                       >
-                        Add…
+                        {t('Add…')}
                       </Button>
                       {listedType && library.items.some((i) => i.typeId === listedType.id) && (
                         <Button
@@ -252,7 +257,7 @@ export function UnlistedValues({
                           aria-label={`Same as… ${name}`}
                           onClick={() => setMapping(v)}
                         >
-                          Same as…
+                          {t('Same as…')}
                         </Button>
                       )}
                     </TableCell>

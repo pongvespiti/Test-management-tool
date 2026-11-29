@@ -12,6 +12,7 @@ import { Refreshing, SectionCard } from '@/features/reports/report-ui';
 import { WorkloadTable } from '@/features/reports/workload';
 import { TopicTree } from '@/features/topics/topic-tree';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { useWorkloadReport } from '@/services/reports';
 import { useTopics } from '@/services/topics';
 import { useProject } from '@/providers/project-provider';
@@ -19,15 +20,16 @@ import { AssignSuiteDialog } from './assign-dialog';
 
 /** Managers and leads: who holds which topic, how far they are, and who still needs one. */
 export function TeamPage() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   if (!can('viewTeam')) {
     return (
       <>
-        <PageHeader eyebrow={project.name} title="Team" />
+        <PageHeader help="team" eyebrow={project.name} title="Team" />
         <EmptyState
           icon={<ShieldAlert className="size-6" strokeWidth={1.6} />}
-          title="Only managers and leads can open this page"
-          description="Ask a lead of the project to change your role if you need it."
+          title={t('Only managers and leads can open this page')}
+          description={t('Ask a lead of the project to change your role if you need it.')}
         />
       </>
     );
@@ -36,6 +38,7 @@ export function TeamPage() {
 }
 
 function Team({ projectId, projectName }: { projectId: number; projectName: string }) {
+  const t = useT();
   const { can } = useProject();
   const [params, setParams] = useUrlSearchParams();
   const releaseParam = Number(params.get('release'));
@@ -64,14 +67,17 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
   return (
     <>
       <PageHeader
+        help="team"
         eyebrow={projectName}
         title="Team"
-        subtitle="Who holds which topic in a release, how far they are, and what still has no owner."
+        subtitle={t(
+          'Who holds which topic in a release, how far they are, and what still has no owner.',
+        )}
         actions={
           data && data.releases.length > 0 ? (
             <div className="flex items-center gap-2">
               <label htmlFor="team-release" className="text-sm font-medium text-muted-foreground">
-                Release
+                {t('Release')}
               </label>
               <ComboboxSelect
                 id="team-release"
@@ -80,28 +86,30 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
                 value={data.release ? String(data.release.id) : null}
                 onChange={(v) => pickRelease(v ? Number(v) : null)}
                 searchable={data.releases.length > 8}
-                emptyText="No releases"
+                emptyText={t('No releases')}
               />
             </div>
           ) : undefined
         }
       />
       <div className="flex flex-col gap-6">
-        <SectionCard title="Load per person" subtitle="Open work in the release.">
+        <SectionCard title={t('Load per person')} subtitle={t('Open work in the release.')}>
           <QueryState query={workload}>
             {workload.data && workload.data.length > 0 ? (
               <WorkloadTable rows={workload.data} />
             ) : (
               <p className="px-5 py-4 text-sm text-muted-foreground">
-                No open work in this release.
+                {t('No open work in this release.')}
               </p>
             )}
           </QueryState>
         </SectionCard>
 
         <SectionCard
-          title="Topics"
-          subtitle="Topic → suite → run → section → case. Hand a suite to one person with its button."
+          title={t('Topics')}
+          subtitle={t(
+            'Topic → suite → run → section → case. Hand a suite to one person with its button.',
+          )}
         >
           <QueryState query={query}>
             {data && (
@@ -110,8 +118,10 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
                   <EmptyState
                     compact
                     icon={<Layers className="size-6" strokeWidth={1.6} />}
-                    title="No runs in this release"
-                    description="Create runs under a plan of the release, then hand their suites out here."
+                    title={t('No runs in this release')}
+                    description={t(
+                      'Create runs under a plan of the release, then hand their suites out here.',
+                    )}
                   />
                 ) : (
                   <TopicTree
@@ -132,7 +142,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
                                 })
                               }
                             >
-                              <UserPlus className="size-4" /> Assign
+                              <UserPlus className="size-4" /> {t('Assign')}
                             </Button>
                           )
                         : undefined
@@ -146,10 +156,10 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
 
         {data && (unassigned.length > 0 || data.suitesWithoutRuns.length > 0) && (
           <SectionCard
-            title="Not handed out yet"
-            subtitle="Runs without a tester, and suites that have no run in this release."
+            title={t('Not handed out yet')}
+            subtitle={t('Runs without a tester, and suites that have no run in this release.')}
           >
-            <ul className="flex flex-col divide-y px-5 text-sm" aria-label="Not handed out">
+            <ul className="flex flex-col divide-y px-5 text-sm" aria-label={t('Not handed out')}>
               {unassigned.map(({ topic, suite, run }) => (
                 <li key={run.id} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="font-medium">{topic}</span>
@@ -161,7 +171,9 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
               {data.suitesWithoutRuns.map((s) => (
                 <li key={`s${s.id}`} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="font-medium">{s.topic}</span>
-                  <span className="text-muted-foreground">{s.name} · no run yet</span>
+                  <span className="text-muted-foreground">
+                    {t('{name} · no run yet', { name: s.name })}
+                  </span>
                 </li>
               ))}
             </ul>

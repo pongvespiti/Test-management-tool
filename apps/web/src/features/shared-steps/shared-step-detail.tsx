@@ -9,6 +9,7 @@ import { MonoId } from '@/components/common/mono-id';
 import { MultilineText } from '@/components/common/multiline-text';
 import { StepsView } from '@/components/common/steps-view';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { useSharedStep } from '@/services/shared-steps';
 import { formatDateTime, formatRelative, pluralize } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
@@ -30,6 +31,7 @@ export function SharedStepDetail({
   /** The drawer has its own close button. */
   showClose?: boolean;
 }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const query = useSharedStep(projectId, id);
   const s = query.data;
@@ -45,7 +47,7 @@ export function SharedStepDetail({
       <div className="flex flex-col gap-3">
         <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
         <Button variant="outline" className="w-fit" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </div>
     );
@@ -60,13 +62,13 @@ export function SharedStepDetail({
             <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{s.name}</h2>
           </div>
           <p className="text-xs text-muted-foreground">
-            Version {s.version} · updated{' '}
+            {t('Version')} {s.version} {t('· updated')}{' '}
             <span title={formatDateTime(s.updatedAt)}>{formatRelative(s.updatedAt)}</span>
             {s.updatedBy ? ` by ${s.updatedBy.displayName}` : ''}
           </p>
         </div>
         {showClose && (
-          <IconButton label="Close details" onClick={onClose}>
+          <IconButton label={t('Close details')} onClick={onClose}>
             <X />
           </IconButton>
         )}
@@ -76,7 +78,8 @@ export function SharedStepDetail({
           {can('writeSharedSteps') && (
             <Button size="sm" onClick={() => onEdit(s)}>
               <Pencil />
-              Edit
+
+              {t('Edit')}
             </Button>
           )}
           {can('deleteLibrary') && (
@@ -87,7 +90,8 @@ export function SharedStepDetail({
               onClick={() => onDelete(s)}
             >
               <Trash2 />
-              Delete
+
+              {t('Delete')}
             </Button>
           )}
         </div>
@@ -101,8 +105,9 @@ export function SharedStepDetail({
         <FieldCaption className="mb-1.5">{`Used by (${s.usageCount})`}</FieldCaption>
         {s.usedBy.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No test case uses these steps yet. Insert them from the case editor (“Steps” template →
-            “Insert shared steps…”).
+            {t(
+              'No test case uses these steps yet. Insert them from the case editor (“Steps” template → “Insert shared steps…”).',
+            )}
           </p>
         ) : (
           <ul className="flex flex-col gap-1.5">
@@ -120,7 +125,9 @@ export function SharedStepDetail({
               </li>
             ))}
             {more > 0 && (
-              <li className="text-xs text-muted-foreground">and {pluralize(more, 'more case')}</li>
+              <li className="text-xs text-muted-foreground">
+                {t('and')} {pluralize(more, 'more case')}
+              </li>
             )}
           </ul>
         )}

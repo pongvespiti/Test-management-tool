@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import {
   useDeleteRequirement,
   useRequirement,
@@ -46,6 +47,7 @@ export function RequirementDialog({
   requirementId: number;
   onClose: () => void;
 }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const [deleted, setDeleted] = useState(false);
   const query = useRequirement(projectId, deleted ? null : requirementId);
@@ -60,7 +62,7 @@ export function RequirementDialog({
     if (!r) return;
     try {
       await review.mutateAsync(r.id);
-      notifySuccess(`${r.key} marked as reviewed.`);
+      notifySuccess(translateNow('{key} marked as reviewed.', { key: r.key }));
     } catch (err) {
       notifyError(err, 'Could not mark the requirement as reviewed');
     }
@@ -74,7 +76,7 @@ export function RequirementDialog({
         try {
           setDeleted(true);
           await remove.mutateAsync(r.id);
-          notifySuccess(`${r.key} deleted.`);
+          notifySuccess(translateNow('{key} deleted.', { key: r.key }));
           onClose();
         } catch (err) {
           setDeleted(false);
@@ -89,8 +91,8 @@ export function RequirementDialog({
       <Dialog open onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{r ? `${r.key} · ${r.title}` : 'Requirement'}</DialogTitle>
-            <DialogDescription className="sr-only">Requirement details</DialogDescription>
+            <DialogTitle>{r ? `${r.key} · ${r.title}` : t('Requirement')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('Requirement details')}</DialogDescription>
           </DialogHeader>
           <QueryState query={query}>
             {r && (
@@ -101,7 +103,8 @@ export function RequirementDialog({
                     className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
                   >
                     <span className="min-w-0 flex-1">
-                      The text changed {r.textChangedAt ? formatRelative(r.textChangedAt) : ''}.
+                      {t('The text changed')}{' '}
+                      {r.textChangedAt ? formatRelative(r.textChangedAt) : ''}.
                       {r.cases.length > 0
                         ? ` Check that the ${r.cases.length} ${r.cases.length === 1 ? 'case' : 'cases'} below still test it.`
                         : ' No case tests it yet.'}
@@ -113,7 +116,7 @@ export function RequirementDialog({
                         loading={review.isPending}
                         onClick={() => void confirmReview()}
                       >
-                        Cases are still correct
+                        {t('Cases are still correct')}
                       </Button>
                     )}
                   </div>
@@ -121,11 +124,13 @@ export function RequirementDialog({
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <RequirementSourceBadge source={r.source} />
                   {r.externalStatus && (
-                    <span className="text-muted-foreground">Jira status: {r.externalStatus}</span>
+                    <span className="text-muted-foreground">
+                      {t('Jira status: {externalStatus}', { externalStatus: r.externalStatus })}
+                    </span>
                   )}
                   {r.syncedAt && (
                     <span className="text-muted-foreground">
-                      Read from Jira {formatRelative(r.syncedAt)}
+                      {t('Read from Jira')} {formatRelative(r.syncedAt)}
                     </span>
                   )}
                   {r.externalUrl && (
@@ -135,24 +140,26 @@ export function RequirementDialog({
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 text-primary hover:underline"
                     >
-                      Open in Jira <ExternalLink className="size-3.5" />
+                      {t('Open in Jira')} <ExternalLink className="size-3.5" />
                     </a>
                   )}
                 </div>
                 <div className="flex flex-col gap-1">
-                  <FieldLabel>Description</FieldLabel>
-                  <MultilineText value={r.description} empty="No description." />
+                  <FieldLabel>{t('Description')}</FieldLabel>
+                  <MultilineText value={r.description} empty={t('No description.')} />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <FieldLabel>Source document</FieldLabel>
+                  <FieldLabel>{t('Source document')}</FieldLabel>
                   <p className="text-sm">{r.sourceRef ?? '—'}</p>
                 </div>
                 <div className="flex flex-col gap-2">
-                  <FieldLabel>Cases ({r.cases.length})</FieldLabel>
+                  <FieldLabel>{t('Cases ({count})', { count: r.cases.length })}</FieldLabel>
                   {r.cases.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      No case tests this requirement yet. Link cases here, or write “{r.key}” in a
-                      case’s References.
+                      {t(
+                        'No case tests this requirement yet. Link cases here, or write “{key}” in a case’s References.',
+                        { key: r.key },
+                      )}
                     </p>
                   ) : (
                     <ul aria-label={`Cases of ${r.key}`} className="flex flex-col gap-1.5">
@@ -177,15 +184,15 @@ export function RequirementDialog({
           </QueryState>
           {r && canWrite && (
             <DialogFooter className="sm:justify-between">
-              <Button variant="outline" onClick={del} aria-label="Delete requirement">
-                <Trash2 /> Delete
+              <Button variant="outline" onClick={del} aria-label={t('Delete requirement')}>
+                <Trash2 /> {t('Delete')}
               </Button>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => editor.open('edit')}>
-                  <Pencil /> Edit
+                  <Pencil /> {t('Edit')}
                 </Button>
                 <Button onClick={() => linker.open('link')}>
-                  <Link2 /> Link cases
+                  <Link2 /> {t('Link cases')}
                 </Button>
               </div>
             </DialogFooter>

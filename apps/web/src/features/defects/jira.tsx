@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
 
 /**
  * Jira key (link to the issue in a new tab when the URL is known) and the last synced Jira status.
@@ -16,6 +17,7 @@ export function JiraKey({
   status: string | null;
   stacked?: boolean;
 }) {
+  const t = useT();
   const key = url ? (
     <a
       href={url}
@@ -32,7 +34,7 @@ export function JiraKey({
     <span className="font-mono text-sm font-semibold whitespace-nowrap">{issueKey}</span>
   );
   const badge = status ? (
-    <Badge variant="outline" title="Status in Jira" className="font-semibold">
+    <Badge variant="outline" title={t('Status in Jira')} className="font-semibold">
       {status}
     </Badge>
   ) : null;

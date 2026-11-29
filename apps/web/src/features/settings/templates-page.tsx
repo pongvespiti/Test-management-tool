@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { translateNow, useT } from '@/lib/i18n';
 import { useSuites } from '@/services/library';
 import {
   downloadTemplate,
@@ -61,6 +62,7 @@ import { TemplateEditForm, TemplateUploadForm } from './template-forms';
 import { TemplateHowTo } from './template-how-to';
 
 export function TemplatesPage() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const canManage = can('manageTemplates');
   const templates = useTemplates(projectId);
@@ -78,55 +80,59 @@ export function TemplatesPage() {
     const s = suites.data?.find((x) => x.id === suiteId);
     return s ? s.name : `Suite #${suiteId}`;
   };
-  const customDefault = list.find((t) => t.isDefault && !t.builtIn) ?? null;
+  const customDefault = list.find((template) => template.isDefault && !template.builtIn) ?? null;
 
-  const makeDefault = async (t: TemplateDTO) => {
+  const makeDefault = async (template: TemplateDTO) => {
     try {
-      if (t.builtIn) {
+      if (template.builtIn) {
         // The built-in template is the default whenever no uploaded template is.
         if (customDefault)
           await update.mutateAsync({ templateId: customDefault.id, isDefault: false });
       } else {
-        await update.mutateAsync({ templateId: t.id, isDefault: true });
+        await update.mutateAsync({ templateId: template.id, isDefault: true });
       }
-      notifySuccess(`${t.name} is now the default report template.`);
+      notifySuccess(
+        translateNow('{name} is now the default report template.', { name: template.name }),
+      );
     } catch (err) {
       notifyError(err, 'Could not change the default template');
     }
   };
 
-  const onDelete = (t: TemplateDTO) =>
+  const onDelete = (template: TemplateDTO) =>
     confirmDelete(
-      `template “${t.name}”`,
+      `template “${template.name}”`,
       async () => {
         try {
-          await remove.mutateAsync(t.id);
-          notifySuccess(`Template ${t.name} deleted.`);
+          await remove.mutateAsync(template.id);
+          notifySuccess(translateNow('Template {name} deleted.', { name: template.name }));
         } catch (err) {
           notifyError(err, 'Could not delete the template');
         }
       },
       <p className="mt-2">
-        Plans that use it export with the default template instead
-        {t.isDefault ? ', and the built-in template becomes the default' : ''}.
+        {t('Plans that use it export with the default template instead')}
+        {template.isDefault ? ', and the built-in template becomes the default' : ''}.
       </p>,
     );
 
-  const download = (t: TemplateDTO) =>
-    void downloadTemplate(projectId, t).catch((err: unknown) =>
+  const download = (template: TemplateDTO) =>
+    void downloadTemplate(projectId, template).catch((err: unknown) =>
       notifyError(err, 'Download failed'),
     );
 
   const uploadButton = canManage && (
     <Button onClick={() => uploader.open(true)}>
       <Upload />
-      Upload template
+
+      {t('Upload template')}
     </Button>
   );
 
   return (
     <>
       <PageHeader
+        help="templates"
         title="Report templates"
         subtitle={`${project.name} · controlled Excel forms that test reports are exported into${
           canManage ? '' : ' (read only — leads can upload and edit)'
@@ -139,26 +145,27 @@ export function TemplatesPage() {
             <Table className="min-w-[760px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Template</TableHead>
-                  <TableHead className="w-[180px]">Suite</TableHead>
-                  <TableHead className="w-[130px]">Run sheet</TableHead>
-                  <TableHead className="w-[170px]">Added</TableHead>
+                  <TableHead>{t('Template')}</TableHead>
+                  <TableHead className="w-[180px]">{t('Suite')}</TableHead>
+                  <TableHead className="w-[130px]">{t('Run sheet')}</TableHead>
+                  <TableHead className="w-[170px]">{t('Added')}</TableHead>
                   <TableHead className={canManage ? 'w-[168px]' : 'w-[132px]'}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('Actions')}</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {list.map((t) => {
-                  const suite = suiteName(t.suiteId);
-                  const canDefault = !t.isDefault && (!t.builtIn || customDefault !== null);
-                  const hasMenu = canManage && (!t.builtIn || canDefault);
+                {list.map((template) => {
+                  const suite = suiteName(template.suiteId);
+                  const canDefault =
+                    !template.isDefault && (!template.builtIn || customDefault !== null);
+                  const hasMenu = canManage && (!template.builtIn || canDefault);
                   return (
-                    <TableRow key={t.id}>
+                    <TableRow key={template.id}>
                       <TableCell className="max-w-0 min-w-[260px] whitespace-normal">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold">{t.name}</span>
-                          {t.isDefault && (
+                          <span className="text-sm font-semibold">{template.name}</span>
+                          {template.isDefault && (
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <span className="inline-flex">
@@ -168,46 +175,46 @@ export function TemplatesPage() {
                                       <Star aria-hidden className="size-2.5 fill-current" />
                                     }
                                   >
-                                    Default
+                                    {t('Default')}
                                   </StatusPill>
                                 </span>
                               </TooltipTrigger>
                               <TooltipContent>
-                                Used for plans that have no template chosen
+                                {t('Used for plans that have no template chosen')}
                               </TooltipContent>
                             </Tooltip>
                           )}
-                          {t.builtIn && <StatusPill tone={GRAY}>Built-in</StatusPill>}
+                          {template.builtIn && <StatusPill tone={GRAY}>{t('Built-in')}</StatusPill>}
                         </div>
-                        {t.description && (
+                        {template.description && (
                           <p className="line-clamp-2 text-xs text-muted-foreground">
-                            {t.description}
+                            {template.description}
                           </p>
                         )}
                         <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                           <FileSpreadsheet aria-hidden className="size-3.5 shrink-0 text-success" />
-                          <span className="truncate font-mono">{t.fileName}</span>
+                          <span className="truncate font-mono">{template.fileName}</span>
                         </p>
                       </TableCell>
                       <TableCell className="whitespace-normal">
-                        {suite ?? <span className="text-muted-foreground">All suites</span>}
+                        {suite ?? <span className="text-muted-foreground">{t('All suites')}</span>}
                       </TableCell>
                       <TableCell>
-                        {t.runSheet ? (
-                          <MonoId>{t.runSheet}</MonoId>
+                        {template.runSheet ? (
+                          <MonoId>{template.runSheet}</MonoId>
                         ) : (
-                          <span className="text-muted-foreground">None</span>
+                          <span className="text-muted-foreground">{t('None')}</span>
                         )}
                       </TableCell>
                       <TableCell>
-                        {t.builtIn ? (
-                          <span className="text-muted-foreground">Ships with TMT</span>
+                        {template.builtIn ? (
+                          <span className="text-muted-foreground">{t('Ships with TMT')}</span>
                         ) : (
                           <>
-                            <p>{formatDate(t.createdAt)}</p>
-                            {t.createdBy && (
+                            <p>{formatDate(template.createdAt)}</p>
+                            {template.createdBy && (
                               <p className="text-xs text-muted-foreground">
-                                by {t.createdBy.displayName}
+                                {t('by')} {template.createdBy.displayName}
                               </p>
                             )}
                           </>
@@ -219,11 +226,11 @@ export function TemplatesPage() {
                             size="sm"
                             variant="secondary"
                             className="text-accent-foreground"
-                            onClick={() => checker.open(t)}
-                            aria-label={`Check ${t.name}`}
+                            onClick={() => checker.open(template)}
+                            aria-label={`Check ${template.name}`}
                           >
                             <ListChecks />
-                            Check
+                            {t('Check')}
                           </Button>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -231,13 +238,13 @@ export function TemplatesPage() {
                                 size="icon-sm"
                                 variant="ghost"
                                 className="text-muted-foreground"
-                                aria-label={`Download ${t.name}`}
-                                onClick={() => download(t)}
+                                aria-label={`Download ${template.name}`}
+                                onClick={() => download(template)}
                               >
                                 <Download />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Download .xlsx</TooltipContent>
+                            <TooltipContent>{t('Download .xlsx')}</TooltipContent>
                           </Tooltip>
                           {canManage && !hasMenu && <span aria-hidden className="w-8" />}
                           {hasMenu && (
@@ -247,33 +254,33 @@ export function TemplatesPage() {
                                   size="icon-sm"
                                   variant="ghost"
                                   className="text-muted-foreground"
-                                  aria-label={`More actions for ${t.name}`}
+                                  aria-label={`More actions for ${template.name}`}
                                 >
                                   <Ellipsis />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                {!t.builtIn && (
-                                  <DropdownMenuItem onSelect={() => editor.open(t)}>
+                                {!template.builtIn && (
+                                  <DropdownMenuItem onSelect={() => editor.open(template)}>
                                     <Pencil />
-                                    Edit details
+                                    {t('Edit details')}
                                   </DropdownMenuItem>
                                 )}
                                 {canDefault && (
-                                  <DropdownMenuItem onSelect={() => void makeDefault(t)}>
+                                  <DropdownMenuItem onSelect={() => void makeDefault(template)}>
                                     <Star />
-                                    Set as default
+                                    {t('Set as default')}
                                   </DropdownMenuItem>
                                 )}
-                                {!t.builtIn && (
+                                {!template.builtIn && (
                                   <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                       variant="destructive"
-                                      onSelect={() => onDelete(t)}
+                                      onSelect={() => onDelete(template)}
                                     >
                                       <Trash2 />
-                                      Delete
+                                      {t('Delete')}
                                     </DropdownMenuItem>
                                   </>
                                 )}
@@ -287,11 +294,12 @@ export function TemplatesPage() {
                 })}
               </TableBody>
             </Table>
-            {list.length > 0 && list.every((t) => t.builtIn) && (
+            {list.length > 0 && list.every((template) => template.builtIn) && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4">
                 <p className="max-w-[640px] text-sm text-muted-foreground">
-                  No uploaded templates yet. Upload the team&apos;s blank controlled form with
-                  placeholders so exported reports match the document exactly.
+                  {t(
+                    "No uploaded templates yet. Upload the team's blank controlled form with placeholders so exported reports match the document exactly.",
+                  )}
                 </p>
                 {canManage && (
                   <Button
@@ -300,7 +308,8 @@ export function TemplatesPage() {
                     onClick={() => uploader.open(true)}
                   >
                     <Upload />
-                    Upload template
+
+                    {t('Upload template')}
                   </Button>
                 )}
               </div>
@@ -317,9 +326,9 @@ export function TemplatesPage() {
         <Dialog open={uploader.opened} onOpenChange={(o) => !o && uploader.close()}>
           <DialogContent className="sm:max-w-[620px]">
             <DialogHeader>
-              <DialogTitle>Upload report template</DialogTitle>
+              <DialogTitle>{t('Upload report template')}</DialogTitle>
               <DialogDescription className="sr-only">
-                The blank controlled form with placeholders, and how exports use it.
+                {t('The blank controlled form with placeholders, and how exports use it.')}
               </DialogDescription>
             </DialogHeader>
             <TemplateUploadForm
@@ -327,9 +336,9 @@ export function TemplatesPage() {
               projectId={projectId}
               suites={suites.data}
               onCancel={uploader.close}
-              onUploaded={(t) => {
+              onUploaded={(template) => {
                 uploader.close();
-                checker.open(t);
+                checker.open(template);
               }}
             />
           </DialogContent>
@@ -339,9 +348,9 @@ export function TemplatesPage() {
         <Dialog open={editor.opened} onOpenChange={(o) => !o && editor.close()}>
           <DialogContent className="sm:max-w-[620px]">
             <DialogHeader>
-              <DialogTitle>Edit template</DialogTitle>
+              <DialogTitle>{t('Edit template')}</DialogTitle>
               <DialogDescription className="sr-only">
-                Name, suite, description and run sheet of the template.
+                {t('Name, suite, description and run sheet of the template.')}
               </DialogDescription>
             </DialogHeader>
             <TemplateEditForm
@@ -358,9 +367,9 @@ export function TemplatesPage() {
         <Dialog open={checker.opened} onOpenChange={(o) => !o && checker.close()}>
           <DialogContent className="sm:max-w-[780px]">
             <DialogHeader>
-              <DialogTitle>Check · {checker.target.name}</DialogTitle>
+              <DialogTitle>{t('Check · {name}', { name: checker.target.name })}</DialogTitle>
               <DialogDescription className="sr-only">
-                Placeholders and sheets found in the template workbook.
+                {t('Placeholders and sheets found in the template workbook.')}
               </DialogDescription>
             </DialogHeader>
             <TemplateCheckPanel

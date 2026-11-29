@@ -22,6 +22,7 @@ import { resultFromKey } from '@/components/common/result-buttons';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useT } from '@/lib/i18n';
 import { useMembers } from '@/services/projects';
 import { useRun, useRunCases } from '@/services/runs';
 import { toId } from '@/lib/forms';
@@ -82,6 +83,7 @@ export function RunPage() {
 }
 
 function RunPageContent() {
+  const t = useT();
   const { projectId } = useProject();
   const params = useParams<{ runId?: string | string[] }>();
   const raw = params?.runId;
@@ -92,6 +94,7 @@ function RunPageContent() {
     return (
       <>
         <PageHeader
+          help="run"
           title="Test run"
           breadcrumbs={[{ label: 'Test plans', href: routes.plans(projectId) }, { label: 'Run' }]}
         />
@@ -101,7 +104,7 @@ function RunPageContent() {
             onRetry={runId === null ? undefined : () => void run.refetch()}
           />
           <Button asChild variant="outline" className="w-fit">
-            <Link href={routes.plans(projectId)}>Back to test plans</Link>
+            <Link href={routes.plans(projectId)}>{t('Back to test plans')}</Link>
           </Button>
         </div>
       </>
@@ -112,6 +115,7 @@ function RunPageContent() {
 }
 
 function RunExecution({ run }: { run: RunDTO }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const { user } = useAuth();
   const url = useRunUrlState();
@@ -385,14 +389,14 @@ function RunExecution({ run }: { run: RunDTO }) {
   ) : (
     <EmptyState
       icon={<MousePointerClick className="size-6" strokeWidth={1.6} />}
-      title="Select a case"
-      description="Pick a case in the list to record its result. Move with J / K (or ↓ / ↑)."
+      title={t('Select a case')}
+      description={t('Pick a case in the list to record its result. Move with J / K (or ↓ / ↑).')}
     />
   );
 
   let listBody;
   if (casesQ.isPending)
-    listBody = <p className="p-4 text-sm text-muted-foreground">Loading cases…</p>;
+    listBody = <p className="p-4 text-sm text-muted-foreground">{t('Loading cases…')}</p>;
   else if (casesQ.isError)
     listBody = (
       <div className="p-4">
@@ -403,13 +407,14 @@ function RunExecution({ run }: { run: RunDTO }) {
     listBody = (
       <EmptyState
         icon={<ListPlus className="size-6" strokeWidth={1.6} />}
-        title="No cases in this run"
-        description="Add cases from the suite's library to start testing."
+        title={t('No cases in this run')}
+        description={t("Add cases from the suite's library to start testing.")}
         action={
           canWrite ? (
             <Button onClick={() => setDialog('add')}>
               <ListPlus />
-              Add cases
+
+              {t('Add cases')}
             </Button>
           ) : undefined
         }
@@ -420,8 +425,8 @@ function RunExecution({ run }: { run: RunDTO }) {
       <EmptyState
         compact
         icon={<SearchX className="size-6" strokeWidth={1.6} />}
-        title="No cases match"
-        description="Change or clear the filters."
+        title={t('No cases match')}
+        description={t('Change or clear the filters.')}
       />
     );
   else
@@ -476,7 +481,7 @@ function RunExecution({ run }: { run: RunDTO }) {
         )}
       >
         <section
-          aria-label="Cases in this run"
+          aria-label={t('Cases in this run')}
           className={cn(
             'flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-xs',
             WORK_H,
@@ -500,8 +505,8 @@ function RunExecution({ run }: { run: RunDTO }) {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-[#f8f9fa] px-3 py-1.5"
               >
                 <p className="text-sm">
-                  <MonoId>{active.displayId}</MonoId> stays open but the filters hide it in the
-                  list.
+                  <MonoId>{active.displayId}</MonoId>{' '}
+                  {t('stays open but the filters hide it in the list.')}
                 </p>
                 <Button
                   size="sm"
@@ -512,7 +517,7 @@ function RunExecution({ run }: { run: RunDTO }) {
                     update(NO_FILTERS);
                   }}
                 >
-                  Clear filters
+                  {t('Clear filters')}
                 </Button>
               </div>
             )}
@@ -534,7 +539,7 @@ function RunExecution({ run }: { run: RunDTO }) {
           // Keyed by the case: a new case starts scrolled to the top.
           <section
             key={url.caseId ?? 'none'}
-            aria-label="Selected case"
+            aria-label={t('Selected case')}
             className={cn(
               'min-w-0 overflow-y-auto rounded-xl border bg-card px-5 pt-5 shadow-xs',
               WORK_H,
@@ -553,9 +558,9 @@ function RunExecution({ run }: { run: RunDTO }) {
             data-page-shortcuts
             className="w-full gap-0 overflow-y-auto px-5 pt-5 sm:max-w-[720px] [&>button:last-child]:hidden"
           >
-            <SheetTitle className="sr-only">Selected case</SheetTitle>
+            <SheetTitle className="sr-only">{t('Selected case')}</SheetTitle>
             <SheetDescription className="sr-only">
-              Record the result of the selected run case
+              {t('Record the result of the selected run case')}
             </SheetDescription>
             {detail}
           </SheetContent>

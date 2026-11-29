@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { useCreateRelease, useUpdateRelease } from '@/services/projects';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -67,6 +68,7 @@ function ReleaseForm({
   release: ReleaseDTO | null;
   onDone: () => void;
 }) {
+  const t = useT();
   const create = useCreateRelease(projectId);
   const update = useUpdateRelease(projectId);
   const form = useForm({
@@ -78,7 +80,11 @@ function ReleaseForm({
     try {
       if (release) await update.mutateAsync({ releaseId: release.id, ...values });
       else await create.mutateAsync(values);
-      notifySuccess(release ? `Release ${values.name} saved.` : `Release ${values.name} created.`);
+      notifySuccess(
+        release
+          ? translateNow('Release {name} saved.', { name: values.name })
+          : translateNow('Release {name} created.', { name: values.name }),
+      );
       onDone();
     } catch (err) {
       notifyError(err, 'Could not save the release');
@@ -93,7 +99,7 @@ function ReleaseForm({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{t('Name')}</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. FW 2.4.0" required autoFocus {...field} />
               </FormControl>
@@ -106,7 +112,7 @@ function ReleaseForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{t('Description')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} value={field.value ?? ''} />
               </FormControl>
@@ -120,7 +126,7 @@ function ReleaseForm({
             name="startDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Start date</FormLabel>
+                <FormLabel>{t('Start date')}</FormLabel>
                 <FormControl>
                   <DateInput value={field.value} onChange={field.onChange} />
                 </FormControl>
@@ -133,7 +139,7 @@ function ReleaseForm({
             name="endDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>End date</FormLabel>
+                <FormLabel>{t('End date')}</FormLabel>
                 <FormControl>
                   <DateInput value={field.value} onChange={field.onChange} />
                 </FormControl>
@@ -147,7 +153,7 @@ function ReleaseForm({
           name="status"
           render={({ field }) => (
             <FormItem className="w-[200px]">
-              <FormLabel>Status</FormLabel>
+              <FormLabel>{t('Status')}</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger className="w-full">
@@ -168,10 +174,10 @@ function ReleaseForm({
         />
         <DialogFooter className="mt-2">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending || update.isPending}>
-            {release ? 'Save' : 'Create release'}
+            {release ? t('Save') : t('Create release')}
           </Button>
         </DialogFooter>
       </form>
@@ -194,11 +200,12 @@ export function ReleaseFormDialog({
   formKey: number;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>{release ? 'Edit release' : 'New release'}</DialogTitle>
+          <DialogTitle>{release ? t('Edit release') : t('New release')}</DialogTitle>
         </DialogHeader>
         <ReleaseForm key={formKey} projectId={projectId} release={release} onDone={onClose} />
       </DialogContent>

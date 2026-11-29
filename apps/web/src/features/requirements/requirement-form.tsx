@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreateRequirement, useUpdateRequirement } from '@/services/requirements';
 import { schemaErrors } from '@/lib/form-errors';
@@ -32,6 +33,7 @@ export function RequirementForm({
   onClose: () => void;
   onSaved?: (saved: RequirementDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const create = useCreateRequirement(projectId);
   const update = useUpdateRequirement(projectId);
@@ -57,7 +59,11 @@ export function RequirementForm({
             ...(fromJira ? { sourceRef } : body),
           })
         : await create.mutateAsync(body);
-      notifySuccess(requirement ? `${saved.key} saved.` : `Requirement ${saved.key} added.`);
+      notifySuccess(
+        requirement
+          ? translateNow('{key} saved.', { key: saved.key })
+          : translateNow('Requirement {key} added.', { key: saved.key }),
+      );
       onSaved?.(saved);
       onClose();
     } catch (err) {
@@ -74,11 +80,15 @@ export function RequirementForm({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{requirement ? `Edit ${requirement.key}` : 'New requirement'}</DialogTitle>
+          <DialogTitle>
+            {requirement ? `Edit ${requirement.key}` : t('New requirement')}
+          </DialogTitle>
           <DialogDescription>
             {fromJira
-              ? 'The ID, title and description come from Jira. Read from Jira again to refresh them.'
-              : 'Test cases cite a requirement by writing its ID in their References field.'}
+              ? t(
+                  'The ID, title and description come from Jira. Read from Jira again to refresh them.',
+                )
+              : t('Test cases cite a requirement by writing its ID in their References field.')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -91,7 +101,7 @@ export function RequirementForm({
         >
           <div className={FIELD}>
             <label htmlFor="req-key" className={LABEL}>
-              ID
+              {t('ID')}
             </label>
             <Input
               id="req-key"
@@ -99,7 +109,7 @@ export function RequirementForm({
               value={key}
               disabled={fromJira}
               onChange={(e) => setKey(e.target.value)}
-              placeholder="REQ-12, IOT-345, 3.2.1 …"
+              placeholder={t('REQ-12, IOT-345, 3.2.1 …')}
               aria-invalid={!!errors.key}
               className="font-mono"
             />
@@ -107,7 +117,7 @@ export function RequirementForm({
           </div>
           <div className={FIELD}>
             <label htmlFor="req-title" className={LABEL}>
-              Title
+              {t('Title')}
             </label>
             <Input
               id="req-title"
@@ -120,7 +130,7 @@ export function RequirementForm({
           </div>
           <div className={FIELD}>
             <label htmlFor="req-description" className={LABEL}>
-              Description
+              {t('Description')}
             </label>
             <Textarea
               id="req-description"
@@ -134,26 +144,28 @@ export function RequirementForm({
           </div>
           <div className={FIELD}>
             <label htmlFor="req-source-ref" className={LABEL}>
-              Source document
+              {t('Source document')}
             </label>
             <Input
               id="req-source-ref"
               value={sourceRef}
               onChange={(e) => setSourceRef(e.target.value)}
-              placeholder="Spec v3 §4.1, meeting minutes 2026-10-01 …"
+              placeholder={t('Spec v3 §4.1, meeting minutes 2026-10-01 …')}
               aria-invalid={!!errors.sourceRef}
             />
             <p className="text-xs text-muted-foreground">
-              Where the full text lives when it is a PDF or minutes — written here as a reference.
+              {t(
+                'Where the full text lives when it is a PDF or minutes — written here as a reference.',
+              )}
             </p>
             {error('sourceRef')}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" loading={create.isPending || update.isPending}>
-              {requirement ? 'Save' : 'Add requirement'}
+              {requirement ? t('Save') : t('Add requirement')}
             </Button>
           </DialogFooter>
         </form>

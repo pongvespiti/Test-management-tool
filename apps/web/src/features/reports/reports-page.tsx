@@ -19,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
@@ -68,6 +69,7 @@ export function ReportsPage() {
 }
 
 function Reports() {
+  const t = useT();
   const { project, projectId } = useProject();
   const [params, setParams] = useUrlSearchParams();
   const tab = parseTab(params.get('tab'));
@@ -99,6 +101,7 @@ function Reports() {
   return (
     <>
       <PageHeader
+        help="reports"
         title="Reports"
         subtitle={`${project.name} · trend, summary report, defects, releases, coverage and traceability`}
       />
@@ -108,34 +111,34 @@ function Reports() {
         className="gap-0"
       >
         <TabsList className={TAB_LIST}>
-          {TAB_ITEMS.map((t) => (
-            <TabsTrigger key={t.value} value={t.value} className={TAB_TRIGGER}>
-              {t.icon}
-              {t.label}
+          {TAB_ITEMS.map((item) => (
+            <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER}>
+              {item.icon}
+              {item.label}
             </TabsTrigger>
           ))}
         </TabsList>
 
         <div
           role="group"
-          aria-label="Report scope"
+          aria-label={t('Report scope')}
           className="my-5 flex flex-wrap items-center gap-3"
         >
           <div className="w-[220px]">
             <label htmlFor="reports-release" className="sr-only">
-              Release
+              {t('Release')}
             </label>
             <ReleaseSelect
               id="reports-release"
               projectId={projectId}
-              placeholder="All releases"
+              placeholder={t('All releases')}
               value={releaseId}
               onChange={(id) => update({ release: id ? String(id) : null, plan: null })}
               disabled={!uses.release}
             />
           </div>
           <ComboboxSelect
-            aria-label="Test plan"
+            aria-label={t('Test plan')}
             className="w-[320px] max-w-full"
             options={planList.map((p) => ({
               value: String(p.id),
@@ -143,14 +146,14 @@ function Reports() {
             }))}
             value={planId === null ? null : String(planId)}
             onChange={(v) => update({ plan: v })}
-            placeholder={releaseId ? 'All plans of the release' : 'All plans'}
-            clearLabel={releaseId ? 'All plans of the release' : 'All plans'}
-            emptyText="No plans"
+            placeholder={releaseId ? t('All plans of the release') : t('All plans')}
+            clearLabel={releaseId ? t('All plans of the release') : t('All plans')}
+            emptyText={t('No plans')}
             disabled={!uses.plan}
           />
           {uses.days && periods && (
             <SegmentedControl
-              aria-label="Period"
+              aria-label={t('Period')}
               value={String(days)}
               onChange={(v) => update({ days: Number(v) === periods.defaultDays ? null : v })}
               options={periods.days.map((d) => ({ value: String(d), label: `${d} days` }))}

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { FullPage, FullPageSpinner } from '@/components/common/full-page';
+import { useT } from '@/lib/i18n';
 import { isUnder, routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -12,6 +13,7 @@ import { useAuth } from '@/providers/auth-provider';
  * `next` back-link) and forces a password change when the account requires it.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
+  const t = useT();
   const { me, loading, error } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -42,7 +44,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         <div className="w-full max-w-[420px]">
           <ErrorAlert
             error={error}
-            title="Cannot reach the server"
+            title={t('Cannot reach the server')}
             onRetry={() => window.location.reload()}
           />
         </div>

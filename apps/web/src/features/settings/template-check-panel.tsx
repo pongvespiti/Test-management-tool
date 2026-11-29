@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
 import { useTemplateCheck, useTemplatePlaceholders } from '@/services/templates';
 import { pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -48,6 +49,7 @@ export function TemplateCheckPanel({
   template: TemplateDTO;
   names: PlaceholderNames;
 }) {
+  const t = useT();
   const check = useTemplateCheck(projectId, template.id);
   const reference = useTemplatePlaceholders(projectId);
 
@@ -55,14 +57,14 @@ export function TemplateCheckPanel({
     return (
       <div className="flex flex-col items-center gap-2 py-10">
         <Spinner />
-        <p className="text-sm text-muted-foreground">Reading the workbook…</p>
+        <p className="text-sm text-muted-foreground">{t('Reading the workbook…')}</p>
       </div>
     );
   if (check.isError)
     return (
       <ErrorAlert
         error={check.error}
-        title="Could not check the template"
+        title={t('Could not check the template')}
         onRetry={() => void check.refetch()}
       />
     );
@@ -104,14 +106,14 @@ export function TemplateCheckPanel({
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <Tile
-          label="Placeholders"
+          label={t('Placeholders')}
           value={
             unknown.length > 0 ? `${known.length} known · ${unknown.length} unknown` : known.length
           }
           tone={unknown.length > 0 ? 'text-warning' : undefined}
         />
         <Tile
-          label="Run sheet"
+          label={t('Run sheet')}
           value={
             runSheet ? (
               <span className="inline-flex items-center gap-1.5">
@@ -129,13 +131,13 @@ export function TemplateCheckPanel({
           }
           tone={runSheet && !data.runSheetFound ? 'text-destructive' : undefined}
         />
-        <Tile label="Sheets" value={data.sheets.length} />
+        <Tile label={t('Sheets')} value={data.sheets.length} />
       </div>
 
       {problems.length === 0 ? (
         <Alert variant="success">
           <CircleCheck />
-          <AlertTitle>Ready to use</AlertTitle>
+          <AlertTitle>{t('Ready to use')}</AlertTitle>
           <AlertDescription>
             {runSheet
               ? `All ${pluralize(known.length, 'placeholder')} are known and the run sheet exists.`
@@ -153,7 +155,7 @@ export function TemplateCheckPanel({
       )}
 
       <div>
-        <h3 className="mb-1.5 text-sm font-semibold">Sheets</h3>
+        <h3 className="mb-1.5 text-sm font-semibold">{t('Sheets')}</h3>
         <div className="flex flex-wrap gap-1.5">
           {data.sheets.map((s) => {
             const isRun = runSheet !== null && s.toLowerCase() === runSheet.toLowerCase();
@@ -171,15 +173,18 @@ export function TemplateCheckPanel({
         </div>
         {runSheet && data.runSheetFound && (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            The run sheet is copied once per test run, renamed to the run code, and the original is
-            removed.
+            {t(
+              'The run sheet is copied once per test run, renamed to the run code, and the original is removed.',
+            )}
           </p>
         )}
       </div>
 
       {unknown.length > 0 && (
         <div>
-          <h3 className="mb-1 text-sm font-semibold text-destructive">Unknown placeholders</h3>
+          <h3 className="mb-1 text-sm font-semibold text-destructive">
+            {t('Unknown placeholders')}
+          </h3>
           <PlaceholderList
             items={unknown.map((u) => {
               const hint = suggestPlaceholder(u, reference.data);
@@ -188,7 +193,7 @@ export function TemplateCheckPanel({
                 invalid: true,
                 description: hint ? (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm text-muted-foreground">Did you mean</span>
+                    <span className="text-sm text-muted-foreground">{t('Did you mean')}</span>
                     <CopyCode value={wrapPlaceholder(hint)} />
                   </div>
                 ) : (
@@ -220,8 +225,10 @@ export function TemplateCheckPanel({
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Info aria-hidden className="size-4 shrink-0" />
-        Environment, custom-field and summary-group placeholders are accepted by their shape because
-        their values depend on the exported plan.
+
+        {t(
+          'Environment, custom-field and summary-group placeholders are accepted by their shape because their values depend on the exported plan.',
+        )}
       </p>
     </div>
   );

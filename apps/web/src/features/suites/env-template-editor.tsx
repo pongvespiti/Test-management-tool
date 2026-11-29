@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { errorAt } from '@/lib/form-errors';
+import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { mergeEnvLabels, type EnvRow, type SuiteFormValues } from './suite-form';
 
@@ -22,6 +23,7 @@ export function EnvTemplateEditor({
   form: UseFormReturn<SuiteFormValues>;
   readOnly: boolean;
 }) {
+  const t = useT();
   const { fields, append, remove, move, replace } = useFieldArray({
     control: form.control,
     name: 'envTemplate',
@@ -44,8 +46,9 @@ export function EnvTemplateEditor({
     <div className="flex flex-col gap-2">
       {fields.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No environment labels. Add the items your reports list under “Test environment”, e.g.
-          Indoor unit model, Adapter FW version, Modbus master.
+          {t(
+            'No environment labels. Add the items your reports list under “Test environment”, e.g. Indoor unit model, Adapter FW version, Modbus master.',
+          )}
         </p>
       )}
       {fields.map((item, index) => {
@@ -115,18 +118,20 @@ export function EnvTemplateEditor({
             onClick={() => restructure(() => append({ label: '' }))}
           >
             <Plus />
-            Add label
+
+            {t('Add label')}
           </Button>
           <Popover open={pasteOpen} onOpenChange={setPasteOpen}>
             <PopoverTrigger asChild>
               <Button type="button" variant="ghost" className="text-primary" disabled={full}>
                 <ClipboardPaste />
-                Paste a list…
+
+                {t('Paste a list…')}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[360px]">
               <div className="flex flex-col gap-2">
-                <Label htmlFor={pasteId}>One label per line</Label>
+                <Label htmlFor={pasteId}>{t('One label per line')}</Label>
                 <Textarea
                   id={pasteId}
                   aria-describedby={`${pasteId}-description`}
@@ -136,7 +141,7 @@ export function EnvTemplateEditor({
                   autoFocus
                 />
                 <p id={`${pasteId}-description`} className="text-xs text-muted-foreground">
-                  Copy the label column from Excel and paste it here
+                  {t('Copy the label column from Excel and paste it here')}
                 </p>
                 <div className="flex justify-end gap-2">
                   <Button
@@ -145,7 +150,7 @@ export function EnvTemplateEditor({
                     variant="outline"
                     onClick={() => setPasteOpen(false)}
                   >
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                   <Button
                     type="button"
@@ -160,7 +165,7 @@ export function EnvTemplateEditor({
                       setPasteOpen(false);
                     }}
                   >
-                    Add labels
+                    {t('Add labels')}
                   </Button>
                 </div>
               </div>

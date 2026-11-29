@@ -24,6 +24,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { DeviceColorsCard } from './device-colors-card';
 import { DeviceTableSettingsCard } from './device-table-settings-card';
+import { translateNow, useT } from '@/lib/i18n';
 import { usePlanDocNos, useUpdateProject, type UpdateProjectBody } from '@/services/projects';
 import { formatDateTime } from '@/lib/format';
 import { formResolver } from '@/lib/forms';
@@ -63,6 +64,7 @@ export function GeneralSettingsPage() {
   return (
     <>
       <PageHeader
+        help="settings"
         title="Project settings"
         subtitle={`${project.name} · name, document numbers and review rules${canEdit ? '' : ' (read only — leads can change them)'}`}
       />
@@ -72,6 +74,7 @@ export function GeneralSettingsPage() {
 }
 
 function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readOnly: boolean }) {
+  const t = useT();
   const update = useUpdateProject(project.id);
   const docNos = usePlanDocNos(project.id);
   const form = useForm<UpdateProjectBody, unknown, UpdateProjectInput>({
@@ -95,14 +98,18 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
     const run = async () => {
       try {
         await update.mutateAsync({ isArchived });
-        notifySuccess(isArchived ? `${project.key} archived.` : `${project.key} restored.`);
+        notifySuccess(
+          isArchived
+            ? translateNow('{key} archived.', { key: project.key })
+            : translateNow('{key} restored.', { key: project.key }),
+        );
       } catch (err) {
         notifyError(err, isArchived ? 'Could not archive the project' : 'Could not restore it');
       }
     };
     if (!isArchived) return void run();
     confirmAction({
-      title: `Archive ${project.key}?`,
+      title: translateNow('Archive {key}?', { key: project.key }),
       message:
         'Nothing is deleted: the project stays readable for its members and you can restore it at any time. It is greyed out on the Projects page and no longer opened automatically.',
       confirmLabel: 'Archive project',
@@ -116,11 +123,12 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
       {project.isArchived && (
         <Alert className="bg-secondary">
           <Archive />
-          <AlertTitle>Archived</AlertTitle>
+          <AlertTitle>{t('Archived')}</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              This project is archived. It stays readable; restore it to show it among the active
-              projects again.
+              {t(
+                'This project is archived. It stays readable; restore it to show it among the active projects again.',
+              )}
             </span>
             {!readOnly && (
               <Button
@@ -130,7 +138,8 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
                 onClick={() => setArchived(false)}
               >
                 <ArchiveRestore />
-                Restore project
+
+                {t('Restore project')}
               </Button>
             )}
           </AlertDescription>
@@ -139,26 +148,26 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
       {readOnly && (
         <Alert variant="info">
           <Lock />
-          <AlertDescription>Only project leads can change these settings.</AlertDescription>
+          <AlertDescription>{t('Only project leads can change these settings.')}</AlertDescription>
         </Alert>
       )}
 
       <Form {...form}>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
           <Card className="gap-4 px-5">
-            <h2 className="font-semibold">Project</h2>
+            <h2 className="font-semibold">{t('Project')}</h2>
             <div className="flex flex-wrap items-start gap-4">
               <div className="grid w-40 gap-2">
-                <Label htmlFor="project-key">Key</Label>
+                <Label htmlFor="project-key">{t('Key')}</Label>
                 <Input id="project-key" value={project.key} readOnly className="font-mono" />
-                <p className="text-xs text-muted-foreground">Cannot be changed</p>
+                <p className="text-xs text-muted-foreground">{t('Cannot be changed')}</p>
               </div>
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem className="min-w-[260px] flex-1">
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>{t('Name')}</FormLabel>
                     <FormControl>
                       <Input
                         required={!readOnly}
@@ -167,7 +176,9 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
                         value={field.value ?? ''}
                       />
                     </FormControl>
-                    <FormDescription>Shown in the header and on exported reports</FormDescription>
+                    <FormDescription>
+                      {t('Shown in the header and on exported reports')}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -178,7 +189,7 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>{t('Description')}</FormLabel>
                   <FormControl>
                     <Textarea readOnly={readOnly} {...field} value={field.value ?? ''} />
                   </FormControl>
@@ -189,10 +200,12 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
           </Card>
 
           <Card className="gap-1 px-5">
-            <h2 className="font-semibold">Document numbers</h2>
+            <h2 className="font-semibold">{t('Document numbers')}</h2>
             <p className="mb-3 text-sm text-muted-foreground">
-              New test plans get a suggested document number from this pattern, e.g. the team&apos;s{' '}
-              <span className="font-mono">26TR-TEAM-10-61</span>.
+              {t(
+                "New test plans get a suggested document number from this pattern, e.g. the team's",
+              )}{' '}
+              <span className="font-mono">{t('26TR-TEAM-10-61')}</span>.
             </p>
             <FormField
               control={form.control}
@@ -212,10 +225,11 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
           </Card>
 
           <Card className="gap-1 px-5">
-            <h2 className="font-semibold">Test case review</h2>
+            <h2 className="font-semibold">{t('Test case review')}</h2>
             <p className="mb-3 text-sm text-muted-foreground">
-              Decide whether test cases need a lead&apos;s approval before they can be used as
-              Ready.
+              {t(
+                "Decide whether test cases need a lead's approval before they can be used as Ready.",
+              )}
             </p>
             <FormField
               control={form.control}
@@ -231,11 +245,11 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
                     />
                   </FormControl>
                   <div className="grid gap-1">
-                    <FormLabel>Require review before cases are Ready</FormLabel>
+                    <FormLabel>{t('Require review before cases are Ready')}</FormLabel>
                     <FormDescription>
                       {field.value
-                        ? 'On — only leads make cases Ready.'
-                        : 'Off — testers can mark cases Ready themselves.'}
+                        ? t('On — only leads make cases Ready.')
+                        : t('Off — testers can mark cases Ready themselves.')}
                     </FormDescription>
                   </div>
                 </FormItem>
@@ -243,7 +257,7 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
             />
             <Alert className="mt-4 bg-secondary">
               <Info />
-              <AlertTitle>When review is required</AlertTitle>
+              <AlertTitle>{t('When review is required')}</AlertTitle>
               <AlertDescription>
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   {REVIEW_RULES.map((rule, i) =>
@@ -251,15 +265,16 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
                       <li key={i}>{rule}</li>
                     ) : (
                       <li key={i}>
-                        Testers submit cases for review; leads approve them or request changes on
-                        the{' '}
+                        {t(
+                          'Testers submit cases for review; leads approve them or request changes on the',
+                        )}{' '}
                         <Link
                           href={routes.reviews(project.id)}
                           className="text-primary underline-offset-4 hover:underline"
                         >
-                          Reviews
+                          {t('Reviews')}
                         </Link>{' '}
-                        page.
+                        {t('page.')}
                       </li>
                     ),
                   )}
@@ -278,7 +293,7 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
             >
               <p className={cn('text-sm', !dirty && 'text-muted-foreground')}>
                 {dirty
-                  ? 'You have unsaved changes.'
+                  ? t('You have unsaved changes.')
                   : `All changes saved · last update ${formatDateTime(project.updatedAt)}`}
               </p>
               <div className="flex gap-2.5">
@@ -288,10 +303,10 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
                   disabled={!dirty}
                   onClick={() => form.reset()}
                 >
-                  Discard
+                  {t('Discard')}
                 </Button>
                 <Button type="submit" disabled={!dirty} loading={update.isPending}>
-                  Save settings
+                  {t('Save settings')}
                 </Button>
               </div>
             </Card>
@@ -305,10 +320,11 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
       {!readOnly && !project.isArchived && (
         <Card className="flex-row flex-wrap items-start justify-between gap-4 border-[#ffc9c9] px-5">
           <div className="min-w-0 flex-[1_1_320px]">
-            <h2 className="font-semibold">Archive project</h2>
+            <h2 className="font-semibold">{t('Archive project')}</h2>
             <p className="text-sm text-muted-foreground">
-              For finished product lines. Nothing is deleted and members can still read everything;
-              the project is greyed out on the Projects page. You can restore it at any time.
+              {t(
+                'For finished product lines. Nothing is deleted and members can still read everything; the project is greyed out on the Projects page. You can restore it at any time.',
+              )}
             </p>
           </div>
           <Button
@@ -317,7 +333,8 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
             onClick={() => setArchived(true)}
           >
             <Archive />
-            Archive project
+
+            {t('Archive project')}
           </Button>
         </Card>
       )}
