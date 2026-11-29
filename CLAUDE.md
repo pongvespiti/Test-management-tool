@@ -91,8 +91,9 @@ view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4
 the mockup), 8 (QR stickers for stands and devices, stand page for phones, stand problem reports), 7 (device-library leftovers; rename stays "everywhere" with a warning showing where and how many runs), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping.
 
 1. **B13** "Retire" button in Device library (hide old values from Pick and suggestions; old runs stay valid).
-2. **9** update the manual and slides to the new menu and the QR pages (after 1).
-3. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
+2. **B15** "Other work" requests to technicians (e.g. make a simulator cable): free-text title, stand optional.
+3. **9** update the manual and slides to the new menu, the QR pages and Other work (after 2).
+4. **10** after the pilot: ⓘ help on each page, defects in the Test run page, latest-results table
    over several builds, Traceability filter, finish the Thai translation, time-based
    notifications, reusable case sets.
 
@@ -102,7 +103,7 @@ MCP server, manual hour logging, SSO/LDAP (for now).
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **84 commits on `main` were never pushed** (the git proxy
+- The work was done in a cloud session; **85 commits on `main` were never pushed** (the git proxy
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
