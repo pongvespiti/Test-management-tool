@@ -57,6 +57,7 @@ export const MESSAGES = T({
   stand_rejected: { en: '{what} rejected by {actor}', th: '{actor} ปฏิเสธงาน {what}' },
   stand_done: { en: '{what} done by {actor}', th: '{actor} ทำงาน {what} เสร็จแล้ว' },
   stand_cancelled: { en: '{what} cancelled by {actor}', th: '{actor} ยกเลิกคำขอ {what}' },
+  stand_issue: { en: '{actor} reported a problem at {code}', th: '{actor} แจ้งปัญหาที่ {code}' },
   report_commented: { en: '{actor} commented on {report}', th: '{actor} คอมเมนต์ใน {report}' },
   report_approved: { en: '{report} approved by {actor}', th: '{actor} อนุมัติ {report} แล้ว' },
   report_changed: {

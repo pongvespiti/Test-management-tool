@@ -166,3 +166,16 @@ export const technicianWorkQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
 });
 export type TechnicianWorkQuery = z.infer<typeof technicianWorkQuerySchema>;
+
+/** A problem reported on a stand (from the stand's QR page or the stand dialog). */
+export const createStandIssueSchema = z.object({ text: requiredLine(1000) });
+export type CreateStandIssueInput = z.infer<typeof createStandIssueSchema>;
+
+export const resolveStandIssueSchema = z.object({ note: optionalLine(1000) });
+export type ResolveStandIssueInput = z.infer<typeof resolveStandIssueSchema>;
+
+export const listStandIssuesQuerySchema = z.object({
+  standId: z.coerce.number().int().positive().optional(),
+  status: z.enum(['open', 'resolved', 'all']).default('open'),
+});
+export type ListStandIssuesQuery = z.infer<typeof listStandIssuesQuerySchema>;

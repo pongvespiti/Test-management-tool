@@ -188,6 +188,7 @@ export const NOTIFICATION_KINDS = [
   'requirement_changed',
   'stand_request',
   'stand_request_update',
+  'stand_issue',
   'report_comment',
   'report_approved',
   'report_changed',

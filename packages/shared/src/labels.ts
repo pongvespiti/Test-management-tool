@@ -153,6 +153,7 @@ export const NOTIFICATION_KIND_LABELS: Record<NotificationKind, string> = {
   requirement_changed: 'Requirement changed',
   stand_request: 'Stand request',
   stand_request_update: 'Stand request update',
+  stand_issue: 'Stand problem',
   report_comment: 'Report comment',
   report_approved: 'Report approved',
   report_changed: 'Report changed after approval',

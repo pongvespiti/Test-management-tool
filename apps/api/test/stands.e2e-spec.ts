@@ -11,6 +11,7 @@ import type {
   StandBoardDTO,
   StandBookingDTO,
   StandDTO,
+  StandIssueDTO,
   StandImportResultDTO,
   StandRequestDTO,
   StandZoneDTO,
@@ -584,5 +585,63 @@ describe('history', () => {
       key: 'stand_done',
       vars: { actor: 'Tech', what: { key: 'stand_what_replace', vars: { model: 'ACU-71' } } },
     });
+  });
+});
+
+describe('QR page: find by code and report a problem', () => {
+  let stand: StandDTO;
+
+  it('finds a stand by the code on its sticker', async () => {
+    stand = expectBody<StandDTO>(await viewer.get('/stands/code/E-2'), 200);
+    expect(stand).toMatchObject({ code: 'E-2', openIssues: 0 });
+    expect(errorCode(await viewer.get('/stands/code/NOPE'))).toBe('STAND_NOT_FOUND');
+  });
+
+  it('anyone reports a problem; the technicians are told; the board counts it', async () => {
+    const issue = expectBody<StandIssueDTO>(
+      await ann.post(`/stands/${stand.id}/issues`, { text: 'Remote controller missing' }),
+      201,
+    );
+    expect(issue).toMatchObject({ standCode: 'E-2', resolvedAt: null, resolvedBy: null });
+    expect((await ann.post(`/stands/${stand.id}/issues`, { text: '  ' })).status).toBe(400);
+    expect(errorCode(await ann.post('/stands/999999/issues', { text: 'x' }))).toBe(
+      'STAND_NOT_FOUND',
+    );
+    const n = expectBody<NotificationListDTO>(await tech.get('/notifications'), 200);
+    const told = n.items.find((i) => i.message?.title.key === 'stand_issue')!;
+    expect(told.message?.title).toMatchObject({ vars: { code: 'E-2' } });
+    expect(told.link).toBe(`/stands?stand=${stand.id}`);
+    expect(expectBody<StandDTO>(await viewer.get('/stands/code/E-2'), 200).openIssues).toBe(1);
+    const open = expectBody<StandIssueDTO[]>(
+      await viewer.get(`/stands/issues?standId=${stand.id}`),
+      200,
+    );
+    expect(open.map((i) => i.id)).toEqual([issue.id]);
+  });
+
+  it('only technicians and admins resolve it', async () => {
+    const issue = expectBody<StandIssueDTO[]>(
+      await tech.get(`/stands/issues?standId=${stand.id}`),
+      200,
+    )[0]!;
+    expect((await ann.post(`/stands/issues/${issue.id}/resolve`, {})).status).toBe(403);
+    const done = expectBody<StandIssueDTO>(
+      await tech.post(`/stands/issues/${issue.id}/resolve`, { note: 'Replaced' }),
+      200,
+    );
+    expect(done).toMatchObject({ resolutionNote: 'Replaced', resolvedBy: { username: 'tech' } });
+    expect(done.resolvedAt).not.toBeNull();
+    expect(errorCode(await tech.post('/stands/issues/999999/resolve', {}))).toBe(
+      'STAND_ISSUE_NOT_FOUND',
+    );
+    expect(expectBody<StandDTO>(await viewer.get('/stands/code/E-2'), 200).openIssues).toBe(0);
+    const all = expectBody<StandIssueDTO[]>(
+      await viewer.get(`/stands/issues?standId=${stand.id}&status=all`),
+      200,
+    );
+    expect(all).toHaveLength(1);
+    expect(
+      expectBody<StandIssueDTO[]>(await viewer.get(`/stands/issues?standId=${stand.id}`), 200),
+    ).toEqual([]);
   });
 });

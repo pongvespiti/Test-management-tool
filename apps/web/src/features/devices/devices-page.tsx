@@ -9,7 +9,8 @@ import {
   type DeviceKind,
   type DeviceStatus,
 } from '@tmt/shared';
-import { Plus, Smartphone } from 'lucide-react';
+import { Plus, QrCode, Smartphone } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { DeviceStatusBadge } from '@/components/common/badges';
 import { confirmDelete } from '@/components/common/confirm-host';
@@ -42,6 +43,7 @@ import {
 } from '@/services/devices';
 import { formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
+import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { DeviceForm } from './device-form';
@@ -141,6 +143,13 @@ function LabDevices() {
       return next;
     });
 
+  const stickers = (
+    <Button asChild variant="outline">
+      <Link href={routes.deviceStickers(projectId)}>
+        <QrCode /> QR stickers
+      </Link>
+    </Button>
+  );
   const newButton = canWrite && (
     <Button onClick={() => editor.open(null)}>
       <Plus /> New device
@@ -188,7 +197,10 @@ function LabDevices() {
             { value: 'mine', label: 'Held by me' },
           ]}
         />
-        <span className="ml-auto">{newButton}</span>
+        <span className="ml-auto flex gap-2">
+          {items.length > 0 && stickers}
+          {newButton}
+        </span>
       </div>
       <QueryState query={query}>
         {items.length === 0 ? (

@@ -1,7 +1,8 @@
 'use client';
 
 import type { StandBookingDTO, StandDTO } from '@tmt/shared';
-import { CalendarPlus, Pencil, Trash2, Wrench } from 'lucide-react';
+import { CalendarPlus, Pencil, Trash2, TriangleAlert, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import { QueryState } from '@/components/common/error-alert';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { BLUE } from '@/lib/status';
 import { useAuth } from '@/providers/auth-provider';
 import { confirmStandDelete, periodText, useStandsDates, useStandsT } from './stand-i18n';
+import { IssueForm, StandIssues } from './stand-issues';
 import { StandRequests } from './stand-requests';
 import { addDaysIso, todayIso } from './stand-dates';
 
@@ -54,6 +56,7 @@ export function StandDetail({
   const canEditBooking = useCanEditBooking();
   const t = useStandsT();
   const fmt = useStandsDates();
+  const [reporting, setReporting] = useState(false);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -84,6 +87,9 @@ export function StandDetail({
               </Button>
             </>
           )}
+          <Button variant="outline" onClick={() => setReporting(true)}>
+            <TriangleAlert /> {t('Report a problem')}
+          </Button>
           {canManage && (
             <>
               <Button variant="outline" onClick={onEdit}>
@@ -167,12 +173,22 @@ export function StandDetail({
           </QueryState>
         </section>
 
+        <section aria-labelledby="stand-problems" className="flex flex-col gap-2">
+          <h3 id="stand-problems" className="text-sm font-semibold">
+            {t('Open problems')}
+          </h3>
+          <StandIssues standId={s.id} canResolve={canManage} />
+        </section>
+
         <section aria-labelledby="stand-requests" className="flex flex-col gap-2">
           <h3 id="stand-requests" className="text-sm font-semibold">
             {t('Technician requests')}
           </h3>
           <StandRequests standId={s.id} compact />
         </section>
+        {reporting && (
+          <IssueForm standId={s.id} standCode={s.code} onClose={() => setReporting(false)} />
+        )}
       </DialogContent>
     </Dialog>
   );

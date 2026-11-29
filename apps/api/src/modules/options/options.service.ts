@@ -48,6 +48,7 @@ export class OptionsService {
         caseLinkHits: CASE_LINK_HITS,
       },
       notificationPollSeconds: this.config.notificationPollSeconds,
+      publicUrl: this.config.publicUrl,
       myWorkRanges: [...MY_WORK_RANGES],
       runCaseStatuses: [...RUN_CASE_STATUSES],
       fieldTypes: [...FIELD_TYPES],

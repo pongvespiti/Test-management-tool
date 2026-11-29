@@ -32,6 +32,16 @@ export class DevicesController {
     return this.devices.list(ctx, me, q);
   }
 
+  @Get(':deviceId')
+  @ProjectPermission('read')
+  @ApiErrorCodes('DEVICE_NOT_FOUND')
+  get(
+    @CurrentProject() ctx: ProjectContext,
+    @Param('deviceId', ID) deviceId: number,
+  ): Promise<DeviceDTO> {
+    return this.devices.get(ctx, deviceId);
+  }
+
   @Post()
   @ProjectPermission('writeDevices')
   @ApiErrorCodes('DEVICE_NAME_TAKEN', 'UNKNOWN_LIBRARY_ITEM')

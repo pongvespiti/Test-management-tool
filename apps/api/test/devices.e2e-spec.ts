@@ -80,6 +80,12 @@ describe('devices', () => {
     expect((await list(viewer)).map((d) => d.name)).toEqual(['Unit A', 'Phone K9']);
   });
 
+  it('returns one device (the page behind its QR sticker); a missing one is 404', async () => {
+    const one = expectBody<DeviceDTO>(await viewer.get(`${P}/devices/${unit.id}`), 200);
+    expect(one).toMatchObject({ id: unit.id, name: 'Unit A', serial: 'SN-001' });
+    expect(errorCode(await viewer.get(`${P}/devices/99999`))).toBe('DEVICE_NOT_FOUND');
+  });
+
   it('refuses a second device with the same name and invalid input', async () => {
     const dup = await tom.post(`${P}/devices`, { kind: 'phone', name: 'Unit A' });
     expect(dup.status).toBe(409);

@@ -61,8 +61,20 @@ choices, My work period lengths, step limits, token limit, notification/search s
 interval) now come from `useOptions()`; the web keeps only display text. Paged lists send no
 `pageSize` and read it from the page the server returns.
 
+## QR pages and stickers
+
+- `components/common/qr-code.tsx` (SVG drawn from the `qrcode` library, no image, no network),
+  `qr-sticker-sheet.tsx` (grid + Print button, chrome hidden with `no-print`),
+  `hooks/use-public-url.ts` (`options.publicUrl ?? window.location.origin`).
+- Stands: `/stands/code/<code>` = `features/stands/stand-mobile-page.tsx` (one column: request,
+  book, report a problem, open problems, requests with Accept/Done, recent changes; the code is
+  URL-encoded because stand codes contain `/`), `/stands/stickers` = `stand-stickers-page.tsx`
+  (one lab sticker to `/stands` + one per stand), problems in `stand-issues.tsx`.
+- Devices: `/projects/<id>/devices/<deviceId>` = `device-mobile-page.tsx` (Take / Return),
+  `/projects/<id>/devices/stickers` = `device-stickers-page.tsx`. Device pages are English only.
+
 ## Pending here
 
-- Roadmap 8 (stand QR page).
+- Roadmap B13 (Retire in Device library), then 9 (manuals and slides).
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

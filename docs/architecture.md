@@ -202,7 +202,7 @@ Reports added later, all computed on request (no stored aggregates):
   exactly when it is `in_use` (database check constraint); taking one is a conditional update, so
   two people cannot both get it; the holder or a lead returns it; a held device cannot be sent to
   repair.
-- **Test stands** (`stand_zones`, `stands`, `stand_bookings`, `stand_requests`) belong to the lab,
+- **Test stands** (`stand_zones`, `stands`, `stand_bookings`, `stand_requests`, `stand_issues`) belong to the lab,
   not to a project. Bookings of one stand may not overlap (checked under a row lock on the stand,
   409 `STAND_BOOKED`). A request goes requested → accepted (with the day the technician will do it)
   → done, or is rejected (reason) or cancelled; done writes the requested model to the stand.

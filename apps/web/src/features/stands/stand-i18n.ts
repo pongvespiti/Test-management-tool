@@ -27,6 +27,40 @@ export const STANDS_TH: Readonly<Record<string, string>> = {
   'Find a model, e.g. ACU-35': 'ค้นหารุ่น เช่น ACU-35',
   Language: 'ภาษา',
 
+  // QR page, problems and stickers
+  'Test stand': 'สแตนด์ทดสอบ',
+  'Request install / uninstall': 'ขอให้ช่างติดตั้ง / ถอดแอร์',
+  'Book this stand': 'จองสแตนด์นี้',
+  'Report a problem': 'แจ้งปัญหา',
+  'All stands': 'สแตนด์ทั้งหมด',
+  'Booked for': 'การจอง',
+  Now: 'ตอนนี้',
+  Next: 'ถัดไป',
+  'Open problems': 'ปัญหาที่ยังไม่แก้',
+  'No open problems.': 'ไม่มีปัญหาค้างอยู่',
+  'Recent changes': 'การเปลี่ยนแปลงล่าสุด',
+  'Nothing changed yet.': 'ยังไม่มีการเปลี่ยนแปลง',
+  'Problem reported. The technicians were told.': 'แจ้งปัญหาแล้ว ช่างได้รับแจ้งแล้ว',
+  'Could not report the problem': 'แจ้งปัญหาไม่ได้',
+  'Report a problem at {code}': 'แจ้งปัญหาที่ {code}',
+  'Say what is wrong, e.g. a broken unit, a missing cable or remote.':
+    'บอกว่าเกิดอะไรขึ้น เช่น แอร์เสีย สายหรือรีโมตหาย',
+  Report: 'แจ้ง',
+  'What is wrong': 'ปัญหาคืออะไร',
+  'Problem resolved.': 'ปิดปัญหาแล้ว',
+  'Could not resolve the problem': 'ปิดปัญหาไม่ได้',
+  'Reported by {name} {when}': '{name} แจ้งเมื่อ {when}',
+  'Resolve: {text}': 'ปิดปัญหา: {text}',
+  'Mark resolved': 'แก้แล้ว',
+  'QR stickers': 'สติกเกอร์ QR',
+  'Scan to see every stand': 'สแกนเพื่อดูสแตนด์ทั้งหมด',
+  'QR stickers for the stands': 'สติกเกอร์ QR ของสแตนด์',
+  'Stick one on each stand; the first one is for the lab entrance or a wall.':
+    'ติดหนึ่งแผ่นที่แต่ละสแตนด์ แผ่นแรกใช้ติดหน้าห้องแล็บหรือที่ผนัง',
+  'Print stickers': 'พิมพ์สติกเกอร์',
+  'Phones open the address on the sticker and sign in to the tool.':
+    'มือถือเปิดที่อยู่ในสติกเกอร์ แล้วเข้าสู่ระบบของเครื่องมือ',
+
   // board
   'No stand has {model}': 'ไม่มีสแตนด์ที่มี {model}',
   'No test stands yet': 'ยังไม่มีสแตนด์',

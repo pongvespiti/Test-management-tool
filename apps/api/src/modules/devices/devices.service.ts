@@ -127,6 +127,11 @@ export class DevicesService {
     return rows.map((r) => toDeviceDTO(r, library));
   }
 
+  /** One device (the page behind its QR sticker). */
+  async get(ctx: ProjectContext, id: number): Promise<DeviceDTO> {
+    return toDeviceDTO(await this.find(ctx, id), await this.library(ctx.id));
+  }
+
   async create(ctx: ProjectContext, me: AuthUser, input: CreateDeviceInput): Promise<DeviceDTO> {
     const library = await this.checkItem(ctx.id, input.libraryItemId);
     try {

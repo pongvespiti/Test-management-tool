@@ -1148,6 +1148,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'DeviceDTO',
   },
+  'GET /api/v1/projects/{projectId}/devices/{deviceId}': {
+    tag: 'Devices',
+    summary: 'One device (the page behind its QR sticker)',
+    success: 200,
+    response: 'DeviceDTO',
+  },
   'DELETE /api/v1/projects/{projectId}/devices/{deviceId}': {
     tag: 'Devices',
     summary: 'Delete a device',
@@ -1464,6 +1470,30 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Active technicians (for requests)',
     success: 200,
     response: 'UserRef[]',
+  },
+  'GET /api/v1/stands/issues': {
+    tag: 'Test stands',
+    summary: 'Problems reported on the stands (open ones by default)',
+    success: 200,
+    response: 'StandIssueDTO[]',
+  },
+  'POST /api/v1/stands/issues/{issueId}/resolve': {
+    tag: 'Test stands',
+    summary: 'Mark a reported problem as resolved (technicians and admins)',
+    success: 200,
+    response: 'StandIssueDTO',
+  },
+  'GET /api/v1/stands/code/{code}': {
+    tag: 'Test stands',
+    summary: 'The stand behind a QR sticker, found by its code',
+    success: 200,
+    response: 'StandDTO',
+  },
+  'POST /api/v1/stands/{standId}/issues': {
+    tag: 'Test stands',
+    summary: 'Report a problem on a stand (anyone signed in; technicians are notified)',
+    success: 201,
+    response: 'StandIssueDTO',
   },
   'POST /api/v1/stands/zones': {
     tag: 'Test stands',

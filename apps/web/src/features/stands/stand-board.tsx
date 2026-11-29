@@ -1,13 +1,13 @@
 'use client';
 
 import type { StandBoardDTO, StandDTO, StandZoneDTO } from '@tmt/shared';
-import { CalendarClock, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
+import { CalendarClock, Pencil, Plus, Trash2, TriangleAlert, Wrench } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import { useDeleteZone } from '@/services/stands';
 import { notifyError, notifySuccess } from '@/lib/notify';
-import { BLUE, ORANGE } from '@/lib/status';
+import { BLUE, ORANGE, RED } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { confirmStandDelete, useStandsDates, useStandsT } from './stand-i18n';
 
@@ -143,13 +143,18 @@ function StandCard({
     >
       <span className="flex items-center gap-2">
         <span className="font-mono text-xs font-semibold text-muted-foreground">{s.code}</span>
-        {s.openRequests > 0 && (
-          <span className="ml-auto">
+        <span className="ml-auto flex gap-1">
+          {s.openIssues > 0 && (
+            <StatusPill tone={RED} title={t('Open problems')}>
+              <TriangleAlert className="size-3" /> {s.openIssues}
+            </StatusPill>
+          )}
+          {s.openRequests > 0 && (
             <StatusPill tone={ORANGE} title={t('Open technician requests')}>
               <Wrench className="size-3" /> {s.openRequests}
             </StatusPill>
-          </span>
-        )}
+          )}
+        </span>
       </span>
       <span className={cn('text-base font-semibold', !s.currentModel && 'text-muted-foreground')}>
         {s.currentModel ?? t('Empty')}

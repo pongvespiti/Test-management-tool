@@ -26,6 +26,14 @@ export function useDevices(projectId: number, params: ListDevicesQuery = {}, ena
   });
 }
 
+/** One device (the page behind its QR sticker). */
+export function useDevice(projectId: number, deviceId: number) {
+  return useQuery({
+    queryKey: qk.device(projectId, deviceId),
+    queryFn: () => api.get<DeviceDTO>(`${base(projectId)}/${deviceId}`),
+  });
+}
+
 function useRefresh(projectId: number) {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: qk.devices(projectId) });

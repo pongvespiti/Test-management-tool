@@ -1779,6 +1779,22 @@ export interface StandDTO {
   nextBooking: StandBookingDTO | null;
   /** Requests still open (requested or accepted). */
   openRequests: number;
+  /** Reported problems not yet resolved. */
+  openIssues: number;
+}
+
+/** A problem reported on a stand. */
+export interface StandIssueDTO {
+  id: number;
+  standId: number;
+  standCode: string;
+  text: string;
+  reportedBy: UserRef;
+  createdAt: string;
+  /** Null while the problem is open. */
+  resolvedBy: UserRef | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
 }
 
 export interface StandZoneDTO {
@@ -1970,6 +1986,8 @@ export interface OptionsDTO {
   };
   /** How often the web asks for new notifications. */
   notificationPollSeconds: number;
+  /** Address people reach the tool at (PUBLIC_URL); QR stickers point there. Null = use the address in the browser. */
+  publicUrl: string | null;
   /** Period lengths of "My work", in display order. */
   myWorkRanges: MyWorkRange[];
   runCaseStatuses: RunCaseStatus[];

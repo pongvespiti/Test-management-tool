@@ -81,6 +81,7 @@ export const qk = {
     ['sessions', projectId, 'one', sessionId] as const,
 
   devices: (projectId: number) => ['devices', projectId] as const,
+  device: (projectId: number, deviceId: number) => ['devices', projectId, 'one', deviceId] as const,
   deviceList: (projectId: number, params: object) =>
     ['devices', projectId, 'list', params] as const,
   /** `null` = lab-wide notifications outside projects. */
@@ -90,6 +91,8 @@ export const qk = {
   stands: ['stands'] as const,
   standBoard: (params: object) => ['stands', 'board', params] as const,
   stand: (standId: number) => ['stands', 'one', standId] as const,
+  standByCode: (code: string) => ['stands', 'code', code] as const,
+  standIssues: (params: object) => ['stands', 'issues', params] as const,
   standBookings: (params: object) => ['stands', 'bookings', params] as const,
   standRequests: (params: object) => ['stands', 'requests', params] as const,
   standEvents: (params: object) => ['stands', 'events', params] as const,

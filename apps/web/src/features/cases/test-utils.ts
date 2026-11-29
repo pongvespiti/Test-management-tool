@@ -66,6 +66,7 @@ export const testOptions = (): OptionsDTO => ({
     caseLinkHits: CASE_LINK_HITS,
   },
   notificationPollSeconds: 60,
+  publicUrl: null,
   tokenExpiry: { days: [30, 90, 365], defaultDays: 90 },
   myWorkRanges: [...MY_WORK_RANGES],
   runCaseStatuses: [...RUN_CASE_STATUSES],

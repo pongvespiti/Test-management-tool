@@ -92,6 +92,7 @@ enum NotificationKind {
   requirement_changed
   stand_request
   stand_request_update
+  stand_issue
   report_comment
   report_approved
   report_changed
@@ -310,6 +311,8 @@ model User {
   standBookings        StandBooking[]       @relation("StandBookingCreatedBy")
   standRequestsHandled StandRequest[]       @relation("StandRequestTechnician")
   standRequestsMade    StandRequest[]       @relation("StandRequestRequestedBy")
+  standIssuesReported  StandIssue[]         @relation("StandIssueReportedBy")
+  standIssuesResolved  StandIssue[]         @relation("StandIssueResolvedBy")
   standBookingsTested  StandBooking[]       @relation("StandBookingTester")
   standEvents          StandEvent[]
   defectsReported      Defect[]             @relation("DefectReporter")
@@ -1396,6 +1399,7 @@ model Stand {
   bookings  StandBooking[]
   requests  StandRequest[]
   events    StandEvent[]
+  issues    StandIssue[]
 
   @@index([zoneId, sortOrder])
   @@map("stands")
@@ -1459,6 +1463,25 @@ model StandRequest {
   @@index([standId, status])
   @@index([requestedById])
   @@map("stand_requests")
+}
+
+/// A problem reported on a stand (broken unit, missing cable ...) until a technician resolves it.
+model StandIssue {
+  id             Int       @id @default(autoincrement())
+  standId        Int       @map("stand_id")
+  text           String
+  reportedById   Int       @map("reported_by_id")
+  resolvedById   Int?      @map("resolved_by_id")
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolutionNote String?   @map("resolution_note")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  stand      Stand @relation(fields: [standId], references: [id], onDelete: Cascade)
+  reportedBy User  @relation("StandIssueReportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  resolvedBy User? @relation("StandIssueResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([standId, resolvedAt])
+  @@map("stand_issues")
 }
 
 /// How a stand's unit changed: done request, a hand edit, or the sheet import.

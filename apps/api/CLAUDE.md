@@ -31,6 +31,10 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
 - Project `deviceTableSettings` (projects.device_table_settings, lead edits through PATCH project);
   per-user view in `users.device_table_view` via `PUT /auth/me/preferences`.
 - Device library (tree of typed items) with revision check (409 on stale save); `GET …/device-library/rename-preview` counts runs a rename would change and runs it skips; rename, map and normalize-runs never touch runs of completed plans.
+- Stand QR pages: `GET /stands/code/:code`, stand problems (`stand_issues`: `POST /stands/:id/issues`
+  by anyone, `GET /stands/issues`, `POST /stands/issues/:id/resolve` technicians/admins; technicians
+  get a `stand_issue` notification; `StandDTO.openIssues`), `GET …/devices/:deviceId`,
+  `OptionsDTO.publicUrl` (from `PUBLIC_URL`).
 
 ## Tests
 

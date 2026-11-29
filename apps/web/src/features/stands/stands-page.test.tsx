@@ -28,6 +28,7 @@ const stand = (overrides: Partial<StandDTO> = {}): StandDTO => ({
   currentBooking: null,
   nextBooking: null,
   openRequests: 0,
+  openIssues: 0,
   ...overrides,
 });
 

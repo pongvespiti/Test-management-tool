@@ -14,6 +14,7 @@ beforeAll(async () => {
     tokenExpiryDays: [14, 60],
     tokenDefaultExpiryDays: 14,
     notificationPollSeconds: 30,
+    publicUrl: 'https://tmt.example.com',
   });
   await createUser(t.prisma, 'ann');
   await createUser(t.prisma, 'tech', { isTechnician: true });
@@ -52,6 +53,7 @@ describe('GET /options', () => {
         caseLinkHits: 20,
       },
       notificationPollSeconds: 30,
+      publicUrl: 'https://tmt.example.com',
       myWorkRanges: ['day', 'week'],
       runCaseStatuses: ['ready', 'in_review', 'draft'],
       fieldTypes: ['text', 'longtext', 'select'],

@@ -53,11 +53,11 @@ import { useAuth } from '@/providers/auth-provider';
 import { addDaysIso, todayIso } from './stand-dates';
 import { useStandsDates, useStandsT } from './stand-i18n';
 
-const FIELD = 'flex flex-col gap-1.5';
-const LABEL = 'text-sm font-medium';
+export const FIELD = 'flex flex-col gap-1.5';
+export const LABEL = 'text-sm font-medium';
 const NONE = '__none__';
 
-function FieldError({ message }: { message?: string }) {
+export function FieldError({ message }: { message?: string }) {
   const t = useStandsT();
   return message ? <p className="text-sm text-destructive">{t(message)}</p> : null;
 }
@@ -102,7 +102,7 @@ function Pick({
   );
 }
 
-function FormDialog({
+export function FormDialog({
   title,
   description,
   onClose,

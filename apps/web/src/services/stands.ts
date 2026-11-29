@@ -3,9 +3,13 @@ import type {
   AcceptStandRequestInput,
   CreateStandBookingInput,
   CreateStandInput,
+  CreateStandIssueInput,
   CreateStandRequestInput,
   CreateStandZoneInput,
   ListStandBookingsQuery,
+  ListStandIssuesQuery,
+  ResolveStandIssueInput,
+  StandIssueDTO,
   ListStandEventsQuery,
   StandEventDTO,
   TechnicianWorkDTO,
@@ -32,6 +36,29 @@ export function useStandBoard(params: { model?: string } = {}) {
   return useQuery({
     queryKey: qk.standBoard(params),
     queryFn: () => api.get<StandBoardDTO>('/stands', { model: params.model }),
+    placeholderData: keepPreviousData,
+    refetchInterval: STAND_POLL_MS,
+  });
+}
+
+/** The stand behind a QR sticker. */
+export function useStandByCode(code: string) {
+  return useQuery({
+    queryKey: qk.standByCode(code),
+    queryFn: () => api.get<StandDTO>(`/stands/code/${encodeURIComponent(code)}`),
+    refetchInterval: STAND_POLL_MS,
+  });
+}
+
+/** Problems reported on the stands (open ones unless `status` says otherwise). */
+export function useStandIssues(params: Partial<ListStandIssuesQuery> = {}) {
+  return useQuery({
+    queryKey: qk.standIssues(params),
+    queryFn: () =>
+      api.get<StandIssueDTO[]>('/stands/issues', {
+        standId: params.standId,
+        status: params.status,
+      }),
     placeholderData: keepPreviousData,
     refetchInterval: STAND_POLL_MS,
   });
@@ -150,6 +177,17 @@ export const useDeleteBooking = () =>
 export const useCreateStandRequest = () =>
   useStandMutation((body: CreateStandRequestInput) =>
     api.post<StandRequestDTO>('/stands/requests', body),
+  );
+
+export const useCreateStandIssue = () =>
+  useStandMutation(({ standId, ...body }: CreateStandIssueInput & { standId: number }) =>
+    api.post<StandIssueDTO>(`/stands/${standId}/issues`, body),
+  );
+
+/** A technician or administrator closes a reported problem. */
+export const useResolveStandIssue = () =>
+  useStandMutation(({ issueId, ...body }: ResolveStandIssueInput & { issueId: number }) =>
+    api.post<StandIssueDTO>(`/stands/issues/${issueId}/resolve`, body),
   );
 
 export type StandRequestAction =

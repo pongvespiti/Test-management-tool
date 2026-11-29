@@ -41,6 +41,10 @@ export const routes = {
       request: query?.request ?? undefined,
       model: query?.model ?? undefined,
     })}`,
+  /** Page behind a stand's QR sticker (mobile friendly). */
+  standPage: (code: string) => `/stands/code/${encodeURIComponent(code)}`,
+  /** Printable QR stickers for the stands. */
+  standStickers: '/stands/stickers',
 
   project,
   dashboard: project,
@@ -78,6 +82,10 @@ export const routes = {
   requirements: (projectId: Id) => `${project(projectId)}/requirements`,
   devices: (projectId: Id, tab?: 'lab' | 'library') =>
     `${project(projectId)}/devices${tab === 'library' ? '?tab=library' : ''}`,
+  /** Page behind a device's QR sticker (mobile friendly). */
+  device: (projectId: Id, deviceId: Id) => `${project(projectId)}/devices/${deviceId}`,
+  /** Printable QR stickers for the devices of a project. */
+  deviceStickers: (projectId: Id) => `${project(projectId)}/devices/stickers`,
   notifications: (projectId: Id) => `${project(projectId)}/notifications`,
   sessions: (projectId: Id) => `${project(projectId)}/sessions`,
   session: (projectId: Id, sessionId: Id) => `${project(projectId)}/sessions/${sessionId}`,
