@@ -63,6 +63,6 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- Roadmap 8 (stand QR page); device-library per-item rename waits for the owner's answer (PENDING A9).
+- Roadmap 8 (stand QR page).
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

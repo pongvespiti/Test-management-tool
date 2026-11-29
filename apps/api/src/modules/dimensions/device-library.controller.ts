@@ -1,13 +1,16 @@
-import { Body, Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   deviceLibrarySchema,
   mapUnlistedSchema,
   renameEnvSchema,
+  renamePreviewQuerySchema,
   type DeviceLibraryDTO,
   type DeviceLibraryInput,
   type MapUnlistedInput,
   type RenameEnvInput,
+  type RenamePreviewDTO,
+  type RenamePreviewQuery,
   type RenameLibraryResultDTO,
   type UnlistedValuesDTO,
   type UpdatedRunsDTO,
@@ -68,6 +71,16 @@ export class DeviceLibraryController {
     @CurrentUser() user: AuthUser,
   ): Promise<UpdatedRunsDTO> {
     return this.library.normalizeRuns(ctx, user);
+  }
+
+  /** How many runs a rename of this type or value would change (shown before renaming). */
+  @Get('rename-preview')
+  @ProjectPermission('manageDimensions')
+  renamePreview(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: renamePreviewQuerySchema }) q: RenamePreviewQuery,
+  ): Promise<RenamePreviewDTO> {
+    return this.library.renamePreview(ctx.id, q);
   }
 
   /** Renames a type or a value in the library, runs, suite templates and saved views. */

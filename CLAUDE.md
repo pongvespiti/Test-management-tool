@@ -41,7 +41,7 @@ pnpm --filter @tmt/web test
 - After editing `packages/shared` run `pnpm --filter @tmt/shared build` before the apps see it.
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-11-30): shared 146, API unit 629, API e2e 359, web 905;
+- Test counts when last green (2026-11-30): shared 146, API unit 629, API e2e 359, web 906;
   lint 0 errors.
 
 ## Owner's standing rules (must follow)
@@ -88,7 +88,7 @@ pnpm --filter @tmt/web test
 
 Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views B/C/D/F, per-user
 view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
-the mockup), 7 (device-library leftovers except per-item rename, see PENDING A9), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping.
+the mockup), 7 (device-library leftovers; rename stays "everywhere" with a warning showing where and how many runs), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping.
 
 1. **8** QR codes for test stands + mobile stand page.
 2. **9** update the manual and slides to the new menu (after 1).
@@ -102,7 +102,7 @@ MCP server, manual hour logging, SSO/LDAP (for now).
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **79 commits on `main` were never pushed** (the git proxy
+- The work was done in a cloud session; **80 commits on `main` were never pushed** (the git proxy
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,

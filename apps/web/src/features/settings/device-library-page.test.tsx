@@ -22,6 +22,7 @@ function renderPage(role: 'lead' | 'viewer' = 'lead', unlisted: unknown[] = []) 
     'GET /projects/3/device-library': library(),
     'PUT /projects/3/device-library': ({ body }: ApiCall) => body,
     'GET /projects/3/device-library/unlisted': { values: unlisted },
+    'GET /projects/3/device-library/rename-preview': { runs: 12 },
     'POST /projects/3/device-library/map': { updatedRuns: 2 },
     'POST /projects/3/device-library/normalize-runs': { updatedRuns: 1 },
     'POST /projects/3/device-library/rename': () => ({
@@ -113,6 +114,29 @@ describe('DeviceLibraryPanel', () => {
         from: 'Gen 3',
         to: 'Gen 3A',
       }),
+    );
+  });
+
+  it('warns before renaming where the value is used and how many runs change', async () => {
+    const twin = {
+      id: 'f2',
+      typeId: 't2',
+      value: '3.4.3',
+      parentId: 'g3',
+      note: '',
+    };
+    mockApi({
+      'GET /projects/3/device-library': { ...library(), items: [...library().items, twin] },
+      'GET /projects/3/device-library/rename-preview': { runs: 12 },
+      'GET /projects/3/device-library/unlisted': { values: [] },
+    });
+    const { user } = renderWithProviders(<DeviceLibraryPanel />, {
+      project: makeProject({ myRole: 'lead' }),
+    });
+    await user.click((await screen.findAllByRole('button', { name: 'Rename 3.4.3' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Rename “3.4.3” in Adapter FW' });
+    expect(await within(dialog).findByRole('note')).toHaveTextContent(
+      '“3.4.3” appears 2 times in the library (under Gen 2, Gen 3). All of them are renamed. It is used in 12 runs, which are changed too.',
     );
   });
 

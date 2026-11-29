@@ -5,6 +5,7 @@ import {
   envKey,
   libraryFromDimensions,
   renameInEntries,
+  usesInEntries,
   renameInLibrary,
   renameInSummaryView,
   renameInTemplate,
@@ -18,6 +19,8 @@ import {
   type EnvEntryDTO,
   type MapUnlistedInput,
   type RenameEnvInput,
+  type RenamePreviewDTO,
+  type RenamePreviewQuery,
   type RenameLibraryResultDTO,
   type UnlistedValuesDTO,
   type UpdatedRunsDTO,
@@ -282,6 +285,16 @@ export class DimensionsService {
       });
       return { library, updatedRuns, updatedSuites, updatedViews };
     }, LONG_TX);
+  }
+
+  /** Runs that a rename of this type or value would change. */
+  async renamePreview(projectId: number, q: RenamePreviewQuery): Promise<RenamePreviewDTO> {
+    const target =
+      q.kind === 'list'
+        ? { kind: 'list' as const, from: q.from }
+        : { kind: 'value' as const, list: q.list!, from: q.from };
+    const runs = await this.runsOf(this.prisma.db, projectId);
+    return { runs: runs.filter((r) => usesInEntries(envOf(r), target)).length };
   }
 
   private runsOf(tx: Db, projectId: number) {

@@ -10,6 +10,8 @@ export const qk = {
   userLookup: (q: string) => ['users', 'lookup', q] as const,
 
   deviceLibrary: (projectId: number) => ['device-library', projectId] as const,
+  renamePreview: (projectId: number, target: unknown) =>
+    ['device-library-rename-preview', projectId, target] as const,
   unlistedValues: (projectId: number) => ['device-library-unlisted', projectId] as const,
 
   projects: ['projects'] as const,

@@ -5,6 +5,7 @@ import type {
   MapUnlistedInput,
   RenameEnvInput,
   RenameLibraryResultDTO,
+  RenamePreviewDTO,
   UnlistedValuesDTO,
   UpdatedRunsDTO,
 } from '@tmt/shared';
@@ -50,6 +51,24 @@ export function useUnlistedValues(projectId: number) {
   return useQuery({
     queryKey: qk.unlistedValues(projectId),
     queryFn: () => api.get<UnlistedValuesDTO>(`/projects/${projectId}/device-library/unlisted`),
+  });
+}
+
+/** How many runs a rename of this type or value would change (`null` target = nothing to ask). */
+export function useRenamePreview(
+  projectId: number,
+  target: { kind: 'list'; from: string } | { kind: 'value'; list: string; from: string } | null,
+) {
+  return useQuery({
+    queryKey: qk.renamePreview(projectId, target),
+    queryFn: () => {
+      const params = new URLSearchParams({ kind: target!.kind, from: target!.from });
+      if (target!.kind === 'value') params.set('list', target!.list);
+      return api.get<RenamePreviewDTO>(
+        `/projects/${projectId}/device-library/rename-preview?${params}`,
+      );
+    },
+    enabled: target !== null,
   });
 }
 

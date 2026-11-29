@@ -1298,6 +1298,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'UpdatedRunsDTO',
   },
+  'GET /api/v1/projects/{projectId}/device-library/rename-preview': {
+    tag: 'Runs',
+    summary: 'How many runs a rename of a type or value would change',
+    success: 200,
+    response: 'RenamePreviewDTO',
+  },
   'POST /api/v1/projects/{projectId}/device-library/rename': {
     tag: 'Runs',
     summary: 'Rename a type or a value (library, runs, suite templates, views)',

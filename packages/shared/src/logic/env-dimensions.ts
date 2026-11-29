@@ -186,6 +186,18 @@ export function renameInDimensions(
   return { dimensions: dims };
 }
 
+/** Whether a run environment holds the type (`list`) or the value that a rename would change. */
+export function usesInEntries(
+  entries: readonly EnvEntryDTO[],
+  target: { kind: 'list'; from: string } | { kind: 'value'; list: string; from: string },
+): boolean {
+  return entries.some((e) =>
+    target.kind === 'list'
+      ? envKey(e.label) === envKey(target.from)
+      : envKey(e.label) === envKey(target.list) && envKey(e.value) === envKey(target.from),
+  );
+}
+
 /** A run environment after a rename; `changed` = whether any entry was rewritten. */
 export function renameInEntries(
   entries: readonly EnvEntryDTO[],

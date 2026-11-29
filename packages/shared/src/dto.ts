@@ -1295,6 +1295,11 @@ export interface UnlistedValuesDTO {
   values: UnlistedValueDTO[];
 }
 
+/** Runs whose environment holds the type or value about to be renamed. */
+export interface RenamePreviewDTO {
+  runs: number;
+}
+
 export interface RenameLibraryResultDTO {
   library: DeviceLibrary;
   updatedRuns: number;

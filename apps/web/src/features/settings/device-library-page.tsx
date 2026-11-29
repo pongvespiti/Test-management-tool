@@ -41,6 +41,7 @@ import {
   useDeviceLibrary,
   useNormalizeRuns,
   useRenameEnv,
+  useRenamePreview,
   useSaveDeviceLibrary,
 } from '@/services/device-library';
 import { pluralize } from '@/lib/format';
@@ -295,17 +296,52 @@ const RENAME_ERRORS: Record<string, string> = {
   ENV_SAME_NAME: 'Type a different name',
 };
 
+/** Where a rename reaches inside the library: every item with the same type and value. */
+function renameImpact(lib: DeviceLibrary, target: RenameTarget): string {
+  const label = (s: string) => s.trim().toLowerCase();
+  if (target.kind === 'list') {
+    const type = lib.types.find((t) => label(t.label) === label(target.from));
+    const count = lib.items.filter((i) => i.typeId === type?.id).length;
+    return `“${target.from}” is the type of ${pluralize(count, 'item')} in the library.`;
+  }
+  const type = lib.types.find((t) => label(t.label) === label(target.list));
+  const same = lib.items.filter(
+    (i) => i.typeId === type?.id && label(i.value) === label(target.from),
+  );
+  const under = same.map(
+    (i) => lib.items.find((p) => p.id === i.parentId)?.value ?? 'the top level',
+  );
+  return same.length > 1
+    ? `“${target.from}” appears ${same.length} times in the library (under ${under.join(', ')}). All of them are renamed.`
+    : `“${target.from}” appears once in the library (under ${under[0] ?? 'the top level'}).`;
+}
+
+/** The warning above the new name: what else the rename changes. */
+function RenameImpact({ description, runs }: { description: string; runs: number | undefined }) {
+  return (
+    <p role="note" className="rounded-md bg-muted px-3 py-2 text-sm">
+      {description}{' '}
+      {runs === undefined
+        ? 'Counting runs…'
+        : `It is used in ${pluralize(runs, 'run')}, which are changed too.`}
+    </p>
+  );
+}
+
 /** Renames a type or a value on the server: the library, every run, suite templates and views. */
 function RenameDialog({
   projectId,
+  library,
   target,
   onClose,
 }: {
   projectId: number;
+  library: DeviceLibrary;
   target: RenameTarget | null;
   onClose: () => void;
 }) {
   const rename = useRenameEnv(projectId);
+  const preview = useRenamePreview(projectId, target);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [shown, setShown] = useState<RenameTarget | null>(null);
@@ -351,6 +387,9 @@ function RenameDialog({
             summary views.
           </DialogDescription>
         </DialogHeader>
+        {target && (
+          <RenameImpact description={renameImpact(library, target)} runs={preview.data?.runs} />
+        )}
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => {
@@ -652,7 +691,12 @@ export function DeviceLibraryPanel() {
           setDetailing(null);
         }}
       />
-      <RenameDialog projectId={projectId} target={renaming} onClose={() => setRenaming(null)} />
+      <RenameDialog
+        projectId={projectId}
+        library={lib}
+        target={renaming}
+        onClose={() => setRenaming(null)}
+      />
     </>
   );
 }

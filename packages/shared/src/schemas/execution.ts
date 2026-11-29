@@ -408,6 +408,17 @@ export const renameEnvSchema = z.discriminatedUnion('kind', [
 ]);
 export type RenameEnvInput = z.infer<typeof renameEnvSchema>;
 
+/** `GET …/device-library/rename-preview` — what a rename of this type or value would touch. */
+export const renamePreviewQuerySchema = z
+  .object({
+    kind: z.enum(['list', 'value']),
+    /** The type of the value (kind `value` only). */
+    list: requiredLine(100).optional(),
+    from: requiredLine(200),
+  })
+  .refine((q) => q.kind === 'list' || q.list !== undefined, { path: ['list'] });
+export type RenamePreviewQuery = z.infer<typeof renamePreviewQuerySchema>;
+
 const libraryId = z.string().trim().min(1).max(40);
 
 /** `PUT …/device-library` — the whole library of the project (types and items). */

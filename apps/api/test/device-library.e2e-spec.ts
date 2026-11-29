@@ -307,6 +307,28 @@ describe('device library', () => {
         }),
       ),
     ).toBe('ENV_NAME_TAKEN');
+    // Before renaming, a lead sees how many runs would change.
+    expect(
+      (await tester.get(`${P}/device-library/rename-preview?kind=list&from=Adapter%20type`)).status,
+    ).toBe(403);
+    const preview = expectBody<{ runs: number }>(
+      await lead.get(
+        `${P}/device-library/rename-preview?kind=value&list=adapter%20type&from=gen%203`,
+      ),
+      200,
+    );
+    expect(preview.runs).toBeGreaterThanOrEqual(1);
+    expect(
+      expectBody<{ runs: number }>(
+        await lead.get(
+          `${P}/device-library/rename-preview?kind=value&list=Adapter%20type&from=Nope`,
+        ),
+        200,
+      ).runs,
+    ).toBe(0);
+    expect(
+      (await lead.get(`${P}/device-library/rename-preview?kind=value&from=Gen%203`)).status,
+    ).toBe(400);
     const list = expectBody<RenameLibraryResultDTO>(
       await lead.post(`${P}/device-library/rename`, {
         kind: 'list',
