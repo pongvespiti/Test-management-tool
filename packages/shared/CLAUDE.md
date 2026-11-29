@@ -5,13 +5,13 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 `pnpm --filter @tmt/shared build` after every edit or the apps keep seeing the old `dist`.
 
 - `src/enums.ts`, `constants.ts`, `labels.ts` — enums, shared limits (`MAX_ENV_ROWS`,
-  `MAX_DEVICE_TABLE_COLUMNS = 20`, `MAX_DEVICE_TABLE_ROWS = 300`, `RUN_CASE_STATUSES`,
+  `MAX_DEVICE_TABLE_COLUMNS = 20`, `MAX_DEVICE_TABLE_ROWS = 300`, `MAX_LIBRARY_NOTE = 500`, `RUN_CASE_STATUSES`,
   `TEST_PLAN_RESULTS`, `TOPIC_SUMMARY_RESULTS` …), display labels.
 - `src/schemas/*` — Zod request schemas (used by the API pipes and the web forms).
 - `src/dto.ts` — response DTO types (e.g. `OptionsDTO`, `TestPlanItemDTO`, `ProjectDTO`,
   `MeDTO`). Anything the web renders as a list/limit that the backend owns belongs in a DTO.
 - `src/logic/*` — pure domain logic with full tests in `test/`:
-  `device-library.ts` (tree of typed items, suggestions `suggestValues`/`suggestItems`, rename,
+  `device-library.ts` (tree of typed items, suggestions `suggestValues`/`suggestItems`, `resolvePick` (pick with choices followed to any depth), rename,
   respell, link candidates), `device-table.ts` (the `DeviceTable` type: columns with label and typeId, rows of
   strings; `deviceTableFromRuns`, `deviceTableFromText`, `deviceTableText`, `isEmptyTable`,
   `mergeSpans` merges a cell downward only while its value repeats and the cell to its left is
@@ -23,7 +23,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
 
 Rules: no hard-coded environment values, no company/product/person names in fixtures, tests next
-to every new helper (`pnpm --filter @tmt/shared test`, 141 tests). Colours (R5): `logic/colors.ts` (contrast, readable
+to every new helper (`pnpm --filter @tmt/shared test`, 146 tests). Colours (R5): `logic/colors.ts` (contrast, readable
 text, shade), `DeviceTableSettings.colors` (project colours, defaults when missing), library
 types have `group` and `headerColor`, items `color`; `COLOR_PRESETS` and `MIN_CONTRAST` are served
 in `OptionsDTO.colors`.

@@ -147,6 +147,8 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
         open={picking}
         onClose={() => setPicking(false)}
         onPick={addPicked}
+        room={maxRows === undefined ? undefined : maxRows - value.length}
+        current={value}
       />
     </div>
   );

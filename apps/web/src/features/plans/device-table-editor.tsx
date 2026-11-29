@@ -350,6 +350,7 @@ export function DeviceTableEditor({
           onClose={() => setPicking(false)}
           onPick={(entries) => addPicked([entries])}
           onPickRows={addPicked}
+          room={limits ? limits.maxDeviceTableRows - draft.rows.length : undefined}
         />
       </DialogContent>
     </Dialog>

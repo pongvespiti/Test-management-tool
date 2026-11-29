@@ -391,15 +391,30 @@ export function renameInLibrary(
   return { library };
 }
 
+/** A child type with several values under one item: the user picks one of `options`. */
+export interface PickChoice {
+  /** Identifies the choice in the `chosen` map of `resolvePick`: `<item it is under>:<type id>`. */
+  key: string;
+  /** The item the options sit under. */
+  ownerId: string;
+  type: LibraryType;
+  options: LibraryItem[];
+  /** The option chosen for it (null = still to choose). */
+  picked: LibraryItem | null;
+}
+
 /**
  * The environment entries for one picked item: its ancestors (top first), the item, then its
  * children — a child type with one value is filled (and followed down); with several it becomes a
- * choice for the user.
+ * choice for the user. `chosen` maps a choice key to the option picked; a picked option is filled
+ * and followed down in the same way, so its own choices appear (and may be answered) too.
+ * Every choice reached is returned, in order, with its picked option or null.
  */
-export function expandPick(
+export function resolvePick(
   lib: DeviceLibrary,
   itemId: string,
-): { entries: Entry[]; choices: { type: LibraryType; options: LibraryItem[] }[] } {
+  chosen: Readonly<Record<string, string>> = {},
+): { entries: Entry[]; choices: PickChoice[] } {
   const typeById = new Map(lib.types.map((t) => [t.id, t]));
   const item = lib.items.find((i) => i.id === itemId);
   if (!item) return { entries: [], choices: [] };
@@ -408,8 +423,13 @@ export function expandPick(
     value: i.value,
   });
   const entries = [...ancestorsOf(lib, itemId).reverse(), item].map(entryOf);
-  const choices: { type: LibraryType; options: LibraryItem[] }[] = [];
+  const choices: PickChoice[] = [];
   const seen = new Set<string>([itemId]);
+  const take = (child: LibraryItem) => {
+    seen.add(child.id);
+    entries.push(entryOf(child));
+    descend(child);
+  };
   const descend = (parent: LibraryItem) => {
     const groups = new Map<string, LibraryItem[]>();
     for (const c of childrenOf(lib, parent.id)) {
@@ -419,15 +439,25 @@ export function expandPick(
     for (const [typeId, options] of groups) {
       const type = typeById.get(typeId);
       if (!type) continue;
-      if (options.length === 1) {
-        seen.add(options[0]!.id);
-        entries.push(entryOf(options[0]!));
-        descend(options[0]!);
-      } else choices.push({ type, options });
+      const key = `${parent.id}:${typeId}`;
+      const answer = options.find((o) => o.id === chosen[key]);
+      if (options.length === 1) take(options[0]!);
+      else {
+        choices.push({ key, ownerId: parent.id, type, options, picked: answer ?? null });
+        if (answer) take(answer);
+      }
     }
   };
   descend(item);
   return { entries, choices };
+}
+
+/** `resolvePick` with nothing chosen yet. */
+export function expandPick(
+  lib: DeviceLibrary,
+  itemId: string,
+): { entries: Entry[]; choices: PickChoice[] } {
+  return resolvePick(lib, itemId);
 }
 
 /** Entries after adding picked ones: a label already present gets the new value in place. */

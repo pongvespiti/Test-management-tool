@@ -1977,6 +1977,7 @@ export interface OptionsDTO {
     maxAttachmentBytes: number;
     maxDeviceTableColumns: number;
     maxDeviceTableRows: number;
+    maxLibraryNote: number;
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };

@@ -71,6 +71,20 @@ export class DevicesService {
   }
 
   /**
+   * The model text of a device linked to a library item: when the caller links a device and does
+   * not type a model, the model becomes the item's own spelling (so it never keeps an old text).
+   */
+  private modelFromItem(
+    library: DeviceLibrary,
+    itemId: string | null | undefined,
+    model: string | null | undefined,
+  ): { model: string } | undefined {
+    if (!itemId || model !== undefined) return undefined;
+    const item = library.items.find((i) => i.id === itemId);
+    return item ? { model: item.value } : undefined;
+  }
+
+  /**
    * Devices that were never matched to the library get linked once when their model text names
    * exactly one library model; afterwards only people change the link.
    */
@@ -118,7 +132,12 @@ export class DevicesService {
     try {
       return await this.prisma.db.$transaction(async (tx) => {
         const row = await tx.device.create({
-          data: { ...input, projectId: ctx.id, libraryLinkChecked: true },
+          data: {
+            ...input,
+            ...this.modelFromItem(library, input.libraryItemId, input.model),
+            projectId: ctx.id,
+            libraryLinkChecked: true,
+          },
           include,
         });
         await this.log(tx, ctx, me, row.id, 'created', `Added device ${row.name}`);
@@ -147,6 +166,7 @@ export class DevicesService {
           where: { id },
           data: {
             ...input,
+            ...this.modelFromItem(library, input.libraryItemId, input.model),
             status,
             ...(input.libraryItemId !== undefined && { libraryLinkChecked: true }),
           },

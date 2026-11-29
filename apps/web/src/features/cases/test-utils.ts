@@ -8,6 +8,7 @@ import {
   FIELD_TYPES,
   MAX_DEVICE_TABLE_COLUMNS,
   MAX_DEVICE_TABLE_ROWS,
+  MAX_LIBRARY_NOTE,
   CASE_LINK_HITS,
   CASE_SEARCH_HITS,
   MAX_ACTIVE_TOKENS,
@@ -80,6 +81,7 @@ export const testOptions = (): OptionsDTO => ({
     maxAttachmentBytes: 500 * 1024 * 1024,
     maxDeviceTableColumns: MAX_DEVICE_TABLE_COLUMNS,
     maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
+    maxLibraryNote: MAX_LIBRARY_NOTE,
   },
   colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
 });

@@ -14,6 +14,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  StickyNote,
   Trash2,
 } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -33,6 +34,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Textarea } from '@/components/ui/textarea';
+import { useOptions } from '@/services/options';
 import { ApiError } from '@/services/client';
 import {
   useDeviceLibrary,
@@ -50,6 +53,7 @@ import {
   moveUnder,
   removeItem,
   setItemColor,
+  setItemNote,
   setTypeColor,
   setTypeDetails,
   suggestTypes,
@@ -233,6 +237,57 @@ function MoveUnderDialog({
   );
 }
 
+/** Edit the note of one library item (free text, shown beside it in the tree). */
+function NoteDialog({
+  item,
+  onClose,
+  onSave,
+}: {
+  item: LibraryItem | null;
+  onClose: () => void;
+  onSave: (note: string) => void;
+}) {
+  const max = useOptions().data?.limits.maxLibraryNote;
+  const [text, setText] = useState('');
+  const [shown, setShown] = useState<LibraryItem | null>(null);
+  if (item !== shown) {
+    setShown(item);
+    setText(item?.note ?? '');
+  }
+  return (
+    <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-[440px]">
+        <DialogHeader>
+          <DialogTitle>Note for {item?.value}</DialogTitle>
+          <DialogDescription>
+            Shown beside the item here, for example where the unit is kept or what it is for.
+          </DialogDescription>
+        </DialogHeader>
+        <Textarea
+          aria-label="Note"
+          rows={4}
+          maxLength={max}
+          value={text}
+          onChange={(e) => setText(e.currentTarget.value)}
+        />
+        {max !== undefined && (
+          <p className="text-right text-xs text-muted-foreground">
+            {text.length} / {max}
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={max === undefined} onClick={() => onSave(text)}>
+            Save note
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 type RenameTarget = { kind: 'list'; from: string } | { kind: 'value'; list: string; from: string };
 
 const RENAME_ERRORS: Record<string, string> = {
@@ -346,6 +401,7 @@ export function DeviceLibraryPanel() {
   const lib = query.data ?? { types: [], items: [] };
   const [adding, setAdding] = useState<{ parentId: string | null; title: string } | null>(null);
   const [moving, setMoving] = useState<LibraryItem | null>(null);
+  const [noting, setNoting] = useState<LibraryItem | null>(null);
   const [renaming, setRenaming] = useState<RenameTarget | null>(null);
   const [detailing, setDetailing] = useState<LibraryType | null>(null);
   const typeOf = (i: LibraryItem) => lib.types.find((t) => t.id === i.typeId);
@@ -428,6 +484,14 @@ export function DeviceLibraryPanel() {
                     )}
                     <TypeChip type={type} />
                     <span className="text-sm font-medium">{item.value}</span>
+                    {item.note && (
+                      <span
+                        className="min-w-0 truncate text-xs text-muted-foreground"
+                        title={item.note}
+                      >
+                        {item.note}
+                      </span>
+                    )}
                     {editable && (
                       <span className="ml-auto flex items-center gap-0.5 opacity-70 group-hover:opacity-100">
                         <TypeColour
@@ -462,6 +526,12 @@ export function DeviceLibraryPanel() {
                           }
                         >
                           <Pencil />
+                        </IconButton>
+                        <IconButton
+                          label={`Edit note of ${item.value}`}
+                          onClick={() => setNoting(item)}
+                        >
+                          <StickyNote />
                         </IconButton>
                         <IconButton
                           label={`Move ${item.value} up`}
@@ -564,6 +634,14 @@ export function DeviceLibraryPanel() {
         onMove={(parentId) => {
           if (moving) void commit(moveUnder(lib, moving.id, parentId), 'Cannot move it there');
           setMoving(null);
+        }}
+      />
+      <NoteDialog
+        item={noting}
+        onClose={() => setNoting(null)}
+        onSave={(note) => {
+          if (noting) void commit(setItemNote(lib, noting.id, note));
+          setNoting(null);
         }}
       />
       <TypeDetailsDialog

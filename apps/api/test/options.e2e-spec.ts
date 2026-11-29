@@ -66,6 +66,7 @@ describe('GET /options', () => {
         maxAttachmentBytes: t.config.maxAttachmentBytes,
         maxDeviceTableColumns: 20,
         maxDeviceTableRows: 300,
+        maxLibraryNote: 500,
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
     });

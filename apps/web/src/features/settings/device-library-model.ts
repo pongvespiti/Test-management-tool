@@ -109,6 +109,14 @@ export function setItemColor(
   return { ...lib, items: lib.items.map((i) => (i.id === itemId ? { ...i, color } : i)) };
 }
 
+/** The note of one item (empty = none). */
+export function setItemNote(lib: DeviceLibrary, itemId: string, note: string): DeviceLibrary {
+  return {
+    ...lib,
+    items: lib.items.map((i) => (i.id === itemId ? { ...i, note: note.trim() } : i)),
+  };
+}
+
 /**
  * Type labels to offer for a new item under `parentId`: types already used there, then those used
  * under items of the same type as the parent, then all the others in library order.

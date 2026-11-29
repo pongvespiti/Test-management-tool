@@ -3,8 +3,8 @@
 import {
   combineRows,
   envKey,
-  expandPick,
   mergeEntries,
+  resolvePick,
   type DeviceDTO,
   type DeviceLibrary,
   type EnvEntryDTO,
@@ -35,6 +35,8 @@ export function PickFromLibraryDialog({
   onClose,
   onPick,
   onPickRows,
+  room,
+  current = [],
 }: {
   library: DeviceLibrary;
   /** Lab devices, to show how many of a model the lab has. */
@@ -47,6 +49,10 @@ export function PickFromLibraryDialog({
    * of different groups or one row per ticked item.
    */
   onPickRows?: (rows: EnvEntryDTO[][]) => void;
+  /** How many rows may still be added (the limit of the environment / table); undefined = unknown. */
+  room?: number;
+  /** The entries already in the environment (a label already there is changed, not added). */
+  current?: readonly EnvEntryDTO[];
 }) {
   const [mode, setMode] = useState<'combine' | 'each'>('combine');
   const [picked, setPicked] = useState<string[]>([]);
@@ -67,29 +73,20 @@ export function PickFromLibraryDialog({
     return `${mine.length} in lab · ${free} free`;
   };
   const valueOf = (id: string) => library.items.find((i) => i.id === id)?.value ?? '';
-  const expanded = picked.map((id) => ({ id, ...expandPick(library, id) }));
-
-  // Entries: each pick, then the values chosen for its open choices.
-  let entries: EnvEntryDTO[] = [];
-  let missing = false;
-  for (const p of expanded) {
-    entries = mergeEntries(entries, p.entries);
-    for (const c of p.choices) {
-      const option = c.options.find((o) => o.id === chosen[`${p.id}:${c.type.id}`]);
-      if (!option) missing = true;
-      else entries = mergeEntries(entries, expandPick(library, option.id).entries);
+  const chosenFor = (pickId: string): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(chosen)) {
+      const [id, ...key] = k.split('|');
+      if (id === pickId) out[key.join('|')] = v;
     }
-  }
+    return out;
+  };
+  const expanded = picked.map((id) => ({ id, ...resolvePick(library, id, chosenFor(id)) }));
 
-  // Each pick on its own, with its chosen values (for table rows).
-  const perPick = expanded.map((p) => {
-    let own = p.entries;
-    for (const c of p.choices) {
-      const option = c.options.find((o) => o.id === chosen[`${p.id}:${c.type.id}`]);
-      if (option) own = mergeEntries(own, expandPick(library, option.id).entries);
-    }
-    return own;
-  });
+  // Entries of every pick with the values chosen for it; a pick with a choice still open is not done.
+  const missing = expanded.some((p) => p.choices.some((c) => !c.picked));
+  const perPick = expanded.map((p) => p.entries);
+  const entries = perPick.reduce<EnvEntryDTO[]>((all, own) => mergeEntries(all, own), []);
 
   // Two picks may not disagree on a type (two phones, or phones of two platforms).
   let clash: string | null = null;
@@ -105,6 +102,12 @@ export function PickFromLibraryDialog({
         seen.set(envKey(e.label), e.value);
       }
   }
+
+  const pickRows = onPickRows ? (mode === 'combine' ? combineRows(perPick) : perPick) : null;
+  const adding = pickRows
+    ? pickRows.length
+    : mergeEntries(current, entries).length - current.length;
+  const tooMany = !missing && room !== undefined && adding > room;
 
   const rows = flattenLibrary(library).filter(
     ({ item }) => !search.trim() || envKey(item.value).includes(envKey(search)),
@@ -158,22 +161,20 @@ export function PickFromLibraryDialog({
 
         {expanded.flatMap((p) =>
           p.choices.map((c) => (
-            <div key={`${p.id}:${c.type.id}`} className="grid gap-1">
+            <div key={`${p.id}|${c.key}`} className="grid gap-1">
               <p className="text-sm font-medium">
-                {c.type.label} for {valueOf(p.id)}
+                {c.type.label} for {valueOf(c.ownerId)}
               </p>
               <RadioGroup
-                value={chosen[`${p.id}:${c.type.id}`] ?? ''}
-                onValueChange={(v) =>
-                  setChosen((prev) => ({ ...prev, [`${p.id}:${c.type.id}`]: v }))
-                }
+                value={chosen[`${p.id}|${c.key}`] ?? ''}
+                onValueChange={(v) => setChosen((prev) => ({ ...prev, [`${p.id}|${c.key}`]: v }))}
                 className="flex flex-wrap gap-3"
               >
                 {c.options.map((o) => (
                   <label key={o.id} className="flex items-center gap-1.5 text-sm">
                     <RadioGroupItem
                       value={o.id}
-                      aria-label={`${c.type.label} ${o.value} for ${valueOf(p.id)}`}
+                      aria-label={`${c.type.label} ${o.value} for ${valueOf(c.ownerId)}`}
                     />
                     {o.value}
                   </label>
@@ -200,6 +201,11 @@ export function PickFromLibraryDialog({
             </label>
           </RadioGroup>
         )}
+        {tooMany && (
+          <p role="alert" className="text-sm text-destructive">
+            This adds {adding} rows but only {Math.max(room!, 0)} more fit. Tick fewer items.
+          </p>
+        )}
         {clash && !onPickRows && (
           <p role="alert" className="text-sm text-destructive">
             Pick one {clash} per run
@@ -210,12 +216,8 @@ export function PickFromLibraryDialog({
             Cancel
           </Button>
           <Button
-            disabled={picked.length === 0 || missing || (clash !== null && !onPickRows)}
-            onClick={() =>
-              onPickRows
-                ? onPickRows(mode === 'combine' ? combineRows(perPick) : perPick)
-                : onPick(entries)
-            }
+            disabled={picked.length === 0 || missing || tooMany || (clash !== null && !onPickRows)}
+            onClick={() => (pickRows && onPickRows ? onPickRows(pickRows) : onPick(entries))}
           >
             Add
           </Button>

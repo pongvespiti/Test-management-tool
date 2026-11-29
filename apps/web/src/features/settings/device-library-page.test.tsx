@@ -116,6 +116,31 @@ describe('DeviceLibraryPanel', () => {
     );
   });
 
+  it('edits the note of an item and shows it beside the value', async () => {
+    const { user, api } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Edit note of Gen 3' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Note for Gen 3' });
+    // The limit comes from the server (GET /options).
+    expect(await within(dialog).findByText('0 / 500')).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Note'), '  Shelf 2  ');
+    await user.click(within(dialog).getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    expect(lastPut(api).items.find((i) => i.id === 'g3')!.note).toBe('Shelf 2');
+  });
+
+  it('clears a note and offers no note button to viewers', async () => {
+    mockApi({
+      'GET /projects/3/device-library': {
+        ...library(),
+        items: library().items.map((i) => (i.id === 'g3' ? { ...i, note: 'Shelf 2' } : i)),
+      },
+      'GET /projects/3/device-library/unlisted': { values: [] },
+    });
+    renderWithProviders(<DeviceLibraryPanel />, { project: makeProject({ myRole: 'viewer' }) });
+    expect(await screen.findByText('Shelf 2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit note of Gen 3' })).not.toBeInTheDocument();
+  });
+
   it('saves a type colour when the picker closes, not while dragging', async () => {
     const { user, api } = renderPage();
     const colour = await screen.findByLabelText('Colour of Adapter type');
@@ -239,13 +264,32 @@ describe('Values not in the library', () => {
     );
     await user.click(section.getByRole('checkbox', { name: 'Select Adapter type Gen 9' }));
     await user.click(section.getByRole('checkbox', { name: 'Select Router R-1' }));
-    await user.click(section.getByRole('button', { name: 'Add 2 at the top level' }));
+    await user.click(section.getByRole('button', { name: 'Add 2 selected…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add 2 values to the library' });
+    expect(within(dialog).getByRole('radio', { name: 'Top level' })).toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
     expect(
       lastPut(api)
         .items.filter((i) => i.parentId === null)
         .map((i) => i.value),
     ).toEqual(['Gen 2', 'Gen 3', 'Gen 9', 'R-1']);
+  });
+
+  it('adds several selected values under one chosen item', async () => {
+    const { user, api } = renderPage('lead', unlisted);
+    const section = within(
+      await screen.findByRole('region', { name: 'Values not in the library (2)' }),
+    );
+    await user.click(section.getByRole('checkbox', { name: 'Select Adapter type Gen 9' }));
+    await user.click(section.getByRole('checkbox', { name: 'Select Router R-1' }));
+    await user.click(section.getByRole('button', { name: 'Add 2 selected…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add 2 values to the library' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Adapter type Gen 3' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    const added = lastPut(api).items.filter((i) => i.parentId === 'g3');
+    expect(added.map((i) => i.value)).toEqual(['Gen 9', 'R-1']);
   });
 
   it('shows the list without buttons to viewers and nothing when all values are listed', async () => {

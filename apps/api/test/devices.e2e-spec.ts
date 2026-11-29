@@ -232,7 +232,7 @@ describe('lab devices and the device library', () => {
     expect(bad.status).toBe(422);
     expect(errorCode(bad)).toBe('UNKNOWN_LIBRARY_ITEM');
     const created = add({ kind: 'phone', name: 'PH-04', libraryItemId: 'phoneA' });
-    expect((await created).modelPath).toBe('Android › Phone A');
+    expect(await created).toMatchObject({ modelPath: 'Android › Phone A', model: 'Phone A' });
     const off = expectBody<DeviceDTO>(
       await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: null }),
       200,
@@ -241,7 +241,27 @@ describe('lab devices and the device library', () => {
     // Unlinking by hand sticks: the list does not link it again.
     const again = await list(viewer);
     expect(again.find((d) => d.name === 'PH-01')!.libraryItemId).toBeNull();
-    expectBody(await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: 'phoneA' }), 200);
+    // Linking again writes the library's spelling into the model text; a typed model is kept.
+    expect(
+      expectBody<DeviceDTO>(
+        await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: 'phoneA' }),
+        200,
+      ),
+    ).toMatchObject({ libraryItemId: 'phoneA', model: 'Phone A' });
+    expect(
+      expectBody<DeviceDTO>(
+        await tom.patch(`${P}/devices/${linked.id}`, {
+          libraryItemId: 'phoneA',
+          model: 'My phone',
+        }),
+        200,
+      ).model,
+    ).toBe('My phone');
+    // Put the device back as the following tests expect it.
+    expectBody(
+      await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: null, model: 'phone a' }),
+      200,
+    );
   });
 
   it('treats a link to an item that is gone as no link', async () => {

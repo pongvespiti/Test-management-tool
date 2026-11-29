@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_ENV_ROWS } from '../constants';
+import { MAX_ENV_ROWS, MAX_LIBRARY_NOTE } from '../constants';
 import {
   CASE_PRIORITIES,
   COMMENT_ENTITY_TYPES,
@@ -431,7 +431,7 @@ export const deviceLibrarySchema = z
           typeId: libraryId,
           value: z.string().trim().max(200),
           parentId: libraryId.nullable().default(null),
-          note: z.string().trim().max(500).default(''),
+          note: z.string().trim().max(MAX_LIBRARY_NOTE).default(''),
           color: z.string().regex(HEX_COLOR).nullable().default(null),
         }),
       )

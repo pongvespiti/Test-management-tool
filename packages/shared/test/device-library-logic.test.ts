@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   expandPick,
+  resolvePick,
   mergeEntries,
   renameInLibrary,
   respellEntries,
@@ -171,6 +172,58 @@ describe('expandPick', () => {
       e('SW ID', '1.2.3'),
       e('SW OD', '2.0'),
     ]);
+  });
+});
+
+describe('resolvePick', () => {
+  const deep = build([
+    ['Platform', 'Android'],
+    ['Mobile', 'Phone A', 'Android'],
+    ['OS ver', '15', 'Phone A'],
+    ['OS ver', '16', 'Phone A'],
+    ['Build', 'b1', '16'],
+    ['Build', 'b2', '16'],
+    ['Patch', 'p1', '15'],
+  ]);
+  const idOfDeep = (v: string) => deep.items.find((i) => i.value === v)!.id;
+  const osKey = `${idOfDeep('Phone A')}:${deep.types.find((t) => t.label === 'OS ver')!.id}`;
+
+  it('shows the first open choice only until it is answered', () => {
+    const out = resolvePick(deep, idOfDeep('Phone A'));
+    expect(out.choices.map((c) => [c.type.label, c.options.map((o) => o.value), c.picked])).toEqual(
+      [['OS ver', ['15', '16'], null]],
+    );
+    expect(out.choices[0]!.key).toBe(osKey);
+  });
+
+  it('follows a chosen option down: single children are filled, several become a new choice', () => {
+    const fifteen = resolvePick(deep, idOfDeep('Phone A'), { [osKey]: idOfDeep('15') });
+    expect(fifteen.entries).toEqual([
+      e('Platform', 'Android'),
+      e('Mobile', 'Phone A'),
+      e('OS ver', '15'),
+      e('Patch', 'p1'),
+    ]);
+    expect(fifteen.choices.map((c) => c.picked?.value)).toEqual(['15']);
+
+    const sixteen = resolvePick(deep, idOfDeep('Phone A'), { [osKey]: idOfDeep('16') });
+    expect(sixteen.entries.at(-1)).toEqual(e('OS ver', '16'));
+    expect(sixteen.choices.map((c) => [c.type.label, c.ownerId, c.picked?.value ?? null])).toEqual([
+      ['OS ver', idOfDeep('Phone A'), '16'],
+      ['Build', idOfDeep('16'), null],
+    ]);
+
+    const done = resolvePick(deep, idOfDeep('Phone A'), {
+      [osKey]: idOfDeep('16'),
+      [sixteen.choices[1]!.key]: idOfDeep('b2'),
+    });
+    expect(done.entries.map((x) => x.value)).toEqual(['Android', 'Phone A', '16', 'b2']);
+    expect(done.choices.every((c) => c.picked)).toBe(true);
+  });
+
+  it('ignores an answer that is not one of the options', () => {
+    const out = resolvePick(deep, idOfDeep('Phone A'), { [osKey]: 'nope' });
+    expect(out.choices.map((c) => c.picked)).toEqual([null]);
   });
 });
 

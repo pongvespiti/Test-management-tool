@@ -19,6 +19,8 @@ export const MAX_PAGE_SIZE = 500;
 
 /** Most environment rows a run, session or suite template may have. */
 export const MAX_ENV_ROWS = 80;
+/** Longest note of one device-library item. */
+export const MAX_LIBRARY_NOTE = 500;
 /** Most custom fields one suite may define. */
 export const MAX_SUITE_FIELDS = 40;
 

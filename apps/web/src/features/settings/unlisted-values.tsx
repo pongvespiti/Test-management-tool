@@ -22,27 +22,40 @@ import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 
 const keyOf = (v: UnlistedValueDTO) => `${v.label}\u0000${v.value}`;
 
-/** Pick where a value goes: the top level or under any item. */
+/** Pick where one or several values go: the top level or under any item. */
 function AddToLibraryDialog({
   library,
-  value,
+  values,
   onClose,
   onAdd,
 }: {
   library: DeviceLibrary;
-  value: UnlistedValueDTO | null;
+  /** The values to add; empty = closed. */
+  values: UnlistedValueDTO[];
   onClose: () => void;
   onAdd: (parentId: string | null) => void;
 }) {
   const [picked, setPicked] = useState('@top');
+  const open = values.length > 0;
+  const [shown, setShown] = useState(false);
+  if (open !== shown) {
+    setShown(open);
+    setPicked('@top');
+  }
+  const single = values.length === 1 ? values[0]! : null;
   const typeOf = (typeId: string) => library.types.find((t) => t.id === typeId)?.label ?? '';
   return (
-    <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Add “{value?.value}” to the library</DialogTitle>
+          <DialogTitle>
+            {single
+              ? `Add “${single.value}” to the library`
+              : `Add ${pluralize(values.length, 'value')} to the library`}
+          </DialogTitle>
           <DialogDescription>
-            As a {value?.label} item. Choose what it belongs under.
+            {single ? `As a ${single.label} item. ` : 'Each as an item of its own type. '}
+            Choose what {single ? 'it belongs' : 'they belong'} under.
           </DialogDescription>
         </DialogHeader>
         <RadioGroup
@@ -144,7 +157,7 @@ export function UnlistedValues({
   const save = useSaveDeviceLibrary(projectId);
   const map = useMapUnlisted(projectId);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [adding, setAdding] = useState<UnlistedValueDTO | null>(null);
+  const [adding, setAdding] = useState<UnlistedValueDTO[]>([]);
   const [mapping, setMapping] = useState<UnlistedValueDTO | null>(null);
   const values = query.data?.values ?? [];
   if (values.length === 0) return null;
@@ -159,12 +172,16 @@ export function UnlistedValues({
     }
   };
 
-  const addSelected = () => {
+  const addAll = (parentId: string | null) => {
     let next = library;
-    for (const v of values)
-      if (selected.has(keyOf(v)))
-        next = addItem(next, { parentId: null, typeLabel: v.label, value: v.value });
-    void saveWith(next, `${pluralize(selected.size, 'value')} added to the library`);
+    for (const v of adding) next = addItem(next, { parentId, typeLabel: v.label, value: v.value });
+    void saveWith(
+      next,
+      adding.length === 1
+        ? `“${adding[0]!.value}” added to the library`
+        : `${pluralize(adding.length, 'value')} added to the library`,
+    );
+    setAdding([]);
   };
 
   const heading = `Values not in the library (${values.length})`;
@@ -178,8 +195,12 @@ export function UnlistedValues({
           </p>
         </div>
         {editable && selected.size > 0 && (
-          <Button size="sm" variant="outline" onClick={addSelected}>
-            Add {selected.size} at the top level
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setAdding(values.filter((v) => selected.has(keyOf(v))))}
+          >
+            Add {selected.size} selected…
           </Button>
         )}
       </div>
@@ -220,7 +241,7 @@ export function UnlistedValues({
                         size="sm"
                         variant="ghost"
                         aria-label={`Add ${name} to the library`}
-                        onClick={() => setAdding(v)}
+                        onClick={() => setAdding([v])}
                       >
                         Add…
                       </Button>
@@ -244,16 +265,9 @@ export function UnlistedValues({
       </div>
       <AddToLibraryDialog
         library={library}
-        value={adding}
-        onClose={() => setAdding(null)}
-        onAdd={(parentId) => {
-          if (adding)
-            void saveWith(
-              addItem(library, { parentId, typeLabel: adding.label, value: adding.value }),
-              `“${adding.value}” added to the library`,
-            );
-          setAdding(null);
-        }}
+        values={adding}
+        onClose={() => setAdding([])}
+        onAdd={addAll}
       />
       <MapDialog
         library={library}
