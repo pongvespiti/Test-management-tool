@@ -137,7 +137,7 @@ export class DimensionsService {
   async unlisted(projectId: number): Promise<UnlistedValuesDTO> {
     const library = await this.get(projectId);
     const runs = await this.prisma.db.testRun.findMany({
-      where: { plan: { projectId } },
+      where: { plan: { projectId, status: { not: 'completed' } } },
       select: { environment: true },
     });
     return { values: unlistedValues(library, runs.map(envOf)) };
@@ -293,13 +293,20 @@ export class DimensionsService {
       q.kind === 'list'
         ? { kind: 'list' as const, from: q.from }
         : { kind: 'value' as const, list: q.list!, from: q.from };
-    const runs = await this.runsOf(this.prisma.db, projectId);
-    return { runs: runs.filter((r) => usesInEntries(envOf(r), target)).length };
+    const count = async (completed: boolean) =>
+      (await this.runsOf(this.prisma.db, projectId, completed)).filter((r) =>
+        usesInEntries(envOf(r), target),
+      ).length;
+    return { runs: await count(false), skippedRuns: await count(true) };
   }
 
-  private runsOf(tx: Db, projectId: number) {
+  /**
+   * Runs of the project whose environment a library change may rewrite. Runs of completed plans
+   * are left as signed (`completed: true` lists exactly those, to tell the lead how many are skipped).
+   */
+  private runsOf(tx: Db, projectId: number, completed = false) {
     return tx.testRun.findMany({
-      where: { plan: { projectId } },
+      where: { plan: { projectId, status: completed ? 'completed' : { not: 'completed' } } },
       orderBy: { id: 'asc' },
       select: { id: true, environment: true },
     });

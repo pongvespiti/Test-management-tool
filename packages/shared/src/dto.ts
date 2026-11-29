@@ -1295,9 +1295,12 @@ export interface UnlistedValuesDTO {
   values: UnlistedValueDTO[];
 }
 
-/** Runs whose environment holds the type or value about to be renamed. */
+/** Runs whose environment holds the type or value about to be renamed (and the ones left alone). */
 export interface RenamePreviewDTO {
+  /** Runs that would change. */
   runs: number;
+  /** Matching runs of completed plans, which stay as signed. */
+  skippedRuns: number;
 }
 
 export interface RenameLibraryResultDTO {

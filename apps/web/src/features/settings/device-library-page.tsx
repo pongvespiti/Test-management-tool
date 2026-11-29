@@ -5,6 +5,7 @@ import {
   type LibraryItem,
   type LibraryType,
   type RenameEnvInput,
+  type RenamePreviewDTO,
 } from '@tmt/shared';
 import {
   ArrowDown,
@@ -317,13 +318,26 @@ function renameImpact(lib: DeviceLibrary, target: RenameTarget): string {
 }
 
 /** The warning above the new name: what else the rename changes. */
-function RenameImpact({ description, runs }: { description: string; runs: number | undefined }) {
+function RenameImpact({
+  description,
+  preview,
+}: {
+  description: string;
+  preview: RenamePreviewDTO | undefined;
+}) {
   return (
     <p role="note" className="rounded-md bg-muted px-3 py-2 text-sm">
       {description}{' '}
-      {runs === undefined
+      {preview === undefined
         ? 'Counting runs…'
-        : `It is used in ${pluralize(runs, 'run')}, which are changed too.`}
+        : `It is used in ${pluralize(preview.runs, 'run')}, which are changed too.`}
+      {preview !== undefined && preview.skippedRuns > 0 && (
+        <>
+          {' '}
+          {pluralize(preview.skippedRuns, 'run')} of completed test plans stay as signed; reopen the
+          plan first to change them.
+        </>
+      )}
     </p>
   );
 }
@@ -383,12 +397,12 @@ function RenameDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            The new name is also written into existing runs, suite environment templates and saved
-            summary views.
+            The new name is also written into existing runs (not those of completed test plans),
+            suite environment templates and saved summary views.
           </DialogDescription>
         </DialogHeader>
         {target && (
-          <RenameImpact description={renameImpact(library, target)} runs={preview.data?.runs} />
+          <RenameImpact description={renameImpact(library, target)} preview={preview.data} />
         )}
         <form
           className="flex flex-col gap-2"

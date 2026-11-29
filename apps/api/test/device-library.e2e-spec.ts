@@ -367,4 +367,60 @@ describe('device library', () => {
     const saved = await t.prisma.db.savedView.findUniqueOrThrow({ where: { id: view.id } });
     expect(saved.config).toEqual({ rows: ['Adapter'], cols: [], filters: { Adapter: ['Gen 3A'] } });
   });
+
+  it('leaves runs of completed plans as signed when the library changes', async () => {
+    const done = expectBody<PlanDTO>(
+      await lead.post(`${P}/plans`, { docNo: 'D-2', title: 'Signed' }),
+      201,
+    );
+    const signed = expectBody<RunDTO>(
+      await lead.post(`${P}/plans/${done.id}/runs`, {
+        suiteId,
+        code: 'SIGNED',
+        environment: [
+          { label: 'Adapter', value: 'Gen 2' },
+          { label: 'Router', value: 'Typed only' },
+        ],
+      }),
+      201,
+    );
+    const open = expectBody<RunDTO>(await run('OPEN', [{ label: 'Adapter', value: 'Gen 2' }]), 201);
+    await t.prisma.db.testPlan.update({ where: { id: done.id }, data: { status: 'completed' } });
+
+    const query = 'kind=value&list=Adapter&from=Gen%202';
+    expect(
+      expectBody<{ runs: number; skippedRuns: number }>(
+        await lead.get(`${P}/device-library/rename-preview?${query}`),
+        200,
+      ),
+    ).toEqual({ runs: expect.any(Number), skippedRuns: 1 });
+
+    // A value typed only in a signed plan is not offered as "not in the library".
+    const unlisted = expectBody<{ values: { value: string }[] }>(
+      await lead.get(`${P}/device-library/unlisted`),
+      200,
+    );
+    expect(unlisted.values.map((v) => v.value)).not.toContain('Typed only');
+
+    expectBody(
+      await lead.post(`${P}/device-library/rename`, {
+        kind: 'value',
+        list: 'Adapter',
+        from: 'Gen 2',
+        to: 'Gen 2B',
+      }),
+      200,
+    );
+    const env = async (id: number) =>
+      expectBody<RunDTO>(await lead.get(`${P}/runs/${id}`), 200).environment;
+    expect(await env(open.id)).toEqual([{ label: 'Adapter', value: 'Gen 2B' }]);
+    expect(await env(signed.id)).toEqual(
+      expect.arrayContaining([{ label: 'Adapter', value: 'Gen 2' }]),
+    );
+
+    expectBody(await lead.post(`${P}/device-library/normalize-runs`), 200);
+    expect(await env(signed.id)).toEqual(
+      expect.arrayContaining([{ label: 'Adapter', value: 'Gen 2' }]),
+    );
+  });
 });
