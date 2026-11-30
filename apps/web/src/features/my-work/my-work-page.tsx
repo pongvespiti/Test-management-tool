@@ -33,6 +33,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
 import { useOptions } from '@/services/options';
+import type { TopicSuiteValue } from '@/features/topics/topic-suite-filter';
 import { MyTopics } from './my-topics';
 import { periodTitle, shiftDate, stepOf, summaryText } from './my-work-format';
 
@@ -70,6 +71,18 @@ function MyWork() {
   const releaseParam = Number(params.get('release'));
   const releaseId = Number.isInteger(releaseParam) && releaseParam > 0 ? releaseParam : null;
   const query = useMyWork(projectId, range, date, userId);
+  const topic = params.get('topic')?.trim() || null;
+  const suiteParam = Number(params.get('suite'));
+  const suiteId = Number.isInteger(suiteParam) && suiteParam > 0 ? suiteParam : null;
+  const pickTopicSuite = (next: TopicSuiteValue) =>
+    setParams((prev) => {
+      const out = new URLSearchParams(prev);
+      if (next.topic) out.set('topic', next.topic);
+      else out.delete('topic');
+      if (next.suiteId) out.set('suite', String(next.suiteId));
+      else out.delete('suite');
+      return out;
+    });
   const pickRelease = (next: number | null) =>
     setParams((prev) => {
       const out = new URLSearchParams(prev);
@@ -147,6 +160,9 @@ function MyWork() {
                 userId={data.user.id}
                 releaseId={releaseId}
                 onRelease={pickRelease}
+                topic={topic}
+                suiteId={suiteId}
+                onTopicSuite={pickTopicSuite}
                 own={userId === null}
               />
               <Waiting data={data} projectId={projectId} other={userId !== null} />

@@ -22,6 +22,7 @@ let suite: Suite;
 let planA: PlanDTO;
 let planB: PlanDTO;
 let testerId: number;
+let leadId: number;
 let runs: Record<string, RunDTO>;
 
 const list = async (query = ''): Promise<Paged<RunDTO>> =>
@@ -33,6 +34,7 @@ beforeAll(async () => {
   const l = await createUser(t.prisma, 'lead');
   const tester = await createUser(t.prisma, 'tester');
   testerId = tester.id;
+  leadId = l.id;
   await createUser(t.prisma, 'outsider');
   const projectId = (
     await createProject(t.prisma, 'RUNS', [
@@ -127,6 +129,32 @@ describe('GET /projects/:id/runs', () => {
     expect((await list('?planStatus=completed')).total).toBe(0);
     expect(codes(await list('?from=2026-12-01&to=2026-12-05'))).toEqual(['A1']);
     expect(codes(await list('?from=2026-12-10'))).toEqual(['A2']);
+  });
+
+  it('filters by topic and by sub-topic (suite)', async () => {
+    const projectId = Number(P.split('/')[2]);
+    const system = await createSuite(t, projectId, {
+      name: 'Unit operation',
+      prefix: 'UO',
+      topic: 'System test',
+    });
+    const section = await createSection(t, system.id, 'All');
+    await createCase(t, system, leadId, { title: 'Run it', sectionId: section.id });
+    expectBody<RunDTO>(
+      await lead.post(`${P}/plans/${planB.id}/runs`, { suiteId: system.id, code: 'S1' }),
+      201,
+    );
+    try {
+      // The suite topic, whatever the case of the typed value.
+      expect(codes(await list('?topic=system%20test'))).toEqual(['S1']);
+      expect(codes(await list(`?suiteId=${system.id}`))).toEqual(['S1']);
+      // A suite without a topic stands for its own name.
+      expect(codes(await list('?topic=Adapter%20operation%20test'))).toEqual(['A1', 'A2', 'B1']);
+      expect(codes(await list(`?suiteId=${suite.id}`))).toEqual(['A1', 'A2', 'B1']);
+      expect((await list(`?topic=System%20test&suiteId=${suite.id}`)).total).toBe(0);
+    } finally {
+      await t.prisma.db.testRun.deleteMany({ where: { code: 'S1' } });
+    }
   });
 
   it('refuses a range that ends before it starts', async () => {

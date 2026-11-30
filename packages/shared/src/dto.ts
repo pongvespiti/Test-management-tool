@@ -1190,6 +1190,11 @@ export interface TopicsDTO {
   user: UserRef | null;
   timezone: string;
   topics: TopicGroupDTO[];
+  /**
+   * Every topic with its sub-topics that have runs in this list, before the topic / suite filter
+   * is applied (so the filter can still offer the other choices).
+   */
+  filterOptions: Array<{ topic: string; suites: Array<{ id: number; name: string }> }>;
   /** Whole list only: suites with no run in the release (nothing to hand out yet). */
   suitesWithoutRuns: Array<{ id: number; name: string; topic: string }>;
 }

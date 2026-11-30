@@ -9,6 +9,8 @@ describe('parseProjectRunsUrl', () => {
       q: '',
       planStatus: [],
       planId: null,
+      topic: null,
+      suiteId: null,
       tester: null,
       buildId: null,
       from: null,
@@ -20,12 +22,14 @@ describe('parseProjectRunsUrl', () => {
   it('reads every filter', () => {
     expect(
       parse(
-        'q=cold&plan=4&status=draft,completed&tester=7&build=8&from=2026-12-01&to=2026-12-18&page=3',
+        'q=cold&plan=4&topic=System%20test&suite=6&status=draft,completed&tester=7&build=8&from=2026-12-01&to=2026-12-18&page=3',
       ),
     ).toEqual({
       q: 'cold',
       planStatus: ['draft', 'completed'],
       planId: 4,
+      topic: 'System test',
+      suiteId: 6,
       tester: 7,
       buildId: 8,
       from: '2026-12-01',

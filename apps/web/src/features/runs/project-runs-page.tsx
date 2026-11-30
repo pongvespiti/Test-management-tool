@@ -12,6 +12,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Suspense, useId, useMemo, useState } from 'react';
 import { usePlans } from '@/services/plans';
+import { TopicSuiteFilter } from '@/features/topics/topic-suite-filter';
+import { topicChoicesOf } from '@/features/topics/topic-choices';
+import { useSuites } from '@/services/library';
 import { BuildSelect } from '@/components/common/build-select';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { DateInput } from '@/components/common/date-input';
@@ -77,6 +80,7 @@ function ProjectRuns() {
   const url = useProjectRunsUrlState();
   const members = useMembers(projectId);
   const plans = usePlans(projectId);
+  const suites = useSuites(projectId);
   const creator = useModalTarget<true>();
 
   const testerId = url.tester === 'me' ? user?.id : (url.tester ?? undefined);
@@ -84,6 +88,8 @@ function ProjectRuns() {
     q: url.q || undefined,
     planStatus: url.planStatus.length ? url.planStatus : undefined,
     planId: url.planId ?? undefined,
+    topic: url.topic ?? undefined,
+    suiteId: url.suiteId ?? undefined,
     testerId,
     buildId: url.buildId ?? undefined,
     from: url.from ?? undefined,
@@ -116,12 +122,22 @@ function ProjectRuns() {
     [plans.data],
   );
 
+  const topicChoices = useMemo(() => topicChoicesOf(suites.data ?? []), [suites.data]);
+
   const page = runs.data;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / (page?.pageSize ?? 1)));
   const filtered = Boolean(
-    url.q || url.planId || url.planStatus.length || url.tester || url.buildId || url.from || url.to,
+    url.q ||
+    url.planId ||
+    url.topic ||
+    url.suiteId ||
+    url.planStatus.length ||
+    url.tester ||
+    url.buildId ||
+    url.from ||
+    url.to,
   );
 
   const newButton = can('writePlans') && (
@@ -167,6 +183,12 @@ function ProjectRuns() {
               value={url.planId === null ? null : String(url.planId)}
               onChange={(v) => url.update({ planId: v ? Number(v) : null })}
               className="w-[260px]"
+            />
+            <TopicSuiteFilter
+              choices={topicChoices}
+              value={{ topic: url.topic, suiteId: url.suiteId }}
+              onChange={(next) => url.update(next)}
+              className="w-[200px]"
             />
             <MultiSelect
               aria-label={t('Filter by plan status')}

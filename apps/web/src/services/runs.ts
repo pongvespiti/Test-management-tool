@@ -37,6 +37,8 @@ export interface RunListParams {
   q?: string;
   planStatus?: PlanStatus[];
   planId?: number;
+  topic?: string;
+  suiteId?: number;
   testerId?: number;
   buildId?: number;
   /** Inclusive `YYYY-MM-DD` range matched against a run's tested date or due date. */
@@ -54,6 +56,8 @@ export function useProjectRuns(projectId: number, params: RunListParams = {}) {
         q: params.q,
         planStatus: params.planStatus,
         planId: params.planId,
+        topic: params.topic,
+        suiteId: params.suiteId,
         testerId: params.testerId,
         buildId: params.buildId,
         from: params.from,

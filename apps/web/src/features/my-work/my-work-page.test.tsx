@@ -208,4 +208,35 @@ describe('MyWorkPage', () => {
     // Testers cannot pick another person.
     expect(screen.queryByLabelText('Person')).not.toBeInTheDocument();
   });
+
+  it('filters my topics by topic and sub-topic and keeps the choices in the URL', async () => {
+    openUrl('/projects/3/my-work?topic=Adapter%20operation%20test&suite=2');
+    const api = mockApi({
+      'GET /projects/3/my-work': makeMyWork(),
+      'GET /projects/3/topics': makeTopics({
+        user: { id: 5, username: 'tom', displayName: 'Tom' },
+      }),
+    });
+    const { user } = renderWithProviders(<MyWorkPage />, { project });
+    const mine = await screen.findByRole('region', { name: 'My topics' });
+    await within(mine).findByRole('region', { name: 'Adapter operation test' });
+    const call = api.find('GET', '/projects/3/topics').at(-1)!;
+    expect(call.query.get('topic')).toBe('Adapter operation test');
+    expect(call.query.get('suiteId')).toBe('2');
+
+    await user.click(within(mine).getByRole('combobox', { name: 'Filter by sub-topic' }));
+    await user.click(await screen.findByRole('option', { name: 'Adapter Model A' }));
+    expect(urlParams()).toMatchObject({ topic: 'Adapter operation test', suite: '1' });
+    followUrl();
+  });
+
+  it('says so when the filter hides every topic', async () => {
+    openUrl('/projects/3/my-work?topic=Nothing');
+    mockApi({
+      'GET /projects/3/my-work': makeMyWork(),
+      'GET /projects/3/topics': makeTopics({ topics: [] }),
+    });
+    renderWithProviders(<MyWorkPage />, { project });
+    expect(await screen.findByText('No topic matches the filter')).toBeInTheDocument();
+  });
 });

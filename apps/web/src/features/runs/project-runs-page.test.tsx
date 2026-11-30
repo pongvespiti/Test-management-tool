@@ -135,6 +135,30 @@ describe('ProjectRunsPage', () => {
     expect(urlParams()).toEqual({});
   });
 
+  it('filters by topic and sub-topic from the suites of the project', async () => {
+    const { user, api, sync } = renderPage('lead', {
+      'GET /projects/3/suites': [
+        { id: 1, name: 'Unit operation test', topic: 'System test' },
+        { id: 2, name: 'Energy demand long run test', topic: 'System test' },
+        { id: 3, name: 'App GUI test', topic: null },
+      ],
+    });
+    await screen.findByRole('row', { name: /KR_01/ });
+    await user.click(screen.getByRole('combobox', { name: 'Filter by topic' }));
+    await user.click(await screen.findByRole('option', { name: 'System test' }));
+    expect(urlParams().topic).toBe('System test');
+    sync();
+    // Only the sub-topics of the chosen topic are offered.
+    await user.click(screen.getByRole('combobox', { name: 'Filter by sub-topic' }));
+    expect(screen.queryByRole('option', { name: 'App GUI test' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Unit operation test' }));
+    expect(urlParams()).toMatchObject({ topic: 'System test', suite: '1' });
+    sync();
+    const call = listCalls(api).at(-1)!;
+    expect(call.query.get('topic')).toBe('System test');
+    expect(call.query.get('suiteId')).toBe('1');
+  });
+
   it('turns "Assigned to me" into the signed-in user id', async () => {
     openUrl('/projects/3/runs?tester=me');
     const { api } = renderPage();

@@ -16,6 +16,21 @@ describe('projectRunsWhere', () => {
     });
   });
 
+  it('filters by one sub-topic (suite)', () => {
+    expect(projectRunsWhere(10, query({ suiteId: 6 }))).toEqual({
+      plan: { projectId: 10 },
+      suiteId: 6,
+    });
+  });
+
+  it('filters by topic: the suite topic, or the suite name when it has none', () => {
+    const same = { equals: 'System test', mode: 'insensitive' };
+    expect(projectRunsWhere(10, query({ topic: 'System test' }))).toEqual({
+      plan: { projectId: 10 },
+      AND: [{ OR: [{ suite: { topic: same } }, { suite: { topic: null, name: same } }] }],
+    });
+  });
+
   it('filters by one plan', () => {
     expect(projectRunsWhere(10, query({ planId: 4 }))).toEqual({
       plan: { projectId: 10 },

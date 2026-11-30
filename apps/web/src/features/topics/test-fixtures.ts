@@ -73,6 +73,15 @@ export function makeTopics(over: Partial<TopicsDTO> = {}): TopicsDTO {
         state: 'in_progress',
       },
     ],
+    filterOptions: [
+      {
+        topic: 'Adapter operation test',
+        suites: [
+          { id: 1, name: 'Adapter Model A' },
+          { id: 2, name: 'Adapter Model B' },
+        ],
+      },
+    ],
     suitesWithoutRuns: [{ id: 9, name: 'Modbus system test', topic: 'Modbus system test' }],
     ...over,
   };

@@ -217,4 +217,11 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
     'เริ่มเซสชันเมื่อทดสอบโดยไม่มีสคริปต์ เช่น หลังพบผลที่ไม่คาดคิด แล้วบันทึกสิ่งที่พบ',
   'Release / build': 'รุ่นที่ปล่อย / บิลด์',
   'Filter by plan': 'กรองตามแผน',
+  'Filter by topic': 'กรองตามหัวข้อ (Topic)',
+  'Filter by sub-topic': 'กรองตามหัวข้อย่อย (Sub topic)',
+  'All topics': 'ทุกหัวข้อ',
+  'All sub-topics': 'ทุกหัวข้อย่อย',
+  'No topic matches the filter': 'ไม่มีหัวข้อที่ตรงกับตัวกรอง',
+  'Choose another topic or sub-topic, or clear the filter.':
+    'เลือกหัวข้ออื่นหรือหัวข้อย่อยอื่น หรือล้างตัวกรอง',
 };

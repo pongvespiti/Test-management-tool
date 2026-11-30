@@ -74,6 +74,10 @@ export const listProjectRunsQuerySchema = paginationSchema
     q: z.string().trim().max(200).optional(),
     planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
     planId: idSchema.optional(),
+    /** The suite's topic (a suite without one stands for itself, as in the test plan). */
+    topic: z.string().trim().min(1).max(200).optional(),
+    /** One sub-topic = one suite. */
+    suiteId: idSchema.optional(),
     testerId: idSchema.optional(),
     buildId: idSchema.optional(),
     from: z.iso.date().optional(),
@@ -320,6 +324,10 @@ export type MyWorkQuery = z.infer<typeof myWorkQuerySchema>;
 export const topicsQuerySchema = z.object({
   releaseId: idSchema.optional(),
   userId: idSchema.optional(),
+  /** Show one topic only (the suite's topic, or the suite name when it has none). */
+  topic: z.string().trim().min(1).max(200).optional(),
+  /** Show one sub-topic (suite) only. */
+  suiteId: idSchema.optional(),
 });
 export type TopicsQuery = z.infer<typeof topicsQuerySchema>;
 
