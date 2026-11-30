@@ -93,7 +93,7 @@ the mockup), 8 (QR stickers for stands and devices, stand page for phones, stand
 1. **10** (owner chose to do it before B13 and B15, in this order): ~~10a ⓘ help on each page + finish the Thai translation~~ (done), ~~10b defects in the Test run page + latest-results table over several builds~~ (done), ~~10c Traceability filter + reusable case sets~~ (done), ~~10d time-based notifications~~ (done).
 2. ~~**B13** "Retire" button in Device library~~ (done).
 3. ~~**B15** "Other work" requests to technicians (e.g. make a simulator cable): free-text title, stand optional~~ (done).
-4. Small update of the two manuals and the slides for "Other work" (after B15).
+4. ~~Small update of the two manuals and the slides for "Other work"~~ (done).
 
 Decided not to build: long-run test, firmware as a separate build, many runs from one device set,
 readiness gates, Kanban board, Jira release sync, read-only shared dashboard, AI test generation,
