@@ -117,6 +117,38 @@ describe('printed test plan', () => {
     expect(within(blank).queryByRole('img', { name: /Signature/ })).not.toBeInTheDocument();
   });
 
+  it('prints a row that is not tested in this step short, without its pictures', async () => {
+    const picture: TestPlanItemDTO['pictures']['device'][number] = {
+      id: 'att-77',
+      entityType: 'plan_row_device',
+      entityId: 11,
+      fileName: 'rack.png',
+      mimeType: 'image/png',
+      sizeBytes: 10,
+      createdBy: null,
+      createdAt: '2026-11-30T00:00:00.000Z',
+      url: '/attachments/att-77',
+    };
+    mockApi({
+      'GET /projects/3/plans/7': makePlan(),
+      'GET /projects/3/plans/7/test-plan': doc([
+        item({ id: 11, subTopic: 'Tested', pictures: { environment: [], device: [picture] } }),
+        item({
+          id: 12,
+          no: '1.2',
+          subTopic: 'Skipped',
+          notTested: true,
+          pictures: { environment: [], device: [picture] },
+        }),
+      ]),
+      'GET /projects/3/plans/7/reviews': [],
+    });
+    renderWithProviders(<TestPlanPrintPage />, { project: makeProject() });
+    const page = await screen.findByRole('article', { name: 'Printed test plan' });
+    expect(within(page).getAllByRole('img', { name: 'rack.png' })).toHaveLength(1);
+    expect(within(page).getByText('Skipped')).toHaveClass('max-h-12');
+  });
+
   it('saves the page setup, page breaks and prints Device under test in the chosen style', async () => {
     const table = {
       columns: [

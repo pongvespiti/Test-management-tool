@@ -190,6 +190,17 @@ describe('test plan workbook, Device under test', () => {
     expect(Number(find(last, 'Approve')!.row)).toBeGreaterThan(Number(find(last, 'No.')!.row));
   });
 
+  it('keeps a row that is not tested in this step short, with no pictures', async () => {
+    const long = 'A long purpose text. '.repeat(60);
+    const tested = await load(await testPlanWorkbook(data([topic({ purpose: long })])));
+    const skipped = await load(
+      await testPlanWorkbook(data([topic({ purpose: long, notTested: 'Not tested' })])),
+    );
+    const heightOf = (ws: Worksheet) => ws.getRow(Number(find(ws, 'Start and stop')!.row)).height!;
+    expect(heightOf(tested)).toBeGreaterThan(100);
+    expect(heightOf(skipped)).toBeLessThanOrEqual(48);
+  });
+
   it('says so when the plan has no rows', async () => {
     const ws = await load(await testPlanWorkbook(data([])));
     expect(find(ws, 'The plan has no test runs yet.')).toBeDefined();

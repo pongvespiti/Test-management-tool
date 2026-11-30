@@ -43,6 +43,9 @@ const DEVICE_COL = BEFORE.length;
 const PAPER_SIZE = { A4: 9, A3: 8 } as const;
 const MM_PER_INCH = 25.4;
 const GREY = 'FFD9D9D9';
+/** Row heights (points) of a row marked "Not tested in this step": as short as on the team's form. */
+const NOT_TESTED_ROW_HEIGHT = 48;
+const NOT_TESTED_SUB_ROW_HEIGHT = 20;
 const EMU = 9525;
 
 /** Pixel size of a PNG or JPEG (null when unknown), to place pictures without stretching them. */
@@ -238,15 +241,17 @@ export async function testPlanWorkbook(
       ...before.map((v, j) => lines(String(v), BEFORE[j]!.width) * 14 + 6),
       ...after.map((v, j) => lines(String(v), AFTER[j]!.width) * 14 + 6),
     );
+    // Not tested in this step: a short grey row, no pictures (as on the team's form).
+    const notTested = !!t.notTested;
     const envBottom = addPictures(
-      t.pictures?.environment ?? [],
+      notTested ? [] : (t.pictures?.environment ?? []),
       ENV_COL,
       row,
       textBelow(String(before[ENV_COL]), BEFORE[ENV_COL]!.width),
       BEFORE[ENV_COL]!.width,
     );
-    const envHeight = (t.pictures?.environment?.length ?? 0) > 0 ? envBottom * 0.75 : 0;
-    const devicePictures = t.pictures?.device ?? [];
+    const envHeight = !notTested && (t.pictures?.environment?.length ?? 0) > 0 ? envBottom * 0.75 : 0;
+    const devicePictures = notTested ? [] : (t.pictures?.device ?? []);
 
     let used: number;
     let heights: number[];
@@ -297,9 +302,9 @@ export async function testPlanWorkbook(
       ];
       used = 1;
     }
-    heights.forEach((h, j) => (ws.getRow(row + j).height = Math.min(409, h)));
+    const rowCap = notTested ? (used === 1 ? NOT_TESTED_ROW_HEIGHT : NOT_TESTED_SUB_ROW_HEIGHT) : 409;
+    heights.forEach((h, j) => (ws.getRow(row + j).height = Math.min(rowCap, h)));
 
-    const notTested = !!t.notTested;
     const side = (offset: number, value: string | number, bold: boolean) => {
       const col = colAt(offset);
       // No. and Topic are merged over the whole topic below, not per row.

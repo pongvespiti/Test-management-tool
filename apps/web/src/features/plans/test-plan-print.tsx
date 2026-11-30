@@ -196,12 +196,13 @@ export function TestPlanPrintPage() {
       className={`border border-[#b8b8b8] px-1.5 py-1 align-top whitespace-pre-line ${cls}`}
       style={r.notTested ? { background: '#D9D9D9' } : undefined}
     >
-      {value}
+      {/* Not tested in this step: a short row, as on the team's form. */}
+      {r.notTested ? <div className="max-h-12 overflow-hidden">{value}</div> : value}
     </td>
   );
 
-  const pictures = (list: TestPlanItemDTO['pictures']['environment']) =>
-    list.map((a) => (
+  const pictures = (r: TestPlanItemDTO, list: TestPlanItemDTO['pictures']['environment']) =>
+    (r.notTested ? [] : list).map((a) => (
       // eslint-disable-next-line @next/next/no-img-element -- served by the API
       <img
         key={a.id}
@@ -381,14 +382,14 @@ export function TestPlanPrintPage() {
                           r,
                           <>
                             {r.environment}
-                            {pictures(r.pictures.environment)}
+                            {pictures(r, r.pictures.environment)}
                           </>,
                         )}
                         {cell(
                           r,
                           <>
                             {device(r)}
-                            {pictures(r.pictures.device)}
+                            {pictures(r, r.pictures.device)}
                           </>,
                         )}
                         {cell(r, r.shown.pic)}

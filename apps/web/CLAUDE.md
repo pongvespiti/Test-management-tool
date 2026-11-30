@@ -25,7 +25,7 @@ Tokens in `src/app/globals.css` (page #eef2f8, primary #2457d6, radius 0.75rem, 
 
 ## Test plan table
 
-`features/plans/test-plan-form.tsx`: a row marked “Not tested in this step” is one line on screen (chevron to open, per topic block state in `TopicRows`, always open in review mode). Print (`test-plan-print.tsx`) and Excel keep the full row.
+`features/plans/test-plan-form.tsx`: a row marked “Not tested in this step” is one line on screen (chevron to open, per topic block state in `TopicRows`, always open in review mode). Print (`test-plan-print.tsx`) and Excel also make it a short row without pictures (print: content clipped to about 3 lines; Excel: row height at most `NOT_TESTED_ROW_HEIGHT` in `test-plan-xlsx.ts`).
 
 ## Device under test (the part most recently built)
 
@@ -54,9 +54,7 @@ Colours (R5): `device-colors.ts` (`useDeviceColors()` reads the project's colour
 group name / header colour per type in `type-details-dialog.tsx`, colour per value in the Device
 library page. Presets and the contrast limit come from `GET /options` (`colors`).
 
-Known differences from the approved mockup: deep trees in D are a little denser than the mockup,
-and the column header row of view C is a darker shade of the group colour (mockup #1B365D, here
-#20385D by default).
+Known differences from the approved mockup (accepted by the owner): deep trees in D are a little denser, and the column header row of view C is a shade of the group colour (mockup #1B365D, here #20385D by default).
 
 Choice lists and limits that used to be constants here (suite field and label limits, token expiry
 choices, My work period lengths, step limits, token limit, notification/search sizes, poll
