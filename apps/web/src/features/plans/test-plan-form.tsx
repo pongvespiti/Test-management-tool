@@ -276,6 +276,15 @@ export function TestPlanFormView({
     reviews.data?.find((r) => r.topic.toLowerCase() === topic.toLowerCase());
   const planReview = reviewOf(PLAN_REVIEW_TOPIC);
   const topics = doc.data?.topics ?? [];
+  const rowsOf = topics.flatMap((topic) => topic.rows);
+  const emptyColumns = new Set(
+    [
+      ['Purpose', 'purpose'],
+      ['Test category', 'category'],
+    ].flatMap(([title, field]) =>
+      rowsOf.length > 0 && rowsOf.every((r) => !r[field as 'purpose' | 'category']) ? [title!] : [],
+    ),
+  );
   const comments = useComments(projectId, 'topic_report', planReview?.id ?? null);
   const openByAnchor = new Map<string, number>();
   for (const c of comments.data ?? []) {
@@ -458,7 +467,16 @@ export function TestPlanFormView({
                       'Remark',
                       'Report',
                     ].map((h, i) => (
-                      <TableHead key={h} className={cn(TH, i === 0 && 'pl-5')}>
+                      <TableHead
+                        key={h}
+                        className={cn(
+                          TH,
+                          i === 0 && 'pl-5',
+                          // A column nobody filled in stays narrow: its title wraps.
+                          emptyColumns.has(h) &&
+                            'w-20 min-w-0 py-1 leading-tight whitespace-normal',
+                        )}
+                      >
                         {h}
                       </TableHead>
                     ))}
@@ -591,7 +609,12 @@ function TopicRows({
     <>
       <TableCell
         rowSpan={span}
-        className={cn('w-12 pl-5 font-semibold text-muted-foreground tabular-nums', valign)}
+        className={cn(
+          'w-12 pl-5 font-semibold text-muted-foreground tabular-nums',
+          valign,
+          // The topic cell also holds a row of tool icons; pad so the number sits on the name line.
+          span > 1 && editable && !reviewMode && 'pb-10',
+        )}
       >
         {topic.no}
       </TableCell>
@@ -768,7 +791,7 @@ function TopicRows({
             <TableRow
               key={r.id}
               aria-label={`${r.no} ${r.subTopic}`}
-              className="align-top text-muted-foreground hover:bg-transparent"
+              className={cn('align-top text-muted-foreground hover:bg-transparent')}
             >
               {i === 0 && topicCells}
               <TableCell className={cell} onClick={open}>
