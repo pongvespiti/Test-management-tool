@@ -72,6 +72,7 @@ export class RunsController {
     'BAD_SUITE',
     'BAD_SECTION',
     'BAD_CASE',
+    'BAD_CASE_SET',
     'NO_CASES',
     'UNKNOWN_USER',
   )
@@ -140,7 +141,7 @@ export class RunsController {
   @Post('runs/:runId/cases')
   @HttpCode(200)
   @ProjectPermission('writePlans')
-  @ApiErrorCodes('RUN_NOT_FOUND', 'PLAN_LOCKED', 'BAD_SECTION', 'BAD_CASE')
+  @ApiErrorCodes('RUN_NOT_FOUND', 'PLAN_LOCKED', 'BAD_SECTION', 'BAD_CASE', 'BAD_CASE_SET')
   addCases(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,

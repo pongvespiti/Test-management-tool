@@ -309,6 +309,32 @@ export interface SharedStepDetailDTO extends SharedStepDTO {
   usedBy: CaseRefDTO[];
 }
 
+/** Named, reusable selection of cases of one suite. */
+export interface CaseSetDTO {
+  id: number;
+  suiteId: number;
+  suiteName: string;
+  name: string;
+  description: string | null;
+  /** Cases of the set that are still live (not deleted). */
+  caseCount: number;
+  createdBy: UserRef | null;
+  updatedBy: UserRef | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CaseSetCaseDTO extends CaseRefDTO {
+  status: CaseStatus;
+  /** Deleted from the library: kept in the list, never added to a run. */
+  deleted: boolean;
+}
+
+export interface CaseSetDetailDTO extends CaseSetDTO {
+  /** In library tree order. */
+  cases: CaseSetCaseDTO[];
+}
+
 export interface TagCountDTO {
   tag: string;
   count: number;

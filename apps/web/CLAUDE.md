@@ -29,6 +29,8 @@ Tokens in `src/app/globals.css` (page #eef2f8, primary #2457d6, radius 0.75rem, 
 
 ## Device under test (the part most recently built)
 
+`features/case-sets/`: Case sets page (list + detail sheet), `AddToCaseSet` bulk action in the library, `CaseSetField` used by the new-run form and the add-cases dialog. Traceability filters live in `features/reports/traceability-format.ts` (state in URL params `tq`, `tsuite`, `tsource`, `tstate`).
+
 Files in `src/features/plans/`:
 
 - `device-table-view.tsx` (view A, variants `screen` / `formal`, double-click quick edit),

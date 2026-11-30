@@ -5,7 +5,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 `pnpm --filter @tmt/shared build` after every edit or the apps keep seeing the old `dist`.
 
 - `src/enums.ts`, `constants.ts`, `labels.ts` — enums, shared limits (`MAX_ENV_ROWS`,
-  `MAX_DEVICE_TABLE_COLUMNS = 20`, `MAX_DEVICE_TABLE_ROWS = 300`, `MAX_LIBRARY_NOTE = 500`, `RUN_CASE_STATUSES`,
+  `MAX_DEVICE_TABLE_COLUMNS = 20`, `MAX_DEVICE_TABLE_ROWS = 300`, `MAX_LIBRARY_NOTE = 500`, `MAX_CASE_SET_CASES = 5000`, `RUN_CASE_STATUSES`,
   `TEST_PLAN_RESULTS`, `TOPIC_SUMMARY_RESULTS` …), display labels.
 - `src/schemas/*` — Zod request schemas (used by the API pipes and the web forms).
 - `src/dto.ts` — response DTO types (e.g. `OptionsDTO`, `TestPlanItemDTO`, `ProjectDTO`,

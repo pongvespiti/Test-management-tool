@@ -267,7 +267,7 @@ describe('ReportsPage', () => {
     URL.revokeObjectURL = jest.fn();
     jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     try {
-      const { user } = renderWithProviders(<ReportsPage />, as());
+      const { user, rerender } = renderWithProviders(<ReportsPage />, as());
       expect(
         await screen.findByText('Reference → cases → latest result → defects'),
       ).toBeInTheDocument();
@@ -291,8 +291,13 @@ describe('ReportsPage', () => {
         }),
       ).toHaveAttribute('href', '/projects/3/defects/4');
 
-      await user.click(screen.getByRole('radio', { name: 'Needs attention' }));
+      await user.click(screen.getByRole('combobox', { name: 'Show' }));
+      await user.click(await screen.findByRole('option', { name: 'Needs attention' }));
+      expect(urlParams()).toMatchObject({ tstate: 'attention' });
+      followUrl();
+      rerender(<ReportsPage />);
       expect(screen.queryByText('PROJ-7')).not.toBeInTheDocument();
+      expect(screen.getByText('1 of 2')).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /Export CSV/ }));
       expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
@@ -327,12 +332,17 @@ describe('ReportsPage', () => {
         ],
       }),
     });
-    const { user } = renderWithProviders(<ReportsPage />, as());
+    const { rerender } = renderWithProviders(<ReportsPage />, as());
     const row = (await screen.findByText('REQ-5')).closest('li')!;
     expect(row).toHaveTextContent('No case tests it');
     expect(row).toHaveTextContent('Factory reset');
     expect(tile('Need attention')).toHaveTextContent('2');
-    await user.click(screen.getByRole('radio', { name: 'Needs attention' }));
+    openUrl('/projects/3/reports?tab=traceability&tstate=no_case');
+    rerender(<ReportsPage />);
+    expect(screen.getByText('REQ-5')).toBeInTheDocument();
+    expect(screen.queryByText('REQ-1')).not.toBeInTheDocument();
+    openUrl('/projects/3/reports?tab=traceability&tsource=jira&tq=reset');
+    rerender(<ReportsPage />);
     expect(screen.getByText('REQ-5')).toBeInTheDocument();
     expect(screen.queryByText('PROJ-7')).not.toBeInTheDocument();
   });

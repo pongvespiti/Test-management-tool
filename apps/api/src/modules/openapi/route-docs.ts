@@ -18,6 +18,7 @@ export const API_TAGS = [
   { name: 'Library', description: 'Suites, sections and test cases.' },
   { name: 'Reviews', description: 'Case review workflow and tags.' },
   { name: 'Shared steps', description: 'Reusable step sets.' },
+  { name: 'Case sets', description: 'Named, reusable selections of the cases of one suite.' },
   { name: 'Import', description: 'Excel/CSV import of test cases.' },
   { name: 'Plans', description: 'Test plans, judgement and Excel reports.' },
   { name: 'Runs', description: 'Runs and their cases.' },
@@ -428,6 +429,49 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     response: 'TagCountDTO[]',
   },
 
+  // ---- Case sets
+  'GET /api/v1/projects/{projectId}/case-sets': {
+    tag: 'Case sets',
+    summary: 'Case sets of the project (`suiteId` = one suite)',
+    success: 200,
+    response: 'CaseSetDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/case-sets': {
+    tag: 'Case sets',
+    summary: 'Create a case set of one suite',
+    success: 201,
+    response: 'CaseSetDTO',
+  },
+  'GET /api/v1/projects/{projectId}/case-sets/{caseSetId}': {
+    tag: 'Case sets',
+    summary: 'Case set with its cases in library order',
+    success: 200,
+    response: 'CaseSetDetailDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/case-sets/{caseSetId}': {
+    tag: 'Case sets',
+    summary: 'Rename a case set or change its description',
+    success: 200,
+    response: 'CaseSetDTO',
+  },
+  'POST /api/v1/projects/{projectId}/case-sets/{caseSetId}/cases': {
+    tag: 'Case sets',
+    summary: 'Add cases to a case set (duplicates skipped)',
+    success: 200,
+    response: 'CaseSetDTO',
+  },
+  'POST /api/v1/projects/{projectId}/case-sets/{caseSetId}/cases/remove': {
+    tag: 'Case sets',
+    summary: 'Remove cases from a case set',
+    success: 200,
+    response: 'CaseSetDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/case-sets/{caseSetId}': {
+    tag: 'Case sets',
+    summary: 'Delete a case set (the cases stay)',
+    success: 204,
+    response: 'void',
+  },
   // ---- Shared steps
   'GET /api/v1/projects/{projectId}/shared-steps': {
     tag: 'Shared steps',

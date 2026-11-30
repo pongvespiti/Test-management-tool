@@ -30,6 +30,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   stores `test_plans.print_setup`.
 - Project `deviceTableSettings` (projects.device_table_settings, lead edits through PATCH project);
   per-user view in `users.device_table_view` via `PUT /auth/me/preferences`.
+- Case sets (`library/case-sets.*`): reusable named groups of cases of one suite (`/projects/:id/case-sets`, add/remove cases, max `MAX_CASE_SET_CASES`); `caseSetId` in the run case filter (`execution/snapshot.ts`, `BAD_CASE_SET` 422).
 - Device library (tree of typed items) with revision check (409 on stale save); `GET …/device-library/rename-preview` counts runs a rename would change and runs it skips; rename, map and normalize-runs never touch runs of completed plans.
 - Stand QR pages: `GET /stands/code/:code`, stand problems (`stand_issues`: `POST /stands/:id/issues`
   by anyone, `GET /stands/issues`, `POST /stands/issues/:id/resolve` technicians/admins; technicians

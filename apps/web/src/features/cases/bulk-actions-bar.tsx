@@ -47,6 +47,7 @@ import { useProject } from '@/providers/project-provider';
 import { EDITABLE_STATUSES } from './case-form-model';
 import { matchLabel } from '@/components/common/combobox-select';
 import { SelectionBar } from '@/components/common/list-controls';
+import { AddToCaseSet } from '@/features/case-sets/add-to-case-set';
 import { ReviewerField } from './review-dialogs';
 import { TagsInput } from './tags-input';
 
@@ -277,6 +278,7 @@ export function BulkActionsBar({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <AddToCaseSet suiteId={suiteId} ids={ids} onDone={onDone} className={MENU_BUTTON} />
       {can('deleteLibrary') && (
         <Button
           size="sm"

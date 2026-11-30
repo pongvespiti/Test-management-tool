@@ -14,6 +14,7 @@ import { ErrorAlert } from '@/components/common/error-alert';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CaseSetField } from '@/features/case-sets/case-set-field';
 import {
   Dialog,
   DialogContent,
@@ -55,6 +56,7 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
   const tree = useSectionTree(projectId, run.suite.id);
   const tags = useTags(projectId);
   const add = useAddRunCases(projectId);
+  const [caseSetId, setCaseSetId] = useState<string | null>(null);
   const [sectionIds, setSectionIds] = useState<string[]>([]);
   const [priorities, setPriorities] = useState<CasePriority[]>([]);
   const [tagValues, setTagValues] = useState<string[]>([]);
@@ -70,6 +72,7 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
     try {
       const res = await add.mutateAsync({
         runId: run.id,
+        ...(caseSetId !== null && { caseSetId: Number(caseSetId) }),
         ...(sectionIds.length > 0 && { sectionIds: sectionIds.map(Number) }),
         ...(priorities.length > 0 && { priorities }),
         ...(tagValues.length > 0 && { tags: tagValues }),
@@ -98,6 +101,16 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
         </AlertDescription>
       </Alert>
       {tree.isError && <ErrorAlert error={tree.error} onRetry={() => void tree.refetch()} />}
+      <div className="grid gap-2">
+        <Label htmlFor={`${id}-set`}>{t('Case set')}</Label>
+        <CaseSetField
+          id={`${id}-set`}
+          projectId={projectId}
+          suiteId={run.suite.id}
+          value={caseSetId}
+          onChange={setCaseSetId}
+        />
+      </div>
       <div className="grid gap-2">
         <Label htmlFor={`${id}-sections`}>{t('Sections')}</Label>
         <MultiSelect

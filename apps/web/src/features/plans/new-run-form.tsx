@@ -33,6 +33,7 @@ import { useOptions } from '@/services/options';
 import { useMembers } from '@/services/projects';
 import { useInvalidateReports } from '@/services/reports';
 import { useCreateRun } from '@/services/runs';
+import { CaseSetField } from '@/features/case-sets/case-set-field';
 import { useTags } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -105,6 +106,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
       const next = suiteList.find((s) => String(s.id) === id) ?? null;
       setValue('suiteId', id, { shouldValidate: form.formState.isSubmitted });
       setValue('sectionIds', []);
+      setValue('caseSetId', null);
       setValue('environment', mergeEnvTemplate(next?.envTemplate ?? [], getValues('environment')));
       const current = getValues('code');
       if (next && (current === '' || current === lastCodeSuggestion.current)) {
@@ -152,7 +154,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
       if (mapped) return;
       if (err instanceof ApiError && err.code === 'NO_CASES')
         setFormError(
-          'No test cases match these filters. Widen the sections, priorities, tags or review statuses.',
+          'No test cases match these filters. Widen the case set, sections, priorities, tags or review statuses.',
         );
       else notifyError(err, 'Could not create the run');
     }
@@ -227,6 +229,27 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
             'Choose a suite to filter its cases.'
           )}
         </p>
+        <FormField
+          control={form.control}
+          name="caseSetId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Case set')}</FormLabel>
+              <FormControl>
+                <CaseSetField
+                  projectId={projectId}
+                  suiteId={suite?.id ?? null}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              </FormControl>
+              <FormDescription>
+                {t('Only the cases of this set; the other filters still apply')}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField
           control={form.control}
           name="sectionIds"

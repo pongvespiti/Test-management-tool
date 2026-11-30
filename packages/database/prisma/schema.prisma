@@ -287,6 +287,8 @@ model User {
   caseVersions         TestCaseVersion[]
   sharedStepsCreated   SharedStep[]         @relation("SharedStepCreatedBy")
   sharedStepsUpdated   SharedStep[]         @relation("SharedStepUpdatedBy")
+  caseSetsCreated      CaseSet[]            @relation("CaseSetCreatedBy")
+  caseSetsUpdated      CaseSet[]            @relation("CaseSetUpdatedBy")
   attachments          Attachment[]
   reportTemplates      ReportTemplate[]
   plansCreated         TestPlan[]           @relation("PlanCreatedBy")
@@ -400,6 +402,7 @@ model Project {
   releases        Release[]
   suites          Suite[]
   sharedSteps     SharedStep[]
+  caseSets        CaseSet[]
   attachments     Attachment[]
   reportTemplates ReportTemplate[]
   plans           TestPlan[]
@@ -506,6 +509,7 @@ model Suite {
   testCases       TestCase[]
   reportTemplates ReportTemplate[]
   runs            TestRun[]
+  caseSets        CaseSet[]
   imports         Import[]
 
   @@unique([projectId, prefix])
@@ -586,6 +590,7 @@ model TestCase {
   runCases          RunCase[]
   defectLinks       DefectLink[]
   requirementLinks  RequirementCase[]
+  caseSetItems      CaseSetItem[]
 
   @@unique([suiteId, seq])
   @@unique([suiteId, code], map: "test_cases_suite_code_live_key", where: raw("code IS NOT NULL AND NOT is_deleted"))
@@ -633,6 +638,44 @@ model SharedStep {
 
   @@unique([projectId, name])
   @@map("shared_steps")
+}
+
+/// Named, reusable selection of cases of one suite (smoke set, regression set …) for new runs.
+model CaseSet {
+  id          Int      @id @default(autoincrement())
+  projectId   Int      @map("project_id")
+  suiteId     Int      @map("suite_id")
+  /// Unique per suite.
+  name        String
+  description String?
+  createdById Int?     @map("created_by_id")
+  updatedById Int?     @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  suite     Suite         @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("CaseSetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User?         @relation("CaseSetUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  items     CaseSetItem[]
+
+  @@unique([suiteId, name])
+  @@index([projectId])
+  @@map("case_sets")
+}
+
+/// A case in a case set (deleted cases stay listed but are never added to a run).
+model CaseSetItem {
+  caseSetId  Int      @map("case_set_id")
+  testCaseId Int      @map("test_case_id")
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+
+  caseSet  CaseSet  @relation(fields: [caseSetId], references: [id], onDelete: Cascade)
+  testCase TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@id([caseSetId, testCaseId])
+  @@index([testCaseId])
+  @@map("case_set_items")
 }
 
 // ---------------------------------------------------------------------- files & report templates

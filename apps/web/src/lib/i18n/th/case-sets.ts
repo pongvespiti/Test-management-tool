@@ -1,0 +1,42 @@
+/** Thai wording of Case sets (page, Add to case set, the case set field of the run forms). */
+export const TH_CASE_SETS: Readonly<Record<string, string>> = {
+  'Case sets': 'ชุดเคส (Case sets)',
+  'Case set': 'ชุดเคส',
+  'New case set': 'ชุดเคสใหม่',
+  'Edit case set': 'แก้ไขชุดเคส',
+  'Named lists of cases (smoke, regression …) to pick when you create a run or add cases to one.':
+    'รายการเคสที่ตั้งชื่อไว้ (เช่น smoke, regression) สำหรับเลือกตอนสร้าง run หรือเพิ่มเคสใน run',
+  '{count} sets': '{count} ชุด',
+  '{count} cases': '{count} เคส',
+  '{count} selected': 'เลือก {count} รายการ',
+  'No case sets yet': 'ยังไม่มีชุดเคส',
+  'In Test cases, select cases and choose Add to case set, or create an empty set here.':
+    'ในหน้าเทสต์เคส เลือกเคสแล้วกด Add to case set หรือสร้างชุดเปล่าที่นี่',
+  'No cases yet. In Test cases, select cases and choose Add to case set.':
+    'ยังไม่มีเคส ในหน้าเทสต์เคส เลือกเคสแล้วกด Add to case set',
+  'Add to case set': 'เพิ่มในชุดเคส',
+  'Find or name a set…': 'ค้นหาหรือตั้งชื่อชุด…',
+  'Case sets of this suite': 'ชุดเคสของชุดทดสอบนี้',
+  'New case set “{name}”': 'สร้างชุดเคสใหม่ “{name}”',
+  'Added to “{name}”.': 'เพิ่มใน “{name}” แล้ว',
+  'Case set “{name}” created.': 'สร้างชุดเคส “{name}” แล้ว',
+  'Case set “{name}” saved.': 'บันทึกชุดเคส “{name}” แล้ว',
+  'Remove from set': 'เอาออกจากชุด',
+  '{count} cases removed from the set.': 'เอาออกจากชุด {count} เคสแล้ว',
+  'Delete case set “{name}”?': 'ลบชุดเคส “{name}” ไหม',
+  'The cases stay in the library and in existing runs.': 'เคสยังอยู่ในคลังและใน run ที่มีอยู่',
+  'This suite already has a set with this name': 'ชุดทดสอบนี้มีชุดเคสชื่อนี้แล้ว',
+  Deleted: 'ถูกลบแล้ว',
+  Create: 'สร้าง',
+  'No case set (all cases)': 'ไม่ใช้ชุดเคส (ทุกเคส)',
+  'No case sets in this suite': 'ชุดทดสอบนี้ยังไม่มีชุดเคส',
+  'e.g. Smoke, Regression Wi-Fi': 'เช่น Smoke, Regression Wi-Fi',
+  'Only the cases of this set; the other filters still apply':
+    'เฉพาะเคสในชุดนี้ ตัวกรองอื่นยังใช้ร่วมด้วย',
+  'Could not add the cases to the set': 'เพิ่มเคสในชุดไม่ได้',
+  'Could not create the case set': 'สร้างชุดเคสไม่ได้',
+  'Could not delete the case set': 'ลบชุดเคสไม่ได้',
+  'Could not save the case set': 'บันทึกชุดเคสไม่ได้',
+  'Could not remove the cases': 'เอาเคสออกไม่ได้',
+  'Select {id}': 'เลือก {id}',
+};

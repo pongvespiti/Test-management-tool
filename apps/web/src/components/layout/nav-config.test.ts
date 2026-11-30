@@ -18,7 +18,7 @@ describe('navigation config', () => {
       ['Testing', ['My work', 'Test plans', 'Exploratory', 'Defects']],
       ['Planning', ['Releases', 'Team']],
       ['Lab', ['Devices', 'Test stands']],
-      ['Library', ['Test cases', 'Requirements', 'Shared steps', 'Case reviews']],
+      ['Library', ['Test cases', 'Requirements', 'Shared steps', 'Case sets', 'Case reviews']],
       ['Project settings', ['Members', 'Suites & fields', 'Settings']],
     ]);
   });

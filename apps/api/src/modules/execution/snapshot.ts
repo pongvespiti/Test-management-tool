@@ -53,6 +53,7 @@ export interface RunCaseInsert extends RunCaseSnapshot {
 /** Which library cases to snapshot. All given filters are ANDed. */
 export interface CaseSelection {
   sectionIds?: number[];
+  caseSetId?: number;
   caseIds?: number[];
   priorities?: CasePriority[];
   tags?: string[];
@@ -129,6 +130,16 @@ export function sortInTreeOrder(rows: readonly TestCase[], tree: SectionTree): T
   );
 }
 
+/** Case ids of a case set of the suite (422 BAD_CASE_SET when the set is not in that suite). */
+async function caseSetCaseIds(db: Db, suiteId: number, caseSetId: number): Promise<number[]> {
+  const set = await db.caseSet.findFirst({
+    where: { id: caseSetId, suiteId },
+    select: { items: { select: { testCaseId: true } } },
+  });
+  if (!set) throw unprocessable('BAD_CASE_SET', 'The case set does not belong to this suite');
+  return set.items.map((i) => i.testCaseId);
+}
+
 /**
  * Live library cases of a suite matching `sel`, in tree order. Unsectioned cases are only included
  * when no section filter is given. 422 BAD_SECTION / BAD_CASE for references outside the suite.
@@ -162,6 +173,11 @@ export async function selectCases(
     if (found !== ids.length) {
       throw unprocessable('BAD_CASE', 'A selected test case does not belong to this suite');
     }
+    where.id = { in: ids };
+  }
+  if (sel.caseSetId !== undefined) {
+    const inSet = await caseSetCaseIds(db, suite.id, sel.caseSetId);
+    const ids = sel.caseIds?.length ? inSet.filter((id) => sel.caseIds!.includes(id)) : inSet;
     where.id = { in: ids };
   }
   if (sel.priorities && sel.priorities.length > 0) where.priority = { in: sel.priorities };

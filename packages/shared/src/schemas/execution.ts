@@ -73,6 +73,8 @@ export const runCodeSchema = requiredLine(60);
 export const runCaseFilterFields = {
   /** Restrict to these sections (and their sub-sections). */
   sectionIds: z.array(idSchema).max(2000).optional(),
+  /** Only the live cases of this case set (it must belong to the run's suite → 422 BAD_CASE_SET). */
+  caseSetId: idSchema.optional(),
   /** Explicit case selection (cases must belong to the suite → 422 BAD_CASE). */
   caseIds: z.array(idSchema).max(5000).optional(),
   /** Only cases with one of these priorities. */

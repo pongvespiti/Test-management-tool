@@ -5,6 +5,7 @@ export * from './dto';
 export * from './schemas/common';
 export * from './schemas/admin';
 export * from './schemas/library';
+export * from './schemas/case-sets';
 export * from './schemas/execution';
 export * from './schemas/summary';
 export * from './schemas/sessions';

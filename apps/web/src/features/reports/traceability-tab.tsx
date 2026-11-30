@@ -1,13 +1,21 @@
 'use client';
 
-import { emptyCounts, type TraceabilityRowDTO } from '@tmt/shared';
+import {
+  emptyCounts,
+  REQUIREMENT_SOURCE_LABELS,
+  type RequirementSource,
+  type TraceabilityRowDTO,
+} from '@tmt/shared';
 import { Download, Link2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DefectStatusBadge, ResultBadge } from '@/components/common/badges';
 import { EmptyState } from '@/components/common/empty-state';
 import { MonoId } from '@/components/common/mono-id';
-import { SegmentedControl } from '@/components/common/list-controls';
+import { SearchInput } from '@/components/common/list-controls';
+import { ComboboxSelect } from '@/components/common/combobox-select';
+import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { toId } from '@/lib/forms';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
 import { RequirementSourceBadge } from '@/features/requirements/requirement-badges';
@@ -18,13 +26,20 @@ import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { saveTextFile } from '@/lib/save-file';
 import { ReportState, SectionCard, StatTile } from './report-ui';
-import { needsAttention, traceabilityCsv, type TraceFilter } from './traceability-format';
+import {
+  filterTraceRows,
+  needsAttention,
+  parseTraceState,
+  TRACE_STATE_LABELS,
+  TRACE_STATES,
+  traceabilityCsv,
+  traceChoices,
+} from './traceability-format';
 import { ExpandToggle } from '@/components/common/expand-toggle';
 
-const FILTERS = [
-  { value: 'all', label: 'All references' },
-  { value: 'attention', label: 'Needs attention' },
-] as const;
+const ONLY_IN_CASES = 'Only written in cases';
+const sourceLabel = (s: string) =>
+  s === 'none' ? ONLY_IN_CASES : REQUIREMENT_SOURCE_LABELS[s as RequirementSource];
 
 /** Requirement / Jira key / spec references with their cases, latest results and defects. */
 export function TraceabilityTab({
@@ -36,9 +51,28 @@ export function TraceabilityTab({
 }) {
   const t = useT();
   const query = useTraceabilityReport(projectId, { releaseId });
-  const [filter, setFilter] = useState<TraceFilter>('all');
+  const [params, setParams] = useUrlSearchParams();
+  const filters = {
+    q: params.get('tq') ?? '',
+    suiteId: toId(params.get('tsuite')),
+    source: params.get('tsource'),
+    state: parseTraceState(params.get('tstate')),
+  };
+  const setFilter = (key: 'tq' | 'tsuite' | 'tsource' | 'tstate', value: string | null) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value && value !== 'all') next.set(key, value);
+      else next.delete(key);
+      return next;
+    });
   const data = query.data;
-  const rows = (data?.rows ?? []).filter((r) => filter === 'all' || needsAttention(r));
+  const choices = useMemo(() => traceChoices(data?.rows ?? []), [data]);
+  const rows = filterTraceRows(data?.rows ?? [], filters);
+  const filtered =
+    filters.q.trim() !== '' ||
+    filters.suiteId !== null ||
+    filters.source !== null ||
+    filters.state !== 'all';
 
   return (
     <ReportState query={query} className="min-h-80">
@@ -79,23 +113,61 @@ export function TraceabilityTab({
             title={t('Reference → cases → latest result → defects')}
             subtitle={t('Spellings such as “req 1” and “REQ-1” count as one reference.')}
             actions={
-              <div className="flex flex-wrap items-center gap-2">
-                <SegmentedControl
-                  aria-label={t('Show')}
-                  value={filter}
-                  onChange={(v) => setFilter(v as TraceFilter)}
-                  options={[...FILTERS]}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => saveTextFile('traceability.csv', traceabilityCsv(data))}
-                >
-                  <Download className="size-4" /> {t('Export CSV')}
-                </Button>
-              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => saveTextFile('traceability.csv', traceabilityCsv({ rows }))}
+              >
+                <Download className="size-4" /> {t('Export CSV')}
+              </Button>
             }
           >
+            <div
+              role="group"
+              aria-label={t('Filter references')}
+              className="flex flex-wrap items-center gap-2 px-5 pb-3"
+            >
+              <SearchInput
+                placeholder={t('Search references, requirements and cases')}
+                aria-label={t('Search references')}
+                className="max-w-[320px] flex-[1_1_220px]"
+                value={filters.q}
+                onValueChange={(v) => setFilter('tq', v)}
+              />
+              <ComboboxSelect
+                aria-label={t('Suite')}
+                className="w-[200px]"
+                options={choices.suites}
+                value={filters.suiteId === null ? null : String(filters.suiteId)}
+                onChange={(v) => setFilter('tsuite', v)}
+                placeholder={t('All suites')}
+                clearLabel={t('All suites')}
+                emptyText={t('No suites')}
+              />
+              <ComboboxSelect
+                aria-label={t('Source')}
+                className="w-[200px]"
+                options={choices.sources.map((v) => ({ value: v, label: t(sourceLabel(v)) }))}
+                value={filters.source}
+                onChange={(v) => setFilter('tsource', v)}
+                placeholder={t('All sources')}
+                clearLabel={t('All sources')}
+                searchable={false}
+              />
+              <ComboboxSelect
+                aria-label={t('Show')}
+                className="w-[210px]"
+                options={TRACE_STATES.map((v) => ({ value: v, label: t(TRACE_STATE_LABELS[v]) }))}
+                value={filters.state}
+                onChange={(v) => setFilter('tstate', v)}
+                searchable={false}
+              />
+              {filtered && (
+                <span className="text-sm text-muted-foreground" aria-live="polite">
+                  {t('{shown} of {total}', { shown: rows.length, total: data.rows.length })}
+                </span>
+              )}
+            </div>
             <ul className="divide-y" aria-label={t('References')}>
               {rows.map((row) => (
                 <ReferenceRow key={row.reference} row={row} projectId={projectId} />
@@ -103,7 +175,7 @@ export function TraceabilityTab({
             </ul>
             {rows.length === 0 && (
               <p className="px-5 py-4 text-sm text-muted-foreground">
-                {t('Nothing needs attention in this scope.')}
+                {t('No reference matches these filters.')}
               </p>
             )}
           </SectionCard>

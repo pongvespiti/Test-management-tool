@@ -107,6 +107,27 @@ describe('run case snapshots', () => {
     });
   });
 
+  it('selects the cases of a case set of the suite, and rejects a set of another suite', async () => {
+    const { db } = createPrismaMock();
+    db.section.findMany.mockResolvedValue(sections);
+    db.caseSet.findFirst.mockResolvedValueOnce({
+      items: [{ testCaseId: 4 }, { testCaseId: 1 }],
+    } as never);
+    db.testCase.findMany.mockResolvedValue([
+      caseRow({ id: 1, sectionId: 3, seq: 1 }),
+      caseRow({ id: 4, sectionId: 1, seq: 5 }),
+    ]);
+    const picked = await selectCases(db, { id: 2 }, { caseStatuses: ['ready'], caseSetId: 7 });
+    expect(picked.rows.map((c) => c.id)).toEqual([4, 1]);
+    expect(db.caseSet.findFirst.mock.calls[0]![0]!.where).toEqual({ id: 7, suiteId: 2 });
+    expect(db.testCase.findMany.mock.calls[0]![0]!.where).toMatchObject({ id: { in: [4, 1] } });
+
+    db.caseSet.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      selectCases(db, { id: 2 }, { caseStatuses: ['ready'], caseSetId: 8 }),
+    ).rejects.toMatchObject({ code: 'BAD_CASE_SET' });
+  });
+
   it('rejects sections and cases outside the suite', async () => {
     const { db } = createPrismaMock();
     db.section.findMany.mockResolvedValue(sections);

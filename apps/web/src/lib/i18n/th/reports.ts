@@ -36,6 +36,21 @@ export const TH_REPORTS: Readonly<Record<string, string>> = {
   'Latest result per build': 'ผลล่าสุดแยกตามบิลด์',
   '{cases} cases · {regression} regressions · {fixed} fixed':
     '{cases} เคส · แย่ลง {regression} · แก้แล้ว {fixed}',
+  // Traceability filters
+  'Filter references': 'กรองรายการอ้างอิง',
+  'Search references, requirements and cases': 'ค้นหา reference, requirement และเคส',
+  'Search references': 'ค้นหา reference',
+  'All sources': 'ทุกแหล่ง',
+  'Only written in cases': 'เขียนไว้ในเคสเท่านั้น',
+  'Typed in': 'พิมพ์เอง',
+  'All references': 'ทุกรายการ',
+  'Needs attention': 'ต้องดู',
+  'No case': 'ไม่มีเคส',
+  Failing: 'ไม่ผ่าน',
+  'Requirement changed': 'requirement เปลี่ยน',
+  'Covered and passing': 'ครอบคลุมและผ่าน',
+  '{shown} of {total}': '{shown} จาก {total}',
+  'No reference matches these filters.': 'ไม่มี reference ที่ตรงกับตัวกรองนี้',
   // Coverage
   "Coverage compares each suite's test cases with the runs of the chosen release.":
     'ความครอบคลุมเปรียบเทียบเทสต์เคสของแต่ละชุดทดสอบกับรอบทดสอบของรุ่นที่ปล่อยที่เลือก',

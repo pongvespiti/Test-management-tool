@@ -41,7 +41,7 @@ pnpm --filter @tmt/web test
 - After editing `packages/shared` run `pnpm --filter @tmt/shared build` before the apps see it.
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-11-30): shared 151, API unit 632, API e2e 367, web 933;
+- Test counts when last green (2026-11-30): shared 154, API unit 633, API e2e 373, web 933;
   lint 0 errors.
 
 ## Owner's standing rules (must follow)
@@ -90,7 +90,7 @@ Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views 
 view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
 the mockup), 8 (QR stickers for stands and devices, stand page for phones, stand problem reports), 7 (device-library leftovers; rename stays "everywhere" with a warning showing where and how many runs), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping, 9 (manuals and slides updated to the new menu, QR pages, devices library and Device under test; 15 slides; "Other work" is not in them yet), 10a (ⓘ help on every page and the whole app in Thai), 10b (defects card on the Test run page, Reports tab "By build").
 
-1. **10** (owner chose to do it before B13 and B15, in this order): ~~10a ⓘ help on each page + finish the Thai translation~~ (done), ~~10b defects in the Test run page + latest-results table over several builds~~ (done), **10c** Traceability filter + reusable case sets, **10d** time-based notifications.
+1. **10** (owner chose to do it before B13 and B15, in this order): ~~10a ⓘ help on each page + finish the Thai translation~~ (done), ~~10b defects in the Test run page + latest-results table over several builds~~ (done), ~~10c Traceability filter + reusable case sets~~ (done), **10d** time-based notifications.
 2. **B13** "Retire" button in Device library (hide old values from Pick and suggestions; old runs stay valid).
 3. **B15** "Other work" requests to technicians (e.g. make a simulator cable): free-text title, stand optional.
 4. Small update of the two manuals and the slides for "Other work" (after B15).

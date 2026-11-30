@@ -71,6 +71,11 @@ export const routes = {
   reviews: (projectId: Id) => `${project(projectId)}/reviews`,
   sharedSteps: (projectId: Id, query?: { step?: Id | null }) =>
     `${project(projectId)}/shared-steps${toQueryString({ step: query?.step ?? undefined })}`,
+  caseSets: (projectId: Id, query?: { suite?: Id | null; set?: Id | null }) =>
+    `${project(projectId)}/case-sets${toQueryString({
+      suite: query?.suite ?? undefined,
+      set: query?.set ?? undefined,
+    })}`,
   import: (projectId: Id, query?: { suite?: Id | null }) =>
     `${project(projectId)}/import${toQueryString({ suite: query?.suite ?? undefined })}`,
   defects: (projectId: Id) => `${project(projectId)}/defects`,

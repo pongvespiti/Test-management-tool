@@ -39,6 +39,7 @@ export interface NewRunValues {
   buildId: number | null;
   testedDate: string | null;
   dueDate: string | null;
+  caseSetId: string | null;
   sectionIds: string[];
   priorities: CasePriority[];
   tags: string[];
@@ -56,6 +57,7 @@ export function newRunDefaults(): NewRunValues {
     buildId: null,
     testedDate: null,
     dueDate: null,
+    caseSetId: null,
     sectionIds: [],
     priorities: [],
     tags: [],
@@ -76,6 +78,7 @@ export function newRunBody(v: NewRunValues) {
     dueDate: v.dueDate ?? '',
     environment: envEntriesOf(v.environment),
     // Empty filters are left out: "no restriction".
+    caseSetId: toId(v.caseSetId) ?? undefined,
     sectionIds: v.sectionIds.length ? v.sectionIds.map(Number) : undefined,
     priorities: v.priorities.length ? v.priorities : undefined,
     tags: v.tags.length ? v.tags : undefined,

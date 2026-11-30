@@ -22,6 +22,7 @@ export const HELP_KEYS = [
   'requirements',
   'reviews',
   'shared-steps',
+  'case-sets',
   'sessions',
   'session',
   'reports',
@@ -306,6 +307,28 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ใส่ชุดนั้นในเคสแบบทีละขั้นตอนแทนการคัดลอกขั้นตอน',
         'เมื่อแก้ชุด ทุกเคสที่ใช้ชุดนั้นจะเปลี่ยนตาม',
       ],
+    },
+  },
+  'case-sets': {
+    en: {
+      about:
+        'Named lists of cases of one suite (smoke, regression …) that you can reuse when you create or fill a test run.',
+      steps: [
+        'In Test cases, select cases and choose Add to case set (or name a new set).',
+        'Here, open a set to rename it, remove cases or delete it.',
+        'When you create a run or add cases to one, pick the case set.',
+      ],
+      note: 'A run gets the live cases of the set; deleted cases are skipped.',
+    },
+    th: {
+      about:
+        'รายการเคสที่ตั้งชื่อไว้ของชุดทดสอบเดียว (เช่น smoke, regression) ใช้ซ้ำตอนสร้างหรือเพิ่มเคสใน Test run',
+      steps: [
+        'ในหน้าเทสต์เคส เลือกเคสแล้วกด Add to case set (หรือพิมพ์ชื่อชุดใหม่)',
+        'ในหน้านี้ เปิดชุดเพื่อเปลี่ยนชื่อ เอาเคสออก หรือลบชุด',
+        'ตอนสร้าง run หรือเพิ่มเคสใน run ให้เลือก case set',
+      ],
+      note: 'run จะได้เฉพาะเคสในชุดที่ยังใช้งานอยู่ เคสที่ถูกลบจะถูกข้าม',
     },
   },
   sessions: {

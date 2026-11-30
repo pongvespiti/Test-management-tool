@@ -29,6 +29,8 @@ export const MAX_SUITE_FIELDS = 40;
 /** Most steps one test case, and one shared step, may have. */
 export const MAX_CASE_STEPS = 200;
 export const MAX_SHARED_STEPS = 100;
+/** Cases in one case set (the same as one explicit run selection). */
+export const MAX_CASE_SET_CASES = 5000;
 /** Most API tokens one account may hold at the same time. */
 export const MAX_ACTIVE_TOKENS = 20;
 /** Rows of the full notifications list and of the bell preview. */

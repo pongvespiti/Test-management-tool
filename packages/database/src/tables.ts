@@ -30,6 +30,8 @@ export const ALL_TABLES = [
   'test_plans',
   'report_templates',
   'attachments',
+  'case_set_items',
+  'case_sets',
   'test_case_versions',
   'test_cases',
   'shared_steps',
