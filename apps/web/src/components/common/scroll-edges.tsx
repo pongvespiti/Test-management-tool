@@ -15,7 +15,9 @@ export function ScrollEdges({ children, className }: { children: ReactNode; clas
   useEffect(() => {
     const root = host.current;
     if (!root) return;
-    const scroller = root.querySelector<HTMLElement>('[data-slot=table-container],[data-scroll]');
+    const scroller = root.querySelector<HTMLElement>(
+      '[data-slot=scroll-area-viewport],[data-slot=table-container],[data-scroll]',
+    );
     if (!scroller) return;
     const update = () => {
       const max = scroller.scrollWidth - scroller.clientWidth;

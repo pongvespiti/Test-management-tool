@@ -29,7 +29,7 @@ Tokens in `src/app/globals.css` (page #eef2f8, primary #2457d6, radius 0.75rem, 
 
 ## Test plan table
 
-`features/plans/test-plan-form.tsx`: a row marked “Not tested in this step” is one line on screen (chevron to open, per topic block state in `TopicRows`, always open in review mode). Print (`test-plan-print.tsx`) and Excel also make it a short row without pictures (print: content clipped to about 3 lines; Excel: row height at most `NOT_TESTED_ROW_HEIGHT` in `test-plan-xlsx.ts`).
+`features/plans/test-plan-form.tsx`: a row marked “Not tested in this step” is one line on screen (chevron to open, per topic block state in `TopicRows`, always open in review mode). On screen only the Sub topic column is pinned while the table scrolls sideways (a collapsed grey row is not pinned), text is left-aligned except No./Topic/Sub No. and the "—" of empty columns, and `plan-columns-menu.tsx` (Columns menu, hidden columns kept per browser in localStorage) hides optional columns on screen only. Print (`test-plan-print.tsx`) and Excel also make it a short row without pictures (print: content clipped to about 3 lines; Excel: row height at most `NOT_TESTED_ROW_HEIGHT` in `test-plan-xlsx.ts`).
 
 ## Device under test (the part most recently built)
 

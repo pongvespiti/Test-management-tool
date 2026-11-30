@@ -60,6 +60,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ScrollEdges } from '@/components/common/scroll-edges';
+import { PlanColumnsMenu, useHiddenPlanColumns } from './plan-columns-menu';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
 import { attachmentUrl, useComments } from '@/services/collab';
 import { usePlans } from '@/services/plans';
@@ -276,6 +278,8 @@ export function TestPlanFormView({
     reviews.data?.find((r) => r.topic.toLowerCase() === topic.toLowerCase());
   const planReview = reviewOf(PLAN_REVIEW_TOPIC);
   const topics = doc.data?.topics ?? [];
+  const columns = useHiddenPlanColumns();
+  const hidden = columns.hidden;
   const rowsOf = topics.flatMap((topic) => topic.rows);
   const emptyColumns = new Set(
     [
@@ -354,6 +358,11 @@ export function TestPlanFormView({
         )}
         actions={
           <>
+            <PlanColumnsMenu
+              hidden={hidden}
+              onToggle={columns.toggle}
+              onShowAll={columns.showAll}
+            />
             {can('commentReports') && (
               <Button
                 variant={reviewMode ? 'secondary' : 'outline'}
@@ -448,63 +457,73 @@ export function TestPlanFormView({
               onAxes={dut.setAxes}
               onCollapsed={dut.setCollapsed}
             />
-            <ScrollEdges className="mx-5 mb-5 overflow-hidden rounded-lg border">
-              <Table className="min-w-max">
-                <TableHeader>
-                  <TableRow className={cn(HEAD_ROW, 'border-t-0')}>
-                    {[
-                      'No.',
-                      'Topic',
-                      'Sub No.',
-                      'Sub topic',
-                      'Purpose',
-                      'Test category',
-                      'Test environment',
-                      'Device under test',
-                      'PIC',
-                      'Result',
-                      'Doc No.',
-                      'Remark',
-                      'Report',
-                    ].map((h, i) => (
-                      <TableHead
-                        key={h}
-                        className={cn(
-                          TH,
-                          i === 0 && 'pl-5',
-                          // A column nobody filled in stays narrow: its title wraps.
-                          emptyColumns.has(h) &&
-                            'w-20 min-w-0 py-1 leading-tight whitespace-normal',
-                        )}
-                      >
-                        {h}
+            <ScrollEdges>
+              <ScrollArea type="auto" className="[&_[data-slot=table-container]]:overflow-visible">
+                <Table className="min-w-max">
+                  <TableHeader>
+                    <TableRow className={HEAD_ROW}>
+                      {[
+                        'No.',
+                        'Topic',
+                        'Sub No.',
+                        'Sub topic',
+                        'Purpose',
+                        'Test category',
+                        'Test environment',
+                        'Device under test',
+                        'PIC',
+                        'Result',
+                        'Doc No.',
+                        'Remark',
+                        'Report',
+                      ]
+                        .filter((h) => !hidden.has(h))
+                        .map((h) => (
+                          <TableHead
+                            key={h}
+                            className={cn(
+                              TH,
+                              h === 'No.' && 'pl-5',
+                              (h === 'No.' || h === 'Topic' || h === 'Sub No.') && 'text-center',
+                              // Only the sub-topic stays in view while the rest scrolls.
+                              h === 'Sub topic' &&
+                                'sticky left-0 z-20 shadow-[1px_0_0_var(--border)]',
+                              // A column nobody filled in stays narrow: its title wraps.
+                              emptyColumns.has(h) &&
+                                'w-20 min-w-0 text-center leading-tight whitespace-normal',
+                            )}
+                          >
+                            {h}
+                          </TableHead>
+                        ))}
+                      <TableHead className={cn(TH, 'pr-5')}>
+                        <span className="sr-only">{t('Actions')}</span>
                       </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {topics.map((topic, ti) => (
+                      <TopicRows
+                        key={topic.id}
+                        topic={topic}
+                        emptyColumns={emptyColumns}
+                        hidden={hidden}
+                        first={ti === 0}
+                        last={ti === topics.length - 1}
+                        editable={editable}
+                        onEdit={setEditing}
+                        run={run}
+                        reviewOf={reviewOf}
+                        reviewMode={reviewMode}
+                        diffOf={(r) => diffOf(topic.name, r)}
+                        openAt={openAt}
+                        onCell={(anchor, label) => setCellComment({ anchor, label })}
+                      />
                     ))}
-                    <TableHead className={cn(TH, 'pr-5')}>
-                      <span className="sr-only">{t('Actions')}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {topics.map((topic, ti) => (
-                    <TopicRows
-                      key={topic.id}
-                      topic={topic}
-                      emptyColumns={emptyColumns}
-                      first={ti === 0}
-                      last={ti === topics.length - 1}
-                      editable={editable}
-                      onEdit={setEditing}
-                      run={run}
-                      reviewOf={reviewOf}
-                      reviewMode={reviewMode}
-                      diffOf={(r) => diffOf(topic.name, r)}
-                      openAt={openAt}
-                      onCell={(anchor, label) => setCellComment({ anchor, label })}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableBody>
+                </Table>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
             </ScrollEdges>
           </DeviceViewContext.Provider>
         )}
@@ -572,6 +591,7 @@ export function TestPlanFormView({
 function TopicRows({
   topic,
   emptyColumns,
+  hidden,
   first,
   last,
   editable,
@@ -586,6 +606,8 @@ function TopicRows({
   topic: TestPlanTopicDTO;
   /** Titles of columns nobody filled in: their header and “—” are centered. */
   emptyColumns: ReadonlySet<string>;
+  /** Titles of columns the user chose to hide. */
+  hidden: ReadonlySet<string>;
   first: boolean;
   last: boolean;
   editable: boolean;
@@ -599,6 +621,15 @@ function TopicRows({
 }) {
   const t = useT();
   const span = Math.max(1, topic.rows.length);
+  const hiddenInBody = [
+    'Purpose',
+    'Test category',
+    'Test environment',
+    'PIC',
+    'Result',
+    'Doc No.',
+    'Remark',
+  ].filter((c) => hidden.has(c)).length;
   // With several sub-topics the topic sits in the middle of them; with one it lines up at the top.
   const valign = span > 1 ? 'align-middle' : 'align-top';
   // Rows marked “Not tested in this step” show on one line until opened (screen only).
@@ -614,7 +645,7 @@ function TopicRows({
       <TableCell
         rowSpan={span}
         className={cn(
-          'w-12 pl-5 font-semibold text-muted-foreground tabular-nums',
+          'w-12 min-w-12 pl-5 text-center font-semibold text-muted-foreground tabular-nums',
           valign,
           // The topic cell also holds a row of tool icons; pad so the number sits on the name line.
           span > 1 && editable && !reviewMode && 'pb-10',
@@ -626,7 +657,7 @@ function TopicRows({
         rowSpan={span}
         data-anchor={`topic:${topic.id}`}
         className={cn(
-          'relative max-w-[200px] min-w-[150px] whitespace-normal',
+          'max-w-[200px] min-w-[150px] text-center whitespace-normal',
           valign,
           openAt(`topic:${topic.id}`) > 0 && 'bg-[#FFF3BF]',
           reviewMode && 'cursor-crosshair',
@@ -640,7 +671,7 @@ function TopicRows({
         <div className="font-semibold">{topic.name}</div>
         <OpenCount n={openAt(`topic:${topic.id}`)} />
         {editable && !reviewMode && (
-          <div className="mt-1 flex flex-wrap gap-0.5">
+          <div className="mt-1 flex flex-wrap justify-center gap-0.5">
             <IconButton
               label={`Rename topic ${topic.name}`}
               className="size-7"
@@ -735,13 +766,15 @@ function TopicRows({
         };
         const tailCells = (
           <>
-            <TableCell className={cn('align-top', grey)}>
-              <ReviewPill review={reviewOf(r.subTopic)} />
-              <RowMarks row={r} run={run} />
-            </TableCell>
+            {!hidden.has('Report') && (
+              <TableCell className={cn('align-top', grey)}>
+                <ReviewPill review={reviewOf(r.subTopic)} />
+                <RowMarks row={r} run={run} />
+              </TableCell>
+            )}
             <TableCell className={cn('pr-5 align-top', grey)}>
               {editable && (
-                <div className="flex gap-0.5">
+                <div className="flex justify-center gap-0.5">
                   <IconButton
                     label={`Move ${r.no} ${r.subTopic} up`}
                     className="size-7"
@@ -801,7 +834,10 @@ function TopicRows({
               <TableCell className={cell} onClick={open}>
                 {r.no}
               </TableCell>
-              <TableCell colSpan={9} className={cn(cell, 'py-1.5 whitespace-normal')}>
+              <TableCell
+                colSpan={9 - hiddenInBody}
+                className={cn(cell, 'py-1.5 whitespace-normal')}
+              >
                 <div className="flex items-center gap-2">
                   <ExpandToggle
                     open={false}
@@ -824,7 +860,10 @@ function TopicRows({
           >
             {i === 0 && topicCells}
             <TableCell
-              className={cn(cell, 'w-16 font-mono text-xs whitespace-nowrap text-muted-foreground')}
+              className={cn(
+                cell,
+                'w-16 text-center font-mono text-xs whitespace-nowrap text-muted-foreground',
+              )}
               onClick={open}
             >
               {r.no}
@@ -832,7 +871,11 @@ function TopicRows({
             <TableCell
               {...cellProps(
                 'subTopic',
-                'max-w-[240px] min-w-[180px] font-medium whitespace-normal',
+                cn(
+                  'sticky left-0 z-10 max-w-[240px] min-w-[180px] font-medium whitespace-normal shadow-[1px_0_0_var(--border)]',
+                  // Opaque, so the columns that scroll under it stay hidden (same tone as the grey row).
+                  r.notTested ? 'bg-[#E4E4E4]' : 'bg-card',
+                ),
               )}
             >
               {r.subTopic}
@@ -855,29 +898,35 @@ function TopicRows({
               )}
               <OpenCount n={openAt(`row:${r.id}:subTopic`)} />
             </TableCell>
-            <TableCell
-              {...cellProps(
-                'purpose',
-                cn('max-w-[240px] text-sm', emptyColumns.has('Purpose') && 'text-center'),
-              )}
-            >
-              {r.purpose || <span className="text-muted-foreground">—</span>}
-              <OpenCount n={openAt(`row:${r.id}:purpose`)} />
-            </TableCell>
-            <TableCell
-              {...cellProps(
-                'category',
-                cn('max-w-[220px] text-sm', emptyColumns.has('Test category') && 'text-center'),
-              )}
-            >
-              {r.category}
-              <OpenCount n={openAt(`row:${r.id}:category`)} />
-            </TableCell>
-            <TableCell {...cellProps('environment', 'max-w-[240px] text-xs')}>
-              {r.environment}
-              <Pictures list={r.pictures.environment} />
-              <OpenCount n={openAt(`row:${r.id}:environment`)} />
-            </TableCell>
+            {!hidden.has('Purpose') && (
+              <TableCell
+                {...cellProps(
+                  'purpose',
+                  cn('max-w-[240px] text-sm', emptyColumns.has('Purpose') && 'text-center'),
+                )}
+              >
+                {r.purpose || <span className="block text-center text-muted-foreground">—</span>}
+                <OpenCount n={openAt(`row:${r.id}:purpose`)} />
+              </TableCell>
+            )}
+            {!hidden.has('Test category') && (
+              <TableCell
+                {...cellProps(
+                  'category',
+                  cn('max-w-[220px] text-sm', emptyColumns.has('Test category') && 'text-center'),
+                )}
+              >
+                {r.category}
+                <OpenCount n={openAt(`row:${r.id}:category`)} />
+              </TableCell>
+            )}
+            {!hidden.has('Test environment') && (
+              <TableCell {...cellProps('environment', 'max-w-[240px] text-xs')}>
+                {r.environment}
+                <Pictures list={r.pictures.environment} />
+                <OpenCount n={openAt(`row:${r.id}:environment`)} />
+              </TableCell>
+            )}
             <TableCell {...cellProps('device', 'min-w-[300px] text-xs')}>
               <DeviceCell
                 row={r}
@@ -892,28 +941,38 @@ function TopicRows({
               <Pictures list={r.pictures.device} />
               <OpenCount n={openAt(`row:${r.id}:device`)} />
             </TableCell>
-            <TableCell {...cellProps('pic', 'text-sm whitespace-normal')}>
-              {r.shown.pic}
-              {!r.pic && r.shown.pic && <Generated />}
-              <OpenCount n={openAt(`row:${r.id}:pic`)} />
-            </TableCell>
-            <TableCell {...cellProps('result', '')}>
-              {r.shown.result && (
-                <StatusPill tone={RESULT_TONES[r.shown.result] ?? { fg: '#495057', bg: '#F1F3F5' }}>
-                  {r.shown.result}
-                </StatusPill>
-              )}
-              {!r.result && r.shown.result && <Generated />}
-              <OpenCount n={openAt(`row:${r.id}:result`)} />
-            </TableCell>
-            <TableCell {...cellProps('docNo', 'font-mono text-xs')}>
-              {r.shown.docNo}
-              <OpenCount n={openAt(`row:${r.id}:docNo`)} />
-            </TableCell>
-            <TableCell {...cellProps('remark', 'max-w-[180px] text-sm')}>
-              {r.remark}
-              <OpenCount n={openAt(`row:${r.id}:remark`)} />
-            </TableCell>
+            {!hidden.has('PIC') && (
+              <TableCell {...cellProps('pic', 'text-sm whitespace-normal')}>
+                {r.shown.pic}
+                {!r.pic && r.shown.pic && <Generated />}
+                <OpenCount n={openAt(`row:${r.id}:pic`)} />
+              </TableCell>
+            )}
+            {!hidden.has('Result') && (
+              <TableCell {...cellProps('result', '')}>
+                {r.shown.result && (
+                  <StatusPill
+                    tone={RESULT_TONES[r.shown.result] ?? { fg: '#495057', bg: '#F1F3F5' }}
+                  >
+                    {r.shown.result}
+                  </StatusPill>
+                )}
+                {!r.result && r.shown.result && <Generated />}
+                <OpenCount n={openAt(`row:${r.id}:result`)} />
+              </TableCell>
+            )}
+            {!hidden.has('Doc No.') && (
+              <TableCell {...cellProps('docNo', 'font-mono text-xs')}>
+                {r.shown.docNo}
+                <OpenCount n={openAt(`row:${r.id}:docNo`)} />
+              </TableCell>
+            )}
+            {!hidden.has('Remark') && (
+              <TableCell {...cellProps('remark', 'max-w-[180px] text-sm')}>
+                {r.remark}
+                <OpenCount n={openAt(`row:${r.id}:remark`)} />
+              </TableCell>
+            )}
             {tailCells}
           </TableRow>
         );

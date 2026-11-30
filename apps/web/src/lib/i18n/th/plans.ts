@@ -263,4 +263,5 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'Result of this report': 'ผลของรายงานนี้',
   'From the results': 'จากผลทดสอบ',
   'Save texts': 'บันทึกข้อความ',
+  'Show all columns': 'แสดงทุกคอลัมน์',
 };
