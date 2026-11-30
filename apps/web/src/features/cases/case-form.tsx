@@ -2,7 +2,6 @@
 
 import {
   CASE_PRIORITIES,
-  CASE_STATUS_LABELS,
   CASE_TYPES,
   formatMinutes,
   type CaseStatus,
@@ -11,6 +10,7 @@ import {
   type SuiteDTO,
   type TestCaseDTO,
 } from '@tmt/shared';
+import { CASE_STATUS_LABELS } from '@/lib/labels';
 import { Info, TriangleAlert, WandSparkles } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';

@@ -80,7 +80,17 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
   `PageHeader` title or a toast without Thai. Stands page: own `stand-i18n.ts` + test.
 - ⓘ help: `<PageHeader help="plans" …>`; content in `components/common/page-help-content.ts`
   (English + Thai, about / steps / note); the manual link comes from `MANUAL_URL`.
-- Known limits: the API's error messages and the words `pluralize()` builds ("2 steps") stay English.
+- Counted nouns: `pluralize(2, 'case')` gives `2 เคส` in Thai (noun list `th/nouns.ts`, one word for every
+  count). Sentences that hold a count are one key with `{cases}`-style values (`th/counts.ts`).
+  `pluralize()`, `translateNow()` and the label lists of `lib/labels.ts` read the language in use
+  (`lib/i18n/current.ts`, set before the re-render), so a component that calls them must also use
+  `useT()` (the coverage test checks). Import `*_LABELS` from `@/lib/labels`, not from `@tmt/shared`
+  (the shared package stays English for the API and exports); Thai for them is in `th/labels.ts`.
+  Verdict words of the controlled forms (PASS, NOT PASS, OK, NG …) stay English (`th/kept.ts`).
+- API error messages: `errorMessage()` (toasts, `ErrorAlert`) shows the fixed messages and the "<thing> not found" / "<name> is already used" ones in Thai (`lib/i18n/api-errors.ts`, wording in `th/api-errors.ts`); a new API message needs its Thai there, others stay English. Messages read straight from `err.message` in a few forms stay English.
+- Known limits: constants computed at import time from the
+  label lists (for example a filter list built outside a component) keep the English words; CSV
+  files use the words of the language in use.
 
 ## Reports "By build" and run defects
 

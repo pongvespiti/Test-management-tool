@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  createPlanSchema,
-  REPORT_MODE_LABELS,
-  REPORT_MODES,
-  type PlanDTO,
-  type ReportMode,
-} from '@tmt/shared';
+import { createPlanSchema, REPORT_MODES, type PlanDTO, type ReportMode } from '@tmt/shared';
+import { REPORT_MODE_LABELS } from '@/lib/labels';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';

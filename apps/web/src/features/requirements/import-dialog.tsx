@@ -1,11 +1,11 @@
 'use client';
 
 import {
-  REQUIREMENT_FIELD_LABELS,
   type RequirementField,
   type RequirementImportAnalysisDTO,
   type RequirementImportPreviewDTO,
 } from '@tmt/shared';
+import { REQUIREMENT_FIELD_LABELS } from '@/lib/labels';
 import { FileSpreadsheet, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { ComboboxSelect } from '@/components/common/combobox-select';

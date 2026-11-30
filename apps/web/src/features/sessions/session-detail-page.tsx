@@ -1,7 +1,8 @@
 'use client';
 
 import type { SessionDTO, SessionNoteKind } from '@tmt/shared';
-import { SESSION_NOTE_KINDS, SESSION_NOTE_KIND_LABELS } from '@tmt/shared';
+import { SESSION_NOTE_KINDS } from '@tmt/shared';
+import { SESSION_NOTE_KIND_LABELS } from '@/lib/labels';
 import { Pencil, Pause, Play, RotateCcw, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';

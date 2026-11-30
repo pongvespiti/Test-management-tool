@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { useSectionTree } from '@/services/library';
 import { pluralize } from '@/lib/format';
 import { useProject } from '@/providers/project-provider';
@@ -156,7 +156,9 @@ export function OptionsStep({
           <div className="grid gap-1">
             <Label htmlFor="import-save-env" className="leading-snug font-normal">
               {envLabels > 0
-                ? `Save the ${pluralize(envLabels, 'environment label')} as the suite’s environment template`
+                ? translateNow('Save the {labels} as the suite’s environment template', {
+                    labels: pluralize(envLabels, 'environment label'),
+                  })
                 : t('Save environment labels as the suite’s environment template')}
             </Label>
             <p id="import-save-env-description" className="text-xs text-muted-foreground">

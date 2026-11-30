@@ -1,10 +1,7 @@
 'use client';
 
-import {
-  STAND_REQUEST_KIND_LABELS,
-  STAND_REQUEST_STATUS_LABELS,
-  type StandRequestDTO,
-} from '@tmt/shared';
+import { type StandRequestDTO } from '@tmt/shared';
+import { STAND_REQUEST_KIND_LABELS, STAND_REQUEST_STATUS_LABELS } from '@/lib/labels';
 import { Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { DateInput } from '@/components/common/date-input';

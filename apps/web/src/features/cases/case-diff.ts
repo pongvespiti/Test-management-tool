@@ -1,12 +1,6 @@
 /** Field-by-field differences between two stored versions of a case (history tab). */
-import {
-  CASE_PRIORITY_LABELS,
-  CASE_STATUS_LABELS,
-  formatMinutes,
-  type CasePriority,
-  type CaseStatus,
-  type FieldDef,
-} from '@tmt/shared';
+import { formatMinutes, type CasePriority, type CaseStatus, type FieldDef } from '@tmt/shared';
+import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS } from '@/lib/labels';
 
 export interface FieldChange {
   label: string;

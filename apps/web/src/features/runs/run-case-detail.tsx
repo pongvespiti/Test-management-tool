@@ -2,12 +2,12 @@
 
 import {
   formatMinutes,
-  RESULT_SOURCE_LABELS,
   type CaseRunHistoryItem,
   type ResultHistoryDTO,
   type RunCaseDTO,
   type RunDTO,
 } from '@tmt/shared';
+import { RESULT_SOURCE_LABELS } from '@/lib/labels';
 import { Clock, History, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type Ref } from 'react';

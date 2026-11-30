@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import {
   useImportAnalyze,
@@ -231,7 +231,10 @@ function ImportWizard() {
       setResult(res);
       setStep(DONE);
       notifySuccess(
-        `Imported ${pluralize(res.created + res.updated, 'test case')} into ${suiteName}.`,
+        translateNow('Imported {cases} into {suite}.', {
+          cases: pluralize(res.created + res.updated, 'test case'),
+          suite: suiteName,
+        }),
       );
     } catch (err) {
       onRunError(err);
@@ -264,7 +267,7 @@ function ImportWizard() {
         ? 'Next: options'
         : step === 3
           ? 'Preview import'
-          : `Import ${pluralize(toImport, 'test case')}`;
+          : translateNow('Import {cases}', { cases: pluralize(toImport, 'test case') });
   const busy = analyzeMutation.isPending || previewMutation.isPending || commitMutation.isPending;
 
   const header = (

@@ -1,12 +1,14 @@
 import { toast } from 'sonner';
 import { translateNow } from '@/lib/i18n';
+import { translateApiMessage } from '@/lib/i18n/api-errors';
+import { getCurrentLocale } from '@/lib/i18n/current';
 import { ApiError } from '@/services/client';
 
 /** Human message for any thrown error (API envelope message when available). */
 export function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.message;
-  if (err instanceof Error) return err.message;
-  return 'Something went wrong.';
+  const message = err instanceof Error ? err.message : 'Something went wrong.';
+  // The API words its errors in English; known ones are shown in Thai when the language is Thai.
+  return err instanceof ApiError ? translateApiMessage(getCurrentLocale(), message) : message;
 }
 
 /** Titles and messages written in the source are English; shown in the chosen language when a Thai text exists. */

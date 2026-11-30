@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  STAND_REQUEST_KIND_LABELS,
-  type StandEventDTO,
-  type StandRequestKind,
-  type TechnicianWorkDTO,
-} from '@tmt/shared';
+import { type StandEventDTO, type StandRequestKind, type TechnicianWorkDTO } from '@tmt/shared';
+import { STAND_REQUEST_KIND_LABELS } from '@/lib/labels';
 import { Download, History, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';

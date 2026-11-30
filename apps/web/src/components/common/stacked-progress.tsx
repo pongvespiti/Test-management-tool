@@ -2,11 +2,11 @@ import {
   executedOf,
   formatPercent,
   progressOf,
-  RESULT_LABELS,
   totalOf,
   type ResultStatus,
   type StatusCounts,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { useT } from '@/lib/i18n';
 import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
 

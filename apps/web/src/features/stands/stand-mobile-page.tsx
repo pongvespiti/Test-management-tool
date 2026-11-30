@@ -1,6 +1,6 @@
 'use client';
 
-import { STAND_REQUEST_KIND_LABELS } from '@tmt/shared';
+import { STAND_REQUEST_KIND_LABELS } from '@/lib/labels';
 import { CalendarPlus, LayoutGrid, TriangleAlert, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';

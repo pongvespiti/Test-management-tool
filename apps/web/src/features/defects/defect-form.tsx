@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  DEFECT_PRIORITIES,
-  DEFECT_PRIORITY_LABELS,
-  DEFECT_SEVERITIES,
-  DEFECT_SEVERITY_LABELS,
-  type DefectDTO,
-} from '@tmt/shared';
+import { DEFECT_PRIORITIES, DEFECT_SEVERITIES, type DefectDTO } from '@tmt/shared';
+import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { Link2 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { BuildSelect } from '@/components/common/build-select';

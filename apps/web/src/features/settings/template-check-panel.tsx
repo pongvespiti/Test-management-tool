@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { useTemplateCheck, useTemplatePlaceholders } from '@/services/templates';
 import { pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -140,8 +140,12 @@ export function TemplateCheckPanel({
           <AlertTitle>{t('Ready to use')}</AlertTitle>
           <AlertDescription>
             {runSheet
-              ? `All ${pluralize(known.length, 'placeholder')} are known and the run sheet exists.`
-              : `All ${pluralize(known.length, 'placeholder')} are known. This template has no per-run sheet.`}
+              ? translateNow('All {placeholders} are known and the run sheet exists.', {
+                  placeholders: pluralize(known.length, 'placeholder'),
+                })
+              : translateNow('All {placeholders} are known. This template has no per-run sheet.', {
+                  placeholders: pluralize(known.length, 'placeholder'),
+                })}
           </AlertDescription>
         </Alert>
       ) : (

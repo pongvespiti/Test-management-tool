@@ -2,7 +2,6 @@
 
 import {
   MATRIX_GROUP_BY,
-  TOPIC_JUDGEMENT_LABELS,
   type MatrixGroupBy,
   type PlanDTO,
   type ReportReviewDTO,
@@ -13,6 +12,7 @@ import {
   type TopicSummaryPartDTO,
   type TopicTotals,
 } from '@tmt/shared';
+import { TOPIC_JUDGEMENT_LABELS } from '@/lib/labels';
 import { ClipboardX, FileSpreadsheet, Info, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useState } from 'react';

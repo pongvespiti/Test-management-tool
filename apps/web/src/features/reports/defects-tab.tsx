@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  DEFECT_SEVERITIES,
-  DEFECT_SEVERITY_LABELS,
-  DEFECT_STATUS_LABELS,
-  DEFECT_STATUSES,
-  type DefectReportDTO,
-} from '@tmt/shared';
+import { DEFECT_SEVERITIES, DEFECT_STATUSES, type DefectReportDTO } from '@tmt/shared';
+import { DEFECT_SEVERITY_LABELS, DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { Bug } from 'lucide-react';
 import Link from 'next/link';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';

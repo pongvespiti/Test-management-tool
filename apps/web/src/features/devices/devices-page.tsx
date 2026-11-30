@@ -2,13 +2,12 @@
 
 import {
   DEVICE_KINDS,
-  DEVICE_KIND_LABELS,
   DEVICE_STATUSES,
-  DEVICE_STATUS_LABELS,
   type DeviceDTO,
   type DeviceKind,
   type DeviceStatus,
 } from '@tmt/shared';
+import { DEVICE_KIND_LABELS, DEVICE_STATUS_LABELS } from '@/lib/labels';
 import { Plus, QrCode, Smartphone } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';

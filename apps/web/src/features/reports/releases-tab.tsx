@@ -1,6 +1,7 @@
 'use client';
 
-import { formatPercent, JUDGEMENT_LABELS, JUDGEMENTS, totalOf } from '@tmt/shared';
+import { formatPercent, JUDGEMENTS, totalOf } from '@tmt/shared';
+import { JUDGEMENT_LABELS } from '@/lib/labels';
 import { Flag } from 'lucide-react';
 import Link from 'next/link';
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts';

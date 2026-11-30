@@ -1,6 +1,7 @@
 'use client';
 
-import { PLAN_STATUS_LABELS, PLAN_STATUSES, type PlanStatus } from '@tmt/shared';
+import { PLAN_STATUSES, type PlanStatus } from '@tmt/shared';
+import { PLAN_STATUS_LABELS } from '@/lib/labels';
 import { ClipboardList, FunnelX, Plus } from 'lucide-react';
 import { Suspense, useMemo, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';

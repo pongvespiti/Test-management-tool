@@ -90,7 +90,7 @@ describe('PlanDetailPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Complete & lock results' }));
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent('Complete the plan and lock its results?');
-    expect(confirm).toHaveTextContent('1 run case is still untested.');
+    expect(confirm).toHaveTextContent('1 run case still untested.');
     expect(confirm).toHaveTextContent('No overall judgement is set (suggested: NOT PASS).');
     expect(confirm).toHaveTextContent('— only a lead can reopen it');
     await user.click(within(confirm).getByRole('button', { name: 'Complete & lock' }));

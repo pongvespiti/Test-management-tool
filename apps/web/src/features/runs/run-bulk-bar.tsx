@@ -2,11 +2,11 @@
 
 import {
   EXECUTED_STATUSES,
-  RESULT_LABELS,
   RESULT_SHORTCUTS,
   type ExecutedStatus,
   type RunCaseDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { ChevronDown, Trash2, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
@@ -71,7 +71,12 @@ export function RunBulkBar({
   const setResult = async (status: ExecutedStatus) => {
     try {
       const res = await bulk.mutateAsync({ runId, runCaseIds: ids, status });
-      notifySuccess(`${pluralize(res.affected, 'case')} set to ${RESULT_LABELS[status]}.`);
+      notifySuccess(
+        translateNow('{cases} set to {status}.', {
+          cases: pluralize(res.affected, 'case'),
+          status: translateNow(RESULT_LABELS[status]),
+        }),
+      );
       onDone();
     } catch (err) {
       notifyError(err, 'Could not set the results');
@@ -86,8 +91,13 @@ export function RunBulkBar({
       const who = assigneeOptions.find((o) => o.value === assignee)?.label ?? '';
       notifySuccess(
         assigneeId === null
-          ? `${pluralize(res.affected, 'case')} now follow the run tester.`
-          : `${pluralize(res.affected, 'case')} assigned to ${who}.`,
+          ? translateNow('{cases} now follow the run tester.', {
+              cases: pluralize(res.affected, 'case'),
+            })
+          : translateNow('{cases} assigned to {who}.', {
+              cases: pluralize(res.affected, 'case'),
+              who,
+            }),
       );
       setAssignOpen(false);
       setAssignee(null);
@@ -100,7 +110,9 @@ export function RunBulkBar({
   const doRemove = async () => {
     try {
       const res = await remove.mutateAsync({ runId, runCaseIds: ids });
-      notifySuccess(`${pluralize(res.removed, 'case')} removed from the run.`);
+      notifySuccess(
+        translateNow('{cases} removed from the run.', { cases: pluralize(res.removed, 'case') }),
+      );
       onDone();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'EXECUTED_RUN_CASES')
@@ -111,11 +123,20 @@ export function RunBulkBar({
 
   const removeMessage =
     executed.length > 0
-      ? `${pluralize(executed.length, 'case')} already ${executed.length === 1 ? 'has a result' : 'have results'}, which will be deleted with ${executed.length === 1 ? 'it' : 'them'}${role === 'lead' ? '' : ' — only a lead can remove executed cases'}. The library cases are not changed.`
+      ? [
+          translateNow(
+            executed.length === 1
+              ? '{cases} already has a result, which will be deleted with it'
+              : '{cases} already have results, which will be deleted with them',
+            { cases: pluralize(executed.length, 'case') },
+          ),
+          role === 'lead' ? '' : ` ${translateNow('— only a lead can remove executed cases')}`,
+          `. ${translateNow('The library cases are not changed.')}`,
+        ].join('')
       : 'The cases are removed from this run only; the library cases are not changed.';
 
   return (
-    <SelectionBar label={`${count} selected`}>
+    <SelectionBar label={translateNow('{count} selected', { count })}>
       {canExecute && (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>

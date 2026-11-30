@@ -77,11 +77,14 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
     const removed = suite.fieldDefs.filter((d) => !keep.has(d.key));
     if (removed.length === 0) return save(values);
     confirmAction({
-      title: `Remove ${pluralize(removed.length, 'field')}?`,
-      message: `Values of ${removed.map((d) => `“${d.label}”`).join(', ')} are deleted from all ${pluralize(
-        suite.caseCount,
-        'case',
-      )} of this suite when you save.`,
+      title: translateNow('Remove {fields}?', { fields: pluralize(removed.length, 'field') }),
+      message: translateNow(
+        'Values of {fields} are deleted from all {cases} of this suite when you save.',
+        {
+          fields: removed.map((d) => `“${d.label}”`).join(', '),
+          cases: pluralize(suite.caseCount, 'case'),
+        },
+      ),
       confirmLabel: 'Save and remove',
       danger: true,
       onConfirm: () => save(values),
@@ -118,7 +121,11 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
           else notifyError(err, 'Could not delete the suite');
         }
       },
-      <span className="mt-2 block">{`Its ${pluralize(suite.caseCount, 'test case')} and sections are deleted too.`}</span>,
+      <span className="mt-2 block">
+        {translateNow('Its {cases} and sections are deleted too.', {
+          cases: pluralize(suite.caseCount, 'test case'),
+        })}
+      </span>,
     );
 
   return (

@@ -2,13 +2,12 @@
 
 import {
   CASE_PRIORITIES,
-  CASE_PRIORITY_LABELS,
-  RESULT_LABELS,
   RESULT_STATUSES,
   type CasePriority,
   type ResultStatus,
   type StatusCounts,
 } from '@tmt/shared';
+import { CASE_PRIORITY_LABELS, RESULT_LABELS } from '@/lib/labels';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useDebouncedCallback } from '@/hooks/use-debounce';

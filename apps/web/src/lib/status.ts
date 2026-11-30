@@ -4,17 +4,6 @@
  * where neighbouring colours also differ in lightness.
  */
 import {
-  CASE_PRIORITY_LABELS,
-  CASE_STATUS_LABELS,
-  DEFECT_PRIORITY_LABELS,
-  DEFECT_SEVERITY_LABELS,
-  DEFECT_STATUS_LABELS,
-  DEVICE_STATUS_LABELS,
-  JUDGEMENT_LABELS,
-  MATRIX_CELL_LABELS,
-  PLAN_STATUS_LABELS,
-  RELEASE_STATUS_LABELS,
-  RESULT_LABELS,
   type CasePriority,
   type TopicJudgement,
   type CaseStatus,
@@ -29,6 +18,19 @@ import {
   type ResultStatus,
   type StandRequestStatus,
 } from '@tmt/shared';
+import {
+  CASE_PRIORITY_LABELS,
+  CASE_STATUS_LABELS,
+  DEFECT_PRIORITY_LABELS,
+  DEFECT_SEVERITY_LABELS,
+  DEFECT_STATUS_LABELS,
+  DEVICE_STATUS_LABELS,
+  JUDGEMENT_LABELS,
+  MATRIX_CELL_LABELS,
+  PLAN_STATUS_LABELS,
+  RELEASE_STATUS_LABELS,
+  RESULT_LABELS,
+} from '@/lib/labels';
 
 export interface Tone {
   fg: string;

@@ -1,21 +1,23 @@
 'use client';
 
 import {
-  DEFECT_SEVERITY_LABELS,
-  DEFECT_STATUS_LABELS,
   formatMinutes,
   formatPercent,
-  JUDGEMENT_LABELS,
   passRateOf,
-  PLAN_STATUS_LABELS,
   progressOf,
-  RESULT_LABELS,
   totalOf,
   type ResultStatus,
   type RunReportCaseDTO,
   type RunReportDTO,
   type StatusCounts,
 } from '@tmt/shared';
+import {
+  DEFECT_SEVERITY_LABELS,
+  DEFECT_STATUS_LABELS,
+  JUDGEMENT_LABELS,
+  PLAN_STATUS_LABELS,
+  RESULT_LABELS,
+} from '@/lib/labels';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';

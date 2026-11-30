@@ -1,4 +1,6 @@
 import { format, formatDistanceToNow, isValid, parseISO } from 'date-fns';
+import { getCurrentLocale } from '@/lib/i18n/current';
+import { TH_NOUNS } from '@/lib/i18n/th/nouns';
 
 function toDate(value: string): Date {
   return parseISO(value);
@@ -38,8 +40,18 @@ export function formatBytes(bytes: number): string {
   return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
 }
 
+/**
+ * `2 cases` — or `2 เคส` when the language in use is Thai, which has one word for every count. A noun
+ * with no Thai word stays English. Needs the language kept up to date by `LocaleProvider`, so a file
+ * that calls it must also use `useT()` (a test checks) to be redrawn when the language changes.
+ */
 export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count.toLocaleString('en-US')} ${count === 1 ? singular : plural}`;
+  const n = count.toLocaleString('en-US');
+  if (getCurrentLocale() === 'th') {
+    const word = TH_NOUNS[singular];
+    if (word) return `${n} ${word}`;
+  }
+  return `${n} ${count === 1 ? singular : plural}`;
 }
 
 /** Avatar initials: `Somchai Jaidee` → `SJ`, `admin` → `AD`. */

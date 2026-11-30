@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  formatPercent,
-  PLAN_STATUS_LABELS,
-  PLAN_STATUSES,
-  passRateOf,
-  type PlanStatus,
-} from '@tmt/shared';
+import { formatPercent, PLAN_STATUSES, passRateOf, type PlanStatus } from '@tmt/shared';
+import { PLAN_STATUS_LABELS } from '@/lib/labels';
 import { Play, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

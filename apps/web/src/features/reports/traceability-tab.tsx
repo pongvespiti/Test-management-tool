@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  emptyCounts,
-  REQUIREMENT_SOURCE_LABELS,
-  type RequirementSource,
-  type TraceabilityRowDTO,
-} from '@tmt/shared';
+import { emptyCounts, type RequirementSource, type TraceabilityRowDTO } from '@tmt/shared';
+import { REQUIREMENT_SOURCE_LABELS } from '@/lib/labels';
 import { Download, Link2 } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';

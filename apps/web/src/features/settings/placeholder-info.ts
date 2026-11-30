@@ -1,10 +1,5 @@
-import {
-  RESULT_LABELS,
-  RESULT_STATUSES,
-  slugKey,
-  type ResultStatus,
-  type SuiteDTO,
-} from '@tmt/shared';
+import { RESULT_STATUSES, slugKey, type ResultStatus, type SuiteDTO } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import type { TemplatePlaceholders } from '@/services/templates';
 
 /** Where a placeholder works (same groups as `GET templates/placeholders`). */

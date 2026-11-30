@@ -73,7 +73,7 @@ export function SharedStepForm({
         : await create.mutateAsync(body);
       notifySuccess(
         sharedStep
-          ? `“${saved.name}” saved${saved.usageCount > 0 ? ` — ${pluralize(saved.usageCount, 'case')} use the new steps` : ''}.`
+          ? `“${saved.name}” saved${saved.usageCount > 0 ? ` — ${translateNow('{cases} use the new steps', { cases: pluralize(saved.usageCount, 'case') })}` : ''}.`
           : translateNow('Shared steps “{name}” created.', { name: saved.name }),
       );
       onDone(saved);

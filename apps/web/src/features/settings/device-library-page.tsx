@@ -39,7 +39,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { ApiError } from '@/services/client';
 import {
@@ -313,7 +313,10 @@ function renameImpact(lib: DeviceLibrary, target: RenameTarget): string {
   if (target.kind === 'list') {
     const type = lib.types.find((t) => label(t.label) === label(target.from));
     const count = lib.items.filter((i) => i.typeId === type?.id).length;
-    return `“${target.from}” is the type of ${pluralize(count, 'item')} in the library.`;
+    return translateNow('“{name}” is the type of {items} in the library.', {
+      name: target.from,
+      items: pluralize(count, 'item'),
+    });
   }
   const type = lib.types.find((t) => label(t.label) === label(target.list));
   const same = lib.items.filter(
@@ -341,7 +344,9 @@ function RenameImpact({
       {description}{' '}
       {preview === undefined
         ? t('Counting runs…')
-        : `It is used in ${pluralize(preview.runs, 'run')}, which are changed too.`}
+        : t('It is used in {runs}, which are changed too.', {
+            runs: pluralize(preview.runs, 'run'),
+          })}
       {preview !== undefined && preview.skippedRuns > 0 && (
         <>
           {' '}
@@ -391,7 +396,11 @@ function RenameDialog({
       const r = await rename.mutateAsync(body);
       notifySuccess(
         'Renamed',
-        `${pluralize(r.updatedRuns, 'run')}, ${pluralize(r.updatedSuites, 'suite template')} and ${pluralize(r.updatedViews, 'saved view')} updated.`,
+        translateNow('{runs}, {suites} and {views} updated.', {
+          runs: pluralize(r.updatedRuns, 'run'),
+          suites: pluralize(r.updatedSuites, 'suite template'),
+          views: pluralize(r.updatedViews, 'saved view'),
+        }),
       );
       onClose();
     } catch (err) {
@@ -493,7 +502,10 @@ export function DeviceLibraryPanel() {
   const runTidy = async () => {
     try {
       const r = await tidy.mutateAsync();
-      notifySuccess('Runs tidied', `${pluralize(r.updatedRuns, 'run')} respelled.`);
+      notifySuccess(
+        'Runs tidied',
+        translateNow('{runs} respelled.', { runs: pluralize(r.updatedRuns, 'run') }),
+      );
     } catch (error) {
       notifyError(error, 'Could not tidy the runs');
     }

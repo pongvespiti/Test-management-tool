@@ -61,9 +61,15 @@ export function SuitePanel({
     confirmAction({
       title: translateNow('Delete section “{name}”?', { name: node.name }),
       message: hasContent
-        ? `Its ${pluralize(node.totalCount, 'test case')} and ${pluralize(node.children.length, 'sub-section')} move to ${
-            node.parentId ? 'the parent section' : 'the top level'
-          }. No test case is deleted.`
+        ? translateNow(
+            node.parentId
+              ? 'Its {cases} and {sections} move to the parent section. No test case is deleted.'
+              : 'Its {cases} and {sections} move to the top level. No test case is deleted.',
+            {
+              cases: pluralize(node.totalCount, 'test case'),
+              sections: pluralize(node.children.length, 'sub-section'),
+            },
+          )
         : 'The section is empty.',
       confirmLabel: 'Delete section',
       danger: true,

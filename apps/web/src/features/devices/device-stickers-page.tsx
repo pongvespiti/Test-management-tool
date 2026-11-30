@@ -1,6 +1,6 @@
 'use client';
 
-import { DEVICE_KIND_LABELS } from '@tmt/shared';
+import { DEVICE_KIND_LABELS } from '@/lib/labels';
 import { QueryState } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { QrStickerSheet } from '@/components/common/qr-sticker-sheet';

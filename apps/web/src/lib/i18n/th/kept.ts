@@ -1,5 +1,13 @@
 /** Texts that stay in English in Thai too: product names, technical terms and symbols. */
 export const THAI_KEPT: ReadonlySet<string> = new Set([
+  // Verdict words of the controlled report forms
+  'PASS',
+  'NOT PASS',
+  'PASS WITH CONDITION',
+  'IN PROGRESS',
+  'NOT STARTED',
+  'OK w/ cond.',
+  'Pass w/ cond.',
   'API',
   'Excel',
   'Jira',

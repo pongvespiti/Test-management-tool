@@ -1,6 +1,5 @@
 import {
   DEFECT_SEVERITIES,
-  DEFECT_SEVERITY_LABELS,
   executedOf,
   formatPercent,
   passRateOf,
@@ -9,6 +8,7 @@ import {
   type DashboardDTO,
   type DashboardRequirementsDTO,
 } from '@tmt/shared';
+import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import Link from 'next/link';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { reportLink } from '@/features/reports/report-format';

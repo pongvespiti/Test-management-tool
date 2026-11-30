@@ -5,7 +5,6 @@
 import {
   DEFECT_STATUSES,
   OPEN_DEFECT_STATUSES,
-  RESULT_LABELS,
   type CoverageRowDTO,
   type DefectReportDTO,
   type ExecutedStatus,
@@ -16,6 +15,7 @@ import {
   type UserRef,
   type WorkloadRowDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { format, isValid, parseISO } from 'date-fns';
 import type { ChartConfig } from '@/components/ui/chart';
 import { formatDate } from '@/lib/format';

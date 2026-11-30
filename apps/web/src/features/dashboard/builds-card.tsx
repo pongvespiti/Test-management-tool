@@ -14,7 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { SectionCard } from '@/features/reports/report-ui';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { routes, toQueryString } from '@/lib/routes';
 import { pluralize } from '@/lib/format';
 
@@ -71,7 +71,10 @@ export function BuildsCard({
                     <Link
                       href={`${routes.defects(projectId)}${toQueryString({ build: b.build.id })}`}
                       className="font-semibold text-primary hover:underline"
-                      aria-label={`${pluralize(b.openDefects, 'defect')} found in ${b.build.name}`}
+                      aria-label={translateNow('{defects} found in {build}', {
+                        defects: pluralize(b.openDefects, 'defect'),
+                        build: b.build.name,
+                      })}
                     >
                       {b.openDefects}
                     </Link>

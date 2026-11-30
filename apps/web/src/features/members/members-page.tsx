@@ -2,12 +2,12 @@
 
 import {
   PROJECT_ROLES,
-  ROLE_LABELS,
   ROLE_RANK,
   type MemberDTO,
   type ProjectRole,
   type UserRef,
 } from '@tmt/shared';
+import { ROLE_LABELS } from '@/lib/labels';
 import { Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { RoleBadge } from '@/components/common/badges';

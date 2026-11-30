@@ -1,6 +1,5 @@
 /** Pure helpers of the summary tab: the view in the URL, labels, saved-view matching, CSV. */
 import {
-  RESULT_LABELS,
   RESULT_STATUSES,
   filtersToParams,
   paramsToFilters,
@@ -9,6 +8,7 @@ import {
   type SummaryDTO,
   type SummaryFilters,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import type { SummaryView } from '@/services/reports';
 
 export const NOT_SET_LABEL = '(not set)';

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatNumber, pluralize } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
@@ -54,7 +54,7 @@ export function ResultStep({
             {t('Into “')}
             {suiteName}”
             {result.warnings.length > 0
-              ? ` · ${pluralize(result.warnings.length, 'warning')} (see the preview)`
+              ? ` · ${translateNow('{warnings} (see the preview)', { warnings: pluralize(result.warnings.length, 'warning') })}`
               : ''}
           </p>
         </div>

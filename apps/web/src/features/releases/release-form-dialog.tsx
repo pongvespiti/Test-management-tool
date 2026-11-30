@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  RELEASE_STATUS_LABELS,
-  RELEASE_STATUSES,
-  releaseSchema,
-  type ReleaseDTO,
-} from '@tmt/shared';
+import { RELEASE_STATUSES, releaseSchema, type ReleaseDTO } from '@tmt/shared';
+import { RELEASE_STATUS_LABELS } from '@/lib/labels';
 import { useForm } from 'react-hook-form';
 import { DateInput } from '@/components/common/date-input';
 import { Button } from '@/components/ui/button';

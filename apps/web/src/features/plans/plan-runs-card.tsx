@@ -3,12 +3,12 @@
 import {
   executedOf,
   formatPercent,
-  JUDGEMENT_LABELS,
   passRateOf,
   totalOf,
   type PlanDTO,
   type RunDTO,
 } from '@tmt/shared';
+import { JUDGEMENT_LABELS } from '@/lib/labels';
 import {
   Copy,
   Ellipsis,

@@ -12,6 +12,7 @@ import {
 import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale/th';
 import { TH } from './th';
+import { getCurrentLocale, setCurrentLocale } from './current';
 
 export const LOCALES = ['en', 'th'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -40,12 +41,9 @@ function shown(value: TextValues[string]): string {
   return value === undefined || value === null || typeof value === 'boolean' ? '' : String(value);
 }
 
-/** The language in use, for code that runs outside a component (messages, dialogs). */
-let currentLocale: Locale = 'en';
-
 /** `translate` in the language in use; for text shown by plain functions such as toasts. */
 export function translateNow(text: string, values?: TextValues): string {
-  return translate(currentLocale, text, values);
+  return translate(getCurrentLocale(), text, values);
 }
 
 function readStored(): Locale | null {
@@ -79,15 +77,19 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   // Read after mount so the first render matches the server's.
   useEffect(() => {
     const stored = readStored();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, unknown while rendering on the server
-    if (stored) setLocaleState(stored);
+    if (stored) {
+      setCurrentLocale(stored); // before the re-render, so plain helpers already speak the new language
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, unknown while rendering on the server
+      setLocaleState(stored);
+    }
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale;
-    currentLocale = locale;
+    setCurrentLocale(locale);
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
+    setCurrentLocale(next); // before the re-render, so plain helpers already speak the new language
     setLocaleState(next);
     store(next);
   }, []);

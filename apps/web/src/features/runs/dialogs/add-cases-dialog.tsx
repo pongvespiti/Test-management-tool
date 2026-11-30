@@ -1,13 +1,7 @@
 'use client';
 
-import {
-  CASE_PRIORITIES,
-  CASE_PRIORITY_LABELS,
-  CASE_STATUS_LABELS,
-  type CasePriority,
-  type RunDTO,
-  type SectionNode,
-} from '@tmt/shared';
+import { CASE_PRIORITIES, type CasePriority, type RunDTO, type SectionNode } from '@tmt/shared';
+import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS } from '@/lib/labels';
 import { Info } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
@@ -24,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { useAddRunCases } from '@/services/automation';
 import { useSectionTree } from '@/services/library';
 import { useTags } from '@/services/shared-steps';
@@ -80,7 +74,13 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
       });
       if (res.added === 0)
         notifySuccess('No new cases matched — every matching case is already in the run.');
-      else notifySuccess(`${pluralize(res.added, 'case')} added to run ${run.code}.`);
+      else
+        notifySuccess(
+          translateNow('{cases} added to run {code}.', {
+            cases: pluralize(res.added, 'case'),
+            code: run.code,
+          }),
+        );
       onDone();
     } catch (err) {
       notifyError(err, 'Could not add the cases');

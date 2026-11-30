@@ -99,7 +99,7 @@ function ReviewQueue() {
   const approveSelected = () => {
     const chosen = items.filter((c) => selected.has(c.id));
     confirmAction({
-      title: `Approve ${pluralize(chosen.length, 'case')}?`,
+      title: translateNow('Approve {cases}?', { cases: pluralize(chosen.length, 'case') }),
       message: 'The cases become Ready. Use “Request changes” on a row to send one back instead.',
       confirmLabel: 'Approve',
       onConfirm: async () => {
@@ -109,7 +109,7 @@ function ReviewQueue() {
             const res = await bulk.mutateAsync({ suiteId, ids, action: 'approve' });
             affected += res.affected;
           }
-          notifySuccess(`Approved ${pluralize(affected, 'case')}.`);
+          notifySuccess(translateNow('Approved {cases}.', { cases: pluralize(affected, 'case') }));
           setPicked(new Set());
         } catch (err) {
           notifyError(
@@ -328,11 +328,15 @@ function ReviewQueue() {
             </div>
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {queue.data ? pluralize(items.length, 'case') : ''}
-              {queue.data && items.length >= QUEUE_LIMIT ? ` (oldest ${QUEUE_LIMIT})` : ''}
+              {queue.data && items.length >= QUEUE_LIMIT
+                ? ` ${t('(oldest {limit})', { limit: QUEUE_LIMIT })}`
+                : ''}
             </p>
           </div>
           {isLead && selected.size > 0 && (
-            <SelectionBar label={`${pluralize(selected.size, 'case')} selected`}>
+            <SelectionBar
+              label={translateNow('{count} selected', { count: pluralize(selected.size, 'case') })}
+            >
               <Button
                 size="sm"
                 className={`h-8 ${REVIEW_BUTTON.approve}`}

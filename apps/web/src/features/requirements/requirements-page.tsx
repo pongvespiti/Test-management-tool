@@ -2,10 +2,10 @@
 
 import {
   REQUIREMENT_SOURCES,
-  REQUIREMENT_SOURCE_LABELS,
   type RequirementListItemDTO,
   type RequirementSource,
 } from '@tmt/shared';
+import { REQUIREMENT_SOURCE_LABELS } from '@/lib/labels';
 import { FileSpreadsheet, Plus, RefreshCw, ScrollText } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';

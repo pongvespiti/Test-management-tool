@@ -16,6 +16,7 @@ import type { ImportRunBody } from '@/services/imports';
 import { pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { suggestPrefix } from '@/lib/slug';
+import { translateNow } from '@/lib/i18n';
 
 export const LAYOUT_LABELS: Record<ImportLayout, string> = {
   unit_operation: 'Unit operation test',
@@ -243,7 +244,8 @@ export function recordSummary(r: ImportRecordDTO): string {
     if (s.tests !== undefined) parts.push(pluralize(s.tests, 'test'));
     if (s.matched !== undefined) parts.push(`${s.matched} matched`);
     if (s.updatedRunCases !== undefined) parts.push(`${s.updatedRunCases} results`);
-    if (s.createdCases) parts.push(`${pluralize(s.createdCases, 'case')} created`);
+    if (s.createdCases)
+      parts.push(translateNow('{cases} created', { cases: pluralize(s.createdCases, 'case') }));
     return parts.join(' · ');
   }
   if (s.created !== undefined) parts.push(`${s.created} created`);

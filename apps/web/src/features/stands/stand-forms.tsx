@@ -7,12 +7,12 @@ import {
   createStandZoneSchema,
   roleAtLeast,
   STAND_REQUEST_KINDS,
-  STAND_REQUEST_KIND_LABELS,
   type StandBookingDTO,
   type StandDTO,
   type StandRequestKind,
   type StandZoneDTO,
 } from '@tmt/shared';
+import { STAND_REQUEST_KIND_LABELS } from '@/lib/labels';
 import { useState, type ReactNode } from 'react';
 import { DateInput } from '@/components/common/date-input';
 import { SegmentedControl } from '@/components/common/list-controls';

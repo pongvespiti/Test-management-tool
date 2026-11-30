@@ -11,7 +11,7 @@ import type {
   ReleaseStatus,
   ResultStatus,
 } from '@tmt/shared';
-import { ROLE_LABELS } from '@tmt/shared';
+import { ROLE_LABELS } from '@/lib/labels';
 import { StatusPill } from './status-pill';
 import { useT } from '@/lib/i18n';
 import {

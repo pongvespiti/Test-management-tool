@@ -1,6 +1,7 @@
 'use client';
 
-import { RESULT_LABELS, type DefectDTO } from '@tmt/shared';
+import { type DefectDTO } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { Link2, Link2Off, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';

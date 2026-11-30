@@ -2,12 +2,12 @@
 
 import {
   RERUN_STATUSES,
-  RESULT_LABELS,
   totalOf,
   type Judgement,
   type RerunStatus,
   type RunDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -241,7 +241,10 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
       const created = await duplicate.mutateAsync({ runId: run.id, ...duplicateRunBody(values) });
       invalidateReports();
       notifySuccess(
-        `Run ${created.code} created with ${pluralize(totalOf(created.counts), 'case')}.`,
+        translateNow('Run {code} created with {cases}.', {
+          code: created.code,
+          cases: pluralize(totalOf(created.counts), 'case'),
+        }),
       );
       onDone();
     } catch (err) {
@@ -333,7 +336,10 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
     try {
       const created = await rerun.mutateAsync({ runId: run.id, ...rerunBody(values) });
       notifySuccess(
-        `Re-run ${created.code} created with ${pluralize(totalOf(created.counts), 'case')}.`,
+        translateNow('Re-run {code} created with {cases}.', {
+          code: created.code,
+          cases: pluralize(totalOf(created.counts), 'case'),
+        }),
       );
       onDone();
     } catch (err) {
@@ -398,7 +404,9 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
             >
               {matching === 0
                 ? t('No case currently has these results.')
-                : `${pluralize(matching, 'case')} will be copied into the re-run.`}
+                : translateNow('{cases} will be copied into the re-run.', {
+                    cases: pluralize(matching, 'case'),
+                  })}
             </p>
           )}
         </div>

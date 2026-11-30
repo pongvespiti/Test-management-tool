@@ -1,10 +1,10 @@
 import {
   COMPARE_CHANGES,
-  RESULT_LABELS,
   type BuildMatrixDTO,
   type BuildMatrixRowDTO,
   type CompareChange,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { CHANGE_LABELS } from './compare-format';
 
 export type MatrixFilter = CompareChange | 'all' | 'changed';

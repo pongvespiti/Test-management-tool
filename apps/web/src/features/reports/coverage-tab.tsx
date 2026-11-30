@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  CASE_PRIORITIES,
-  CASE_PRIORITY_LABELS,
-  formatPercent,
-  type CoverageRowDTO,
-} from '@tmt/shared';
+import { CASE_PRIORITIES, formatPercent, type CoverageRowDTO } from '@tmt/shared';
+import { CASE_PRIORITY_LABELS } from '@/lib/labels';
 import { Target } from 'lucide-react';
 import Link from 'next/link';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';

@@ -1,7 +1,8 @@
 'use client';
 
 import type { SessionListItemDTO, SessionStatus } from '@tmt/shared';
-import { SESSION_STATUSES, SESSION_STATUS_LABELS } from '@tmt/shared';
+import { SESSION_STATUSES } from '@tmt/shared';
+import { SESSION_STATUS_LABELS } from '@/lib/labels';
 import { Compass, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

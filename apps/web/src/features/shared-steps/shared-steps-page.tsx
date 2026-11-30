@@ -79,7 +79,10 @@ function SharedStepLibrary() {
   /** In use: deleting first copies the steps into every using case as plain steps (`?inline=true`). */
   const offerInline = (s: SharedStepDTO, usage: number) =>
     confirmAction({
-      title: `“${s.name}” is used by ${pluralize(usage, 'test case')}`,
+      title: translateNow('“{name}” is used by {cases}', {
+        name: s.name,
+        cases: pluralize(usage, 'test case'),
+      }),
       message: (
         <span className="flex flex-col gap-2">
           <span className="text-foreground">
@@ -269,7 +272,9 @@ function SharedStepLibrary() {
                 onValueChange={setQ}
               />
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                {q.trim() ? `${items.length} of ${all.length}` : pluralize(all.length, 'set')}
+                {q.trim()
+                  ? t('{shown} of {total}', { shown: items.length, total: all.length })
+                  : pluralize(all.length, 'set')}
               </p>
             </div>
           )}

@@ -145,7 +145,10 @@ export function RetestDialog({
           <DialogTitle>{t('Retest on {name}', { name: target?.build.name })}</DialogTitle>
           <DialogDescription>
             {target &&
-              `${pluralize(target.cases.length, 'failed case')} of ${target.runCode} will be tested again.`}
+              translateNow('{cases} of {run} will be tested again.', {
+                cases: pluralize(target.cases.length, 'failed case'),
+                run: target.runCode,
+              })}
           </DialogDescription>
         </DialogHeader>
         {target && <RetestForm projectId={projectId} target={target} onDone={onClose} />}

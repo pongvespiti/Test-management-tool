@@ -1,6 +1,7 @@
 'use client';
 
-import { REPORT_MODE_LABELS, updatePlanSchema, type PlanDTO } from '@tmt/shared';
+import { updatePlanSchema, type PlanDTO } from '@tmt/shared';
+import { REPORT_MODE_LABELS } from '@/lib/labels';
 import { Pencil } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';

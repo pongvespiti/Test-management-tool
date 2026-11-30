@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { useAssignSuites } from '@/services/topics';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -48,11 +48,11 @@ export function AssignSuiteDialog({
         dueDate: dueDate || undefined,
       });
       const locked = result.lockedRuns
-        ? ` ${pluralize(result.lockedRuns, 'run')} in completed plans left as they were.`
+        ? ` ${translateNow('{runs} in completed plans left as they were.', { runs: pluralize(result.lockedRuns, 'run') })}`
         : '';
       notifySuccess(
         testerId ? 'Topic handed out' : 'Topic released',
-        `${pluralize(result.updatedRuns, 'run')} updated.${locked}`,
+        `${translateNow('{runs} updated.', { runs: pluralize(result.updatedRuns, 'run') })}${locked}`,
       );
       onClose();
     } catch (error) {

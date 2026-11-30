@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  RERUN_STATUSES,
-  RESULT_LABELS,
-  rerunSchema,
-  type RerunStatus,
-  type RunDTO,
-} from '@tmt/shared';
+import { RERUN_STATUSES, rerunSchema, type RerunStatus, type RunDTO } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

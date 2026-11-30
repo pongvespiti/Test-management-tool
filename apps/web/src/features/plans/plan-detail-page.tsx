@@ -1,6 +1,7 @@
 'use client';
 
-import { JUDGEMENT_LABELS, totalOf, type PlanDTO } from '@tmt/shared';
+import { totalOf, type PlanDTO } from '@tmt/shared';
+import { JUDGEMENT_LABELS } from '@/lib/labels';
 import {
   ClipboardX,
   Ellipsis,
@@ -144,8 +145,9 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
         <span className="flex flex-col gap-2">
           {plan.counts.untested > 0 && (
             <span className="font-semibold text-warning">
-              {pluralize(plan.counts.untested, 'run case is', 'run cases are')}{' '}
-              {t('still untested.')}
+              {t('{cases} still untested.', {
+                cases: pluralize(plan.counts.untested, 'run case'),
+              })}
             </span>
           )}
           {!plan.overallJudgement && (

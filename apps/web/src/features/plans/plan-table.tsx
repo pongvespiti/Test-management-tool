@@ -1,6 +1,7 @@
 'use client';
 
-import { JUDGEMENT_LABELS, totalOf, type PlanDTO, type RunSummaryDTO } from '@tmt/shared';
+import { totalOf, type PlanDTO, type RunSummaryDTO } from '@tmt/shared';
+import { JUDGEMENT_LABELS } from '@/lib/labels';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { MouseEvent } from 'react';

@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
-import { TH, TH_PARTS } from './th';
+import { TH, TH_NOUNS, TH_PARTS } from './th';
+import * as shared from '@tmt/shared';
 import { THAI_KEPT } from './th/kept';
 
 const SRC = path.join(__dirname, '../..');
@@ -17,13 +18,13 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Every text given to `t('…')` in the sources, with the file it is in. */
+/** Every text given to `t('…')` or `translateNow('…')` in the sources, with the file it is in. */
 function textsInSources(): Map<string, string> {
   const out = new Map<string, string>();
   for (const file of sourceFiles(SRC)) {
     const src = fs.readFileSync(file, 'utf8');
     const rel = path.relative(SRC, file);
-    for (const m of src.matchAll(/\bt\(\s*(['"`])((?:\\.|(?!\1).)+)\1/g)) {
+    for (const m of src.matchAll(/\b(?:t|translateNow)\(\s*(['"`])((?:\\.|(?!\1).)+)\1/g)) {
       out.set(m[2]!.replace(/\\(['"`])/g, '$1'), rel);
     }
   }
@@ -73,6 +74,43 @@ describe('Thai wording', () => {
     expect(texts.size).toBeGreaterThan(50);
     const missing = [...texts].filter(([text]) => !(text in TH) && !THAI_KEPT.has(text));
     expect(missing.map(([text, file]) => `${file}: ${text}`)).toEqual([]);
+  });
+
+  it('has a Thai word for every noun counted with pluralize()', () => {
+    const missing = new Set<string>();
+    for (const file of sourceFiles(SRC)) {
+      const src = fs.readFileSync(file, 'utf8');
+      // `pluralize(count, 'case')`: the first quoted word after the count (the count may hold calls).
+      for (const m of src.matchAll(/\bpluralize\((?:[^()]|\([^()]*\))*?,\s*'([^']+)'/g)) {
+        if (!(m[1]! in TH_NOUNS)) missing.add(`${path.relative(SRC, file)}: ${m[1]}`);
+      }
+    }
+    expect([...missing]).toEqual([]);
+  });
+
+  it('redraws every file that words counts or messages in the language when it is changed', () => {
+    // `pluralize()` and `translateNow()` read the language in use; a component that does not use
+    // `useT()` / `useLocale()` would keep the old words until something else redraws it. Plain
+    // helpers (no JSX) are called from components that do.
+    const stale: string[] = [];
+    for (const file of sourceFiles(SRC)) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (!file.endsWith('.tsx') || !/\b(pluralize|translateNow)\(/.test(src)) continue;
+      if (!/\buse(T|Locale)\(/.test(src)) stale.push(path.relative(SRC, file));
+    }
+    expect(stale).toEqual([]);
+  });
+
+  it('has a translation for every label of the shared lists the pages show', () => {
+    // Export labels are for the controlled forms and stay as the forms word them.
+    const labels = Object.entries(shared)
+      .filter(([name]) => name.endsWith('_LABELS') && !/EXPORT/.test(name))
+      .flatMap(([name, map]) =>
+        Object.values(map as Record<string, string>).map((text) => [name, text] as const),
+      );
+    expect(labels.length).toBeGreaterThan(50);
+    const missing = labels.filter(([, text]) => !(text in TH) && !THAI_KEPT.has(text));
+    expect(missing.map(([name, text]) => `${name}: ${text}`)).toEqual([]);
   });
 
   it('keeps the {placeholders} of each text', () => {

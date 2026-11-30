@@ -1,6 +1,6 @@
 'use client';
 
-import { DEVICE_KIND_LABELS } from '@tmt/shared';
+import { DEVICE_KIND_LABELS } from '@/lib/labels';
 import { Smartphone } from 'lucide-react';
 import Link from 'next/link';
 import { DeviceStatusBadge } from '@/components/common/badges';

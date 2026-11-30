@@ -1,6 +1,7 @@
 'use client';
 
-import { DEFECT_STATUS_LABELS, type DefectDTO, type DefectStatus } from '@tmt/shared';
+import { type DefectDTO, type DefectStatus } from '@tmt/shared';
+import { DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';

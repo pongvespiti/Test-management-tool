@@ -3,12 +3,12 @@
 import {
   createDeviceSchema,
   DEVICE_KINDS,
-  DEVICE_KIND_LABELS,
   itemPath,
   isInactive,
   osSuggestions,
   type DeviceDTO,
 } from '@tmt/shared';
+import { DEVICE_KIND_LABELS } from '@/lib/labels';
 import { useState } from 'react';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SegmentedControl } from '@/components/common/list-controls';

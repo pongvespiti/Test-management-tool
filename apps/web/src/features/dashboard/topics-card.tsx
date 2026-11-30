@@ -16,7 +16,7 @@ import { StatusPill } from '@/components/common/status-pill';
 import { SectionCard } from '@/features/reports/report-ui';
 import { TopicStatePill } from '@/features/topics/topic-state';
 import { formatDate, pluralize } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { GRAY, ORANGE, RED } from '@/lib/status';
 import {
@@ -34,9 +34,9 @@ const HEAD = 'h-auto py-2.5 text-xs text-muted-foreground';
 
 /** "Overdue by 2 days", "Due today", "Due in 1 day". */
 export function dueLabel(daysLeft: number): string {
-  if (daysLeft < 0) return `Overdue by ${pluralize(-daysLeft, 'day')}`;
-  if (daysLeft === 0) return 'Due today';
-  return `Due in ${pluralize(daysLeft, 'day')}`;
+  if (daysLeft < 0) return translateNow('Overdue by {days}', { days: pluralize(-daysLeft, 'day') });
+  if (daysLeft === 0) return translateNow('Due today');
+  return translateNow('Due in {days}', { days: pluralize(daysLeft, 'day') });
 }
 
 /** Progress of each test topic of the release: results bar, state and the next due date. */

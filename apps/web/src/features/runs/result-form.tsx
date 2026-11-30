@@ -1,13 +1,13 @@
 'use client';
 
 import {
-  RESULT_LABELS,
   suggestStatusFromSteps,
   type ExecutedStatus,
   type RunCaseDTO,
   type RunStepDTO,
   type StepResultDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { ArrowRight, Check, Ellipsis, Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
 import {
   useEffect,

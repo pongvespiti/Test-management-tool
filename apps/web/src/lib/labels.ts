@@ -1,0 +1,40 @@
+import * as shared from '@tmt/shared';
+import { translateNow } from '@/lib/i18n';
+
+/**
+ * The name lists of `@tmt/shared` (`RESULT_LABELS`, `CASE_STATUS_LABELS` …) read in the language in
+ * use. The shared package keeps the English words (the API and the exports use them); the pages
+ * import them from here to show them in Thai too. Export labels (`*_EXPORT_LABELS`) stay English.
+ */
+function localised<T extends Readonly<Record<string, string>>>(names: T): T {
+  return new Proxy(names, {
+    get: (target, key) => {
+      const value = Reflect.get(target, key) as unknown;
+      return typeof key === 'string' && typeof value === 'string' ? translateNow(value) : value;
+    },
+  });
+}
+
+export const CASE_PRIORITY_LABELS = localised(shared.CASE_PRIORITY_LABELS);
+export const CASE_STATUS_LABELS = localised(shared.CASE_STATUS_LABELS);
+export const DEFECT_PRIORITY_LABELS = localised(shared.DEFECT_PRIORITY_LABELS);
+export const DEFECT_SEVERITY_LABELS = localised(shared.DEFECT_SEVERITY_LABELS);
+export const DEFECT_STATUS_LABELS = localised(shared.DEFECT_STATUS_LABELS);
+export const DEVICE_KIND_LABELS = localised(shared.DEVICE_KIND_LABELS);
+export const DEVICE_STATUS_LABELS = localised(shared.DEVICE_STATUS_LABELS);
+export const JUDGEMENT_LABELS = localised(shared.JUDGEMENT_LABELS);
+export const MATRIX_CELL_LABELS = localised(shared.MATRIX_CELL_LABELS);
+export const NOTIFICATION_KIND_LABELS = localised(shared.NOTIFICATION_KIND_LABELS);
+export const PLAN_STATUS_LABELS = localised(shared.PLAN_STATUS_LABELS);
+export const RELEASE_STATUS_LABELS = localised(shared.RELEASE_STATUS_LABELS);
+export const REPORT_MODE_LABELS = localised(shared.REPORT_MODE_LABELS);
+export const REQUIREMENT_FIELD_LABELS = localised(shared.REQUIREMENT_FIELD_LABELS);
+export const REQUIREMENT_SOURCE_LABELS = localised(shared.REQUIREMENT_SOURCE_LABELS);
+export const RESULT_LABELS = localised(shared.RESULT_LABELS);
+export const RESULT_SOURCE_LABELS = localised(shared.RESULT_SOURCE_LABELS);
+export const ROLE_LABELS = localised(shared.ROLE_LABELS);
+export const SESSION_NOTE_KIND_LABELS = localised(shared.SESSION_NOTE_KIND_LABELS);
+export const SESSION_STATUS_LABELS = localised(shared.SESSION_STATUS_LABELS);
+export const STAND_REQUEST_KIND_LABELS = localised(shared.STAND_REQUEST_KIND_LABELS);
+export const STAND_REQUEST_STATUS_LABELS = localised(shared.STAND_REQUEST_STATUS_LABELS);
+export const TOPIC_JUDGEMENT_LABELS = localised(shared.TOPIC_JUDGEMENT_LABELS);

@@ -1,6 +1,6 @@
 'use client';
 
-import { RELEASE_STATUS_LABELS } from '@tmt/shared';
+import { RELEASE_STATUS_LABELS } from '@/lib/labels';
 import { useReleases } from '@/services/projects';
 import {
   Select,

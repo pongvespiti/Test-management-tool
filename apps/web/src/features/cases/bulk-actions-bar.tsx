@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  CASE_PRIORITIES,
-  CASE_PRIORITY_LABELS,
-  CASE_STATUS_LABELS,
-  CASE_TYPES,
-  type SectionTreeDTO,
-} from '@tmt/shared';
+import { CASE_PRIORITIES, CASE_TYPES, type SectionTreeDTO } from '@tmt/shared';
+import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS } from '@/lib/labels';
 import { Check, CheckCheck, ChevronDown, Move, Send, Tag, Trash2, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { CasePriorityLabel } from '@/components/common/case-priority-label';
@@ -83,15 +78,25 @@ export function BulkActionsBar({
   const [dialog, setDialog] = useState<BulkDialog>(null);
   const count = pluralize(ids.length, 'case');
 
-  const run = async (action: BulkAction, message: string, skippedHint?: string) => {
+  const run = async (
+    action: BulkAction,
+    message: string,
+    skippedHint?: string,
+    values?: Record<string, string>,
+  ) => {
     try {
       const res = await bulk.mutateAsync({ suiteId, ids, ...action } as BulkCasesBody & {
         suiteId: number;
       });
       const skipped = ids.length - res.affected;
       notifySuccess(
-        `${message} (${pluralize(res.affected, 'case')}).` +
-          (skipped > 0 && skippedHint ? ` ${pluralize(skipped, 'case')} ${skippedHint}.` : ''),
+        translateNow('{message} ({cases}).', {
+          message: translateNow(message, values),
+          cases: pluralize(res.affected, 'case'),
+        }) +
+          (skipped > 0 && skippedHint
+            ? ` ${translateNow('{cases} {hint}.', { cases: pluralize(skipped, 'case'), hint: translateNow(skippedHint) })}`
+            : ''),
       );
       onDone();
       return true;
@@ -102,7 +107,7 @@ export function BulkActionsBar({
   };
 
   return (
-    <SelectionBar label={`${count} selected`}>
+    <SelectionBar label={translateNow('{count} selected', { count })}>
       <Popover
         open={moveOpen}
         onOpenChange={(o) => {
@@ -167,10 +172,9 @@ export function BulkActionsBar({
               key={s}
               disabled={s === 'ready' && reviewGated}
               onSelect={() =>
-                void run(
-                  { action: 'setStatus', status: s },
-                  `Status set to ${CASE_STATUS_LABELS[s]}`,
-                )
+                void run({ action: 'setStatus', status: s }, 'Status set to {value}', undefined, {
+                  value: translateNow(CASE_STATUS_LABELS[s]),
+                })
               }
             >
               {CASE_STATUS_LABELS[s]}
@@ -197,8 +201,9 @@ export function BulkActionsBar({
               onSelect={() =>
                 void run(
                   { action: 'setPriority', priority: p },
-                  `Priority set to ${CASE_PRIORITY_LABELS[p]}`,
+                  'Priority set to {value}',
                   'already had it',
+                  { value: translateNow(CASE_PRIORITY_LABELS[p]) },
                 )
               }
             >
@@ -219,7 +224,14 @@ export function BulkActionsBar({
             <DropdownMenuItem
               key={caseType}
               onSelect={() =>
-                void run({ action: 'setType', caseType: caseType }, `Type set to ${caseType}`)
+                void run(
+                  { action: 'setType', caseType: caseType },
+                  'Type set to {value}',
+                  undefined,
+                  {
+                    value: translateNow(caseType),
+                  },
+                )
               }
             >
               {caseType}

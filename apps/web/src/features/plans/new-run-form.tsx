@@ -1,13 +1,7 @@
 'use client';
 
-import {
-  CASE_PRIORITIES,
-  CASE_PRIORITY_LABELS,
-  CASE_STATUS_LABELS,
-  totalOf,
-  type CasePriority,
-  type RunDTO,
-} from '@tmt/shared';
+import { CASE_PRIORITIES, totalOf, type CasePriority, type RunDTO } from '@tmt/shared';
+import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS } from '@/lib/labels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { MonoId } from '@/components/common/mono-id';
@@ -26,7 +20,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { errorAt, flatResolver } from '@/lib/form-errors';
 import { LabeledDivider } from '@/components/common/list-controls';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useSectionTree, useSuites } from '@/services/library';
 import { useOptions } from '@/services/options';
@@ -143,7 +137,12 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
     try {
       const run = await create.mutateAsync({ planId, ...newRunBody(values) });
       invalidateReports();
-      notifySuccess(`Run ${run.code} created with ${pluralize(totalOf(run.counts), 'case')}.`);
+      notifySuccess(
+        translateNow('Run {code} created with {cases}.', {
+          code: run.code,
+          cases: pluralize(totalOf(run.counts), 'case'),
+        }),
+      );
       onDone(run);
     } catch (err) {
       const mapped = handleRunError(

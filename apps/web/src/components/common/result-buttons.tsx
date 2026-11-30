@@ -2,11 +2,11 @@
 
 import {
   EXECUTED_STATUSES,
-  RESULT_LABELS,
   RESULT_SHORTCUTS,
   type ExecutedStatus,
   type ResultStatus,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { useT } from '@/lib/i18n';
 import { RESULT_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';

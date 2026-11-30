@@ -1,6 +1,7 @@
 'use client';
 
-import { PROJECT_ROLES, ROLE_LABELS, type ProjectRole, type UserRef } from '@tmt/shared';
+import { PROJECT_ROLES, type ProjectRole, type UserRef } from '@tmt/shared';
+import { ROLE_LABELS } from '@/lib/labels';
 import { Check, ChevronsUpDown, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';

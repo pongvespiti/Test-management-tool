@@ -1,13 +1,11 @@
 import {
-  DEFECT_SEVERITY_LABELS,
-  PLAN_STATUS_LABELS,
   PLAN_STATUSES,
-  RELEASE_STATUS_LABELS,
   type AttentionItemDTO,
   type DefectListItem,
   type PlanStatus,
   type ReleaseDTO,
 } from '@tmt/shared';
+import { DEFECT_SEVERITY_LABELS, PLAN_STATUS_LABELS, RELEASE_STATUS_LABELS } from '@/lib/labels';
 import { formatDate } from '@/lib/format';
 
 /** Release in the picker: `FW 2.4.0 (active)` for the active one. */

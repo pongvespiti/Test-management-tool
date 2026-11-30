@@ -1,6 +1,7 @@
 'use client';
 
-import { DEFECT_STATUS_LABELS, type AttentionItemDTO, type DefectListItem } from '@tmt/shared';
+import { type AttentionItemDTO, type DefectListItem } from '@tmt/shared';
+import { DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { CheckCheck, Smile } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';

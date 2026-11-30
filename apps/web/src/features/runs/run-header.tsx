@@ -4,14 +4,13 @@ import {
   executedOf,
   formatMinutes,
   formatPercent,
-  JUDGEMENT_LABELS,
   passRateOf,
   progressOf,
-  RESULT_LABELS,
   totalOf,
   type ResultStatus,
   type RunDTO,
 } from '@tmt/shared';
+import { JUDGEMENT_LABELS, RESULT_LABELS } from '@/lib/labels';
 import {
   ChevronDown,
   ChevronRight,

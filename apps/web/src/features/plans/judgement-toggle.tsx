@@ -1,6 +1,7 @@
 'use client';
 
-import { JUDGEMENT_LABELS, JUDGEMENTS, type Judgement } from '@tmt/shared';
+import { JUDGEMENTS, type Judgement } from '@tmt/shared';
+import { JUDGEMENT_LABELS } from '@/lib/labels';
 import { Button } from '@/components/ui/button';
 import { JUDGEMENT_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';

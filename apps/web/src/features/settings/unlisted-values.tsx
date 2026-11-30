@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { useMapUnlisted, useSaveDeviceLibrary, useUnlistedValues } from '@/services/device-library';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -53,7 +53,7 @@ function AddToLibraryDialog({
           <DialogTitle>
             {single
               ? `Add “${single.value}” to the library`
-              : `Add ${pluralize(values.length, 'value')} to the library`}
+              : t('Add {values} to the library', { values: pluralize(values.length, 'value') })}
           </DialogTitle>
           <DialogDescription>
             {single ? `As a ${single.label} item. ` : t('Each as an item of its own type.')}{' '}
@@ -188,7 +188,9 @@ export function UnlistedValues({
       next,
       adding.length === 1
         ? `“${adding[0]!.value}” added to the library`
-        : `${pluralize(adding.length, 'value')} added to the library`,
+        : translateNow('{values} added to the library', {
+            values: pluralize(adding.length, 'value'),
+          }),
     );
     setAdding([]);
   };
@@ -286,7 +288,13 @@ export function UnlistedValues({
           if (!mapping) return;
           try {
             const r = await map.mutateAsync({ label: mapping.label, from: mapping.value, to });
-            notifySuccess('Runs changed', `${pluralize(r.updatedRuns, 'run')} now use “${to}”.`);
+            notifySuccess(
+              'Runs changed',
+              translateNow('{runs} now use “{value}”.', {
+                runs: pluralize(r.updatedRuns, 'run'),
+                value: to,
+              }),
+            );
           } catch (error) {
             notifyError(error, 'Could not change the runs');
           }

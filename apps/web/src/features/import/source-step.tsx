@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatBytes, pluralize } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { suggestPrefix } from '@/lib/slug';
 import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect } from '@/components/common/combobox-select';
@@ -344,7 +344,7 @@ export function SourceStep({
           {t('Header on row')} {analysis.headerRow}, {pluralize(analysis.dataRowCount, 'data row')},{' '}
           {pluralize(analysis.columns.length, 'column')} ({mappedAuto} {t('mapped automatically)')}
           {analysis.envBlock
-            ? `, environment block with ${pluralize(analysis.envBlock.labels.length, 'label')} above the table`
+            ? `, ${translateNow('environment block with {labels} above the table', { labels: pluralize(analysis.envBlock.labels.length, 'label') })}`
             : ''}
           .
         </AlertDescription>

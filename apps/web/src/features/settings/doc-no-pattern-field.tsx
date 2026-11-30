@@ -136,7 +136,9 @@ export function DocNoPatternField({
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {t('For a plan created in')} {format(now, 'MMMM yyyy')}
-          {docNos ? `, after the ${pluralize(docNos.length, 'existing plan')}` : ''}
+          {docNos
+            ? `, ${t('after the {plans}', { plans: pluralize(docNos.length, 'existing plan') })}`
+            : ''}
           {t(
             '. Testers can still type another number — the official one comes from document control.',
           )}

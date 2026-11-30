@@ -1,4 +1,5 @@
-import { REQUIREMENT_SOURCE_LABELS, RESULT_LABELS, type TraceabilityDTO } from '@tmt/shared';
+import { type TraceabilityDTO } from '@tmt/shared';
+import { REQUIREMENT_SOURCE_LABELS, RESULT_LABELS } from '@/lib/labels';
 import { toCsv } from '@/lib/save-file';
 
 /** What a reference row shows: everything, anything that needs a look, or one reason. */

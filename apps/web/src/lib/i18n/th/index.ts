@@ -3,11 +3,13 @@ import { TH_ADMIN } from './admin';
 import { TH_CASES } from './cases';
 import { TH_CASE_SETS } from './case-sets';
 import { TH_COMMON } from './common';
+import { TH_COUNTS } from './counts';
 import { TH_CONFIRM } from './confirm';
 import { TH_DASHBOARD } from './dashboard';
 import { TH_DEFECTS } from './defects';
 import { TH_FRAGMENTS } from './fragments';
 import { TH_IMPORT } from './import';
+import { TH_LABELS } from './labels';
 import { TH_LIBRARY } from './library';
 import { TH_PLANS } from './plans';
 import { TH_REPORTS } from './reports';
@@ -22,6 +24,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_SHELL,
   TH_COMMON,
   TH_CONFIRM,
+  TH_COUNTS,
   TH_ACCOUNT,
   TH_ADMIN,
   TH_CASES,
@@ -30,6 +33,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_DEFECTS,
   TH_FRAGMENTS,
   TH_IMPORT,
+  TH_LABELS,
   TH_LIBRARY,
   TH_PLANS,
   TH_REPORTS,
@@ -38,5 +42,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_TOASTS,
   TH_WORKSPACE,
 ];
+
+export { TH_NOUNS } from './nouns';
 
 export const TH: Readonly<Record<string, string>> = Object.assign({}, ...TH_PARTS);

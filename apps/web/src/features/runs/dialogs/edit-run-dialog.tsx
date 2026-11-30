@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  JUDGEMENT_LABELS,
-  JUDGEMENTS,
-  updateRunSchema,
-  type Judgement,
-  type RunDTO,
-} from '@tmt/shared';
+import { JUDGEMENTS, updateRunSchema, type Judgement, type RunDTO } from '@tmt/shared';
+import { JUDGEMENT_LABELS } from '@/lib/labels';
 import { Plus, Trash2 } from 'lucide-react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { DateInput } from '@/components/common/date-input';

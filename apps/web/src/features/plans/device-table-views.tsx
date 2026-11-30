@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  TOPIC_JUDGEMENT_LABELS,
   columnGroups,
   parentHint,
   deviceCards,
@@ -20,6 +19,7 @@ import {
   type DeviceTableView,
   type DeviceTreeNode,
 } from '@tmt/shared';
+import { TOPIC_JUDGEMENT_LABELS } from '@/lib/labels';
 import { Maximize2 } from 'lucide-react';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';

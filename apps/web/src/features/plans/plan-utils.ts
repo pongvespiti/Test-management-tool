@@ -1,6 +1,5 @@
 import {
   PLAN_STATUSES,
-  RESULT_LABELS,
   type EnvEntryDTO,
   type PlanDTO,
   type PlanStatus,
@@ -9,6 +8,7 @@ import {
   type StatusCounts,
   type TemplateDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 
 /** Distinct suite names of a plan's runs, in run order. */
 export function suiteNamesOf(plan: Pick<PlanDTO, 'runs'>): string[] {

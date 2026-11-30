@@ -1,4 +1,5 @@
-import { NOTIFICATION_KIND_LABELS, renderMessage, type NotificationDTO } from '@tmt/shared';
+import { renderMessage, type NotificationDTO } from '@tmt/shared';
+import { NOTIFICATION_KIND_LABELS } from '@/lib/labels';
 import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 

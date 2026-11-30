@@ -3,12 +3,12 @@
 import {
   JUNIT_MATCH_MODES,
   JUNIT_SKIPPED_AS,
-  RESULT_LABELS,
   type JunitImportResultDTO,
   type JunitMatchMode,
   type JunitSkippedAs,
   type RunDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { CircleCheck, FileCode, MoveRight, TriangleAlert, Upload, X } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
@@ -45,7 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useT } from '@/lib/i18n';
+import { useT, translateNow } from '@/lib/i18n';
 import { useJunitImport } from '@/services/automation';
 import { formatBytes, formatNumber, pluralize } from '@/lib/format';
 import { notifySuccess } from '@/lib/notify';
@@ -248,7 +248,10 @@ function JunitImportBody({ run, onDone }: { run: RunDTO; onDone: () => void }) {
       else {
         setApplied(res);
         notifySuccess(
-          `${pluralize(res.totals.updatedRunCases, 'run case')} updated from ${res.fileName}.`,
+          translateNow('{cases} updated from {file}.', {
+            cases: pluralize(res.totals.updatedRunCases, 'run case'),
+            file: res.fileName,
+          }),
         );
       }
     } catch (err) {
@@ -271,7 +274,7 @@ function JunitImportBody({ run, onDone }: { run: RunDTO; onDone: () => void }) {
               {applied.fileName}: {pluralize(applied.totals.updatedRunCases, 'run case')}{' '}
               {t('updated')}
               {applied.totals.createdCases > 0 &&
-                `, ${pluralize(applied.totals.createdCases, 'case')} created and added`}
+                `, ${translateNow('{cases} created and added', { cases: pluralize(applied.totals.createdCases, 'case') })}`}
               {t('. The results are recorded with the source “JUnit import”.')}
             </p>
           </AlertDescription>

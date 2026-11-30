@@ -2,13 +2,13 @@
 
 import {
   CASE_PRIORITIES,
-  CASE_STATUS_LABELS,
   CASE_STATUSES,
   CASE_TYPES,
   type CasePriority,
   type CaseStatus,
   type CaseType,
 } from '@tmt/shared';
+import { CASE_STATUS_LABELS } from '@/lib/labels';
 import { ChevronDown, FunnelX, Tag } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CasePriorityLabel } from '@/components/common/case-priority-label';

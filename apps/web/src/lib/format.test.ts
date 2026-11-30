@@ -1,4 +1,5 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
+import { setCurrentLocale } from '@/lib/i18n/current';
 import {
   formatBytes,
   formatDate,
@@ -31,5 +32,20 @@ describe('format helpers', () => {
     expect(initials('Somchai Jaidee')).toBe('SJ');
     expect(initials('admin')).toBe('AD');
     expect(initials('  ')).toBe('?');
+  });
+
+  describe('pluralize in Thai', () => {
+    afterEach(() => setCurrentLocale('en'));
+
+    it('uses one Thai word for every count', () => {
+      setCurrentLocale('th');
+      expect(pluralize(1, 'case')).toBe('1 เคส');
+      expect(pluralize(1200, 'test run')).toBe('1,200 รอบทดสอบ');
+    });
+
+    it('keeps an English noun that has no Thai word', () => {
+      setCurrentLocale('th');
+      expect(pluralize(2, 'entry', 'entries')).toBe('2 entries');
+    });
   });
 });

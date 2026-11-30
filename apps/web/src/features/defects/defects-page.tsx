@@ -2,13 +2,12 @@
 
 import {
   DEFECT_SEVERITIES,
-  DEFECT_SEVERITY_LABELS,
   DEFECT_STATUSES,
-  DEFECT_STATUS_LABELS,
   OPEN_DEFECT_STATUSES,
   type DefectSeverity,
   type DefectStatus,
 } from '@tmt/shared';
+import { DEFECT_SEVERITY_LABELS, DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { Bug, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
