@@ -192,6 +192,8 @@ export const NOTIFICATION_KINDS = [
   'report_comment',
   'report_approved',
   'report_changed',
+  'booking_soon',
+  'device_held',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

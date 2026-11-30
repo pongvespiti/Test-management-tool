@@ -62,7 +62,7 @@ from the others.
 | `modules/dashboard`                                | release overview, results per build, readiness, retest queue, topics, due runs, requirement coverage                                  |
 | `modules/topics`                                   | progress by topic → suite → run in a release (whole team or one person), handing suites to a person                                   |
 | `modules/my-work`                                  | cases waiting for the signed-in user and a day/week summary of their results                                                          |
-| `modules/notifications`                            | in-app notifications: assignment, due soon / overdue, retest, changed requirement                                                     |
+| `modules/notifications`                            | in-app notifications: assignment, calendar reminders (sweep), retest, changed requirement                                             |
 | `modules/devices`                                  | test device registry (units, phones, routers) with check-out / return                                                                 |
 | `modules/stands`                                   | lab test stands (not per project): zones, stands, bookings, install requests, stand sheet import                                      |
 | `modules/collab`                                   | comments, attachments                                                                                                                 |
@@ -195,9 +195,14 @@ Reports added later, all computed on request (no stored aggregates):
   until someone confirms the cases are still right; the testers of open runs that contain those
   cases are notified. A change of the source document alone does not flag.
 - **Notifications** (`notifications`) are per user and project, created by the events above plus
-  run assignment, a topic handed out and a defect set to resolved (retest). Due dates have no
-  scheduler: due soon (2 days) and overdue are noticed when the user lists notifications, once per
-  run and due date (`dedupe_key`). In-app only; there is no e-mail.
+  run assignment, a topic handed out and a defect set to resolved (retest). Calendar events have no
+  event of their own, so `ReminderScheduler` runs `RemindersService.sweepAll` every
+  `REMINDER_SWEEP_MINUTES` (0 = off) and finds: runs due soon (2 days) or overdue (to the tester),
+  releases ending or past their end with open plans (to the leads), stand bookings starting soon
+  (to the booking's tester), devices held longer than `DEVICE_HELD_REMINDER_DAYS` (to the holder).
+  A user listing notifications also gets their own run reminders up to date, so they still appear
+  with the sweep off. Each notification has a `dedupe_key`, so a repeated sweep never notifies twice.
+  In-app only; there is no e-mail.
 - **Devices** (`devices`) are the physical units, phones and routers of a project. A device is held
   exactly when it is `in_use` (database check constraint); taking one is a conditional update, so
   two people cannot both get it; the holder or a lead returns it; a held device cannot be sent to

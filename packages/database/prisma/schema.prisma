@@ -96,6 +96,8 @@ enum NotificationKind {
   report_comment
   report_approved
   report_changed
+  booking_soon
+  device_held
 
   @@map("notification_kind")
 }

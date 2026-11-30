@@ -35,6 +35,8 @@ export class AppConfig {
   readonly tokenExpiryDays!: number[];
   readonly tokenDefaultExpiryDays!: number;
   readonly notificationPollSeconds!: number;
+  readonly reminderSweepMinutes!: number;
+  readonly deviceHeldReminderDays!: number;
   readonly appSecret!: string | null;
 
   constructor(values: AppConfig) {
@@ -85,6 +87,8 @@ export class AppConfig {
       tokenExpiryDays: e.TOKEN_EXPIRY_DAYS,
       tokenDefaultExpiryDays: e.TOKEN_DEFAULT_EXPIRY_DAYS,
       notificationPollSeconds: e.NOTIFICATION_POLL_SECONDS,
+      reminderSweepMinutes: e.REMINDER_SWEEP_MINUTES,
+      deviceHeldReminderDays: e.DEVICE_HELD_REMINDER_DAYS,
       appSecret: e.APP_SECRET ?? null,
     } as AppConfig);
   }

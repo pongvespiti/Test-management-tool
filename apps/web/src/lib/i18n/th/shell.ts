@@ -71,6 +71,8 @@ export const TH_SHELL: Readonly<Record<string, string>> = {
     'คุณจะได้รับแจ้งเมื่อได้รับมอบหมายรอบทดสอบ เมื่อใกล้หรือเลยกำหนดส่ง เมื่อ defect ที่คุณแจ้งพร้อมทดสอบซ้ำ และเมื่อ requirement ที่คุณทดสอบเปลี่ยน',
   'Assigned to you': 'มอบหมายให้คุณ',
   'Due soon': 'ใกล้ถึงกำหนด',
+  'Stand booking starts soon': 'การจองสแตนด์ใกล้เริ่ม',
+  'Device held for long': 'ถืออุปกรณ์นาน',
   Overdue: 'เลยกำหนด',
   'Ready for retest': 'พร้อมทดสอบซ้ำ',
   'Requirement changed': 'requirement เปลี่ยน',

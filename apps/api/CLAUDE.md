@@ -17,7 +17,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   `@CurrentProject()`.
 - DTOs, enums, limits and result lists come from `@tmt/shared`. Lists the web needs are served by
   `GET /api/v1/options` (`modules/options`), driven by env (`REPORT_PERIOD_DAYS`,
-  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`) and shared constants.
+  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`, `REMINDER_SWEEP_MINUTES`, `DEVICE_HELD_REMINDER_DAYS`) and shared constants.
 - ESM: relative imports end in `.js`. Prisma JSON columns: cast with
   `as unknown as Prisma.InputJsonValue`, use `Prisma.DbNull` for null.
 
@@ -30,6 +30,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   stores `test_plans.print_setup`.
 - Project `deviceTableSettings` (projects.device_table_settings, lead edits through PATCH project);
   per-user view in `users.device_table_view` via `PUT /auth/me/preferences`.
+- Reminders (`notifications/reminders.*`): `ReminderScheduler` (timer, off when `REMINDER_SWEEP_MINUTES=0`, always off in tests) calls `RemindersService.sweepAll`; pure date rules in `reminder-rules.ts`; kinds `due_soon`/`overdue` (runs, releases), `booking_soon`, `device_held`; dedupe key per event.
 - Case sets (`library/case-sets.*`): reusable named groups of cases of one suite (`/projects/:id/case-sets`, add/remove cases, max `MAX_CASE_SET_CASES`); `caseSetId` in the run case filter (`execution/snapshot.ts`, `BAD_CASE_SET` 422).
 - Device library (tree of typed items) with revision check (409 on stale save); `GET …/device-library/rename-preview` counts runs a rename would change and runs it skips; rename, map and normalize-runs never touch runs of completed plans.
 - Stand QR pages: `GET /stands/code/:code`, stand problems (`stand_issues`: `POST /stands/:id/issues`

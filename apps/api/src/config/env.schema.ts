@@ -100,6 +100,8 @@ export const envSchema = z
     TOKEN_DEFAULT_EXPIRY_DAYS: z.coerce.number().int().min(1).max(MAX_API_TOKEN_DAYS).default(90),
     /** How often the web asks for new notifications, in seconds. */
     NOTIFICATION_POLL_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
+    REMINDER_SWEEP_MINUTES: z.coerce.number().int().min(0).max(1440).default(15),
+    DEVICE_HELD_REMINDER_DAYS: z.coerce.number().int().min(1).max(365).default(3),
     /** Key material for sealing integration secrets (≥ 32 chars); generated into DATA_DIR if unset. */
     APP_SECRET: optional(z.string().min(32)),
   })

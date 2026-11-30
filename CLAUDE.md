@@ -41,7 +41,7 @@ pnpm --filter @tmt/web test
 - After editing `packages/shared` run `pnpm --filter @tmt/shared build` before the apps see it.
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-11-30): shared 154, API unit 633, API e2e 373, web 933;
+- Test counts when last green (2026-11-30): shared 154, API unit 644, API e2e 378, web 933;
   lint 0 errors.
 
 ## Owner's standing rules (must follow)
@@ -88,9 +88,9 @@ pnpm --filter @tmt/web test
 
 Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views B/C/D/F, per-user
 view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
-the mockup), 8 (QR stickers for stands and devices, stand page for phones, stand problem reports), 7 (device-library leftovers; rename stays "everywhere" with a warning showing where and how many runs), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping, 9 (manuals and slides updated to the new menu, QR pages, devices library and Device under test; 15 slides; "Other work" is not in them yet), 10a (ⓘ help on every page and the whole app in Thai), 10b (defects card on the Test run page, Reports tab "By build").
+the mockup), 8 (QR stickers for stands and devices, stand page for phones, stand problem reports), 7 (device-library leftovers; rename stays "everywhere" with a warning showing where and how many runs), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping, 9 (manuals and slides updated to the new menu, QR pages, devices library and Device under test; 15 slides; "Other work" is not in them yet), 10a (ⓘ help on every page and the whole app in Thai), 10b (defects card on the Test run page, Reports tab "By build"), 10c (Traceability filters, reusable case sets), 10d (time-based reminders: runs, releases, stand bookings, devices).
 
-1. **10** (owner chose to do it before B13 and B15, in this order): ~~10a ⓘ help on each page + finish the Thai translation~~ (done), ~~10b defects in the Test run page + latest-results table over several builds~~ (done), ~~10c Traceability filter + reusable case sets~~ (done), **10d** time-based notifications.
+1. **10** (owner chose to do it before B13 and B15, in this order): ~~10a ⓘ help on each page + finish the Thai translation~~ (done), ~~10b defects in the Test run page + latest-results table over several builds~~ (done), ~~10c Traceability filter + reusable case sets~~ (done), ~~10d time-based notifications~~ (done).
 2. **B13** "Retire" button in Device library (hide old values from Pick and suggestions; old runs stay valid).
 3. **B15** "Other work" requests to technicians (e.g. make a simulator cable): free-text title, stand optional.
 4. Small update of the two manuals and the slides for "Other work" (after B15).
@@ -105,11 +105,12 @@ MCP server, manual hour logging, SSO/LDAP (for now).
   returned 403). If you are reading this from a fresh checkout they are already with you.
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
-  `20261203000000_device_table_views`, `20261204000000_print_setup`, `20261205000000_stand_issues`.
+  `20261203000000_device_table_views`, `20261204000000_print_setup`, `20261205000000_stand_issues`, `20261206000000_case_sets`, `20261207000000_time_reminders`.
 - QR stickers point at `PUBLIC_URL` (set it to the address phones can reach; without it the address of the page that printed them is used).
 - Optional env: `REPORT_PERIOD_DAYS` (default `7,14,30,90`), `REPORT_DEFAULT_DAYS` (default 30,
   must be in the list; the API refuses to start otherwise), `TOKEN_EXPIRY_DAYS` (default `30,90,365`,
   up to 3650), `TOKEN_DEFAULT_EXPIRY_DAYS` (default 90, must be in the list) and
-  `NOTIFICATION_POLL_SECONDS` (default 60, 10–3600).
+  `NOTIFICATION_POLL_SECONDS` (default 60, 10–3600), `REMINDER_SWEEP_MINUTES` (default 15, 0 = off)
+  and `DEVICE_HELD_REMINDER_DAYS` (default 3).
 - The team still has to test with real Jira and real Excel files, try backup/restore
   (`scripts/backup.sh`, `scripts/restore.sh`) and set a backup cron.

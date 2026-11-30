@@ -22,7 +22,7 @@ import { PACE_DAYS, readinessOf } from './readiness.js';
 import { retestQueue } from './retest.js';
 import { addDays, localDate, startOfLocalDay } from '../reports/report-dates.js';
 import { TraceabilityService } from '../reports/traceability.service.js';
-import { DUE_SOON_DAYS } from '../notifications/notifications.service.js';
+import { DUE_SOON_DAYS } from '../notifications/reminders.service.js';
 import {
   dueRunsOf,
   requirementsSummary,

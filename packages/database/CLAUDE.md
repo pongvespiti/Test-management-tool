@@ -10,7 +10,8 @@
 - Recent migrations (all still to deploy on the team's server): `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
   `20261203000000_device_table_views`, `20261204000000_print_setup`,
-  `20261206000000_case_sets` (`case_sets`, `case_set_items`).
+  `20261206000000_case_sets` (`case_sets`, `case_set_items`),
+  `20261207000000_time_reminders` (notification kinds `booking_soon`, `device_held`).
 - JSON columns used for presentation data: `projects.device_table_settings`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`
