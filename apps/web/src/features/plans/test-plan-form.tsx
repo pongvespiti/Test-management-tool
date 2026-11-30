@@ -490,6 +490,7 @@ export function TestPlanFormView({
                     <TopicRows
                       key={topic.id}
                       topic={topic}
+                      emptyColumns={emptyColumns}
                       first={ti === 0}
                       last={ti === topics.length - 1}
                       editable={editable}
@@ -570,6 +571,7 @@ export function TestPlanFormView({
 
 function TopicRows({
   topic,
+  emptyColumns,
   first,
   last,
   editable,
@@ -582,6 +584,8 @@ function TopicRows({
   onCell,
 }: {
   topic: TestPlanTopicDTO;
+  /** Titles of columns nobody filled in: their header and “—” are centered. */
+  emptyColumns: ReadonlySet<string>;
   first: boolean;
   last: boolean;
   editable: boolean;
@@ -851,11 +855,21 @@ function TopicRows({
               )}
               <OpenCount n={openAt(`row:${r.id}:subTopic`)} />
             </TableCell>
-            <TableCell {...cellProps('purpose', 'max-w-[240px] text-sm')}>
+            <TableCell
+              {...cellProps(
+                'purpose',
+                cn('max-w-[240px] text-sm', emptyColumns.has('Purpose') && 'text-center'),
+              )}
+            >
               {r.purpose || <span className="text-muted-foreground">—</span>}
               <OpenCount n={openAt(`row:${r.id}:purpose`)} />
             </TableCell>
-            <TableCell {...cellProps('category', 'max-w-[220px] text-sm')}>
+            <TableCell
+              {...cellProps(
+                'category',
+                cn('max-w-[220px] text-sm', emptyColumns.has('Test category') && 'text-center'),
+              )}
+            >
               {r.category}
               <OpenCount n={openAt(`row:${r.id}:category`)} />
             </TableCell>
