@@ -59,6 +59,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ScrollEdges } from '@/components/common/scroll-edges';
 import { HEAD_ROW, SectionCard, TH } from '@/features/reports/report-ui';
 import { attachmentUrl, useComments } from '@/services/collab';
 import { usePlans } from '@/services/plans';
@@ -438,7 +439,7 @@ export function TestPlanFormView({
               onAxes={dut.setAxes}
               onCollapsed={dut.setCollapsed}
             />
-            <div className="overflow-x-auto">
+            <ScrollEdges>
               <Table className="min-w-max">
                 <TableHeader>
                   <TableRow className={HEAD_ROW}>
@@ -485,7 +486,7 @@ export function TestPlanFormView({
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </ScrollEdges>
           </DeviceViewContext.Provider>
         )}
       </SectionCard>
@@ -586,14 +587,17 @@ function TopicRows({
     });
   const topicCells = (
     <>
-      <TableCell rowSpan={span} className="pl-5 align-middle font-semibold">
+      <TableCell
+        rowSpan={span}
+        className="w-12 pl-5 align-top font-semibold text-muted-foreground tabular-nums"
+      >
         {topic.no}
       </TableCell>
       <TableCell
         rowSpan={span}
         data-anchor={`topic:${topic.id}`}
         className={cn(
-          'relative max-w-[180px] align-middle whitespace-normal',
+          'relative max-w-[200px] min-w-[150px] align-top whitespace-normal',
           openAt(`topic:${topic.id}`) > 0 && 'bg-[#FFF3BF]',
           reviewMode && 'cursor-crosshair',
         )}
@@ -789,10 +793,18 @@ function TopicRows({
             className={cn('align-top hover:bg-transparent', r.notTested && 'text-muted-foreground')}
           >
             {i === 0 && topicCells}
-            <TableCell className={cell} onClick={open}>
+            <TableCell
+              className={cn(cell, 'w-16 font-mono text-xs whitespace-nowrap text-muted-foreground')}
+              onClick={open}
+            >
               {r.no}
             </TableCell>
-            <TableCell {...cellProps('subTopic', 'max-w-[200px] font-medium whitespace-normal')}>
+            <TableCell
+              {...cellProps(
+                'subTopic',
+                'max-w-[240px] min-w-[180px] font-medium whitespace-normal',
+              )}
+            >
               {r.subTopic}
               {diff?.isNew && (
                 <span className="ml-1 rounded bg-[#339AF0] px-1 text-[10px] font-semibold text-white">
@@ -826,7 +838,7 @@ function TopicRows({
               <Pictures list={r.pictures.environment} />
               <OpenCount n={openAt(`row:${r.id}:environment`)} />
             </TableCell>
-            <TableCell {...cellProps('device', 'max-w-[420px] text-xs')}>
+            <TableCell {...cellProps('device', 'min-w-[300px] text-xs')}>
               <DeviceCell
                 row={r}
                 editable={editable && !reviewMode}

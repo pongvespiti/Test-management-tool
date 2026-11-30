@@ -41,7 +41,7 @@ pnpm --filter @tmt/web test
 - After editing `packages/shared` run `pnpm --filter @tmt/shared build` before the apps see it.
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-12-01): shared 160, API unit 650, API e2e 391, web 956;
+- Test counts when last green (2026-12-01): shared 160, API unit 650, API e2e 391, web 957;
   lint 0 errors.
 
 ## Owner's standing rules (must follow)
