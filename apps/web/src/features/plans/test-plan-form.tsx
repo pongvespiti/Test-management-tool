@@ -448,10 +448,10 @@ export function TestPlanFormView({
               onAxes={dut.setAxes}
               onCollapsed={dut.setCollapsed}
             />
-            <ScrollEdges>
+            <ScrollEdges className="mx-5 mb-5 overflow-hidden rounded-lg border">
               <Table className="min-w-max">
                 <TableHeader>
-                  <TableRow className={HEAD_ROW}>
+                  <TableRow className={cn(HEAD_ROW, 'border-t-0')}>
                     {[
                       'No.',
                       'Topic',
