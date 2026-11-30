@@ -8,6 +8,7 @@ describe('parseProjectRunsUrl', () => {
     expect(parse('')).toEqual({
       q: '',
       planStatus: [],
+      planId: null,
       tester: null,
       buildId: null,
       from: null,
@@ -18,10 +19,13 @@ describe('parseProjectRunsUrl', () => {
 
   it('reads every filter', () => {
     expect(
-      parse('q=cold&status=draft,completed&tester=7&build=8&from=2026-12-01&to=2026-12-18&page=3'),
+      parse(
+        'q=cold&plan=4&status=draft,completed&tester=7&build=8&from=2026-12-01&to=2026-12-18&page=3',
+      ),
     ).toEqual({
       q: 'cold',
       planStatus: ['draft', 'completed'],
+      planId: 4,
       tester: 7,
       buildId: 8,
       from: '2026-12-01',
@@ -58,8 +62,9 @@ describe('applyProjectRunsPatch', () => {
       tester: 'me',
       buildId: 8,
       from: '2026-12-01',
+      planId: 4,
     });
-    expect(next.toString()).toBe('q=cold&tester=me&build=8&from=2026-12-01');
+    expect(next.toString()).toBe('q=cold&plan=4&tester=me&build=8&from=2026-12-01');
   });
 
   it('keeps the page only when it is patched, and page 1 is not written', () => {

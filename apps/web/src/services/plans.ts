@@ -7,7 +7,6 @@ import {
 } from '@tanstack/react-query';
 import type { z } from 'zod';
 import type {
-  AttachmentDTO,
   createPlanSchema,
   MatrixDTO,
   MatrixGroupBy,
@@ -170,21 +169,6 @@ export function downloadTestPlan(
     { templateId },
     `${safeFileName(`Test plan ${plan.title}`, 'test-plan')}.xlsx`,
   );
-}
-
-/** Attaches (or replaces) the scanned, hand-signed report of a completed plan (pdf/png/jpg). */
-export function useUploadSignedCopy(projectId: number) {
-  const invalidate = useInvalidatePlans(projectId);
-  return useMutation({
-    mutationFn: ({ planId, file }: { planId: number; file: File }) => {
-      const fd = new FormData();
-      fd.append('file', file, file.name);
-      return api.upload<AttachmentDTO>(`/projects/${projectId}/plans/${planId}/signed-copy`, fd, {
-        method: 'PUT',
-      });
-    },
-    onSuccess: invalidate,
-  });
 }
 
 export function useDeleteSignedCopy(projectId: number) {

@@ -47,7 +47,7 @@ import { PlanOverviewCard } from './plan-overview-card';
 import { PlanRunsCard } from './plan-runs-card';
 import { PlanStatusPill } from './plan-status-pill';
 import { suiteNamesOf, suitesLabel } from './plan-utils';
-import { SignOffCard } from './sign-off-card';
+import { SignedCopyNote } from './signed-copy-note';
 import { TestPlanFormView } from './test-plan-form';
 import { SummaryReport } from '@/features/reports/summary-report';
 
@@ -334,7 +334,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
             </Alert>
           )}
 
-          <SignOffCard plan={plan} projectId={projectId} canWrite={canWrite} />
+          <SignedCopyNote plan={plan} projectId={projectId} canWrite={canWrite} />
 
           <div className="grid items-stretch gap-6 lg:grid-cols-12">
             <div className="min-w-0 lg:col-span-7">
@@ -390,7 +390,7 @@ function PlanTabs({
   const tabs: { value: PlanView; label: string; href: string }[] = [
     // In the order of the work: plan the topics, run the tests, report the results.
     { value: 'form', label: 'Test plan', href: routes.testPlanForm(projectId, planId) },
-    { value: 'runs', label: 'Test runs', href: routes.plan(projectId, planId) },
+    { value: 'runs', label: 'Judgement & runs', href: routes.plan(projectId, planId) },
     { value: 'summary', label: 'Test report', href: routes.topicSummary(projectId, planId) },
   ];
   return (

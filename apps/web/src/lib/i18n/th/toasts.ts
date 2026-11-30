@@ -45,7 +45,6 @@ export const TH_TOASTS: Readonly<Record<string, string>> = {
   'That was the last case in the list.': 'นั่นคือเคสสุดท้ายในรายการ',
   'The browser blocked copying.': 'เบราว์เซอร์บล็อกการคัดลอก',
   'The picture is larger than 200 KB': 'รูปมีขนาดใหญ่กว่า 200 KB',
-  'Use a PDF, PNG or JPG file.': 'ใช้ไฟล์ PDF, PNG หรือ JPG',
   'Back to the values from the runs.': 'กลับไปใช้ค่าจากรอบทดสอบ',
   'Colours must be #RRGGBB': 'สีต้องอยู่ในรูปแบบ #RRGGBB',
   'Save your signature first: account menu → My signature.':
@@ -76,7 +75,6 @@ export const TH_TOASTS: Readonly<Record<string, string>> = {
   'Could not approve': 'อนุมัติไม่ได้',
   'Could not archive the project': 'เก็บโปรเจกต์ถาวรไม่ได้',
   'Could not assign the cases': 'มอบหมายเคสไม่ได้',
-  'Could not attach the signed copy': 'แนบสำเนาที่เซ็นไม่ได้',
   'Could not cancel the booking': 'ยกเลิกการจองไม่ได้',
   'Could not cancel the request': 'ยกเลิกคำขอไม่ได้',
   'Could not change the default template': 'เปลี่ยนแม่แบบเริ่มต้นไม่ได้',
@@ -213,7 +211,6 @@ export const TH_TOASTS: Readonly<Record<string, string>> = {
   'Session {key} created.': 'สร้างเซสชัน {key} แล้ว',
   'Shared steps “{name}” created.': 'สร้างขั้นตอนที่ใช้ร่วมกัน “{name}” แล้ว',
   'Signatures of {name} cleared.': 'ล้างลายเซ็นของ {name} แล้ว',
-  'Signed copy {name} attached.': 'แนบสำเนาที่เซ็น {name} แล้ว',
   'Suite {name} archived.': 'เก็บชุดทดสอบ {name} ถาวรแล้ว',
   'Suite {name} created.': 'สร้างชุดทดสอบ {name} แล้ว',
   'Suite {name} deleted.': 'ลบชุดทดสอบ {name} แล้ว',

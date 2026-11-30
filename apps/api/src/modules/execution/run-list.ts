@@ -15,6 +15,7 @@ export function projectRunsWhere(
   const plan: Prisma.TestPlanWhereInput = { projectId };
   if (q.planStatus?.length) plan.status = { in: q.planStatus };
   const where: Prisma.TestRunWhereInput = { plan };
+  if (q.planId !== undefined) where.planId = q.planId;
   if (q.testerId !== undefined) where.testerId = q.testerId;
   if (q.buildId !== undefined) where.buildId = q.buildId;
   const and: Prisma.TestRunWhereInput[] = [];

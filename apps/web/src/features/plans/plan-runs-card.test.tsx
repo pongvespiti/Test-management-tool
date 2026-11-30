@@ -47,6 +47,15 @@ describe('PlanRunsCard', () => {
     expect(await screen.findByText('1.1.7(2.0.0)')).toBeInTheDocument();
   });
 
+  it('links to the Test runs menu filtered to this plan', async () => {
+    stubRuns();
+    renderCard('viewer');
+    expect(await screen.findByRole('link', { name: 'View in Test runs' })).toHaveAttribute(
+      'href',
+      '/projects/3/runs?plan=7',
+    );
+  });
+
   it('lists the runs under numbered topics and sub-topics', async () => {
     stubRuns({
       'GET /projects/3/plans/7/runs': [

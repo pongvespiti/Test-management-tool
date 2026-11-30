@@ -120,7 +120,6 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'Creates a new run in this plan with the cases of': 'สร้างรอบทดสอบใหม่ในแผนนี้ด้วยเคสของ',
   'whose current result is one of the chosen ones — typically NG and Blocked after a fix.':
     'ที่ผลปัจจุบันเป็นหนึ่งในที่เลือก — ปกติคือ NG และ Blocked หลังแก้',
-  'Attach scanned signed report': 'แนบรายงานที่เซ็นและสแกนแล้ว',
   'No sub-topics — add one with +.': 'ไม่มีหัวข้อย่อย — เพิ่มด้วย +',
   'Topics, sub-topics, texts, pictures, links and grey rows are copied; Result starts empty.':
     'หัวข้อ หัวข้อย่อย ข้อความ รูป ลิงก์ และแถวสีเทาจะถูกคัดลอก ส่วนผลเริ่มต้นว่าง',

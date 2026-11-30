@@ -16,6 +16,13 @@ describe('projectRunsWhere', () => {
     });
   });
 
+  it('filters by one plan', () => {
+    expect(projectRunsWhere(10, query({ planId: 4 }))).toEqual({
+      plan: { projectId: 10 },
+      planId: 4,
+    });
+  });
+
   it('filters by plan status, tester and build', () => {
     expect(
       projectRunsWhere(

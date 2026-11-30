@@ -56,7 +56,8 @@ describe('PlanDetailPage', () => {
     expect(
       screen.getByText(/8 OK, 1 NG, 0 blocked, 1 untested across 1 run\./),
     ).toBeInTheDocument();
-    expect(screen.getByText(/After the plan is completed: export the report/)).toBeInTheDocument();
+    // Sign-off is done in the app now: no paper sign-off card on this tab.
+    expect(screen.queryByText(/After the plan is completed: export the report/)).toBeNull();
 
     const run = await screen.findByRole('link', { name: 'KR_01' });
     expect(run).toHaveAttribute('href', '/projects/3/runs/21');
@@ -71,7 +72,10 @@ describe('PlanDetailPage', () => {
       'href',
       '/projects/3/plans/7/summary',
     );
-    expect(screen.getByRole('link', { name: 'Test runs' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Judgement & runs' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
 
     expect(screen.getByRole('button', { name: 'Export report' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled();
@@ -211,7 +215,7 @@ describe('PlanDetailPage', () => {
     });
   });
 
-  it('attaches, downloads and removes the signed copy of a completed plan', async () => {
+  it('shows no paper sign-off card and keeps an earlier scanned copy reachable', async () => {
     const signedCopy = {
       id: 'abc',
       entityType: 'plan' as const,
@@ -223,26 +227,17 @@ describe('PlanDetailPage', () => {
       createdAt: '2026-10-07T10:00:00.000Z',
       url: '/api/v1/projects/3/attachments/abc/download',
     };
-    let plan = completed();
+    let plan = completed({ signedCopy });
     const api = mockApi({
       'GET /projects/3/plans/7': () => plan,
       'GET /projects/3/plans/7/runs': [makeRun({ planStatus: 'completed' })],
       'GET /projects/3/plans/7/matrix': makeMatrix(),
-      'PUT /projects/3/plans/7/signed-copy': () => {
-        plan = completed({ signedCopy });
-        return signedCopy;
-      },
       'DELETE /projects/3/plans/7/signed-copy': () => {
         plan = completed();
         return undefined;
       },
     });
     const { user } = renderWithProviders(<PlanDetailPage />, as('tester'));
-    await screen.findByRole('button', { name: 'Attach scanned signed report' });
-    const file = new File(['%PDF'], 'signed.pdf', { type: 'application/pdf' });
-    await user.upload(screen.getByLabelText('Signed copy file'), file);
-    await waitFor(() => expect(api.find('PUT', '/projects/3/plans/7/signed-copy')).toHaveLength(1));
-
     expect(await screen.findByRole('link', { name: 'signed.pdf' })).toHaveAttribute(
       'href',
       '/api/v1/projects/3/attachments/abc/download',
@@ -251,18 +246,18 @@ describe('PlanDetailPage', () => {
       'href',
       '/api/v1/projects/3/attachments/abc/download?download=1',
     );
-    expect(screen.getByText(/2\.0 KB · Alice Tester/)).toBeInTheDocument();
+    expect(screen.queryByText('Sign-off · hand-signed')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Attach scanned signed report' }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Remove signed.pdf' }));
     const confirm = await screen.findByRole('alertdialog');
-    expect(confirm).toHaveTextContent('signed.pdf is deleted from this plan.');
     await user.click(within(confirm).getByRole('button', { name: 'Remove' }));
     await waitFor(() =>
       expect(api.find('DELETE', '/projects/3/plans/7/signed-copy')).toHaveLength(1),
     );
-    expect(
-      await screen.findByRole('button', { name: 'Attach scanned signed report' }),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('signed.pdf')).not.toBeInTheDocument());
   });
 
   describe('export', () => {

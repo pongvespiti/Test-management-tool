@@ -20,6 +20,7 @@ import {
   Repeat,
   Sheet,
   Trash2,
+  ListFilter,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
@@ -133,7 +134,17 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       subtitle={t(
         'Topics and sub-topics (suites) of the plan; each test run executes a suite on one configuration — its Test ID',
       )}
-      actions={newRunButton}
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link href={`${routes.runs(projectId)}?plan=${plan.id}`}>
+              <ListFilter />
+              {t('View in Test runs')}
+            </Link>
+          </Button>
+          {newRunButton}
+        </>
+      }
       flush
     >
       {runs.isPending ? (

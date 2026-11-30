@@ -120,6 +120,21 @@ describe('ProjectRunsPage', () => {
     expect(urlParams()).toEqual({});
   });
 
+  it('filters by one plan from the URL and lets the user pick another', async () => {
+    openUrl('/projects/3/runs?plan=2');
+    const { user, api, sync } = renderPage();
+    await screen.findByRole('row', { name: /KR_01/ });
+    expect(listCalls(api)[0]!.query.get('planId')).toBe('2');
+    await user.click(screen.getByRole('combobox', { name: 'Filter by plan' }));
+    await user.click(
+      await screen.findByRole('option', { name: '26TR-TEAM-11-002 · Network regression' }),
+    );
+    expect(urlParams().plan).toBe('4');
+    sync();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(urlParams()).toEqual({});
+  });
+
   it('turns "Assigned to me" into the signed-in user id', async () => {
     openUrl('/projects/3/runs?tester=me');
     const { api } = renderPage();

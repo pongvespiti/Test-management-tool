@@ -36,6 +36,7 @@ function useInvalidateExecution(projectId: number) {
 export interface RunListParams {
   q?: string;
   planStatus?: PlanStatus[];
+  planId?: number;
   testerId?: number;
   buildId?: number;
   /** Inclusive `YYYY-MM-DD` range matched against a run's tested date or due date. */
@@ -52,6 +53,7 @@ export function useProjectRuns(projectId: number, params: RunListParams = {}) {
       api.get<Paged<RunDTO>>(`/projects/${projectId}/runs`, {
         q: params.q,
         planStatus: params.planStatus,
+        planId: params.planId,
         testerId: params.testerId,
         buildId: params.buildId,
         from: params.from,

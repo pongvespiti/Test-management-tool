@@ -8,6 +8,8 @@ import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 export interface ProjectRunsUrlState {
   q: string;
   planStatus: PlanStatus[];
+  /** Only the runs of this plan, or null = every plan. */
+  planId: number | null;
   /** A user id, `'me'` (resolved by the page) or null = anyone. */
   tester: number | 'me' | null;
   buildId: number | null;
@@ -31,7 +33,7 @@ function statusesOf(value: string | null): PlanStatus[] {
   return PLAN_STATUSES.filter((s) => wanted.has(s));
 }
 
-/** Filters of `?q=&status=draft,in_progress&tester=me&build=8&from=2026-12-01&to=2026-12-18&page=`. */
+/** Filters of `?q=&plan=4&status=draft,in_progress&tester=me&build=8&from=2026-12-01&to=2026-12-18&page=`. */
 export function parseProjectRunsUrl(params: URLSearchParams): ProjectRunsUrlState {
   const tester = params.get('tester');
   let from = dateOf(params.get('from'));
@@ -41,6 +43,7 @@ export function parseProjectRunsUrl(params: URLSearchParams): ProjectRunsUrlStat
   return {
     q: params.get('q') ?? '',
     planStatus: statusesOf(params.get('status')),
+    planId: toId(params.get('plan')),
     tester: tester === 'me' ? 'me' : toId(tester),
     buildId: toId(params.get('build')),
     from,
@@ -60,6 +63,7 @@ export function applyProjectRunsPatch(
     else next.set(key, value);
   };
   if ('q' in patch) set('q', patch.q?.trim());
+  if ('planId' in patch) set('plan', patch.planId ? String(patch.planId) : null);
   if ('planStatus' in patch) set('status', patch.planStatus?.join(','));
   if ('tester' in patch) set('tester', patch.tester === null ? null : String(patch.tester));
   if ('buildId' in patch) set('build', patch.buildId ? String(patch.buildId) : null);

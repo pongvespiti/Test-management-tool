@@ -173,16 +173,8 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
     'คุณลงนามด้วยลายเซ็นของคุณเอง ช่องจะระบุว่าอนุมัติแทนผู้จัดการคนไหน',
   Manager: 'ผู้จัดการ',
   'Choose the manager': 'เลือกผู้จัดการ',
-  'Sign-off · hand-signed': 'การลงนาม · เซ็นด้วยมือ',
-  'Signatures stay on paper. The exported report keeps the Approved / Checked / Made boxes of your controlled form empty for signatures and dates.':
-    'ลายเซ็นอยู่บนกระดาษ รายงานที่ส่งออกจะเว้นช่อง Approved / Checked / Made ของฟอร์มควบคุมไว้ให้เซ็นและลงวันที่',
   'Signed copy': 'สำเนาที่ลงนามแล้ว',
-  'Replace the signed copy': 'เปลี่ยนสำเนาที่ลงนามแล้ว',
-  'PDF, PNG or JPG · drop the file here or choose it · keeps the signed version with this plan':
-    'PDF, PNG หรือ JPG · วางไฟล์ที่นี่หรือเลือกไฟล์ · เก็บฉบับที่ลงนามไว้กับแผนนี้',
   'No signed copy attached yet.': 'ยังไม่ได้แนบสำเนาที่ลงนามแล้ว',
-  'After the plan is completed: export the report, sign it on paper and attach the scan here.':
-    'หลังจบแผน: ส่งออกรายงาน เซ็นบนกระดาษ แล้วแนบไฟล์สแกนที่นี่',
   'Approved, Checked and Made boxes left blank for hand signatures':
     'เว้นช่อง Approved, Checked และ Made ไว้ให้เซ็นด้วยมือ',
   Signatures: 'ลายเซ็น',
@@ -264,4 +256,6 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'From the results': 'จากผลทดสอบ',
   'Save texts': 'บันทึกข้อความ',
   'Show all columns': 'แสดงทุกคอลัมน์',
+  'Judgement & runs': 'ผลและการตัดสิน',
+  'View in Test runs': 'ดูในเมนูรอบการทดสอบ',
 };

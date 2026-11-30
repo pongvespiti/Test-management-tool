@@ -25,7 +25,7 @@ Tokens in `src/app/globals.css` (page #eef2f8, primary #2457d6, radius 0.75rem, 
 
 ## Test runs list
 
-`features/runs/project-runs-page.tsx` (route `/projects/<id>/runs`, menu "Test runs" in Testing; "Test plans" no longer highlights for run pages' list): filters in the URL (`q, status, tester (id|me), build, from, to, page`, `use-project-runs-url-state.ts`), data from `useProjectRuns()` (`GET /projects/:id/runs`). A row opens the run; the plan link opens the owning plan. `new-run-dialog.tsx` asks for the plan (not completed ones) and then reuses `features/plans/new-run-form`. Run page breadcrumbs still go Test plans → plan → run.
+`features/runs/project-runs-page.tsx` (route `/projects/<id>/runs`, menu "Test runs" in Testing; "Test plans" no longer highlights for run pages' list): filters in the URL (`q, plan, status, tester (id|me), build, from, to, page`, `use-project-runs-url-state.ts`), data from `useProjectRuns()` (`GET /projects/:id/runs`). A row opens the run; the plan link opens the owning plan. The plan page tab "Judgement & runs" (overview, overall judgement, runs by topic) has "View in Test runs" (`?plan=<id>`); the old paper sign-off card is gone, `signed-copy-note.tsx` only shows a scan attached before (download/remove). `new-run-dialog.tsx` asks for the plan (not completed ones) and then reuses `features/plans/new-run-form`. Run page breadcrumbs still go Test plans → plan → run.
 
 ## Test plan table
 

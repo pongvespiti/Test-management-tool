@@ -11,6 +11,7 @@ import { Play, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Suspense, useId, useMemo, useState } from 'react';
+import { usePlans } from '@/services/plans';
 import { BuildSelect } from '@/components/common/build-select';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { DateInput } from '@/components/common/date-input';
@@ -75,12 +76,14 @@ function ProjectRuns() {
   const id = useId();
   const url = useProjectRunsUrlState();
   const members = useMembers(projectId);
+  const plans = usePlans(projectId);
   const creator = useModalTarget<true>();
 
   const testerId = url.tester === 'me' ? user?.id : (url.tester ?? undefined);
   const runs = useProjectRuns(projectId, {
     q: url.q || undefined,
     planStatus: url.planStatus.length ? url.planStatus : undefined,
+    planId: url.planId ?? undefined,
     testerId,
     buildId: url.buildId ?? undefined,
     from: url.from ?? undefined,
@@ -107,12 +110,18 @@ function ProjectRuns() {
     [members.data],
   );
 
+  const planOptions = useMemo(
+    () =>
+      (plans.data ?? []).map((p) => ({ value: String(p.id), label: `${p.docNo} · ${p.title}` })),
+    [plans.data],
+  );
+
   const page = runs.data;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / (page?.pageSize ?? 1)));
   const filtered = Boolean(
-    url.q || url.planStatus.length || url.tester || url.buildId || url.from || url.to,
+    url.q || url.planId || url.planStatus.length || url.tester || url.buildId || url.from || url.to,
   );
 
   const newButton = can('writePlans') && (
@@ -149,6 +158,15 @@ function ProjectRuns() {
                 commitSearch.cancel();
                 url.update({ q: text });
               }}
+            />
+            <ComboboxSelect
+              aria-label={t('Filter by plan')}
+              placeholder={t('All plans')}
+              clearLabel={t('All plans')}
+              options={planOptions}
+              value={url.planId === null ? null : String(url.planId)}
+              onChange={(v) => url.update({ planId: v ? Number(v) : null })}
+              className="w-[260px]"
             />
             <MultiSelect
               aria-label={t('Filter by plan status')}

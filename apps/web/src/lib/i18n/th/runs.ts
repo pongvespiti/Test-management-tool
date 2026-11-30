@@ -216,4 +216,5 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Start a session when you test without a script — for example after an unexpected result — and record what you find.':
     'เริ่มเซสชันเมื่อทดสอบโดยไม่มีสคริปต์ เช่น หลังพบผลที่ไม่คาดคิด แล้วบันทึกสิ่งที่พบ',
   'Release / build': 'รุ่นที่ปล่อย / บิลด์',
+  'Filter by plan': 'กรองตามแผน',
 };

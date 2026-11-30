@@ -120,8 +120,9 @@ describe('GET /projects/:id/runs', () => {
     expect((await list('?q=%25')).total).toBe(0);
   });
 
-  it('filters by tester, plan status and dates', async () => {
+  it('filters by plan, tester, plan status and dates', async () => {
     expect(codes(await list(`?testerId=${testerId}`))).toEqual(['A1', 'B1']);
+    expect(codes(await list(`?planId=${planA.id}`))).toEqual(['A1', 'A2']);
     expect(codes(await list('?planStatus=draft'))).toEqual(['A1', 'A2', 'B1']);
     expect((await list('?planStatus=completed')).total).toBe(0);
     expect(codes(await list('?from=2026-12-01&to=2026-12-05'))).toEqual(['A1']);

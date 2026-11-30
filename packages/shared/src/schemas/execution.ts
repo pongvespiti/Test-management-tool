@@ -73,6 +73,7 @@ export const listProjectRunsQuerySchema = paginationSchema
   .extend({
     q: z.string().trim().max(200).optional(),
     planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
+    planId: idSchema.optional(),
     testerId: idSchema.optional(),
     buildId: idSchema.optional(),
     from: z.iso.date().optional(),
