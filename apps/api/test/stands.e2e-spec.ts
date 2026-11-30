@@ -645,3 +645,111 @@ describe('QR page: find by code and report a problem', () => {
     ).toEqual([]);
   });
 });
+
+describe('other work for a technician', () => {
+  let tech2: Client;
+  let standId: number;
+  let free: StandRequestDTO;
+  let atStand: StandRequestDTO;
+
+  beforeAll(async () => {
+    tech2 = await login(t, 'tech2');
+    const board = expectBody<StandBoardDTO>(await ann.get('/stands'), 200);
+    standId = board.zones.flatMap((z) => z.stands).find((s) => s.code === 'E-1')!.id;
+  });
+
+  it('is asked with a title only; the stand is optional', async () => {
+    free = expectBody<StandRequestDTO>(
+      await ann.post('/stands/requests', {
+        kind: 'other',
+        title: 'Make a simulator cable',
+        technicianId: otherTechId,
+        requestedDate: day(3),
+        projectId,
+      }),
+      201,
+    );
+    expect(free).toMatchObject({
+      kind: 'other',
+      title: 'Make a simulator cable',
+      standId: null,
+      standCode: null,
+      zoneName: null,
+      model: null,
+      status: 'requested',
+    });
+    atStand = expectBody<StandRequestDTO>(
+      await ann.post('/stands/requests', {
+        kind: 'other',
+        title: 'Check the wiring',
+        standId,
+        model: 'ignored',
+        technicianId: otherTechId,
+        requestedDate: day(3),
+      }),
+      201,
+    );
+    expect(atStand).toMatchObject({ standCode: 'E-1', model: null, title: 'Check the wiring' });
+  });
+
+  it('needs a title, and the other kinds still need a stand', async () => {
+    const base = { technicianId: otherTechId, requestedDate: day(3) };
+    expect((await ann.post('/stands/requests', { ...base, kind: 'other' })).status).toBe(400);
+    expect(
+      (await ann.post('/stands/requests', { ...base, kind: 'other', title: '   ' })).status,
+    ).toBe(400);
+    expect(
+      (await ann.post('/stands/requests', { ...base, kind: 'install', model: 'M' })).status,
+    ).toBe(400);
+    expect((await ann.post('/stands/requests', { ...base, kind: 'uninstall' })).status).toBe(400);
+  });
+
+  it('tells the technician in words that can be shown in Thai', async () => {
+    const n = expectBody<NotificationListDTO>(await tech2.get('/notifications'), 200);
+    const titles = n.items.map((i) => i.title);
+    expect(titles.some((x) => x.endsWith(`Other work: Make a simulator cable on ${day(3)}`))).toBe(
+      true,
+    );
+    const message = n.items.find((i) => i.link.includes(`${free.id}`))!.message!;
+    expect(message.title).toMatchObject({
+      key: 'stand_request',
+      vars: { what: { key: 'stand_what_other', vars: { title: 'Make a simulator cable' } } },
+    });
+    const withStand = n.items.find((i) => i.link.includes(`${atStand.id}`))!.message!;
+    expect(withStand.title).toMatchObject({
+      vars: { what: { key: 'stand_what_other_at', vars: { code: 'E-1' } } },
+    });
+  });
+
+  it('is accepted and done like the others, without touching the stand', async () => {
+    const before = expectBody<StandDTO>(await ann.get(`/stands/${standId}`), 200);
+    expect((await tech2.post(`/stands/requests/${free.id}/accept`, {})).status).toBe(200);
+    const done = expectBody<StandRequestDTO>(
+      await tech2.post(`/stands/requests/${free.id}/done`, { technicianNote: 'Made, 2 m' }),
+      200,
+    );
+    expect(done).toMatchObject({ status: 'done', technicianNote: 'Made, 2 m' });
+    await tech2.post(`/stands/requests/${atStand.id}/done`, {});
+    const after = expectBody<StandDTO>(await ann.get(`/stands/${standId}`), 200);
+    expect(after.currentModel).toBe(before.currentModel);
+    expect(after.updatedAt).toBe(before.updatedAt);
+    const history = expectBody<StandEventDTO[]>(await ann.get('/stands/events'), 200);
+    expect(history.some((e) => e.requestId === free.id || e.requestId === atStand.id)).toBe(false);
+    const n = expectBody<NotificationListDTO>(await ann.get('/notifications'), 200);
+    expect(n.items.some((i) => i.title.includes('Other work: Make a simulator cable'))).toBe(true);
+  });
+
+  it("counts in the technician's year", async () => {
+    const year = new Date().getFullYear();
+    const work = expectBody<TechnicianWorkDTO>(
+      await tech2.get(`/stands/work?technicianId=${otherTechId}&year=${year}`),
+      200,
+    );
+    expect(work.totals).toMatchObject({ install: 0, uninstall: 0, replace: 0, other: 2 });
+    expect(work.months.reduce((n, m) => n + m.other, 0)).toBe(2);
+    expect(work.requests.map((r) => r.title).sort()).toEqual([
+      'Check the wiring',
+      'Make a simulator cable',
+    ]);
+  });
+});

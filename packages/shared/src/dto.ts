@@ -1799,12 +1799,15 @@ export interface StandBookingDTO {
 
 export interface StandRequestDTO {
   id: number;
-  standId: number;
-  standCode: string;
-  zoneName: string;
+  /** Null for other work not tied to a stand. */
+  standId: number | null;
+  standCode: string | null;
+  zoneName: string | null;
   project: { id: number; key: string; name: string } | null;
   kind: StandRequestKind;
   model: string | null;
+  /** What to do (other work). */
+  title: string | null;
   technician: UserRef;
   requestedBy: UserRef;
   requestedDate: string;
@@ -1915,12 +1918,20 @@ export interface TechnicianWorkDTO {
     install: number;
     uninstall: number;
     replace: number;
+    /** Other work done (not tied to the unit on a stand). */
+    other: number;
     rejected: number;
     /** Stand data changed by hand (model, in charge …) outside requests. */
     manual: number;
   };
   /** Done requests per month (1–12). */
-  months: { month: number; install: number; uninstall: number; replace: number }[];
+  months: {
+    month: number;
+    install: number;
+    uninstall: number;
+    replace: number;
+    other: number;
+  }[];
   /** Requests handled (done or rejected) in the year, newest first. */
   requests: StandRequestDTO[];
   /** Stand changes the technician made by hand or by import, newest first. */

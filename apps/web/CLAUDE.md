@@ -97,6 +97,6 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Pending here
 
-- Roadmap B15 (Other work), then a small manuals/slides update.
+- Roadmap B16: add "Other work" to the two manuals and the slides. Stands: request kind `other` (free title, stand optional) is in `stand-forms.tsx`, `stand-requests.tsx`, `stand-history.tsx`.
 - For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

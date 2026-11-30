@@ -110,11 +110,12 @@ function toRequestDTO(r: RequestRow): StandRequestDTO {
   return {
     id: r.id,
     standId: r.standId,
-    standCode: r.stand.code,
-    zoneName: r.stand.zone.name,
+    standCode: r.stand?.code ?? null,
+    zoneName: r.stand?.zone.name ?? null,
     project: r.project,
     kind: r.kind,
     model: r.model,
+    title: r.title,
     technician: r.technician,
     requestedBy: r.requestedBy,
     requestedDate: dateOnly(r.requestedDate)!,
@@ -892,8 +893,10 @@ export class StandsService {
       throw forbidden('Sending requests needs the tester role in a project');
     }
     const db = this.prisma.db;
-    const stand = await db.stand.findUnique({ where: { id: input.standId } });
-    if (!stand) throw unprocessable('STAND_NOT_FOUND', 'The stand does not exist');
+    const standId = input.standId ?? null;
+    if (standId !== null && !(await db.stand.findUnique({ where: { id: standId } }))) {
+      throw unprocessable('STAND_NOT_FOUND', 'The stand does not exist');
+    }
     const tech = await db.user.findUnique({
       where: { id: input.technicianId },
       select: { isTechnician: true, isActive: true },
@@ -904,10 +907,12 @@ export class StandsService {
     const row = await db.$transaction(async (tx) => {
       const r = await tx.standRequest.create({
         data: {
-          standId: input.standId,
+          standId,
           projectId: input.projectId ?? null,
           kind: input.kind,
-          model: input.kind === 'uninstall' ? null : (input.model ?? null),
+          model:
+            input.kind === 'install' || input.kind === 'replace' ? (input.model ?? null) : null,
+          title: input.kind === 'other' ? (input.title ?? null) : null,
           technicianId: input.technicianId,
           requestedById: me.id,
           requestedDate: parseDateOnly(input.requestedDate)!,
@@ -985,6 +990,8 @@ export class StandsService {
         ...(input.technicianNote !== undefined && { technicianNote: input.technicianNote }),
       }),
       async (tx, r) => {
+        // Other work does not change the unit on a stand.
+        if (r.kind === 'other' || r.standId === null) return;
         const model = r.kind === 'uninstall' ? null : r.model;
         const before = await tx.stand.findUniqueOrThrow({
           where: { id: r.standId },
@@ -1280,8 +1287,16 @@ export class StandsService {
       install: 0,
       uninstall: 0,
       replace: 0,
+      other: 0,
     }));
-    const totals = { install: 0, uninstall: 0, replace: 0, rejected: 0, manual: events.length };
+    const totals = {
+      install: 0,
+      uninstall: 0,
+      replace: 0,
+      other: 0,
+      rejected: 0,
+      manual: events.length,
+    };
     for (const r of requests) {
       if (r.status === 'rejected') {
         totals.rejected += 1;
@@ -1337,16 +1352,20 @@ export class StandsService {
 const open = (s: StandRequestStatus) => s === 'requested' || s === 'accepted';
 
 /** "Install ACU-25 at L1/A-1" as a message (shown in each reader's language). */
-function whatMessage(r: Pick<RequestCore, 'kind' | 'model' | 'stand'>): Message {
-  return {
-    key: `stand_what_${r.kind}`,
-    vars: { model: r.model ?? '', code: r.stand.code },
-  };
+function whatMessage(r: Pick<RequestCore, 'kind' | 'model' | 'title' | 'stand'>): Message {
+  if (r.kind === 'other') {
+    return r.stand
+      ? { key: 'stand_what_other_at', vars: { title: r.title ?? '', code: r.stand.code } }
+      : { key: 'stand_what_other', vars: { title: r.title ?? '' } };
+  }
+  return { key: `stand_what_${r.kind}`, vars: { model: r.model ?? '', code: r.stand?.code ?? '' } };
 }
 
-function describe(r: Pick<RequestCore, 'kind' | 'model' | 'stand'>): string {
+function describe(r: Pick<RequestCore, 'kind' | 'model' | 'title' | 'stand'>): string {
   const what = STAND_REQUEST_KIND_LABELS[r.kind];
-  return r.model ? `${what} ${r.model} at ${r.stand.code}` : `${what} at ${r.stand.code}`;
+  const where = r.stand ? ` at ${r.stand.code}` : '';
+  if (r.kind === 'other') return `${what}: ${r.title ?? ''}${where}`;
+  return r.model ? `${what} ${r.model}${where}` : `${what}${where}`;
 }
 
 function matchesModel(s: StandDTO, bookings: BookingRow[], needle: string): boolean {

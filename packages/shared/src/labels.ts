@@ -178,6 +178,7 @@ export const STAND_REQUEST_KIND_LABELS: Record<StandRequestKind, string> = {
   install: 'Install',
   uninstall: 'Uninstall',
   replace: 'Replace',
+  other: 'Other work',
 };
 
 export const STAND_REQUEST_STATUS_LABELS: Record<StandRequestStatus, string> = {

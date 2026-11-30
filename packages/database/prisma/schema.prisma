@@ -1398,6 +1398,7 @@ enum StandRequestKind {
   install
   uninstall
   replace
+  other
 
   @@map("stand_request_kind")
 }
@@ -1478,14 +1479,17 @@ model StandBooking {
   @@map("stand_bookings")
 }
 
-/// A request to a technician to install, uninstall or replace the unit on a stand on a day.
+/// A request to a technician to install, uninstall or replace the unit on a stand on a day, or to
+/// do other work (kind `other`: a free-text title, the stand is optional).
 model StandRequest {
   id             Int                @id @default(autoincrement())
-  standId        Int                @map("stand_id")
+  standId        Int?               @map("stand_id")
   projectId      Int?               @map("project_id")
   kind           StandRequestKind
   /// Model to install (install / replace).
   model          String?
+  /// What to do (kind `other`).
+  title          String?
   technicianId   Int                @map("technician_id")
   requestedById  Int                @map("requested_by_id")
   requestedDate  DateTime           @map("requested_date") @db.Date
@@ -1498,7 +1502,7 @@ model StandRequest {
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  stand       Stand        @relation(fields: [standId], references: [id], onDelete: Cascade)
+  stand       Stand?       @relation(fields: [standId], references: [id], onDelete: Cascade)
   project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
   events      StandEvent[]
   technician  User         @relation("StandRequestTechnician", fields: [technicianId], references: [id], onDelete: Restrict)

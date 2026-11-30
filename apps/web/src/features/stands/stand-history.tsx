@@ -45,6 +45,7 @@ const KIND_TONE: Record<StandRequestKind, typeof GREEN> = {
   install: GREEN,
   uninstall: GRAY,
   replace: BLUE,
+  other: ORANGE,
 };
 
 /** All bookings ever (history): the API takes any range. */
@@ -270,8 +271,8 @@ function TechnicianWork() {
       ...data.requests.map((r) => [
         (r.doneAt ?? r.updatedAt).slice(0, 10),
         t(STAND_REQUEST_KIND_LABELS[r.kind]),
-        r.standCode,
-        r.model ?? '',
+        r.standCode ?? '',
+        r.model ?? r.title ?? '',
         r.project?.key ?? '',
         r.requestedBy.displayName,
         t(r.status === 'done' ? 'Done' : 'Rejected'),
@@ -343,12 +344,13 @@ function TechnicianWork() {
         <QueryState query={work}>
           {w && (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label={t('Totals')}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-6" aria-label={t('Totals')}>
                 {(
                   [
                     ['install', 'Install', GREEN],
                     ['uninstall', 'Uninstall', GRAY],
                     ['replace', 'Replace', BLUE],
+                    ['other', 'Other work', ORANGE],
                     ['rejected', 'Rejected', ORANGE],
                     ['manual', 'Stand updates', GRAY],
                   ] as const
@@ -367,17 +369,19 @@ function TechnicianWork() {
                       <TableHead className="text-right">{t('Install')}</TableHead>
                       <TableHead className="text-right">{t('Uninstall')}</TableHead>
                       <TableHead className="text-right">{t('Replace')}</TableHead>
+                      <TableHead className="text-right">{t('Other work')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {w.months
-                      .filter((m) => m.install + m.uninstall + m.replace > 0)
+                      .filter((m) => m.install + m.uninstall + m.replace + m.other > 0)
                       .map((m) => (
                         <TableRow key={m.month}>
                           <TableCell>{fmt.month(w.year, m.month)}</TableCell>
                           <TableCell className="text-right">{m.install}</TableCell>
                           <TableCell className="text-right">{m.uninstall}</TableCell>
                           <TableCell className="text-right">{m.replace}</TableCell>
+                          <TableCell className="text-right">{m.other}</TableCell>
                         </TableRow>
                       ))}
                   </TableBody>
@@ -401,8 +405,10 @@ function TechnicianWork() {
                         </span>
                         <span className="font-medium">{describeRequest(r, t)}</span>
                         <span className="text-muted-foreground">
-                          {t('at {code} · {zone}', { code: r.standCode, zone: r.zoneName })}
-                          {r.project && ` · ${r.project.key}`} · {r.requestedBy.displayName}
+                          {r.standCode &&
+                            `${t('at {code} · {zone}', { code: r.standCode, zone: r.zoneName ?? '' })} · `}
+                          {r.project && `${r.project.key} · `}
+                          {r.requestedBy.displayName}
                         </span>
                         {r.status === 'rejected' && (
                           <StatusPill tone={ORANGE}>{t('Rejected')}</StatusPill>

@@ -21,6 +21,8 @@ export const MAX_PAGE_SIZE = 500;
 export const MAX_ENV_ROWS = 80;
 /** Longest note of one device-library item. */
 export const MAX_LIBRARY_NOTE = 500;
+/** Longest title of an "Other work" request to a technician. */
+export const MAX_STAND_REQUEST_TITLE = 120;
 /** Builds side by side in the "By build" report (at least two). */
 export const MAX_MATRIX_BUILDS = 8;
 /** Most custom fields one suite may define. */

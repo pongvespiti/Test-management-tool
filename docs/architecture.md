@@ -211,6 +211,8 @@ Reports added later, all computed on request (no stored aggregates):
   not to a project. Bookings of one stand may not overlap (checked under a row lock on the stand,
   409 `STAND_BOOKED`). A request goes requested → accepted (with the day the technician will do it)
   → done, or is rejected (reason) or cancelled; done writes the requested model to the stand.
+  A request of kind `other` (work without a stand, e.g. making a cable) has a free `title` and an optional stand;
+  completing it writes nothing to the stand and the technician's yearly report counts it in its own column.
   Bookings are whole days or hours (`start_minute` / `end_minute`, overlap checked to the minute)
   and name who tests. Every change of the unit on a stand is kept in `stand_events` (done
   request, hand edit, sheet import) with the project and who did it, for the unit history and the

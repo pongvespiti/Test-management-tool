@@ -206,7 +206,7 @@ export const DEVICE_STATUSES = ['available', 'in_use', 'repair'] as const;
 export type DeviceStatus = (typeof DEVICE_STATUSES)[number];
 
 /** What a technician is asked to do on a test stand. */
-export const STAND_REQUEST_KINDS = ['install', 'uninstall', 'replace'] as const;
+export const STAND_REQUEST_KINDS = ['install', 'uninstall', 'replace', 'other'] as const;
 export type StandRequestKind = (typeof STAND_REQUEST_KINDS)[number];
 
 /** requested → accepted → done; or rejected by the technician / cancelled by the requester. */

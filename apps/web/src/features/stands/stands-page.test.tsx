@@ -80,6 +80,7 @@ const request = (overrides: Partial<StandRequestDTO> = {}): StandRequestDTO => (
   project: { id: 3, key: 'ACS', name: 'ACS Smart control' },
   kind: 'install',
   model: 'ACU-35',
+  title: null,
   technician: userRef(9, 'Tina Tech'),
   requestedBy: userRef(1, 'Alice Tester'),
   requestedDate: addDaysIso(today, 2),
@@ -226,6 +227,46 @@ describe('Test stands page', () => {
       projectId: 3,
       kind: 'replace',
       model: 'ACU-35',
+      title: null,
+      technicianId: 9,
+      requestedDate: addDaysIso(today, 1),
+      note: '',
+    });
+  });
+
+  it('sends other work with a title and no stand', async () => {
+    const api = mockApi({
+      'GET /stands': board(),
+      'GET /stands/technicians': [userRef(9, 'Tina Tech')],
+      'POST /stands/requests': request({
+        kind: 'other',
+        model: null,
+        title: 'Make a simulator cable',
+        standId: null,
+        standCode: null,
+        zoneName: null,
+      }),
+    });
+    const { user } = renderWithProviders(<StandsPage />, tester);
+    await user.click(await screen.findByRole('button', { name: /Request technician/ }));
+    const form = await screen.findByRole('dialog', { name: 'Request a technician' });
+    await user.click(within(form).getByRole('radio', { name: 'Other work' }));
+    expect(within(form).getByRole('combobox', { name: 'Stand (optional)' })).toBeInTheDocument();
+    expect(within(form).queryByLabelText('Model to install')).not.toBeInTheDocument();
+    await user.click(within(form).getByRole('combobox', { name: 'Technician' }));
+    await user.click(await screen.findByRole('option', { name: 'Tina Tech' }));
+    await user.click(within(form).getByRole('button', { name: 'Send request' }));
+    // The title is required.
+    expect(await within(form).findByText(/what to do/i, { selector: 'p' })).toBeInTheDocument();
+    await user.type(within(form).getByLabelText('What to do'), 'Make a simulator cable');
+    await user.click(within(form).getByRole('button', { name: 'Send request' }));
+    await waitFor(() => expect(api.find('POST', '/stands/requests')).toHaveLength(1));
+    expect(api.find('POST', '/stands/requests')[0]!.body).toEqual({
+      standId: null,
+      projectId: 3,
+      kind: 'other',
+      model: null,
+      title: 'Make a simulator cable',
       technicianId: 9,
       requestedDate: addDaysIso(today, 1),
       note: '',
@@ -470,12 +511,13 @@ describe('Test stands page', () => {
       'GET /stands/work': {
         technician: userRef(9, 'Tina Tech'),
         year: 2026,
-        totals: { install: 3, uninstall: 1, replace: 2, rejected: 1, manual: 4 },
+        totals: { install: 3, uninstall: 1, replace: 2, other: 2, rejected: 1, manual: 4 },
         months: Array.from({ length: 12 }, (_, i) => ({
           month: i + 1,
           install: i === 10 ? 3 : 0,
           uninstall: i === 10 ? 1 : 0,
           replace: i === 9 ? 2 : 0,
+          other: 0,
         })),
         requests: [request({ status: 'done', doneAt: '2026-11-10T03:00:00.000Z' })],
         events: [],
@@ -487,6 +529,7 @@ describe('Test stands page', () => {
     await user.click(await screen.findByRole('radio', { name: 'Technician work' }));
     const totals = await screen.findByLabelText('Totals');
     expect(totals).toHaveTextContent('Install3');
+    expect(totals).toHaveTextContent('Other work2');
     expect(totals).toHaveTextContent('Stand updates4');
     const months = screen.getByRole('table', { name: 'Done per month' });
     expect(within(months).getAllByRole('row')).toHaveLength(3);

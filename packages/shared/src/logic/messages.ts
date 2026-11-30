@@ -68,6 +68,8 @@ export const MESSAGES = T({
   stand_what_install: { en: 'Install {model} at {code}', th: 'ติดตั้ง {model} ที่ {code}' },
   stand_what_replace: { en: 'Replace {model} at {code}', th: 'เปลี่ยนเป็นรุ่น {model} ที่ {code}' },
   stand_what_uninstall: { en: 'Uninstall at {code}', th: 'ถอดแอร์ที่ {code}' },
+  stand_what_other: { en: 'Other work: {title}', th: 'งานอื่นๆ: {title}' },
+  stand_what_other_at: { en: 'Other work: {title} at {code}', th: 'งานอื่นๆ: {title} ที่ {code}' },
   stand_request: { en: '{actor}: {what} on {date}', th: '{actor} ขอ: {what} วันที่ {date}' },
   stand_accepted: {
     en: '{what} accepted for {date} by {actor}',

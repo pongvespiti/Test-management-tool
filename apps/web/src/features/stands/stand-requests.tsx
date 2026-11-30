@@ -39,6 +39,7 @@ export function describeRequest(
   t: StandsT = (text) => standsText('en', text),
 ): string {
   const what = t(STAND_REQUEST_KIND_LABELS[r.kind]);
+  if (r.kind === 'other') return r.title ? `${what}: ${r.title}` : what;
   return r.model ? `${what} ${r.model}` : what;
 }
 
@@ -142,9 +143,11 @@ export function StandRequests({
                         {t(STAND_REQUEST_STATUS_LABELS[r.status])}
                       </StatusPill>
                       <span className="font-semibold">{describeRequest(r, t)}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {t('at {code} · {zone}', { code: r.standCode, zone: r.zoneName })}
-                      </span>
+                      {r.standCode && (
+                        <span className="text-sm text-muted-foreground">
+                          {t('at {code} · {zone}', { code: r.standCode, zone: r.zoneName ?? '' })}
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm">
                       {r.status === 'accepted' || r.status === 'done' ? (
@@ -280,13 +283,20 @@ function ActionDialog({
         <DialogHeader>
           <DialogTitle>{t(text.title)}</DialogTitle>
           <DialogDescription>
-            {t('{what} at {code}, asked by {name} for {date}.', {
-              what: describeRequest(r, t),
-              code: r.standCode,
-              name: r.requestedBy.displayName,
-              date: fmt.date(r.requestedDate),
-            })}
+            {r.standCode
+              ? t('{what} at {code}, asked by {name} for {date}.', {
+                  what: describeRequest(r, t),
+                  code: r.standCode,
+                  name: r.requestedBy.displayName,
+                  date: fmt.date(r.requestedDate),
+                })
+              : t('{what}, asked by {name} for {date}.', {
+                  what: describeRequest(r, t),
+                  name: r.requestedBy.displayName,
+                  date: fmt.date(r.requestedDate),
+                })}
             {action === 'done' &&
+              r.kind !== 'other' &&
               (r.kind === 'uninstall'
                 ? t(' The stand will show as empty.')
                 : t(' The stand will show {model}.', { model: r.model ?? '' }))}

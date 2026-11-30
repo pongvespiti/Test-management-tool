@@ -32,6 +32,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   per-user view in `users.device_table_view` via `PUT /auth/me/preferences`.
 - Reminders (`notifications/reminders.*`): `ReminderScheduler` (timer, off when `REMINDER_SWEEP_MINUTES=0`, always off in tests) calls `RemindersService.sweepAll`; pure date rules in `reminder-rules.ts`; kinds `due_soon`/`overdue` (runs, releases), `booking_soon`, `device_held`; dedupe key per event.
 - Case sets (`library/case-sets.*`): reusable named groups of cases of one suite (`/projects/:id/case-sets`, add/remove cases, max `MAX_CASE_SET_CASES`); `caseSetId` in the run case filter (`execution/snapshot.ts`, `BAD_CASE_SET` 422).
+- Stand requests of kind `other` (technician work without a stand: `title`, `standId` null); completing one changes no stand.
 - Device library (tree of typed items) with revision check (409 on stale save); `GET …/device-library/rename-preview` counts runs a rename would change and runs it skips; rename, map and normalize-runs never touch runs of completed plans.
 - Stand QR pages: `GET /stands/code/:code`, stand problems (`stand_issues`: `POST /stands/:id/issues`
   by anyone, `GET /stands/issues`, `POST /stands/issues/:id/resolve` technicians/admins; technicians
