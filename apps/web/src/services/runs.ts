@@ -1,9 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import type {
   bulkResultSchema,
   createRunSchema,
   duplicateRunSchema,
+  Paged,
+  PlanStatus,
   RunCaseDetailDTO,
   RunCaseDTO,
   RunDTO,
@@ -28,6 +30,37 @@ function useInvalidateExecution(projectId: number) {
     void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
     void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
   };
+}
+
+/** Filters of the project-wide run list (`GET …/runs`); omitted = no restriction. */
+export interface RunListParams {
+  q?: string;
+  planStatus?: PlanStatus[];
+  testerId?: number;
+  buildId?: number;
+  /** Inclusive `YYYY-MM-DD` range matched against a run's tested date or due date. */
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export function useProjectRuns(projectId: number, params: RunListParams = {}) {
+  return useQuery({
+    queryKey: qk.runList(projectId, params),
+    queryFn: () =>
+      api.get<Paged<RunDTO>>(`/projects/${projectId}/runs`, {
+        q: params.q,
+        planStatus: params.planStatus,
+        testerId: params.testerId,
+        buildId: params.buildId,
+        from: params.from,
+        to: params.to,
+        page: params.page,
+        pageSize: params.pageSize,
+      }),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useRuns(projectId: number, planId: number | null) {

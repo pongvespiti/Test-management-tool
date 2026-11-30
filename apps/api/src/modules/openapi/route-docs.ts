@@ -778,6 +778,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 201,
     response: 'RunDTO',
   },
+  'GET /api/v1/projects/{projectId}/runs': {
+    tag: 'Runs',
+    summary: 'Runs of every plan (most recently changed first, paged)',
+    success: 200,
+    response: 'Paged<RunDTO>',
+  },
   'GET /api/v1/projects/{projectId}/runs/{runId}': {
     tag: 'Runs',
     summary: 'Run details with counts and estimate',

@@ -1,8 +1,16 @@
 import { textMessage } from '@tmt/shared';
 import { Injectable } from '@nestjs/common';
 import type { TestPlan, TestRun } from '@tmt/database';
-import type { CreateRunInput, DuplicateRunInput, RunDTO, UpdateRunInput } from '@tmt/shared';
+import type {
+  CreateRunInput,
+  DuplicateRunInput,
+  ListProjectRunsQuery,
+  Paged,
+  RunDTO,
+  UpdateRunInput,
+} from '@tmt/shared';
 import { conflict, unprocessable } from '../../common/errors/app.exception.js';
+import { pageWindow, paged } from '../../common/http/pagination.js';
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { assertActiveUser, parseDateOnly } from '../../common/users/user-refs.js';
@@ -23,6 +31,7 @@ import {
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
+import { projectRunsWhere } from './run-list.js';
 import { copyRunSnapshot, insertRunCases, snapshotCases } from './snapshot.js';
 import { markReviewsChanged } from './review-changes.js';
 import { notifyUsers } from '../notifications/notify.js';
@@ -60,6 +69,24 @@ export class RunsService {
       db,
       runs.map((run) => ({ run, plan })),
     );
+  }
+
+  /** One page of the runs of every plan of the project, most recently changed first. */
+  async listForProject(projectId: number, q: ListProjectRunsQuery): Promise<Paged<RunDTO>> {
+    const db = this.prisma.db;
+    const where = projectRunsWhere(projectId, q);
+    const total = await db.testRun.count({ where });
+    const rows = await db.testRun.findMany({
+      where,
+      include: { plan: true },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      ...pageWindow(q.page, q.pageSize),
+    });
+    const items = await buildRunDTOs(
+      db,
+      rows.map(({ plan, ...run }) => ({ run, plan })),
+    );
+    return paged(items, total, q.page, q.pageSize);
   }
 
   async get(projectId: number, runId: number): Promise<RunDTO> {

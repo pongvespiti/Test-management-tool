@@ -51,7 +51,7 @@ from the others.
 | `modules/projects`                                 | projects, members, roles, project settings, releases and their builds                                                                 |
 | `modules/library`                                  | suites, sections, test cases, versions, review workflow, shared steps                                                                 |
 | `modules/imports`                                  | Excel import wizard (preview, dry run, commit), JUnit import                                                                          |
-| `modules/execution`                                | plans, runs, run cases, results, history, bulk actions                                                                                |
+| `modules/execution`                                | plans, runs (also one project-wide run list), run cases, results, history, bulk actions                                               |
 | `modules/defects`                                  | defects, links to run cases, workflow transitions                                                                                     |
 | `modules/templates`                                | report templates (upload, check, default)                                                                                             |
 | `modules/reports`                                  | run report, plan/run Excel export, trend, summary by dimensions (+ saved views), reopens, schedule                                    |

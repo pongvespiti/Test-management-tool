@@ -12,6 +12,7 @@ import {
   JUNIT_MATCH_MODES,
   JUNIT_SKIPPED_AS,
   MATRIX_GROUP_BY,
+  PLAN_STATUSES,
   RERUN_STATUSES,
   RESULT_STATUSES,
   RUN_CASE_STATUSES,
@@ -63,6 +64,25 @@ export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 export const listPlansQuerySchema = z.object({
   releaseId: idSchema.optional(),
 });
+
+/**
+ * `GET …/runs`: the runs of every plan of the project (newest activity first, paged). All given
+ * filters are ANDed. `from`/`to` (inclusive) match a run whose tested date or due date is inside.
+ */
+export const listProjectRunsQuerySchema = paginationSchema
+  .extend({
+    q: z.string().trim().max(200).optional(),
+    planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
+    testerId: idSchema.optional(),
+    buildId: idSchema.optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    message: '`from` must not be after `to`',
+    path: ['to'],
+  });
+export type ListProjectRunsQuery = z.infer<typeof listProjectRunsQuerySchema>;
 
 export const runCodeSchema = requiredLine(60);
 

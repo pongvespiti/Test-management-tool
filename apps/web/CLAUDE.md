@@ -23,6 +23,10 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (Web section).
 
 Tokens in `src/app/globals.css` (page #eef2f8, primary #2457d6, radius 0.75rem, `--shadow-card`, `--shadow-bar`, `--shadow-primary`, sidebar gradient `--sidebar` to `--sidebar-end`). Fonts: Inter for English, then IBM Plex Sans Thai (`@fontsource`). Uppercase only for column headers (`ui/table.tsx`; `scope="row"` cells keep normal text). Selected menu item = white card, blue text, blue left bar. Approved mockup: `docs/mockups/theme-b/`. Known difference: the Dashboard topic table headings are uppercase, the mockup has normal case.
 
+## Test runs list
+
+`features/runs/project-runs-page.tsx` (route `/projects/<id>/runs`, menu "Test runs" in Testing; "Test plans" no longer highlights for run pages' list): filters in the URL (`q, status, tester (id|me), build, from, to, page`, `use-project-runs-url-state.ts`), data from `useProjectRuns()` (`GET /projects/:id/runs`). A row opens the run; the plan link opens the owning plan. `new-run-dialog.tsx` asks for the plan (not completed ones) and then reuses `features/plans/new-run-form`. Run page breadcrumbs still go Test plans → plan → run.
+
 ## Test plan table
 
 `features/plans/test-plan-form.tsx`: a row marked “Not tested in this step” is one line on screen (chevron to open, per topic block state in `TopicRows`, always open in review mode). Print (`test-plan-print.tsx`) and Excel also make it a short row without pictures (print: content clipped to about 3 lines; Excel: row height at most `NOT_TESTED_ROW_HEIGHT` in `test-plan-xlsx.ts`).

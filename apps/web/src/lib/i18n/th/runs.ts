@@ -1,5 +1,23 @@
 /** Thai wording of the Test run pages, the run report and Exploratory sessions. */
 export const TH_RUNS: Readonly<Record<string, string>> = {
+  // Test runs list (all runs of the project)
+  'Search run, scenario, plan or suite': 'ค้นหารอบทดสอบ สถานการณ์ แผน หรือชุดทดสอบ',
+  'Search test runs': 'ค้นหารอบทดสอบ',
+  'Filter by plan status': 'กรองตามสถานะแผน',
+  'All plan statuses': 'ทุกสถานะของแผน',
+  'Filter by tester': 'กรองตามผู้ทดสอบ',
+  'Any tester': 'ผู้ทดสอบทุกคน',
+  'From date': 'ตั้งแต่วันที่',
+  'To date': 'ถึงวันที่',
+  'Loading test runs…': 'กำลังโหลดรอบทดสอบ…',
+  'No test runs match': 'ไม่มีรอบทดสอบที่ตรงกัน',
+  'A test run executes one suite on one configuration. Add runs from a test plan, or here with “New test run”.':
+    'หนึ่งรอบทดสอบรันหนึ่งชุดทดสอบบนหนึ่งชุดการตั้งค่า เพิ่มรอบจากหน้าแผนการทดสอบ หรือที่นี่ด้วย “New test run”',
+  Plan: 'แผน',
+  overdue: 'เกินกำหนด',
+  'No plan can take a new run: create a plan first, or reopen a completed one.':
+    'ไม่มีแผนที่รับรอบทดสอบใหม่ได้ ให้สร้างแผนก่อน หรือเปิดแผนที่เสร็จแล้วอีกครั้ง',
+  'Choose the plan this run belongs to': 'เลือกแผนที่รอบทดสอบนี้อยู่ใต้',
   // Defects of this run
   'Defects of this run': 'Defect ของรอบทดสอบนี้',
   'Defects could not be loaded': 'โหลด defect ไม่ได้',

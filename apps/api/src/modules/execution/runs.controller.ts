@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Res,
   type StreamableFile,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import {
   assignRunCasesSchema,
   createRunSchema,
   duplicateRunSchema,
+  listProjectRunsQuerySchema,
   removeRunCasesSchema,
   rerunSchema,
   updateRunSchema,
@@ -23,6 +25,8 @@ import {
   type AssignRunCasesInput,
   type CreateRunInput,
   type DuplicateRunInput,
+  type ListProjectRunsQuery,
+  type Paged,
   type RemoveRunCasesInput,
   type RerunInput,
   type RunCaseDTO,
@@ -83,6 +87,16 @@ export class RunsController {
     @Body({ schema: createRunSchema }) body: CreateRunInput,
   ): Promise<RunDTO> {
     return this.runs.create(ctx, me, planId, body);
+  }
+
+  /** Runs of every plan, most recently changed first, paged; filters by text, plan status, tester, build and dates. */
+  @Get('runs')
+  @ProjectPermission('read')
+  listForProject(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: listProjectRunsQuerySchema }) q: ListProjectRunsQuery,
+  ): Promise<Paged<RunDTO>> {
+    return this.runs.listForProject(ctx.id, q);
   }
 
   @Get('runs/:runId')

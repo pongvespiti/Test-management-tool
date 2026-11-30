@@ -12,6 +12,7 @@ import {
   ListChecks,
   ListPlus,
   ListTodo,
+  Play,
   ScrollText,
   Settings,
   ShieldUser,
@@ -58,12 +59,8 @@ export function projectNav(projectId: number, can: (permission: string) => boole
       title: 'Testing',
       items: [
         { label: 'My work', href: routes.myWork(projectId), icon: ListTodo },
-        {
-          label: 'Test plans',
-          href: routes.plans(projectId),
-          icon: ClipboardList,
-          also: [routes.runs(projectId)],
-        },
+        { label: 'Test plans', href: routes.plans(projectId), icon: ClipboardList },
+        { label: 'Test runs', href: routes.runs(projectId), icon: Play },
         { label: 'Exploratory', href: routes.sessions(projectId), icon: Compass },
         { label: 'Defects', href: routes.defects(projectId), icon: Bug },
       ],

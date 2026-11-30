@@ -13,6 +13,7 @@ export const HELP_KEYS = [
   'my-work',
   'plans',
   'plan',
+  'runs',
   'run',
   'run-report',
   'defects',
@@ -141,6 +142,27 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'พิมพ์หรือส่งออกรายงาน ผู้จัดทำ ผู้ตรวจสอบ และผู้อนุมัติลงนามในระบบ',
       ],
       note: 'แผนที่เสร็จแล้วจะถูกล็อก ต้องเปิดแผนอีกครั้งก่อนจึงแก้ได้',
+    },
+  },
+  runs: {
+    en: {
+      about:
+        'Every test run of the project, whichever plan it belongs to, with its results and pass rate.',
+      steps: [
+        'Search, or filter by plan status, tester, build and date.',
+        'Open a run to record results, or open its plan to review and export the report.',
+        'A new run is always created under a plan, so choose the plan first.',
+      ],
+      note: 'Test plans stay the place where the controlled report is written and exported.',
+    },
+    th: {
+      about: 'รอบทดสอบ (run) ทั้งหมดของโปรเจกต์ ไม่ว่าจะอยู่ใต้แผนไหน พร้อมผลและอัตราผ่าน',
+      steps: [
+        'ค้นหา หรือกรองตามสถานะแผน ผู้ทดสอบ บิลด์ และวันที่',
+        'เปิดรอบทดสอบเพื่อบันทึกผล หรือเปิดแผนเพื่อรีวิวและส่งออกรายงาน',
+        'รอบทดสอบใหม่ต้องสร้างใต้แผนเสมอ จึงต้องเลือกแผนก่อน',
+      ],
+      note: 'แผนการทดสอบยังเป็นที่เขียนและส่งออกรายงานตามฟอร์มควบคุม',
     },
   },
   run: {

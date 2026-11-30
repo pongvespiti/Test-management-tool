@@ -1,0 +1,138 @@
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import type { Paged, PlanDTO, RunDTO } from '@tmt/shared';
+import type { Suite } from '@tmt/database';
+import {
+  createCase,
+  createProject,
+  createSection,
+  createSuite,
+  createTestApp,
+  createUser,
+  expectBody,
+  login,
+  type Client,
+  type TestApp,
+} from './helpers.js';
+
+let t: TestApp;
+let lead: Client;
+let outsider: Client;
+let P: string;
+let suite: Suite;
+let planA: PlanDTO;
+let planB: PlanDTO;
+let testerId: number;
+let runs: Record<string, RunDTO>;
+
+const list = async (query = ''): Promise<Paged<RunDTO>> =>
+  expectBody<Paged<RunDTO>>(await lead.get(`${P}/runs${query}`), 200);
+const codes = (page: Paged<RunDTO>): string[] => page.items.map((r) => r.code).sort();
+
+beforeAll(async () => {
+  t = await createTestApp();
+  const l = await createUser(t.prisma, 'lead');
+  const tester = await createUser(t.prisma, 'tester');
+  testerId = tester.id;
+  await createUser(t.prisma, 'outsider');
+  const projectId = (
+    await createProject(t.prisma, 'RUNS', [
+      { userId: l.id, role: 'lead' },
+      { userId: tester.id, role: 'tester' },
+    ])
+  ).id;
+  const otherId = (await createProject(t.prisma, 'OTHER', [{ userId: l.id, role: 'lead' }])).id;
+  P = `/projects/${projectId}`;
+  lead = await login(t, 'lead');
+  outsider = await login(t, 'outsider');
+  suite = await createSuite(t, projectId, { name: 'Adapter operation test', prefix: 'AO' });
+  const section = await createSection(t, suite.id, 'All');
+  await createCase(t, suite, l.id, { title: 'Pair', sectionId: section.id });
+  planA = expectBody<PlanDTO>(
+    await lead.post(`${P}/plans`, { docNo: 'PL-ALPHA', title: 'Install step' }),
+    201,
+  );
+  planB = expectBody<PlanDTO>(
+    await lead.post(`${P}/plans`, { docNo: 'PL-BETA', title: 'Update step' }),
+    201,
+  );
+  const make = async (plan: PlanDTO, code: string, extra: Record<string, unknown> = {}) =>
+    expectBody<RunDTO>(
+      await lead.post(`${P}/plans/${plan.id}/runs`, { suiteId: suite.id, code, ...extra }),
+      201,
+    );
+  runs = {
+    a1: await make(planA, 'A1', { testerId, dueDate: '2026-12-02' }),
+    a2: await make(planA, 'A2', { dueDate: '2026-12-20' }),
+    b1: await make(planB, 'B1', { testerId, scenario: 'Cold start' }),
+  };
+  // A run of another project must never show up here.
+  const otherSuite = await createSuite(t, otherId, { name: 'Other', prefix: 'OT' });
+  const otherSection = await createSection(t, otherSuite.id, 'All');
+  await createCase(t, otherSuite, l.id, { title: 'Other case', sectionId: otherSection.id });
+  const otherPlan = expectBody<PlanDTO>(
+    await lead.post(`/projects/${otherId}/plans`, { docNo: 'PL-OTHER', title: 'Elsewhere' }),
+    201,
+  );
+  expectBody<RunDTO>(
+    await lead.post(`/projects/${otherId}/plans/${otherPlan.id}/runs`, {
+      suiteId: otherSuite.id,
+      code: 'X1',
+    }),
+    201,
+  );
+});
+afterAll(() => t.close());
+
+describe('GET /projects/:id/runs', () => {
+  it('lists the runs of every plan of the project only, with plan and counts', async () => {
+    const page = await list();
+    expect(page).toMatchObject({ total: 3, page: 1 });
+    expect(codes(page)).toEqual(['A1', 'A2', 'B1']);
+    const b1 = page.items.find((r) => r.code === 'B1')!;
+    expect(b1).toMatchObject({
+      planDocNo: 'PL-BETA',
+      planTitle: 'Update step',
+      planStatus: 'draft',
+    });
+    expect(b1.counts.untested).toBe(1);
+    expect(b1.tester?.id).toBe(testerId);
+  });
+
+  it('puts the most recently changed run first', async () => {
+    await lead.patch(`${P}/runs/${runs.a2!.id}`, { remark: 'touched' });
+    expect((await list()).items[0]!.code).toBe('A2');
+  });
+
+  it('pages the list', async () => {
+    const first = await list('?pageSize=2');
+    expect(first).toMatchObject({ total: 3, page: 1, pageSize: 2 });
+    expect(first.items).toHaveLength(2);
+    const second = await list('?pageSize=2&page=2');
+    expect(second.items).toHaveLength(1);
+    expect(codes(first).concat(codes(second)).sort()).toEqual(['A1', 'A2', 'B1']);
+  });
+
+  it('searches run code, scenario, plan number and plan title', async () => {
+    expect(codes(await list('?q=cold'))).toEqual(['B1']);
+    expect(codes(await list('?q=PL-ALPHA'))).toEqual(['A1', 'A2']);
+    expect(codes(await list('?q=update'))).toEqual(['B1']);
+    expect(codes(await list('?q=a2'))).toEqual(['A2']);
+    expect((await list('?q=%25')).total).toBe(0);
+  });
+
+  it('filters by tester, plan status and dates', async () => {
+    expect(codes(await list(`?testerId=${testerId}`))).toEqual(['A1', 'B1']);
+    expect(codes(await list('?planStatus=draft'))).toEqual(['A1', 'A2', 'B1']);
+    expect((await list('?planStatus=completed')).total).toBe(0);
+    expect(codes(await list('?from=2026-12-01&to=2026-12-05'))).toEqual(['A1']);
+    expect(codes(await list('?from=2026-12-10'))).toEqual(['A2']);
+  });
+
+  it('refuses a range that ends before it starts', async () => {
+    expect((await lead.get(`${P}/runs?from=2026-12-10&to=2026-12-01`)).status).toBe(400);
+  });
+
+  it('is closed to people outside the project', async () => {
+    expect((await outsider.get(`${P}/runs`)).status).toBe(404);
+  });
+});

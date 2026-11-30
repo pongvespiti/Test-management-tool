@@ -15,7 +15,7 @@ describe('navigation config', () => {
   it('groups the project menu as approved', () => {
     expect(items(ALL)).toEqual([
       ['Overview', ['Dashboard', 'Reports']],
-      ['Testing', ['My work', 'Test plans', 'Exploratory', 'Defects']],
+      ['Testing', ['My work', 'Test plans', 'Test runs', 'Exploratory', 'Defects']],
       ['Planning', ['Releases', 'Team']],
       ['Lab', ['Devices', 'Test stands']],
       ['Library', ['Test cases', 'Requirements', 'Shared steps', 'Case sets', 'Case reviews']],
@@ -62,12 +62,16 @@ describe('navigation config', () => {
     ).toBe('Admin');
   });
 
-  it('marks the dashboard only on exact match and plans also for runs', () => {
+  it('marks the dashboard only on exact match and keeps plans and runs apart', () => {
     const all = projectNav(3, ALL).flatMap((s) => s.items);
     const dashboard = all.find((i) => i.label === 'Dashboard')!;
     const plans = all.find((i) => i.label === 'Test plans')!;
+    const runs = all.find((i) => i.label === 'Test runs')!;
     expect(isNavItemActive('/projects/3', dashboard)).toBe(true);
     expect(isNavItemActive('/projects/3/plans', dashboard)).toBe(false);
-    expect(isNavItemActive('/projects/3/runs/7/report', plans)).toBe(true);
+    expect(isNavItemActive('/projects/3/plans/5', plans)).toBe(true);
+    expect(isNavItemActive('/projects/3/runs', runs)).toBe(true);
+    expect(isNavItemActive('/projects/3/runs/7/report', runs)).toBe(true);
+    expect(isNavItemActive('/projects/3/runs/7/report', plans)).toBe(false);
   });
 });
