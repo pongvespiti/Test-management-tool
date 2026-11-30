@@ -577,6 +577,8 @@ function TopicRows({
 }) {
   const t = useT();
   const span = Math.max(1, topic.rows.length);
+  // With several sub-topics the topic sits in the middle of them; with one it lines up at the top.
+  const valign = span > 1 ? 'align-middle' : 'align-top';
   // Rows marked “Not tested in this step” show on one line until opened (screen only).
   const [shown, setShown] = useState<ReadonlySet<TestPlanItemDTO['id']>>(new Set());
   const toggleShown = (id: TestPlanItemDTO['id']) =>
@@ -589,7 +591,7 @@ function TopicRows({
     <>
       <TableCell
         rowSpan={span}
-        className="w-12 pl-5 align-top font-semibold text-muted-foreground tabular-nums"
+        className={cn('w-12 pl-5 font-semibold text-muted-foreground tabular-nums', valign)}
       >
         {topic.no}
       </TableCell>
@@ -597,7 +599,8 @@ function TopicRows({
         rowSpan={span}
         data-anchor={`topic:${topic.id}`}
         className={cn(
-          'relative max-w-[200px] min-w-[150px] align-top whitespace-normal',
+          'relative max-w-[200px] min-w-[150px] whitespace-normal',
+          valign,
           openAt(`topic:${topic.id}`) > 0 && 'bg-[#FFF3BF]',
           reviewMode && 'cursor-crosshair',
         )}
