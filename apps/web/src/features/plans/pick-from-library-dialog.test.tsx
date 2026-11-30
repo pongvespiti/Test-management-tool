@@ -132,4 +132,26 @@ describe('PickFromLibraryDialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Add' })).toBeDisabled();
     expect(onPick).not.toHaveBeenCalled();
   });
+
+  it('does not list retired values, nor ask about them under a value that is picked', async () => {
+    const retired: DeviceLibrary = {
+      ...LIB,
+      items: LIB.items.map((i) => (['i4', 'i8'].includes(i.id) ? { ...i, retired: true } : i)),
+    };
+    const { user, onPickRows } = setup({ library: retired });
+    const dialog = await screen.findByRole('dialog', { name: 'Pick from library' });
+    expect(
+      within(dialog).queryByRole('checkbox', { name: 'Unit model U2' }),
+    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('checkbox', { name: 'OS ver 16' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('checkbox', { name: 'Build b1' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Mobile Phone A' }));
+    expect(within(dialog).queryByRole('radio', { name: /OS ver/ })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(pairs(onPickRows.mock.calls[0]![0][0]!)).toEqual([
+      ['Platform', 'Android'],
+      ['Mobile', 'Phone A'],
+      ['OS ver', '15'],
+    ]);
+  });
 });

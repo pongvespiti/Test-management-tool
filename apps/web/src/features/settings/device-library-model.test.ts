@@ -6,6 +6,7 @@ import {
   moveUnder,
   removeItem,
   renameType,
+  setItemRetired,
   setTypeColor,
   suggestTypes,
 } from './device-library-model';
@@ -77,5 +78,13 @@ describe('device library model', () => {
   it('suggests the types used by siblings first, then all others', () => {
     expect(suggestTypes(lib(), 'g3')).toEqual(['Adapter FW', 'Adapter type', 'Platform']);
     expect(suggestTypes(lib(), null)).toEqual(['Adapter type', 'Platform', 'Adapter FW']);
+  });
+
+  it('retires an item and brings it back without leaving a flag', () => {
+    const retired = setItemRetired(lib(), 'g2', true);
+    expect(retired.items.find((i) => i.id === 'g2')?.retired).toBe(true);
+    expect(retired.items.find((i) => i.id === 'f1')?.retired).toBeUndefined();
+    const back = setItemRetired(retired, 'g2', false);
+    expect(back.items.find((i) => i.id === 'g2')).toEqual(lib().items[0]);
   });
 });

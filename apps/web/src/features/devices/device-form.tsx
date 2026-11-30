@@ -5,6 +5,7 @@ import {
   DEVICE_KINDS,
   DEVICE_KIND_LABELS,
   itemPath,
+  isInactive,
   osSuggestions,
   type DeviceDTO,
 } from '@tmt/shared';
@@ -44,10 +45,12 @@ export function DeviceForm({ device, onClose }: { device: DeviceDTO | null; onCl
   const [model, setModel] = useState(device?.model ?? '');
   const [libraryItemId, setLibraryItemId] = useState<string | null>(device?.libraryItemId ?? null);
   const library = useDeviceLibrary(projectId).data ?? { types: [], items: [] };
-  const modelOptions = library.items.map((i) => ({
-    value: i.id,
-    label: itemPath(library, i.id) ?? i.value,
-  }));
+  const modelOptions = library.items
+    .filter((i) => i.id === libraryItemId || !isInactive(library, i.id))
+    .map((i) => ({
+      value: i.id,
+      label: itemPath(library, i.id) ?? i.value,
+    }));
   const osOptions = libraryItemId ? osSuggestions(library, libraryItemId) : [];
   const [serial, setSerial] = useState(device?.serial ?? '');
   const [osVersion, setOsVersion] = useState(device?.osVersion ?? '');

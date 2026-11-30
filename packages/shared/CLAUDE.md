@@ -11,7 +11,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 - `src/dto.ts` — response DTO types (e.g. `OptionsDTO`, `TestPlanItemDTO`, `ProjectDTO`,
   `MeDTO`). Anything the web renders as a list/limit that the backend owns belongs in a DTO.
 - `src/logic/*` — pure domain logic with full tests in `test/`:
-  `device-library.ts` (tree of typed items, suggestions `suggestValues`/`suggestItems`, `resolvePick` (pick with choices followed to any depth), rename,
+  `device-library.ts` (tree of typed items, suggestions `suggestValues`/`suggestItems`, `resolvePick` (pick with choices followed to any depth), `retired` items (`isInactive`, `activeChildrenOf`: hidden from suggestions, picks, OS values and device links, still valid for runs), rename,
   respell, link candidates), `device-table.ts` (the `DeviceTable` type: columns with label and typeId, rows of
   strings; `deviceTableFromRuns`, `deviceTableFromText`, `deviceTableText`, `isEmptyTable`,
   `mergeSpans` merges a cell downward only while its value repeats and the cell to its left is

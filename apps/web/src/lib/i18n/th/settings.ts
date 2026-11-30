@@ -30,6 +30,11 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Add a top-level item such as Type RA, Platform Android or Adapter type Gen 2, then add items under it.':
     'เพิ่มรายการระดับบน เช่น Type RA, Platform Android หรือ Adapter type Gen 2 แล้วเพิ่มรายการย่อยไว้ใต้มัน',
   'Delete or move its items first': 'ลบหรือย้ายรายการย่อยของมันก่อน',
+  Retired: 'เลิกใช้แล้ว',
+  'Offer it again in Pick from library and suggestions':
+    'ให้เลือกและแนะนำอีกครั้งใน Pick from library และคำแนะนำ',
+  'Hide it and the items under it from Pick from library and suggestions. Runs that already use it stay valid.':
+    'ซ่อนค่านี้และรายการใต้มันจาก Pick from library และคำแนะนำ รอบทดสอบที่ใช้ค่านี้อยู่แล้วยังถูกต้อง',
   Types: 'ชนิด',
   'Device under test tables': 'ตารางอุปกรณ์ที่ทดสอบ',
   'Default view': 'มุมมองเริ่มต้น',

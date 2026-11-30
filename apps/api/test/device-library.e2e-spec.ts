@@ -155,6 +155,25 @@ describe('device library', () => {
     expect(again.items.find((i) => i.value === 'Gen 2')!.color).toBe('#2B8A3E');
   });
 
+  it('keeps retired values retired and leaves the flag off the others', async () => {
+    const lib = expectBody<DeviceLibraryDTO>(await lead.get(`${P}/device-library`), 200);
+    const retired = {
+      ...lib,
+      items: lib.items.map((i) => (i.value === 'Gen 2' ? { ...i, retired: true } : i)),
+    };
+    const saved = expectBody<DeviceLibraryDTO>(await lead.put(`${P}/device-library`, retired), 200);
+    const again = expectBody<DeviceLibraryDTO>(await viewer.get(`${P}/device-library`), 200);
+    expect(again).toEqual(saved);
+    expect(again.items.find((i) => i.value === 'Gen 2')!.retired).toBe(true);
+    expect(again.items.filter((i) => i.retired)).toHaveLength(1);
+    const restored = {
+      ...again,
+      items: again.items.map((i) => (i.value === 'Gen 2' ? { ...i, retired: undefined } : i)),
+    };
+    const back = expectBody<DeviceLibraryDTO>(await lead.put(`${P}/device-library`, restored), 200);
+    expect(back.items.some((i) => i.retired)).toBe(false);
+  });
+
   it('refuses a save based on an older version of the library', async () => {
     const lib = expectBody<DeviceLibraryDTO>(await lead.get(`${P}/device-library`), 200);
     const add = (value: string) => ({

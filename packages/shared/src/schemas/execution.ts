@@ -446,6 +446,7 @@ export const deviceLibrarySchema = z
           parentId: libraryId.nullable().default(null),
           note: z.string().trim().max(MAX_LIBRARY_NOTE).default(''),
           color: z.string().regex(HEX_COLOR).nullable().default(null),
+          retired: z.boolean().optional(),
         }),
       )
       .max(15000),

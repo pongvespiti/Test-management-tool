@@ -1,6 +1,6 @@
 'use client';
 
-import { typeOfLabel, type DeviceLibrary, type UnlistedValueDTO } from '@tmt/shared';
+import { isInactive, typeOfLabel, type DeviceLibrary, type UnlistedValueDTO } from '@tmt/shared';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -109,7 +109,11 @@ function MapDialog({
   const [picked, setPicked] = useState('');
   const type = value ? typeOfLabel(library, value.label) : undefined;
   const options = [
-    ...new Set(library.items.filter((i) => i.typeId === type?.id).map((i) => i.value)),
+    ...new Set(
+      library.items
+        .filter((i) => i.typeId === type?.id && !isInactive(library, i.id))
+        .map((i) => i.value),
+    ),
   ];
   return (
     <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>

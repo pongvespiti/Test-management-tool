@@ -109,6 +109,22 @@ export function setItemColor(
   return { ...lib, items: lib.items.map((i) => (i.id === itemId ? { ...i, color } : i)) };
 }
 
+/** Retires an item (and so everything under it) or brings it back; a restored item has no flag. */
+export function setItemRetired(
+  lib: DeviceLibrary,
+  itemId: string,
+  retired: boolean,
+): DeviceLibrary {
+  return {
+    ...lib,
+    items: lib.items.map((i) => {
+      if (i.id !== itemId) return i;
+      const { retired: _before, ...rest } = i;
+      return retired ? { ...rest, retired: true } : rest;
+    }),
+  };
+}
+
 /** The note of one item (empty = none). */
 export function setItemNote(lib: DeviceLibrary, itemId: string, note: string): DeviceLibrary {
   return {

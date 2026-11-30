@@ -236,6 +236,42 @@ describe('DeviceLibraryPanel', () => {
     expect(await screen.findByRole('treeitem', { name: 'Adapter type Gen 3' })).toBeInTheDocument();
   });
 
+  it('retires a value and restores it, dimming what sits under it', async () => {
+    const { user, api } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Retire Gen 2' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    const items = lastPut(api).items;
+    expect(items.find((i) => i.id === 'g2')?.retired).toBe(true);
+    expect(items.find((i) => i.id === 'f1')?.retired).toBeUndefined();
+  });
+
+  it('marks a retired value and offers to restore it', async () => {
+    const retiredLib: DeviceLibrary = {
+      ...library(),
+      items: library().items.map((i) => (i.id === 'g2' ? { ...i, retired: true } : i)),
+    };
+    const api = mockApi({
+      'GET /projects/3/device-library': retiredLib,
+      'PUT /projects/3/device-library': ({ body }: ApiCall) => body,
+      'GET /projects/3/device-library/unlisted': { values: [] },
+    });
+    const { user } = renderWithProviders(<DeviceLibraryPanel />, {
+      project: makeProject({ myRole: 'lead' }),
+    });
+    const row = await screen.findByRole('treeitem', { name: 'Adapter type Gen 2' });
+    expect(within(row).getByText('Retired')).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'Restore Gen 2' }));
+    await waitFor(() => expect(api.find('PUT', '/projects/3/device-library')).toHaveLength(1));
+    const saved = api.find('PUT', '/projects/3/device-library')[0]!.body as DeviceLibrary;
+    expect(saved.items.find((i) => i.id === 'g2')).not.toHaveProperty('retired');
+  });
+
+  it('does not offer Retire to viewers', async () => {
+    renderPage('viewer');
+    await screen.findByRole('treeitem', { name: 'Adapter type Gen 2' });
+    expect(screen.queryByRole('button', { name: 'Retire Gen 2' })).not.toBeInTheDocument();
+  });
+
   it('is read-only for viewers', async () => {
     renderPage('viewer');
     await screen.findByRole('treeitem', { name: 'Adapter FW 3.4.3' });

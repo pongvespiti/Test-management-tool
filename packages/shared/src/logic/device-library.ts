@@ -28,6 +28,11 @@ export interface LibraryItem {
   note: string;
   /** Colour of this value's dot (`#RRGGBB`, null / missing = the type's). */
   color?: string | null;
+  /**
+   * Retired: no longer offered (Pick from library, suggestions, device links) together with
+   * everything under it, but still a valid value for runs that already use it.
+   */
+  retired?: boolean;
 }
 
 /** Array order is display order (siblings keep their relative order). */
@@ -146,6 +151,8 @@ interface LibraryIndex {
   /** `typeId + envKey(value)` of every item. */
   valueKeys: Set<string>;
   ancestors: Map<string, LibraryItem[]>;
+  /** Ids of retired items and of every item under a retired one. */
+  inactive: Set<string>;
 }
 
 const indexes = new WeakMap<DeviceLibrary, LibraryIndex>();
@@ -161,6 +168,7 @@ function indexOf(lib: DeviceLibrary): LibraryIndex {
     children: new Map(),
     valueKeys: new Set(),
     ancestors: new Map(),
+    inactive: new Set(),
   };
   for (const t of lib.types)
     if (!index.typeByKey.has(envKey(t.label))) index.typeByKey.set(envKey(t.label), t);
@@ -171,6 +179,12 @@ function indexOf(lib: DeviceLibrary): LibraryIndex {
     else index.children.set(i.parentId, [i]);
     index.valueKeys.add(`${i.typeId}\u0000${envKey(i.value)}`);
   }
+  const retire = (item: LibraryItem) => {
+    if (index.inactive.has(item.id)) return;
+    index.inactive.add(item.id);
+    for (const child of index.children.get(item.id) ?? []) retire(child);
+  };
+  for (const i of lib.items) if (i.retired) retire(i);
   indexes.set(lib, index);
   return index;
 }
@@ -178,6 +192,11 @@ function indexOf(lib: DeviceLibrary): LibraryIndex {
 /** The type a run environment label stands for. */
 export function typeOfLabel(lib: DeviceLibrary, label: string): LibraryType | undefined {
   return indexOf(lib).typeByKey.get(envKey(label));
+}
+
+/** Whether an item is retired, or sits under a retired item: it is no longer offered. */
+export function isInactive(lib: DeviceLibrary, itemId: string): boolean {
+  return indexOf(lib).inactive.has(itemId);
 }
 
 /** Items above an item, nearest first. */
@@ -201,6 +220,11 @@ export function ancestorsOf(lib: DeviceLibrary, itemId: string): LibraryItem[] {
 /** Items directly under an item (null = top level), in library order. */
 export function childrenOf(lib: DeviceLibrary, parentId: string | null): LibraryItem[] {
   return indexOf(lib).children.get(parentId) ?? [];
+}
+
+/** Items directly under an item that are not retired. */
+export function activeChildrenOf(lib: DeviceLibrary, parentId: string | null): LibraryItem[] {
+  return childrenOf(lib, parentId).filter((c) => !isInactive(lib, c.id));
 }
 
 /** Whether every ancestor of the item agrees with the entry of its type, when there is one. */
@@ -228,7 +252,7 @@ export function suggestValues(
   const out: string[] = [];
   const seen = new Set<string>();
   for (const item of indexOf(lib).itemsOfType.get(type.id) ?? []) {
-    if (!agrees(lib, item, others)) continue;
+    if (isInactive(lib, item.id) || !agrees(lib, item, others)) continue;
     const key = envKey(item.value);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -258,16 +282,16 @@ export function suggestItems(
   const out: ValueSuggestion[] = [];
   const seen = new Set<string>();
   for (const item of index.itemsOfType.get(type.id) ?? []) {
-    if (!agrees(lib, item, others)) continue;
+    if (isInactive(lib, item.id) || !agrees(lib, item, others)) continue;
     const key = envKey(item.value);
     if (seen.has(key)) continue;
     seen.add(key);
     const parts: string[] = [];
     const visited = new Set<string>([item.id]);
     for (
-      let c = childrenOf(lib, item.id)[0];
+      let c = activeChildrenOf(lib, item.id)[0];
       c && !visited.has(c.id);
-      c = childrenOf(lib, c.id)[0]
+      c = activeChildrenOf(lib, c.id)[0]
     ) {
       visited.add(c.id);
       parts.push(
@@ -432,7 +456,7 @@ export function resolvePick(
   };
   const descend = (parent: LibraryItem) => {
     const groups = new Map<string, LibraryItem[]>();
-    for (const c of childrenOf(lib, parent.id)) {
+    for (const c of activeChildrenOf(lib, parent.id)) {
       if (seen.has(c.id)) continue;
       groups.set(c.typeId, [...(groups.get(c.typeId) ?? []), c]);
     }
@@ -489,7 +513,10 @@ export function linkCandidate(lib: DeviceLibrary, modelText: string | null): Lib
   if (key === '') return null;
   const index = indexOf(lib);
   const hits = lib.items.filter(
-    (i) => envKey(i.value) === key && (index.children.get(i.id)?.length ?? 0) > 0,
+    (i) =>
+      envKey(i.value) === key &&
+      !index.inactive.has(i.id) &&
+      (index.children.get(i.id)?.length ?? 0) > 0,
   );
   return hits.length === 1 ? hits[0]! : null;
 }
@@ -502,7 +529,7 @@ export function osSuggestions(lib: DeviceLibrary, itemId: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   const walk = (parentId: string) => {
-    for (const child of index.children.get(parentId) ?? []) {
+    for (const child of activeChildrenOf(lib, parentId)) {
       const label = envKey(index.typeById.get(child.typeId)?.label ?? '');
       if (OS_TYPE.test(label) && !seen.has(envKey(child.value))) {
         seen.add(envKey(child.value));

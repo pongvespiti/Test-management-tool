@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  isInactive,
   type DeviceLibrary,
   type LibraryItem,
   type LibraryType,
@@ -11,6 +12,8 @@ import {
   ArrowDown,
   ArrowUp,
   CornerDownRight,
+  ArchiveRestore,
+  Archive,
   ListTree,
   Palette,
   Pencil,
@@ -57,6 +60,7 @@ import {
   removeItem,
   setItemColor,
   setItemNote,
+  setItemRetired,
   setTypeColor,
   setTypeDetails,
   suggestTypes,
@@ -535,6 +539,8 @@ export function DeviceLibraryPanel() {
               {rows.map(({ item, depth }) => {
                 const type = typeOf(item);
                 const hasChildren = lib.items.some((i) => i.parentId === item.id);
+                const retired = item.retired === true;
+                const dimmed = isInactive(lib, item.id);
                 return (
                   <li
                     key={item.id}
@@ -542,7 +548,7 @@ export function DeviceLibraryPanel() {
                     aria-level={depth}
                     aria-selected={false}
                     aria-label={`${type?.label ?? ''} ${item.value}`}
-                    className="group flex items-center gap-2 rounded-md py-1 pr-1 hover:bg-muted/50"
+                    className={`group flex items-center gap-2 rounded-md py-1 pr-1 hover:bg-muted/50 ${dimmed ? 'opacity-60' : ''}`}
                     style={{ paddingLeft: 8 + (depth - 1) * 22 }}
                   >
                     {depth > 1 && (
@@ -550,6 +556,11 @@ export function DeviceLibraryPanel() {
                     )}
                     <TypeChip type={type} />
                     <span className="text-sm font-medium">{item.value}</span>
+                    {retired && (
+                      <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                        {t('Retired')}
+                      </span>
+                    )}
                     {item.note && (
                       <span
                         className="min-w-0 truncate text-xs text-muted-foreground"
@@ -592,6 +603,19 @@ export function DeviceLibraryPanel() {
                           }
                         >
                           <Pencil />
+                        </IconButton>
+                        <IconButton
+                          label={retired ? `Restore ${item.value}` : `Retire ${item.value}`}
+                          title={
+                            retired
+                              ? t('Offer it again in Pick from library and suggestions')
+                              : t(
+                                  'Hide it and the items under it from Pick from library and suggestions. Runs that already use it stay valid.',
+                                )
+                          }
+                          onClick={() => void commit(setItemRetired(lib, item.id, !retired))}
+                        >
+                          {retired ? <ArchiveRestore /> : <Archive />}
                         </IconButton>
                         <IconButton
                           label={`Edit note of ${item.value}`}

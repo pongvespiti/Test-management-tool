@@ -4,6 +4,7 @@ import {
   combineRows,
   envKey,
   mergeEntries,
+  isInactive,
   resolvePick,
   type DeviceDTO,
   type DeviceLibrary,
@@ -114,7 +115,9 @@ export function PickFromLibraryDialog({
   const tooMany = !missing && room !== undefined && adding > room;
 
   const rows = flattenLibrary(library).filter(
-    ({ item }) => !search.trim() || envKey(item.value).includes(envKey(search)),
+    ({ item }) =>
+      !isInactive(library, item.id) &&
+      (!search.trim() || envKey(item.value).includes(envKey(search))),
   );
 
   return (
