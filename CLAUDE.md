@@ -101,8 +101,8 @@ MCP server, manual hour logging, SSO/LDAP (for now).
 
 ## Getting the code out / deploying
 
-- The work was done in a cloud session; **103 commits on `main` were never pushed** (the git proxy
-  returned 403). If you are reading this from a fresh checkout they are already with you.
+- The work was done in a cloud session; all commits on `main` were pushed on 2026-12-01 (from a git bundle; this cloud session's git proxy
+  still returns 403, so new work leaves the same way).
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
   `20261203000000_device_table_views`, `20261204000000_print_setup`, `20261205000000_stand_issues`, `20261206000000_case_sets`, `20261207000000_time_reminders`, `20261208000000_other_work`.
