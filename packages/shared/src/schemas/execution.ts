@@ -89,6 +89,25 @@ export const listProjectRunsQuerySchema = paginationSchema
   });
 export type ListProjectRunsQuery = z.infer<typeof listProjectRunsQuerySchema>;
 
+/** Same filters as the run list, without paging: every matching run is counted into its group. */
+export const listRunGroupsQuerySchema = z
+  .object({
+    q: z.string().trim().max(200).optional(),
+    planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
+    planId: idSchema.optional(),
+    topic: z.string().trim().min(1).max(200).optional(),
+    suiteId: idSchema.optional(),
+    testerId: idSchema.optional(),
+    buildId: idSchema.optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    message: '`from` must not be after `to`',
+    path: ['to'],
+  });
+export type ListRunGroupsQuery = z.infer<typeof listRunGroupsQuerySchema>;
+
 export const runCodeSchema = requiredLine(60);
 
 /**

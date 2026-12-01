@@ -10,6 +10,13 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'From date': 'ตั้งแต่วันที่',
   'To date': 'ถึงวันที่',
   'Loading test runs…': 'กำลังโหลดรอบทดสอบ…',
+  'Group by': 'จัดกลุ่มตาม',
+  'Topic → Sub topic': 'หัวข้อ → หัวข้อย่อย',
+  'No grouping': 'ไม่จัดกลุ่ม',
+  'Expand {name}': 'ขยาย {name}',
+  'Collapse {name}': 'ยุบ {name}',
+  'Show more runs': 'แสดงรอบเพิ่ม',
+  'Could not load the test runs.': 'โหลดรอบทดสอบไม่ได้',
   'No test runs match': 'ไม่มีรอบทดสอบที่ตรงกัน',
   'A test run executes one suite on one configuration. Add runs from a test plan, or here with “New test run”.':
     'หนึ่งรอบทดสอบรันหนึ่งชุดทดสอบบนหนึ่งชุดการตั้งค่า เพิ่มรอบจากหน้าแผนการทดสอบ หรือที่นี่ด้วย “New test run”',

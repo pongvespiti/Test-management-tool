@@ -1,9 +1,8 @@
 'use client';
 
-import { formatPercent, PLAN_STATUSES, passRateOf, type PlanStatus } from '@tmt/shared';
+import { PLAN_STATUSES, type PlanStatus } from '@tmt/shared';
 import { PLAN_STATUS_LABELS } from '@/lib/labels';
 import { Play, Plus } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Suspense, useId, useMemo, useState } from 'react';
 import { usePlans } from '@/services/plans';
@@ -17,25 +16,16 @@ import { ViewOptionsMenu, type ViewColumn } from '@/components/common/view-optio
 import { DateInput } from '@/components/common/date-input';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
-import { JudgementBadge } from '@/components/common/badges';
 import { LoadingOverlay, PagePagination, SearchInput } from '@/components/common/list-controls';
 import { MultiSelect } from '@/components/common/multi-select';
 import { PageHeader } from '@/components/common/page-header';
-import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { PlanStatusPill } from '@/features/plans/plan-status-pill';
+import { Table, TableBody } from '@/components/ui/table';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useHiddenColumns } from '@/hooks/use-hidden-columns';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { formatDate, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
@@ -43,9 +33,10 @@ import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { useBuilds } from '@/services/builds';
 import { useMembers } from '@/services/projects';
-import { useProjectRuns } from '@/services/runs';
-import { runDue } from './due';
+import { useProjectRuns, useRunGroups } from '@/services/runs';
 import { NewRunDialog } from './new-run-dialog';
+import { allClosed, allOpen, RunGroupsTable, type GroupOpenState } from './run-groups-table';
+import { RunRow, RunsTableHead } from './run-table-parts';
 import { useProjectRunsUrlState } from './use-project-runs-url-state';
 
 const STATUS_OPTIONS = PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABELS[s] }));
@@ -60,6 +51,13 @@ const COLUMNS: readonly ViewColumn[] = [
   { id: 'judgement', label: 'Judgement' },
 ];
 const HIDDEN_COLUMNS_KEY = 'tmt:runsHiddenColumns';
+/** How the list is grouped (kept per browser): by Topic → Sub topic, or one flat list. */
+const GROUP_BY_KEY = 'tmt:runsGroupBy';
+const GROUP_BY_VALUES = ['topic', 'none'] as const;
+const GROUP_BY_OPTIONS = [
+  { value: 'topic', label: 'Topic → Sub topic' },
+  { value: 'none', label: 'No grouping' },
+];
 
 /** Route `/projects/[projectId]/runs`. */
 export function ProjectRunsPage() {
@@ -97,7 +95,13 @@ function ProjectRuns() {
   const creator = useModalTarget<true>();
 
   const testerId = url.tester === 'me' ? user?.id : (url.tester ?? undefined);
-  const runs = useProjectRuns(projectId, {
+  const [groupBy, setGroupBy] = useStoredChoice(GROUP_BY_KEY, GROUP_BY_VALUES, 'topic');
+  const grouped = groupBy === 'topic';
+  const [open, setOpen] = useState<GroupOpenState>({
+    closedTopics: new Set(),
+    openSuites: new Set(),
+  });
+  const listFilters = {
     q: url.q || undefined,
     planStatus: url.planStatus.length ? url.planStatus : undefined,
     planId: url.planId ?? undefined,
@@ -107,8 +111,9 @@ function ProjectRuns() {
     buildId: url.buildId ?? undefined,
     from: url.from ?? undefined,
     to: url.to ?? undefined,
-    page: url.page,
-  });
+  };
+  const runs = useProjectRuns(projectId, { ...listFilters, page: url.page }, { enabled: !grouped });
+  const groups = useRunGroups(projectId, listFilters, { enabled: grouped });
 
   const [text, setText] = useState(url.q);
   const [syncedQ, setSyncedQ] = useState(url.q);
@@ -139,8 +144,11 @@ function ProjectRuns() {
 
   const page = runs.data;
   const items = page?.items ?? [];
-  const total = page?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / (page?.pageSize ?? 1)));
+  const groupData = groups.data;
+  const total = (grouped ? groupData?.total : page?.total) ?? 0;
+  const pages = grouped ? 1 : Math.max(1, Math.ceil(total / (page?.pageSize ?? 1)));
+  // Whichever view is on: the query that fills the table.
+  const view = grouped ? groups : runs;
   const filtered = Boolean(
     url.q ||
     url.planId ||
@@ -332,26 +340,62 @@ function ProjectRuns() {
           }
           filters={filters}
           onClear={url.clear}
-          count={page ? pluralize(total, 'test run') : ''}
+          count={
+            (grouped ? groupData : page)
+              ? grouped && groupData
+                ? t('{runs} in {topics}', {
+                    runs: pluralize(total, 'test run'),
+                    topics: pluralize(groupData.topics.length, 'topic'),
+                  })
+                : pluralize(total, 'test run')
+              : ''
+          }
+          actions={
+            grouped && groupData ? (
+              <span className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-2 text-xs text-primary"
+                  onClick={() => setOpen(allOpen(groupData))}
+                >
+                  {t('Expand all')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-2 text-xs text-primary"
+                  onClick={() => setOpen(allClosed(groupData))}
+                >
+                  {t('Collapse all')}
+                </Button>
+              </span>
+            ) : undefined
+          }
           viewOptions={
             <ViewOptionsMenu
               columns={COLUMNS}
               hidden={columns.hidden}
               onToggle={columns.toggle}
               onReset={columns.showAll}
+              grouping={{
+                value: groupBy,
+                options: GROUP_BY_OPTIONS,
+                onChange: (v) => setGroupBy(v === 'none' ? 'none' : 'topic'),
+              }}
             />
           }
         />
 
         <div className="relative border-t">
-          <LoadingOverlay visible={runs.isFetching && !runs.isPending} />
-          {runs.isPending ? (
+          <LoadingOverlay visible={view.isFetching && !view.isPending} />
+          {view.isPending ? (
             <p className="p-4 text-sm text-muted-foreground">{t('Loading test runs…')}</p>
-          ) : runs.isError ? (
+          ) : view.isError ? (
             <div className="p-4">
-              <ErrorAlert error={runs.error} onRetry={() => void runs.refetch()} />
+              <ErrorAlert error={view.error} onRetry={() => void view.refetch()} />
             </div>
-          ) : items.length === 0 ? (
+          ) : total === 0 ? (
             <EmptyState
               icon={<Play className="size-6" strokeWidth={1.6} />}
               title={filtered ? t('No test runs match') : t('No test runs yet')}
@@ -364,108 +408,22 @@ function ProjectRuns() {
               }
               action={!filtered ? newButton : undefined}
             />
+          ) : grouped && groupData ? (
+            <RunGroupsTable
+              projectId={projectId}
+              groups={groupData}
+              params={listFilters}
+              show={show}
+              open={open}
+              onOpenChange={setOpen}
+            />
           ) : (
             <Table className="min-w-[1040px]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-5">{t('Test ID')}</TableHead>
-                  {show('plan') && <TableHead>{t('Plan')}</TableHead>}
-                  {show('tester') && <TableHead>{t('Tester · date')}</TableHead>}
-                  {show('results') && (
-                    <TableHead className="min-w-[190px]">{t('Results')}</TableHead>
-                  )}
-                  {show('passRate') && (
-                    <TableHead className="text-right">{t('Pass rate')}</TableHead>
-                  )}
-                  {show('judgement') && <TableHead className="pr-5">{t('Judgement')}</TableHead>}
-                </TableRow>
-              </TableHeader>
+              <RunsTableHead show={show} />
               <TableBody>
-                {items.map((run) => {
-                  const to = routes.run(projectId, run.id);
-                  const due = runDue(run);
-                  return (
-                    <TableRow
-                      key={run.id}
-                      className="cursor-pointer"
-                      onClick={() => router.push(to)}
-                    >
-                      <TableCell className="max-w-[240px] py-3 pl-5 align-top whitespace-normal">
-                        <Link
-                          href={to}
-                          onClick={(e) => e.stopPropagation()}
-                          className="font-mono text-sm font-semibold text-primary hover:underline"
-                        >
-                          {run.code}
-                        </Link>
-                        <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">
-                          {run.suite.name}
-                          {run.scenario && ` · ${run.scenario}`}
-                        </p>
-                        {run.build && (
-                          <p className="text-xs text-muted-foreground">
-                            {t('Build')}{' '}
-                            <span className="font-mono font-semibold text-foreground">
-                              {run.build.name}
-                            </span>
-                          </p>
-                        )}
-                      </TableCell>
-                      {show('plan') && (
-                        <TableCell className="max-w-[260px] py-3 align-top whitespace-normal">
-                          <Link
-                            href={routes.plan(projectId, run.planId)}
-                            onClick={(e) => e.stopPropagation()}
-                            className="text-sm font-semibold hover:underline"
-                          >
-                            {run.planDocNo}
-                          </Link>
-                          <p className="line-clamp-1 text-xs text-muted-foreground">
-                            {run.planTitle}
-                          </p>
-                          <div className="mt-1">
-                            <PlanStatusPill status={run.planStatus} />
-                          </div>
-                        </TableCell>
-                      )}
-                      {show('tester') && (
-                        <TableCell className="py-3 align-top whitespace-nowrap">
-                          <p className="text-sm">{run.tester?.displayName ?? '—'}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {run.testedDate ? formatDate(run.testedDate) : t('No date')}
-                          </p>
-                          {due && (
-                            <p
-                              className={
-                                due.overdue
-                                  ? 'text-xs font-medium text-destructive'
-                                  : 'text-xs text-muted-foreground'
-                              }
-                            >
-                              {t('Due')} {formatDate(due.date)}
-                              {due.overdue && ` · ${t('overdue')}`}
-                            </p>
-                          )}
-                        </TableCell>
-                      )}
-                      {show('results') && (
-                        <TableCell className="min-w-[190px] py-3 align-top">
-                          <StackedProgress counts={run.counts} showSummary />
-                        </TableCell>
-                      )}
-                      {show('passRate') && (
-                        <TableCell className="py-3 text-right align-top text-sm font-semibold">
-                          {formatPercent(passRateOf(run.counts), 1)}
-                        </TableCell>
-                      )}
-                      {show('judgement') && (
-                        <TableCell className="py-3 pr-5 align-top">
-                          <JudgementBadge judgement={run.judgement} />
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
+                {items.map((run) => (
+                  <RunRow key={run.id} projectId={projectId} run={run} show={show} />
+                ))}
               </TableBody>
             </Table>
           )}

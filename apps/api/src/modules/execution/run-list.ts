@@ -1,16 +1,16 @@
 /**
  * Pure rule of the project-wide run list: the Prisma filter of `GET …/runs`
- * (`listProjectRunsQuerySchema`), always scoped to the project (no database access — unit tested
+ * (`listProjectRunsQuerySchema`; the paging fields are not read, so `listRunGroupsQuerySchema` fits too), always scoped to the project (no database access — unit tested
  * in run-list.spec.ts).
  */
 import type { Prisma } from '@tmt/database';
-import type { ListProjectRunsQuery } from '@tmt/shared';
+import type { ListRunGroupsQuery } from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
 import { parseDateOnly } from '../../common/users/user-refs.js';
 
 export function projectRunsWhere(
   projectId: number,
-  q: ListProjectRunsQuery,
+  q: ListRunGroupsQuery,
 ): Prisma.TestRunWhereInput {
   const plan: Prisma.TestPlanWhereInput = { projectId };
   if (q.planStatus?.length) plan.status = { in: q.planStatus };

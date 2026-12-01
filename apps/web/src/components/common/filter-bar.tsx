@@ -36,6 +36,7 @@ export function FilterBar({
   filters,
   onClear,
   count,
+  actions,
   viewOptions,
   maxChips = 3,
 }: {
@@ -44,6 +45,8 @@ export function FilterBar({
   onClear: () => void;
   /** Result count shown at the right of the chip row. */
   count?: ReactNode;
+  /** Small controls of the list (e.g. Expand all) shown before the count. */
+  actions?: ReactNode;
   viewOptions?: ReactNode;
   /** Chips shown before the rest folds into "+N". */
   maxChips?: number;
@@ -130,6 +133,7 @@ export function FilterBar({
           </Button>
         )}
         <span className="flex-1" />
+        {actions}
         {count !== undefined && (
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {count}

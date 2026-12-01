@@ -784,6 +784,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'Paged<RunDTO>',
   },
+  'GET /api/v1/projects/{projectId}/runs/groups': {
+    tag: 'Runs',
+    summary: 'Runs matching the list filters counted by Topic → Sub topic, results summed',
+    success: 200,
+    response: 'RunGroupsDTO',
+  },
   'GET /api/v1/projects/{projectId}/runs/{runId}': {
     tag: 'Runs',
     summary: 'Run details with counts and estimate',

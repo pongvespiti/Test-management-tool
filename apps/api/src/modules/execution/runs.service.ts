@@ -5,8 +5,10 @@ import type {
   CreateRunInput,
   DuplicateRunInput,
   ListProjectRunsQuery,
+  ListRunGroupsQuery,
   Paged,
   RunDTO,
+  RunGroupsDTO,
   UpdateRunInput,
 } from '@tmt/shared';
 import { conflict, unprocessable } from '../../common/errors/app.exception.js';
@@ -26,11 +28,13 @@ import {
   assertPlanEditable,
   BULK_TX,
   buildRunDTOs,
+  countsByRun,
   getPlanInProject,
   getRunInProject,
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
+import { groupRuns } from './run-groups.js';
 import { projectRunsWhere } from './run-list.js';
 import { copyRunSnapshot, insertRunCases, snapshotCases } from './snapshot.js';
 import { markReviewsChanged } from './review-changes.js';
@@ -87,6 +91,27 @@ export class RunsService {
       rows.map(({ plan, ...run }) => ({ run, plan })),
     );
     return paged(items, total, q.page, q.pageSize);
+  }
+
+  /** Every run matching the list filters, counted by Topic → Sub topic with its results summed. */
+  async groups(projectId: number, q: ListRunGroupsQuery): Promise<RunGroupsDTO> {
+    const db = this.prisma.db;
+    const rows = await db.testRun.findMany({
+      where: projectRunsWhere(projectId, q),
+      select: { id: true, suite: { select: { id: true, name: true, topic: true } } },
+    });
+    const counts = await countsByRun(
+      db,
+      rows.map((r) => r.id),
+    );
+    return groupRuns(
+      rows.map((r) => ({
+        suiteId: r.suite.id,
+        suiteName: r.suite.name,
+        suiteTopic: r.suite.topic,
+        counts: counts.get(r.id)!,
+      })),
+    );
   }
 
   async get(projectId: number, runId: number): Promise<RunDTO> {

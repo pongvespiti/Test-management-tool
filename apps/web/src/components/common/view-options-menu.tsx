@@ -8,6 +8,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -21,6 +23,14 @@ export interface ViewColumn {
   locked?: boolean;
 }
 
+/** A "Group by" choice shown above the columns. */
+export interface ViewGrouping {
+  value: string;
+  /** Labels are English; translated here. */
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}
+
 /**
  * "View options" of a list: tick the columns to show. Screen only; printed and exported reports
  * are not affected. The hidden set is kept by the caller (`useHiddenColumns`).
@@ -30,11 +40,13 @@ export function ViewOptionsMenu({
   hidden,
   onToggle,
   onReset,
+  grouping,
 }: {
   columns: readonly ViewColumn[];
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onReset: () => void;
+  grouping?: ViewGrouping;
 }) {
   const t = useT();
   return (
@@ -46,6 +58,23 @@ export function ViewOptionsMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
+        {grouping && (
+          <>
+            <DropdownMenuLabel>{t('Group by')}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={grouping.value} onValueChange={grouping.onChange}>
+              {grouping.options.map((o) => (
+                <DropdownMenuRadioItem
+                  key={o.value}
+                  value={o.value}
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  {t(o.label)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuLabel>{t('Columns')}</DropdownMenuLabel>
         {columns.map((c) => (
           <DropdownMenuCheckboxItem

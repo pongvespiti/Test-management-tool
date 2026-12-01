@@ -41,12 +41,12 @@ const T=th?{title:'รอบทดสอบ',new:'+ รอบทดสอบใ�
  cols:['รหัสทดสอบ','แผน','ผู้ทดสอบ · วันที่','ผลลัพธ์','อัตราผ่าน','การตัดสิน'],runs:'8 รอบทดสอบ ใน 3 หัวข้อ',expand:'ขยายทั้งหมด',collapse:'ยุบทั้งหมด',
  topics:['ระบบเชื่อมต่อ','การควบคุมอุปกรณ์','การแจ้งเตือน'],subs:['การจับคู่อุปกรณ์','การเชื่อมต่อ Wi-Fi'],pass:'ผ่าน',fail:'ไม่ผ่าน',prog:'กำลังทำ',more:'แสดงเพิ่มอีก 3 รอบ',
  grp:'จัดกลุ่ม',none:'ไม่จัดกลุ่ม',by:'หัวข้อ → หัวข้อย่อย',colsT:'คอลัมน์',always:'แสดงเสมอ',reset:'คืนค่าเริ่มต้น',keep:'จำไว้ในเบราว์เซอร์นี้ ไม่กระทบรายงานที่พิมพ์หรือส่งออก',
- a1:'หัวข้อและหัวข้อย่อยพับได้ ตัวเลขคือจำนวนรอบที่ตรงกับตัวกรอง',a2:'กางหัวข้อย่อยแล้วค่อยโหลดรอบทดสอบ (กลุ่มละ 10 รอบ กด "แสดงเพิ่ม")',a3:'หัวกลุ่มแสดงผลรวมของทุกรอบในกลุ่ม'}
+ a1:'หัวข้อและหัวข้อย่อยพับได้ ตัวเลขคือจำนวนรอบที่ตรงกับตัวกรอง',a2:'กางหัวข้อย่อยแล้วค่อยโหลดรอบทดสอบ (รอบละหนึ่งหน้า กด "แสดงเพิ่ม" เพื่อดูรอบถัดไป)',a3:'หัวกลุ่มแสดงผลรวมของทุกรอบในกลุ่ม'}
 :{title:'Test runs',new:'+ New test run',search:'Search run, scenario, plan or suite',filters:'Filters',view:'View options',
  cols:['Test ID','Plan','Tester · date','Results','Pass rate','Judgement'],runs:'8 test runs in 3 topics',expand:'Expand all',collapse:'Collapse all',
  topics:['System integration','Device control','Notifications'],subs:['Device pairing','Wi-Fi connection'],pass:'Pass',fail:'Not pass',prog:'In progress',more:'Show 3 more runs',
  grp:'Group by',none:'No grouping',by:'Topic → Sub topic',colsT:'Columns',always:'Always shown',reset:'Reset to default',keep:'Kept in this browser. Printed and exported reports are not affected',
- a1:'Topics and sub topics fold; the number is how many runs match the filters',a2:'A sub topic loads its runs when opened (10 per group, “Show more”)',a3:'A group header shows the total of all its runs'};
+ a1:'Topics and sub topics fold; the number is how many runs match the filters',a2:'A sub topic loads its runs when opened (one page at a time, “Show more” for the next)',a3:'A group header shows the total of all its runs'};
 const bar=(p,f)=>`<div class="prog"><i style="width:${p}%;background:#16a34a"></i><i style="width:${f}%;background:#dc2626"></i></div>`;
 const run=(c,pl,te,d,p,f,j,k)=>`<tr class="run"><td><span class="mono">${c}</span><small>Suite X</small></td><td><b>${pl}</b></td><td>${te}<small>${d}</small></td><td>${bar(p,f)}</td><td><b>${p}%</b></td><td><span class="pill ${k||''}">${j}</span></td></tr>`;
 const g1=(n,c,p,f,open)=>`<tr class="g1"><td colspan="3"><span class="ch">${open?'▾':'▸'}</span>${n}<span class="num">${c}</span></td><td>${bar(p,f)}</td><td>${p}%</td><td></td></tr>`;

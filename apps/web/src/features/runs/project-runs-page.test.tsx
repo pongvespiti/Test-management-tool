@@ -60,6 +60,8 @@ describe('ProjectRunsPage', () => {
   beforeEach(() => {
     openUrl('/projects/3/runs');
     window.localStorage.clear();
+    // The flat list is the one these tests read; grouping has its own describe below.
+    window.localStorage.setItem('tmt:runsGroupBy', 'none');
   });
 
   it('lists the runs of every plan with the owning plan, results and links', async () => {
@@ -272,5 +274,133 @@ describe('ProjectRunsPage', () => {
     expect(
       screen.queryByRole('option', { name: '26TR-TEAM-11-002 · Network regression' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ProjectRunsPage grouped by Topic → Sub topic', () => {
+  const suiteRun = (id: number, code: string, suiteId: number) =>
+    makeRun({ id, code, suite: { ...firstRun.suite, id: suiteId } });
+  const groupsBody = {
+    total: 3,
+    topics: [
+      {
+        topic: 'System integration',
+        count: 2,
+        counts: counts({ ok: 3, ng: 1 }),
+        suites: [{ suiteId: 11, name: 'Pairing', count: 2, counts: counts({ ok: 3, ng: 1 }) }],
+      },
+      {
+        topic: 'Notifications',
+        count: 1,
+        counts: counts({ untested: 2 }),
+        suites: [{ suiteId: 12, name: 'Alerts', count: 1, counts: counts({ untested: 2 }) }],
+      },
+    ],
+  };
+  const suiteRuns = (call: { query: URLSearchParams }) =>
+    call.query.get('suiteId') === '11'
+      ? paged([suiteRun(21, 'PA_01', 11), suiteRun(22, 'PA_02', 11)])
+      : paged([suiteRun(23, 'AL_01', 12)]);
+
+  const renderGrouped = () =>
+    renderPage('lead', {
+      'GET /projects/3/runs': suiteRuns,
+      'GET /projects/3/runs/groups': groupsBody,
+    });
+
+  beforeEach(() => {
+    openUrl('/projects/3/runs');
+    window.localStorage.clear();
+  });
+
+  it('is grouped by default: topics and sub topics with counts, runs load when a sub topic opens', async () => {
+    const { user, api } = renderGrouped();
+    const topic = await screen.findByRole('row', { name: /System integration/ });
+    expect(topic).toHaveTextContent('2');
+    expect(screen.getByText('3 test runs in 2 topics')).toBeInTheDocument();
+    // Topics start open (sub topics show), sub topics start closed (no run request yet).
+    expect(screen.getByRole('row', { name: /Pairing/ })).toBeInTheDocument();
+    expect(api.find('GET', '/projects/3/runs')).toHaveLength(0);
+    expect(screen.queryByRole('row', { name: /PA_01/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Expand Pairing' }));
+    expect(await screen.findByRole('row', { name: /PA_01/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /PA_02/ })).toBeInTheDocument();
+    const call = api.find('GET', '/projects/3/runs')[0]!;
+    expect(call.query.get('suiteId')).toBe('11');
+  });
+
+  it('folds a topic and opens or closes everything', async () => {
+    const { user } = renderGrouped();
+    await screen.findByRole('row', { name: /System integration/ });
+    await user.click(screen.getByRole('button', { name: 'Collapse System integration' }));
+    expect(screen.queryByRole('row', { name: /Pairing/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Notifications/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Expand all' }));
+    expect(await screen.findByRole('row', { name: /PA_01/ })).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /AL_01/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(screen.queryByRole('row', { name: /Pairing/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /PA_01/ })).not.toBeInTheDocument();
+  });
+
+  it('sends the list filters to the groups and to each sub topic', async () => {
+    openUrl('/projects/3/runs?status=draft&tester=2');
+    const { user, api } = renderGrouped();
+    await screen.findByRole('row', { name: /System integration/ });
+    const groupsCall = api.find('GET', '/projects/3/runs/groups')[0]!;
+    expect(Object.fromEntries(groupsCall.query)).toEqual({ planStatus: 'draft', testerId: '2' });
+    await user.click(screen.getByRole('button', { name: 'Expand Pairing' }));
+    await screen.findByRole('row', { name: /PA_01/ });
+    const runsCall = api.find('GET', '/projects/3/runs')[0]!;
+    expect(Object.fromEntries(runsCall.query)).toEqual({
+      planStatus: 'draft',
+      testerId: '2',
+      suiteId: '11',
+      page: '1',
+    });
+  });
+
+  it('shows more runs of a sub topic page by page', async () => {
+    const page = (n: number) => ({
+      items: [suiteRun(30 + n, `PG_0${n}`, 11)],
+      total: 2,
+      page: n,
+      pageSize: 1,
+    });
+    const { user } = renderPage('lead', {
+      'GET /projects/3/runs': (c: { query: URLSearchParams }) => page(Number(c.query.get('page'))),
+      'GET /projects/3/runs/groups': groupsBody,
+    });
+    await user.click(await screen.findByRole('button', { name: 'Expand Pairing' }));
+    expect(await screen.findByRole('row', { name: /PG_01/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show more runs' }));
+    expect(await screen.findByRole('row', { name: /PG_02/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /PG_01/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show more runs' })).not.toBeInTheDocument();
+  });
+
+  it('switches to the flat list with "No grouping" and remembers it', async () => {
+    const { user, api } = renderPage('lead', {
+      'GET /projects/3/runs': paged([firstRun, secondRun]),
+      'GET /projects/3/runs/groups': groupsBody,
+    });
+    await screen.findByRole('row', { name: /System integration/ });
+    await user.click(screen.getByRole('button', { name: 'View options' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'No grouping' }));
+    await user.keyboard('{Escape}');
+    expect(await screen.findByRole('row', { name: /KR_01/ })).toBeInTheDocument();
+    expect(screen.getByText('2 test runs')).toBeInTheDocument();
+    expect(api.find('GET', '/projects/3/runs')).toHaveLength(1);
+    expect(window.localStorage.getItem('tmt:runsGroupBy')).toBe('none');
+  });
+
+  it('says so when no run matches', async () => {
+    renderPage('lead', {
+      'GET /projects/3/runs/groups': { total: 0, topics: [] },
+    });
+    expect(await screen.findByText('No test runs yet')).toBeInTheDocument();
   });
 });

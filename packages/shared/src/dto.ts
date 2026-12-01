@@ -468,6 +468,30 @@ export interface RunDTO {
   updatedAt: string;
 }
 
+/** Runs of one sub topic (suite) that match the list filters of `GET …/runs/groups`. */
+export interface RunSuiteGroupDTO {
+  suiteId: number;
+  name: string;
+  /** Number of matching runs. */
+  count: number;
+  /** Result counts summed over those runs. */
+  counts: StatusCounts;
+}
+
+/** Runs of one topic (the suite's topic, or the suite's own name when it has none). */
+export interface RunTopicGroupDTO {
+  topic: string;
+  count: number;
+  counts: StatusCounts;
+  suites: RunSuiteGroupDTO[];
+}
+
+/** `GET …/runs/groups`: every matching run counted once, by Topic → Sub topic. */
+export interface RunGroupsDTO {
+  total: number;
+  topics: RunTopicGroupDTO[];
+}
+
 /** Step of a run case snapshot (shared steps flattened in place). */
 export interface RunStepDTO {
   action: string;

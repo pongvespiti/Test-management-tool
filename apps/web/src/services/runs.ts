@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { z } from 'zod';
 import type {
   bulkResultSchema,
@@ -9,6 +15,7 @@ import type {
   RunCaseDetailDTO,
   RunCaseDTO,
   RunDTO,
+  RunGroupsDTO,
   setResultSchema,
   updateRunSchema,
 } from '@tmt/shared';
@@ -48,7 +55,11 @@ export interface RunListParams {
   pageSize?: number;
 }
 
-export function useProjectRuns(projectId: number, params: RunListParams = {}) {
+export function useProjectRuns(
+  projectId: number,
+  params: RunListParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: qk.runList(projectId, params),
     queryFn: () =>
@@ -66,6 +77,37 @@ export function useProjectRuns(projectId: number, params: RunListParams = {}) {
         pageSize: params.pageSize,
       }),
     placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** The list filters without paging: what `GET …/runs/groups` counts. */
+export type RunGroupParams = Omit<RunListParams, 'page' | 'pageSize'>;
+
+/** The runs counted into Topic → Sub topic groups (same filters as the list, no paging). */
+export function useRunGroups(
+  projectId: number,
+  params: RunGroupParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  return useQuery({
+    queryKey: qk.runGroups(projectId, params),
+    queryFn: () => api.get<RunGroupsDTO>(`/projects/${projectId}/runs/groups`, { ...params }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** The runs of one sub topic, page after page ("Show more"); runs only after `enabled`. */
+export function useSuiteRuns(projectId: number, params: RunGroupParams, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: qk.suiteRuns(projectId, params),
+    queryFn: ({ pageParam }) =>
+      api.get<Paged<RunDTO>>(`/projects/${projectId}/runs`, { ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    enabled,
   });
 }
 

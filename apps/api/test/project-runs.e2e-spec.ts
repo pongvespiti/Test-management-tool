@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import type { Paged, PlanDTO, RunDTO } from '@tmt/shared';
+import type { Paged, PlanDTO, RunDTO, RunGroupsDTO } from '@tmt/shared';
 import type { Suite } from '@tmt/database';
 import {
   createCase,
@@ -163,5 +163,35 @@ describe('GET /projects/:id/runs', () => {
 
   it('is closed to people outside the project', async () => {
     expect((await outsider.get(`${P}/runs`)).status).toBe(404);
+  });
+});
+
+describe('GET /projects/:id/runs/groups', () => {
+  const groups = async (query = ''): Promise<RunGroupsDTO> =>
+    expectBody<RunGroupsDTO>(await lead.get(`${P}/runs/groups${query}`), 200);
+
+  it('counts every run of the project once, by topic and sub topic, with results summed', async () => {
+    const out = await groups();
+    expect(out.total).toBe(3);
+    expect(out.topics).toHaveLength(1);
+    const [topic] = out.topics;
+    // A suite without a topic stands for its own name.
+    expect(topic).toMatchObject({ topic: 'Adapter operation test', count: 3 });
+    expect(topic!.suites).toEqual([
+      expect.objectContaining({ suiteId: suite.id, name: 'Adapter operation test', count: 3 }),
+    ]);
+    expect(topic!.counts.untested).toBe(3);
+  });
+
+  it('follows the same filters as the list and ignores paging', async () => {
+    expect((await groups(`?testerId=${testerId}`)).total).toBe(2);
+    expect((await groups(`?planId=${planA.id}&pageSize=1`)).total).toBe(2);
+    expect((await groups('?q=cold')).topics[0]!.suites[0]!.count).toBe(1);
+    expect(await groups('?planStatus=completed')).toEqual({ total: 0, topics: [] });
+  });
+
+  it('refuses a range that ends before it starts and people outside the project', async () => {
+    expect((await lead.get(`${P}/runs/groups?from=2026-12-10&to=2026-12-01`)).status).toBe(400);
+    expect((await outsider.get(`${P}/runs/groups`)).status).toBe(404);
   });
 });
