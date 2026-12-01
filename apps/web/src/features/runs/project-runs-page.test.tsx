@@ -51,10 +51,16 @@ function renderPage(role: 'lead' | 'tester' | 'viewer' = 'lead', overrides = {})
   return { ...utils, api, sync };
 }
 
+type User = ReturnType<typeof renderPage>['user'];
+const openFilters = (user: User) => user.click(screen.getByRole('button', { name: /^Filters/ }));
+
 const listCalls = (api: ReturnType<typeof mockApi>) => api.find('GET', '/projects/3/runs');
 
 describe('ProjectRunsPage', () => {
-  beforeEach(() => openUrl('/projects/3/runs'));
+  beforeEach(() => {
+    openUrl('/projects/3/runs');
+    window.localStorage.clear();
+  });
 
   it('lists the runs of every plan with the owning plan, results and links', async () => {
     const { user, api } = renderPage();
@@ -112,10 +118,12 @@ describe('ProjectRunsPage', () => {
     await user.type(screen.getByLabelText('Search test runs'), 'korea{Enter}');
     expect(urlParams().q).toBe('korea');
     sync();
+    await openFilters(user);
     await user.click(screen.getByRole('combobox', { name: 'Filter by tester' }));
     await user.click(await screen.findByRole('option', { name: 'Bob Lead' }));
     expect(urlParams().tester).toBe('2');
     sync();
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(urlParams()).toEqual({});
   });
@@ -125,12 +133,14 @@ describe('ProjectRunsPage', () => {
     const { user, api, sync } = renderPage();
     await screen.findByRole('row', { name: /KR_01/ });
     expect(listCalls(api)[0]!.query.get('planId')).toBe('2');
+    await openFilters(user);
     await user.click(screen.getByRole('combobox', { name: 'Filter by plan' }));
     await user.click(
       await screen.findByRole('option', { name: '26TR-TEAM-11-002 · Network regression' }),
     );
     expect(urlParams().plan).toBe('4');
     sync();
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(urlParams()).toEqual({});
   });
@@ -144,6 +154,7 @@ describe('ProjectRunsPage', () => {
       ],
     });
     await screen.findByRole('row', { name: /KR_01/ });
+    await openFilters(user);
     await user.click(screen.getByRole('combobox', { name: 'Filter by topic' }));
     await user.click(await screen.findByRole('option', { name: 'System test' }));
     expect(urlParams().topic).toBe('System test');
@@ -157,6 +168,72 @@ describe('ProjectRunsPage', () => {
     const call = listCalls(api).at(-1)!;
     expect(call.query.get('topic')).toBe('System test');
     expect(call.query.get('suiteId')).toBe('1');
+  });
+
+  it('shows a chip for each filter in use, folds the rest into +N and removes one with ×', async () => {
+    openUrl('/projects/3/runs?plan=2&status=in_progress&tester=2&from=2026-11-01&q=fan');
+    const { user, sync } = renderPage();
+    await screen.findByRole('row', { name: /KR_01/ });
+    // The search box is not a filter: 4 filters in use, 3 chips and "+1".
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent('4');
+    expect(screen.getByRole('button', { name: 'Change filter Plan' })).toHaveTextContent(
+      '26TR-TEAM-11-001',
+    );
+    expect(screen.getByRole('button', { name: 'Change filter Plan status' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change filter Tester' })).toHaveTextContent(
+      'Bob Lead',
+    );
+    expect(screen.getByRole('button', { name: '1 more filters in use' })).toHaveTextContent('+1');
+    expect(
+      screen.queryByRole('button', { name: 'Change filter Test date' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter Tester' }));
+    expect(urlParams().tester).toBeUndefined();
+    expect(urlParams().plan).toBe('2');
+    sync();
+    // The folded filter takes the place of the removed one.
+    expect(screen.getByRole('button', { name: 'Change filter Test date' })).toBeInTheDocument();
+  });
+
+  it('opens the Filters panel from a chip and from +N', async () => {
+    openUrl('/projects/3/runs?plan=2');
+    const { user } = renderPage();
+    await screen.findByRole('row', { name: /KR_01/ });
+    await user.click(screen.getByRole('button', { name: 'Change filter Plan' }));
+    expect(await screen.findByRole('combobox', { name: 'Filter by plan' })).toBeInTheDocument();
+  });
+
+  it('shows no chips and no clear button without filters', async () => {
+    renderPage();
+    await screen.findByRole('row', { name: /KR_01/ });
+    expect(screen.queryByRole('button', { name: /^Change filter/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('hides and restores table columns from View options and remembers them', async () => {
+    const { user, unmount } = renderPage();
+    await screen.findByRole('row', { name: /KR_01/ });
+    expect(screen.getByRole('columnheader', { name: 'Pass rate' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'View options' }));
+    // The Test ID column always stays.
+    expect(await screen.findByRole('menuitemcheckbox', { name: /Test ID/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Pass rate' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('columnheader', { name: 'Pass rate' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Judgement' })).toBeInTheDocument();
+    unmount();
+
+    renderPage();
+    await screen.findByRole('row', { name: /KR_01/ });
+    expect(screen.queryByRole('columnheader', { name: 'Pass rate' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'View options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Reset to default' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('columnheader', { name: 'Pass rate' })).toBeInTheDocument();
   });
 
   it('turns "Assigned to me" into the signed-in user id', async () => {

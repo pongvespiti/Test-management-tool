@@ -12,6 +12,8 @@ import { topicChoicesOf } from '@/features/topics/topic-choices';
 import { useSuites } from '@/services/library';
 import { BuildSelect } from '@/components/common/build-select';
 import { ComboboxSelect } from '@/components/common/combobox-select';
+import { FilterBar, type FilterDef } from '@/components/common/filter-bar';
+import { ViewOptionsMenu, type ViewColumn } from '@/components/common/view-options-menu';
 import { DateInput } from '@/components/common/date-input';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
@@ -32,12 +34,14 @@ import {
 } from '@/components/ui/table';
 import { PlanStatusPill } from '@/features/plans/plan-status-pill';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
+import { useHiddenColumns } from '@/hooks/use-hidden-columns';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { formatDate, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
+import { useBuilds } from '@/services/builds';
 import { useMembers } from '@/services/projects';
 import { useProjectRuns } from '@/services/runs';
 import { runDue } from './due';
@@ -45,6 +49,17 @@ import { NewRunDialog } from './new-run-dialog';
 import { useProjectRunsUrlState } from './use-project-runs-url-state';
 
 const STATUS_OPTIONS = PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABELS[s] }));
+
+/** Columns of the table; the first always stays. The hidden ones are kept per browser. */
+const COLUMNS: readonly ViewColumn[] = [
+  { id: 'test', label: 'Test ID', locked: true },
+  { id: 'plan', label: 'Plan' },
+  { id: 'tester', label: 'Tester · date' },
+  { id: 'results', label: 'Results' },
+  { id: 'passRate', label: 'Pass rate' },
+  { id: 'judgement', label: 'Judgement' },
+];
+const HIDDEN_COLUMNS_KEY = 'tmt:runsHiddenColumns';
 
 /** Route `/projects/[projectId]/runs`. */
 export function ProjectRunsPage() {
@@ -76,6 +91,9 @@ function ProjectRuns() {
   const members = useMembers(projectId);
   const plans = usePlans(projectId);
   const suites = useSuites(projectId);
+  const builds = useBuilds(projectId, null);
+  const columns = useHiddenColumns(HIDDEN_COLUMNS_KEY);
+  const show = (columnId: string) => !columns.hidden.has(columnId);
   const creator = useModalTarget<true>();
 
   const testerId = url.tester === 'me' ? user?.id : (url.tester ?? undefined);
@@ -135,6 +153,147 @@ function ProjectRuns() {
     url.to,
   );
 
+  const planLabel = planOptions.find((o) => o.value === String(url.planId))?.label;
+  const topicChoice = topicChoices.find(
+    (c) => url.topic !== null && c.topic.toLowerCase() === url.topic.toLowerCase(),
+  );
+  const suiteName = topicChoices.flatMap((c) => c.suites).find((x) => x.id === url.suiteId)?.name;
+  const testerName =
+    url.tester === null ? null : testerOptions.find((o) => o.value === String(url.tester))?.label;
+  const buildName = builds.data?.find((b) => b.id === url.buildId)?.name;
+  const dateRange = [url.from, url.to].map((d) => (d ? formatDate(d) : '…')).join(' – ');
+
+  const filters: FilterDef[] = [
+    {
+      id: 'plan',
+      label: 'Plan',
+      wide: true,
+      chip: url.planId === null ? null : (planLabel?.split(' · ')[0] ?? String(url.planId)),
+      onRemove: () => url.update({ planId: null }),
+      control: (
+        <ComboboxSelect
+          aria-label={t('Filter by plan')}
+          placeholder={t('All plans')}
+          clearLabel={t('All plans')}
+          options={planOptions}
+          value={url.planId === null ? null : String(url.planId)}
+          onChange={(v) => url.update({ planId: v ? Number(v) : null })}
+          className="w-full"
+        />
+      ),
+    },
+    {
+      id: 'topic',
+      label: 'Topic',
+      chip: url.topic === null ? null : (topicChoice?.topic ?? url.topic),
+      onRemove: () => url.update({ topic: null, suiteId: null }),
+      wide: true,
+      control: (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <TopicSuiteFilter
+            choices={topicChoices}
+            value={{ topic: url.topic, suiteId: url.suiteId }}
+            onChange={(next) => url.update(next)}
+            className="w-full"
+          />
+        </div>
+      ),
+    },
+    {
+      id: 'suite',
+      label: 'Sub topic',
+      chip: url.suiteId === null ? null : (suiteName ?? String(url.suiteId)),
+      onRemove: () => url.update({ suiteId: null }),
+    },
+    {
+      id: 'status',
+      label: 'Plan status',
+      chip: url.planStatus.length
+        ? url.planStatus.map((v) => PLAN_STATUS_LABELS[v]).join(', ')
+        : null,
+      onRemove: () => url.update({ planStatus: [] }),
+      control: (
+        <MultiSelect
+          aria-label={t('Filter by plan status')}
+          placeholder={t('All plan statuses')}
+          searchable={false}
+          options={STATUS_OPTIONS}
+          value={url.planStatus}
+          onChange={(v) => url.update({ planStatus: v as PlanStatus[] })}
+          className="w-full"
+        />
+      ),
+    },
+    {
+      id: 'tester',
+      label: 'Tester',
+      chip: url.tester === null ? null : (testerName ?? String(url.tester)),
+      onRemove: () => url.update({ tester: null }),
+      control: (
+        <ComboboxSelect
+          aria-label={t('Filter by tester')}
+          placeholder={t('Any tester')}
+          clearLabel={t('Any tester')}
+          options={testerOptions}
+          value={url.tester === null ? null : String(url.tester)}
+          onChange={(v) => url.update({ tester: v === 'me' ? 'me' : v ? Number(v) : null })}
+          className="w-full"
+        />
+      ),
+    },
+    {
+      id: 'build',
+      label: 'Build',
+      chip: url.buildId === null ? null : (buildName ?? String(url.buildId)),
+      onRemove: () => url.update({ buildId: null }),
+      control: (
+        <BuildSelect
+          id={`${id}-build`}
+          aria-label={t('Filter by build')}
+          projectId={projectId}
+          releaseId={null}
+          placeholder={t('All builds')}
+          value={url.buildId}
+          onChange={(buildId) => url.update({ buildId })}
+        />
+      ),
+    },
+    {
+      id: 'dates',
+      label: 'Test date',
+      chip: url.from || url.to ? dateRange : null,
+      onRemove: () => url.update({ from: null, to: null }),
+      control: (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div>
+            <label htmlFor={`${id}-from`} className="sr-only">
+              {t('From date')}
+            </label>
+            <DateInput
+              id={`${id}-from`}
+              clearable
+              placeholder={t('From date')}
+              value={url.from}
+              onChange={(from) => url.update({ from })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${id}-to`} className="sr-only">
+              {t('To date')}
+            </label>
+            <DateInput
+              id={`${id}-to`}
+              clearable
+              placeholder={t('To date')}
+              value={url.to}
+              onChange={(to) => url.update({ to })}
+            />
+          </div>
+        </div>
+      ),
+    },
+  ];
+
   const newButton = can('writePlans') && (
     <Button onClick={() => creator.open(true)}>
       <Plus />
@@ -148,12 +307,12 @@ function ProjectRuns() {
       <PageHeader help="runs" title="Test runs" subtitle={project.name} actions={newButton} />
 
       <Card className="gap-0 py-0">
-        <div className="flex flex-col gap-3 p-4 pb-3">
-          <div className="flex flex-wrap items-end gap-3">
+        <FilterBar
+          search={
             <SearchInput
               placeholder={t('Search run, scenario, plan or suite')}
               aria-label={t('Search test runs')}
-              className="max-w-[280px] flex-[1_1_240px]"
+              className="max-w-[320px] flex-[1_1_240px]"
               value={text}
               onValueChange={(value) => {
                 setText(value);
@@ -170,90 +329,19 @@ function ProjectRuns() {
                 url.update({ q: text });
               }}
             />
-            <ComboboxSelect
-              aria-label={t('Filter by plan')}
-              placeholder={t('All plans')}
-              clearLabel={t('All plans')}
-              options={planOptions}
-              value={url.planId === null ? null : String(url.planId)}
-              onChange={(v) => url.update({ planId: v ? Number(v) : null })}
-              className="w-[260px]"
+          }
+          filters={filters}
+          onClear={url.clear}
+          count={page ? pluralize(total, 'test run') : ''}
+          viewOptions={
+            <ViewOptionsMenu
+              columns={COLUMNS}
+              hidden={columns.hidden}
+              onToggle={columns.toggle}
+              onReset={columns.showAll}
             />
-            <TopicSuiteFilter
-              choices={topicChoices}
-              value={{ topic: url.topic, suiteId: url.suiteId }}
-              onChange={(next) => url.update(next)}
-              className="w-[200px]"
-            />
-            <MultiSelect
-              aria-label={t('Filter by plan status')}
-              placeholder={t('All plan statuses')}
-              searchable={false}
-              options={STATUS_OPTIONS}
-              value={url.planStatus}
-              onChange={(v) => url.update({ planStatus: v as PlanStatus[] })}
-              className="w-[210px]"
-            />
-            <ComboboxSelect
-              aria-label={t('Filter by tester')}
-              placeholder={t('Any tester')}
-              clearLabel={t('Any tester')}
-              options={testerOptions}
-              value={url.tester === null ? null : String(url.tester)}
-              onChange={(v) => url.update({ tester: v === 'me' ? 'me' : v ? Number(v) : null })}
-              className="w-[190px]"
-            />
-            <div className="w-[190px]">
-              <label htmlFor={`${id}-build`} className="sr-only">
-                {t('Filter by build')}
-              </label>
-              <BuildSelect
-                id={`${id}-build`}
-                projectId={projectId}
-                releaseId={null}
-                placeholder={t('All builds')}
-                value={url.buildId}
-                onChange={(buildId) => url.update({ buildId })}
-              />
-            </div>
-            <div className="w-[170px]">
-              <label htmlFor={`${id}-from`} className="sr-only">
-                {t('From date')}
-              </label>
-              <DateInput
-                id={`${id}-from`}
-                clearable
-                placeholder={t('From date')}
-                value={url.from}
-                onChange={(from) => url.update({ from })}
-              />
-            </div>
-            <div className="w-[170px]">
-              <label htmlFor={`${id}-to`} className="sr-only">
-                {t('To date')}
-              </label>
-              <DateInput
-                id={`${id}-to`}
-                clearable
-                placeholder={t('To date')}
-                value={url.to}
-                onChange={(to) => url.update({ to })}
-              />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              {filtered && (
-                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={url.clear}>
-                  {t('Clear filters')}
-                </Button>
-              )}
-            </div>
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {page ? pluralize(total, 'test run') : ''}
-            </p>
-          </div>
-        </div>
+          }
+        />
 
         <div className="relative border-t">
           <LoadingOverlay visible={runs.isFetching && !runs.isPending} />
@@ -281,11 +369,15 @@ function ProjectRuns() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="pl-5">{t('Test ID')}</TableHead>
-                  <TableHead>{t('Plan')}</TableHead>
-                  <TableHead>{t('Tester · date')}</TableHead>
-                  <TableHead className="min-w-[190px]">{t('Results')}</TableHead>
-                  <TableHead className="text-right">{t('Pass rate')}</TableHead>
-                  <TableHead className="pr-5">{t('Judgement')}</TableHead>
+                  {show('plan') && <TableHead>{t('Plan')}</TableHead>}
+                  {show('tester') && <TableHead>{t('Tester · date')}</TableHead>}
+                  {show('results') && (
+                    <TableHead className="min-w-[190px]">{t('Results')}</TableHead>
+                  )}
+                  {show('passRate') && (
+                    <TableHead className="text-right">{t('Pass rate')}</TableHead>
+                  )}
+                  {show('judgement') && <TableHead className="pr-5">{t('Judgement')}</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -319,48 +411,58 @@ function ProjectRuns() {
                           </p>
                         )}
                       </TableCell>
-                      <TableCell className="max-w-[260px] py-3 align-top whitespace-normal">
-                        <Link
-                          href={routes.plan(projectId, run.planId)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-sm font-semibold hover:underline"
-                        >
-                          {run.planDocNo}
-                        </Link>
-                        <p className="line-clamp-1 text-xs text-muted-foreground">
-                          {run.planTitle}
-                        </p>
-                        <div className="mt-1">
-                          <PlanStatusPill status={run.planStatus} />
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-3 align-top whitespace-nowrap">
-                        <p className="text-sm">{run.tester?.displayName ?? '—'}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {run.testedDate ? formatDate(run.testedDate) : t('No date')}
-                        </p>
-                        {due && (
-                          <p
-                            className={
-                              due.overdue
-                                ? 'text-xs font-medium text-destructive'
-                                : 'text-xs text-muted-foreground'
-                            }
+                      {show('plan') && (
+                        <TableCell className="max-w-[260px] py-3 align-top whitespace-normal">
+                          <Link
+                            href={routes.plan(projectId, run.planId)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-sm font-semibold hover:underline"
                           >
-                            {t('Due')} {formatDate(due.date)}
-                            {due.overdue && ` · ${t('overdue')}`}
+                            {run.planDocNo}
+                          </Link>
+                          <p className="line-clamp-1 text-xs text-muted-foreground">
+                            {run.planTitle}
                           </p>
-                        )}
-                      </TableCell>
-                      <TableCell className="min-w-[190px] py-3 align-top">
-                        <StackedProgress counts={run.counts} showSummary />
-                      </TableCell>
-                      <TableCell className="py-3 text-right align-top text-sm font-semibold">
-                        {formatPercent(passRateOf(run.counts), 1)}
-                      </TableCell>
-                      <TableCell className="py-3 pr-5 align-top">
-                        <JudgementBadge judgement={run.judgement} />
-                      </TableCell>
+                          <div className="mt-1">
+                            <PlanStatusPill status={run.planStatus} />
+                          </div>
+                        </TableCell>
+                      )}
+                      {show('tester') && (
+                        <TableCell className="py-3 align-top whitespace-nowrap">
+                          <p className="text-sm">{run.tester?.displayName ?? '—'}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {run.testedDate ? formatDate(run.testedDate) : t('No date')}
+                          </p>
+                          {due && (
+                            <p
+                              className={
+                                due.overdue
+                                  ? 'text-xs font-medium text-destructive'
+                                  : 'text-xs text-muted-foreground'
+                              }
+                            >
+                              {t('Due')} {formatDate(due.date)}
+                              {due.overdue && ` · ${t('overdue')}`}
+                            </p>
+                          )}
+                        </TableCell>
+                      )}
+                      {show('results') && (
+                        <TableCell className="min-w-[190px] py-3 align-top">
+                          <StackedProgress counts={run.counts} showSummary />
+                        </TableCell>
+                      )}
+                      {show('passRate') && (
+                        <TableCell className="py-3 text-right align-top text-sm font-semibold">
+                          {formatPercent(passRateOf(run.counts), 1)}
+                        </TableCell>
+                      )}
+                      {show('judgement') && (
+                        <TableCell className="py-3 pr-5 align-top">
+                          <JudgementBadge judgement={run.judgement} />
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })}

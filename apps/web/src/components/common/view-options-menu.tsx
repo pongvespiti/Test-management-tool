@@ -1,0 +1,76 @@
+'use client';
+
+import { SlidersHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useT } from '@/lib/i18n';
+
+export interface ViewColumn {
+  id: string;
+  /** Shown in the menu (English; translated here). */
+  label: string;
+  /** A column that always stays (it cannot be unticked). */
+  locked?: boolean;
+}
+
+/**
+ * "View options" of a list: tick the columns to show. Screen only; printed and exported reports
+ * are not affected. The hidden set is kept by the caller (`useHiddenColumns`).
+ */
+export function ViewOptionsMenu({
+  columns,
+  hidden,
+  onToggle,
+  onReset,
+}: {
+  columns: readonly ViewColumn[];
+  hidden: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  onReset: () => void;
+}) {
+  const t = useT();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">
+          <SlidersHorizontal />
+          {t('View options')}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel>{t('Columns')}</DropdownMenuLabel>
+        {columns.map((c) => (
+          <DropdownMenuCheckboxItem
+            key={c.id}
+            checked={c.locked ? true : !hidden.has(c.id)}
+            disabled={c.locked}
+            onCheckedChange={() => onToggle(c.id)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {t(c.label)}
+            {c.locked && (
+              <span className="ml-auto pl-2 text-xs text-muted-foreground">
+                {t('Always shown')}
+              </span>
+            )}
+          </DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={hidden.size === 0} onSelect={onReset}>
+          {t('Reset to default')}
+        </DropdownMenuItem>
+        <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">
+          {t('Kept in this browser. Printed and exported reports are not affected.')}
+        </p>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
