@@ -30,12 +30,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Toggle } from '@/components/ui/toggle';
+import { FilterBar, type FilterDef } from '@/components/common/filter-bar';
+import { ViewOptionsMenu, type ViewColumn } from '@/components/common/view-options-menu';
+import { useHiddenColumns } from '@/hooks/use-hidden-columns';
+import { useBuilds } from '@/services/builds';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useT } from '@/lib/i18n';
 import { useDefects } from '@/services/defects';
 import { useIntegrationsStatus } from '@/services/integrations';
-import { useMembers } from '@/services/projects';
+import { useMembers, useReleases } from '@/services/projects';
 import { formatDateTime, formatNumber, formatRelative, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
@@ -55,6 +59,20 @@ const SEVERITY_OPTIONS = DEFECT_SEVERITIES.map((s) => ({
   label: DEFECT_SEVERITY_LABELS[s],
 }));
 const OPEN_SET = [...OPEN_DEFECT_STATUSES] as DefectStatus[];
+
+/** Columns of the table; the key always stays. The hidden ones are kept per browser. */
+const COLUMNS: readonly ViewColumn[] = [
+  { id: 'key', label: 'Key', locked: true },
+  { id: 'title', label: 'Title' },
+  { id: 'severity', label: 'Severity' },
+  { id: 'priority', label: 'Priority' },
+  { id: 'status', label: 'Status' },
+  { id: 'assignee', label: 'Assignee' },
+  { id: 'release', label: 'Release' },
+  { id: 'jira', label: 'Jira' },
+  { id: 'updated', label: 'Updated' },
+];
+const HIDDEN_COLUMNS_KEY = 'tmt:defectsHiddenColumns';
 
 /** Same members, any order. */
 export function sameSet(a: readonly string[], b: readonly string[]): boolean {
@@ -87,6 +105,10 @@ function DefectsList() {
   const integrations = useIntegrationsStatus(projectId);
   const jira = integrations.data?.jira?.enabled ? integrations.data.jira : null;
   const members = useMembers(projectId);
+  const releases = useReleases(projectId);
+  const builds = useBuilds(projectId, null);
+  const columns = useHiddenColumns(HIDDEN_COLUMNS_KEY);
+  const show = (columnId: string) => !columns.hidden.has(columnId);
   const creator = useModalTarget<'new'>();
 
   const assigneeId = url.assignee === 'me' ? user?.id : (url.assignee ?? undefined);
@@ -134,6 +156,114 @@ function DefectsList() {
   );
   const openOnly = sameSet(url.status, OPEN_SET);
 
+  const releaseName = releases.data?.find((r) => r.id === url.releaseId)?.name;
+  const buildName = builds.data?.find((b) => b.id === url.buildId)?.name;
+  const assigneeName =
+    url.assignee === null
+      ? null
+      : assigneeOptions.find((o) => o.value === String(url.assignee))?.label;
+
+  const filters: FilterDef[] = [
+    {
+      id: 'status',
+      label: 'Status',
+      chip: url.status.length
+        ? openOnly
+          ? t('Open defects only')
+          : url.status.map((v) => t(DEFECT_STATUS_LABELS[v])).join(', ')
+        : null,
+      onRemove: () => url.update({ status: [] }),
+      control: (
+        <MultiSelect
+          aria-label={t('Filter by status')}
+          placeholder={t('All statuses')}
+          searchable={false}
+          options={STATUS_OPTIONS}
+          value={url.status}
+          onChange={(v) => url.update({ status: v as DefectStatus[] })}
+          className="w-full"
+        />
+      ),
+    },
+    {
+      id: 'severity',
+      label: 'Severity',
+      chip: url.severity.length
+        ? url.severity.map((v) => t(DEFECT_SEVERITY_LABELS[v])).join(', ')
+        : null,
+      onRemove: () => url.update({ severity: [] }),
+      control: (
+        <MultiSelect
+          aria-label={t('Filter by severity')}
+          placeholder={t('All severities')}
+          searchable={false}
+          options={SEVERITY_OPTIONS}
+          value={url.severity}
+          onChange={(v) => url.update({ severity: v as DefectSeverity[] })}
+          className="w-full"
+        />
+      ),
+    },
+    {
+      id: 'release',
+      label: 'Release',
+      chip: url.releaseId === null ? null : (releaseName ?? String(url.releaseId)),
+      onRemove: () => url.update({ releaseId: null, buildId: null }),
+      control: (
+        <>
+          <label htmlFor={`${id}-release`} className="sr-only">
+            {t('Filter by release')}
+          </label>
+          <ReleaseSelect
+            id={`${id}-release`}
+            projectId={projectId}
+            placeholder={t('All releases')}
+            value={url.releaseId}
+            onChange={(releaseId) => url.update({ releaseId })}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'build',
+      label: 'Build',
+      chip: url.buildId === null ? null : (buildName ?? String(url.buildId)),
+      onRemove: () => url.update({ buildId: null }),
+      control: (
+        <>
+          <label htmlFor={`${id}-build`} className="sr-only">
+            {t('Filter by build')}
+          </label>
+          <BuildSelect
+            id={`${id}-build`}
+            projectId={projectId}
+            releaseId={url.releaseId}
+            placeholder={t('All builds')}
+            value={url.buildId}
+            onChange={(buildId) => url.update({ buildId })}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'assignee',
+      label: 'Assignee',
+      chip: assigneeName === null ? null : (assigneeName ?? String(url.assignee)),
+      onRemove: () => url.update({ assignee: null }),
+      control: (
+        <ComboboxSelect
+          aria-label={t('Filter by assignee')}
+          placeholder={t('Anyone')}
+          clearLabel={t('Anyone')}
+          options={assigneeOptions}
+          value={url.assignee === null ? null : String(url.assignee)}
+          onChange={(v) => url.update({ assignee: v === 'me' ? 'me' : v ? Number(v) : null })}
+          className="w-full"
+        />
+      ),
+    },
+  ];
+
   const newButton = can('writeDefects') && (
     <Button onClick={() => creator.open('new')}>
       <Plus />
@@ -157,8 +287,8 @@ function DefectsList() {
       />
 
       <Card className="gap-0 py-0">
-        <div className="flex flex-col gap-3 p-4 pb-3">
-          <div className="flex flex-wrap items-end gap-3">
+        <FilterBar
+          search={
             <SearchInput
               placeholder={t('Search key, title or Jira key')}
               aria-label={t('Search defects')}
@@ -179,81 +309,30 @@ function DefectsList() {
                 url.update({ q: text });
               }}
             />
-            <MultiSelect
-              aria-label={t('Filter by status')}
-              placeholder={t('All statuses')}
-              searchable={false}
-              options={STATUS_OPTIONS}
-              value={url.status}
-              onChange={(v) => url.update({ status: v as DefectStatus[] })}
-              className="w-[230px]"
+          }
+          filters={filters}
+          onClear={url.clear}
+          count={page ? pluralize(total, 'defect') : ''}
+          actions={
+            <Toggle
+              size="sm"
+              variant="outline"
+              pressed={openOnly}
+              onPressedChange={() => url.update({ status: openOnly ? [] : OPEN_SET })}
+              className="h-7 rounded-full px-3 text-xs"
+            >
+              {t('Open defects only')}
+            </Toggle>
+          }
+          viewOptions={
+            <ViewOptionsMenu
+              columns={COLUMNS}
+              hidden={columns.hidden}
+              onToggle={columns.toggle}
+              onReset={columns.showAll}
             />
-            <MultiSelect
-              aria-label={t('Filter by severity')}
-              placeholder={t('All severities')}
-              searchable={false}
-              options={SEVERITY_OPTIONS}
-              value={url.severity}
-              onChange={(v) => url.update({ severity: v as DefectSeverity[] })}
-              className="w-[200px]"
-            />
-            <div className="w-[190px]">
-              <label htmlFor={`${id}-release`} className="sr-only">
-                {t('Filter by release')}
-              </label>
-              <ReleaseSelect
-                id={`${id}-release`}
-                projectId={projectId}
-                placeholder={t('All releases')}
-                value={url.releaseId}
-                onChange={(releaseId) => url.update({ releaseId })}
-              />
-            </div>
-            <div className="w-[190px]">
-              <label htmlFor={`${id}-build`} className="sr-only">
-                {t('Filter by build')}
-              </label>
-              <BuildSelect
-                id={`${id}-build`}
-                projectId={projectId}
-                releaseId={url.releaseId}
-                placeholder={t('All builds')}
-                value={url.buildId}
-                onChange={(buildId) => url.update({ buildId })}
-              />
-            </div>
-            <ComboboxSelect
-              aria-label={t('Filter by assignee')}
-              placeholder={t('Anyone')}
-              clearLabel={t('Anyone')}
-              options={assigneeOptions}
-              value={url.assignee === null ? null : String(url.assignee)}
-              onChange={(v) => url.update({ assignee: v === 'me' ? 'me' : v ? Number(v) : null })}
-              className="w-[190px]"
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Toggle
-                size="sm"
-                variant="outline"
-                pressed={openOnly}
-                onPressedChange={() => url.update({ status: openOnly ? [] : OPEN_SET })}
-                className="h-7 rounded-full px-3 text-xs"
-              >
-                {t('Open defects only')}
-              </Toggle>
-              {filtered && (
-                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={url.clear}>
-                  {t('Clear filters')}
-                </Button>
-              )}
-            </div>
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {page ? pluralize(total, 'defect') : ''}
-            </p>
-          </div>
-        </div>
+          }
+        />
 
         <div className="relative border-t">
           <LoadingOverlay visible={defects.isFetching && !defects.isPending} />
@@ -281,14 +360,14 @@ function DefectsList() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[88px]">{t('Key')}</TableHead>
-                  <TableHead>{t('Title')}</TableHead>
-                  <TableHead className="w-[100px]">{t('Severity')}</TableHead>
-                  <TableHead className="w-[80px]">{t('Priority')}</TableHead>
-                  <TableHead className="w-[112px]">{t('Status')}</TableHead>
-                  <TableHead className="w-[136px]">{t('Assignee')}</TableHead>
-                  <TableHead className="w-[116px]">{t('Release')}</TableHead>
-                  <TableHead className="w-[128px]">{t('Jira')}</TableHead>
-                  <TableHead className="w-[104px]">{t('Updated')}</TableHead>
+                  {show('title') && <TableHead>{t('Title')}</TableHead>}
+                  {show('severity') && <TableHead className="w-[100px]">{t('Severity')}</TableHead>}
+                  {show('priority') && <TableHead className="w-[80px]">{t('Priority')}</TableHead>}
+                  {show('status') && <TableHead className="w-[112px]">{t('Status')}</TableHead>}
+                  {show('assignee') && <TableHead className="w-[136px]">{t('Assignee')}</TableHead>}
+                  {show('release') && <TableHead className="w-[116px]">{t('Release')}</TableHead>}
+                  {show('jira') && <TableHead className="w-[128px]">{t('Jira')}</TableHead>}
+                  {show('updated') && <TableHead className="w-[104px]">{t('Updated')}</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -305,60 +384,76 @@ function DefectsList() {
                           {d.key}
                         </Link>
                       </TableCell>
-                      <TableCell className="max-w-0 whitespace-normal">
-                        <p className="line-clamp-2 text-sm font-medium">{d.title}</p>
-                        {d.linkSummary && (
-                          <p
-                            className="truncate text-xs text-muted-foreground"
-                            title={d.linkSummary}
+                      {show('title') && (
+                        <TableCell className="max-w-0 whitespace-normal">
+                          <p className="line-clamp-2 text-sm font-medium">{d.title}</p>
+                          {d.linkSummary && (
+                            <p
+                              className="truncate text-xs text-muted-foreground"
+                              title={d.linkSummary}
+                            >
+                              {d.linkSummary}
+                            </p>
+                          )}
+                        </TableCell>
+                      )}
+                      {show('severity') && (
+                        <TableCell>
+                          <SeverityLabel severity={d.severity} />
+                        </TableCell>
+                      )}
+                      {show('priority') && (
+                        <TableCell>
+                          <PriorityLabel priority={d.priority} />
+                        </TableCell>
+                      )}
+                      {show('status') && (
+                        <TableCell>
+                          <DefectStatusBadge status={d.status} />
+                        </TableCell>
+                      )}
+                      {show('assignee') && (
+                        <TableCell className="max-w-0">
+                          <span
+                            className={`block truncate ${d.assignee ? '' : 'text-muted-foreground'}`}
                           >
-                            {d.linkSummary}
-                          </p>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <SeverityLabel severity={d.severity} />
-                      </TableCell>
-                      <TableCell>
-                        <PriorityLabel priority={d.priority} />
-                      </TableCell>
-                      <TableCell>
-                        <DefectStatusBadge status={d.status} />
-                      </TableCell>
-                      <TableCell className="max-w-0">
-                        <span
-                          className={`block truncate ${d.assignee ? '' : 'text-muted-foreground'}`}
-                        >
-                          {d.assignee?.displayName ?? t('Unassigned')}
-                        </span>
-                      </TableCell>
-                      <TableCell className="max-w-0">
-                        <span
-                          className={`block truncate ${d.release ? '' : 'text-muted-foreground'}`}
-                        >
-                          {d.release?.name ?? '—'}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {d.externalKey ? (
-                          <JiraKey
-                            issueKey={d.externalKey}
-                            url={jiraIssueUrl(jira?.baseUrl, d.externalKey)}
-                            status={d.externalStatus}
-                            stacked
-                          />
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <span
-                          className="text-sm text-muted-foreground"
-                          title={formatDateTime(d.updatedAt)}
-                        >
-                          {formatRelative(d.updatedAt)}
-                        </span>
-                      </TableCell>
+                            {d.assignee?.displayName ?? t('Unassigned')}
+                          </span>
+                        </TableCell>
+                      )}
+                      {show('release') && (
+                        <TableCell className="max-w-0">
+                          <span
+                            className={`block truncate ${d.release ? '' : 'text-muted-foreground'}`}
+                          >
+                            {d.release?.name ?? '—'}
+                          </span>
+                        </TableCell>
+                      )}
+                      {show('jira') && (
+                        <TableCell>
+                          {d.externalKey ? (
+                            <JiraKey
+                              issueKey={d.externalKey}
+                              url={jiraIssueUrl(jira?.baseUrl, d.externalKey)}
+                              status={d.externalStatus}
+                              stacked
+                            />
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                      )}
+                      {show('updated') && (
+                        <TableCell className="whitespace-nowrap">
+                          <span
+                            className="text-sm text-muted-foreground"
+                            title={formatDateTime(d.updatedAt)}
+                          >
+                            {formatRelative(d.updatedAt)}
+                          </span>
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })}

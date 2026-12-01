@@ -57,12 +57,19 @@ function renderPage(role: 'lead' | 'tester' | 'viewer' = 'tester', overrides = {
 const listCalls = (api: ReturnType<typeof mockApi>) =>
   api.find('GET', '/projects/3/defects').filter((c) => !c.query.has('pageSize'));
 
+type User = ReturnType<typeof renderPage>['user'];
+const openFilters = (user: User) => user.click(screen.getByRole('button', { name: /^Filters/ }));
+
 describe('DefectsPage', () => {
-  beforeEach(() => openUrl('/projects/3/defects'));
+  beforeEach(() => {
+    openUrl('/projects/3/defects');
+    window.localStorage.clear();
+  });
 
   it('filters the defects by build', async () => {
     const { user } = renderPage();
     await screen.findByRole('row', { name: /BUG-12/ });
+    await openFilters(user);
     await user.click(screen.getByRole('combobox', { name: 'Filter by build' }));
     await user.click(await screen.findByRole('option', { name: '1.1.7(2.0.0)' }));
     expect(urlParams().build).toBe('8');
@@ -70,9 +77,14 @@ describe('DefectsPage', () => {
 
   it('sends the build of the URL with the list request and offers to clear the filters', async () => {
     openUrl('/projects/3/defects?build=8');
-    const { api } = renderPage();
+    const { api, user } = renderPage();
     await screen.findByRole('row', { name: /BUG-12/ });
     expect(listCalls(api)[0]!.query.get('buildId')).toBe('8');
+    // The chip names the build; the panel shows it in the picker.
+    expect(await screen.findByRole('button', { name: 'Change filter Build' })).toHaveTextContent(
+      '1.1.7(2.0.0)',
+    );
+    await openFilters(user);
     expect(screen.getByRole('combobox', { name: 'Filter by build' })).toHaveTextContent(
       '1.1.7(2.0.0)',
     );
@@ -125,6 +137,8 @@ describe('DefectsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Page 3' }));
     expect(urlParams().page).toBe('3');
     sync();
+    // Four filters are in use: three chips and "+1".
+    expect(screen.getByRole('button', { name: '1 more filters in use' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(urlParams()).toEqual({});
     sync();
@@ -147,6 +161,7 @@ describe('DefectsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Open defects only' }));
     expect(urlParams().status).toBeUndefined();
     sync();
+    await openFilters(user);
     await user.click(screen.getByRole('combobox', { name: 'Filter by severity' }));
     await user.click(await screen.findByRole('option', { name: 'Critical' }));
     await user.keyboard('{Escape}');
@@ -156,6 +171,7 @@ describe('DefectsPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Bob Lead' }));
     expect(urlParams().assignee).toBe('2');
     sync();
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(urlParams().q).toBeUndefined();
   });
@@ -205,5 +221,59 @@ describe('DefectsPage', () => {
     openUrl('/projects/3/defects?q=zzz');
     renderPage('tester', { 'GET /projects/3/defects': paged([]) });
     expect(await screen.findByText('No defects match')).toBeInTheDocument();
+  });
+
+  it('shows a chip for each filter in use and removes one with its ×', async () => {
+    openUrl('/projects/3/defects?severity=major&assignee=2');
+    const { user, sync } = renderPage();
+    await screen.findByRole('row', { name: /BUG-12/ });
+    expect(screen.getByRole('button', { name: 'Change filter Severity' })).toHaveTextContent(
+      'Major',
+    );
+    expect(await screen.findByRole('button', { name: 'Change filter Assignee' })).toHaveTextContent(
+      'Bob Lead',
+    );
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent('2');
+    await user.click(screen.getByRole('button', { name: 'Remove filter Severity' }));
+    expect(urlParams().severity).toBeUndefined();
+    expect(urlParams().assignee).toBe('2');
+    sync();
+    expect(
+      screen.queryByRole('button', { name: 'Change filter Severity' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('names the open-only chip and keeps the quick toggle', async () => {
+    openUrl('/projects/3/defects?status=new,open,in_progress,reopened');
+    renderPage();
+    await screen.findByRole('row', { name: /BUG-12/ });
+    expect(screen.getByRole('button', { name: 'Change filter Status' })).toHaveTextContent(
+      'Open defects only',
+    );
+    expect(screen.getByRole('button', { name: 'Open defects only' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('hides and restores table columns from View options and remembers them', async () => {
+    const { user, unmount } = renderPage();
+    await screen.findByRole('row', { name: /BUG-12/ });
+    expect(screen.getByRole('columnheader', { name: 'Jira' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'View options' }));
+    expect(screen.getByRole('menuitemcheckbox', { name: /Key/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Jira' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('columnheader', { name: 'Jira' })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('tmt:defectsHiddenColumns')).toBe('["jira"]');
+    unmount();
+    renderPage();
+    await screen.findByRole('row', { name: /BUG-12/ });
+    await waitFor(() =>
+      expect(screen.queryByRole('columnheader', { name: 'Jira' })).not.toBeInTheDocument(),
+    );
   });
 });
