@@ -1,0 +1,153 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Queues — Defects and technician work (B19 step 19.4)</title>
+<style>
+:root{--bg:#eef2f8;--fg:#101828;--muted:#5b6577;--border:#e3e8f1;--input:#d0d7e3;--primary:#2457d6;--accent:#e8efff;--accentfg:#1e40af}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 'Inter','IBM Plex Sans Thai',system-ui,sans-serif;letter-spacing:-.006em}
+.page{width:1180px;padding:28px 32px 36px;position:relative}
+h1{font-size:22px;margin:0}h3{margin:0;font-size:15px}.sub{color:var(--muted);margin:2px 0 16px}
+.head{display:flex;justify-content:space-between;align-items:flex-start}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--input);border-radius:9px;background:#fff;font:inherit;color:var(--fg);white-space:nowrap}
+.btn.p{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 4px 12px -4px rgba(36,87,214,.5)}
+.btn.s{height:26px;padding:0 9px;font-size:12px;border-radius:7px}.btn.s.p{box-shadow:none}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.12);position:relative}
+.bar{padding:14px 16px 10px;display:flex;align-items:center;gap:10px}.sp{flex:1}
+.search{width:280px;height:34px;border:1px solid var(--input);border-radius:9px;padding:0 12px;display:flex;align-items:center;color:#8a94a6}
+.count{color:var(--muted);font-size:13px}
+.kpis{display:flex;gap:10px;margin:0 0 12px}
+.kpi{flex:1;background:#fff;border-radius:14px;padding:10px 14px;border:1.5px solid transparent;box-shadow:0 1px 2px rgba(16,24,40,.05),0 6px 18px -12px rgba(16,24,40,.15)}
+.kpi b{font-size:24px;display:block;line-height:1.1}.kpi span{color:var(--muted);font-size:12.5px}
+.kpi.on{border-color:var(--primary);background:#f7f9ff}.kpi.bad b{color:#b91c1c}.kpi.warn b{color:#b45309}
+.tabs{display:flex;gap:6px;padding:12px 16px 4px;flex-wrap:wrap}
+.tab{display:inline-flex;gap:6px;align-items:center;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--input);background:#fff;font-size:13px}
+.tab em{font-style:normal;font-weight:600;color:var(--muted)}.tab.on{background:var(--accent);border-color:var(--accent);color:var(--accentfg)}.tab.on em{color:var(--accentfg)}
+table{width:100%;border-collapse:collapse;border-top:1px solid var(--border)}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;background:#f5f7fb;font-weight:600}
+td{padding:10px 12px;border-top:1px solid #edf1f7;vertical-align:middle}td small{display:block;color:var(--muted);font-size:12px}
+tr.sel td{background:#f7f9ff}tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--primary)}
+.mono{font-family:ui-monospace,monospace;font-weight:600;color:var(--primary);white-space:nowrap}
+.pill{border-radius:999px;padding:1px 8px;font-size:12px;background:#eef2f8;color:#5b6577;white-space:nowrap}
+.pill.crit{background:#fde8e8;color:#991b1b}.pill.maj{background:#fef0dc;color:#9a4a07}.pill.ok{background:#e6f6ec;color:#166534}.pill.info{background:#e8efff;color:#1e40af}.pill.warn{background:#fff4d6;color:#8a5a00}
+.un{color:#b45309;font-weight:600}.acts{display:flex;gap:6px;justify-content:flex-end}
+.pop{position:absolute;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 40px -8px rgba(16,24,40,.25);padding:10px;z-index:5;width:210px}
+.pop h4{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:600}.opt{padding:6px 8px;border-radius:8px;display:flex;justify-content:space-between}.opt.h{background:var(--accent)}
+.wl{padding:12px 16px 14px}.wl .r{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:13px}.wl .r span:first-child{width:96px}
+.wl .bar1{height:8px;border-radius:4px;background:var(--primary)}.wl .n{font-weight:600;width:20px}
+.split{display:flex;gap:14px;align-items:flex-start}.split>.card{overflow:hidden}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px;margin:10px 0}.kv span{color:var(--muted)}
+.tl{margin:8px 0 0;padding:0;list-style:none;font-size:13px}.tl li{padding:5px 0 5px 14px;border-left:2px solid var(--border);color:var(--muted)}.tl b{color:var(--fg);font-weight:600}
+.sec{margin-bottom:12px}.sec .t{display:flex;align-items:center;gap:8px;padding:12px 16px 8px}.num{min-width:24px;text-align:center;border-radius:999px;background:#fff;border:1px solid var(--input);font-size:12px;font-weight:600;padding:0 7px;color:var(--muted)}
+.sec table{border-top:1px solid #edf1f7}.sec table{table-layout:fixed}.sec.d td:nth-child(1){width:96px}.sec.d td:nth-child(3){width:110px}.sec.d td:nth-child(4){width:110px}.sec.d td:nth-child(5){width:200px}.sec.t td:nth-child(2){width:110px}.sec.t td:nth-child(3){width:150px}.sec.t td:nth-child(4){width:230px}.sec .more{padding:8px 16px 12px;color:var(--primary);font-size:13px}
+.two{display:flex;gap:14px;align-items:flex-start}
+.ann{font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:4px 8px}
+.anns{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+.vtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;background:#101828;color:#fff;border-radius:6px;padding:2px 8px;margin-left:10px;vertical-align:middle}
+.menu{position:absolute;left:-232px;top:0;width:200px;background:#fff;border-radius:14px;padding:10px;font-size:13px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.12)}
+.menu div{padding:5px 8px;border-radius:8px;color:var(--muted)}.menu .on{background:#fff;color:var(--primary);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
+</style></head><body><div class="page" id="pg"></div>
+<script>
+const q=new URLSearchParams(location.search),TH=q.get('lang')==='th',V=q.get('v')||'a',S=q.get('screen')||'defects';
+const L=(en,th)=>TH?th:en;
+const SEV={critical:['crit',L('Critical','วิกฤต')],major:['maj',L('Major','สำคัญ')],minor:['',L('Minor','เล็กน้อย')]};
+const STA={new:['info',L('New','ใหม่')],open:['info',L('Open','เปิด')],in_progress:['warn',L('In progress','กำลังแก้')],reopened:['crit',L('Reopened','เปิดซ้ำ')]};
+const pill=(m,k)=>`<span class="pill ${m[k][0]}">${m[k][1]}</span>`;
+const who=n=>n||`<span class="un">${L('Unassigned','ยังไม่มีผู้รับ')}</span>`;
+const ago=(d)=>L(d+' d ago',d+' วันที่แล้ว');
+const D=[
+ ['BUG-21',L('Fan does not start','พัดลมไม่ทำงาน'),'critical','new',null,9],
+ ['BUG-20',L('Timer resets after reboot','ตัวตั้งเวลารีเซ็ตหลังรีบูต'),'major','new',null,8],
+ ['BUG-18',L('Wrong unit shown in settings','แสดงหน่วยผิดในหน้าตั้งค่า'),'minor','new',null,2],
+ ['BUG-19',L('App crashes on pairing','แอปปิดเองตอนจับคู่'),'major','open','Alice',3],
+ ['BUG-14',L('Schedule is not saved','ตั้งเวลาแล้วไม่บันทึก'),'major','reopened','Alice',8],
+ ['BUG-17',L('Push notification delayed','แจ้งเตือนล่าช้า'),'minor','in_progress','Bob',1]];
+const head=(t,s,btn)=>`<div class="head"><div><h1>${t}${V?`<span class="vtag">${L('Option','แนวทาง')} ${V.toUpperCase()}</span>`:''}</h1><div class="sub">${s}</div></div>${btn?`<span class="btn p">${btn}</span>`:''}</div>`;
+const kpi=(n,l,c,on)=>`<div class="kpi ${c||''} ${on?'on':''}"><b>${n}</b><span>${l}</span></div>`;
+const tab=(l,n,on)=>`<span class="tab ${on?'on':''}">${l}<em>${n}</em></span>`;
+const ann=(...a)=>`<div class="anns">${a.map(x=>`<div class="ann">${x}</div>`).join('')}</div>`;
+const workload=()=>`<div class="card wl"><h3>${L('Workload','ภาระงานต่อคน')}</h3><div class="note" style="color:var(--muted);font-size:12px">${L('Open defects per person (leads)','defect ที่ยังเปิดต่อคน (สำหรับลีด)')}</div>
+ ${[['Alice',5],['Bob',2],[L('Unassigned','ยังไม่มีผู้รับ'),3]].map(([n,c])=>`<div class="r"><span>${n}</span><span class="bar1" style="width:${c*24}px;${n.length>5&&c===3?'background:#d97706':''}"></span><span class="n">${c}</span></div>`).join('')}</div>`;
+const ASSIGN_POP=()=>`<div class="pop" style="right:0;top:32px;text-align:left"><h4>${L('Assign to','มอบหมายให้')}</h4><div class="opt h"><span>Alice</span><small>5</small></div><div class="opt"><span>Bob</span><small>2</small></div><div class="opt"><span>${L('Unassigned','ยังไม่มีผู้รับ')}</span></div></div>`;
+const acts=(take,assign,status,pop)=>`<div class="acts">${take?`<span class="btn s p">${take}</span>`:''}${assign?`<span class="btn s" style="position:relative">${assign} ▾${pop?ASSIGN_POP():''}</span>`:''}${status?`<span class="btn s">${status} ▾</span>`:''}</div>`;
+const TAKE=L('Take it','รับงาน'),ASG=L('Assign','มอบหมาย'),STT=L('Status','สถานะ');
+const dcols=[L('Key','รหัส'),L('Title','หัวข้อ'),L('Severity','ความรุนแรง'),L('Status','สถานะ'),L('Assignee','ผู้รับผิดชอบ'),L('Updated','อัปเดต'),''];
+const drow=(d,a)=>`<tr><td><span class="mono">${d[0]}</span></td><td>${d[1]}</td><td>${pill(SEV,d[2])}</td><td>${pill(STA,d[3])}</td><td>${who(d[4])}</td><td>${ago(d[5])}</td><td>${a||''}</td></tr>`;
+
+/* ---------- DEFECTS ---------- */
+function defectsA(){
+ return head(L('Defects','Defects'),'Project TEAM',L('+ New defect','+ Defect ใหม่'))+
+ `<div class="kpis">${kpi(3,L('Unassigned','ยังไม่มีผู้รับ'),'warn',1)}${kpi(1,L('Critical, still open','วิกฤตที่ยังเปิดอยู่'),'bad')}${kpi(4,L('No change over 7 days','ไม่ขยับเกิน 7 วัน'),'warn')}${kpi(5,L('Mine','ของฉัน'))}${kpi(12,L('All','ทั้งหมด'))}</div>
+ <div class="two"><div class="card" style="flex:1;min-height:400px"><div class="bar"><div class="search">⌕&nbsp; ${L('Search defects','ค้นหา defect')}</div><span class="btn">${L('Filters','ตัวกรอง')}</span><span class="sp"></span><span class="btn">☰ ${L('View options','ตัวเลือกการแสดงผล')}</span></div>
+ <div class="bar" style="padding-top:0"><span class="tab on">${L('Unassigned','ยังไม่มีผู้รับ')} ×</span><span class="sp"></span><span class="count">${L('3 defects','3 defect')}</span></div>
+ <table><thead><tr>${dcols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>
+ ${drow(D[0],acts(TAKE,ASG,STT,true))}${drow(D[1],acts(TAKE,ASG,STT))}${drow(D[2],acts(TAKE,ASG,STT))}</tbody></table></div>
+ <div style="width:260px">${workload()}</div></div>`+
+ ann(L('Counters come from the server; one click filters the list below and shows as a chip','ตัวนับมาจาก server กดครั้งเดียวกรองรายการด้านล่างและแสดงเป็นชิป'),
+ L('Row buttons: Take it / Assign / Status use the existing workflow rules, no need to open the defect','ปุ่มลัดต่อแถว รับงาน / มอบหมาย / สถานะ ใช้กฎ workflow เดิม ไม่ต้องเปิด defect'),
+ L('Workload panel only for leads','แผงภาระงานเฉพาะลีด'));
+}
+function defectsB(){
+ return head(L('Defects','Defects'),'Project TEAM',L('+ New defect','+ Defect ใหม่'))+
+ `<div class="split"><div class="card" style="width:610px"><div class="tabs">${tab(L('Unassigned','ยังไม่มีผู้รับ'),3,1)}${tab(L('Critical','วิกฤต'),1)}${tab(L('Stale','ค้าง'),4)}${tab(L('Mine','ของฉัน'),5)}${tab(L('All','ทั้งหมด'),12)}</div>
+ <div class="bar" style="padding-bottom:6px"><div class="search" style="width:360px">⌕&nbsp; ${L('Search defects','ค้นหา defect')}</div><span class="btn">${L('Filters','ตัวกรอง')}</span></div>
+ <table><tbody>${D.slice(0,3).concat(D.slice(3,6)).map((d,i)=>`<tr class="${i===0?'sel':''}"><td><span class="mono">${d[0]}</span></td><td>${d[1]}<small>${who(d[4])} · ${ago(d[5])}</small></td><td>${pill(SEV,d[2])}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card" style="width:536px;padding:18px 20px"><span class="mono">BUG-21</span> ${pill(SEV,'critical')} ${pill(STA,'new')}
+ <h3 style="font-size:18px;margin:6px 0 4px">${L('Fan does not start','พัดลมไม่ทำงาน')}</h3>
+ <div class="kv"><span>${L('Assignee','ผู้รับผิดชอบ')}</span><div>${who(null)}</div><span>${L('Release','รีลีส')}</span><div>R-2026.12</div><span>${L('Found in','พบใน')}</span><div>TR-2026-014 · ${L('Plan A','Plan A')}</div><span>${L('Description','รายละเอียด')}</span><div>${L('Fan stays off after the start command from the app.','พัดลมไม่ทำงานหลังสั่งเริ่มจากแอป')}</div></div>
+ <div class="acts" style="justify-content:flex-start"><span class="btn s p">${TAKE}</span><span class="btn s">${ASG} ▾</span><span class="btn s">${STT} ▾</span><span class="btn s">${L('Open full page ↗','เปิดหน้าเต็ม ↗')}</span></div>
+ <ul class="tl" style="margin-top:14px"><li><b>Tester A</b> ${L('created the defect · 9 days ago','สร้าง defect · 9 วันที่แล้ว')}</li><li><b>Tester B</b> ${L('commented: reproduced on build 2.0.0','คอมเมนต์: ทำซ้ำได้บน build 2.0.0')}</li></ul></div></div>`+
+ ann(L('Peek panel: read and act without leaving the list','แผง peek: อ่านและจัดการได้โดยไม่ออกจากรายการ'),
+ L('Needs ≥1100 px; on a phone it becomes the full page','ต้องกว้างอย่างน้อย 1100 px; บนมือถือจะเปิดเป็นหน้าเต็ม'),
+ L('Duplicates what the defect page already shows','แสดงซ้ำกับสิ่งที่หน้า defect มีอยู่แล้ว'));
+}
+function defectsC(){
+ const sec=(t,n,rows,more)=>`<div class="card sec d"><div class="t"><h3>${t}</h3><span class="num">${n}</span></div><table><tbody>${rows.map(d=>`<tr><td><span class="mono">${d[0]}</span></td><td>${d[1]}</td><td>${pill(SEV,d[2])}</td><td>${ago(d[5])}</td><td>${acts(d[4]?'':TAKE,ASG,'')}</td></tr>`).join('')}</tbody></table>${more?`<div class="more">${more}</div>`:''}</div>`;
+ return `<div>`+
+ head(L('Defect queue','คิว Defect'),L('What needs action now · Project TEAM','สิ่งที่ต้องจัดการตอนนี้ · Project TEAM'))+
+ `<div class="two"><div style="flex:1">${sec(L('Needs an owner','ต้องมีผู้รับ'),3,D.slice(0,3))}${sec(L('Critical, still open','วิกฤตที่ยังเปิดอยู่'),1,[D[0]])}${sec(L('No change over 7 days','ไม่ขยับเกิน 7 วัน'),4,[D[4],D[1]],L('View all 4 →','ดูทั้ง 4 รายการ →'))}</div>
+ <div style="width:260px">${workload()}<div class="card wl" style="margin-top:12px"><h3>${L('Mine','ของฉัน')} <span class="num">5</span></h3><div class="r"><span>BUG-19</span></div><div class="r"><span>BUG-14</span></div><div class="more" style="padding:6px 0 0;color:var(--primary)">${L('View all 5 →','ดูทั้ง 5 รายการ →')}</div></div></div></div></div>`+
+ ann(L('A new page and menu item; the Defects list stays as it is','หน้าใหม่และเมนูใหม่ รายการ Defects เดิมคงไว้'),
+ L('Same data in two places: two pages to keep in step','ข้อมูลชุดเดียวมี 2 หน้า ต้องดูแลให้ตรงกัน'),
+ L('Sections are lists, not draggable columns (no Kanban)','แต่ละส่วนเป็นรายการ ไม่ใช่คอลัมน์ลากวาง (ไม่ทำ Kanban)'));
+}
+
+/* ---------- TECHNICIAN ---------- */
+const TQ=[
+ ['req',L('Install ACU-01','ติดตั้ง ACU-01'),L('Stand 3','สแตนด์ 3'),'Tester A',L('2 h ago','2 ชม. ที่แล้ว'),'wait',0],
+ ['req',L('Other work: make a simulator cable','งานอื่น: ทำสายจำลอง'),'—','Tester B',L('1 d ago','1 วันที่แล้ว'),'wait',0],
+ ['req',L('Uninstall ACU-02','ถอด ACU-02'),L('Stand 1','สแตนด์ 1'),'Tester A',L('3 d ago','3 วันที่แล้ว'),'wait',1],
+ ['req',L('Install ACU-03','ติดตั้ง ACU-03'),L('Stand 2','สแตนด์ 2'),'Tester B',L('accepted by you','คุณรับแล้ว'),'doing',0],
+ ['prob',L('Power cable is loose','สายไฟหลวม'),L('Stand 5','สแตนด์ 5'),L('QR report','แจ้งผ่าน QR'),L('5 h ago','5 ชม. ที่แล้ว'),'prob',0],
+ ['prob',L('Sensor shows offline','เซนเซอร์ออฟไลน์'),L('Stand 4','สแตนด์ 4'),L('QR report','แจ้งผ่าน QR'),L('1 d ago','1 วันที่แล้ว'),'prob',0]];
+const TST={wait:['info',L('Waiting','รอรับ')],doing:['warn',L('In progress','กำลังทำ')],prob:['crit',L('Problem','ปัญหา')]};
+const tacts=(s)=>s==='wait'?`<div class="acts"><span class="btn s p">${L('Accept','รับงาน')}</span><span class="btn s">${L('Reject','ปฏิเสธ')}</span></div>`:s==='doing'?`<div class="acts"><span class="btn s p">${L('Done','เสร็จแล้ว')}</span></div>`:`<div class="acts"><span class="btn s p">${L('Resolve','แก้แล้ว')}</span></div>`;
+const trow=(r,sel)=>`<tr class="${sel?'sel':''}"><td>${r[0]==='prob'?'⚠ ':'🔧 '}<b>${r[1]}</b>${r[6]?` <span class="pill warn">${L('Waiting 3 days','รอมา 3 วัน')}</span>`:''}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td><span class="pill ${TST[r[5]][0]}">${TST[r[5]][1]}</span></td><td>${tacts(r[5])}</td></tr>`;
+const tcols=[L('Work','งาน'),L('Stand','สแตนด์'),L('From','จาก'),L('When','เมื่อ'),L('Status','สถานะ'),''];
+const tkpis=()=>`<div class="kpis">${kpi(3,L('Waiting for me','รอฉันรับ'),'warn',1)}${kpi(1,L('In progress','กำลังทำ'))}${kpi(2,L('Open stand problems','ปัญหาสแตนด์ที่เปิดอยู่'),'bad')}${kpi(4,L('Done today','เสร็จวันนี้'))}</div>`;
+function techA(){
+ return head(L('Stands','สแตนด์'),L('Requests tab · technician view','แท็บ Requests · มุมมองช่าง'))+tkpis()+
+ `<div class="card"><div class="bar"><div class="search">⌕&nbsp; ${L('Search work','ค้นหางาน')}</div><span class="btn">${L('Filters','ตัวกรอง')}</span><span class="sp"></span><span class="count">${L('6 items · oldest first','6 รายการ · เก่าสุดก่อน')}</span></div>
+ <table><thead><tr>${tcols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${TQ.map(r=>trow(r)).join('')}</tbody></table></div>`+
+ ann(L('Requests and stand problems in one queue, urgent first (long waits get a flag)','คำขอและปัญหาสแตนด์รวมเป็นคิวเดียว เรียงตามความเร่ง (รอนานมีธง)'),
+ L('Counters from the server; Accept / Done stay on the row as today','ตัวนับมาจาก server ปุ่มรับ/เสร็จอยู่ในแถวเหมือนเดิม'));
+}
+function techB(){
+ return head(L('Stands','สแตนด์'),L('Requests tab · technician view','แท็บ Requests · มุมมองช่าง'))+
+ `<div class="split"><div class="card" style="width:640px"><div class="tabs">${tab(L('Waiting','รอรับ'),3,1)}${tab(L('In progress','กำลังทำ'),1)}${tab(L('Problems','ปัญหา'),2)}${tab(L('Done today','เสร็จวันนี้'),4)}</div>
+ <table style="margin-top:10px"><tbody>${TQ.map((r,i)=>`<tr class="${i===2?'sel':''}"><td>${r[0]==='prob'?'⚠ ':'🔧 '}<b>${r[1]}</b><small>${r[2]} · ${r[3]} · ${r[4]}</small></td><td><span class="pill ${TST[r[5]][0]}">${TST[r[5]][1]}</span></td></tr>`).join('')}</tbody></table></div>
+ <div class="card" style="width:506px;padding:18px 20px"><span class="pill info">${L('Waiting','รอรับ')}</span> <span class="pill warn">${L('Waiting 3 days','รอมา 3 วัน')}</span>
+ <h3 style="font-size:18px;margin:6px 0 4px">${L('Uninstall ACU-02','ถอด ACU-02')}</h3>
+ <div class="kv"><span>${L('Stand','สแตนด์')}</span><div>${L('Stand 1 · Lab A','สแตนด์ 1 · Lab A')}</div><span>${L('Requested by','ขอโดย')}</span><div>Tester A · ${L('3 days ago','3 วันที่แล้ว')}</div><span>${L('Note','หมายเหตุ')}</span><div>${L('Needed for the next test round','ต้องใช้ในรอบทดสอบถัดไป')}</div><span>${L('Booked next','จองถัดไป')}</span><div>${L('Wed 09:00 · Tester B','พุธ 09:00 · Tester B')}</div></div>
+ <div class="acts" style="justify-content:flex-start"><span class="btn s p">${L('Accept','รับงาน')}</span><span class="btn s">${L('Reject','ปฏิเสธ')}</span><span class="btn s">${L('Open stand ↗','เปิดสแตนด์ ↗')}</span></div></div></div>`+
+ ann(L('Peek shows stand, note and next booking before accepting','peek แสดงสแตนด์ หมายเหตุ และการจองถัดไปก่อนรับงาน'),
+ L('Useful on desktop; most technician work is on a phone at the stand, where it becomes a full page','ดีบนเดสก์ท็อป แต่ช่างส่วนใหญ่ใช้มือถือที่สแตนด์ ซึ่งจะกลายเป็นหน้าเต็ม'));
+}
+function techC(){
+ const sec=(t,n,rows)=>`<div class="card sec t"><div class="t"><h3>${t}</h3><span class="num">${n}</span></div><table><tbody>${rows.map(r=>`<tr><td>${r[0]==='prob'?'⚠ ':'🔧 '}<b>${r[1]}</b></td><td>${r[2]}</td><td>${r[4]}</td><td>${tacts(r[5])}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<div>`+
+ head(L('Technician queue','คิวช่าง'),L('Waiting, in progress and problems in one page','รอรับ กำลังทำ และปัญหา ในหน้าเดียว'))+
+ `<div class="two"><div style="flex:1">${sec(L('Waiting for me','รอฉันรับ'),3,TQ.slice(0,3))}${sec(L('In progress','กำลังทำ'),1,[TQ[3]])}${sec(L('Stand problems','ปัญหาสแตนด์'),2,TQ.slice(4))}</div>
+ <div style="width:240px"><div class="card wl"><h3>${L('Today','วันนี้')}</h3><div class="r"><span>${L('Done','เสร็จ')}</span><span class="n">4</span></div><div class="r"><span>${L('Waiting 3+ d','รอ 3+ วัน')}</span><span class="n un">1</span></div></div></div></div></div>`+
+ ann(L('A separate page and menu item; Stands › Requests stays','หน้าและเมนูแยก แท็บ Stands › Requests คงไว้'),
+ L('Same work shown in two places','งานชุดเดียวกันแสดงสองที่'));
+}
+const SCREENS={a:{defects:defectsA,tech:techA},b:{defects:defectsB,tech:techB},c:{defects:defectsC,tech:techC}};
+document.getElementById('pg').innerHTML=SCREENS[V][S]();
+</script></body></html>
