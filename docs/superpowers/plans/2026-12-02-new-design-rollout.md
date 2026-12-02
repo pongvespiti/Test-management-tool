@@ -67,3 +67,9 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   runs are paged by row with the group header repeated at the top of a page (R2); test cases get
   a new **Owner** field, default = creator (R4); **Log time** is recorded per run case and summed
   per run/plan (R5). Waiting for approval of the audit recommendations before R1.5/R2.
+- 2026-12-03 (later): owner answered: grouped Test runs paged by run rows with the group header
+  repeated ("(cont.)") — R2; new case **Owner** field, default = creator — R4. Log time still open:
+  he wants the per-case timer to start automatically when a case is opened, a Pause button
+  (meetings, breaks, other work) and the total time of the whole run; goals: the lead sees the
+  workload, and the times help plan the next test round. The run page already has a manual
+  per-case timer (Start/Pause/Reset, saved as `elapsedSec`; My work sums it per day).
