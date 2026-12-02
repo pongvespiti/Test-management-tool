@@ -73,3 +73,9 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   (meetings, breaks, other work) and the total time of the whole run; goals: the lead sees the
   workload, and the times help plan the next test round. The run page already has a manual
   per-case timer (Start/Pause/Reset, saved as `elapsedSec`; My work sums it per day).
+- 2026-12-03 (later): Log time decided (R5): the per-case timer starts when a case is opened,
+  a Pause button on the run header, auto-pause after 10 idle minutes (server env) with a question
+  on return whether to count the time away, totals per run and plan, and "Log time" adds time
+  outside any case to a run (kind Setup / Other + note). Proposed, waiting for the owner: time away
+  that is counted is kept apart as "waiting"; cases far above their estimate or the usual time are
+  flagged for the lead; the numbers are for planning and workload, not individual scoring.
