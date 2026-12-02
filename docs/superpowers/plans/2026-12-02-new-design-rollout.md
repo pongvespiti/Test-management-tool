@@ -1,0 +1,54 @@
+# Rollout of the "New (full redesign)" list design — plan and gap check
+
+Date: 2026-12-02. Owner decision: follow the **New (full redesign)** page of the design canvas
+"TMT list redesign mockup" (claude.ai artifact, owner's account) for **every menu**. The canvas is
+the approved design; there are no separate mockups to approve before each round, but every round
+is still compared against its artboard with a screenshot (Thai and English) and the remaining
+differences are reported.
+
+The canvas contains a few real-looking names (people, a unit model, a Jira key). They never go
+into the repo: tests, seed and docs keep the generic names (Tester A, ACU-01, TEAM-1 …).
+
+## Gap check of B19 steps 19.1–19.4 against the canvas
+
+| Step                                       | Built                                                                                                                                                               | Canvas (board)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Gap                                                                                                                                                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 19.1 filter bar + View options (Test runs) | Row 1: search, "Filters" button opening one panel with every picker, "View options". Row 2: chips (max 3, "+N"), Clear filters, count.                              | 2A + 1B + 1C: ONE line: search, chips `Plan: 26TR-…  ×`, dashed "+2 more" (popover listing the folded filters, each removable), "+ Filter" (menu: pick the field, searchable; then tick values, each value with the number of matching rows, "N selected · Clear"), "Clear all", "View" at the right. Date range menu with presets (Today, Last 7 days, This release, Custom). Paging footer on every big list: "1–25 of 128 · Rows per page 25 ▾ · ‹ Page 1 of 6 ›".                                                                                                                                                  | Filter bar must be rebuilt (one line, per-field menus, value counts → new count API). Rows-per-page picker is new (choices must come from the server, not the web). View menu also shows "Saved views: later" (not built, stays later). |
+| 19.2 grouped Test runs                     | Grouping chosen in View options (remembered); topics open, sub topics closed; runs load when a sub topic opens; "Show more runs"; Expand/Collapse all at the right. | 2A: segmented "Group by: Topic › Sub topic \| None" on the page with Expand all / Collapse all beside it; summary "5 test runs in 4 sub topics" at the left; group rows show a stacked results bar + pass rate; run rows: Test ID + build, Plan + title, tester avatar + due, results bar + legend ("6 OK · 1 NG …"), pass rate, judgement, row menu "⋯"; ungrouped rows show "Topic › Sub topic" under the ID; paging footer under the table even when grouped.                                                                                                                                                       | Group toggle moves out of View options; results become a stacked bar + legend; add row menu; paging model changes (one paged list in group order instead of loading per sub topic) — API change.                                        |
+| 19.3 Defects filter bar                    | Same FilterBar as 19.1 on a table; "Open defects only" toggle; columns in View options.                                                                             | 3A: console, not a table: header "Defects · 3 open", status tabs All / Open / In progress / Resolved, "+ New defect"; search with result count inside; chips "Release is v1.0 ×", "Build is …, +1", Severity, Priority, "+ Filter"; "Group by Status ▾ · Sort by Updated ▾"; rows grouped by status with a severity dot, title, second line "key · severity · run · short text", date; paging footer.                                                                                                                                                                                                                  | Replaced by 19.4 (the page becomes the console). Table columns menu goes away on this page.                                                                                                                                             |
+| 19.4 Incident Console                      | Not built. My three mockups A/B/C (`docs/mockups/queues/`) did not follow the canvas — superseded and removed.                                                      | 3A right pane: key, severity, status, title, Workflow steps (New → Open → In progress → Resolved → Closed, done steps ticked), Assignee, Priority, Release, Found in build, Jira, From (run · case), Expected, Actual, buttons: next step (Accept and open / Start work / Mark resolved / Verify and close), Reassign, Open full page; resize handle between list and pane. 3B (phone, technician): "Requests for me", Open · 4 / Done · 7, grouped by stand, bottom sheet with Requested by, Needed by, Note, Accept / Reject or Mark as done. 4F: Stands page "Needs attention" console (All / Problems / Requests). | Build as drawn. Counters, workload panel and "stale" from my A/B/C are dropped (not in the canvas).                                                                                                                                     |
+
+## Rounds (in this order)
+
+Each round: web + any API it needs, tests, real-browser screenshots beside the artboard (Thai and
+English), docs, PENDING/roadmap sync, git bundle.
+
+1. **R1 Shared list parts (redo 19.1)** — new one-line `FilterBar` (chips, "+N more" popover,
+   "+ Filter" field menu → value menu with counts, Clear all, View), date-range menu (1C), paging
+   footer with rows per page (choices from `GET /options`), value-count API for Test runs and
+   Defects. Test runs and Defects switch to it.
+2. **R2 Test runs (redo 19.2)** — board 2A.
+3. **R3 Defects console + technician queue (19.3/19.4)** — boards 3A, 3B, 4F and the Requests tab
+   of "Test stands: Bookings, Requests, History".
+4. **R4 Test cases** — board 1A (sections, bulk bar, detail pane, paging) + filter menus of 1C.
+5. **R5 My work and Team** — boards 2B and Team.
+6. **R6 Other lists** — 4A Test plans, 4B Requirements, 4C Devices, 4D Exploratory sessions,
+   4E Case reviews, 4G Shared steps / Case sets / Releases.
+7. **R7 Detail pages and small menus** — Test run page, Test case, Defect, Test plan, Exploratory
+   session, Notifications, Members, Devices library, Admin Users, Stands Bookings/History tabs.
+
+Pages marked "KEEP AS IS" on the canvas (Dashboard, Reports, run report, topic summary, plan form,
+Import, Settings, API tokens, Projects, device QR page, stand import) are not changed.
+
+## Points that need the owner (see PENDING)
+
+- My work (2B) "Log time" and "Time spent": owner decided 2026-12-02 to build them as drawn
+  (this replaces the old "no manual hour logging" decision); needs a new table.
+- Open: the canvas uses its own colours and font sizes (blue #2552D9, page #F4F5F7, radius 12) which
+  differ slightly from the approved theme B (#2457d6, #eef2f8, radius 0.75rem).
+
+## Status
+
+- 2026-12-02: comparison page "Check 19.1–19.4: current vs New" added to the canvas (real
+  screenshots of the running system beside copies of boards 2A, 1B, 3A, 3B, 4F, and a colour board
+  theme B vs New). Waiting for the owner to approve the round order and choose the colours.
