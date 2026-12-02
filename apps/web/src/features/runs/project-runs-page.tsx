@@ -389,10 +389,16 @@ function ProjectRuns() {
                 aria-label={t('Group by')}
                 onValueChange={(v) => v && setGroupBy(v === 'none' ? 'none' : 'topic')}
               >
-                <ToggleGroupItem value="topic" className="shrink-0 px-3 text-xs whitespace-nowrap">
+                <ToggleGroupItem
+                  value="topic"
+                  className="min-w-fit flex-none px-3 text-xs whitespace-nowrap"
+                >
                   {t('Topic › Sub topic')}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="none" className="shrink-0 px-3 text-xs whitespace-nowrap">
+                <ToggleGroupItem
+                  value="none"
+                  className="min-w-fit flex-none px-3 text-xs whitespace-nowrap"
+                >
                   {t('None')}
                 </ToggleGroupItem>
               </ToggleGroup>
