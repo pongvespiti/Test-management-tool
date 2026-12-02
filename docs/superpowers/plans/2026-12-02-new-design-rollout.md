@@ -61,3 +61,9 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   button still says "View options"; Topic stays one value (names can hold commas); the grouped
   Test runs view has no paging footer yet and Group by is still inside View options (both R2);
   Defects is still a table (R3). Next: R2 Test runs (board 2A).
+- 2026-12-03: UX/UI audit of the New design delivered (A–J). Owner answer: case type **Boundary**
+  becomes a real `CaseType` value (R4, migration; Excel and reports write "Boundary" in the case
+  type cell). Not answered, so the recommended values are used unless he objects: grouped Test
+  runs are paged by row with the group header repeated at the top of a page (R2); test cases get
+  a new **Owner** field, default = creator (R4); **Log time** is recorded per run case and summed
+  per run/plan (R5). Waiting for approval of the audit recommendations before R1.5/R2.
