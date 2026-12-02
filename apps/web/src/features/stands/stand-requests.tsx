@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { DateInput } from '@/components/common/date-input';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
-import { SegmentedControl } from '@/components/common/list-controls';
+import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
 import { StatusPill } from '@/components/common/status-pill';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,6 +24,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { STAND_REQUEST_STATUS_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
+import { groupRequests, requestMatches } from './stand-attention-model';
 import { standsText, useStandsDates, useStandsT, type StandsT } from './stand-i18n';
 
 type Action = 'accept' | 'reject' | 'done';
@@ -67,7 +68,9 @@ export function StandRequests({
   });
   const act = useStandRequestAction();
   const [dialog, setDialog] = useState<{ request: StandRequestDTO; action: Action } | null>(null);
-  const items = query.data ?? [];
+  const [text, setText] = useState('');
+  const items = (query.data ?? []).filter((r) => requestMatches(r, text, describeRequest(r, t)));
+  const groups = standId ? [{ status: null, items }] : groupRequests(items);
 
   const cancel = async (r: StandRequestDTO) => {
     try {
@@ -100,6 +103,14 @@ export function StandRequests({
               { value: 'any', label: t('All') },
             ]}
           />
+          <SearchInput
+            aria-label={t('Find a stand or unit')}
+            placeholder={t('Find a stand or unit')}
+            className="w-[260px] max-w-full"
+            value={text}
+            onValueChange={setText}
+            onClear={() => setText('')}
+          />
         </div>
       )}
       <QueryState query={query}>
@@ -119,102 +130,128 @@ export function StandRequests({
             }
           />
         ) : (
-          <ul aria-label={t('Stand requests')} className="flex flex-col gap-2">
-            {items.map((r) => {
-              const mineToDo = isOpen(r) && (r.technician.id === user?.id || !!user?.isAdmin);
-              const mineToCancel = isOpen(r) && (r.requestedBy.id === user?.id || !!user?.isAdmin);
-              const isMarked = highlight === r.id;
-              return (
-                <li
-                  key={r.id}
-                  ref={isMarked ? scrollTo : undefined}
-                  aria-current={isMarked ? 'true' : undefined}
-                  className={cn(
-                    'flex flex-wrap items-start gap-3 rounded-xl border bg-card p-3',
-                    isMarked && 'border-primary ring-2 ring-primary/30',
-                  )}
+          <div role="group" aria-label={t('Stand requests')} className="flex flex-col gap-3">
+            {groups.map((g) => (
+              <section key={g.status ?? 'all'} className="flex flex-col gap-2">
+                {g.status && (
+                  <h3 className="flex items-baseline gap-2 text-[13px] font-semibold text-foreground/80">
+                    {t(STAND_REQUEST_STATUS_LABELS[g.status])}
+                    <span className="font-medium text-muted-foreground">{g.items.length}</span>
+                  </h3>
+                )}
+                <ul
+                  aria-label={
+                    g.status ? t(STAND_REQUEST_STATUS_LABELS[g.status]) : t('Stand requests')
+                  }
+                  className="flex flex-col gap-2"
                 >
-                  <div className="flex min-w-[240px] flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill tone={STAND_REQUEST_STATUS_TONES[r.status]}>
-                        {t(STAND_REQUEST_STATUS_LABELS[r.status])}
-                      </StatusPill>
-                      <span className="font-semibold">{describeRequest(r, t)}</span>
-                      {r.standCode && (
-                        <span className="text-sm text-muted-foreground">
-                          {t('at {code} · {zone}', { code: r.standCode, zone: r.zoneName ?? '' })}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm">
-                      {r.status === 'accepted' || r.status === 'done' ? (
-                        <>
-                          <strong>{t('On {date}', { date: fmt.date(r.scheduledDate) })}</strong>
-                          {r.scheduledDate !== r.requestedDate && (
+                  {g.items.map((r) => {
+                    const mineToDo = isOpen(r) && (r.technician.id === user?.id || !!user?.isAdmin);
+                    const mineToCancel =
+                      isOpen(r) && (r.requestedBy.id === user?.id || !!user?.isAdmin);
+                    const isMarked = highlight === r.id;
+                    return (
+                      <li
+                        key={r.id}
+                        ref={isMarked ? scrollTo : undefined}
+                        aria-current={isMarked ? 'true' : undefined}
+                        className={cn(
+                          'flex flex-wrap items-start gap-3 rounded-xl border bg-card p-3',
+                          isMarked && 'border-primary ring-2 ring-primary/30',
+                        )}
+                      >
+                        <div className="flex min-w-[240px] flex-1 flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusPill tone={STAND_REQUEST_STATUS_TONES[r.status]}>
+                              {t(STAND_REQUEST_STATUS_LABELS[r.status])}
+                            </StatusPill>
+                            <span className="font-semibold">{describeRequest(r, t)}</span>
+                            {r.standCode && (
+                              <span className="text-sm text-muted-foreground">
+                                {t('at {code} · {zone}', {
+                                  code: r.standCode,
+                                  zone: r.zoneName ?? '',
+                                })}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm">
+                            {r.status === 'accepted' || r.status === 'done' ? (
+                              <>
+                                <strong>
+                                  {t('On {date}', { date: fmt.date(r.scheduledDate) })}
+                                </strong>
+                                {r.scheduledDate !== r.requestedDate && (
+                                  <span className="text-muted-foreground">
+                                    {' '}
+                                    {t('(asked for {date})', { date: fmt.date(r.requestedDate) })}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <strong>
+                                  {t('Asked for {date}', { date: fmt.date(r.requestedDate) })}
+                                </strong>
+                              </>
+                            )}
                             <span className="text-muted-foreground">
                               {' '}
-                              {t('(asked for {date})', { date: fmt.date(r.requestedDate) })}
+                              · {r.requestedBy.displayName} → {r.technician.displayName}
+                              {r.project && ` · ${r.project.key}`}
                             </span>
+                          </p>
+                          {r.note && <p className="text-sm text-muted-foreground">“{r.note}”</p>}
+                          {r.technicianNote && (
+                            <p className="text-sm">
+                              <span className="text-muted-foreground">{t('Technician:')} </span>
+                              {r.technicianNote}
+                            </p>
                           )}
-                        </>
-                      ) : (
-                        <>
-                          <strong>
-                            {t('Asked for {date}', { date: fmt.date(r.requestedDate) })}
-                          </strong>
-                        </>
-                      )}
-                      <span className="text-muted-foreground">
-                        {' '}
-                        · {r.requestedBy.displayName} → {r.technician.displayName}
-                        {r.project && ` · ${r.project.key}`}
-                      </span>
-                    </p>
-                    {r.note && <p className="text-sm text-muted-foreground">“{r.note}”</p>}
-                    {r.technicianNote && (
-                      <p className="text-sm">
-                        <span className="text-muted-foreground">{t('Technician:')} </span>
-                        {r.technicianNote}
-                      </p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      {t('Updated {when}', { when: fmt.relative(r.updatedAt) })}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {mineToDo && r.status === 'requested' && (
-                      <Button size="sm" onClick={() => setDialog({ request: r, action: 'accept' })}>
-                        {t('Accept')}
-                      </Button>
-                    )}
-                    {mineToDo && (
-                      <Button
-                        size="sm"
-                        variant={r.status === 'accepted' ? 'default' : 'outline'}
-                        onClick={() => setDialog({ request: r, action: 'done' })}
-                      >
-                        {t('Done')}
-                      </Button>
-                    )}
-                    {mineToDo && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setDialog({ request: r, action: 'reject' })}
-                      >
-                        {t('Reject')}
-                      </Button>
-                    )}
-                    {mineToCancel && !mineToDo && (
-                      <Button size="sm" variant="ghost" onClick={() => void cancel(r)}>
-                        {t('Cancel request')}
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                          <p className="text-xs text-muted-foreground">
+                            {t('Updated {when}', { when: fmt.relative(r.updatedAt) })}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {mineToDo && r.status === 'requested' && (
+                            <Button
+                              size="sm"
+                              onClick={() => setDialog({ request: r, action: 'accept' })}
+                            >
+                              {t('Accept')}
+                            </Button>
+                          )}
+                          {mineToDo && (
+                            <Button
+                              size="sm"
+                              variant={r.status === 'accepted' ? 'default' : 'outline'}
+                              onClick={() => setDialog({ request: r, action: 'done' })}
+                            >
+                              {t('Done')}
+                            </Button>
+                          )}
+                          {mineToDo && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setDialog({ request: r, action: 'reject' })}
+                            >
+                              {t('Reject')}
+                            </Button>
+                          )}
+                          {mineToCancel && !mineToDo && (
+                            <Button size="sm" variant="ghost" onClick={() => void cancel(r)}>
+                              {t('Cancel request')}
+                            </Button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
       </QueryState>
       {dialog && (

@@ -101,3 +101,9 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   Differences left: no Sort menu (server order = latest change), no Retest block, pane selection
   not in the URL, status shown twice (header badge and workflow). R3b (Stands "Needs attention" +
   technician queue) is next.
+- 2026-12-03: **R3b done** (Stands 4F + Requests tab): "Needs attention" beside the stand board
+  (problems first, then open requests; All / Problems / Requests; a problem opens its stand, a
+  request opens the Requests tab on it), Requests grouped by state with "Find a stand or unit".
+  Web only. Differences left: no bottom sheet on phones (the panel goes under the board and a row
+  opens the stand dialog or the Requests tab), the status pill on each request repeats its group,
+  the sub line of a row is cut at 460px. Next: R4 Test cases (board 1A).

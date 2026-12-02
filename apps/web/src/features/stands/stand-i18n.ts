@@ -26,6 +26,14 @@ export const STANDS_TH: Readonly<Record<string, string>> = {
   'Find a model': 'ค้นหารุ่น',
   'Find a model, e.g. ACU-35': 'ค้นหารุ่น เช่น ACU-35',
   Language: 'ภาษา',
+  'Needs attention': 'ต้องดูแล',
+  '{n} open': 'เปิดอยู่ {n}',
+  Kind: 'ประเภท',
+  Problems: 'ปัญหา',
+  'Nothing needs attention.': 'ไม่มีอะไรต้องดูแล',
+  '{stand} · from {name}': '{stand} · จาก {name}',
+  '{stand} · from {name} · needed by {date}': '{stand} · จาก {name} · ต้องการภายใน {date}',
+  'Find a stand or unit': 'ค้นหาสแตนด์หรือยูนิต',
 
   // QR page, problems and stickers
   'Test stand': 'สแตนด์ทดสอบ',

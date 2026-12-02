@@ -106,6 +106,7 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 - `components/common/qr-code.tsx` (SVG drawn from the `qrcode` library, no image, no network),
   `qr-sticker-sheet.tsx` (grid + Print button, chrome hidden with `no-print`),
   `hooks/use-public-url.ts` (`options.publicUrl ?? window.location.origin`).
+- Stands page (R3b, board 4F): the Stands tab shows the board beside "Needs attention" (`stand-attention.tsx` + `stand-attention-model.ts`): open problems first, then open requests to technicians (everyone's), newest first, All / Problems / Requests; a problem opens its stand, a request opens the Requests tab on it (`?tab=requests&request=`). The Requests tab groups the requests by state (workflow order) and has "Find a stand or unit" (client-side over the loaded list); in the stand dialog the list stays flat.
 - Stands: `/stands/code/<code>` = `features/stands/stand-mobile-page.tsx` (one column: request,
   book, report a problem, open problems, requests with Accept/Done, recent changes; the code is
   URL-encoded because stand codes contain `/`), `/stands/stickers` = `stand-stickers-page.tsx`
