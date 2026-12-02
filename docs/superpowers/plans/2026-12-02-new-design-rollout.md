@@ -95,3 +95,9 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   scenario hidden when equal to the suite name (fixes the doubled name), the View button is named
   "View". Tests: web 1024, API e2e project-runs 14, run-groups unit. Not done yet (queued as R2b):
   CSV export of the filtered list, compact row mode in View, tester avatar in the row.
+- 2026-12-03: **R3a done** (Defects console, board 3A): queue (grouped by status, Group by Status/None)
+  beside an inspector pane (workflow + next step, fields, expected/actual, evidence, Reassign, Open
+  full page); phone opens the full page; the table and its View/columns menu are gone. Web only.
+  Differences left: no Sort menu (server order = latest change), no Retest block, pane selection
+  not in the URL, status shown twice (header badge and workflow). R3b (Stands "Needs attention" +
+  technician queue) is next.

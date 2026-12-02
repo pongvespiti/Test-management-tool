@@ -2,36 +2,27 @@
 
 import {
   OPEN_DEFECT_STATUSES,
+  type DefectListItem,
   type DefectPriority,
   type DefectSeverity,
   type DefectStatus,
 } from '@tmt/shared';
 import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS, DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { Bug, Plus } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { DefectStatusBadge, PriorityLabel, SeverityLabel } from '@/components/common/badges';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { PagingFooter, pageSizeOf } from '@/components/common/paging-footer';
 import { QuickViews } from '@/components/common/quick-views';
 import { chipText, ValueMenu } from '@/components/common/value-menu';
-import { ViewOptionsMenu, type ViewColumn } from '@/components/common/view-options-menu';
-import { useHiddenColumns } from '@/hooks/use-hidden-columns';
+import { useStoredChoice } from '@/hooks/use-stored-choice';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useBuilds } from '@/services/builds';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
@@ -40,7 +31,7 @@ import { useDefectFacets, useDefects } from '@/services/defects';
 import { useOptions } from '@/services/options';
 import { useIntegrationsStatus } from '@/services/integrations';
 import { useMembers, useReleases } from '@/services/projects';
-import { formatDateTime, formatNumber, formatRelative, pluralize } from '@/lib/format';
+import { formatNumber, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
@@ -48,25 +39,15 @@ import { LoadingOverlay, SearchInput } from '@/components/common/list-controls';
 import { WIDE_DIALOG } from '../runs/run-case-defects';
 import { DefectForm } from './defect-form';
 import { activeDefectView, defectQuickViews, statusesOfView } from './defect-views';
-import { jiraIssueUrl } from './defect-model';
-import { JiraKey } from './jira';
+import { DefectInspector } from './defect-inspector';
+import { DefectQueue } from './defect-queue';
+import { groupQueue, selectedRow, type QueueGroupBy } from './defect-queue-model';
 import { useDefectsUrlState } from './use-defects-url-state';
 
 const OPEN_SET = [...OPEN_DEFECT_STATUSES] as DefectStatus[];
 
-/** Columns of the table; the key always stays. The hidden ones are kept per browser. */
-const COLUMNS: readonly ViewColumn[] = [
-  { id: 'key', label: 'Key', locked: true },
-  { id: 'title', label: 'Title' },
-  { id: 'severity', label: 'Severity' },
-  { id: 'priority', label: 'Priority' },
-  { id: 'status', label: 'Status' },
-  { id: 'assignee', label: 'Assignee' },
-  { id: 'release', label: 'Release' },
-  { id: 'jira', label: 'Jira' },
-  { id: 'updated', label: 'Updated' },
-];
-const HIDDEN_COLUMNS_KEY = 'tmt:defectsHiddenColumns';
+const GROUP_BY_KEY = 'tmt:defectsGroupBy';
+const GROUP_BY_VALUES = ['status', 'none'] as const;
 
 /** Route `/projects/[projectId]/defects`. */
 export function DefectsPage() {
@@ -96,8 +77,12 @@ function DefectsList() {
   const releases = useReleases(projectId);
   const builds = useBuilds(projectId, null);
   const options = useOptions();
-  const columns = useHiddenColumns(HIDDEN_COLUMNS_KEY);
-  const show = (columnId: string) => !columns.hidden.has(columnId);
+  const [groupBy, setGroupBy] = useStoredChoice<QueueGroupBy>(
+    GROUP_BY_KEY,
+    GROUP_BY_VALUES,
+    'status',
+  );
+  const [pickedId, setPickedId] = useState<number | null>(null);
   const creator = useModalTarget<'new'>();
 
   const assigneeIds = url.assignees.flatMap((p) => (p === 'me' ? (user ? [user.id] : []) : [p]));
@@ -153,6 +138,13 @@ function DefectsList() {
 
   const page = defects.data;
   const items = page?.items ?? [];
+  const groups = groupQueue(items, options.data?.values.defectStatuses ?? [], groupBy);
+  const selected = selectedRow(groups, pickedId);
+  // Wide screens show the defect in the pane beside the queue; a phone opens its own page.
+  const pick = (d: DefectListItem) => {
+    if (window.matchMedia('(min-width: 1024px)').matches) setPickedId(d.id);
+    else router.push(routes.defect(projectId, d.id));
+  };
   const total = page?.total ?? 0;
   const filtered = Boolean(
     url.q ||
@@ -291,196 +283,112 @@ function DefectsList() {
         actions={newButton}
       />
 
-      <Card className="gap-0 py-0">
-        <FilterBar
-          search={
-            <SearchInput
-              placeholder={t('Search key, title or Jira key')}
-              aria-label={t('Search defects')}
-              className="max-w-[280px] flex-[0_1_280px]"
-              value={text}
-              onValueChange={(value) => {
-                setText(value);
-                commitSearch.run(value);
-              }}
-              onClear={() => {
-                commitSearch.cancel();
-                setText('');
-                url.update({ q: '' });
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter') return;
-                commitSearch.cancel();
-                url.update({ q: text });
-              }}
-            />
-          }
-          quick={
-            defectViews.length > 0 && (
-              <QuickViews
-                label="Quick views"
-                views={defectQuickViews(defectViews, counts?.status)}
-                active={activeView}
-                onSelect={(id) => url.update({ status: statusesOfView(defectViews, id) })}
+      <div className="flex items-start gap-4">
+        <Card className="min-w-0 flex-1 gap-0 py-0">
+          <FilterBar
+            search={
+              <SearchInput
+                placeholder={t('Search key, title or Jira key')}
+                aria-label={t('Search defects')}
+                className="max-w-[280px] flex-[0_1_280px]"
+                value={text}
+                onValueChange={(value) => {
+                  setText(value);
+                  commitSearch.run(value);
+                }}
+                onClear={() => {
+                  commitSearch.cancel();
+                  setText('');
+                  url.update({ q: '' });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  commitSearch.cancel();
+                  url.update({ q: text });
+                }}
               />
-            )
-          }
-          filters={filters}
-          onClearAll={url.clear}
-          view={
-            <ViewOptionsMenu
-              columns={COLUMNS}
-              hidden={columns.hidden}
-              onToggle={columns.toggle}
-              onReset={columns.showAll}
-            />
-          }
-          below={
-            <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
-              {page ? pluralize(total, 'defect') : ''}
-            </p>
-          }
-        />
-
-        <div className="relative border-t">
-          <LoadingOverlay visible={defects.isFetching && !defects.isPending} />
-          {defects.isPending ? (
-            <p className="p-4 text-sm text-muted-foreground">{t('Loading defects…')}</p>
-          ) : defects.isError ? (
-            <div className="p-4">
-              <ErrorAlert error={defects.error} onRetry={() => void defects.refetch()} />
-            </div>
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={<Bug className="size-6" strokeWidth={1.6} />}
-              title={filtered ? t('No defects match') : t('No defects yet')}
-              description={
-                filtered
-                  ? t('Change the search or the filters.')
-                  : t(
-                      'Defects are usually created from an NG result on the run page, or here with “New defect”.',
-                    )
-              }
-              action={!filtered ? newButton : undefined}
-            />
-          ) : (
-            <Table className="min-w-[1040px]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[88px]">{t('Key')}</TableHead>
-                  {show('title') && <TableHead>{t('Title')}</TableHead>}
-                  {show('severity') && <TableHead className="w-[100px]">{t('Severity')}</TableHead>}
-                  {show('priority') && <TableHead className="w-[80px]">{t('Priority')}</TableHead>}
-                  {show('status') && <TableHead className="w-[112px]">{t('Status')}</TableHead>}
-                  {show('assignee') && <TableHead className="w-[136px]">{t('Assignee')}</TableHead>}
-                  {show('release') && <TableHead className="w-[116px]">{t('Release')}</TableHead>}
-                  {show('jira') && <TableHead className="w-[128px]">{t('Jira')}</TableHead>}
-                  {show('updated') && <TableHead className="w-[104px]">{t('Updated')}</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((d) => {
-                  const to = routes.defect(projectId, d.id);
-                  return (
-                    <TableRow key={d.id} className="cursor-pointer" onClick={() => router.push(to)}>
-                      <TableCell>
-                        <Link
-                          href={to}
-                          onClick={(e) => e.stopPropagation()}
-                          className="font-mono text-sm font-semibold whitespace-nowrap text-primary hover:underline"
-                        >
-                          {d.key}
-                        </Link>
-                      </TableCell>
-                      {show('title') && (
-                        <TableCell className="max-w-0 whitespace-normal">
-                          <p className="line-clamp-2 text-sm font-medium">{d.title}</p>
-                          {d.linkSummary && (
-                            <p
-                              className="truncate text-xs text-muted-foreground"
-                              title={d.linkSummary}
-                            >
-                              {d.linkSummary}
-                            </p>
-                          )}
-                        </TableCell>
-                      )}
-                      {show('severity') && (
-                        <TableCell>
-                          <SeverityLabel severity={d.severity} />
-                        </TableCell>
-                      )}
-                      {show('priority') && (
-                        <TableCell>
-                          <PriorityLabel priority={d.priority} />
-                        </TableCell>
-                      )}
-                      {show('status') && (
-                        <TableCell>
-                          <DefectStatusBadge status={d.status} />
-                        </TableCell>
-                      )}
-                      {show('assignee') && (
-                        <TableCell className="max-w-0">
-                          <span
-                            className={`block truncate ${d.assignee ? '' : 'text-muted-foreground'}`}
-                          >
-                            {d.assignee?.displayName ?? t('Unassigned')}
-                          </span>
-                        </TableCell>
-                      )}
-                      {show('release') && (
-                        <TableCell className="max-w-0">
-                          <span
-                            className={`block truncate ${d.release ? '' : 'text-muted-foreground'}`}
-                          >
-                            {d.release?.name ?? '—'}
-                          </span>
-                        </TableCell>
-                      )}
-                      {show('jira') && (
-                        <TableCell>
-                          {d.externalKey ? (
-                            <JiraKey
-                              issueKey={d.externalKey}
-                              url={jiraIssueUrl(jira?.baseUrl, d.externalKey)}
-                              status={d.externalStatus}
-                              stacked
-                            />
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      )}
-                      {show('updated') && (
-                        <TableCell className="whitespace-nowrap">
-                          <span
-                            className="text-sm text-muted-foreground"
-                            title={formatDateTime(d.updatedAt)}
-                          >
-                            {formatRelative(d.updatedAt)}
-                          </span>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </div>
-        {page && total > 0 && (
-          <PagingFooter
-            page={url.page}
-            pageSize={page.pageSize}
-            total={total}
-            noun="defect"
-            sizes={sizes}
-            onPage={(p) => url.update({ page: p })}
-            onPageSize={(size) => url.update({ size })}
+            }
+            quick={
+              defectViews.length > 0 && (
+                <QuickViews
+                  label="Quick views"
+                  views={defectQuickViews(defectViews, counts?.status)}
+                  active={activeView}
+                  onSelect={(id) => url.update({ status: statusesOfView(defectViews, id) })}
+                />
+              )
+            }
+            filters={filters}
+            onClearAll={url.clear}
+            below={
+              <div className="flex w-full flex-wrap items-center gap-3">
+                <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
+                  {page ? pluralize(total, 'defect') : ''}
+                </p>
+                <span className="flex-1" />
+                <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  size="sm"
+                  value={groupBy}
+                  aria-label={t('Group by')}
+                  onValueChange={(v) => v && setGroupBy(v === 'none' ? 'none' : 'status')}
+                >
+                  <ToggleGroupItem value="status" className="min-w-fit flex-none px-3 text-xs">
+                    {t('Status')}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="none" className="min-w-fit flex-none px-3 text-xs">
+                    {t('None')}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+            }
           />
-        )}
-      </Card>
+
+          <div className="relative border-t">
+            <LoadingOverlay visible={defects.isFetching && !defects.isPending} />
+            {defects.isPending ? (
+              <p className="p-4 text-sm text-muted-foreground">{t('Loading defects…')}</p>
+            ) : defects.isError ? (
+              <div className="p-4">
+                <ErrorAlert error={defects.error} onRetry={() => void defects.refetch()} />
+              </div>
+            ) : items.length === 0 ? (
+              <EmptyState
+                icon={<Bug className="size-6" strokeWidth={1.6} />}
+                title={filtered ? t('No defects match') : t('No defects yet')}
+                description={
+                  filtered
+                    ? t('Change the search or the filters.')
+                    : t(
+                        'Defects are usually created from an NG result on the run page, or here with “New defect”.',
+                      )
+                }
+                action={!filtered ? newButton : undefined}
+              />
+            ) : (
+              <DefectQueue groups={groups} selectedId={selected?.id ?? null} onPick={pick} />
+            )}
+          </div>
+          {page && total > 0 && (
+            <PagingFooter
+              page={url.page}
+              pageSize={page.pageSize}
+              total={total}
+              noun="defect"
+              sizes={sizes}
+              onPage={(p) => url.update({ page: p })}
+              onPageSize={(size) => url.update({ size })}
+            />
+          )}
+        </Card>
+        <DefectInspector
+          projectId={projectId}
+          defectId={selected?.id ?? null}
+          canEdit={can('writeDefects')}
+        />
+      </div>
 
       <Dialog open={creator.opened} onOpenChange={(o) => !o && creator.close()}>
         <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
