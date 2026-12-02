@@ -1,36 +1,28 @@
 'use client';
 
 import { formatPercent, passRateOf, type RunGroupsDTO, type StatusCounts } from '@tmt/shared';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 import { ExpandToggle } from '@/components/common/expand-toggle';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { useSuiteRuns, type RunGroupParams } from '@/services/runs';
+import type { RunEntry } from './run-group-layout';
 import { RunRow, RunsTableHead, type ShowColumn } from './run-table-parts';
 
-/** Which groups are open: topics start open, sub topics start closed. */
+/** Which groups are folded; everything starts open. */
 export interface GroupOpenState {
   closedTopics: ReadonlySet<string>;
-  openSuites: ReadonlySet<number>;
+  closedSuites: ReadonlySet<number>;
 }
 
-const topicKey = (topic: string) => topic.toLowerCase();
-
-export function allOpen(groups: RunGroupsDTO): GroupOpenState {
-  return {
-    closedTopics: new Set(),
-    openSuites: new Set(groups.topics.flatMap((g) => g.suites.map((s) => s.suiteId))),
-  };
-}
+export const allOpen: GroupOpenState = { closedTopics: new Set(), closedSuites: new Set() };
 
 export function allClosed(groups: RunGroupsDTO): GroupOpenState {
   return {
-    closedTopics: new Set(groups.topics.map((g) => topicKey(g.topic))),
-    openSuites: new Set(),
+    closedTopics: new Set(groups.topics.map((g) => g.topic.toLowerCase())),
+    closedSuites: new Set(),
   };
 }
 
@@ -41,78 +33,73 @@ const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
 };
 
 /**
- * The Test runs table grouped by Topic → Sub topic: every group header shows how many runs match
- * the filters and their results summed; the runs of a sub topic load when it is opened.
+ * One page of the Test runs table under its Topic → Sub topic headers. A header shows how many
+ * runs match the filters in all and their results summed; a group that began on an earlier page
+ * says "(cont.)". Folding a group hides its runs on this page.
  */
 export function RunGroupsTable({
   projectId,
-  groups,
-  params,
+  entries,
   show,
   open,
   onOpenChange,
 }: {
   projectId: number;
-  groups: RunGroupsDTO;
-  /** The list filters; each sub topic adds its own `suiteId`. */
-  params: RunGroupParams;
+  entries: readonly RunEntry[];
   show: ShowColumn;
   open: GroupOpenState;
   onOpenChange: (next: GroupOpenState) => void;
 }) {
   // The name cell spans the columns before the result columns.
   const nameSpan = 1 + Number(show('plan')) + Number(show('tester'));
-  const width =
-    nameSpan + Number(show('results')) + Number(show('passRate')) + Number(show('judgement'));
   return (
     <Table className="min-w-[1040px]">
       <RunsTableHead show={show} />
       <TableBody>
-        {groups.topics.map((g) => {
-          const key = topicKey(g.topic);
-          const topicOpen = !open.closedTopics.has(key);
-          return (
-            <Fragment key={key}>
+        {entries.map((entry) => {
+          if (entry.kind === 'topic') {
+            return (
               <GroupHeaderRow
+                key={`t:${entry.key}`}
                 level={1}
-                name={g.topic}
-                count={g.count}
-                counts={g.counts}
-                open={topicOpen}
+                name={entry.name}
+                count={entry.count}
+                counts={entry.counts}
+                cont={entry.cont}
+                open={!open.closedTopics.has(entry.key)}
                 nameSpan={nameSpan}
                 show={show}
                 onToggle={() =>
-                  onOpenChange({ ...open, closedTopics: toggled(open.closedTopics, key) })
+                  onOpenChange({ ...open, closedTopics: toggled(open.closedTopics, entry.key) })
                 }
               />
-              {topicOpen &&
-                g.suites.map((s) => {
-                  const suiteOpen = open.openSuites.has(s.suiteId);
-                  return (
-                    <Fragment key={s.suiteId}>
-                      <GroupHeaderRow
-                        level={2}
-                        name={s.name}
-                        count={s.count}
-                        counts={s.counts}
-                        open={suiteOpen}
-                        nameSpan={nameSpan}
-                        show={show}
-                        onToggle={() =>
-                          onOpenChange({ ...open, openSuites: toggled(open.openSuites, s.suiteId) })
-                        }
-                      />
-                      {suiteOpen && (
-                        <SuiteRuns
-                          projectId={projectId}
-                          params={{ ...params, suiteId: [s.suiteId] }}
-                          colSpan={width}
-                          show={show}
-                        />
-                      )}
-                    </Fragment>
-                  );
-                })}
+            );
+          }
+          if (open.closedTopics.has(entry.topicKey)) {
+            return null;
+          }
+          if (entry.kind === 'suite') {
+            return (
+              <GroupHeaderRow
+                key={`s:${entry.suiteId}`}
+                level={2}
+                name={entry.name}
+                count={entry.count}
+                counts={entry.counts}
+                cont={entry.cont}
+                open={!open.closedSuites.has(entry.suiteId)}
+                nameSpan={nameSpan}
+                show={show}
+                onToggle={() =>
+                  onOpenChange({ ...open, closedSuites: toggled(open.closedSuites, entry.suiteId) })
+                }
+              />
+            );
+          }
+          if (open.closedSuites.has(entry.run.suite.id)) return null;
+          return (
+            <Fragment key={entry.run.id}>
+              <RunRow projectId={projectId} run={entry.run} show={show} indent grouped />
             </Fragment>
           );
         })}
@@ -126,6 +113,7 @@ function GroupHeaderRow({
   name,
   count,
   counts,
+  cont,
   open,
   nameSpan,
   show,
@@ -134,7 +122,9 @@ function GroupHeaderRow({
   level: 1 | 2;
   name: string;
   count: number;
-  counts: StatusCounts;
+  /** Results summed over the whole group; `null` while the group totals load. */
+  counts: StatusCounts | null;
+  cont: boolean;
   open: boolean;
   nameSpan: number;
   show: ShowColumn;
@@ -157,80 +147,22 @@ function GroupHeaderRow({
             }}
           />
           <span className={level === 1 ? 'font-semibold' : 'font-medium'}>{name}</span>
+          {cont && <span className="text-xs text-muted-foreground">{t('(cont.)')}</span>}
           <Badge variant="outline" className="rounded-full bg-background px-2">
             {count}
           </Badge>
         </div>
       </TableCell>
       {show('results') && (
-        <TableCell className="py-2.5">
-          <StackedProgress counts={counts} />
-        </TableCell>
+        <TableCell className="py-2.5">{counts && <StackedProgress counts={counts} />}</TableCell>
       )}
       {show('passRate') && (
         <TableCell className="py-2.5 text-right text-sm font-semibold">
-          {formatPercent(passRateOf(counts), 1)}
+          {counts && formatPercent(passRateOf(counts), 1)}
         </TableCell>
       )}
       {show('judgement') && <TableCell />}
+      <TableCell />
     </TableRow>
-  );
-}
-
-function SuiteRuns({
-  projectId,
-  params,
-  colSpan,
-  show,
-}: {
-  projectId: number;
-  params: RunGroupParams;
-  /** Width of the message rows (the visible columns). */
-  colSpan: number;
-  show: ShowColumn;
-}) {
-  const t = useT();
-  const runs = useSuiteRuns(projectId, params, true);
-  const message = (text: ReactNode) => (
-    <TableRow>
-      <TableCell colSpan={colSpan} className="py-3 pl-16 text-sm text-muted-foreground">
-        {text}
-      </TableCell>
-    </TableRow>
-  );
-  if (runs.isPending) return message(t('Loading test runs…'));
-  if (runs.isError) {
-    return message(
-      <>
-        {t('Could not load the test runs.')}{' '}
-        <Button size="sm" variant="link" className="h-auto p-0" onClick={() => void runs.refetch()}>
-          {t('Try again')}
-        </Button>
-      </>,
-    );
-  }
-  return (
-    <>
-      {runs.data.pages
-        .flatMap((p) => p.items)
-        .map((run) => (
-          <RunRow key={run.id} projectId={projectId} run={run} show={show} indent />
-        ))}
-      {runs.hasNextPage && (
-        <TableRow>
-          <TableCell colSpan={colSpan} className="py-2 pl-16">
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-primary"
-              disabled={runs.isFetchingNextPage}
-              onClick={() => void runs.fetchNextPage()}
-            >
-              {t('Show more runs')}
-            </Button>
-          </TableCell>
-        </TableRow>
-      )}
-    </>
   );
 }

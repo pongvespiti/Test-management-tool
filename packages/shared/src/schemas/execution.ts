@@ -83,6 +83,12 @@ export const listProjectRunsQuerySchema = paginationSchema
     buildId: idCsv.optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
+    /**
+     * `topic`: one list in the order of the groups (Topic, then Sub topic, then most recently
+     * changed), so a page can be cut anywhere and the groups of `GET …/runs/groups` say where each
+     * group starts. Omitted: most recently changed first.
+     */
+    group: z.enum(['topic']).optional(),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, {
     message: '`from` must not be after `to`',

@@ -54,7 +54,7 @@ export function ViewOptionsMenu({
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
           <SlidersHorizontal />
-          {t('View options')}
+          {t('View')}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

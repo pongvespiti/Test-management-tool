@@ -285,7 +285,7 @@ describe('DefectsPage', () => {
     const { user, unmount } = renderPage();
     await screen.findByRole('row', { name: /BUG-12/ });
     expect(screen.getByRole('columnheader', { name: 'Jira' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'View options' }));
+    await user.click(screen.getByRole('button', { name: 'View' }));
     expect(screen.getByRole('menuitemcheckbox', { name: /Key/ })).toHaveAttribute(
       'aria-disabled',
       'true',

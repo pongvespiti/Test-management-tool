@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import type {
   bulkResultSchema,
@@ -54,6 +48,8 @@ export interface RunListParams {
   to?: string;
   page?: number;
   pageSize?: number;
+  /** `topic`: the list in the order of the groups of `GET …/runs/groups`. */
+  group?: 'topic';
 }
 
 export function useProjectRuns(
@@ -76,6 +72,7 @@ export function useProjectRuns(
         to: params.to,
         page: params.page,
         pageSize: params.pageSize,
+        group: params.group,
       }),
     placeholderData: keepPreviousData,
     enabled,
@@ -105,19 +102,6 @@ export function useRunFacets(projectId: number, params: RunGroupParams = {}) {
     queryKey: qk.runFacets(projectId, params),
     queryFn: () => api.get<RunFacetsDTO>(`/projects/${projectId}/runs/facets`, { ...params }),
     placeholderData: keepPreviousData,
-  });
-}
-
-/** The runs of one sub topic, page after page ("Show more"); runs only after `enabled`. */
-export function useSuiteRuns(projectId: number, params: RunGroupParams, enabled: boolean) {
-  return useInfiniteQuery({
-    queryKey: qk.suiteRuns(projectId, params),
-    queryFn: ({ pageParam }) =>
-      api.get<Paged<RunDTO>>(`/projects/${projectId}/runs`, { ...params, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) =>
-      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
-    enabled,
   });
 }
 

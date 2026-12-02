@@ -88,3 +88,10 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   outside any case to a run (kind Setup / Other + note). Proposed, waiting for the owner: time away
   that is counted is kept apart as "waiting"; cases far above their estimate or the usual time are
   flagged for the lead; the numbers are for planning and workload, not individual scoring.
+- 2026-12-03: **R2 done** (Test runs, board 2A). API `GET …/runs?group=topic` (group order, paged);
+  web: Group by segmented control + Expand/Collapse on the page, one paged list with topic and sub
+  topic headers repeated at the top of a page with "(cont.)", header counts/results from the whole
+  list, "⋯" row menu (Open run, Open plan, Copy link), path "Topic › Sub topic" in the flat list,
+  scenario hidden when equal to the suite name (fixes the doubled name), the View button is named
+  "View". Tests: web 1024, API e2e project-runs 14, run-groups unit. Not done yet (queued as R2b):
+  CSV export of the filtered list, compact row mode in View, tester avatar in the row.

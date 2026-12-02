@@ -11,6 +11,7 @@ export const TH_NOUNS: Readonly<Record<string, string>> = {
   run: 'รอบทดสอบ',
   'test run': 'รอบทดสอบ',
   topic: 'หัวข้อ',
+  'sub topic': 'หัวข้อย่อย',
   plan: 'แผนทดสอบ',
   'existing plan': 'แผนทดสอบที่มีอยู่',
   suite: 'ชุดทดสอบ',

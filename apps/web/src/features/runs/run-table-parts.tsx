@@ -1,16 +1,27 @@
 'use client';
 
 import { formatPercent, passRateOf, type RunDTO } from '@tmt/shared';
+import { MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { JudgementBadge } from '@/components/common/badges';
 import { StackedProgress } from '@/components/common/stacked-progress';
+import { IconButton } from '@/components/common/icon-button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PlanStatusPill } from '@/features/plans/plan-status-pill';
+import { copyText } from '@/lib/clipboard';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { runDue } from './due';
+import { runPath } from './run-group-layout';
 
 /** Whether a column of the Test runs table is shown (`test` always is). */
 export type ShowColumn = (columnId: string) => boolean;
@@ -25,7 +36,10 @@ export function RunsTableHead({ show }: { show: ShowColumn }) {
         {show('tester') && <TableHead>{t('Tester · date')}</TableHead>}
         {show('results') && <TableHead className="min-w-[190px]">{t('Results')}</TableHead>}
         {show('passRate') && <TableHead className="text-right">{t('Pass rate')}</TableHead>}
-        {show('judgement') && <TableHead className="pr-5">{t('Judgement')}</TableHead>}
+        {show('judgement') && <TableHead>{t('Judgement')}</TableHead>}
+        <TableHead className="w-12 pr-3">
+          <span className="sr-only">{t('Actions')}</span>
+        </TableHead>
       </TableRow>
     </TableHeader>
   );
@@ -37,12 +51,15 @@ export function RunRow({
   run,
   show,
   indent = false,
+  grouped = false,
 }: {
   projectId: number;
   run: RunDTO;
   show: ShowColumn;
   /** Sits under a group header (a deeper left margin). */
   indent?: boolean;
+  /** The group headers already say "Topic › Sub topic", so the row does not repeat it. */
+  grouped?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -60,10 +77,12 @@ export function RunRow({
         >
           {run.code}
         </Link>
-        <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">
-          {run.suite.name}
-          {run.scenario && ` · ${run.scenario}`}
-        </p>
+        {!grouped && (
+          <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{runPath(run)}</p>
+        )}
+        {run.scenario && run.scenario.toLowerCase() !== run.suite.name.toLowerCase() && (
+          <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{run.scenario}</p>
+        )}
         {run.build && (
           <p className="text-xs text-muted-foreground">
             {t('Build')}{' '}
@@ -117,10 +136,44 @@ export function RunRow({
         </TableCell>
       )}
       {show('judgement') && (
-        <TableCell className="py-3 pr-5 align-top">
+        <TableCell className="py-3 align-top">
           <JudgementBadge judgement={run.judgement} />
         </TableCell>
       )}
+      <TableCell className="py-2.5 pr-3 text-right align-top" onClick={(e) => e.stopPropagation()}>
+        <RunRowMenu projectId={projectId} run={run} />
+      </TableCell>
     </TableRow>
+  );
+}
+
+/** The "⋯" menu of a run row: open the run, open its plan, copy the link to the run. */
+function RunRowMenu({ projectId, run }: { projectId: number; run: RunDTO }) {
+  const t = useT();
+  const router = useRouter();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton label={t('Actions for {name}', { name: run.code })}>
+          <MoreHorizontal />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => router.push(routes.run(projectId, run.id))}>
+          {t('Open run')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push(routes.plan(projectId, run.planId))}>
+          {t('Open plan')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={async () => {
+            const link = `${window.location.origin}${routes.run(projectId, run.id)}`;
+            if (await copyText(link)) notifySuccess('Link copied.');
+          }}
+        >
+          {t('Copy link')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

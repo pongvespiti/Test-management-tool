@@ -780,7 +780,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'GET /api/v1/projects/{projectId}/runs': {
     tag: 'Runs',
-    summary: 'Runs of every plan (most recently changed first, paged)',
+    summary: 'Runs of every plan (most recently changed first, or in group order with group=topic; paged)',
     success: 200,
     response: 'Paged<RunDTO>',
   },

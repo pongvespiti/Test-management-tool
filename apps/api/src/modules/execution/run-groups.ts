@@ -21,6 +21,28 @@ export interface GroupableRun {
 
 const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
+export interface OrderableRun extends Pick<GroupableRun, 'suiteName' | 'suiteTopic'> {
+  id: number;
+  updatedAt: Date;
+}
+
+/**
+ * Ids of the runs in group order: Topic, Sub topic (same comparison as `groupRuns`), then the most
+ * recently changed first. A page of this list is a slice of the groups of `groupRuns`.
+ */
+export function runIdsInGroupOrder(runs: readonly OrderableRun[]): number[] {
+  const topicOf = (r: OrderableRun) => r.suiteTopic?.trim() || r.suiteName;
+  return runs
+    .toSorted(
+      (a, b) =>
+        byName(topicOf(a), topicOf(b)) ||
+        byName(a.suiteName, b.suiteName) ||
+        b.updatedAt.getTime() - a.updatedAt.getTime() ||
+        b.id - a.id,
+    )
+    .map((r) => r.id);
+}
+
 export function groupRuns(runs: readonly GroupableRun[]): RunGroupsDTO {
   const topics = new Map<string, RunTopicGroupDTO>();
   const suites = new Map<number, RunSuiteGroupDTO>();

@@ -35,7 +35,7 @@ import {
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
-import { groupRuns } from './run-groups.js';
+import { groupRuns, runIdsInGroupOrder } from './run-groups.js';
 import { countRunFacet, RUN_FACET_LEFT_OUT } from './run-facets.js';
 import { withoutFilters } from '../../common/lists/facets.js';
 import { projectRunsWhere } from './run-list.js';
@@ -83,12 +83,40 @@ export class RunsService {
     const db = this.prisma.db;
     const where = projectRunsWhere(projectId, q);
     const total = await db.testRun.count({ where });
-    const rows = await db.testRun.findMany({
-      where,
-      include: { plan: true },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-      ...pageWindow(q.page, q.pageSize),
-    });
+    const window = pageWindow(q.page, q.pageSize);
+    let rows;
+    if (q.group === 'topic') {
+      // Group order cannot be a database ORDER BY (a suite without a topic stands for its name).
+      const all = await db.testRun.findMany({
+        where,
+        select: {
+          id: true,
+          updatedAt: true,
+          suite: { select: { name: true, topic: true } },
+        },
+      });
+      const ids = runIdsInGroupOrder(
+        all.map((r) => ({
+          id: r.id,
+          updatedAt: r.updatedAt,
+          suiteName: r.suite.name,
+          suiteTopic: r.suite.topic,
+        })),
+      ).slice(window.skip, window.skip + window.take);
+      const found = await db.testRun.findMany({
+        where: { id: { in: ids } },
+        include: { plan: true },
+      });
+      const byId = new Map(found.map((r) => [r.id, r]));
+      rows = ids.map((id) => byId.get(id)!);
+    } else {
+      rows = await db.testRun.findMany({
+        where,
+        include: { plan: true },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        ...window,
+      });
+    }
     const items = await buildRunDTOs(
       db,
       rows.map(({ plan, ...run }) => ({ run, plan })),

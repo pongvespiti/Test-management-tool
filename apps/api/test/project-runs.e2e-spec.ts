@@ -114,6 +114,20 @@ describe('GET /projects/:id/runs', () => {
     expect(codes(first).concat(codes(second)).sort()).toEqual(['A1', 'A2', 'B1']);
   });
 
+  it('pages in group order with group=topic, one list that can be cut anywhere', async () => {
+    const all = await list('?group=topic');
+    expect(all.items.map((r) => r.suite.id)).toEqual([suite.id, suite.id, suite.id]);
+    // Inside one sub topic the most recently changed run is first (A2 was touched above).
+    expect(all.items[0]!.code).toBe('A2');
+    const first = await list('?group=topic&pageSize=2');
+    const second = await list('?group=topic&pageSize=2&page=2');
+    expect(first.total).toBe(3);
+    expect([...first.items, ...second.items].map((r) => r.code)).toEqual(
+      all.items.map((r) => r.code),
+    );
+    expect((await lead.get(`${P}/runs?group=nope`)).status).toBe(400);
+  });
+
   it('searches run code, scenario, plan number and plan title', async () => {
     expect(codes(await list('?q=cold'))).toEqual(['B1']);
     expect(codes(await list('?q=PL-ALPHA'))).toEqual(['A1', 'A2']);

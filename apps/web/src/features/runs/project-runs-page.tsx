@@ -20,6 +20,7 @@ import { LoadingOverlay, SearchInput } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Table, TableBody } from '@/components/ui/table';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useHiddenColumns } from '@/hooks/use-hidden-columns';
@@ -35,6 +36,7 @@ import { useOptions } from '@/services/options';
 import { useMembers, useReleases } from '@/services/projects';
 import { useProjectRuns, useRunFacets, useRunGroups } from '@/services/runs';
 import { NewRunDialog } from './new-run-dialog';
+import { layoutRuns } from './run-group-layout';
 import { allClosed, allOpen, RunGroupsTable, type GroupOpenState } from './run-groups-table';
 import { RunRow, RunsTableHead } from './run-table-parts';
 import { useProjectRunsUrlState, type TesterPick } from './use-project-runs-url-state';
@@ -52,10 +54,6 @@ const HIDDEN_COLUMNS_KEY = 'tmt:runsHiddenColumns';
 /** How the list is grouped (kept per browser): by Topic → Sub topic, or one flat list. */
 const GROUP_BY_KEY = 'tmt:runsGroupBy';
 const GROUP_BY_VALUES = ['topic', 'none'] as const;
-const GROUP_BY_OPTIONS = [
-  { value: 'topic', label: 'Topic → Sub topic' },
-  { value: 'none', label: 'No grouping' },
-];
 
 /** Route `/projects/[projectId]/runs`. */
 export function ProjectRunsPage() {
@@ -96,10 +94,7 @@ function ProjectRuns() {
   const testerIds = url.testers.flatMap((p) => (p === 'me' ? (user ? [user.id] : []) : [p]));
   const [groupBy, setGroupBy] = useStoredChoice(GROUP_BY_KEY, GROUP_BY_VALUES, 'topic');
   const grouped = groupBy === 'topic';
-  const [open, setOpen] = useState<GroupOpenState>({
-    closedTopics: new Set(),
-    openSuites: new Set(),
-  });
+  const [open, setOpen] = useState<GroupOpenState>(allOpen);
   const listFilters = {
     q: url.q || undefined,
     planStatus: url.planStatus.length ? url.planStatus : undefined,
@@ -115,8 +110,8 @@ function ProjectRuns() {
   const pageSize = pageSizeOf(url.size, sizes, options.data?.paging.listDefaultPageSize ?? 0);
   const runs = useProjectRuns(
     projectId,
-    { ...listFilters, page: url.page, pageSize },
-    { enabled: !grouped && pageSize > 0 },
+    { ...listFilters, page: url.page, pageSize, group: grouped ? 'topic' : undefined },
+    { enabled: pageSize > 0 },
   );
   const facets = useRunFacets(projectId, listFilters);
   const counts = facets.data;
@@ -162,9 +157,12 @@ function ProjectRuns() {
   const page = runs.data;
   const items = page?.items ?? [];
   const groupData = groups.data;
-  const total = (grouped ? groupData?.total : page?.total) ?? 0;
-  // Whichever view is on: the query that fills the table.
-  const view = grouped ? groups : runs;
+  const total = page?.total ?? 0;
+  const view = runs;
+  const entries = grouped
+    ? layoutRuns(items, groupData, (url.page - 1) * (page?.pageSize ?? 0))
+    : [];
+  const subTopics = groupData?.topics.flatMap((g) => g.suites).length ?? 0;
   const filtered = Boolean(
     url.q ||
     url.planIds.length ||
@@ -347,21 +345,16 @@ function ProjectRuns() {
               hidden={columns.hidden}
               onToggle={columns.toggle}
               onReset={columns.showAll}
-              grouping={{
-                value: groupBy,
-                options: GROUP_BY_OPTIONS,
-                onChange: (v) => setGroupBy(v === 'none' ? 'none' : 'topic'),
-              }}
             />
           }
           below={
-            <div className="flex min-h-7 flex-wrap items-center gap-2">
+            <div className="flex min-h-8 flex-wrap items-center gap-2">
               <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
-                {(grouped ? groupData : page)
+                {page
                   ? grouped && groupData
-                    ? t('{runs} in {topics}', {
+                    ? t('{runs} in {groups}', {
                         runs: pluralize(total, 'test run'),
-                        topics: pluralize(groupData.topics.length, 'topic'),
+                        groups: pluralize(subTopics, 'sub topic'),
                       })
                     : pluralize(total, 'test run')
                   : ''}
@@ -373,7 +366,7 @@ function ProjectRuns() {
                     size="sm"
                     variant="ghost"
                     className="h-7 px-2 text-xs text-primary"
-                    onClick={() => setOpen(allOpen(groupData))}
+                    onClick={() => setOpen(allOpen)}
                   >
                     {t('Expand all')}
                   </Button>
@@ -387,6 +380,22 @@ function ProjectRuns() {
                   </Button>
                 </span>
               )}
+              <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={groupBy}
+                aria-label={t('Group by')}
+                onValueChange={(v) => v && setGroupBy(v === 'none' ? 'none' : 'topic')}
+              >
+                <ToggleGroupItem value="topic" className="shrink-0 px-3 text-xs whitespace-nowrap">
+                  {t('Topic › Sub topic')}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="none" className="shrink-0 px-3 text-xs whitespace-nowrap">
+                  {t('None')}
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
           }
         />
@@ -412,11 +421,10 @@ function ProjectRuns() {
               }
               action={!filtered ? newButton : undefined}
             />
-          ) : grouped && groupData ? (
+          ) : grouped ? (
             <RunGroupsTable
               projectId={projectId}
-              groups={groupData}
-              params={listFilters}
+              entries={entries}
               show={show}
               open={open}
               onOpenChange={setOpen}
@@ -432,7 +440,7 @@ function ProjectRuns() {
             </Table>
           )}
         </div>
-        {!grouped && page && total > 0 && (
+        {page && total > 0 && (
           <PagingFooter
             page={url.page}
             pageSize={page.pageSize}
