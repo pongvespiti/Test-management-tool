@@ -73,6 +73,13 @@ export const DEFECT_STATUSES = [
 ] as const;
 export type DefectStatus = (typeof DEFECT_STATUSES)[number];
 
+/**
+ * Orders of the defects list ("Sort by"); the first is the default. `severity` and `priority`
+ * list the most urgent first, then the most recently changed.
+ */
+export const DEFECT_SORTS = ['updated', 'created', 'severity', 'priority'] as const;
+export type DefectSort = (typeof DEFECT_SORTS)[number];
+
 /** Statuses that count as "open" on dashboards. */
 export const OPEN_DEFECT_STATUSES = ['new', 'open', 'in_progress', 'reopened'] as const;
 

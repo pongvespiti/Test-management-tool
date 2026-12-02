@@ -52,6 +52,35 @@ export interface RunListParams {
   group?: 'topic';
 }
 
+/** Rows per request when the whole filtered run list is read (the API's largest page). */
+const EXPORT_PAGE_SIZE = 500;
+
+/** Every run matching `params` (all pages, in group order), for the CSV export of the list. */
+export async function fetchAllProjectRuns(
+  projectId: number,
+  params: RunListParams,
+): Promise<RunDTO[]> {
+  const all: RunDTO[] = [];
+  for (let page = 1; ; page += 1) {
+    const chunk = await api.get<Paged<RunDTO>>(`/projects/${projectId}/runs`, {
+      q: params.q,
+      planStatus: params.planStatus,
+      planId: params.planId,
+      topic: params.topic,
+      suiteId: params.suiteId,
+      testerId: params.testerId,
+      buildId: params.buildId,
+      from: params.from,
+      to: params.to,
+      group: 'topic',
+      page,
+      pageSize: EXPORT_PAGE_SIZE,
+    });
+    all.push(...chunk.items);
+    if (chunk.items.length === 0 || all.length >= chunk.total) return all;
+  }
+}
+
 export function useProjectRuns(
   projectId: number,
   params: RunListParams = {},

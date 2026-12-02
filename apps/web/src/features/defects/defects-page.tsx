@@ -41,11 +41,17 @@ import { DefectForm } from './defect-form';
 import { activeDefectView, defectQuickViews, statusesOfView } from './defect-views';
 import { DefectInspector } from './defect-inspector';
 import { DefectQueue } from './defect-queue';
+import { PaneResizer } from '@/components/common/pane-resizer';
+import { usePaneWidth, type PaneLimits } from '@/hooks/use-pane-width';
+import { DefectSortMenu } from './defect-sort-menu';
 import { groupQueue, selectedRow, type QueueGroupBy } from './defect-queue-model';
 import { useDefectsUrlState } from './use-defects-url-state';
 
 const OPEN_SET = [...OPEN_DEFECT_STATUSES] as DefectStatus[];
 
+/** Width of the details pane (px): drag the handle to change; kept per browser. */
+const PANE_KEY = 'tmt:defectsPaneWidth';
+const PANE_LIMITS: PaneLimits = { min: 360, max: 560, initial: 420, step: 16 };
 const GROUP_BY_KEY = 'tmt:defectsGroupBy';
 const GROUP_BY_VALUES = ['status', 'none'] as const;
 
@@ -82,8 +88,8 @@ function DefectsList() {
     GROUP_BY_VALUES,
     'status',
   );
-  const [pickedId, setPickedId] = useState<number | null>(null);
   const creator = useModalTarget<'new'>();
+  const [paneWidth, setPaneWidth] = usePaneWidth(PANE_KEY, PANE_LIMITS);
 
   const assigneeIds = url.assignees.flatMap((p) => (p === 'me' ? (user ? [user.id] : []) : [p]));
   const listFilters = {
@@ -99,7 +105,7 @@ function DefectsList() {
   const pageSize = pageSizeOf(url.size, sizes, options.data?.paging.listDefaultPageSize ?? 0);
   const defects = useDefects(
     projectId,
-    { ...listFilters, page: url.page, pageSize },
+    { ...listFilters, page: url.page, pageSize, sort: url.sort ?? undefined },
     { enabled: pageSize > 0 },
   );
   const facets = useDefectFacets(projectId, listFilters);
@@ -139,10 +145,10 @@ function DefectsList() {
   const page = defects.data;
   const items = page?.items ?? [];
   const groups = groupQueue(items, options.data?.values.defectStatuses ?? [], groupBy);
-  const selected = selectedRow(groups, pickedId);
+  const selected = selectedRow(groups, url.selected);
   // Wide screens show the defect in the pane beside the queue; a phone opens its own page.
   const pick = (d: DefectListItem) => {
-    if (window.matchMedia('(min-width: 1024px)').matches) setPickedId(d.id);
+    if (window.matchMedia('(min-width: 1024px)').matches) url.update({ selected: d.id });
     else router.push(routes.defect(projectId, d.id));
   };
   const total = page?.total ?? 0;
@@ -283,7 +289,7 @@ function DefectsList() {
         actions={newButton}
       />
 
-      <div className="flex items-start gap-4">
+      <div className="flex items-start">
         <Card className="min-w-0 flex-1 gap-0 py-0">
           <FilterBar
             search={
@@ -326,6 +332,11 @@ function DefectsList() {
                   {page ? pluralize(total, 'defect') : ''}
                 </p>
                 <span className="flex-1" />
+                <DefectSortMenu
+                  choices={values?.defectSorts ?? []}
+                  value={url.sort}
+                  onChange={(sort) => url.update({ sort })}
+                />
                 <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
                 <ToggleGroup
                   type="single"
@@ -383,10 +394,17 @@ function DefectsList() {
             />
           )}
         </Card>
+        <PaneResizer
+          className="hidden lg:flex"
+          width={paneWidth}
+          limits={PANE_LIMITS}
+          onChange={setPaneWidth}
+        />
         <DefectInspector
           projectId={projectId}
           defectId={selected?.id ?? null}
           canEdit={can('writeDefects')}
+          width={paneWidth}
         />
       </div>
 

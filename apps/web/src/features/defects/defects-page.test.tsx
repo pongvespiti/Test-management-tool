@@ -133,7 +133,7 @@ describe('DefectsPage', () => {
     const wide = jest
       .spyOn(window, 'matchMedia')
       .mockReturnValue({ matches: true } as MediaQueryList);
-    const { user } = renderPage();
+    const { user, sync } = renderPage();
     const pane = await screen.findByRole('complementary', { name: 'Defect details' });
     // The first row of the first group (New) is selected.
     expect(
@@ -141,6 +141,9 @@ describe('DefectsPage', () => {
     ).toBeVisible();
     expect(within(pane).getByText('TEAM-7')).toBeInTheDocument();
     await user.click(await queueRow('BUG-12'));
+    // The pick is kept in the URL, so a reload or a shared link shows the same defect.
+    expect(urlParams().open).toBe('12');
+    sync();
     expect(await within(pane).findByRole('heading', { name: 'Fan does not start' })).toBeVisible();
     expect(within(pane).getByText('Nothing happens')).toBeInTheDocument();
     expect(within(pane).getByRole('link', { name: 'Open full page' })).toHaveAttribute(
@@ -180,6 +183,52 @@ describe('DefectsPage', () => {
     const pane = await screen.findByRole('complementary', { name: 'Defect details' });
     await within(pane).findByRole('heading', { name: 'App crashes on pairing' });
     expect(within(pane).queryByRole('button', { name: 'Reassign' })).not.toBeInTheDocument();
+    wide.mockRestore();
+  });
+
+  it('sorts the list from the menu: the choice goes to the URL and the request', async () => {
+    const { user, api, sync } = renderPage();
+    await queueRow('BUG-12');
+    await user.click(screen.getByRole('button', { name: 'Sort by Updated' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Severity' }));
+    expect(urlParams().sort).toBe('severity');
+    sync();
+    await waitFor(() => expect(listCalls(api).at(-1)!.query.get('sort')).toBe('severity'));
+    // The default sort is not written into the URL.
+    await user.click(await screen.findByRole('button', { name: 'Sort by Severity' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Updated' }));
+    expect(urlParams().sort).toBeUndefined();
+  });
+
+  it('says in the row that a resolved defect waits for a retest', async () => {
+    renderPage('tester', {
+      'GET /projects/3/defects': paged([
+        makeDefectItem({
+          id: 14,
+          key: 'BUG-14',
+          status: 'resolved',
+          fixedInBuild: { id: 9, name: '1.0.0(2.0.0)' },
+        }),
+      ]),
+    });
+    expect(await queueRow('BUG-14')).toHaveTextContent('Fixed in 1.0.0(2.0.0), waiting for retest');
+  });
+
+  it('resizes the details pane with the keyboard and remembers the width', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const { user } = renderPage();
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    const handle = screen.getByRole('separator', { name: 'Resize the details pane' });
+    expect(handle).toHaveAttribute('aria-valuenow', '420');
+    handle.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(handle).toHaveAttribute('aria-valuenow', '436');
+    expect(pane).toHaveStyle({ width: '436px' });
+    expect(window.localStorage.getItem('tmt:defectsPaneWidth')).toBe('436');
+    await user.keyboard('{End}');
+    expect(handle).toHaveAttribute('aria-valuenow', '360');
     wide.mockRestore();
   });
 

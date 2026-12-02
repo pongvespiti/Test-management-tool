@@ -2,6 +2,7 @@ import type {
   CasePriority,
   CaseStatus,
   DefectPriority,
+  DefectSort,
   DefectSeverity,
   DefectStatus,
   DeviceKind,
@@ -129,6 +130,13 @@ export const DEFECT_PRIORITY_LABELS: Record<DefectPriority, string> = {
   high: 'High',
   medium: 'Medium',
   low: 'Low',
+};
+
+export const DEFECT_SORT_LABELS: Record<DefectSort, string> = {
+  updated: 'Updated',
+  created: 'Created',
+  severity: 'Severity',
+  priority: 'Priority',
 };
 
 export const ROLE_LABELS: Record<ProjectRole, string> = {

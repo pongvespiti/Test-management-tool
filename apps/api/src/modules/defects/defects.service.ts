@@ -23,7 +23,7 @@ import { ActivityService } from '../activity/activity.service.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { assertReleaseInProject, getRunCaseInProject } from '../execution/execution.queries.js';
 import { StorageService } from '../storage/storage.service.js';
-import { defectListWhere, newDefectData, transitionPatch } from './defect-rules.js';
+import { defectListWhere, defectOrderBy, newDefectData, transitionPatch } from './defect-rules.js';
 import { countDefectFacet, DEFECT_FACET_LEFT_OUT } from './defect-facets.js';
 import { withoutFilters } from '../../common/lists/facets.js';
 import {
@@ -57,14 +57,14 @@ export class DefectsService {
     private readonly storage: StorageService,
   ) {}
 
-  /** One page of the project's defects, newest first. */
+  /** One page of the project's defects, most recently changed first unless `sort` says else. */
   async list(projectId: number, q: ListDefectsQuery): Promise<Paged<DefectListItem>> {
     const db = this.prisma.db;
     const where = defectListWhere(projectId, q);
     const total = await db.defect.count({ where });
     const rows = await db.defect.findMany({
       where,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: defectOrderBy(q.sort),
       ...pageWindow(q.page, q.pageSize),
     });
     return paged(await buildDefectListItems(db, rows), total, q.page, q.pageSize);

@@ -107,3 +107,13 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   Web only. Differences left: no bottom sheet on phones (the panel goes under the board and a row
   opens the stand dialog or the Requests tab), the status pill on each request repeats its group,
   the sub line of a row is cut at 460px. Next: R4 Test cases (board 1A).
+
+- 2026-12-03: **Gap round done** (R2b + R3c + R3d): Test runs: tester avatar, Export CSV of the
+  whole filtered list (`fetchAllProjectRuns`, `runs-csv.ts`), View → Row height Comfortable /
+  Compact (`tmt:runsDensity`). Defects: Sort by Updated / Created / Severity / Priority (shared
+  `DEFECT_SORTS`, `options.values.defectSorts`, API `sort`, default now the last change), the picked
+  defect in the URL (`open=`), drag handle for the pane width (`PaneResizer`, `usePaneWidth`,
+  `tmt:defectsPaneWidth`), "Fixed in …, waiting for retest" on resolved defects, status shown once
+  in the pane. Stands: the stand opens as a bottom sheet on phones; request rows under a state
+  heading drop the repeated pill. Kept different: Defects title/New defect stay in the page header
+  like every list; no result filter on Test runs (board 2A has none).

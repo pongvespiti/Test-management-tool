@@ -31,6 +31,12 @@ export interface ViewGrouping {
   onChange: (value: string) => void;
 }
 
+/** A "Row height" choice (Comfortable / Compact) shown above the columns. */
+export interface ViewDensity {
+  compact: boolean;
+  onChange: (compact: boolean) => void;
+}
+
 /**
  * "View options" of a list: tick the columns to show. Screen only; printed and exported reports
  * are not affected. The hidden set is kept by the caller (`useHiddenColumns`).
@@ -41,12 +47,14 @@ export function ViewOptionsMenu({
   onToggle,
   onReset,
   grouping,
+  density,
 }: {
   columns: readonly ViewColumn[];
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onReset: () => void;
   grouping?: ViewGrouping;
+  density?: ViewDensity;
 }) {
   const t = useT();
   return (
@@ -71,6 +79,23 @@ export function ViewOptionsMenu({
                   {t(o.label)}
                 </DropdownMenuRadioItem>
               ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {density && (
+          <>
+            <DropdownMenuLabel>{t('Row height')}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={density.compact ? 'compact' : 'comfortable'}
+              onValueChange={(v) => density.onChange(v === 'compact')}
+            >
+              <DropdownMenuRadioItem value="comfortable" onSelect={(e) => e.preventDefault()}>
+                {t('Comfortable')}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="compact" onSelect={(e) => e.preventDefault()}>
+                {t('Compact')}
+              </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
           </>

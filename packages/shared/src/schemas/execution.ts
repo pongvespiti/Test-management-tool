@@ -5,6 +5,7 @@ import {
   COMMENT_ENTITY_TYPES,
   DEFECT_PRIORITIES,
   DEFECT_SEVERITIES,
+  DEFECT_SORTS,
   DEFECT_STATUSES,
   EXECUTED_STATUSES,
   JUDGEMENTS,
@@ -299,10 +300,16 @@ export const listDefectsQuerySchema = paginationSchema.extend({
   runId: idSchema.optional(),
   assigneeId: idCsv.optional(),
   q: z.string().trim().max(200).optional(),
+  /** Order of the list; omitted = the first of `DEFECT_SORTS` (most recently updated). */
+  sort: z.enum(DEFECT_SORTS).optional(),
 });
 export type ListDefectsQuery = z.infer<typeof listDefectsQuerySchema>;
 /** Same filters as the defect list, without paging (value counts of the filter menus). */
-export const defectFacetsQuerySchema = listDefectsQuerySchema.omit({ page: true, pageSize: true });
+export const defectFacetsQuerySchema = listDefectsQuerySchema.omit({
+  page: true,
+  pageSize: true,
+  sort: true,
+});
 export type DefectFacetsQuery = z.infer<typeof defectFacetsQuerySchema>;
 
 export const linkDefectSchema = z.object({ runCaseId: idSchema });

@@ -21,6 +21,12 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'A test run executes one suite on one configuration. Add runs from a test plan, or here with “New test run”.':
     'หนึ่งรอบทดสอบรันหนึ่งชุดทดสอบบนหนึ่งชุดการตั้งค่า เพิ่มรอบจากหน้าแผนการทดสอบ หรือที่นี่ด้วย “New test run”',
   Plan: 'แผน',
+  'Plan title': 'ชื่อแผน',
+  'Plan status': 'สถานะแผน',
+  'Row height': 'ความสูงแถว',
+  Comfortable: 'ปกติ',
+  Compact: 'กะทัดรัด',
+  'Could not export the test runs': 'ส่งออกรอบทดสอบไม่ได้',
   overdue: 'เกินกำหนด',
   'No plan can take a new run: create a plan first, or reopen a completed one.':
     'ไม่มีแผนที่รับรอบทดสอบใหม่ได้ ให้สร้างแผนก่อน หรือเปิดแผนที่เสร็จแล้วอีกครั้ง',

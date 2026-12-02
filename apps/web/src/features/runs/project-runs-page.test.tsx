@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
-import { screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { screen, waitFor, within } from '@testing-library/react';
 import { mockRouter } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { followUrl, member, mockApi, openUrl, paged, urlParams } from '../cases/test-utils';
@@ -100,6 +100,57 @@ describe('ProjectRunsPage', () => {
     // The plan link goes to the plan only: the row click that opens the run must not fire.
     await user.click(within(other).getByRole('link', { name: '26TR-TEAM-11-002' }));
     expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('shows the tester as an avatar with the name', async () => {
+    renderPage();
+    const row = await screen.findByRole('row', { name: /KR_01/ });
+    expect(within(row).getByRole('img', { name: 'Alice Tester' })).toBeInTheDocument();
+  });
+
+  it('switches to compact rows from the View menu and remembers it', async () => {
+    const { user } = renderPage();
+    const row = await screen.findByRole('row', { name: /KR_01/ });
+    expect(row).toHaveTextContent('FW 2.4 regression');
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Compact' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('row', { name: /KR_01/ })).not.toHaveTextContent('FW 2.4 regression');
+    expect(screen.getByRole('row', { name: /KR_01/ })).not.toHaveTextContent('Korea model');
+    expect(window.localStorage.getItem('tmt:runsDensity')).toBe('compact');
+  });
+
+  describe('Export CSV', () => {
+    const url = URL as unknown as Record<string, unknown>;
+    const saved = { create: url.createObjectURL };
+    afterEach(() => {
+      url.createObjectURL = saved.create;
+      jest.restoreAllMocks();
+    });
+
+    it('reads every page of the filtered list and saves one CSV file', async () => {
+      jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      let blob: Blob | null = null;
+      url.createObjectURL = jest.fn((b: Blob) => {
+        blob = b;
+        return 'blob:runs';
+      });
+      url.revokeObjectURL = jest.fn();
+      const { user, api } = renderPage();
+      await screen.findByRole('row', { name: /KR_01/ });
+      await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+      await waitFor(() => expect(blob).not.toBeNull());
+      const exportCall = listCalls(api).at(-1)!;
+      expect(exportCall.query.get('pageSize')).toBe('500');
+      expect(exportCall.query.get('page')).toBe('1');
+      const text = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.readAsText(blob as unknown as Blob);
+      });
+      expect(text).toContain('KR_01');
+      expect(text).toContain('EU_02');
+    });
   });
 
   it('opens the run when its row is clicked', async () => {

@@ -88,8 +88,19 @@ function WorkflowPath({ status }: { status: DefectStatus }) {
   );
 }
 
-/** Current status, workflow path and the allowed transitions (each with an optional comment). */
-export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit: boolean }) {
+/**
+ * Current status, workflow path and the allowed transitions (each with an optional comment).
+ * `hideStatus`: the caller already shows the status (the console pane's header).
+ */
+export function DefectWorkflow({
+  defect,
+  canEdit,
+  hideStatus = false,
+}: {
+  defect: DefectDTO;
+  canEdit: boolean;
+  hideStatus?: boolean;
+}) {
   const t = useT();
   const qc = useQueryClient();
   const id = useId();
@@ -122,10 +133,12 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">{t('Status')}</span>
-        <DefectStatusBadge status={from} />
-      </div>
+      {!hideStatus && (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">{t('Status')}</span>
+          <DefectStatusBadge status={from} />
+        </div>
+      )}
       {from === 'rejected' ? (
         <p className="text-xs text-muted-foreground">
           {t('Rejected — not a defect or will not be fixed.')}

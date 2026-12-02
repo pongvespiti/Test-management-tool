@@ -41,7 +41,7 @@ describe('DefectsService', () => {
     mock.db.release.count.mockResolvedValue(1);
   });
 
-  it('lists one page newest first with the total', async () => {
+  it('lists one page, most recently changed first, with the total', async () => {
     mock.db.defect.count.mockResolvedValue(3);
     mock.db.defect.findMany.mockResolvedValue([defectRow()]);
     const page = await service.list(10, { page: 2, pageSize: 2, status: ['new'] });
@@ -49,9 +49,18 @@ describe('DefectsService', () => {
     expect(page.items.map((d) => d.key)).toEqual(['BUG-12']);
     expect(mock.db.defect.findMany.mock.calls[0]![0]).toMatchObject({
       where: { projectId: 10, status: { in: ['new'] } },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       skip: 2,
       take: 2,
+    });
+  });
+
+  it('orders by severity when asked', async () => {
+    mock.db.defect.count.mockResolvedValue(0);
+    mock.db.defect.findMany.mockResolvedValue([]);
+    await service.list(10, { page: 1, pageSize: 25, sort: 'severity' });
+    expect(mock.db.defect.findMany.mock.calls[0]![0]).toMatchObject({
+      orderBy: [{ severity: 'asc' }, { updatedAt: 'desc' }, { id: 'desc' }],
     });
   });
 

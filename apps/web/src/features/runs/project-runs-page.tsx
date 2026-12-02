@@ -3,7 +3,7 @@
 import type { PlanStatus } from '@tmt/shared';
 import { todayReleasePreset } from './release-preset';
 import { PLAN_STATUS_LABELS } from '@/lib/labels';
-import { Play, Plus } from 'lucide-react';
+import { Download, Play, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import { usePlans } from '@/services/plans';
@@ -34,7 +34,10 @@ import { useProject } from '@/providers/project-provider';
 import { useBuilds } from '@/services/builds';
 import { useOptions } from '@/services/options';
 import { useMembers, useReleases } from '@/services/projects';
-import { useProjectRuns, useRunFacets, useRunGroups } from '@/services/runs';
+import { fetchAllProjectRuns, useProjectRuns, useRunFacets, useRunGroups } from '@/services/runs';
+import { notifyError } from '@/lib/notify';
+import { saveTextFile } from '@/lib/save-file';
+import { runsCsv } from './runs-csv';
 import { NewRunDialog } from './new-run-dialog';
 import { layoutRuns } from './run-group-layout';
 import { allClosed, allOpen, RunGroupsTable, type GroupOpenState } from './run-groups-table';
@@ -54,6 +57,9 @@ const HIDDEN_COLUMNS_KEY = 'tmt:runsHiddenColumns';
 /** How the list is grouped (kept per browser): by Topic → Sub topic, or one flat list. */
 const GROUP_BY_KEY = 'tmt:runsGroupBy';
 const GROUP_BY_VALUES = ['topic', 'none'] as const;
+/** Row height of the list (kept per browser). */
+const DENSITY_KEY = 'tmt:runsDensity';
+const DENSITY_VALUES = ['comfortable', 'compact'] as const;
 
 /** Route `/projects/[projectId]/runs`. */
 export function ProjectRunsPage() {
@@ -94,6 +100,9 @@ function ProjectRuns() {
   const testerIds = url.testers.flatMap((p) => (p === 'me' ? (user ? [user.id] : []) : [p]));
   const [groupBy, setGroupBy] = useStoredChoice(GROUP_BY_KEY, GROUP_BY_VALUES, 'topic');
   const grouped = groupBy === 'topic';
+  const [density, setDensity] = useStoredChoice(DENSITY_KEY, DENSITY_VALUES, 'comfortable');
+  const compact = density === 'compact';
+  const [exporting, setExporting] = useState(false);
   const [open, setOpen] = useState<GroupOpenState>(allOpen);
   const listFilters = {
     q: url.q || undefined,
@@ -301,6 +310,21 @@ function ProjectRuns() {
     },
   ];
 
+  async function exportCsv() {
+    setExporting(true);
+    try {
+      const all = await fetchAllProjectRuns(projectId, listFilters);
+      saveTextFile(
+        `test-runs-${project.name.replace(/\W+/g, '-').toLowerCase()}.csv`,
+        runsCsv(all),
+      );
+    } catch (err) {
+      notifyError(err, 'Could not export the test runs');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const newButton = can('writePlans') && (
     <Button onClick={() => creator.open(true)}>
       <Plus />
@@ -340,12 +364,23 @@ function ProjectRuns() {
           filters={filters}
           onClearAll={url.clear}
           view={
-            <ViewOptionsMenu
-              columns={COLUMNS}
-              hidden={columns.hidden}
-              onToggle={columns.toggle}
-              onReset={columns.showAll}
-            />
+            <>
+              <Button
+                variant="outline"
+                disabled={exporting || total === 0}
+                onClick={() => void exportCsv()}
+              >
+                <Download />
+                {t('Export CSV')}
+              </Button>
+              <ViewOptionsMenu
+                columns={COLUMNS}
+                hidden={columns.hidden}
+                onToggle={columns.toggle}
+                onReset={columns.showAll}
+                density={{ compact, onChange: (c) => setDensity(c ? 'compact' : 'comfortable') }}
+              />
+            </>
           }
           below={
             <div className="flex min-h-8 flex-wrap items-center gap-2">
@@ -432,6 +467,7 @@ function ProjectRuns() {
               projectId={projectId}
               entries={entries}
               show={show}
+              compact={compact}
               open={open}
               onOpenChange={setOpen}
             />
@@ -440,7 +476,13 @@ function ProjectRuns() {
               <RunsTableHead show={show} />
               <TableBody>
                 {items.map((run) => (
-                  <RunRow key={run.id} projectId={projectId} run={run} show={show} />
+                  <RunRow
+                    key={run.id}
+                    projectId={projectId}
+                    run={run}
+                    show={show}
+                    compact={compact}
+                  />
                 ))}
               </TableBody>
             </Table>

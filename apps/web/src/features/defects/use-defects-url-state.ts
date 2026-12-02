@@ -3,9 +3,11 @@
 import {
   DEFECT_PRIORITIES,
   DEFECT_SEVERITIES,
+  DEFECT_SORTS,
   DEFECT_STATUSES,
   type DefectPriority,
   type DefectSeverity,
+  type DefectSort,
   type DefectStatus,
 } from '@tmt/shared';
 import { useCallback, useMemo } from 'react';
@@ -25,11 +27,15 @@ export interface DefectsUrlState {
   page: number;
   /** Rows per page chosen in the footer, or null = the server's default. */
   size: number | null;
+  /** Order of the list, or null = the server's default (most recently updated). */
+  sort: DefectSort | null;
+  /** The defect shown in the pane beside the queue (null = the first row). */
+  selected: number | null;
 }
 
 export type DefectsUrlPatch = Partial<DefectsUrlState>;
 
-/** Filters of `?status=new,open&severity=major&priority=high&release=3&build=8&assignee=me&q=&page=&size=`. */
+/** Filters of `?status=new,open&severity=major&priority=high&release=3&build=8&assignee=me&q=&page=&size=&sort=&open=`. */
 export function parseDefectsUrl(params: URLSearchParams): DefectsUrlState {
   return {
     q: params.get('q') ?? '',
@@ -41,6 +47,8 @@ export function parseDefectsUrl(params: URLSearchParams): DefectsUrlState {
     assignees: peopleOf(params.get('assignee')),
     page: Math.max(1, toId(params.get('page')) ?? 1),
     size: toId(params.get('size')),
+    sort: DEFECT_SORTS.find((s) => s === params.get('sort')) ?? null,
+    selected: toId(params.get('open')),
   };
 }
 
@@ -59,14 +67,17 @@ export function applyDefectsPatch(prev: URLSearchParams, patch: DefectsUrlPatch)
   if ('buildIds' in patch) set('build', listParam(patch.buildIds));
   if ('assignees' in patch) set('assignee', listParam(patch.assignees));
   if ('size' in patch) set('size', patch.size ? String(patch.size) : null);
+  if ('sort' in patch) set('sort', patch.sort);
+  if ('selected' in patch) set('open', patch.selected ? String(patch.selected) : null);
   if ('page' in patch) set('page', patch.page && patch.page > 1 ? String(patch.page) : null);
-  else next.delete('page');
+  // Picking a row only moves the pane: the page stays; every other change starts at page 1.
+  else if (Object.keys(patch).some((key) => key !== 'selected')) next.delete('page');
   return next;
 }
 
 /**
  * Defect list filters live in the URL so that a filtered list can be bookmarked or shared and the
- * back button restores it. Updates replace the history entry. "Clear all" keeps the page size.
+ * back button restores it. Updates replace the history entry. "Clear all" keeps the page size and the sort.
  */
 export function useDefectsUrlState() {
   const [params, setParams] = useUrlSearchParams();
@@ -79,8 +90,10 @@ export function useDefectsUrlState() {
     () =>
       setParams((prev) => {
         const next = new URLSearchParams();
-        const size = prev.get('size');
-        if (size) next.set('size', size);
+        for (const key of ['size', 'sort']) {
+          const value = prev.get(key);
+          if (value) next.set(key, value);
+        }
         return next;
       }),
     [setParams],

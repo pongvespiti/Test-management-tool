@@ -18,6 +18,7 @@ function localised<T extends Readonly<Record<string, string>>>(names: T): T {
 export const CASE_PRIORITY_LABELS = localised(shared.CASE_PRIORITY_LABELS);
 export const CASE_STATUS_LABELS = localised(shared.CASE_STATUS_LABELS);
 export const DEFECT_PRIORITY_LABELS = localised(shared.DEFECT_PRIORITY_LABELS);
+export const DEFECT_SORT_LABELS = localised(shared.DEFECT_SORT_LABELS);
 export const DEFECT_SEVERITY_LABELS = localised(shared.DEFECT_SEVERITY_LABELS);
 export const DEFECT_STATUS_LABELS = localised(shared.DEFECT_STATUS_LABELS);
 export const DEVICE_KIND_LABELS = localised(shared.DEVICE_KIND_LABELS);

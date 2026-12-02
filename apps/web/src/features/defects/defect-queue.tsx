@@ -4,6 +4,7 @@ import type { DefectListItem } from '@tmt/shared';
 import { DEFECT_SEVERITY_LABELS, DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { retestNote } from './defect-inspector';
 import { SEVERITY_DOTS } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import type { QueueGroup } from './defect-queue-model';
@@ -23,6 +24,7 @@ function QueueRow({
     DEFECT_SEVERITY_LABELS[defect.severity],
     defect.linkSummary,
     defect.externalKey,
+    retestNote(defect),
   ]
     .filter(Boolean)
     .join(' · ');

@@ -43,10 +43,13 @@ export function RunGroupsTable({
   show,
   open,
   onOpenChange,
+  compact = false,
 }: {
   projectId: number;
   entries: readonly RunEntry[];
   show: ShowColumn;
+  /** Compact rows (one line per run). */
+  compact?: boolean;
   open: GroupOpenState;
   onOpenChange: (next: GroupOpenState) => void;
 }) {
@@ -99,7 +102,14 @@ export function RunGroupsTable({
           if (open.closedSuites.has(entry.run.suite.id)) return null;
           return (
             <Fragment key={entry.run.id}>
-              <RunRow projectId={projectId} run={entry.run} show={show} indent grouped />
+              <RunRow
+                projectId={projectId}
+                run={entry.run}
+                show={show}
+                indent
+                grouped
+                compact={compact}
+              />
             </Fragment>
           );
         })}

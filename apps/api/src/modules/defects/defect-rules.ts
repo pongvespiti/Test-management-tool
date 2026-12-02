@@ -3,12 +3,33 @@
  * reported from a run case (no database access — unit tested in defect-rules.spec.ts).
  */
 import type { Prisma, RunCase, TestPlan, TestRun } from '@tmt/database';
-import type { CreateDefectInput, DefectFacetsQuery, DefectStatus } from '@tmt/shared';
+import type { CreateDefectInput, DefectFacetsQuery, DefectSort, DefectStatus } from '@tmt/shared';
+import { DEFECT_SORTS } from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
 import { envOf } from '../execution/execution.queries.js';
 
 /** `BUG-12`, `bug12` or `12` → search by defect number. */
 const KEY_SEARCH = /^(?:bug-?)?(\d{1,9})$/i;
+
+/**
+ * Order of `GET …/defects`: by last change (default), by creation, or the most urgent first
+ * (the enums are declared most urgent first, so ascending is right), then the last change.
+ */
+export function defectOrderBy(
+  sort: DefectSort = DEFECT_SORTS[0],
+): Prisma.DefectOrderByWithRelationInput[] {
+  const recent = [{ updatedAt: 'desc' as const }, { id: 'desc' as const }];
+  switch (sort) {
+    case 'created':
+      return [{ createdAt: 'desc' }, { id: 'desc' }];
+    case 'severity':
+      return [{ severity: 'asc' }, ...recent];
+    case 'priority':
+      return [{ priority: 'asc' }, ...recent];
+    case 'updated':
+      return recent;
+  }
+}
 
 /** Prisma filter of `GET …/defects` (`listDefectsQuerySchema`), always scoped to the project. */
 export function defectListWhere(projectId: number, q: DefectFacetsQuery): Prisma.DefectWhereInput {

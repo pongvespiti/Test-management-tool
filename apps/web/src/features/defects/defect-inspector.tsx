@@ -1,6 +1,6 @@
 'use client';
 
-import type { DefectDTO } from '@tmt/shared';
+import type { DefectDTO, DefectListItem } from '@tmt/shared';
 import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import Link from 'next/link';
 import { DefectStatusBadge } from '@/components/common/badges';
@@ -20,6 +20,14 @@ import { SEVERITY_DOTS } from '@/lib/status';
 import { useDefect, useUpdateDefect } from '@/services/defects';
 import { useMembers } from '@/services/projects';
 import { DefectWorkflow } from './defect-workflow';
+
+/** Resolved defects wait for a retest: says in which build the fix is. */
+export function retestNote(d: Pick<DefectListItem, 'status' | 'fixedInBuild'>): string | null {
+  if (d.status !== 'resolved') return null;
+  return d.fixedInBuild
+    ? translateNow('Fixed in {build}, waiting for retest', { build: d.fixedInBuild.name })
+    : translateNow('Fixed, waiting for retest');
+}
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   const t = useT();
@@ -90,10 +98,13 @@ export function DefectInspector({
   projectId,
   defectId,
   canEdit,
+  width,
 }: {
   projectId: number;
   defectId: number | null;
   canEdit: boolean;
+  /** Pane width in px (the user can drag it, see `PaneResizer`). */
+  width: number;
 }) {
   const t = useT();
   const defect = useDefect(projectId, defectId);
@@ -101,7 +112,8 @@ export function DefectInspector({
   return (
     <aside
       aria-label={t('Defect details')}
-      className="sticky top-4 hidden max-h-[calc(100vh-2rem)] w-[420px] shrink-0 flex-col gap-4 self-start overflow-y-auto rounded-xl bg-card p-5 shadow-xs lg:flex"
+      style={{ width }}
+      className="sticky top-4 hidden max-h-[calc(100vh-2rem)] shrink-0 flex-col gap-4 self-start overflow-y-auto rounded-xl bg-card p-5 shadow-xs lg:flex"
     >
       {defectId === null ? (
         <p className="text-sm text-muted-foreground">{t('Pick a defect to see its details.')}</p>
@@ -131,7 +143,10 @@ export function DefectInspector({
             <DefectStatusBadge status={d.status} />
           </div>
           <h2 className="text-[19px] leading-snug font-semibold">{d.title}</h2>
-          <DefectWorkflow defect={d} canEdit={canEdit} />
+          <DefectWorkflow defect={d} canEdit={canEdit} hideStatus />
+          {retestNote(d) && (
+            <p className="rounded-md bg-muted px-3 py-2 text-[13px]">{retestNote(d)}</p>
+          )}
           <div className="grid grid-cols-2 gap-3.5">
             <Field label="Assignee">
               {d.assignee?.displayName ?? (

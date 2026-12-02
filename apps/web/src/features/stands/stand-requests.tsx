@@ -162,9 +162,12 @@ export function StandRequests({
                       >
                         <div className="flex min-w-[240px] flex-1 flex-col gap-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <StatusPill tone={STAND_REQUEST_STATUS_TONES[r.status]}>
-                              {t(STAND_REQUEST_STATUS_LABELS[r.status])}
-                            </StatusPill>
+                            {/* Under a state heading the pill would only repeat it. */}
+                            {!g.status && (
+                              <StatusPill tone={STAND_REQUEST_STATUS_TONES[r.status]}>
+                                {t(STAND_REQUEST_STATUS_LABELS[r.status])}
+                              </StatusPill>
+                            )}
                             <span className="font-semibold">{describeRequest(r, t)}</span>
                             {r.standCode && (
                               <span className="text-sm text-muted-foreground">

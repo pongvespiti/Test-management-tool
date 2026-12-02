@@ -598,8 +598,29 @@ describe('Test stands page', () => {
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent),
     ).toEqual(['Requested1', 'Accepted1']);
+    // The state heading says it; the rows do not repeat it in a pill.
+    expect(within(all).getAllByText('Requested')).toHaveLength(1);
+    expect(within(all).getAllByText('Accepted')).toHaveLength(1);
     await user.type(screen.getByLabelText('Find a stand or unit'), 'acu-50');
     expect(within(all).getAllByRole('listitem')).toHaveLength(1);
     expect(within(all).getByRole('list', { name: 'Accepted' })).toHaveTextContent('ACU-50');
+  });
+  it('opens a stand as a sheet from the bottom on a phone and as a dialog otherwise', async () => {
+    const phone = jest.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('max-width'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    openUrl('/stands?stand=1');
+    mockApi({ 'GET /stands': board(), 'GET /stands/bookings': [], 'GET /stands/requests': [] });
+    renderWithProviders(<StandsPage />, tester);
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet).toHaveAttribute('data-slot', 'sheet-content');
+    expect(within(sheet).getByRole('button', { name: 'Report a problem' })).toBeInTheDocument();
+    phone.mockRestore();
   });
 });

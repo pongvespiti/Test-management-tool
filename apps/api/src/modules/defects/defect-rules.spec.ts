@@ -3,6 +3,7 @@ import { createDefectSchema, type ListDefectsQuery } from '@tmt/shared';
 import { planRow, runCaseRow, runRow } from '../../../test/unit/fixtures.js';
 import {
   defectListWhere,
+  defectOrderBy,
   newDefectData,
   runEnvironmentText,
   transitionPatch,
@@ -68,6 +69,20 @@ describe('defectListWhere', () => {
     expect(searchOr('100%_\\')[0]).toEqual({
       title: { contains: '100\\%\\_\\\\', mode: 'insensitive' },
     });
+  });
+});
+
+describe('defectOrderBy', () => {
+  it('lists the most recently changed first by default', () => {
+    expect(defectOrderBy()).toEqual([{ updatedAt: 'desc' }, { id: 'desc' }]);
+    expect(defectOrderBy('updated')).toEqual(defectOrderBy());
+  });
+
+  it('orders by creation, or the most urgent first and then the last change', () => {
+    expect(defectOrderBy('created')).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+    expect(defectOrderBy('severity')[0]).toEqual({ severity: 'asc' });
+    expect(defectOrderBy('priority')[0]).toEqual({ priority: 'asc' });
+    expect(defectOrderBy('severity')).toHaveLength(3);
   });
 });
 

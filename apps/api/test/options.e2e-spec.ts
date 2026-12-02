@@ -91,6 +91,7 @@ describe('GET /options', () => {
         ],
         defectSeverities: ['critical', 'major', 'minor', 'trivial'],
         defectPriorities: ['high', 'medium', 'low'],
+        defectSorts: ['updated', 'created', 'severity', 'priority'],
       },
       defectViews: [
         { id: 'open', statuses: ['new', 'open', 'reopened'] },

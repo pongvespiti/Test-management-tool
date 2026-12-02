@@ -49,6 +49,7 @@ export function useDefects(
         q: params.q,
         page: params.page,
         pageSize: params.pageSize,
+        sort: params.sort,
       }),
     placeholderData: keepPreviousData,
     enabled,

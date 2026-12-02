@@ -19,6 +19,7 @@ import type {
   DefectPriority,
   DefectQuickViewId,
   DefectSeverity,
+  DefectSort,
   DefectStatus,
   FieldType,
   ImportKind,
@@ -2144,4 +2145,6 @@ export interface OptionValuesDTO {
   defectStatuses: DefectStatus[];
   defectSeverities: DefectSeverity[];
   defectPriorities: DefectPriority[];
+  /** Orders of the defects list; the first is the default. */
+  defectSorts: DefectSort[];
 }

@@ -4,6 +4,7 @@ import { formatPercent, passRateOf, type RunDTO } from '@tmt/shared';
 import { MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { UserAvatar } from '@/features/collab/user-avatar';
 import { JudgementBadge } from '@/components/common/badges';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { IconButton } from '@/components/common/icon-button';
@@ -52,6 +53,7 @@ export function RunRow({
   show,
   indent = false,
   grouped = false,
+  compact = false,
 }: {
   projectId: number;
   run: RunDTO;
@@ -60,15 +62,18 @@ export function RunRow({
   indent?: boolean;
   /** The group headers already say "Topic › Sub topic", so the row does not repeat it. */
   grouped?: boolean;
+  /** Compact rows: one line each (no scenario, plan title, due date or result summary). */
+  compact?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
   const to = routes.run(projectId, run.id);
+  const pad = compact ? 'py-1.5' : 'py-3';
   const due = runDue(run);
   return (
     <TableRow className="cursor-pointer" onClick={() => router.push(to)}>
       <TableCell
-        className={`max-w-[240px] py-3 align-top whitespace-normal ${indent ? 'pl-16' : 'pl-5'}`}
+        className={`max-w-[240px] ${pad} align-top whitespace-normal ${indent ? 'pl-16' : 'pl-5'}`}
       >
         <Link
           href={to}
@@ -80,10 +85,12 @@ export function RunRow({
         {!grouped && (
           <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{runPath(run)}</p>
         )}
-        {run.scenario && run.scenario.toLowerCase() !== run.suite.name.toLowerCase() && (
-          <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{run.scenario}</p>
-        )}
-        {run.build && (
+        {!compact &&
+          run.scenario &&
+          run.scenario.toLowerCase() !== run.suite.name.toLowerCase() && (
+            <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{run.scenario}</p>
+          )}
+        {run.build && !compact && (
           <p className="text-xs text-muted-foreground">
             {t('Build')}{' '}
             <span className="font-mono font-semibold text-foreground">{run.build.name}</span>
@@ -91,7 +98,7 @@ export function RunRow({
         )}
       </TableCell>
       {show('plan') && (
-        <TableCell className="max-w-[260px] py-3 align-top whitespace-normal">
+        <TableCell className={`max-w-[260px] ${pad} align-top whitespace-normal`}>
           <Link
             href={routes.plan(projectId, run.planId)}
             onClick={(e) => e.stopPropagation()}
@@ -99,19 +106,33 @@ export function RunRow({
           >
             {run.planDocNo}
           </Link>
-          <p className="line-clamp-1 text-xs text-muted-foreground">{run.planTitle}</p>
-          <div className="mt-1">
-            <PlanStatusPill status={run.planStatus} />
-          </div>
+          {!compact && (
+            <>
+              <p className="line-clamp-1 text-xs text-muted-foreground">{run.planTitle}</p>
+              <div className="mt-1">
+                <PlanStatusPill status={run.planStatus} />
+              </div>
+            </>
+          )}
         </TableCell>
       )}
       {show('tester') && (
-        <TableCell className="py-3 align-top whitespace-nowrap">
-          <p className="text-sm">{run.tester?.displayName ?? '—'}</p>
-          <p className="text-xs text-muted-foreground">
-            {run.testedDate ? formatDate(run.testedDate) : t('No date')}
-          </p>
-          {due && (
+        <TableCell className={`${pad} align-top whitespace-nowrap`}>
+          <div className="flex items-center gap-1.5 text-sm">
+            {run.tester && <UserAvatar user={run.tester} size={24} />}
+            {run.tester?.displayName ?? '—'}
+            {compact && (
+              <span className="text-xs text-muted-foreground">
+                · {run.testedDate ? formatDate(run.testedDate) : t('No date')}
+              </span>
+            )}
+          </div>
+          {!compact && (
+            <p className="text-xs text-muted-foreground">
+              {run.testedDate ? formatDate(run.testedDate) : t('No date')}
+            </p>
+          )}
+          {due && !compact && (
             <p
               className={
                 due.overdue
@@ -126,21 +147,24 @@ export function RunRow({
         </TableCell>
       )}
       {show('results') && (
-        <TableCell className="min-w-[190px] py-3 align-top">
-          <StackedProgress counts={run.counts} showSummary />
+        <TableCell className={`min-w-[190px] ${pad} align-top`}>
+          <StackedProgress counts={run.counts} showSummary={!compact} />
         </TableCell>
       )}
       {show('passRate') && (
-        <TableCell className="py-3 text-right align-top text-sm font-semibold">
+        <TableCell className={`${pad} text-right align-top text-sm font-semibold`}>
           {formatPercent(passRateOf(run.counts), 1)}
         </TableCell>
       )}
       {show('judgement') && (
-        <TableCell className="py-3 align-top">
+        <TableCell className={`${pad} align-top`}>
           <JudgementBadge judgement={run.judgement} />
         </TableCell>
       )}
-      <TableCell className="py-2.5 pr-3 text-right align-top" onClick={(e) => e.stopPropagation()}>
+      <TableCell
+        className={`${compact ? 'py-0' : 'py-2.5'} pr-3 text-right align-top`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <RunRowMenu projectId={projectId} run={run} />
       </TableCell>
     </TableRow>
