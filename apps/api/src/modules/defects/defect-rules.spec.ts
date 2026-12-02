@@ -33,8 +33,8 @@ describe('defectListWhere', () => {
         query({
           status: ['new', 'open'],
           severity: ['critical'],
-          releaseId: 3,
-          assigneeId: 4,
+          releaseId: [3],
+          assigneeId: [4],
           runId: 5,
           planId: 6,
         }),
@@ -43,8 +43,8 @@ describe('defectListWhere', () => {
       projectId: 10,
       status: { in: ['new', 'open'] },
       severity: { in: ['critical'] },
-      releaseId: 3,
-      assigneeId: 4,
+      releaseId: { in: [3] },
+      assigneeId: { in: [4] },
       AND: [
         { links: { some: { runCase: { runId: 5 } } } },
         { links: { some: { runCase: { run: { planId: 6 } } } } },

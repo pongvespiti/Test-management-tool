@@ -1,4 +1,4 @@
-import { MAX_API_TOKEN_DAYS } from '@tmt/shared';
+import { MAX_API_TOKEN_DAYS, MAX_PAGE_SIZE } from '@tmt/shared';
 import { z } from 'zod';
 
 const boolish = z
@@ -13,6 +13,24 @@ const optional = <T extends z.ZodType>(schema: T) =>
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     schema.optional(),
   );
+
+/** Comma list of row counts 1–`max` (a "Rows per page" list), sorted, without twins. */
+const rowCounts = (max: number) =>
+  z.string().transform((v, ctx) => {
+    const list = v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map(Number);
+    if (list.length === 0 || list.some((n) => !Number.isInteger(n) || n < 1 || n > max)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Expected whole numbers between 1 and ${max}, comma separated`,
+      });
+      return z.NEVER;
+    }
+    return [...new Set(list)].sort((a, b) => a - b);
+  });
 
 /** Comma list of whole days 1–`max`, sorted, without twins. */
 const days = (max: number) =>
@@ -100,6 +118,9 @@ export const envSchema = z
     TOKEN_DEFAULT_EXPIRY_DAYS: z.coerce.number().int().min(1).max(MAX_API_TOKEN_DAYS).default(90),
     /** How often the web asks for new notifications, in seconds. */
     NOTIFICATION_POLL_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
+    /** "Rows per page" choices of the big lists and the one used by default (must be in the list). */
+    LIST_PAGE_SIZES: optional(rowCounts(MAX_PAGE_SIZE)).transform((v) => v ?? [25, 50, 100]),
+    LIST_DEFAULT_PAGE_SIZE: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(25),
     REMINDER_SWEEP_MINUTES: z.coerce.number().int().min(0).max(1440).default(15),
     DEVICE_HELD_REMINDER_DAYS: z.coerce.number().int().min(1).max(365).default(3),
     /** Key material for sealing integration secrets (≥ 32 chars); generated into DATA_DIR if unset. */
@@ -112,6 +133,10 @@ export const envSchema = z
   .refine((e) => e.TOKEN_EXPIRY_DAYS.includes(e.TOKEN_DEFAULT_EXPIRY_DAYS), {
     path: ['TOKEN_DEFAULT_EXPIRY_DAYS'],
     message: 'Must be one of TOKEN_EXPIRY_DAYS',
+  })
+  .refine((e) => e.LIST_PAGE_SIZES.includes(e.LIST_DEFAULT_PAGE_SIZE), {
+    path: ['LIST_DEFAULT_PAGE_SIZE'],
+    message: 'Must be one of LIST_PAGE_SIZES',
   });
 
 export type Env = z.infer<typeof envSchema>;

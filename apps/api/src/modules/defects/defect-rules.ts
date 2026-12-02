@@ -3,7 +3,7 @@
  * reported from a run case (no database access — unit tested in defect-rules.spec.ts).
  */
 import type { Prisma, RunCase, TestPlan, TestRun } from '@tmt/database';
-import type { CreateDefectInput, DefectStatus, ListDefectsQuery } from '@tmt/shared';
+import type { CreateDefectInput, DefectFacetsQuery, DefectStatus } from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
 import { envOf } from '../execution/execution.queries.js';
 
@@ -11,15 +11,16 @@ import { envOf } from '../execution/execution.queries.js';
 const KEY_SEARCH = /^(?:bug-?)?(\d{1,9})$/i;
 
 /** Prisma filter of `GET …/defects` (`listDefectsQuerySchema`), always scoped to the project. */
-export function defectListWhere(projectId: number, q: ListDefectsQuery): Prisma.DefectWhereInput {
+export function defectListWhere(projectId: number, q: DefectFacetsQuery): Prisma.DefectWhereInput {
   const where: Prisma.DefectWhereInput = { projectId };
   if (q.status?.length) where.status = { in: q.status };
   if (q.severity?.length) where.severity = { in: q.severity };
-  if (q.releaseId !== undefined) where.releaseId = q.releaseId;
-  if (q.buildId !== undefined) {
-    where.OR = [{ foundInBuildId: q.buildId }, { fixedInBuildId: q.buildId }];
+  if (q.priority?.length) where.priority = { in: q.priority };
+  if (q.releaseId?.length) where.releaseId = { in: q.releaseId };
+  if (q.buildId?.length) {
+    where.OR = [{ foundInBuildId: { in: q.buildId } }, { fixedInBuildId: { in: q.buildId } }];
   }
-  if (q.assigneeId !== undefined) where.assigneeId = q.assigneeId;
+  if (q.assigneeId?.length) where.assigneeId = { in: q.assigneeId };
   const and: Prisma.DefectWhereInput[] = [];
   if (q.runId !== undefined) and.push({ links: { some: { runCase: { runId: q.runId } } } });
   if (q.planId !== undefined) {

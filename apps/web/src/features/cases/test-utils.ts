@@ -65,6 +65,8 @@ export const testOptions = (): OptionsDTO => ({
     notificationPreviewSize: NOTIFICATION_PREVIEW_SIZE,
     caseSearchHits: CASE_SEARCH_HITS,
     caseLinkHits: CASE_LINK_HITS,
+    listPageSizes: [25, 50, 100],
+    listDefaultPageSize: 25,
   },
   notificationPollSeconds: 60,
   publicUrl: null,

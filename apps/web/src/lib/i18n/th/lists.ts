@@ -1,0 +1,22 @@
+/** Shared parts of the big lists: the one-line filter bar, value menus, date range, paging footer. */
+export const TH_LISTS: Readonly<Record<string, string>> = {
+  'Clear all': 'ล้างทั้งหมด',
+  '{n} more filters: {names}': 'ตัวกรองอีก {n} รายการ: {names}',
+  '+{n} more': '+อีก {n}',
+  'Also filtering by': 'กรองเพิ่มเติมด้วย',
+  Filter: 'ตัวกรอง',
+  'Filter by…': 'กรองตาม…',
+  'in use': 'ใช้อยู่',
+  'Search {name}': 'ค้นหา{name}',
+  'Search {name}…': 'ค้นหา{name}…',
+  'Filter by {name}': 'กรองตาม{name}',
+  '{n} selected': 'เลือก {n} รายการ',
+  'Date range': 'ช่วงวันที่',
+  'Custom range': 'กำหนดช่วงเอง',
+  'This release ({name})': 'รุ่นปล่อยนี้ ({name})',
+  '{from}–{to} of {total}': '{from}–{to} จาก {total}',
+  'Rows per page': 'แถวต่อหน้า',
+  'Previous page': 'หน้าก่อน',
+  'Next page': 'หน้าถัดไป',
+  'Page {page} of {pages}': 'หน้า {page} จาก {pages}',
+};

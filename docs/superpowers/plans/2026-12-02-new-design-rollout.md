@@ -44,7 +44,7 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
 
 - My work (2B) "Log time" and "Time spent": owner decided 2026-12-02 to build them as drawn
   (this replaces the old "no manual hour logging" decision); needs a new table.
-- Open: the canvas uses its own colours and font sizes (blue #2552D9, page #F4F5F7, radius 12) which
+- Decided 2026-12-03: the canvas colours replace theme B's (done in R1). The canvas uses its own colours and font sizes (blue #2552D9, page #F4F5F7, radius 12) which
   differ slightly from the approved theme B (#2457d6, #eef2f8, radius 0.75rem).
 
 ## Status
@@ -52,3 +52,12 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
 - 2026-12-02: comparison page "Check 19.1–19.4: current vs New" added to the canvas (real
   screenshots of the running system beside copies of boards 2A, 1B, 3A, 3B, 4F, and a colour board
   theme B vs New). Waiting for the owner to approve the round order and choose the colours.
+- 2026-12-03: owner approved the round order and the New colours. **R1 done**: New colours in
+  `globals.css`; one-line `FilterBar` with "+ Filter" → value menus with counts (`ValueMenu`),
+  "+N more", Clear all; `DateRangeMenu`; `PagingFooter` with rows per page from `GET /options`
+  (env `LIST_PAGE_SIZES`, `LIST_DEFAULT_PAGE_SIZE`); API: several ids per filter, defect
+  `priority` filter, `runs/facets` and `defects/facets`. Used at Test runs and Defects. Tests:
+  shared 160, API unit 664, e2e 398, web 1011. Remaining differences from 1B/1C/2A: the View
+  button still says "View options"; Topic stays one value (names can hold commas); the grouped
+  Test runs view has no paging footer yet and Group by is still inside View options (both R2);
+  Defects is still a table (R3). Next: R2 Test runs (board 2A).

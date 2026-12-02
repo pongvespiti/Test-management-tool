@@ -51,6 +51,8 @@ describe('GET /options', () => {
         notificationPreviewSize: 8,
         caseSearchHits: 8,
         caseLinkHits: 20,
+        listPageSizes: [25, 50, 100],
+        listDefaultPageSize: 25,
       },
       notificationPollSeconds: 30,
       publicUrl: 'https://tmt.example.com',

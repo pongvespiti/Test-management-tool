@@ -19,6 +19,7 @@ import type {
   RunCaseDTO,
   RunDTO,
   SuiteDTO,
+  DefectFacetsDTO,
 } from '@tmt/shared';
 import {
   API,
@@ -197,6 +198,7 @@ describe('defects', () => {
     const filters: [string, string[]][] = [
       ['status=new,open', ['BUG-2', 'BUG-1']],
       ['severity=critical', ['BUG-1']],
+      ['priority=low', []],
       [`runId=${run.id}`, ['BUG-1']],
       [`planId=${plan.id}`, ['BUG-1']],
       [`assigneeId=${leadId}`, ['BUG-1']],
@@ -211,6 +213,14 @@ describe('defects', () => {
       expect([query, res.items.map((d) => d.key)]).toEqual([query, keys]);
     }
     expect((await viewer.get(`${P}/defects?status=bogus`)).status).toBe(400);
+    const facets = expectBody<DefectFacetsDTO>(
+      await viewer.get(`${P}/defects/facets?severity=critical`),
+      200,
+    );
+    // Severity leaves its own filter out; the others count the critical defect only.
+    expect(Object.values(facets.severity).reduce((a, b) => a + b, 0)).toBe(2);
+    expect(facets.assignee).toEqual({ [leadId]: 1 });
+    expect(facets.release).toEqual({ [plan.release!.id]: 1 });
   });
 
   it('updates fields and follows the status workflow with timestamps', async () => {

@@ -35,6 +35,8 @@ export class AppConfig {
   readonly tokenExpiryDays!: number[];
   readonly tokenDefaultExpiryDays!: number;
   readonly notificationPollSeconds!: number;
+  readonly listPageSizes!: number[];
+  readonly listDefaultPageSize!: number;
   readonly reminderSweepMinutes!: number;
   readonly deviceHeldReminderDays!: number;
   readonly appSecret!: string | null;
@@ -87,6 +89,8 @@ export class AppConfig {
       tokenExpiryDays: e.TOKEN_EXPIRY_DAYS,
       tokenDefaultExpiryDays: e.TOKEN_DEFAULT_EXPIRY_DAYS,
       notificationPollSeconds: e.NOTIFICATION_POLL_SECONDS,
+      listPageSizes: e.LIST_PAGE_SIZES,
+      listDefaultPageSize: e.LIST_DEFAULT_PAGE_SIZE,
       reminderSweepMinutes: e.REMINDER_SWEEP_MINUTES,
       deviceHeldReminderDays: e.DEVICE_HELD_REMINDER_DAYS,
       appSecret: e.APP_SECRET ?? null,

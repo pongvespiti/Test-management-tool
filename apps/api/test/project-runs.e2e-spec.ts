@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import type { Paged, PlanDTO, RunDTO, RunGroupsDTO } from '@tmt/shared';
+import type { Paged, PlanDTO, RunDTO, RunFacetsDTO, RunGroupsDTO } from '@tmt/shared';
 import type { Suite } from '@tmt/database';
 import {
   createCase,
@@ -125,6 +125,8 @@ describe('GET /projects/:id/runs', () => {
   it('filters by plan, tester, plan status and dates', async () => {
     expect(codes(await list(`?testerId=${testerId}`))).toEqual(['A1', 'B1']);
     expect(codes(await list(`?planId=${planA.id}`))).toEqual(['A1', 'A2']);
+    expect(codes(await list(`?planId=${planA.id},${planB.id}`))).toEqual(['A1', 'A2', 'B1']);
+    expect((await lead.get(`${P}/runs?planId=abc`)).status).toBe(400);
     expect(codes(await list('?planStatus=draft'))).toEqual(['A1', 'A2', 'B1']);
     expect((await list('?planStatus=completed')).total).toBe(0);
     expect(codes(await list('?from=2026-12-01&to=2026-12-05'))).toEqual(['A1']);
@@ -193,5 +195,27 @@ describe('GET /projects/:id/runs/groups', () => {
   it('refuses a range that ends before it starts and people outside the project', async () => {
     expect((await lead.get(`${P}/runs/groups?from=2026-12-10&to=2026-12-01`)).status).toBe(400);
     expect((await outsider.get(`${P}/runs/groups`)).status).toBe(404);
+  });
+});
+
+describe('GET /projects/:id/runs/facets', () => {
+  const facets = async (query = ''): Promise<RunFacetsDTO> =>
+    expectBody<RunFacetsDTO>(await lead.get(`${P}/runs/facets${query}`), 200);
+
+  it('counts the runs of each value, each menu leaving its own filter out', async () => {
+    const all = await facets();
+    expect(all.plan).toEqual({ [planA.id]: 2, [planB.id]: 1 });
+    expect(all.tester).toEqual({ [testerId]: 2 });
+    expect(all.planStatus).toEqual({ draft: 3 });
+    expect(all.topic).toEqual({ 'adapter operation test': 3 });
+    expect(all.suite).toEqual({ [suite.id]: 3 });
+    const byPlan = await facets(`?planId=${planA.id}`);
+    // The plan menu still shows both plans; the other menus count plan A's runs only.
+    expect(byPlan.plan).toEqual({ [planA.id]: 2, [planB.id]: 1 });
+    expect(byPlan.tester).toEqual({ [testerId]: 1 });
+  });
+
+  it('is closed to people outside the project', async () => {
+    expect((await outsider.get(`${P}/runs/facets`)).status).toBe(404);
   });
 });

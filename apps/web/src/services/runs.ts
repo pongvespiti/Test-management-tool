@@ -15,6 +15,7 @@ import type {
   RunCaseDetailDTO,
   RunCaseDTO,
   RunDTO,
+  RunFacetsDTO,
   RunGroupsDTO,
   setResultSchema,
   updateRunSchema,
@@ -43,11 +44,11 @@ function useInvalidateExecution(projectId: number) {
 export interface RunListParams {
   q?: string;
   planStatus?: PlanStatus[];
-  planId?: number;
+  planId?: number[];
   topic?: string;
-  suiteId?: number;
-  testerId?: number;
-  buildId?: number;
+  suiteId?: number[];
+  testerId?: number[];
+  buildId?: number[];
   /** Inclusive `YYYY-MM-DD` range matched against a run's tested date or due date. */
   from?: string;
   to?: string;
@@ -95,6 +96,15 @@ export function useRunGroups(
     queryFn: () => api.get<RunGroupsDTO>(`/projects/${projectId}/runs/groups`, { ...params }),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+/** How many runs each value of each filter menu matches (same filters, the menu's own left out). */
+export function useRunFacets(projectId: number, params: RunGroupParams = {}) {
+  return useQuery({
+    queryKey: qk.runFacets(projectId, params),
+    queryFn: () => api.get<RunFacetsDTO>(`/projects/${projectId}/runs/facets`, { ...params }),
+    placeholderData: keepPreviousData,
   });
 }
 

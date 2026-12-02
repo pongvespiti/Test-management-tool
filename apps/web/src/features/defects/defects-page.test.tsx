@@ -22,6 +22,14 @@ const jiraDefect = makeDefectItem({
 function handlers(overrides: Record<string, unknown> = {}) {
   return {
     'GET /projects/3/defects': paged([makeDefectItem(), jiraDefect]),
+    'GET /projects/3/defects/facets': {
+      status: { new: 1, open: 1 },
+      severity: { critical: 1, major: 1 },
+      priority: {},
+      release: {},
+      build: { 8: 1 },
+      assignee: { 2: 1 },
+    },
     'GET /projects/3/integrations': {
       jira: { enabled: true, baseUrl: 'https://jira.example.com', projectKey: 'TEAM' },
     },
@@ -55,10 +63,14 @@ function renderPage(role: 'lead' | 'tester' | 'viewer' = 'tester', overrides = {
 }
 
 const listCalls = (api: ReturnType<typeof mockApi>) =>
-  api.find('GET', '/projects/3/defects').filter((c) => !c.query.has('pageSize'));
+  api.find('GET', '/projects/3/defects').filter((c) => c.query.get('pageSize') !== '1');
 
 type User = ReturnType<typeof renderPage>['user'];
-const openFilters = (user: User) => user.click(screen.getByRole('button', { name: /^Filters/ }));
+/** "+ Filter" → pick what to filter by. */
+const addFilter = async (user: User, name: string) => {
+  await user.click(screen.getByRole('button', { name: 'Filter' }));
+  await user.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }));
+};
 
 describe('DefectsPage', () => {
   beforeEach(() => {
@@ -66,29 +78,25 @@ describe('DefectsPage', () => {
     window.localStorage.clear();
   });
 
-  it('filters the defects by build', async () => {
+  it('filters the defects by build, with the count of each build', async () => {
     const { user } = renderPage();
     await screen.findByRole('row', { name: /BUG-12/ });
-    await openFilters(user);
-    await user.click(screen.getByRole('combobox', { name: 'Filter by build' }));
-    await user.click(await screen.findByRole('option', { name: '1.1.7(2.0.0)' }));
+    await addFilter(user, 'Build');
+    const build = screen.getByRole('checkbox', { name: /1.1.7\(2.0.0\)/ });
+    expect(build.closest('label')).toHaveTextContent('1');
+    await user.click(build);
     expect(urlParams().build).toBe('8');
   });
 
   it('sends the build of the URL with the list request and offers to clear the filters', async () => {
     openUrl('/projects/3/defects?build=8');
-    const { api, user } = renderPage();
+    const { api } = renderPage();
     await screen.findByRole('row', { name: /BUG-12/ });
     expect(listCalls(api)[0]!.query.get('buildId')).toBe('8');
-    // The chip names the build; the panel shows it in the picker.
     expect(await screen.findByRole('button', { name: 'Change filter Build' })).toHaveTextContent(
       '1.1.7(2.0.0)',
     );
-    await openFilters(user);
-    expect(screen.getByRole('combobox', { name: 'Filter by build' })).toHaveTextContent(
-      '1.1.7(2.0.0)',
-    );
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
   });
 
   it('lists the defects with Jira keys, the open count and links to the detail', async () => {
@@ -108,7 +116,7 @@ describe('DefectsPage', () => {
     expect(screen.getByText('To Do')).toBeInTheDocument();
     expect(screen.getByText('2 defects')).toBeInTheDocument();
     expect(screen.getByText(/ACS Smart control · 2 open/)).toBeInTheDocument();
-    expect(Object.fromEntries(listCalls(api)[0]!.query)).toEqual({ page: '1' });
+    expect(Object.fromEntries(listCalls(api)[0]!.query)).toEqual({ page: '1', pageSize: '25' });
     const open = api
       .find('GET', '/projects/3/defects')
       .find((c) => c.query.get('pageSize') === '1')!;
@@ -132,14 +140,17 @@ describe('DefectsPage', () => {
       assigneeId: '1',
       q: 'fan',
       page: '2',
+      pageSize: '25',
     });
     expect(screen.getByLabelText('Search defects')).toHaveValue('fan');
-    await user.click(screen.getByRole('button', { name: 'Page 3' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
     expect(urlParams().page).toBe('3');
     sync();
-    // Four filters are in use: three chips and "+1".
-    expect(screen.getByRole('button', { name: '1 more filters in use' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    // Four filters are in use: two chips and "+2 more".
+    expect(
+      screen.getByRole('button', { name: '2 more filters: Release, Assignee' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(urlParams()).toEqual({});
     sync();
     expect(screen.getByLabelText('Search defects')).toHaveValue('');
@@ -161,14 +172,18 @@ describe('DefectsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Open defects only' }));
     expect(urlParams().status).toBeUndefined();
     sync();
-    await openFilters(user);
-    await user.click(screen.getByRole('combobox', { name: 'Filter by severity' }));
-    await user.click(await screen.findByRole('option', { name: 'Critical' }));
+    await addFilter(user, 'Severity');
+    await user.click(await screen.findByRole('checkbox', { name: /Critical/ }));
     await user.keyboard('{Escape}');
     expect(urlParams().severity).toBe('critical');
     sync();
-    await user.click(screen.getByRole('combobox', { name: 'Filter by assignee' }));
-    await user.click(await screen.findByRole('option', { name: 'Bob Lead' }));
+    await addFilter(user, 'Priority');
+    await user.click(await screen.findByRole('checkbox', { name: /High/ }));
+    await user.keyboard('{Escape}');
+    expect(urlParams().priority).toBe('high');
+    sync();
+    await addFilter(user, 'Assignee');
+    await user.click(await screen.findByRole('checkbox', { name: /Bob Lead/ }));
     expect(urlParams().assignee).toBe('2');
     sync();
     await user.keyboard('{Escape}');
@@ -233,7 +248,6 @@ describe('DefectsPage', () => {
     expect(await screen.findByRole('button', { name: 'Change filter Assignee' })).toHaveTextContent(
       'Bob Lead',
     );
-    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent('2');
     await user.click(screen.getByRole('button', { name: 'Remove filter Severity' }));
     expect(urlParams().severity).toBeUndefined();
     expect(urlParams().assignee).toBe('2');

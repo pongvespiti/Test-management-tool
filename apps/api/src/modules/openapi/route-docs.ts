@@ -784,6 +784,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'Paged<RunDTO>',
   },
+  'GET /api/v1/projects/{projectId}/runs/facets': {
+    tag: 'Runs',
+    summary: 'Value counts of the run list filter menus (each menu leaves its own filter out)',
+    success: 200,
+    response: 'RunFacetsDTO',
+  },
   'GET /api/v1/projects/{projectId}/runs/groups': {
     tag: 'Runs',
     summary: 'Runs matching the list filters counted by Topic → Sub topic, results summed',
@@ -912,6 +918,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Defects (newest first, paged)',
     success: 200,
     response: 'Paged<DefectListItem>',
+  },
+  'GET /api/v1/projects/{projectId}/defects/facets': {
+    tag: 'Defects',
+    summary: 'Value counts of the defect list filter menus (each menu leaves its own filter out)',
+    success: 200,
+    response: 'DefectFacetsDTO',
   },
   'POST /api/v1/projects/{projectId}/defects': {
     tag: 'Defects',

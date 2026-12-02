@@ -19,6 +19,7 @@ import {
 } from '../enums';
 import {
   csvList,
+  idCsv,
   idSchema,
   optionalDate,
   optionalLine,
@@ -73,13 +74,13 @@ export const listProjectRunsQuerySchema = paginationSchema
   .extend({
     q: z.string().trim().max(200).optional(),
     planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
-    planId: idSchema.optional(),
+    planId: idCsv.optional(),
     /** The suite's topic (a suite without one stands for itself, as in the test plan). */
     topic: z.string().trim().min(1).max(200).optional(),
     /** One sub-topic = one suite. */
-    suiteId: idSchema.optional(),
-    testerId: idSchema.optional(),
-    buildId: idSchema.optional(),
+    suiteId: idCsv.optional(),
+    testerId: idCsv.optional(),
+    buildId: idCsv.optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
   })
@@ -94,11 +95,11 @@ export const listRunGroupsQuerySchema = z
   .object({
     q: z.string().trim().max(200).optional(),
     planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
-    planId: idSchema.optional(),
+    planId: idCsv.optional(),
     topic: z.string().trim().min(1).max(200).optional(),
-    suiteId: idSchema.optional(),
-    testerId: idSchema.optional(),
-    buildId: idSchema.optional(),
+    suiteId: idCsv.optional(),
+    testerId: idCsv.optional(),
+    buildId: idCsv.optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
   })
@@ -284,15 +285,19 @@ export type TransitionDefectInput = z.infer<typeof transitionDefectSchema>;
 export const listDefectsQuerySchema = paginationSchema.extend({
   status: csvList(z.enum(DEFECT_STATUSES)).optional(),
   severity: csvList(z.enum(DEFECT_SEVERITIES)).optional(),
-  releaseId: idSchema.optional(),
+  priority: csvList(z.enum(DEFECT_PRIORITIES)).optional(),
+  releaseId: idCsv.optional(),
   /** Defects found in or fixed in this build. */
-  buildId: idSchema.optional(),
+  buildId: idCsv.optional(),
   planId: idSchema.optional(),
   runId: idSchema.optional(),
-  assigneeId: idSchema.optional(),
+  assigneeId: idCsv.optional(),
   q: z.string().trim().max(200).optional(),
 });
 export type ListDefectsQuery = z.infer<typeof listDefectsQuerySchema>;
+/** Same filters as the defect list, without paging (value counts of the filter menus). */
+export const defectFacetsQuerySchema = listDefectsQuerySchema.omit({ page: true, pageSize: true });
+export type DefectFacetsQuery = z.infer<typeof defectFacetsQuerySchema>;
 
 export const linkDefectSchema = z.object({ runCaseId: idSchema });
 

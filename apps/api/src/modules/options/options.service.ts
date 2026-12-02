@@ -47,6 +47,8 @@ export class OptionsService {
         notificationPreviewSize: NOTIFICATION_PREVIEW_SIZE,
         caseSearchHits: CASE_SEARCH_HITS,
         caseLinkHits: CASE_LINK_HITS,
+        listPageSizes: [...this.config.listPageSizes],
+        listDefaultPageSize: this.config.listDefaultPageSize,
       },
       notificationPollSeconds: this.config.notificationPollSeconds,
       publicUrl: this.config.publicUrl,

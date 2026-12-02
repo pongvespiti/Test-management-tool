@@ -33,6 +33,7 @@ import {
   type RerunInput,
   type RunCaseDTO,
   type RunDTO,
+  type RunFacetsDTO,
   type RunGroupsDTO,
   type RunReportDTO,
   type UpdateRunInput,
@@ -100,6 +101,16 @@ export class RunsController {
     @Query({ schema: listProjectRunsQuerySchema }) q: ListProjectRunsQuery,
   ): Promise<Paged<RunDTO>> {
     return this.runs.listForProject(ctx.id, q);
+  }
+
+  /** Value counts of the filter menus (each menu's own filter left out). */
+  @Get('runs/facets')
+  @ProjectPermission('read')
+  facets(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: listRunGroupsQuerySchema }) q: ListRunGroupsQuery,
+  ): Promise<RunFacetsDTO> {
+    return this.runs.facets(ctx.id, q);
   }
 
   /** The same filters without paging: how many runs (and results) each Topic → Sub topic holds. */

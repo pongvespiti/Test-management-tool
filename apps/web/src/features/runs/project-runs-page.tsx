@@ -1,23 +1,22 @@
 'use client';
 
 import { PLAN_STATUSES, type PlanStatus } from '@tmt/shared';
+import { todayReleasePreset } from './release-preset';
 import { PLAN_STATUS_LABELS } from '@/lib/labels';
 import { Play, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Suspense, useId, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { usePlans } from '@/services/plans';
-import { TopicSuiteFilter } from '@/features/topics/topic-suite-filter';
 import { topicChoicesOf } from '@/features/topics/topic-choices';
 import { useSuites } from '@/services/library';
-import { BuildSelect } from '@/components/common/build-select';
-import { ComboboxSelect } from '@/components/common/combobox-select';
-import { FilterBar, type FilterDef } from '@/components/common/filter-bar';
+import { DateRangeMenu, standardPresets } from '@/components/common/date-range-menu';
+import { FilterBar, type FilterField } from '@/components/common/filter-bar';
+import { PagingFooter, pageSizeOf } from '@/components/common/paging-footer';
+import { chipText, ValueMenu } from '@/components/common/value-menu';
 import { ViewOptionsMenu, type ViewColumn } from '@/components/common/view-options-menu';
-import { DateInput } from '@/components/common/date-input';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
-import { LoadingOverlay, PagePagination, SearchInput } from '@/components/common/list-controls';
-import { MultiSelect } from '@/components/common/multi-select';
+import { LoadingOverlay, SearchInput } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -32,14 +31,13 @@ import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { useBuilds } from '@/services/builds';
-import { useMembers } from '@/services/projects';
-import { useProjectRuns, useRunGroups } from '@/services/runs';
+import { useOptions } from '@/services/options';
+import { useMembers, useReleases } from '@/services/projects';
+import { useProjectRuns, useRunFacets, useRunGroups } from '@/services/runs';
 import { NewRunDialog } from './new-run-dialog';
 import { allClosed, allOpen, RunGroupsTable, type GroupOpenState } from './run-groups-table';
 import { RunRow, RunsTableHead } from './run-table-parts';
-import { useProjectRunsUrlState } from './use-project-runs-url-state';
-
-const STATUS_OPTIONS = PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABELS[s] }));
+import { useProjectRunsUrlState, type TesterPick } from './use-project-runs-url-state';
 
 /** Columns of the table; the first always stays. The hidden ones are kept per browser. */
 const COLUMNS: readonly ViewColumn[] = [
@@ -84,17 +82,18 @@ function ProjectRuns() {
   const { project, projectId, can } = useProject();
   const { user } = useAuth();
   const router = useRouter();
-  const id = useId();
   const url = useProjectRunsUrlState();
   const members = useMembers(projectId);
   const plans = usePlans(projectId);
   const suites = useSuites(projectId);
   const builds = useBuilds(projectId, null);
+  const releases = useReleases(projectId);
+  const options = useOptions();
   const columns = useHiddenColumns(HIDDEN_COLUMNS_KEY);
   const show = (columnId: string) => !columns.hidden.has(columnId);
   const creator = useModalTarget<true>();
 
-  const testerId = url.tester === 'me' ? user?.id : (url.tester ?? undefined);
+  const testerIds = url.testers.flatMap((p) => (p === 'me' ? (user ? [user.id] : []) : [p]));
   const [groupBy, setGroupBy] = useStoredChoice(GROUP_BY_KEY, GROUP_BY_VALUES, 'topic');
   const grouped = groupBy === 'topic';
   const [open, setOpen] = useState<GroupOpenState>({
@@ -104,15 +103,23 @@ function ProjectRuns() {
   const listFilters = {
     q: url.q || undefined,
     planStatus: url.planStatus.length ? url.planStatus : undefined,
-    planId: url.planId ?? undefined,
+    planId: url.planIds.length ? url.planIds : undefined,
     topic: url.topic ?? undefined,
-    suiteId: url.suiteId ?? undefined,
-    testerId,
-    buildId: url.buildId ?? undefined,
+    suiteId: url.suiteIds.length ? url.suiteIds : undefined,
+    testerId: testerIds.length ? testerIds : undefined,
+    buildId: url.buildIds.length ? url.buildIds : undefined,
     from: url.from ?? undefined,
     to: url.to ?? undefined,
   };
-  const runs = useProjectRuns(projectId, { ...listFilters, page: url.page }, { enabled: !grouped });
+  const sizes = options.data?.paging.listPageSizes ?? [];
+  const pageSize = pageSizeOf(url.size, sizes, options.data?.paging.listDefaultPageSize ?? 0);
+  const runs = useProjectRuns(
+    projectId,
+    { ...listFilters, page: url.page, pageSize },
+    { enabled: !grouped && pageSize > 0 },
+  );
+  const facets = useRunFacets(projectId, listFilters);
+  const counts = facets.data;
   const groups = useRunGroups(projectId, listFilters, { enabled: grouped });
 
   const [text, setText] = useState(url.q);
@@ -124,69 +131,72 @@ function ProjectRuns() {
     if (text.trim() !== url.q) setText(url.q);
   }
 
-  const testerOptions = useMemo(
-    () => [
-      { value: 'me', label: 'Assigned to me' },
-      ...(members.data ?? [])
-        .map((m) => ({ value: String(m.user.id), label: m.user.displayName }))
-        .toSorted((a, b) => a.label.localeCompare(b.label)),
-    ],
-    [members.data],
-  );
-
-  const planOptions = useMemo(
-    () =>
-      (plans.data ?? []).map((p) => ({ value: String(p.id), label: `${p.docNo} · ${p.title}` })),
-    [plans.data],
-  );
-
+  const memberName = (userId: number) =>
+    (members.data ?? []).find((m) => m.user.id === userId)?.user.displayName ?? String(userId);
+  const testerOptions = [
+    { value: 'me', label: t('Me'), count: user ? counts?.tester[user.id] : undefined },
+    ...(members.data ?? [])
+      .map((m) => ({
+        value: String(m.user.id),
+        label: m.user.displayName,
+        count: counts?.tester[m.user.id] ?? 0,
+      }))
+      .toSorted((a, b) => a.label.localeCompare(b.label)),
+  ];
+  const planOptions = (plans.data ?? []).map((p) => ({
+    value: String(p.id),
+    label: `${p.docNo} · ${p.title}`,
+    count: counts?.plan[p.id] ?? 0,
+  }));
   const topicChoices = useMemo(() => topicChoicesOf(suites.data ?? []), [suites.data]);
+  const topicChoice = topicChoices.find(
+    (c) => url.topic !== null && c.topic.toLowerCase() === url.topic.toLowerCase(),
+  );
+  const suiteChoices = (topicChoice ? [topicChoice] : topicChoices).flatMap((c) => c.suites);
+  const buildOptions = (builds.data ?? []).map((b) => ({
+    value: String(b.id),
+    label: b.name,
+    count: counts?.build[b.id] ?? 0,
+  }));
 
   const page = runs.data;
   const items = page?.items ?? [];
   const groupData = groups.data;
   const total = (grouped ? groupData?.total : page?.total) ?? 0;
-  const pages = grouped ? 1 : Math.max(1, Math.ceil(total / (page?.pageSize ?? 1)));
   // Whichever view is on: the query that fills the table.
   const view = grouped ? groups : runs;
   const filtered = Boolean(
     url.q ||
-    url.planId ||
+    url.planIds.length ||
     url.topic ||
-    url.suiteId ||
+    url.suiteIds.length ||
     url.planStatus.length ||
-    url.tester ||
-    url.buildId ||
+    url.testers.length ||
+    url.buildIds.length ||
     url.from ||
     url.to,
   );
 
-  const planLabel = planOptions.find((o) => o.value === String(url.planId))?.label;
-  const topicChoice = topicChoices.find(
-    (c) => url.topic !== null && c.topic.toLowerCase() === url.topic.toLowerCase(),
-  );
-  const suiteName = topicChoices.flatMap((c) => c.suites).find((x) => x.id === url.suiteId)?.name;
-  const testerName =
-    url.tester === null ? null : testerOptions.find((o) => o.value === String(url.tester))?.label;
-  const buildName = builds.data?.find((b) => b.id === url.buildId)?.name;
+  const labelsOf = (
+    opts: { value: string; label: string }[],
+    values: readonly (string | number)[],
+  ) => values.map((v) => opts.find((o) => o.value === String(v))?.label ?? String(v));
+  const testerLabel = (p: TesterPick) => (p === 'me' ? t('Me') : memberName(p));
   const dateRange = [url.from, url.to].map((d) => (d ? formatDate(d) : '…')).join(' – ');
+  const release = todayReleasePreset(releases.data ?? []);
 
-  const filters: FilterDef[] = [
+  const filters: FilterField[] = [
     {
       id: 'plan',
       label: 'Plan',
-      wide: true,
-      chip: url.planId === null ? null : (planLabel?.split(' · ')[0] ?? String(url.planId)),
-      onRemove: () => url.update({ planId: null }),
-      control: (
-        <ComboboxSelect
-          aria-label={t('Filter by plan')}
-          placeholder={t('All plans')}
-          clearLabel={t('All plans')}
+      chip: chipText(labelsOf(planOptions, url.planIds).map((l) => l.split(' · ')[0]!)),
+      onRemove: () => url.update({ planIds: [] }),
+      menu: (
+        <ValueMenu
+          name="Plan"
           options={planOptions}
-          value={url.planId === null ? null : String(url.planId)}
-          onChange={(v) => url.update({ planId: v ? Number(v) : null })}
-          className="w-full"
+          selected={url.planIds.map(String)}
+          onChange={(v) => url.update({ planIds: v.map(Number) })}
         />
       ),
     },
@@ -194,110 +204,101 @@ function ProjectRuns() {
       id: 'topic',
       label: 'Topic',
       chip: url.topic === null ? null : (topicChoice?.topic ?? url.topic),
-      onRemove: () => url.update({ topic: null, suiteId: null }),
-      wide: true,
-      control: (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <TopicSuiteFilter
-            choices={topicChoices}
-            value={{ topic: url.topic, suiteId: url.suiteId }}
-            onChange={(next) => url.update(next)}
-            className="w-full"
-          />
-        </div>
+      onRemove: () => url.update({ topic: null, suiteIds: [] }),
+      menu: (
+        <ValueMenu
+          name="Topic"
+          single
+          options={topicChoices.map((c) => ({
+            value: c.topic,
+            label: c.topic,
+            count: counts?.topic[c.topic.toLowerCase()] ?? 0,
+          }))}
+          selected={topicChoice ? [topicChoice.topic] : []}
+          onChange={([v]) => url.update({ topic: v ?? null, suiteIds: [] })}
+        />
       ),
     },
     {
       id: 'suite',
       label: 'Sub topic',
-      chip: url.suiteId === null ? null : (suiteName ?? String(url.suiteId)),
-      onRemove: () => url.update({ suiteId: null }),
+      chip: chipText(
+        url.suiteIds.map(
+          (sid) =>
+            topicChoices.flatMap((c) => c.suites).find((x) => x.id === sid)?.name ?? String(sid),
+        ),
+      ),
+      onRemove: () => url.update({ suiteIds: [] }),
+      menu: (
+        <ValueMenu
+          name="Sub topic"
+          options={suiteChoices.map((x) => ({
+            value: String(x.id),
+            label: x.name,
+            count: counts?.suite[x.id] ?? 0,
+          }))}
+          selected={url.suiteIds.map(String)}
+          onChange={(v) => url.update({ suiteIds: v.map(Number) })}
+        />
+      ),
     },
     {
       id: 'status',
-      label: 'Plan status',
-      chip: url.planStatus.length
-        ? url.planStatus.map((v) => PLAN_STATUS_LABELS[v]).join(', ')
-        : null,
+      label: 'Status',
+      chip: chipText(url.planStatus.map((v) => PLAN_STATUS_LABELS[v])),
       onRemove: () => url.update({ planStatus: [] }),
-      control: (
-        <MultiSelect
-          aria-label={t('Filter by plan status')}
-          placeholder={t('All plan statuses')}
-          searchable={false}
-          options={STATUS_OPTIONS}
-          value={url.planStatus}
+      menu: (
+        <ValueMenu
+          name="Status"
+          options={PLAN_STATUSES.map((v) => ({
+            value: v,
+            label: PLAN_STATUS_LABELS[v],
+            count: counts?.planStatus[v] ?? 0,
+          }))}
+          selected={url.planStatus}
           onChange={(v) => url.update({ planStatus: v as PlanStatus[] })}
-          className="w-full"
         />
       ),
     },
     {
       id: 'tester',
       label: 'Tester',
-      chip: url.tester === null ? null : (testerName ?? String(url.tester)),
-      onRemove: () => url.update({ tester: null }),
-      control: (
-        <ComboboxSelect
-          aria-label={t('Filter by tester')}
-          placeholder={t('Any tester')}
-          clearLabel={t('Any tester')}
+      chip: chipText(url.testers.map(testerLabel)),
+      onRemove: () => url.update({ testers: [] }),
+      menu: (
+        <ValueMenu
+          name="Tester"
           options={testerOptions}
-          value={url.tester === null ? null : String(url.tester)}
-          onChange={(v) => url.update({ tester: v === 'me' ? 'me' : v ? Number(v) : null })}
-          className="w-full"
+          selected={url.testers.map(String)}
+          onChange={(v) => url.update({ testers: v.map((x) => (x === 'me' ? 'me' : Number(x))) })}
         />
       ),
     },
     {
       id: 'build',
       label: 'Build',
-      chip: url.buildId === null ? null : (buildName ?? String(url.buildId)),
-      onRemove: () => url.update({ buildId: null }),
-      control: (
-        <BuildSelect
-          id={`${id}-build`}
-          aria-label={t('Filter by build')}
-          projectId={projectId}
-          releaseId={null}
-          placeholder={t('All builds')}
-          value={url.buildId}
-          onChange={(buildId) => url.update({ buildId })}
+      chip: chipText(labelsOf(buildOptions, url.buildIds)),
+      onRemove: () => url.update({ buildIds: [] }),
+      menu: (
+        <ValueMenu
+          name="Build"
+          options={buildOptions}
+          selected={url.buildIds.map(String)}
+          onChange={(v) => url.update({ buildIds: v.map(Number) })}
         />
       ),
     },
     {
       id: 'dates',
-      label: 'Test date',
+      label: 'Date range',
       chip: url.from || url.to ? dateRange : null,
       onRemove: () => url.update({ from: null, to: null }),
-      control: (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div>
-            <label htmlFor={`${id}-from`} className="sr-only">
-              {t('From date')}
-            </label>
-            <DateInput
-              id={`${id}-from`}
-              clearable
-              placeholder={t('From date')}
-              value={url.from}
-              onChange={(from) => url.update({ from })}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${id}-to`} className="sr-only">
-              {t('To date')}
-            </label>
-            <DateInput
-              id={`${id}-to`}
-              clearable
-              placeholder={t('To date')}
-              value={url.to}
-              onChange={(to) => url.update({ to })}
-            />
-          </div>
-        </div>
+      menu: (
+        <DateRangeMenu
+          value={{ from: url.from, to: url.to }}
+          presets={[...standardPresets(), ...(release ? [release] : [])]}
+          onChange={(r) => url.update(r)}
+        />
       ),
     },
   ];
@@ -320,7 +321,7 @@ function ProjectRuns() {
             <SearchInput
               placeholder={t('Search run, scenario, plan or suite')}
               aria-label={t('Search test runs')}
-              className="max-w-[320px] flex-[1_1_240px]"
+              className="max-w-[280px] flex-[0_1_280px]"
               value={text}
               onValueChange={(value) => {
                 setText(value);
@@ -339,40 +340,8 @@ function ProjectRuns() {
             />
           }
           filters={filters}
-          onClear={url.clear}
-          count={
-            (grouped ? groupData : page)
-              ? grouped && groupData
-                ? t('{runs} in {topics}', {
-                    runs: pluralize(total, 'test run'),
-                    topics: pluralize(groupData.topics.length, 'topic'),
-                  })
-                : pluralize(total, 'test run')
-              : ''
-          }
-          actions={
-            grouped && groupData ? (
-              <span className="flex items-center gap-1">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2 text-xs text-primary"
-                  onClick={() => setOpen(allOpen(groupData))}
-                >
-                  {t('Expand all')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2 text-xs text-primary"
-                  onClick={() => setOpen(allClosed(groupData))}
-                >
-                  {t('Collapse all')}
-                </Button>
-              </span>
-            ) : undefined
-          }
-          viewOptions={
+          onClearAll={url.clear}
+          view={
             <ViewOptionsMenu
               columns={COLUMNS}
               hidden={columns.hidden}
@@ -384,6 +353,41 @@ function ProjectRuns() {
                 onChange: (v) => setGroupBy(v === 'none' ? 'none' : 'topic'),
               }}
             />
+          }
+          below={
+            <div className="flex min-h-7 flex-wrap items-center gap-2">
+              <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
+                {(grouped ? groupData : page)
+                  ? grouped && groupData
+                    ? t('{runs} in {topics}', {
+                        runs: pluralize(total, 'test run'),
+                        topics: pluralize(groupData.topics.length, 'topic'),
+                      })
+                    : pluralize(total, 'test run')
+                  : ''}
+              </p>
+              <span className="flex-1" />
+              {grouped && groupData && (
+                <span className="flex items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs text-primary"
+                    onClick={() => setOpen(allOpen(groupData))}
+                  >
+                    {t('Expand all')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs text-primary"
+                    onClick={() => setOpen(allClosed(groupData))}
+                  >
+                    {t('Collapse all')}
+                  </Button>
+                </span>
+              )}
+            </div>
           }
         />
 
@@ -428,14 +432,16 @@ function ProjectRuns() {
             </Table>
           )}
         </div>
-        {pages > 1 && (
-          <div className="border-t p-4">
-            <PagePagination
-              page={Math.min(url.page, pages)}
-              pages={pages}
-              onChange={(p) => url.update({ page: p })}
-            />
-          </div>
+        {!grouped && page && total > 0 && (
+          <PagingFooter
+            page={url.page}
+            pageSize={page.pageSize}
+            total={total}
+            noun="test run"
+            sizes={sizes}
+            onPage={(p) => url.update({ page: p })}
+            onPageSize={(size) => url.update({ size })}
+          />
         )}
       </Card>
 

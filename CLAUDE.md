@@ -41,7 +41,7 @@ pnpm --filter @tmt/web test
 - After editing `packages/shared` run `pnpm --filter @tmt/shared build` before the apps see it.
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-12-01): shared 160, API unit 657, API e2e 396, web 1005;
+- Test counts when last green (2026-12-03): shared 160, API unit 664, API e2e 398, web 1011;
   lint 0 errors.
 
 ## Owner's standing rules (must follow)
@@ -88,7 +88,7 @@ pnpm --filter @tmt/web test
 
 Done: Device under test R1 (table, editor, quick edit, formal print), R2 (views B/C/D/F, per-user
 view, row limits + Show all, collapse, combine picks), R3 (print page setup), R4 (Excel export), R5 (project colours), 3.5 (look matches
-the mockup), 8 (QR stickers for stands and devices, stand page for phones, stand problem reports), 7 (device-library leftovers; rename stays "everywhere" with a warning showing where and how many runs), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse on screen, short in print and Excel), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping, 9 (manuals and slides updated to the new menu, QR pages, devices library and Device under test; 15 slides; "Other work" added), 10a (ⓘ help on every page and the whole app in Thai), 10b (defects card on the Test run page, Reports tab "By build"), 10c (Traceability filters, reusable case sets), 10d (time-based reminders: runs, releases, stand bookings, devices), B13 (Retire / Restore in Device library), B15 ("Other work" requests to technicians), 11 (Test runs menu: all runs of the project in one list, filters, New test run asks for the plan first; Test plans stays the controlled-document menu), 19.1 (compact filter bar with chips + View options at Test runs), 19.2 (Test runs grouped by Topic → Sub topic with counts, runs load when a sub topic opens; 19.3 (same filter bar and View options at Defects); next 19.4 incident-console queues after the pilot).
+the mockup), 8 (QR stickers for stands and devices, stand page for phones, stand problem reports), 7 (device-library leftovers; rename stays "everywhere" with a warning showing where and how many runs), 6.2 and 6.2b (theme variant B matches the approved mockup), 6.3 (grey rows collapse on screen, short in print and Excel), 6 and 6.0 (suite field limit, token expiry choices, My work ranges, step limits, token limit, notification and search sizes and poll interval come from the backend; list page sizes come with each page), 6.1 (shadcn clean-up, exceptions in `docs/conventions.md`), OptionsDTO, device library + Pick from library, menu regrouping, 9 (manuals and slides updated to the new menu, QR pages, devices library and Device under test; 15 slides; "Other work" added), 10a (ⓘ help on every page and the whole app in Thai), 10b (defects card on the Test run page, Reports tab "By build"), 10c (Traceability filters, reusable case sets), 10d (time-based reminders: runs, releases, stand bookings, devices), B13 (Retire / Restore in Device library), B15 ("Other work" requests to technicians), 11 (Test runs menu: all runs of the project in one list, filters, New test run asks for the plan first; Test plans stays the controlled-document menu), 19.1 (compact filter bar with chips + View options at Test runs), 19.2 (Test runs grouped by Topic → Sub topic with counts, runs load when a sub topic opens), 19.3 (same filter bar and View options at Defects). Since 2026-12-02 the owner's "New (full redesign)" design canvas (claude.ai artifact "TMT list redesign mockup") is the design for every list menu: plan `docs/superpowers/plans/2026-12-02-new-design-rollout.md`, rounds R1–R7; R1 done 2026-12-03 (New colours, one-line filter bar with value counts, paging footer at Test runs and Defects); next R2 Test runs (board 2A).
 
 1. **10** (owner chose to do it before B13 and B15, in this order): ~~10a ⓘ help on each page + finish the Thai translation~~ (done), ~~10b defects in the Test run page + latest-results table over several builds~~ (done), ~~10c Traceability filter + reusable case sets~~ (done), ~~10d time-based notifications~~ (done).
 2. ~~**B13** "Retire" button in Device library~~ (done).
@@ -111,6 +111,7 @@ MCP server, manual hour logging, SSO/LDAP (for now).
   must be in the list; the API refuses to start otherwise), `TOKEN_EXPIRY_DAYS` (default `30,90,365`,
   up to 3650), `TOKEN_DEFAULT_EXPIRY_DAYS` (default 90, must be in the list) and
   `NOTIFICATION_POLL_SECONDS` (default 60, 10–3600), `REMINDER_SWEEP_MINUTES` (default 15, 0 = off)
-  and `DEVICE_HELD_REMINDER_DAYS` (default 3).
+  and `DEVICE_HELD_REMINDER_DAYS` (default 3), `LIST_PAGE_SIZES` (default `25,50,100`) and
+  `LIST_DEFAULT_PAGE_SIZE` (default 25, must be in the list).
 - The team still has to test with real Jira and real Excel files, try backup/restore
   (`scripts/backup.sh`, `scripts/restore.sh`) and set a backup cron.

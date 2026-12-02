@@ -17,7 +17,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   `@CurrentProject()`.
 - DTOs, enums, limits and result lists come from `@tmt/shared`. Lists the web needs are served by
   `GET /api/v1/options` (`modules/options`), driven by env (`REPORT_PERIOD_DAYS`,
-  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`, `REMINDER_SWEEP_MINUTES`, `DEVICE_HELD_REMINDER_DAYS`) and shared constants.
+  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`, `REMINDER_SWEEP_MINUTES`, `DEVICE_HELD_REMINDER_DAYS`, `LIST_PAGE_SIZES`, `LIST_DEFAULT_PAGE_SIZE` → `paging.listPageSizes`/`listDefaultPageSize`) and shared constants.
 - ESM: relative imports end in `.js`. Prisma JSON columns: cast with
   `as unknown as Prisma.InputJsonValue`, use `Prisma.DbNull` for null.
 
@@ -33,6 +33,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
 - Reminders (`notifications/reminders.*`): `ReminderScheduler` (timer, off when `REMINDER_SWEEP_MINUTES=0`, always off in tests) calls `RemindersService.sweepAll`; pure date rules in `reminder-rules.ts`; kinds `due_soon`/`overdue` (runs, releases), `booking_soon`, `device_held`; dedupe key per event.
 - Project run list: `GET /projects/:id/runs` (`execution/runs.controller.ts` → `RunsService.listForProject`, filter rules in `execution/run-list.ts`; query `listProjectRunsQuerySchema`: `q`, `planId`, `topic`, `suiteId`, `planStatus` csv, `testerId`, `buildId`, `from`/`to` matching tested date or due date; newest change first; `Paged<RunDTO>`). Runs are still created and exported per plan.
 - `GET /projects/:id/runs/groups` (same filters, no paging; `listRunGroupsQuerySchema`) → `RunsService.groups` + pure `execution/run-groups.ts` (`groupRuns`): every matching run counted into Topic (suite topic, or the suite name when it has none; case-insensitive) → Sub topic (suite) with the result counts summed; `RunGroupsDTO`. Declared before `runs/:runId`.
+- List filters take several ids (`idCsv`: `planId=3,8`, `suiteId`, `testerId`, `buildId` at runs; `releaseId`, `buildId`, `assigneeId` and new `priority` csv at defects). Filter-menu value counts: `GET /projects/:id/runs/facets` (`RunFacetsDTO`) and `GET /projects/:id/defects/facets` (`DefectFacetsDTO`), each menu counting with its own filter left out; pure rules `execution/run-facets.ts`, `defects/defect-facets.ts`, helpers `common/lists/facets.ts`. Both routes are declared before the `:id` routes.
 - Topics (`topics/topics.service.ts`): `GET /projects/:id/topics` accepts `topic` and `suiteId` (filter) and returns `filterOptions` (all topics with sub-topics before filtering).
 - Case sets (`library/case-sets.*`): reusable named groups of cases of one suite (`/projects/:id/case-sets`, add/remove cases, max `MAX_CASE_SET_CASES`); `caseSetId` in the run case filter (`execution/snapshot.ts`, `BAD_CASE_SET` 422).
 - Stand requests of kind `other` (technician work without a stand: `title`, `standId` null); completing one changes no stand.

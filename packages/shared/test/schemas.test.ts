@@ -32,7 +32,10 @@ describe('schemas', () => {
   it('accepts a build on runs and as a defect filter', () => {
     expect(createRunSchema.parse({ suiteId: 1, code: 'R1', buildId: 8 }).buildId).toBe(8);
     expect(createRunSchema.parse({ suiteId: 1, code: 'R1', buildId: null }).buildId).toBeNull();
-    expect(listDefectsQuerySchema.parse({ buildId: '8' }).buildId).toBe(8);
+    expect(listDefectsQuerySchema.parse({ buildId: '8' }).buildId).toEqual([8]);
+    expect(listDefectsQuerySchema.parse({ buildId: '8, 9' }).buildId).toEqual([8, 9]);
+    expect(listDefectsQuerySchema.safeParse({ buildId: '8,x' }).success).toBe(false);
+    expect(listDefectsQuerySchema.safeParse({ buildId: '0' }).success).toBe(false);
   });
 
   it('normalises project keys and rejects bad ones', () => {

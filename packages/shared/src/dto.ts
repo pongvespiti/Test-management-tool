@@ -2064,6 +2064,29 @@ export interface TestPlanDocDTO {
   suites: { id: number; name: string; topic: string | null }[];
 }
 
+/** How many rows match each value of one filter, with that filter itself left out (value → count). */
+export type FacetCounts = Record<string, number>;
+
+/** Value counts of the Test runs filter menus (`GET …/runs/facets`). Topic keys are lower case. */
+export interface RunFacetsDTO {
+  plan: FacetCounts;
+  topic: FacetCounts;
+  suite: FacetCounts;
+  planStatus: FacetCounts;
+  tester: FacetCounts;
+  build: FacetCounts;
+}
+
+/** Value counts of the Defects filter menus (`GET …/defects/facets`). */
+export interface DefectFacetsDTO {
+  status: FacetCounts;
+  severity: FacetCounts;
+  priority: FacetCounts;
+  release: FacetCounts;
+  build: FacetCounts;
+  assignee: FacetCounts;
+}
+
 /** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
 export interface OptionsDTO {
   testPlanResults: string[];
@@ -2077,6 +2100,9 @@ export interface OptionsDTO {
     notificationPreviewSize: number;
     caseSearchHits: number;
     caseLinkHits: number;
+    /** "Rows per page" choices of the big lists and the one used when none is chosen. */
+    listPageSizes: number[];
+    listDefaultPageSize: number;
   };
   /** How often the web asks for new notifications. */
   notificationPollSeconds: number;

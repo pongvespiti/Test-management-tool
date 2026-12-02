@@ -105,7 +105,7 @@ export function RunGroupsTable({
                       {suiteOpen && (
                         <SuiteRuns
                           projectId={projectId}
-                          params={{ ...params, suiteId: s.suiteId }}
+                          params={{ ...params, suiteId: [s.suiteId] }}
                           colSpan={width}
                           show={show}
                         />

@@ -221,21 +221,29 @@ describe('defects URL state', () => {
       q: '',
       status: [],
       severity: [],
-      releaseId: null,
-      buildId: null,
-      assignee: null,
+      priority: [],
+      releaseIds: [],
+      buildIds: [],
+      assignees: [],
       page: 1,
+      size: null,
     });
-    expect(parse('q=fan&status=open,x,new&severity=minor&release=4&assignee=me&page=3')).toEqual({
+    expect(
+      parse(
+        'q=fan&status=open,x,new&severity=minor&priority=high&release=4,5&assignee=me&page=3&size=50',
+      ),
+    ).toEqual({
       q: 'fan',
       status: ['new', 'open'],
       severity: ['minor'],
-      releaseId: 4,
-      buildId: null,
-      assignee: 'me',
+      priority: ['high'],
+      releaseIds: [4, 5],
+      buildIds: [],
+      assignees: ['me'],
       page: 3,
+      size: 50,
     });
-    expect(parse('assignee=7&page=0').assignee).toBe(7);
+    expect(parse('assignee=7,me&page=0').assignees).toEqual(['me', 7]);
     expect(parse('page=-2').page).toBe(1);
   });
 
@@ -245,8 +253,8 @@ describe('defects URL state', () => {
         q: ' fan ',
         status: ['open'],
         severity: ['major', 'minor'],
-        releaseId: 4,
-        assignee: 2,
+        releaseIds: [4],
+        assignees: [2],
       }),
     ).toEqual({ q: 'fan', status: 'open', severity: 'major,minor', release: '4', assignee: '2' });
     expect(
@@ -254,12 +262,13 @@ describe('defects URL state', () => {
         q: '',
         status: [],
         severity: [],
-        releaseId: null,
-        assignee: null,
+        releaseIds: [],
+        assignees: [],
       }),
     ).toEqual({});
     expect(patch('q=a', { page: 4 })).toEqual({ q: 'a', page: '4' });
     expect(patch('q=a&page=4', { page: 1 })).toEqual({ q: 'a' });
+    expect(patch('q=a', { size: 100 })).toEqual({ q: 'a', size: '100' });
   });
 
   it('compares status sets', () => {

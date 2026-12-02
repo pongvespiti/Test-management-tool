@@ -3,6 +3,8 @@ import type { z } from 'zod';
 import type {
   createDefectSchema,
   DefectDTO,
+  DefectFacetsDTO,
+  DefectFacetsQuery,
   DefectListItem,
   DefectStatus,
   ListDefectsQuery,
@@ -27,13 +29,18 @@ function useInvalidateDefects(projectId: number) {
   };
 }
 
-export function useDefects(projectId: number, params: DefectListParams = {}) {
+export function useDefects(
+  projectId: number,
+  params: DefectListParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: qk.defectList(projectId, params),
     queryFn: () =>
       api.get<Paged<DefectListItem>>(`/projects/${projectId}/defects`, {
         status: params.status,
         severity: params.severity,
+        priority: params.priority,
         releaseId: params.releaseId,
         buildId: params.buildId,
         planId: params.planId,
@@ -43,6 +50,16 @@ export function useDefects(projectId: number, params: DefectListParams = {}) {
         page: params.page,
         pageSize: params.pageSize,
       }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** How many defects each value of each filter menu matches (same filters, the menu's own left out). */
+export function useDefectFacets(projectId: number, params: Partial<DefectFacetsQuery> = {}) {
+  return useQuery({
+    queryKey: qk.defectFacets(projectId, params),
+    queryFn: () => api.get<DefectFacetsDTO>(`/projects/${projectId}/defects/facets`, { ...params }),
     placeholderData: keepPreviousData,
   });
 }

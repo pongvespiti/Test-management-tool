@@ -122,9 +122,9 @@ describe('topics', () => {
       ['Adapter operation test', 2],
     ]);
     const bySuite = await topics(manager, `?suiteId=${suites[1]!.id}`);
-    expect(bySuite.topics.map((g) => [g.topic, g.suites.map((s) => s.suite.name), g.total])).toEqual(
-      [['Adapter operation test', ['Adapter Model B'], 2]],
-    );
+    expect(
+      bySuite.topics.map((g) => [g.topic, g.suites.map((s) => s.suite.name), g.total]),
+    ).toEqual([['Adapter operation test', ['Adapter Model B'], 2]]);
     // The choices do not shrink with the filter (a suite without a topic stands for itself).
     const expected = [
       { topic: 'Adapter operation test', suites: ['Adapter Model A', 'Adapter Model B'] },

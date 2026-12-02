@@ -2,6 +2,7 @@ import { textMessage } from '@tmt/shared';
 import { Injectable } from '@nestjs/common';
 import type { TestPlan, TestRun } from '@tmt/database';
 import type {
+  RunFacetsDTO,
   CreateRunInput,
   DuplicateRunInput,
   ListProjectRunsQuery,
@@ -35,6 +36,8 @@ import {
   nextRunSortOrder,
 } from './execution.queries.js';
 import { groupRuns } from './run-groups.js';
+import { countRunFacet, RUN_FACET_LEFT_OUT } from './run-facets.js';
+import { withoutFilters } from '../../common/lists/facets.js';
 import { projectRunsWhere } from './run-list.js';
 import { copyRunSnapshot, insertRunCases, snapshotCases } from './snapshot.js';
 import { markReviewsChanged } from './review-changes.js';
@@ -112,6 +115,29 @@ export class RunsService {
         counts: counts.get(r.id)!,
       })),
     );
+  }
+
+  /** How many runs each value of each filter menu matches, that menu's own filter left out. */
+  async facets(projectId: number, q: ListRunGroupsQuery): Promise<RunFacetsDTO> {
+    const db = this.prisma.db;
+    const fields = Object.keys(RUN_FACET_LEFT_OUT) as (keyof RunFacetsDTO)[];
+    const lists = await Promise.all(
+      fields.map((field) =>
+        db.testRun.findMany({
+          where: projectRunsWhere(projectId, withoutFilters(q, RUN_FACET_LEFT_OUT[field])),
+          select: {
+            planId: true,
+            testerId: true,
+            buildId: true,
+            plan: { select: { status: true } },
+            suite: { select: { id: true, name: true, topic: true } },
+          },
+        }),
+      ),
+    );
+    return Object.fromEntries(
+      fields.map((field, i) => [field, countRunFacet(field, lists[i]!)]),
+    ) as unknown as RunFacetsDTO;
   }
 
   async get(projectId: number, runId: number): Promise<RunDTO> {

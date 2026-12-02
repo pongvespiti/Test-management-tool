@@ -17,9 +17,9 @@ describe('projectRunsWhere', () => {
   });
 
   it('filters by one sub-topic (suite)', () => {
-    expect(projectRunsWhere(10, query({ suiteId: 6 }))).toEqual({
+    expect(projectRunsWhere(10, query({ suiteId: [6] }))).toEqual({
       plan: { projectId: 10 },
-      suiteId: 6,
+      suiteId: { in: [6] },
     });
   });
 
@@ -31,10 +31,10 @@ describe('projectRunsWhere', () => {
     });
   });
 
-  it('filters by one plan', () => {
-    expect(projectRunsWhere(10, query({ planId: 4 }))).toEqual({
+  it('filters by one or more plans', () => {
+    expect(projectRunsWhere(10, query({ planId: [4, 7] }))).toEqual({
       plan: { projectId: 10 },
-      planId: 4,
+      planId: { in: [4, 7] },
     });
   });
 
@@ -42,12 +42,12 @@ describe('projectRunsWhere', () => {
     expect(
       projectRunsWhere(
         10,
-        query({ planStatus: ['draft', 'in_progress'], testerId: 3, buildId: 8 }),
+        query({ planStatus: ['draft', 'in_progress'], testerId: [3], buildId: [8] }),
       ),
     ).toEqual({
       plan: { projectId: 10, status: { in: ['draft', 'in_progress'] } },
-      testerId: 3,
-      buildId: 8,
+      testerId: { in: [3] },
+      buildId: { in: [8] },
     });
   });
 

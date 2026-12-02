@@ -6,6 +6,8 @@ import {
   defectKey,
   type CreateDefectInput,
   type DefectDTO,
+  type DefectFacetsDTO,
+  type DefectFacetsQuery,
   type DefectListItem,
   type ListDefectsQuery,
   type Paged,
@@ -22,6 +24,8 @@ import { purgeCollab } from '../collab/attachments.queries.js';
 import { assertReleaseInProject, getRunCaseInProject } from '../execution/execution.queries.js';
 import { StorageService } from '../storage/storage.service.js';
 import { defectListWhere, newDefectData, transitionPatch } from './defect-rules.js';
+import { countDefectFacet, DEFECT_FACET_LEFT_OUT } from './defect-facets.js';
+import { withoutFilters } from '../../common/lists/facets.js';
 import {
   assertBuildsInProject,
   buildDefectDTO,
@@ -64,6 +68,31 @@ export class DefectsService {
       ...pageWindow(q.page, q.pageSize),
     });
     return paged(await buildDefectListItems(db, rows), total, q.page, q.pageSize);
+  }
+
+  /** How many defects each value of each filter menu matches, that menu's own filter left out. */
+  async facets(projectId: number, q: DefectFacetsQuery): Promise<DefectFacetsDTO> {
+    const db = this.prisma.db;
+    const fields = Object.keys(DEFECT_FACET_LEFT_OUT) as (keyof DefectFacetsDTO)[];
+    const lists = await Promise.all(
+      fields.map((field) =>
+        db.defect.findMany({
+          where: defectListWhere(projectId, withoutFilters(q, DEFECT_FACET_LEFT_OUT[field])),
+          select: {
+            status: true,
+            severity: true,
+            priority: true,
+            releaseId: true,
+            assigneeId: true,
+            foundInBuildId: true,
+            fixedInBuildId: true,
+          },
+        }),
+      ),
+    );
+    return Object.fromEntries(
+      fields.map((field, i) => [field, countDefectFacet(field, lists[i]!)]),
+    ) as unknown as DefectFacetsDTO;
   }
 
   async get(projectId: number, defectId: number): Promise<DefectDTO> {
