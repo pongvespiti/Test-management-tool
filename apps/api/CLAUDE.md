@@ -17,7 +17,7 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   `@CurrentProject()`.
 - DTOs, enums, limits and result lists come from `@tmt/shared`. Lists the web needs are served by
   `GET /api/v1/options` (`modules/options`), driven by env (`REPORT_PERIOD_DAYS`,
-  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`, `REMINDER_SWEEP_MINUTES`, `DEVICE_HELD_REMINDER_DAYS`, `LIST_PAGE_SIZES`, `LIST_DEFAULT_PAGE_SIZE` → `paging.listPageSizes`/`listDefaultPageSize`) and shared constants.
+  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`, `REMINDER_SWEEP_MINUTES`, `DEVICE_HELD_REMINDER_DAYS`, `LIST_PAGE_SIZES`, `LIST_DEFAULT_PAGE_SIZE` → `paging.listPageSizes`/`listDefaultPageSize`) and shared constants; `values` (the value lists of every list field, in display order) and `defectViews` (quick views of the defects list, `DEFECT_QUICK_VIEWS`).
 - ESM: relative imports end in `.js`. Prisma JSON columns: cast with
   `as unknown as Prisma.InputJsonValue`, use `Prisma.DbNull` for null.
 

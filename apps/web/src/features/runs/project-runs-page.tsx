@@ -1,6 +1,6 @@
 'use client';
 
-import { PLAN_STATUSES, type PlanStatus } from '@tmt/shared';
+import type { PlanStatus } from '@tmt/shared';
 import { todayReleasePreset } from './release-preset';
 import { PLAN_STATUS_LABELS } from '@/lib/labels';
 import { Play, Plus } from 'lucide-react';
@@ -250,7 +250,7 @@ function ProjectRuns() {
       menu: (
         <ValueMenu
           name="Status"
-          options={PLAN_STATUSES.map((v) => ({
+          options={(options.data?.values.planStatuses ?? []).map((v) => ({
             value: v,
             label: PLAN_STATUS_LABELS[v],
             count: counts?.planStatus[v] ?? 0,

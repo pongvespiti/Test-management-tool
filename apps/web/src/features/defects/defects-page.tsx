@@ -1,9 +1,6 @@
 'use client';
 
 import {
-  DEFECT_PRIORITIES,
-  DEFECT_SEVERITIES,
-  DEFECT_STATUSES,
   OPEN_DEFECT_STATUSES,
   type DefectPriority,
   type DefectSeverity,
@@ -29,9 +26,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Toggle } from '@/components/ui/toggle';
 import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { PagingFooter, pageSizeOf } from '@/components/common/paging-footer';
+import { QuickViews } from '@/components/common/quick-views';
 import { chipText, ValueMenu } from '@/components/common/value-menu';
 import { ViewOptionsMenu, type ViewColumn } from '@/components/common/view-options-menu';
 import { useHiddenColumns } from '@/hooks/use-hidden-columns';
@@ -50,6 +47,7 @@ import { useProject } from '@/providers/project-provider';
 import { LoadingOverlay, SearchInput } from '@/components/common/list-controls';
 import { WIDE_DIALOG } from '../runs/run-case-defects';
 import { DefectForm } from './defect-form';
+import { activeDefectView, defectQuickViews, statusesOfView } from './defect-views';
 import { jiraIssueUrl } from './defect-model';
 import { JiraKey } from './jira';
 import { useDefectsUrlState } from './use-defects-url-state';
@@ -69,11 +67,6 @@ const COLUMNS: readonly ViewColumn[] = [
   { id: 'updated', label: 'Updated' },
 ];
 const HIDDEN_COLUMNS_KEY = 'tmt:defectsHiddenColumns';
-
-/** Same members, any order. */
-export function sameSet(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((x) => b.includes(x));
-}
 
 /** Route `/projects/[projectId]/defects`. */
 export function DefectsPage() {
@@ -170,7 +163,9 @@ function DefectsList() {
     url.buildIds.length ||
     url.assignees.length,
   );
-  const openOnly = sameSet(url.status, OPEN_SET);
+  const values = options.data?.values;
+  const defectViews = options.data?.defectViews ?? [];
+  const activeView = activeDefectView(defectViews, url.status);
   const nameOf = (opts: { value: string; label: string }[], v: number) =>
     opts.find((o) => o.value === String(v))?.label ?? String(v);
 
@@ -178,14 +173,13 @@ function DefectsList() {
     {
       id: 'status',
       label: 'Status',
-      chip: openOnly
-        ? t('Open defects only')
-        : chipText(url.status.map((v) => DEFECT_STATUS_LABELS[v])),
+      // A status set that matches a quick view shows as the pressed pill, not as a chip.
+      chip: activeView === null ? chipText(url.status.map((v) => DEFECT_STATUS_LABELS[v])) : null,
       onRemove: () => url.update({ status: [] }),
       menu: (
         <ValueMenu
           name="Status"
-          options={DEFECT_STATUSES.map((v) => ({
+          options={(values?.defectStatuses ?? []).map((v) => ({
             value: v,
             label: DEFECT_STATUS_LABELS[v],
             count: counts?.status[v] ?? 0,
@@ -203,7 +197,7 @@ function DefectsList() {
       menu: (
         <ValueMenu
           name="Severity"
-          options={DEFECT_SEVERITIES.map((v) => ({
+          options={(values?.defectSeverities ?? []).map((v) => ({
             value: v,
             label: DEFECT_SEVERITY_LABELS[v],
             count: counts?.severity[v] ?? 0,
@@ -221,7 +215,7 @@ function DefectsList() {
       menu: (
         <ValueMenu
           name="Priority"
-          options={DEFECT_PRIORITIES.map((v) => ({
+          options={(values?.defectPriorities ?? []).map((v) => ({
             value: v,
             label: DEFECT_PRIORITY_LABELS[v],
             count: counts?.priority[v] ?? 0,
@@ -291,7 +285,7 @@ function DefectsList() {
         subtitle={
           <>
             {project.name}
-            {openCount.data && ` · ${formatNumber(openCount.data.total)} open`}
+            {openCount.data && ` · ${t('{n} open', { n: formatNumber(openCount.data.total) })}`}
           </>
         }
         actions={newButton}
@@ -321,6 +315,16 @@ function DefectsList() {
               }}
             />
           }
+          quick={
+            defectViews.length > 0 && (
+              <QuickViews
+                label="Quick views"
+                views={defectQuickViews(defectViews, counts?.status)}
+                active={activeView}
+                onSelect={(id) => url.update({ status: statusesOfView(defectViews, id) })}
+              />
+            )
+          }
           filters={filters}
           onClearAll={url.clear}
           view={
@@ -332,21 +336,9 @@ function DefectsList() {
             />
           }
           below={
-            <div className="flex min-h-7 flex-wrap items-center gap-2">
-              <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
-                {page ? pluralize(total, 'defect') : ''}
-              </p>
-              <span className="flex-1" />
-              <Toggle
-                size="sm"
-                variant="outline"
-                pressed={openOnly}
-                onPressedChange={() => url.update({ status: openOnly ? [] : OPEN_SET })}
-                className="h-7 rounded-full px-3 text-xs"
-              >
-                {t('Open defects only')}
-              </Toggle>
-            </div>
+            <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
+              {page ? pluralize(total, 'defect') : ''}
+            </p>
           }
         />
 

@@ -73,6 +73,15 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   (meetings, breaks, other work) and the total time of the whole run; goals: the lead sees the
   workload, and the times help plan the next test round. The run page already has a manual
   per-case timer (Start/Pause/Reset, saved as `elapsedSec`; My work sums it per day).
+- 2026-12-03: owner approved the audit; pilot starts 2027-01-04. **R1.5 done**: `OptionsDTO.values`
+  (case priorities/types/statuses, result statuses, plan statuses, defect statuses/severities/
+  priorities) and `OptionsDTO.defectViews` (shared `DEFECT_QUICK_VIEWS`); Test runs and Defects menus
+  take their values from there; shared `QuickViews` pills in the filter bar; Defects: All / Open /
+  In progress / Resolved / Closed with counts replace the "Open defects only" toggle and the status
+  tabs of 3A; the counts summary under result bars is translated. Tests: web 1017, API unit 664,
+  options e2e, shared 160. Remaining: with five pills and two chips the bar wraps at 1440 px
+  (Clear all and View go to a second line); the header "N open" counts in progress too while the
+  Open pill does not (3A shows both); dates like "2 days ago" stay English in Thai (older limit).
 - 2026-12-03 (later): Log time decided (R5): the per-case timer starts when a case is opened,
   a Pause button on the run header, auto-pause after 10 idle minutes (server env) with a question
   on return whether to count the time away, totals per run and plan, and "Log time" adds time

@@ -17,6 +17,7 @@ import type {
   CaseType,
   CommentEntityType,
   DefectPriority,
+  DefectQuickViewId,
   DefectSeverity,
   DefectStatus,
   FieldType,
@@ -2128,4 +2129,19 @@ export interface OptionsDTO {
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };
+  /** The values of each list field, in display order (menus and filters show these). */
+  values: OptionValuesDTO;
+  /** Quick views of the defects list and the statuses each one shows ("All" not listed). */
+  defectViews: { id: DefectQuickViewId; statuses: DefectStatus[] }[];
+}
+
+export interface OptionValuesDTO {
+  casePriorities: CasePriority[];
+  caseTypes: CaseType[];
+  caseStatuses: CaseStatus[];
+  resultStatuses: ResultStatus[];
+  planStatuses: PlanStatus[];
+  defectStatuses: DefectStatus[];
+  defectSeverities: DefectSeverity[];
+  defectPriorities: DefectPriority[];
 }

@@ -74,6 +74,30 @@ describe('GET /options', () => {
         maxMatrixBuilds: 8,
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
+      values: {
+        casePriorities: ['critical', 'high', 'medium', 'low'],
+        caseTypes: ['Normal', 'Abnormal'],
+        caseStatuses: ['draft', 'in_review', 'ready', 'deprecated'],
+        resultStatuses: ['untested', 'ok', 'ng', 'ok_cond', 'blocked', 'nt', 'na'],
+        planStatuses: ['draft', 'in_progress', 'completed'],
+        defectStatuses: [
+          'new',
+          'open',
+          'in_progress',
+          'resolved',
+          'closed',
+          'reopened',
+          'rejected',
+        ],
+        defectSeverities: ['critical', 'major', 'minor', 'trivial'],
+        defectPriorities: ['high', 'medium', 'low'],
+      },
+      defectViews: [
+        { id: 'open', statuses: ['new', 'open', 'reopened'] },
+        { id: 'in_progress', statuses: ['in_progress'] },
+        { id: 'resolved', statuses: ['resolved'] },
+        { id: 'closed', statuses: ['closed', 'rejected'] },
+      ],
     });
   });
 

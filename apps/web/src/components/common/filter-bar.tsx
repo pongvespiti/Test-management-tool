@@ -23,10 +23,12 @@ export interface FilterField {
  * One-line filter bar of a list (design boards 1B/2A): the search box, a chip `Name: value ×` per
  * filter in use (the rest fold into a dashed "+N more" that lists them, each removable), "+ Filter"
  * (pick what to filter by, then its values), "Clear all", and the View menu at the right.
+ * `quick` (quick views, `QuickViews`) sits right after the search box.
  * `below` is the line under the bar (count, grouping controls).
  */
 export function FilterBar({
   search,
+  quick,
   filters,
   onClearAll,
   view,
@@ -34,6 +36,7 @@ export function FilterBar({
   maxChips = 2,
 }: {
   search: ReactNode;
+  quick?: ReactNode;
   filters: readonly FilterField[];
   onClearAll: () => void;
   view?: ReactNode;
@@ -50,6 +53,7 @@ export function FilterBar({
     <div className="flex flex-col gap-3 px-4 pt-3.5 pb-3">
       <div className="flex flex-wrap items-center gap-2">
         {search}
+        {quick}
         {shown.map((f) => (
           <FilterChip key={f.id} field={f} />
         ))}

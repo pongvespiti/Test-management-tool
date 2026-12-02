@@ -3,7 +3,16 @@
  */
 import { jest } from '@jest/globals';
 import {
+  CASE_PRIORITIES,
+  CASE_STATUSES,
   CASE_TEMPLATES,
+  CASE_TYPES,
+  DEFECT_PRIORITIES,
+  DEFECT_QUICK_VIEWS,
+  DEFECT_SEVERITIES,
+  DEFECT_STATUSES,
+  PLAN_STATUSES,
+  RESULT_STATUSES,
   COLOR_PRESETS,
   FIELD_TYPES,
   MAX_DEVICE_TABLE_COLUMNS,
@@ -89,6 +98,17 @@ export const testOptions = (): OptionsDTO => ({
     maxMatrixBuilds: MAX_MATRIX_BUILDS,
   },
   colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
+  values: {
+    casePriorities: [...CASE_PRIORITIES],
+    caseTypes: [...CASE_TYPES],
+    caseStatuses: [...CASE_STATUSES],
+    resultStatuses: [...RESULT_STATUSES],
+    planStatuses: [...PLAN_STATUSES],
+    defectStatuses: [...DEFECT_STATUSES],
+    defectSeverities: [...DEFECT_SEVERITIES],
+    defectPriorities: [...DEFECT_PRIORITIES],
+  },
+  defectViews: DEFECT_QUICK_VIEWS.map((v) => ({ id: v.id, statuses: [...v.statuses] })),
 });
 
 /**

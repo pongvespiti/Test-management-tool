@@ -1,6 +1,9 @@
 /** Shared parts of the big lists: the one-line filter bar, value menus, date range, paging footer. */
 export const TH_LISTS: Readonly<Record<string, string>> = {
   'Clear all': 'ล้างทั้งหมด',
+  'Quick views': 'มุมมองด่วน',
+  'No cases': 'ไม่มีเคส',
+  '{n} open': 'เปิดอยู่ {n}',
   '{n} more filters: {names}': 'ตัวกรองอีก {n} รายการ: {names}',
   '+{n} more': '+อีก {n}',
   'Also filtering by': 'กรองเพิ่มเติมด้วย',

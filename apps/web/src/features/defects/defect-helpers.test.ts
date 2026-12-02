@@ -11,7 +11,7 @@ import {
   transitionLabel,
   workflowIndex,
 } from './defect-model';
-import { sameSet } from './defects-page';
+import { sameSet } from './defect-views';
 import { applyDefectsPatch, parseDefectsUrl } from './use-defects-url-state';
 
 describe('defect form values', () => {

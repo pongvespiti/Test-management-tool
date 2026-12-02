@@ -162,14 +162,25 @@ describe('DefectsPage', () => {
     await user.type(screen.getByLabelText('Search defects'), 'pairing{Enter}');
     expect(urlParams().q).toBe('pairing');
     sync();
-    await user.click(screen.getByRole('button', { name: 'Open defects only' }));
-    expect(urlParams().status).toBe('new,open,in_progress,reopened');
-    sync();
-    expect(screen.getByRole('button', { name: 'Open defects only' })).toHaveAttribute(
+    // Quick views come from the server with their counts (new 1 + open 1 = Open 2).
+    const quick = await screen.findByRole('group', { name: 'Quick views' });
+    expect(within(quick).getByRole('button', { name: 'All 2' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await user.click(screen.getByRole('button', { name: 'Open defects only' }));
+    await user.click(within(quick).getByRole('button', { name: 'Open 2' }));
+    expect(urlParams().status).toBe('new,open,reopened');
+    sync();
+    expect(within(quick).getByRole('button', { name: 'Open 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // The view shows as the pressed pill, not as a Status chip.
+    expect(screen.queryByRole('button', { name: 'Change filter Status' })).not.toBeInTheDocument();
+    await user.click(within(quick).getByRole('button', { name: 'Closed 0' }));
+    expect(urlParams().status).toBe('closed,rejected');
+    sync();
+    await user.click(within(quick).getByRole('button', { name: 'All 2' }));
     expect(urlParams().status).toBeUndefined();
     sync();
     await addFilter(user, 'Severity');
@@ -257,17 +268,17 @@ describe('DefectsPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('names the open-only chip and keeps the quick toggle', async () => {
-    openUrl('/projects/3/defects?status=new,open,in_progress,reopened');
+  it('shows a status mix that is no quick view as a chip, with no pill pressed', async () => {
+    openUrl('/projects/3/defects?status=new,resolved');
     renderPage();
     await screen.findByRole('row', { name: /BUG-12/ });
     expect(screen.getByRole('button', { name: 'Change filter Status' })).toHaveTextContent(
-      'Open defects only',
+      'New, +1',
     );
-    expect(screen.getByRole('button', { name: 'Open defects only' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const quick = await screen.findByRole('group', { name: 'Quick views' });
+    for (const pill of within(quick).getAllByRole('button')) {
+      expect(pill).toHaveAttribute('aria-pressed', 'false');
+    }
   });
 
   it('hides and restores table columns from View options and remembers them', async () => {
