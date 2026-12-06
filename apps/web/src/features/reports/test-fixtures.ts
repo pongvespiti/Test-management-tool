@@ -281,6 +281,7 @@ export function makeDashboard(overrides: Partial<DashboardDTO> = {}): DashboardD
         priority: 'high',
         status: 'open',
         assignee: null,
+        fixingTeam: null,
         release: { id: 5, name: 'FW 2.4.0' },
         foundInBuild: null,
         fixedInBuild: null,

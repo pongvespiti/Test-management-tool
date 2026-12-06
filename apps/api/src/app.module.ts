@@ -20,6 +20,7 @@ import { AutomationModule } from './modules/automation/automation.module.js';
 import { CollabModule } from './modules/collab/collab.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { DefectsModule } from './modules/defects/defects.module.js';
+import { DefectTeamsModule } from './modules/defect-teams/defect-teams.module.js';
 import { ExecutionModule } from './modules/execution/execution.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
 import { IntegrationsModule } from './modules/integrations/integrations.module.js';
@@ -51,6 +52,7 @@ const FEATURE_MODULES = [
   TestPlanModule,
   AutomationModule,
   DefectsModule,
+  DefectTeamsModule,
   CollabModule,
   IntegrationsModule,
   ReportsModule,

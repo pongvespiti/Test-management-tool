@@ -19,6 +19,7 @@ const HINTS: Record<string, string> = {
   admin: 'system administrators only',
   viewer: 'any project member',
   manager: 'managers and leads of the project',
+  developer: 'developers, testers and leads of the project',
   tester: 'testers and leads of the project',
   lead: 'project leads (and administrators)',
 };
@@ -32,6 +33,7 @@ export function MinRoleLabel({ role }: { role: string | null }) {
   if (
     role === 'viewer' ||
     role === 'manager' ||
+    role === 'developer' ||
     role === 'tester' ||
     role === 'lead' ||
     role === 'admin'

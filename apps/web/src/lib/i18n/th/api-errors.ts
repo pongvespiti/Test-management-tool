@@ -146,4 +146,7 @@ export const TH_API_THINGS: Readonly<Record<string, string>> = {
   Zone: 'โซน',
   Resource: 'ข้อมูล',
   'API documentation': 'เอกสาร API',
+  'The fixing team does not belong to this project': 'ทีมที่แก้นี้ไม่ได้อยู่ในโปรเจกต์นี้',
+  'The team lead must be an active member of this project who can work on defects':
+    'หัวหน้าทีมต้องเป็นสมาชิกที่ใช้งานอยู่ของโปรเจกต์นี้และทำงานกับ defect ได้',
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import type { DefectDTO, DefectListItem } from '@tmt/shared';
+import type { DefectDTO, DefectListItem, DefectTeamDTO } from '@tmt/shared';
 import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import Link from 'next/link';
 import { DefectStatusBadge } from '@/components/common/badges';
@@ -17,6 +17,7 @@ import { translateNow, useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { SEVERITY_DOTS } from '@/lib/status';
+import { useDefectTeams } from '@/services/defect-teams';
 import { useDefect, useUpdateDefect } from '@/services/defects';
 import { useMembers } from '@/services/projects';
 import { DefectWorkflow } from './defect-workflow';
@@ -94,6 +95,52 @@ function ReassignMenu({ defect }: { defect: DefectDTO }) {
   );
 }
 
+/** "Send to team" menu of the inspector: the team's lead gets the defect. Hidden without teams. */
+function SendToTeamMenu({ defect }: { defect: DefectDTO }) {
+  const t = useT();
+  const teams = useDefectTeams(defect.projectId);
+  const update = useUpdateDefect(defect.projectId);
+  const send = async (team: DefectTeamDTO | null) => {
+    try {
+      await update.mutateAsync({ defectId: defect.id, fixingTeamId: team?.id ?? null });
+      notifySuccess(
+        team
+          ? translateNow('{key} sent to {team}.', { key: defect.key, team: team.name })
+          : translateNow('{key} is not sent to a team any more.', { key: defect.key }),
+      );
+    } catch (err) {
+      notifyError(err, 'Could not send the defect to the team');
+    }
+  };
+  if (!teams.data?.length) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" loading={update.isPending}>
+          {t('Send to team')}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-64 overflow-y-auto">
+        {teams.data.map((team) => (
+          <DropdownMenuItem
+            key={team.id}
+            disabled={team.id === defect.fixingTeam?.id}
+            onSelect={() => void send(team)}
+          >
+            {team.name}
+            {team.lead && (
+              <span className="ml-2 text-xs text-muted-foreground">{team.lead.displayName}</span>
+            )}
+          </DropdownMenuItem>
+        ))}
+        {defect.fixingTeam && (
+          <DropdownMenuItem onSelect={() => void send(null)}>{t('No team')}</DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /**
  * Right-hand pane of the defects console: the selected defect with its workflow (and the next
  * step), the main fields, what was expected and what happened, the evidence, and the actions.
@@ -157,6 +204,9 @@ export function DefectInspector({
                 <span className="text-muted-foreground">{t('Unassigned')}</span>
               )}
             </Field>
+            <Field label="Fixing team">
+              {d.fixingTeam?.name ?? <span className="text-muted-foreground">{t('No team')}</span>}
+            </Field>
             <Field label="Priority">{DEFECT_PRIORITY_LABELS[d.priority]}</Field>
             <Field label="Release">{d.release?.name ?? '—'}</Field>
             <Field label="Found in build">
@@ -186,6 +236,7 @@ export function DefectInspector({
             )}
           </Field>
           <div className="mt-auto flex flex-wrap gap-2 border-t pt-4">
+            {canEdit && <SendToTeamMenu defect={d} />}
             {canEdit && <ReassignMenu defect={d} />}
             <Button asChild variant="outline" size="sm">
               <Link href={routes.defect(projectId, d.id)}>{t('Open full page')}</Link>

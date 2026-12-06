@@ -119,6 +119,7 @@ export function makeDefectItem(overrides: Partial<DefectListItem> = {}): DefectL
     priority: 'high',
     status: 'open',
     assignee: bob,
+    fixingTeam: null,
     release: { id: 4, name: 'FW 2.4.0' },
     foundInBuild: null,
     fixedInBuild: null,

@@ -24,6 +24,7 @@ import { purgeCollab } from '../collab/attachments.queries.js';
 import { assertReleaseInProject, getRunCaseInProject } from '../execution/execution.queries.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
+  assigneeForTeam,
   defectListWhere,
   defectOrderBy,
   newDefectData,
@@ -39,6 +40,7 @@ import {
   getDefectInProject,
 } from './defects.queries.js';
 import { notifyUsers } from '../notifications/notify.js';
+import { assertTeamInProject } from '../defect-teams/defect-teams.queries.js';
 
 /**
  * Reserves the next defect number of the project (atomic increment of `next_defect_seq`).
@@ -109,13 +111,18 @@ export class DefectsService {
   /** Reports a defect; with `runCaseId` it is prefilled from and linked to that result. */
   async create(ctx: ProjectContext, me: AuthUser, body: CreateDefectInput): Promise<DefectDTO> {
     const db = this.prisma.db;
-    await assertActiveUser(db, body.assigneeId);
+    // Sending the defect to a team assigns the team's lead (unless an assignee was chosen).
+    const team = await assertTeamInProject(db, ctx.id, body.fixingTeamId);
+    const assigneeId = assigneeForTeam(body.assigneeId, team);
+    await assertActiveUser(db, assigneeId);
     await assertReleaseInProject(db, ctx.id, body.releaseId);
     await assertBuildsInProject(db, ctx.id, [body.foundInBuildId, body.fixedInBuildId]);
     const source = body.runCaseId ? await getRunCaseInProject(db, ctx.id, body.runCaseId) : null;
     const created = await db.$transaction(async (tx) => {
       const seq = await allocateDefectSeq(tx, ctx.id);
-      const d = await tx.defect.create({ data: newDefectData(ctx.id, seq, me.id, body, source) });
+      const d = await tx.defect.create({
+        data: newDefectData(ctx.id, seq, me.id, { ...body, assigneeId }, source),
+      });
       if (source) {
         await tx.defectLink.create({
           data: { defectId: d.id, runCaseId: source.rc.id, testCaseId: source.rc.testCaseId },
@@ -144,17 +151,20 @@ export class DefectsService {
   ): Promise<DefectDTO> {
     const db = this.prisma.db;
     const d = await getDefectInProject(db, ctx.id, defectId);
-    await assertActiveUser(db, body.assigneeId);
+    const team = await assertTeamInProject(db, ctx.id, body.fixingTeamId);
+    const assigneeId = assigneeForTeam(body.assigneeId, team);
+    await assertActiveUser(db, assigneeId);
     await assertReleaseInProject(db, ctx.id, body.releaseId);
     await assertBuildsInProject(db, ctx.id, [body.foundInBuildId, body.fixedInBuildId]);
     // Setting or clearing the assignee moves a New/Open defect to Assigned and back.
-    const status = statusAfterAssignee(d.status, body.assigneeId);
+    const status = statusAfterAssignee(d.status, assigneeId);
+    const changes = assigneeId === undefined ? body : { ...body, assigneeId };
     const updated = await db.$transaction(async (tx) => {
       const now = new Date();
       const u = await tx.defect.update({
         where: { id: d.id },
         data: {
-          ...body,
+          ...changes,
           updatedAt: now,
           ...(status !== d.status ? { status, ...transitionPatch(status, now) } : {}),
         },
@@ -169,7 +179,7 @@ export class DefectsService {
           status === d.status
             ? `Updated ${defectKey(d.seq)} ${u.title}`
             : `Updated ${defectKey(d.seq)} ${u.title} (${DEFECT_STATUS_LABELS[d.status]} → ${DEFECT_STATUS_LABELS[status]})`,
-        data: status === d.status ? body : { ...body, status },
+        data: status === d.status ? changes : { ...changes, status },
       });
       return u;
     });

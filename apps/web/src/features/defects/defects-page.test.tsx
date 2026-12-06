@@ -175,6 +175,40 @@ describe('DefectsPage', () => {
     wide.mockRestore();
   });
 
+  it('sends the selected defect to a team from the pane, when teams exist', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const { user, api } = renderPage('tester', {
+      'GET /projects/3/defect-teams': [
+        {
+          id: 7,
+          name: 'App',
+          lead: { id: 2, username: 'bob.lead', displayName: 'Bob Lead' },
+          openDefects: 0,
+        },
+      ],
+      'PATCH /projects/3/defects/13': makeDefect({ id: 13, key: 'BUG-13' }),
+    });
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    await user.click(await within(pane).findByRole('button', { name: 'Send to team' }));
+    await user.click(await screen.findByRole('menuitem', { name: /App/ }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3/defects/13')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3/defects/13')[0]!.body).toEqual({ fixingTeamId: 7 });
+    wide.mockRestore();
+  });
+
+  it('hides Send to team when the project has no teams', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    renderPage('tester', { 'GET /projects/3/defect-teams': [] });
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    await within(pane).findByRole('button', { name: 'Reassign' });
+    expect(within(pane).queryByRole('button', { name: 'Send to team' })).not.toBeInTheDocument();
+    wide.mockRestore();
+  });
+
   it('hides Reassign from viewers', async () => {
     const wide = jest
       .spyOn(window, 'matchMedia')
@@ -309,6 +343,37 @@ describe('DefectsPage', () => {
     expect(urlParams().q).toBeUndefined();
   });
 
+  it('puts the team lead in Assignee when a team is picked in the form', async () => {
+    const { user, api } = renderPage('tester', {
+      'GET /projects/3/integrations': { jira: null },
+      'GET /projects/3/defect-teams': [
+        {
+          id: 7,
+          name: 'App',
+          lead: { id: 2, username: 'bob.lead', displayName: 'Bob Lead' },
+          openDefects: 0,
+        },
+        { id: 9, name: 'Cloud', lead: null, openDefects: 0 },
+      ],
+      'POST /projects/3/defects': makeDefect({ id: 31, key: 'BUG-31' }),
+    });
+    await queueRow('BUG-12');
+    await user.click(screen.getByRole('button', { name: 'New defect' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New defect' });
+    await user.type(within(dialog).getByLabelText('Title'), 'Pairing fails');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Fixing team' }));
+    await user.click(await screen.findByRole('option', { name: 'App' }));
+    expect(within(dialog).getByRole('combobox', { name: 'Assignee' })).toHaveTextContent(
+      'Bob Lead',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Create defect' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/defects')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/defects')[0]!.body).toMatchObject({
+      fixingTeamId: 7,
+      assigneeId: 2,
+    });
+  });
+
   it('creates a defect and opens it', async () => {
     const { user, api } = renderPage('tester', {
       'GET /projects/3/integrations': { jira: null },
@@ -339,6 +404,7 @@ describe('DefectsPage', () => {
       fixedIn: null,
       foundInBuildId: null,
       fixedInBuildId: null,
+      fixingTeamId: null,
       environment: null,
       externalKey: 'TEAM-9',
     });

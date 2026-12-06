@@ -30,6 +30,7 @@ export const TH_LABELS: Readonly<Record<string, string>> = {
   // Roles and result sources
   Lead: 'หัวหน้าทีม (lead)',
   Viewer: 'ผู้ดู',
+  Developer: 'นักพัฒนา',
   Manual: 'บันทึกเอง',
   'Bulk update': 'อัปเดตหลายรายการ',
   'JUnit import': 'นำเข้า JUnit',

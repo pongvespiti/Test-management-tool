@@ -21,6 +21,7 @@ import {
   CASE_SEARCH_HITS,
   MAX_ACTIVE_TOKENS,
   MAX_CASE_STEPS,
+  MAX_DEFECT_TEAMS,
   MAX_ENV_ROWS,
   MAX_SHARED_STEPS,
   NOTIFICATION_PAGE_SIZE,
@@ -78,6 +79,7 @@ export class OptionsService {
         maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
         maxLibraryNote: MAX_LIBRARY_NOTE,
         maxMatrixBuilds: MAX_MATRIX_BUILDS,
+        maxDefectTeams: MAX_DEFECT_TEAMS,
       },
       colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
       values: {

@@ -65,6 +65,7 @@ describe('defect form values', () => {
       fixedIn: '',
       foundInBuildId: null,
       fixedInBuildId: null,
+      fixingTeamId: null,
       environment: '',
       externalKey: '',
     });
@@ -101,6 +102,7 @@ describe('defect form values', () => {
       fixedIn: '',
       foundInBuildId: 8,
       fixedInBuildId: null,
+      fixingTeamId: null,
       environment: 'Env',
     });
   });

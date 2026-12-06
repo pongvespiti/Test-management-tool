@@ -25,6 +25,8 @@ export const MAX_LIBRARY_NOTE = 500;
 export const MAX_STAND_REQUEST_TITLE = 120;
 /** Builds side by side in the "By build" report (at least two). */
 export const MAX_MATRIX_BUILDS = 8;
+/** Most fixing teams one project may define. */
+export const MAX_DEFECT_TEAMS = 30;
 /** Most custom fields one suite may define. */
 export const MAX_SUITE_FIELDS = 40;
 

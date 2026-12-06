@@ -7,6 +7,15 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   'Fixed in {build}, waiting for retest': 'แก้ใน {build} รอทดสอบซ้ำ',
   'Fixed, waiting for retest': 'แก้แล้ว รอทดสอบซ้ำ',
   'Fixed, waiting for a build to retest': 'แก้ในโค้ดแล้ว รอ build เพื่อทดสอบซ้ำ',
+  // Fixing teams (R4c)
+  'Fixing team': 'ทีมที่แก้',
+  'No team': 'ไม่ระบุทีม',
+  'Send to team': 'ส่งให้ทีม',
+  '{key} sent to {team}.': 'ส่ง {key} ให้ทีม {team} แล้ว',
+  '{key} is not sent to a team any more.': '{key} ไม่ได้ส่งให้ทีมใดแล้ว',
+  'Could not send the defect to the team': 'ส่ง defect ให้ทีมไม่สำเร็จ',
+  'Sending a defect to a team assigns the team lead.':
+    'ส่ง defect ให้ทีมแล้วระบบจะมอบหมายให้หัวหน้าทีม',
   // Workflow buttons
   'Back to open': 'กลับไปเปิดอยู่',
   'Back to assigned': 'กลับไปมอบหมายแล้ว',

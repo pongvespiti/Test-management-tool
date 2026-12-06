@@ -1,10 +1,12 @@
 /** Project roles, lowest to highest privilege. Admins (system flag) pass every project check. */
-export const PROJECT_ROLES = ['viewer', 'manager', 'tester', 'lead'] as const;
+export const PROJECT_ROLES = ['viewer', 'manager', 'developer', 'tester', 'lead'] as const;
 export type ProjectRole = (typeof PROJECT_ROLES)[number];
 
 export const ROLE_RANK: Record<ProjectRole, number> = {
   viewer: 1,
   manager: 2,
+  /** Same rank as manager: what a developer may do is listed in `ROLE_SETS`, never by rank. */
+  developer: 2,
   tester: 3,
   lead: 4,
 };

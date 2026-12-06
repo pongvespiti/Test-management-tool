@@ -118,6 +118,10 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 - Devices: `/projects/<id>/devices/<deviceId>` = `device-mobile-page.tsx` (Take / Return),
   `/projects/<id>/devices/stickers` = `device-stickers-page.tsx`. Device pages are English only.
 
+## Developer role and fixing teams (R4c)
+
+Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`). The defect form has Fixing team (`components/common/fixing-team-select.tsx`) beside Assignee; `pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead (the form always sends `assigneeId`, which wins on the server). The inspector has "Send to team" (hidden when the project has no teams) next to Reassign. The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
+
 ## Pending here
 
 - Manuals and slides already mention "Other work" (B16 done). Stands: request kind `other` (free title, stand optional) is in `stand-forms.tsx`, `stand-requests.tsx`, `stand-history.tsx`.

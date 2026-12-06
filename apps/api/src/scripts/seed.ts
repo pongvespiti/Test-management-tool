@@ -48,6 +48,7 @@ import {
   DEMO_STEPS_CASE,
   DEMO_SUITES,
   DEMO_STAND_ZONES,
+  DEMO_TEAMS,
   DEMO_TECHNICIAN,
   DEMO_USERS,
   DEMO_VIEWS,
@@ -304,6 +305,7 @@ async function seedProjectContent(
   projectId: number,
   testerId: number,
   leadId: number,
+  userIds: ReadonlyMap<string, number>,
 ): Promise<void> {
   const projectPath = `/projects/${projectId}`;
 
@@ -393,8 +395,18 @@ async function seedProjectContent(
     });
   }
 
+  const teamIds = new Map<string, number>();
+  for (const team of DEMO_TEAMS) {
+    const created = await call('POST', `${projectPath}/defect-teams`, {
+      name: team.name,
+      leadId: userIds.get(team.lead)!,
+    });
+    teamIds.set(team.name, created.id);
+  }
+
   const defectIds: number[] = [];
   for (const {
+    fixingTeam,
     linkToFirstNg,
     reopens = 0,
     comment,
@@ -406,6 +418,7 @@ async function seedProjectContent(
     const defect = await call('POST', `${projectPath}/defects`, {
       ...fields,
       releaseId: activeRelease.id,
+      ...(fixingTeam !== undefined ? { fixingTeamId: teamIds.get(fixingTeam) } : {}),
       foundInBuildId: buildId(foundInBuild),
       fixedInBuildId: buildId(fixedInBuild),
       ...(linkToFirstNg && firstNg !== null ? { runCaseId: firstNg } : {}),
@@ -508,7 +521,7 @@ async function seed(app: NestExpressApplication): Promise<void> {
     `${config.sessionCookieName}=${session.token}`,
   );
   try {
-    await seedProjectContent(call, project.id, testerId, leadId);
+    await seedProjectContent(call, project.id, testerId, leadId, users.ids);
     await seedStands(app.get(StandsService), actor, call, project.id, technicianId);
   } finally {
     await call('POST', '/auth/logout').catch(() => undefined);

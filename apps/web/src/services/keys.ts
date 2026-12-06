@@ -127,6 +127,7 @@ export const qk = {
   // ---- v1.1 (keys are shared; each API module owns its hooks)
   tags: (projectId: number) => ['tags', projectId] as const,
   sharedSteps: (projectId: number) => ['shared-steps', projectId] as const,
+  defectTeams: (projectId: number) => ['defect-teams', projectId] as const,
   caseSets: (projectId: number) => ['case-sets', projectId] as const,
   caseSetList: (projectId: number, suiteId: number | null) =>
     ['case-sets', projectId, 'list', suiteId] as const,

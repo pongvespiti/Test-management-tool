@@ -22,8 +22,10 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 - Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
 
+Roles: `PROJECT_ROLES` = viewer, manager, developer, tester, lead. `ROLE_RANK` is a rank, but developer ties with manager, so non-linear abilities live in `ROLE_SETS` (`writeDefects`, `commentDefects`); `can()` and `requiredRole()` handle both `PERMISSIONS` and `ROLE_SETS`. Fixing teams: `schemas/defect-teams.ts`, `DefectTeamDTO`, `MAX_DEFECT_TEAMS`.
+
 Rules: no hard-coded environment values, no company/product/person names in fixtures, tests next
-to every new helper (`pnpm --filter @tmt/shared test`, 168 tests). Colours (R5): `logic/colors.ts` (contrast, readable
+to every new helper (`pnpm --filter @tmt/shared test`, 174 tests). Colours (R5): `logic/colors.ts` (contrast, readable
 text, shade), `DeviceTableSettings.colors` (project colours, defaults when missing), library
 types have `group` and `headerColor`, items `color`; `COLOR_PRESETS` and `MIN_CONTRAST` are served
 in `OptionsDTO.colors`.

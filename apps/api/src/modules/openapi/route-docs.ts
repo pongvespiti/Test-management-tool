@@ -18,6 +18,7 @@ export const API_TAGS = [
   { name: 'Library', description: 'Suites, sections and test cases.' },
   { name: 'Reviews', description: 'Case review workflow and tags.' },
   { name: 'Shared steps', description: 'Reusable step sets.' },
+  { name: 'Fixing teams', description: 'Teams that fix defects, each with a lead.' },
   { name: 'Case sets', description: 'Named, reusable selections of the cases of one suite.' },
   { name: 'Import', description: 'Excel/CSV import of test cases.' },
   { name: 'Plans', description: 'Test plans, judgement and Excel reports.' },
@@ -434,6 +435,32 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Tags of live cases with counts (max 500)',
     success: 200,
     response: 'TagCountDTO[]',
+  },
+
+  // ---- Fixing teams
+  'GET /api/v1/projects/{projectId}/defect-teams': {
+    tag: 'Fixing teams',
+    summary: 'Fixing teams of the project with their leads and open defect counts',
+    success: 200,
+    response: 'DefectTeamDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/defect-teams': {
+    tag: 'Fixing teams',
+    summary: 'Add a fixing team (name and optional lead)',
+    success: 201,
+    response: 'DefectTeamDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/defect-teams/{teamId}': {
+    tag: 'Fixing teams',
+    summary: 'Rename a fixing team or change its lead',
+    success: 200,
+    response: 'DefectTeamDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/defect-teams/{teamId}': {
+    tag: 'Fixing teams',
+    summary: 'Remove a fixing team (its defects keep everything but the team)',
+    success: 204,
+    response: 'void',
   },
 
   // ---- Case sets

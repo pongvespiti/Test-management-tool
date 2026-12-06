@@ -6,6 +6,7 @@ import {
   defectOrderBy,
   newDefectData,
   runEnvironmentText,
+  assigneeForTeam,
   statusAfterAssignee,
   transitionPatch,
 } from './defect-rules.js';
@@ -100,6 +101,22 @@ describe('transitionPatch', () => {
   });
 });
 
+describe('assigneeForTeam', () => {
+  it('gives the defect to the team lead', () => {
+    expect(assigneeForTeam(undefined, { leadId: 7 })).toBe(7);
+  });
+
+  it('lets an assignee sent in the same request win, also a cleared one', () => {
+    expect(assigneeForTeam(3, { leadId: 7 })).toBe(3);
+    expect(assigneeForTeam(null, { leadId: 7 })).toBeNull();
+  });
+
+  it('leaves the assignee alone without a team or a lead', () => {
+    expect(assigneeForTeam(undefined, null)).toBeUndefined();
+    expect(assigneeForTeam(undefined, { leadId: null })).toBeUndefined();
+  });
+});
+
 describe('statusAfterAssignee', () => {
   it('moves New and Open to Assigned when someone is chosen', () => {
     expect(statusAfterAssignee('new', 4)).toBe('assigned');
@@ -158,6 +175,7 @@ describe('defect prefill from a run case', () => {
       severity: 'major',
       priority: 'medium',
       assigneeId: 2,
+      fixingTeamId: null,
       status: 'assigned',
       reporterId: 1,
       releaseId: 4,
@@ -168,6 +186,11 @@ describe('defect prefill from a run case', () => {
       environment: 'FW: 1.1.6\nApp: 2.0',
       externalKey: null,
     });
+  });
+
+  it('keeps the fixing team of the request', () => {
+    const body = createDefectSchema.parse({ title: 'For the app team', fixingTeamId: 5 });
+    expect(newDefectData(10, 9, 1, body, null)).toMatchObject({ fixingTeamId: 5 });
   });
 
   it('starts as New without an assignee', () => {

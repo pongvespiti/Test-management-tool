@@ -16,9 +16,15 @@ export interface EntityInfo {
    * Who may comment or add files: test reports (and files on their comments) are open to
    * managers too (`commentReports`), everything else needs `comment`.
    */
-  permission: 'comment' | 'commentReports' | 'editReports';
+  permission: 'comment' | 'commentDefects' | 'commentReports' | 'editReports';
   /** Test report comments: the report's review row. */
   review?: { id: number; topic: string; planId: number };
+}
+
+/** Who may add to a comment thread (or put files on a comment) of this kind. */
+function commentPermission(entityType: CommentEntityType): EntityInfo['permission'] {
+  if (entityType === 'topic_report') return 'commentReports';
+  return entityType === 'defect' ? 'commentDefects' : 'comment';
 }
 
 /**
@@ -42,7 +48,7 @@ export async function resolveEntity(
     }
     case 'defect': {
       const d = await getDefectInProject(db, projectId, entityId);
-      return { label: defectKey(d.seq), plan: null, permission: 'comment' };
+      return { label: defectKey(d.seq), plan: null, permission: 'commentDefects' };
     }
     case 'test_case': {
       const { c, suite } = await getCaseInProject(db, projectId, entityId);
@@ -57,7 +63,7 @@ export async function resolveEntity(
       return {
         label: `comment #${c.id}`,
         plan: null,
-        permission: c.entityType === 'topic_report' ? 'commentReports' : 'comment',
+        permission: commentPermission(c.entityType),
       };
     }
     case 'plan_row_env':

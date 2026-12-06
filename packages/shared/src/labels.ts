@@ -144,6 +144,7 @@ export const DEFECT_SORT_LABELS: Record<DefectSort, string> = {
 export const ROLE_LABELS: Record<ProjectRole, string> = {
   viewer: 'Viewer',
   manager: 'Manager',
+  developer: 'Developer',
   tester: 'Tester',
   lead: 'Lead',
 };

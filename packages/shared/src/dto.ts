@@ -609,6 +609,8 @@ export interface DefectListItem {
   priority: DefectPriority;
   status: DefectStatus;
   assignee: UserRef | null;
+  /** Team asked to fix it; choosing a team assigns the team's lead. */
+  fixingTeam: NamedRef | null;
   release: NamedRef | null;
   foundInBuild: NamedRef | null;
   fixedInBuild: NamedRef | null;
@@ -637,6 +639,15 @@ export interface DefectDTO extends DefectListItem {
   links: DefectLinkDTO[];
   attachments: AttachmentDTO[];
   allowedTransitions: DefectStatus[];
+}
+
+/** A team that fixes defects (e.g. App, Firmware); its lead gets the defects sent to the team. */
+export interface DefectTeamDTO {
+  id: number;
+  name: string;
+  lead: UserRef | null;
+  /** Defects sent to this team that are not closed yet. */
+  openDefects: number;
 }
 
 export interface CommentDTO {
@@ -2140,6 +2151,7 @@ export interface OptionsDTO {
     maxDeviceTableRows: number;
     maxLibraryNote: number;
     maxMatrixBuilds: number;
+    maxDefectTeams: number;
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };

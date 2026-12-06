@@ -261,6 +261,8 @@ const defectFields = {
   severity: z.enum(DEFECT_SEVERITIES),
   priority: z.enum(DEFECT_PRIORITIES),
   assigneeId: idSchema.nullable().optional(),
+  /** Sending a defect to a team assigns the team's lead unless `assigneeId` is given. */
+  fixingTeamId: idSchema.nullable().optional(),
   releaseId: idSchema.nullable().optional(),
   foundIn: optionalLine(300),
   fixedIn: optionalLine(300),

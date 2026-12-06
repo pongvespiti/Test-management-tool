@@ -77,6 +77,18 @@ export function statusAfterAssignee(
   return status === 'assigned' ? 'open' : status;
 }
 
+/**
+ * Assignee to store when the request names a fixing team: an assignee sent in the same request
+ * wins, else the team's lead (no lead = the assignee stays as it is). `undefined` = untouched.
+ */
+export function assigneeForTeam(
+  assigneeId: number | null | undefined,
+  team: { leadId: number | null } | null,
+): number | null | undefined {
+  if (assigneeId !== undefined) return assigneeId;
+  return team?.leadId ?? undefined;
+}
+
 /** Resolved/closed timestamps that follow a workflow move to `to`. */
 export function transitionPatch(
   to: DefectStatus,
@@ -141,6 +153,7 @@ export function newDefectData(
     severity: body.severity,
     priority: body.priority,
     assigneeId: body.assigneeId ?? null,
+    fixingTeamId: body.fixingTeamId ?? null,
     // Reported with an assignee, a defect starts as Assigned (skipping New and Open).
     status: statusAfterAssignee('new', body.assigneeId ?? null),
     reporterId,

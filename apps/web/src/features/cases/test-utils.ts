@@ -19,6 +19,7 @@ import {
   MAX_DEVICE_TABLE_COLUMNS,
   MAX_DEVICE_TABLE_ROWS,
   MAX_LIBRARY_NOTE,
+  MAX_DEFECT_TEAMS,
   MAX_MATRIX_BUILDS,
   CASE_LINK_HITS,
   CASE_SEARCH_HITS,
@@ -97,6 +98,7 @@ export const testOptions = (): OptionsDTO => ({
     maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
     maxLibraryNote: MAX_LIBRARY_NOTE,
     maxMatrixBuilds: MAX_MATRIX_BUILDS,
+    maxDefectTeams: MAX_DEFECT_TEAMS,
   },
   colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
   values: {

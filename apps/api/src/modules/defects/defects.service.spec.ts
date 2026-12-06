@@ -37,6 +37,7 @@ describe('DefectsService', () => {
     mock.db.attachment.findMany.mockResolvedValue([]);
     mock.db.user.findMany.mockResolvedValue([]);
     mock.db.release.findMany.mockResolvedValue([]);
+    mock.db.defectTeam.findMany.mockResolvedValue([]);
     mock.db.user.count.mockResolvedValue(1);
     mock.db.release.count.mockResolvedValue(1);
   });
@@ -181,6 +182,68 @@ describe('DefectsService', () => {
       mock.db.defect.update.mockResolvedValue(defectRow({ status: 'in_progress', assigneeId: 3 }));
       await service.update(ctx, me, 30, { assigneeId: 3 });
       expect(mock.db.defect.update.mock.calls[0]![0].data).not.toHaveProperty('status');
+    });
+  });
+
+  describe('fixing team', () => {
+    it('assigns the team lead when a defect is sent to the team', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(defectRow({ status: 'new' }));
+      mock.db.defectTeam.findFirst.mockResolvedValue({ id: 5, projectId: 10, leadId: 7 } as never);
+      mock.db.defect.update.mockResolvedValue(
+        defectRow({ status: 'assigned', assigneeId: 7, fixingTeamId: 5 }),
+      );
+      await service.update(ctx, me, 30, { fixingTeamId: 5 });
+      expect(mock.db.defect.update.mock.calls[0]![0].data).toMatchObject({
+        fixingTeamId: 5,
+        assigneeId: 7,
+        status: 'assigned',
+      });
+    });
+
+    it('keeps an assignee chosen in the same request', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(defectRow({ status: 'new' }));
+      mock.db.defectTeam.findFirst.mockResolvedValue({ id: 5, projectId: 10, leadId: 7 } as never);
+      mock.db.defect.update.mockResolvedValue(defectRow({ assigneeId: 3, fixingTeamId: 5 }));
+      await service.update(ctx, me, 30, { fixingTeamId: 5, assigneeId: 3 });
+      expect(mock.db.defect.update.mock.calls[0]![0].data).toMatchObject({ assigneeId: 3 });
+    });
+
+    it('leaves the assignee when the team has no lead or the team is cleared', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(defectRow({ status: 'open' }));
+      mock.db.defectTeam.findFirst.mockResolvedValue({
+        id: 5,
+        projectId: 10,
+        leadId: null,
+      } as never);
+      mock.db.defect.update.mockResolvedValue(defectRow({ fixingTeamId: 5 }));
+      await service.update(ctx, me, 30, { fixingTeamId: 5 });
+      expect(mock.db.defect.update.mock.calls[0]![0].data).not.toHaveProperty('assigneeId');
+      await service.update(ctx, me, 30, { fixingTeamId: null });
+      expect(mock.db.defect.update.mock.calls[1]![0].data).toMatchObject({ fixingTeamId: null });
+      expect(mock.db.defect.update.mock.calls[1]![0].data).not.toHaveProperty('assigneeId');
+    });
+
+    it('refuses a team of another project', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(defectRow());
+      mock.db.defectTeam.findFirst.mockResolvedValue(null);
+      await expect(service.update(ctx, me, 30, { fixingTeamId: 9 })).rejects.toMatchObject({
+        code: 'BAD_TEAM',
+      });
+      expect(mock.db.defect.update).not.toHaveBeenCalled();
+    });
+
+    it('starts a new defect as Assigned to the lead of the chosen team', async () => {
+      mock.db.$queryRaw.mockResolvedValue([{ seq: 1 }]);
+      mock.db.defectTeam.findFirst.mockResolvedValue({ id: 5, projectId: 10, leadId: 7 } as never);
+      mock.db.defect.create.mockResolvedValue(
+        defectRow({ status: 'assigned', assigneeId: 7, fixingTeamId: 5 }),
+      );
+      await service.create(ctx, me, createDefectSchema.parse({ title: 'x', fixingTeamId: 5 }));
+      expect(mock.db.defect.create.mock.calls[0]![0].data).toMatchObject({
+        assigneeId: 7,
+        fixingTeamId: 5,
+        status: 'assigned',
+      });
     });
   });
 

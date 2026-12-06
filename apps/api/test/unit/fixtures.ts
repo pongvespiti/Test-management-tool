@@ -219,6 +219,7 @@ export function defectRow(overrides: Partial<Defect> = {}): Defect {
     priority: 'medium',
     status: 'new',
     assigneeId: null,
+    fixingTeamId: null,
     reporterId: 1,
     releaseId: null,
     foundIn: null,

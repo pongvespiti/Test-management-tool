@@ -23,6 +23,7 @@ export const ALL_TABLES = [
   'test_plan_topics',
   'defect_links',
   'defects',
+  'defect_teams',
   'run_case_results',
   'run_cases',
   'test_runs',
