@@ -56,7 +56,7 @@ describe('GET /options', () => {
       },
       notificationPollSeconds: 30,
       publicUrl: 'https://tmt.example.com',
-      myWorkRanges: ['day', 'week'],
+      myWorkRanges: ['day', 'week', 'month'],
       runCaseStatuses: ['ready', 'in_review', 'draft'],
       fieldTypes: ['text', 'longtext', 'select'],
       caseTemplates: ['text', 'steps'],

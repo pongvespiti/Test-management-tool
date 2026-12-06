@@ -19,9 +19,14 @@ export const MY_WORK_ITEM_LIMIT = 100;
 const ITEM_STATUS_ORDER = { ng: 0, blocked: 1, untested: 2 } as const;
 const PRIORITY_ORDER = new Map<string, number>(CASE_PRIORITIES.map((p, i) => [p, i]));
 
-/** First and last day (inclusive) of the day / Monday-to-Sunday week that contains `date`. */
+/** First and last day (inclusive) of the day / Monday-to-Sunday week / calendar month that contains `date`. */
 export function periodOf(range: MyWorkRange, date: string): { from: string; to: string } {
   if (range === 'day') return { from: date, to: date };
+  if (range === 'month') {
+    const from = `${date.slice(0, 8)}01`;
+    const next = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 1));
+    return { from, to: addDays(next.toISOString().slice(0, 10), -1) };
+  }
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay(); // 0 = Sunday
   const from = addDays(date, -((weekday + 6) % 7));
   return { from, to: addDays(from, 6) };

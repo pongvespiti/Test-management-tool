@@ -156,6 +156,34 @@ export function sortWorkload(rows: readonly WorkloadRowDTO[]): WorkloadRowDTO[] 
   );
 }
 
+/** Columns of the workload table that can be sorted. */
+export type WorkloadSortKey = 'person' | 'runCases' | 'ng' | 'untested' | 'remaining';
+
+export interface WorkloadSort {
+  key: WorkloadSortKey;
+  direction: 'asc' | 'desc';
+}
+
+function workloadValue(row: WorkloadRowDTO, key: Exclude<WorkloadSortKey, 'person'>): number {
+  return key === 'remaining' ? row.remainingEstimateMinutes : row[key];
+}
+
+/** Sorted by one column; the "Unassigned" row stays last whichever way it is sorted. */
+export function sortWorkloadBy(
+  rows: readonly WorkloadRowDTO[],
+  { key, direction }: WorkloadSort,
+): WorkloadRowDTO[] {
+  const sign = direction === 'asc' ? 1 : -1;
+  return rows.toSorted((a, b) => {
+    if (!a.user !== !b.user) return a.user ? -1 : 1;
+    const by =
+      key === 'person'
+        ? personName(a.user).localeCompare(personName(b.user))
+        : workloadValue(a, key) - workloadValue(b, key);
+    return sign * by || personName(a.user).localeCompare(personName(b.user));
+  });
+}
+
 /** One stacked bar per person: executed (not NG), NG, untested. */
 export function workloadRows(rows: readonly WorkloadRowDTO[]) {
   return sortWorkload(rows).map((r) => ({

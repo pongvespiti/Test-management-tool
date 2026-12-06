@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyCounts, type MyWorkDTO } from '@tmt/shared';
-import { periodTitle, shiftDate, stepOf, summaryText } from './my-work-format';
+import { periodTitle, shiftDate, shiftPeriod, summaryText } from './my-work-format';
 
 const base = (over: Partial<MyWorkDTO> = {}): MyWorkDTO => ({
   user: { id: 5, username: 'tom', displayName: 'Tom' },
@@ -43,15 +43,18 @@ describe('period helpers', () => {
     expect(shiftDate('2026-10-19', -7)).toBe('2026-10-12');
   });
 
-  it('steps one day or one week', () => {
-    expect(stepOf('day')).toBe(1);
-    expect(stepOf('week')).toBe(7);
+  it('moves to the period before or after: a day, a week or a calendar month', () => {
+    expect(shiftPeriod('day', '2026-10-22', -1)).toBe('2026-10-21');
+    expect(shiftPeriod('week', '2026-10-19', 1)).toBe('2026-10-26');
+    expect(shiftPeriod('month', '2026-10-01', 1)).toBe('2026-11-01');
+    expect(shiftPeriod('month', '2026-01-01', -1)).toBe('2025-12-01');
   });
 
   it('titles a day and a week, also across years', () => {
     expect(periodTitle('day', '2026-10-22', '2026-10-22')).toBe('Thu, Oct 22, 2026');
     expect(periodTitle('week', '2026-10-19', '2026-10-25')).toBe('Oct 19 – Oct 25, 2026');
     expect(periodTitle('week', '2026-12-28', '2027-01-03')).toBe('Dec 28, 2026 – Jan 3, 2027');
+    expect(periodTitle('month', '2026-12-01', '2026-12-31')).toBe('December 2026');
   });
 });
 

@@ -23,6 +23,7 @@ import {
   scopeNote,
   share,
   sortWorkload,
+  sortWorkloadBy,
   toPercent,
   trendTotals,
   workloadRows,
@@ -94,6 +95,23 @@ describe('report formatting', () => {
       coverageRows([{ ...rows[0]!, executed: 1, passed: 2, failed: 1, inScope: 0 }])[0],
     ).toMatchObject({ other: 0, notExecuted: 0 });
     expect(coverageTotals(rows)).toEqual({ cases: 30, inScope: 15, executed: 12, neverRun: 15 });
+  });
+
+  it('sorts the workload by a chosen column and keeps Unassigned last', () => {
+    const rows = makeWorkload();
+    const names = (key: Parameters<typeof sortWorkloadBy>[1]['key'], direction: 'asc' | 'desc') =>
+      sortWorkloadBy(rows, { key, direction }).map((r) => personName(r.user));
+    expect(names('person', 'desc')).toEqual(['Bob Lead', 'Alice Tester', 'Unassigned']);
+    expect(names('untested', 'asc')).toEqual(
+      sortWorkloadBy(rows, { key: 'untested', direction: 'asc' }).map((r) => personName(r.user)),
+    );
+    const byRuns = sortWorkloadBy(rows, { key: 'runCases', direction: 'desc' });
+    expect(byRuns.at(-1)!.user).toBeNull();
+    expect(byRuns[0]!.runCases).toBeGreaterThanOrEqual(byRuns[1]!.runCases);
+    const remaining = sortWorkloadBy(rows, { key: 'remaining', direction: 'asc' });
+    expect(remaining[0]!.remainingEstimateMinutes).toBeLessThanOrEqual(
+      remaining[1]!.remainingEstimateMinutes,
+    );
   });
 
   it('orders and sums the workload', () => {

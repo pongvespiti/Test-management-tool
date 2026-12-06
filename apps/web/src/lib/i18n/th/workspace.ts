@@ -27,6 +27,8 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Previous day': 'วันก่อน',
   'Next week': 'สัปดาห์ถัดไป',
   'Next day': 'วันถัดไป',
+  'Previous month': 'เดือนก่อน',
+  'Next month': 'เดือนถัดไป',
   Today: 'วันนี้',
   'Copy summary': 'คัดลอกสรุป',
   'Waiting for me': 'รอฉันอยู่',
@@ -45,7 +47,34 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Each case is counted once, by its latest result in the period.':
     'แต่ละเคสนับครั้งเดียว ตามผลล่าสุดในช่วงเวลานั้น',
   'By day': 'รายวัน',
+  'Quick filters': 'ตัวกรองด่วน',
+  'Waiting for {name}': 'รอ {name} อยู่',
+  'Cases assigned to {name}, or in their runs and not assigned to anyone, in plans that are not completed.':
+    'เคสที่มอบให้ {name} หรืออยู่ในรอบทดสอบของเขาและยังไม่มอบใคร ในแผนที่ยังไม่เสร็จ',
+  'about {time} left': 'เหลือประมาณ {time}',
+  'Nothing is waiting for {name}': 'ไม่มีอะไรรอ {name} อยู่',
+  'Defects {name} reported': 'defect ที่ {name} แจ้ง',
+  'Topics of {name}': 'หัวข้อของ {name}',
+  'Search suite, run or person': 'ค้นหา suite รอบทดสอบ หรือคน',
+  'Show only the topics of this person': 'แสดงเฉพาะหัวข้อของคนนี้',
+  'Open the work of {name}': 'เปิดงานของ {name}',
+  "Open this person's waiting cases and day / week summary":
+    'เปิดเคสที่รออยู่และสรุปรายวัน / รายสัปดาห์ของคนนี้',
+  'Open work in the release. Click a person to filter the topics below.':
+    'งานที่ยังเปิดอยู่ในรุ่นที่ปล่อย คลิกชื่อคนเพื่อกรองหัวข้อด้านล่าง',
+  'Change or clear the filters to see the topics again.':
+    'เปลี่ยนหรือล้างตัวกรองเพื่อดูหัวข้ออีกครั้ง',
+  'Filter cases': 'กรองเคส',
+  'Filter cases…': 'กรองเคส…',
+  'No case matches': 'ไม่มีเคสที่ตรงกัน',
+  'Change or clear the text to see the waiting cases again.':
+    'แก้ไขหรือลบข้อความเพื่อดูเคสที่รออยู่อีกครั้ง',
+  'NG found': 'NG ที่พบ',
+  '{name}, {count} cases': '{name} {count} เคส',
+  'Open case': 'เปิดเคส',
   Day: 'วัน',
+  Week: 'สัปดาห์',
+  Month: 'เดือน',
   'Defects I reported': 'defect ที่ฉันแจ้ง',
   // Projects
   'New project': 'โปรเจกต์ใหม่',

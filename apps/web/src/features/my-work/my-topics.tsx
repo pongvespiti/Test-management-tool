@@ -39,7 +39,7 @@ export function MyTopics({
   const person = data?.user?.displayName ?? '';
   return (
     <SectionCard
-      title={own ? t('My topics') : `Topics of ${person}`}
+      title={own ? t('My topics') : t('Topics of {name}', { name: person })}
       subtitle={t(
         'Everything handed out in the release, finished topics included. Open a run to see its sections and cases.',
       )}

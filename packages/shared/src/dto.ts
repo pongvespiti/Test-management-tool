@@ -860,6 +860,10 @@ export interface MyWorkItemDTO {
   planDocNo: string;
   release: NamedRef | null;
   build: NamedRef | null;
+  /** Due date of the run (`YYYY-MM-DD`). */
+  dueDate: string | null;
+  /** Who created the run (who handed the work over). */
+  from: UserRef | null;
 }
 
 /** Results I recorded in the period for one release / build. */
@@ -882,7 +886,7 @@ export interface MyWorkDayDTO {
 export interface MyWorkDTO {
   user: UserRef;
   timezone: string;
-  range: 'day' | 'week';
+  range: MyWorkRange;
   /** First and last day of the period (inclusive, `YYYY-MM-DD`). */
   from: string;
   to: string;

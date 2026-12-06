@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
-import { mockApi, openUrl } from '@/features/cases/test-utils';
+import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
 import { makeTopics, makeTopicRun, makeTopicSuite } from '@/features/topics/test-fixtures';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { TeamPage } from './team-page';
@@ -38,7 +38,7 @@ describe('TeamPage', () => {
   it('shows the load per person and the topics with an Assign button', async () => {
     stubs();
     renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
-    expect(await screen.findByRole('link', { name: 'Tom' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Open the work of Tom' })).toHaveAttribute(
       'href',
       '/projects/3/my-work?user=5',
     );
@@ -83,5 +83,96 @@ describe('TeamPage', () => {
     const list = await screen.findByRole('list', { name: 'Not handed out' });
     expect(within(list).getByText(/FREE_01/)).toBeInTheDocument();
     expect(within(list).getByText(/Empty suite · no run yet/)).toBeInTheDocument();
+  });
+  it('picks a person from the load table and asks for their topics only', async () => {
+    const api = stubs();
+    const { user, rerender } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Tom' }));
+    expect(urlParams()).toEqual({ person: '5' });
+    followUrl();
+    rerender(<TeamPage />);
+    await waitFor(() =>
+      expect(api.find('GET', '/projects/3/topics').at(-1)!.query.get('userId')).toBe('5'),
+    );
+    expect(await screen.findByRole('button', { name: 'Change filter Person' })).toHaveTextContent(
+      'Person: Tom',
+    );
+  });
+
+  it('keeps only runs without a tester with the Unassigned quick filter', async () => {
+    openUrl('/projects/3/team?show=unassigned');
+    const base = makeTopics();
+    const open = makeTopicSuite({
+      runs: [
+        makeTopicRun({ id: 98, code: 'OWNED_01' }),
+        makeTopicRun({ id: 99, code: 'FREE_01', tester: null }),
+      ],
+    });
+    stubs({
+      'GET /projects/3/topics': { ...base, topics: [{ ...base.topics[0]!, suites: [open] }] },
+    });
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    expect(await screen.findByText('1 topic · 1 run')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Unassigned/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('says so when the quick filter hides every topic', async () => {
+    openUrl('/projects/3/team?show=overdue');
+    const base = makeTopics();
+    stubs({
+      'GET /projects/3/topics': {
+        ...base,
+        topics: base.topics.map((g) => ({
+          ...g,
+          suites: g.suites.map((s) => ({
+            ...s,
+            runs: s.runs.map((r) => ({ ...r, overdue: false })),
+          })),
+        })),
+      },
+    });
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    expect(await screen.findByText('No topic matches the filter')).toBeInTheDocument();
+  });
+
+  it('sorts the load table by a column', async () => {
+    stubs({
+      'GET /projects/3/reports/workload': [
+        ...workload,
+        { ...workload[0]!, user: { id: 6, username: 'ann', displayName: 'Ann' }, untested: 9 },
+      ],
+    });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    const people = () =>
+      screen.getAllByRole('button', { name: /^(Tom|Ann)$/ }).map((b) => b.textContent);
+    await screen.findByRole('button', { name: 'Tom' });
+    expect(people()).toEqual(['Ann', 'Tom']);
+    await user.click(screen.getByRole('button', { name: 'Sort by untested' }));
+    await user.click(screen.getByRole('button', { name: 'Sort by untested' }));
+    expect(people()).toEqual(['Tom', 'Ann']);
+  });
+  it('searches the topics by suite, run or person while typing', async () => {
+    const base = makeTopics();
+    const suite = makeTopicSuite({
+      runs: [makeTopicRun({ id: 98, code: 'OWNED_01' }), makeTopicRun({ id: 99, code: 'FREE_01' })],
+    });
+    stubs({
+      'GET /projects/3/topics': { ...base, topics: [{ ...base.topics[0]!, suites: [suite] }] },
+    });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    expect(await screen.findByText('1 topic · 2 runs')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Search suite, run or person' }), 'free');
+    expect(await screen.findByText('1 topic · 1 run')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(await screen.findByText('1 topic · 2 runs')).toBeInTheDocument();
   });
 });

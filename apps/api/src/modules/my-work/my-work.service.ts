@@ -11,7 +11,7 @@ import {
 } from '@tmt/shared';
 import { forbidden, unprocessable } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
-import { toUserRef } from '../../common/users/user-refs.js';
+import { dateOnly, toUserRef } from '../../common/users/user-refs.js';
 import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { addDays, localDate, startOfLocalDay } from '../reports/report-dates.js';
@@ -120,6 +120,8 @@ export class MyWorkService {
                   id: true,
                   code: true,
                   buildId: true,
+                  dueDate: true,
+                  createdBy: { select: { id: true, username: true, displayName: true } },
                   plan: { select: { id: true, docNo: true, releaseId: true } },
                 },
               },
@@ -161,6 +163,8 @@ export class MyWorkService {
       planDocNo: r.run.plan.docNo,
       release: releases.get(r.run.plan.releaseId ?? -1) ?? null,
       build: builds.get(r.run.buildId ?? -1) ?? null,
+      dueDate: dateOnly(r.run.dueDate),
+      from: r.run.createdBy ? toUserRef(r.run.createdBy) : null,
     }));
     return { ...counts, total, remainingEstimateMinutes, items, truncated: total > items.length };
   }

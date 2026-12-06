@@ -91,7 +91,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Your own list: topics handed to you, cases waiting for you and what you tested lately.',
       steps: [
         'Open a topic to continue the run it belongs to.',
-        'Switch the range (a day, a week …) to see what you tested in that time.',
+        'Switch the range (day, week or month) to see what you tested in that time.',
         'Due dates set by a manager show here and in your notifications.',
       ],
     },
@@ -100,7 +100,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'รายการของคุณเอง ได้แก่ หัวข้อที่ได้รับมอบหมาย เทสต์เคสที่รอคุณ และสิ่งที่คุณทดสอบไปแล้วเมื่อเร็วๆ นี้',
       steps: [
         'เปิดหัวข้อเพื่อทำรอบทดสอบที่เกี่ยวข้องต่อ',
-        'เปลี่ยนช่วงเวลา (หนึ่งวัน หนึ่งสัปดาห์ …) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
+        'เปลี่ยนช่วงเวลา (วัน สัปดาห์ หรือเดือน) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
         'กำหนดส่งที่ผู้จัดการตั้งไว้จะแสดงที่นี่และในการแจ้งเตือน',
       ],
     },
@@ -432,7 +432,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     en: {
       about: 'Who holds which topic in a release, how far they are and what still has no owner.',
       steps: [
-        'Pick a release.',
+        'Pick a release; click a person in the load table to see only their topics.',
         'Give an unowned topic to someone, or move it to another person.',
         'Set a due date to remind the owner.',
       ],
@@ -441,7 +441,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     th: {
       about: 'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
       steps: [
-        'เลือกรุ่นที่ปล่อย',
+        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางโหลดงานเพื่อดูเฉพาะหัวข้อของคนนั้น',
         'มอบหัวข้อที่ยังไม่มีเจ้าของให้ใครสักคน หรือย้ายไปให้คนอื่น',
         'ตั้งกำหนดส่งเพื่อเตือนเจ้าของงาน',
       ],

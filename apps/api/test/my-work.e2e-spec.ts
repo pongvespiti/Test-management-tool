@@ -116,6 +116,8 @@ describe('my work', () => {
       planDocNo: 'MY-1',
       release: { id: release.id, name: 'Step 1.1.7' },
       build: { id: build.id, name: '1.1.7(2.0.0)' },
+      dueDate: null,
+      from: { id: tomId, username: 'tom' },
     });
   });
 
@@ -192,9 +194,15 @@ describe('my work', () => {
     expect(past.summary.executed).toBe(0);
   });
 
+  it('covers the calendar month that contains the date', async () => {
+    const month = await mine(tom, '?range=month&date=2026-02-14');
+    expect(month).toMatchObject({ range: 'month', from: '2026-02-01', to: '2026-02-28' });
+    expect(month.summary.days).toHaveLength(28);
+  });
+
   it('is readable by viewers (empty) and validates the query', async () => {
     expect((await mine(viewer)).assigned.total).toBe(0);
-    expect((await tom.get(`${P}/my-work?range=month`)).status).toBe(400);
+    expect((await tom.get(`${P}/my-work?range=year`)).status).toBe(400);
     expect((await tom.get(`${P}/my-work?date=22-10-2026`)).status).toBe(400);
   });
 

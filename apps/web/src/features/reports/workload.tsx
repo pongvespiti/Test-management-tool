@@ -12,7 +12,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { UserAvatar } from '@/features/collab/user-avatar';
 import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
@@ -25,7 +28,10 @@ import {
   meterPercent,
   personName,
   sortWorkload,
+  sortWorkloadBy,
   WORKLOAD_SERIES,
+  type WorkloadSort,
+  type WorkloadSortKey,
   workloadRows,
 } from './report-format';
 import { HEAD_ROW, TH, type LegendItem } from './report-ui';
@@ -54,30 +60,127 @@ function Meter({ value, total }: { value: number; total: number }) {
   );
 }
 
+/** A column title that sorts the table: first click ascending, again descending. */
+function SortHead({
+  id,
+  sort,
+  onSort,
+  children,
+  align = 'left',
+  className,
+  title,
+}: {
+  id: WorkloadSortKey;
+  sort: WorkloadSort | null;
+  onSort: (key: WorkloadSortKey) => void;
+  children: string;
+  align?: 'left' | 'right';
+  className?: string;
+  title?: string;
+}) {
+  const t = useT();
+  const on = sort?.key === id;
+  const Icon = !on ? ArrowUpDown : sort.direction === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <TableHead
+      className={cn(TH, align === 'right' && 'text-right', className)}
+      aria-sort={on ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
+      title={title}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(id)}
+        aria-label={t('Sort by {name}', { name: children.toLowerCase() })}
+        className={cn(
+          'inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+          on && 'text-foreground',
+        )}
+      >
+        {children}
+        <Icon className="size-3" aria-hidden />
+      </button>
+    </TableHead>
+  );
+}
+
 export function WorkloadTable({
   rows,
   compact = false,
+  picked = null,
+  onPick,
 }: {
   rows: WorkloadRowDTO[];
   /** Dashboard version: person, untested, remaining estimate, last 7 days. */
   compact?: boolean;
+  /**
+   * Team page: a click on a person's name picks them (`onPick(id)`; again = `null`) and the
+   * column titles sort the table.
+   */
+  picked?: number | null;
+  onPick?: (userId: number | null) => void;
 }) {
   const t = useT();
   const { projectId, can } = useProject();
-  const sorted = sortWorkload(rows);
+  const sortable = !compact && onPick !== undefined;
+  const [sort, setSort] = useState<WorkloadSort | null>(null);
+  const sorted = sort ? sortWorkloadBy(rows, sort) : sortWorkload(rows);
+  const sortBy = (key: WorkloadSortKey) =>
+    setSort((prev) =>
+      prev?.key === key
+        ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: key === 'person' ? 'asc' : 'desc' },
+    );
   const right = cn(TH, 'text-right');
   return (
     <Table className={compact ? 'min-w-[400px]' : 'min-w-[820px]'}>
       <TableHeader>
         <TableRow className={HEAD_ROW}>
-          <TableHead className={cn(TH, 'pl-5')}>{t('Person')}</TableHead>
-          {!compact && <TableHead className={right}>{t('Run cases')}</TableHead>}
+          {sortable ? (
+            <SortHead id="person" sort={sort} onSort={sortBy} className="pl-5">
+              {t('Person')}
+            </SortHead>
+          ) : (
+            <TableHead className={cn(TH, 'pl-5')}>{t('Person')}</TableHead>
+          )}
+          {!compact &&
+            (sortable ? (
+              <SortHead id="runCases" sort={sort} onSort={sortBy} align="right">
+                {t('Run cases')}
+              </SortHead>
+            ) : (
+              <TableHead className={right}>{t('Run cases')}</TableHead>
+            ))}
           {!compact && <TableHead className={TH}>{t('Executed')}</TableHead>}
-          {!compact && <TableHead className={right}>{t('NG')}</TableHead>}
-          <TableHead className={right}>{t('Untested')}</TableHead>
-          <TableHead className={right} title={t('Sum of the estimates of the untested cases')}>
-            {compact ? t('Est. left') : t('Est. remaining')}
-          </TableHead>
+          {!compact &&
+            (sortable ? (
+              <SortHead id="ng" sort={sort} onSort={sortBy} align="right">
+                {t('NG')}
+              </SortHead>
+            ) : (
+              <TableHead className={right}>{t('NG')}</TableHead>
+            ))}
+          {sortable ? (
+            <SortHead id="untested" sort={sort} onSort={sortBy} align="right">
+              {t('Untested')}
+            </SortHead>
+          ) : (
+            <TableHead className={right}>{t('Untested')}</TableHead>
+          )}
+          {sortable ? (
+            <SortHead
+              id="remaining"
+              sort={sort}
+              onSort={sortBy}
+              align="right"
+              title={t('Sum of the estimates of the untested cases')}
+            >
+              {t('Est. remaining')}
+            </SortHead>
+          ) : (
+            <TableHead className={right} title={t('Sum of the estimates of the untested cases')}>
+              {compact ? t('Est. left') : t('Est. remaining')}
+            </TableHead>
+          )}
           <TableHead className={cn(right, 'pr-5')} title={t('Results recorded in the last 7 days')}>
             {compact ? t('7 days') : t('Last 7 days')}
           </TableHead>
@@ -85,9 +188,38 @@ export function WorkloadTable({
       </TableHeader>
       <TableBody className="tabular-nums">
         {sorted.map((r) => (
-          <TableRow key={r.user?.id ?? 'unassigned'}>
+          <TableRow
+            key={r.user?.id ?? 'unassigned'}
+            data-state={onPick && r.user && picked === r.user.id ? 'selected' : undefined}
+          >
             <TableCell className="pl-5 whitespace-nowrap">
-              {r.user && can('viewTeam') ? (
+              {r.user && onPick ? (
+                <div className="flex items-center gap-1.5">
+                  <UserAvatar user={r.user} size={24} />
+                  <button
+                    type="button"
+                    aria-pressed={picked === r.user.id}
+                    onClick={() => onPick(picked === r.user!.id ? null : r.user!.id)}
+                    title={t('Show only the topics of this person')}
+                    className={cn(
+                      'rounded px-1 text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
+                      picked === r.user.id ? 'bg-accent text-accent-foreground' : 'text-primary',
+                    )}
+                  >
+                    {personName(r.user)}
+                  </button>
+                  {can('viewTeam') && (
+                    <Link
+                      href={routes.myWork(projectId, { user: r.user.id })}
+                      aria-label={t('Open the work of {name}', { name: personName(r.user) })}
+                      title={t("Open this person's waiting cases and day / week summary")}
+                      className="rounded p-1 text-muted-foreground hover:text-foreground"
+                    >
+                      <ExternalLink className="size-3.5" aria-hidden />
+                    </Link>
+                  )}
+                </div>
+              ) : r.user && can('viewTeam') ? (
                 <Link
                   href={routes.myWork(projectId, { user: r.user.id })}
                   className="text-sm font-medium text-primary hover:underline"
@@ -97,7 +229,7 @@ export function WorkloadTable({
                 </Link>
               ) : (
                 <p className={cn('text-sm', !r.user && 'text-muted-foreground')}>
-                  {personName(r.user)}
+                  {r.user ? personName(r.user) : t('Unassigned')}
                 </p>
               )}
               {compact && (

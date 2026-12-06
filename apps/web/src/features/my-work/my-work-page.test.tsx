@@ -35,6 +35,8 @@ function makeMyWork(over: Partial<MyWorkDTO> = {}): MyWorkDTO {
           planDocNo: 'D-1',
           release: { id: 5, name: 'Step 1.1.7' },
           build: { id: 8, name: '1.1.7(2.0.0)' },
+          dueDate: '2026-10-30',
+          from: { id: 4, username: 'lee', displayName: 'Lee' },
         },
         {
           runCaseId: 50,
@@ -50,6 +52,8 @@ function makeMyWork(over: Partial<MyWorkDTO> = {}): MyWorkDTO {
           planDocNo: 'D-1',
           release: null,
           build: null,
+          dueDate: null,
+          from: null,
         },
       ],
     },
@@ -158,6 +162,63 @@ describe('MyWorkPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Today' }));
     expect(urlParams()).toEqual({ range: 'week' });
+  });
+
+  it('groups the waiting cases by result and folds a group', async () => {
+    mockApi({ 'GET /projects/3/my-work': makeMyWork() });
+    const { user } = renderWithProviders(<MyWorkPage />, { project });
+    const waiting = await screen.findByRole('region', { name: 'Waiting for me' });
+    const ng = within(waiting).getByRole('button', { name: /^NG, 1 cases?/ });
+    const untested = within(waiting).getByRole('button', { name: /^Untested, 1 cases?/ });
+    expect(ng).toBeInTheDocument();
+    expect(within(waiting).getByRole('row', { name: /SY-001/ })).toBeInTheDocument();
+    await user.click(untested);
+    expect(within(waiting).queryByRole('row', { name: /SY-001/ })).not.toBeInTheDocument();
+    expect(within(waiting).getByRole('row', { name: /SY-002/ })).toBeInTheDocument();
+  });
+
+  it('shows due date and who sent the run, and lets the view menu hide columns', async () => {
+    mockApi({ 'GET /projects/3/my-work': makeMyWork() });
+    const { user } = renderWithProviders(<MyWorkPage />, { project });
+    const waiting = await screen.findByRole('region', { name: 'Waiting for me' });
+    const ng = within(waiting).getByRole('row', { name: /SY-002/ });
+    expect(ng).toHaveTextContent('Oct 30, 2026');
+    expect(within(waiting).getByRole('columnheader', { name: 'Due' })).toBeInTheDocument();
+    await user.click(within(waiting).getByRole('button', { name: 'View' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Due' }));
+    expect(within(waiting).queryByRole('columnheader', { name: 'Due' })).not.toBeInTheDocument();
+  });
+
+  it('filters the waiting cases by text and says so when nothing matches', async () => {
+    mockApi({ 'GET /projects/3/my-work': makeMyWork() });
+    const { user } = renderWithProviders(<MyWorkPage />, { project });
+    const waiting = await screen.findByRole('region', { name: 'Waiting for me' });
+    const filter = within(waiting).getByRole('textbox', { name: 'Filter cases' });
+    await user.type(filter, 'power off');
+    expect(within(waiting).queryByRole('row', { name: /SY-001/ })).not.toBeInTheDocument();
+    expect(within(waiting).getByRole('row', { name: /SY-002/ })).toBeInTheDocument();
+    await user.clear(filter);
+    await user.type(filter, 'zzz');
+    expect(await within(waiting).findByText('No case matches')).toBeInTheDocument();
+  });
+
+  it('pages through whole months', async () => {
+    const api = mockApi({
+      'GET /projects/3/my-work': (c: { query: URLSearchParams }) =>
+        c.query.get('range') === 'month'
+          ? makeMyWork({ range: 'month', from: '2026-10-01', to: '2026-10-31' })
+          : makeMyWork(),
+    });
+    openUrl('/projects/3/my-work?range=month&date=2026-10-22');
+    const { user, rerender } = renderWithProviders(<MyWorkPage />, { project });
+    expect(await screen.findByText('October 2026')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(urlParams()).toEqual({ range: 'month', date: '2026-09-01' });
+    followUrl();
+    rerender(<MyWorkPage />);
+    await waitFor(() =>
+      expect(api.find('GET', '/projects/3/my-work').at(-1)!.query.get('date')).toBe('2026-09-01'),
+    );
   });
 
   it('copies the summary as text', async () => {

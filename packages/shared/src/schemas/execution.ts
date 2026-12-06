@@ -342,8 +342,8 @@ export const dashboardQuerySchema = z.object({
   releaseId: idSchema.optional(),
 });
 
-/** "My work" (mine or of another member): the day or the Monday-to-Sunday week that contains `date` (default: today). */
-export const MY_WORK_RANGES = ['day', 'week'] as const;
+/** "My work" (mine or of another member): the day, the Monday-to-Sunday week or the calendar month that contains `date` (default: today). */
+export const MY_WORK_RANGES = ['day', 'week', 'month'] as const;
 export type MyWorkRange = (typeof MY_WORK_RANGES)[number];
 export const myWorkQuerySchema = z.object({
   range: z.enum(MY_WORK_RANGES).default('day'),

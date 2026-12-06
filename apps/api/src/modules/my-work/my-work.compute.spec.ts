@@ -29,6 +29,14 @@ describe('periodOf', () => {
     }
   });
 
+  it('is the whole calendar month for a month, from any day of it', () => {
+    for (const date of ['2026-02-01', '2026-02-14', '2026-02-28']) {
+      expect(periodOf('month', date)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    }
+    expect(periodOf('month', '2028-02-10')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(periodOf('month', '2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
+
   it('crosses a month and a year boundary', () => {
     expect(periodOf('week', '2026-12-31')).toEqual({ from: '2026-12-28', to: '2027-01-03' });
   });

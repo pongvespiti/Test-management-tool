@@ -1,6 +1,6 @@
 import { type MyWorkDTO, type MyWorkRange } from '@tmt/shared';
 import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, addMonths, format, parseISO, startOfMonth } from 'date-fns';
 import { countsSummary } from '@/components/common/stacked-progress';
 import { formatDuration } from '@/features/runs/time';
 
@@ -9,14 +9,17 @@ export function shiftDate(date: string, n: number): string {
   return format(addDays(parseISO(date), n), 'yyyy-MM-dd');
 }
 
-/** Days to step when paging: one day or one week. */
-export function stepOf(range: MyWorkRange): number {
-  return range === 'week' ? 7 : 1;
+/** The first day of the period before (`-1`) or after (`1`) the one starting on `from`. */
+export function shiftPeriod(range: MyWorkRange, from: string, direction: -1 | 1): string {
+  if (range === 'month')
+    return format(startOfMonth(addMonths(parseISO(from), direction)), 'yyyy-MM-dd');
+  return shiftDate(from, direction * (range === 'week' ? 7 : 1));
 }
 
-/** `Thu, Oct 22, 2026` for a day; `Oct 19 – Oct 25, 2026` for a week. */
+/** `Thu, Oct 22, 2026` for a day; `Oct 19 – Oct 25, 2026` for a week; `October 2026` for a month. */
 export function periodTitle(range: MyWorkRange, from: string, to: string): string {
   if (range === 'day') return format(parseISO(from), 'EEE, MMM d, yyyy');
+  if (range === 'month') return format(parseISO(from), 'MMMM yyyy');
   const start = parseISO(from);
   const end = parseISO(to);
   const sameYear = start.getFullYear() === end.getFullYear();
