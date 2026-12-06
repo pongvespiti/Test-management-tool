@@ -63,6 +63,20 @@ export function defectListWhere(projectId: number, q: DefectFacetsQuery): Prisma
   return where;
 }
 
+/**
+ * Status after the assignee of a defect was set (`assigneeId` a number) or cleared (`null`):
+ * New/Open become Assigned, and Assigned goes back to Open; every later status stays as it is.
+ * `undefined` = the assignee was not touched.
+ */
+export function statusAfterAssignee(
+  status: DefectStatus,
+  assigneeId: number | null | undefined,
+): DefectStatus {
+  if (assigneeId === undefined) return status;
+  if (assigneeId !== null) return status === 'new' || status === 'open' ? 'assigned' : status;
+  return status === 'assigned' ? 'open' : status;
+}
+
 /** Resolved/closed timestamps that follow a workflow move to `to`. */
 export function transitionPatch(
   to: DefectStatus,
@@ -127,6 +141,8 @@ export function newDefectData(
     severity: body.severity,
     priority: body.priority,
     assigneeId: body.assigneeId ?? null,
+    // Reported with an assignee, a defect starts as Assigned (skipping New and Open).
+    status: statusAfterAssignee('new', body.assigneeId ?? null),
     reporterId,
     releaseId: pick(body.releaseId, source?.plan.releaseId ?? null),
     foundIn: body.foundIn ?? null,

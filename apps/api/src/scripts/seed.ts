@@ -411,11 +411,11 @@ async function seedProjectContent(
       ...(linkToFirstNg && firstNg !== null ? { runCaseId: firstNg } : {}),
     });
     if (resolved) {
-      for (const to of ['open', 'resolved']) {
+      for (const to of ['open', 'resolved', 'ready_for_verification']) {
         await call('POST', `${projectPath}/defects/${defect.id}/transition`, { to });
       }
       for (let i = 0; i < reopens; i++) {
-        for (const to of ['reopened', 'resolved']) {
+        for (const to of ['reopened', 'resolved', 'ready_for_verification']) {
           await call('POST', `${projectPath}/defects/${defect.id}/transition`, { to });
         }
       }

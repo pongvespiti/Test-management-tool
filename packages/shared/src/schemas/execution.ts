@@ -286,6 +286,8 @@ export type UpdateDefectInput = z.infer<typeof updateDefectSchema>;
 export const transitionDefectSchema = z.object({
   to: z.enum(DEFECT_STATUSES),
   comment: optionalText(5000),
+  /** Build with the fix; required to reach Ready for Verification when the defect has none. */
+  fixedInBuildId: idSchema.nullish(),
 });
 export type TransitionDefectInput = z.infer<typeof transitionDefectSchema>;
 

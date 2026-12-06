@@ -1,5 +1,5 @@
 /**
- * "Waiting for retest": resolved defects with a fix build whose failed run cases have not been
+ * "Waiting for retest": defects Ready for Verification (they have a fix build) whose failed run cases have not been
  * tested on that build yet. The defects are found by the service; this file decides per case.
  */
 import {
@@ -80,7 +80,7 @@ export function retestCasesOf(defect: RetestDefectRow, onBuild: OnBuildRow[]): R
   return out;
 }
 
-/** Resolved defects of the builds that still await a retest (worst severity first). */
+/** Defects ready for verification on the builds that still await a retest (worst severity first). */
 export async function retestQueue(
   db: Db,
   projectId: number,
@@ -89,7 +89,11 @@ export async function retestQueue(
   if (builds.length === 0) return { total: 0, items: [] };
   const names = new Map(builds.map((b) => [b.id, b]));
   const defects = (await db.defect.findMany({
-    where: { projectId, status: 'resolved', fixedInBuildId: { in: builds.map((b) => b.id) } },
+    where: {
+      projectId,
+      status: 'ready_for_verification',
+      fixedInBuildId: { in: builds.map((b) => b.id) },
+    },
     // Severity is a PostgreSQL enum: ascending = critical, major, minor, trivial.
     orderBy: [{ severity: 'asc' }, { resolvedAt: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
     select: {

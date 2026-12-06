@@ -112,8 +112,10 @@ export const REQUIREMENT_SOURCE_LABELS: Record<RequirementSource, string> = {
 export const DEFECT_STATUS_LABELS: Record<DefectStatus, string> = {
   new: 'New',
   open: 'Open',
+  assigned: 'Assigned',
   in_progress: 'In progress',
   resolved: 'Resolved',
+  ready_for_verification: 'Ready for Verification',
   closed: 'Closed',
   reopened: 'Reopened',
   rejected: 'Rejected',

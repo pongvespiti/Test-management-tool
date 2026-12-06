@@ -150,6 +150,90 @@ describe('DefectsService', () => {
     });
   });
 
+  describe('assignee and status', () => {
+    it('moves a New defect to Assigned when an assignee is chosen', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(defectRow({ status: 'new' }));
+      mock.db.defect.update.mockResolvedValue(defectRow({ status: 'assigned', assigneeId: 2 }));
+      await service.update(ctx, me, 30, { assigneeId: 2 });
+      expect(mock.db.defect.update.mock.calls[0]![0].data).toMatchObject({
+        assigneeId: 2,
+        status: 'assigned',
+        closedAt: null,
+      });
+      expect(logged()[0]).toMatchObject({
+        summary: `Updated BUG-12 App shows wrong temperature (${DEFECT_STATUS_LABELS.new} → ${DEFECT_STATUS_LABELS.assigned})`,
+        data: { assigneeId: 2, status: 'assigned' },
+      });
+    });
+
+    it('sends an Assigned defect back to Open when the assignee is removed', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(defectRow({ status: 'assigned', assigneeId: 2 }));
+      mock.db.defect.update.mockResolvedValue(defectRow({ status: 'open', assigneeId: null }));
+      await service.update(ctx, me, 30, { assigneeId: null });
+      expect(mock.db.defect.update.mock.calls[0]![0].data).toMatchObject({
+        assigneeId: null,
+        status: 'open',
+      });
+    });
+
+    it('keeps the status of a defect that is already being worked on', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(defectRow({ status: 'in_progress' }));
+      mock.db.defect.update.mockResolvedValue(defectRow({ status: 'in_progress', assigneeId: 3 }));
+      await service.update(ctx, me, 30, { assigneeId: 3 });
+      expect(mock.db.defect.update.mock.calls[0]![0].data).not.toHaveProperty('status');
+    });
+  });
+
+  describe('ready for verification', () => {
+    const resolved = (over = {}) => defectRow({ status: 'resolved', ...over });
+
+    it('needs the build with the fix', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(resolved());
+      await expect(
+        service.transition(ctx, me, 30, { to: 'ready_for_verification' }),
+      ).rejects.toMatchObject({ code: 'FIXED_IN_BUILD_REQUIRED' });
+      expect(mock.db.defect.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('takes the fix build sent with the move and tells the reporter', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(resolved({ reporterId: 5 }));
+      mock.db.build.count.mockResolvedValue(1);
+      mock.db.build.findMany.mockResolvedValue([{ id: 8, name: '1.0.0(2.0.0)' }] as never);
+      mock.db.defect.updateMany.mockResolvedValue({ count: 1 });
+      mock.db.defect.findUniqueOrThrow.mockResolvedValue(
+        defectRow({ status: 'ready_for_verification', fixedInBuildId: 8, reporterId: 5 }),
+      );
+      await service.transition(ctx, me, 30, { to: 'ready_for_verification', fixedInBuildId: 8 });
+      expect(mock.db.defect.updateMany.mock.calls[0]![0]!.data).toMatchObject({
+        status: 'ready_for_verification',
+        fixedInBuildId: 8,
+        closedAt: null,
+      });
+      expect(mock.db.notification.createMany).toHaveBeenCalled();
+    });
+
+    it('uses the fix build the defect already has', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(resolved({ fixedInBuildId: 5 }));
+      mock.db.build.count.mockResolvedValue(1);
+      mock.db.build.findMany.mockResolvedValue([{ id: 8, name: '1.0.0(2.0.0)' }] as never);
+      mock.db.defect.updateMany.mockResolvedValue({ count: 1 });
+      mock.db.defect.findUniqueOrThrow.mockResolvedValue(
+        defectRow({ status: 'ready_for_verification', fixedInBuildId: 5 }),
+      );
+      await service.transition(ctx, me, 30, { to: 'ready_for_verification' });
+      expect(mock.db.defect.updateMany.mock.calls[0]![0]!.data).toMatchObject({
+        fixedInBuildId: 5,
+      });
+    });
+
+    it('closes only from ready for verification', async () => {
+      mock.db.defect.findFirst.mockResolvedValue(resolved());
+      await expect(service.transition(ctx, me, 30, { to: 'closed' })).rejects.toMatchObject({
+        code: 'INVALID_TRANSITION',
+      });
+    });
+  });
+
   describe('transition', () => {
     beforeEach(() => {
       mock.db.defect.findFirst.mockResolvedValue(defectRow({ status: 'new' }));
@@ -159,7 +243,7 @@ describe('DefectsService', () => {
       await expect(service.transition(ctx, me, 30, { to: 'closed' })).rejects.toMatchObject({
         code: 'INVALID_TRANSITION',
         message: `BUG-12 cannot move from ${DEFECT_STATUS_LABELS.new} to ${DEFECT_STATUS_LABELS.closed}`,
-        details: { from: 'new', to: 'closed', allowed: ['open', 'rejected'] },
+        details: { from: 'new', to: 'closed', allowed: ['open', 'assigned', 'rejected'] },
       });
       expect(mock.db.defect.updateMany).not.toHaveBeenCalled();
     });

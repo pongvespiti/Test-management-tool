@@ -6,8 +6,10 @@ type DefectViews = OptionsDTO['defectViews'];
 /** Text of each quick view (the ids and their statuses come from the server). */
 const VIEW_LABELS: Record<string, string> = {
   open: 'Open',
+  assigned: 'Assigned',
   in_progress: 'In progress',
   resolved: 'Resolved',
+  retest: 'Waiting for retest',
   closed: 'Closed',
 };
 

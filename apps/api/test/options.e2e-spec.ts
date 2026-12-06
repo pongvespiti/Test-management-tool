@@ -83,8 +83,10 @@ describe('GET /options', () => {
         defectStatuses: [
           'new',
           'open',
+          'assigned',
           'in_progress',
           'resolved',
+          'ready_for_verification',
           'closed',
           'reopened',
           'rejected',
@@ -95,8 +97,10 @@ describe('GET /options', () => {
       },
       defectViews: [
         { id: 'open', statuses: ['new', 'open', 'reopened'] },
+        { id: 'assigned', statuses: ['assigned'] },
         { id: 'in_progress', statuses: ['in_progress'] },
         { id: 'resolved', statuses: ['resolved'] },
+        { id: 'retest', statuses: ['ready_for_verification'] },
         { id: 'closed', statuses: ['closed', 'rejected'] },
       ],
     });

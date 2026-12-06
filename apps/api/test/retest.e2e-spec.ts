@@ -41,9 +41,11 @@ const retest = async (releaseId = release.id) =>
 const newDefect = async (body: Record<string, unknown>) =>
   expectBody<DefectDTO>(await tester.post(`${P}/defects`, { severity: 'major', ...body }), 201);
 
+/** Fixed and handed to the testers: Open → Resolved → Ready for Verification (the defect has a fix build). */
 const resolve = async (defectId: number) => {
-  expectBody(await tester.post(`${P}/defects/${defectId}/transition`, { to: 'open' }), 200);
-  expectBody(await tester.post(`${P}/defects/${defectId}/transition`, { to: 'resolved' }), 200);
+  for (const to of ['open', 'resolved', 'ready_for_verification']) {
+    expectBody(await tester.post(`${P}/defects/${defectId}/transition`, { to }), 200);
+  }
 };
 
 beforeAll(async () => {
@@ -91,7 +93,7 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 describe('waiting for retest', () => {
-  it('shows nothing until a defect is resolved with a fix build', async () => {
+  it('shows nothing until a defect is ready for verification with a fix build', async () => {
     const d = await newDefect({
       title: 'Does not power on',
       runCaseId: cases[0]!.id,
@@ -103,7 +105,7 @@ describe('waiting for retest', () => {
     const r = await retest();
     expect(r.total).toBe(1);
     expect(r.items[0]).toMatchObject({
-      defect: { id: d.id, key: 'BUG-1', status: 'resolved', severity: 'major' },
+      defect: { id: d.id, key: 'BUG-1', status: 'ready_for_verification', severity: 'major' },
       fixedInBuild: { id: b2.id, name: '1.1.7(2.0.0)' },
     });
     expect(r.items[0]!.cases).toEqual([
@@ -161,7 +163,7 @@ describe('waiting for retest', () => {
     expect(await retest()).toEqual({ total: 0, items: [] });
   });
 
-  it('lists another resolved defect whose failed case was never re-run', async () => {
+  it('lists another defect ready for verification whose failed case was never re-run', async () => {
     const d = await newDefect({
       title: 'Does not power off',
       runCaseId: cases[1]!.id,
@@ -174,7 +176,7 @@ describe('waiting for retest', () => {
     expect(r.items[0]!.cases.map((c) => c.displayId)).toEqual(['SY-002']);
   });
 
-  it('ignores defects that are not resolved or fixed in a build of another release', async () => {
+  it('ignores defects that are not ready for verification or fixed in a build of another release', async () => {
     const open = await newDefect({
       title: 'Open one',
       runCaseId: cases[1]!.id,

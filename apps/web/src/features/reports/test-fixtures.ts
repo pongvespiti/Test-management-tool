@@ -110,8 +110,10 @@ export function makeDefectReport(overrides: Partial<DefectReportDTO> = {}): Defe
     byStatus: {
       new: 1,
       open: 2,
+      assigned: 0,
       in_progress: 0,
       resolved: 1,
+      ready_for_verification: 0,
       closed: 3,
       reopened: 0,
       rejected: 0,

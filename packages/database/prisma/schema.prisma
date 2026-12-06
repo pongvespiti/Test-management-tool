@@ -188,8 +188,10 @@ enum SessionNoteKind {
 enum DefectStatus {
   new
   open
+  assigned
   in_progress
   resolved
+  ready_for_verification
   closed
   reopened
   rejected

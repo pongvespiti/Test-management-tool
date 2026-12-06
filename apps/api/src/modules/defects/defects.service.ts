@@ -23,7 +23,13 @@ import { ActivityService } from '../activity/activity.service.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { assertReleaseInProject, getRunCaseInProject } from '../execution/execution.queries.js';
 import { StorageService } from '../storage/storage.service.js';
-import { defectListWhere, defectOrderBy, newDefectData, transitionPatch } from './defect-rules.js';
+import {
+  defectListWhere,
+  defectOrderBy,
+  newDefectData,
+  statusAfterAssignee,
+  transitionPatch,
+} from './defect-rules.js';
 import { countDefectFacet, DEFECT_FACET_LEFT_OUT } from './defect-facets.js';
 import { withoutFilters } from '../../common/lists/facets.js';
 import {
@@ -141,10 +147,17 @@ export class DefectsService {
     await assertActiveUser(db, body.assigneeId);
     await assertReleaseInProject(db, ctx.id, body.releaseId);
     await assertBuildsInProject(db, ctx.id, [body.foundInBuildId, body.fixedInBuildId]);
+    // Setting or clearing the assignee moves a New/Open defect to Assigned and back.
+    const status = statusAfterAssignee(d.status, body.assigneeId);
     const updated = await db.$transaction(async (tx) => {
+      const now = new Date();
       const u = await tx.defect.update({
         where: { id: d.id },
-        data: { ...body, updatedAt: new Date() },
+        data: {
+          ...body,
+          updatedAt: now,
+          ...(status !== d.status ? { status, ...transitionPatch(status, now) } : {}),
+        },
       });
       await this.activity.log(tx, {
         projectId: ctx.id,
@@ -152,8 +165,11 @@ export class DefectsService {
         entityType: 'defect',
         entityId: d.id,
         action: 'updated',
-        summary: `Updated ${defectKey(d.seq)} ${u.title}`,
-        data: body,
+        summary:
+          status === d.status
+            ? `Updated ${defectKey(d.seq)} ${u.title}`
+            : `Updated ${defectKey(d.seq)} ${u.title} (${DEFECT_STATUS_LABELS[d.status]} → ${DEFECT_STATUS_LABELS[status]})`,
+        data: status === d.status ? body : { ...body, status },
       });
       return u;
     });
@@ -181,11 +197,27 @@ export class DefectsService {
         { from, to: body.to, allowed },
       );
     }
+    // A fix build is what makes a defect ready to retest: the one sent now, else the one it has.
+    const fixBuildId = body.fixedInBuildId ?? d.fixedInBuildId;
+    if (body.to === 'ready_for_verification') {
+      if (fixBuildId === null) {
+        throw unprocessable(
+          'FIXED_IN_BUILD_REQUIRED',
+          `${defectKey(d.seq)} needs the build with the fix before it can be verified`,
+        );
+      }
+      await assertBuildsInProject(db, ctx.id, [fixBuildId]);
+    }
     const updated = await db.$transaction(async (tx) => {
       const now = new Date();
       const { count } = await tx.defect.updateMany({
         where: { id: d.id, status: from },
-        data: { status: body.to, updatedAt: now, ...transitionPatch(body.to, now) },
+        data: {
+          status: body.to,
+          updatedAt: now,
+          ...transitionPatch(body.to, now),
+          ...(body.to === 'ready_for_verification' ? { fixedInBuildId: fixBuildId } : {}),
+        },
       });
       if (count === 0) {
         throw conflict(
@@ -214,7 +246,7 @@ export class DefectsService {
         data: { from, to: body.to },
       });
       const after = await tx.defect.findUniqueOrThrow({ where: { id: d.id } });
-      if (body.to === 'resolved') {
+      if (body.to === 'ready_for_verification') {
         // The reporter (and the assignee) can now retest the fix.
         await notifyUsers(
           tx,

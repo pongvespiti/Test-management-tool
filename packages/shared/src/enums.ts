@@ -65,8 +65,10 @@ export type RequirementSource = (typeof REQUIREMENT_SOURCES)[number];
 export const DEFECT_STATUSES = [
   'new',
   'open',
+  'assigned',
   'in_progress',
   'resolved',
+  'ready_for_verification',
   'closed',
   'reopened',
   'rejected',
@@ -81,7 +83,7 @@ export const DEFECT_SORTS = ['updated', 'created', 'severity', 'priority'] as co
 export type DefectSort = (typeof DEFECT_SORTS)[number];
 
 /** Statuses that count as "open" on dashboards. */
-export const OPEN_DEFECT_STATUSES = ['new', 'open', 'in_progress', 'reopened'] as const;
+export const OPEN_DEFECT_STATUSES = ['new', 'open', 'assigned', 'in_progress', 'reopened'] as const;
 
 /**
  * Quick views of the defects list (status pills in front of the filter bar): the statuses each
@@ -90,19 +92,30 @@ export const OPEN_DEFECT_STATUSES = ['new', 'open', 'in_progress', 'reopened'] a
  */
 export const DEFECT_QUICK_VIEWS = [
   { id: 'open', statuses: ['new', 'open', 'reopened'] },
+  { id: 'assigned', statuses: ['assigned'] },
   { id: 'in_progress', statuses: ['in_progress'] },
   { id: 'resolved', statuses: ['resolved'] },
+  { id: 'retest', statuses: ['ready_for_verification'] },
   { id: 'closed', statuses: ['closed', 'rejected'] },
 ] as const satisfies readonly { id: string; statuses: readonly DefectStatus[] }[];
 export type DefectQuickViewId = (typeof DEFECT_QUICK_VIEWS)[number]['id'];
 
+/**
+ * Workflow of a defect: New → Open → Assigned → In progress → Resolved → Ready for Verification →
+ * Closed. Resolved = fixed in the code; Ready for Verification = a build with the fix is there to
+ * retest (needs a "fixed in" build). Closing is only possible from Ready for Verification.
+ * Reported with an assignee, a defect starts as Assigned; setting or clearing the assignee moves
+ * it between Open and Assigned by itself (`statusAfterAssignee` in the API).
+ */
 export const DEFECT_TRANSITIONS: Record<DefectStatus, readonly DefectStatus[]> = {
-  new: ['open', 'rejected'],
-  open: ['in_progress', 'resolved', 'rejected'],
-  in_progress: ['resolved', 'open'],
-  resolved: ['closed', 'reopened'],
+  new: ['open', 'assigned', 'rejected'],
+  open: ['assigned', 'in_progress', 'resolved', 'rejected'],
+  assigned: ['in_progress', 'resolved', 'open', 'rejected'],
+  in_progress: ['resolved', 'assigned', 'open'],
+  resolved: ['ready_for_verification', 'reopened'],
+  ready_for_verification: ['closed', 'reopened'],
   closed: ['reopened'],
-  reopened: ['in_progress', 'resolved'],
+  reopened: ['assigned', 'in_progress', 'resolved'],
   rejected: ['reopened'],
 };
 

@@ -134,7 +134,7 @@ describe('notifications', () => {
     expect((await mine(tom)).items).toHaveLength(list.items.length);
   });
 
-  it('tells the reporter when a defect is resolved', async () => {
+  it('tells the reporter when a defect is ready for verification', async () => {
     const defect = expectBody<{ id: number }>(
       await ann.post(`${P}/defects`, {
         title: 'Does not start',
@@ -143,9 +143,21 @@ describe('notifications', () => {
       }),
       201,
     );
+    const build = expectBody<{ id: number }>(
+      await lead.post(`${P}/releases/${plan.release!.id}/builds`, { name: '1.0.0(1.0.0)' }),
+      201,
+    );
     for (const to of ['open', 'resolved']) {
       expect((await lead.post(`${P}/defects/${defect.id}/transition`, { to })).status).toBe(200);
     }
+    expect(
+      (
+        await lead.post(`${P}/defects/${defect.id}/transition`, {
+          to: 'ready_for_verification',
+          fixedInBuildId: build.id,
+        })
+      ).status,
+    ).toBe(200);
     const list = await mine(ann);
     expect(list.items[0]).toMatchObject({
       kind: 'retest',

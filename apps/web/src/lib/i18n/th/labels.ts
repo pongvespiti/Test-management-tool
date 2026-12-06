@@ -11,6 +11,8 @@ export const TH_LABELS: Readonly<Record<string, string>> = {
   // Defects
   New: 'ใหม่',
   Open: 'เปิดอยู่',
+  Assigned: 'มอบหมายแล้ว',
+  'Ready for Verification': 'พร้อมตรวจสอบ',
   'In progress': 'กำลังดำเนินการ',
   Rejected: 'ปฏิเสธแล้ว',
   Reopened: 'เปิดใหม่',

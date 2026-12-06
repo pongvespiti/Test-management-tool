@@ -126,7 +126,7 @@ describe('DefectsPage', () => {
     const open = api
       .find('GET', '/projects/3/defects')
       .find((c) => c.query.get('pageSize') === '1')!;
-    expect(open.query.get('status')).toBe('new,open,in_progress,reopened');
+    expect(open.query.get('status')).toBe('new,open,assigned,in_progress,reopened');
   });
 
   it('shows the first defect in the pane and the picked one after a click on a wide screen', async () => {
@@ -200,18 +200,20 @@ describe('DefectsPage', () => {
     expect(urlParams().sort).toBeUndefined();
   });
 
-  it('says in the row that a resolved defect waits for a retest', async () => {
+  it('says in the row that a defect ready for verification waits for a retest', async () => {
     renderPage('tester', {
       'GET /projects/3/defects': paged([
         makeDefectItem({
           id: 14,
           key: 'BUG-14',
-          status: 'resolved',
+          status: 'ready_for_verification',
           fixedInBuild: { id: 9, name: '1.0.0(2.0.0)' },
         }),
+        makeDefectItem({ id: 15, key: 'BUG-15', status: 'resolved', fixedInBuild: null }),
       ]),
     });
     expect(await queueRow('BUG-14')).toHaveTextContent('Fixed in 1.0.0(2.0.0), waiting for retest');
+    expect(await queueRow('BUG-15')).toHaveTextContent('Fixed, waiting for a build to retest');
   });
 
   it('resizes the details pane with the keyboard and remembers the width', async () => {

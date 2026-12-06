@@ -20,6 +20,7 @@ import type {
   RunDTO,
   SuiteDTO,
   DefectFacetsDTO,
+  BuildDTO,
 } from '@tmt/shared';
 import {
   API,
@@ -135,7 +136,8 @@ describe('defects', () => {
     );
     expect(bug1).toMatchObject({
       key: 'BUG-1',
-      status: 'new',
+      // Reported with an assignee: it starts as Assigned.
+      status: 'assigned',
       severity: 'critical',
       priority: 'medium',
       steps: 'Do Power ON',
@@ -145,7 +147,7 @@ describe('defects', () => {
       release: { id: plan.release!.id },
       reporter: { username: 'tester' },
       assignee: { username: 'lead' },
-      allowedTransitions: ['open', 'rejected'],
+      allowedTransitions: ['in_progress', 'resolved', 'open', 'rejected'],
     });
     expect(bug1.links).toEqual([
       expect.objectContaining({
@@ -163,6 +165,7 @@ describe('defects', () => {
     );
     expect(bug2).toMatchObject({
       key: 'BUG-2',
+      status: 'new',
       steps: null,
       links: [],
       linkSummary: null,
@@ -196,7 +199,8 @@ describe('defects', () => {
     );
     expect(page.items.map((d) => d.key)).toEqual(['BUG-1']);
     const filters: [string, string[]][] = [
-      ['status=new,open', ['BUG-2', 'BUG-1']],
+      ['status=new,open', ['BUG-2']],
+      ['status=assigned', ['BUG-1']],
       ['severity=critical', ['BUG-1']],
       ['priority=low', []],
       [`runId=${run.id}`, ['BUG-1']],
@@ -234,24 +238,39 @@ describe('defects', () => {
     expect(invalid.status).toBe(422);
     expect(errorCode(invalid)).toBe('INVALID_TRANSITION');
 
-    const steps: [string, Partial<DefectDTO>][] = [
-      ['open', { resolvedAt: null, closedAt: null }],
-      ['in_progress', {}],
+    // Closing needs the verification step, and that needs the build with the fix.
+    const tooSoon = await tester.post(`${P}/defects/${bug1.id}/transition`, { to: 'closed' });
+    expect(errorCode(tooSoon)).toBe('INVALID_TRANSITION');
+    const build = expectBody<BuildDTO>(
+      await tester.post(`${P}/releases/${plan.release!.id}/builds`, { name: '1.1.7(1.0.0)' }),
+      201,
+    );
+
+    const steps: [string, Partial<DefectDTO>, Record<string, unknown>?][] = [
+      ['in_progress', { closedAt: null }],
       ['resolved', { closedAt: null }],
+      ['ready_for_verification', { closedAt: null }, { fixedInBuildId: build.id }],
       ['closed', {}],
       ['reopened', { resolvedAt: null, closedAt: null }],
     ];
-    for (const [to, expected] of steps) {
+    for (const [to, expected, extra] of steps) {
+      if (to === 'ready_for_verification') {
+        const noBuild = await tester.post(`${P}/defects/${bug1.id}/transition`, { to });
+        expect(noBuild.status).toBe(422);
+        expect(errorCode(noBuild)).toBe('FIXED_IN_BUILD_REQUIRED');
+      }
       const d = expectBody<DefectDTO>(
         await tester.post(`${P}/defects/${bug1.id}/transition`, {
           to,
           comment: to === 'resolved' ? 'Fixed in 1.1.7' : undefined,
+          ...extra,
         }),
         200,
       );
       expect(d.status).toBe(to);
       expect(d).toMatchObject(expected);
       if (to === 'resolved') expect(d.resolvedAt).not.toBeNull();
+      if (to === 'ready_for_verification') expect(d.fixedInBuild?.id).toBe(build.id);
       if (to === 'closed') expect(d.closedAt).not.toBeNull();
     }
     const comments = expectBody<CommentDTO[]>(
@@ -259,6 +278,32 @@ describe('defects', () => {
       200,
     );
     expect(comments.map((c) => c.body)).toEqual(['Fixed in 1.1.7']);
+  });
+
+  it('moves a defect between Open and Assigned when its assignee is set or removed', async () => {
+    const d = expectBody<DefectDTO>(
+      await tester.post(`${P}/defects`, { title: 'Needs an owner', severity: 'minor' }),
+      201,
+    );
+    expect(d.status).toBe('new');
+    const assigned = expectBody<DefectDTO>(
+      await lead.patch(`${P}/defects/${d.id}`, { assigneeId: leadId }),
+      200,
+    );
+    expect(assigned.status).toBe('assigned');
+    const cleared = expectBody<DefectDTO>(
+      await lead.patch(`${P}/defects/${d.id}`, { assigneeId: null }),
+      200,
+    );
+    expect(cleared.status).toBe('open');
+    // Once the work has started the status stays when the assignee changes.
+    await tester.post(`${P}/defects/${d.id}/transition`, { to: 'in_progress' });
+    const started = expectBody<DefectDTO>(
+      await lead.patch(`${P}/defects/${d.id}`, { assigneeId: leadId }),
+      200,
+    );
+    expect(started.status).toBe('in_progress');
+    expectBody(await lead.delete(`${P}/defects/${d.id}`), 204);
   });
 
   it('links and unlinks results (idempotent link)', async () => {

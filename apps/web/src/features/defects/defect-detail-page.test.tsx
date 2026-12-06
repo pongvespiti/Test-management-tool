@@ -142,7 +142,9 @@ describe('DefectDetailPage', () => {
     });
     const workflow = await screen.findByRole('region', { name: 'Workflow' });
     const path = within(workflow).getByRole('list', { name: 'Workflow' });
-    expect(path).toHaveTextContent('New (done)2Open3In progress4Resolved5Closed');
+    expect(path).toHaveTextContent(
+      'New (done)2Open3Assigned4In progress5Resolved6Ready for Verification7Closed',
+    );
     expect(within(path).getByText('Open').closest('li')).toHaveAttribute('aria-current', 'step');
     const buttons = within(workflow)
       .getAllByRole('button')
@@ -159,6 +161,55 @@ describe('DefectDetailPage', () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('asks for the build with the fix before sending a resolved defect for verification', async () => {
+    const { user, api } = renderDetail('tester', {
+      'GET /projects/3/defects/12': makeDefect({
+        status: 'resolved',
+        fixedInBuild: null,
+        allowedTransitions: ['ready_for_verification', 'reopened'],
+      }),
+      'GET /projects/3/builds': [{ id: 9, name: '1.0.0(2.0.0)' }],
+      'POST /projects/3/defects/12/transition': makeDefect({ status: 'ready_for_verification' }),
+    });
+    const workflow = await screen.findByRole('region', { name: 'Workflow' });
+    await user.click(within(workflow).getByRole('button', { name: 'Send for verification' }));
+    const dialog = await screen.findByRole('dialog');
+    const send = within(dialog).getByRole('button', { name: 'Send for verification' });
+    expect(send).toBeDisabled();
+    await user.click(within(dialog).getByRole('combobox', { name: 'Build with the fix' }));
+    await user.click(await screen.findByRole('option', { name: '1.0.0(2.0.0)' }));
+    await user.click(send);
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/defects/12/transition')[0]?.body).toEqual({
+        to: 'ready_for_verification',
+        comment: null,
+        fixedInBuildId: 9,
+      }),
+    );
+  });
+
+  it('sends a defect that already has a fix build without asking again', async () => {
+    const { user, api } = renderDetail('tester', {
+      'GET /projects/3/defects/12': makeDefect({
+        status: 'resolved',
+        fixedInBuild: { id: 9, name: '1.0.0(2.0.0)' },
+        allowedTransitions: ['ready_for_verification', 'reopened'],
+      }),
+      'POST /projects/3/defects/12/transition': makeDefect({ status: 'ready_for_verification' }),
+    });
+    const workflow = await screen.findByRole('region', { name: 'Workflow' });
+    await user.click(within(workflow).getByRole('button', { name: 'Send for verification' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByText('Build with the fix')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Send for verification' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/defects/12/transition')[0]?.body).toEqual({
+        to: 'ready_for_verification',
+        comment: null,
+      }),
+    );
   });
 
   it('reloads the defect when someone else changed its status', async () => {

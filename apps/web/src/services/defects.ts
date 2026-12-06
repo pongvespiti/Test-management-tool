@@ -104,12 +104,19 @@ export function useTransitionDefect(projectId: number) {
       defectId,
       to,
       comment,
+      fixedInBuildId,
     }: {
       defectId: number;
       to: DefectStatus;
       comment?: string | null;
+      /** Build with the fix; needed to reach Ready for Verification when the defect has none. */
+      fixedInBuildId?: number | null;
     }) =>
-      api.post<DefectDTO>(`/projects/${projectId}/defects/${defectId}/transition`, { to, comment }),
+      api.post<DefectDTO>(`/projects/${projectId}/defects/${defectId}/transition`, {
+        to,
+        comment,
+        fixedInBuildId,
+      }),
     onSuccess: (d) => {
       qc.setQueryData(qk.defect(projectId, d.id), d);
       invalidate();

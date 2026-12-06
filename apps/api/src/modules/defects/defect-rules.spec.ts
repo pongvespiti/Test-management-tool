@@ -6,6 +6,7 @@ import {
   defectOrderBy,
   newDefectData,
   runEnvironmentText,
+  statusAfterAssignee,
   transitionPatch,
 } from './defect-rules.js';
 
@@ -99,6 +100,28 @@ describe('transitionPatch', () => {
   });
 });
 
+describe('statusAfterAssignee', () => {
+  it('moves New and Open to Assigned when someone is chosen', () => {
+    expect(statusAfterAssignee('new', 4)).toBe('assigned');
+    expect(statusAfterAssignee('open', 4)).toBe('assigned');
+  });
+
+  it('sends Assigned back to Open when the assignee is removed', () => {
+    expect(statusAfterAssignee('assigned', null)).toBe('open');
+  });
+
+  it('leaves every other status and an untouched assignee alone', () => {
+    for (const status of ['in_progress', 'resolved', 'ready_for_verification', 'closed'] as const) {
+      expect(statusAfterAssignee(status, 4)).toBe(status);
+      expect(statusAfterAssignee(status, null)).toBe(status);
+    }
+    expect(statusAfterAssignee('new', null)).toBe('new');
+    expect(statusAfterAssignee('assigned', 4)).toBe('assigned');
+    expect(statusAfterAssignee('new', undefined)).toBe('new');
+    expect(statusAfterAssignee('assigned', undefined)).toBe('assigned');
+  });
+});
+
 describe('defect prefill from a run case', () => {
   const source = {
     rc: runCaseRow({
@@ -135,6 +158,7 @@ describe('defect prefill from a run case', () => {
       severity: 'major',
       priority: 'medium',
       assigneeId: 2,
+      status: 'assigned',
       reporterId: 1,
       releaseId: 4,
       foundIn: null,
@@ -144,6 +168,11 @@ describe('defect prefill from a run case', () => {
       environment: 'FW: 1.1.6\nApp: 2.0',
       externalKey: null,
     });
+  });
+
+  it('starts as New without an assignee', () => {
+    const body = createDefectSchema.parse({ title: 'No owner yet' });
+    expect(newDefectData(10, 8, 1, body, null)).toMatchObject({ assigneeId: null, status: 'new' });
   });
 
   it('finds the defect in the build the run was tested on unless another is sent', () => {

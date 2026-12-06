@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import { DefectStatusBadge } from '@/components/common/badges';
+import { BuildSelect } from '@/components/common/build-select';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -107,15 +108,19 @@ export function DefectWorkflow({
   const transition = useTransitionDefect(defect.projectId);
   const [target, setTarget] = useState<DefectStatus | null>(null);
   const [comment, setComment] = useState('');
+  const [fixBuild, setFixBuild] = useState<number | null>(null);
   const from = defect.status;
+  // Ready for Verification needs the build with the fix: asked here when the defect has none yet.
+  const needsBuild = target === 'ready_for_verification' && defect.fixedInBuild === null;
 
   const confirm = async () => {
-    if (!target) return;
+    if (!target || (needsBuild && fixBuild === null)) return;
     try {
       const updated = await transition.mutateAsync({
         defectId: defect.id,
         to: target,
         comment: comment.trim() || null,
+        ...(needsBuild ? { fixedInBuildId: fixBuild } : {}),
       });
       notifySuccess(`${updated.key} is now ${DEFECT_STATUS_LABELS[updated.status]}.`);
       setTarget(null);
@@ -161,10 +166,11 @@ export function DefectWorkflow({
                 )}
                 onClick={() => {
                   setComment('');
+                  setFixBuild(null);
                   setTarget(to);
                 }}
               >
-                {transitionLabel(from, to)}
+                {t(transitionLabel(from, to))}
               </Button>
             );
           })}
@@ -176,10 +182,26 @@ export function DefectWorkflow({
           <DialogHeader>
             <DialogTitle>
               {target
-                ? `${transitionLabel(from, target)} — ${defect.key} → ${DEFECT_STATUS_LABELS[target]}`
+                ? `${t(transitionLabel(from, target))} — ${defect.key} → ${DEFECT_STATUS_LABELS[target]}`
                 : t('Change status')}
             </DialogTitle>
           </DialogHeader>
+          {needsBuild && (
+            <div className="grid gap-2">
+              <Label htmlFor={`${id}-build`}>{t('Build with the fix')}</Label>
+              <BuildSelect
+                id={`${id}-build`}
+                projectId={defect.projectId}
+                releaseId={defect.release?.id ?? null}
+                value={fixBuild}
+                onChange={setFixBuild}
+                placeholder={t('Choose a build')}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t('Testers retest the failed cases on this build.')}
+              </p>
+            </div>
+          )}
           <div className="grid gap-2">
             <Label htmlFor={`${id}-comment`}>{t('Comment (optional)')}</Label>
             <Textarea
@@ -202,9 +224,10 @@ export function DefectWorkflow({
             <Button
               variant={target === 'rejected' ? 'destructive' : 'default'}
               loading={transition.isPending}
+              disabled={needsBuild && fixBuild === null}
               onClick={() => void confirm()}
             >
-              {target ? transitionLabel(from, target) : t('Confirm')}
+              {target ? t(transitionLabel(from, target)) : t('Confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

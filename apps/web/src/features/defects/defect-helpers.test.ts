@@ -116,12 +116,17 @@ describe('workflow wording', () => {
     expect(transitionLabel('closed', 'reopened')).toBe('Reopen');
     expect(transitionLabel('new', 'rejected')).toBe('Reject');
     expect(transitionLabel('open', 'new')).toBe('New');
+    expect(transitionLabel('open', 'assigned')).toBe('Assign');
+    expect(transitionLabel('in_progress', 'assigned')).toBe('Back to assigned');
+    expect(transitionLabel('resolved', 'ready_for_verification')).toBe('Send for verification');
   });
 
   it('puts forward transitions first', () => {
     expect(isForward('new', 'open')).toBe(true);
     expect(isForward('in_progress', 'open')).toBe(false);
     expect(isForward('open', 'rejected')).toBe(false);
+    expect(isForward('open', 'assigned')).toBe(true);
+    expect(isForward('in_progress', 'assigned')).toBe(false);
     expect(orderTransitions('open', ['rejected', 'in_progress', 'resolved'])).toEqual([
       'in_progress',
       'resolved',
@@ -132,7 +137,9 @@ describe('workflow wording', () => {
   it('places statuses on the main path', () => {
     expect(workflowIndex('new')).toBe(0);
     expect(workflowIndex('reopened')).toBe(1);
-    expect(workflowIndex('closed')).toBe(4);
+    expect(workflowIndex('assigned')).toBe(2);
+    expect(workflowIndex('ready_for_verification')).toBe(5);
+    expect(workflowIndex('closed')).toBe(6);
     expect(workflowIndex('rejected')).toBe(-1);
   });
 });

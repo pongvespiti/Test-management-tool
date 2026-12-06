@@ -21,9 +21,13 @@ import { useDefect, useUpdateDefect } from '@/services/defects';
 import { useMembers } from '@/services/projects';
 import { DefectWorkflow } from './defect-workflow';
 
-/** Resolved defects wait for a retest: says in which build the fix is. */
+/**
+ * Defects Ready for Verification wait for a retest: says in which build the fix is. A Resolved
+ * defect is fixed in the code but has no build to retest yet.
+ */
 export function retestNote(d: Pick<DefectListItem, 'status' | 'fixedInBuild'>): string | null {
-  if (d.status !== 'resolved') return null;
+  if (d.status === 'resolved') return translateNow('Fixed, waiting for a build to retest');
+  if (d.status !== 'ready_for_verification') return null;
   return d.fixedInBuild
     ? translateNow('Fixed in {build}, waiting for retest', { build: d.fixedInBuild.name })
     : translateNow('Fixed, waiting for retest');

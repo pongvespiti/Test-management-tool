@@ -52,5 +52,6 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
 - New migrations must also be applied to the test database used by e2e (the helpers do it from the
   migration folder).
 - Cases (R4): `test_cases.owner_id` (default = creator, bulk `setOwner`), `CaseType.Boundary`, list filters are SQL (`caseFilterSql`) and `GET …/cases/facets` counts each menu with its own filter left out. Excel import/export write "Boundary" in the case-type cell.
+- Defects (R4b): statuses new/open/assigned/in_progress/resolved/ready_for_verification/closed/reopened/rejected; transitions are `DEFECT_TRANSITIONS` in `@tmt/shared` (API answers 422 `INVALID_TRANSITION`). `defects/defect-rules.ts`: `statusAfterAssignee` (a defect created with an assignee starts Assigned; setting/clearing the assignee moves New/Open ↔ Assigned). Moving to Ready for Verification needs a build with the fix (`fixedInBuildId` in the transition body, else 422 `FIXED_IN_BUILD_REQUIRED`); the retest queue and `retest` notification start there. Two migrations: the enum values first, the data backfill (old Resolved with a fix build → Ready for Verification) in a separate file.
 - Pending here: nothing specific; Excel changes touch `packages/excel` and the export routes in
   `modules/reports` / `modules/test-plan`.
