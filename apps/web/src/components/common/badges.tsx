@@ -115,13 +115,16 @@ export function PriorityLabel({ priority }: { priority: DefectPriority }) {
   );
 }
 
+const CASE_TYPE_TONES: Record<string, { fg: string; bg: string }> = {
+  Normal: { fg: '#495057', bg: '#F1F3F5' },
+  Abnormal: { fg: '#B45309', bg: '#FFF4E6' },
+  Boundary: { fg: '#0B5563', bg: '#DDF0F4' },
+};
+
 export function CaseTypeBadge({ type }: { type: string }) {
   const t = useT();
-  const abnormal = type === 'Abnormal';
   return (
-    <StatusPill
-      tone={abnormal ? { fg: '#B45309', bg: '#FFF4E6' } : { fg: '#495057', bg: '#F1F3F5' }}
-    >
+    <StatusPill tone={CASE_TYPE_TONES[type] ?? CASE_TYPE_TONES.Normal!}>
       {type || t('Normal')}
     </StatusPill>
   );

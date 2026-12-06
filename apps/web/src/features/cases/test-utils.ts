@@ -226,6 +226,7 @@ export function makeCase(overrides: Partial<TestCaseDTO> = {}): TestCaseDTO {
     code: '1-1',
     title: 'Power on the unit',
     caseType: 'Normal',
+    owner: { id: 7, username: 'tester.a', displayName: 'Tester A' },
     status: 'ready',
     priority: 'high',
     tags: ['smoke'],

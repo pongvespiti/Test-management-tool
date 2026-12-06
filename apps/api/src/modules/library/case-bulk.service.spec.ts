@@ -81,6 +81,40 @@ describe('CaseBulkService', () => {
     });
   });
 
+  it('hands cases to an owner who can edit the library, skipping cases that already have them', async () => {
+    mock.db.user.findUnique.mockResolvedValue({
+      isAdmin: false,
+      isActive: true,
+      memberships: [{ role: 'tester' }],
+    } as never);
+    mock.db.testCase.updateManyAndReturn.mockResolvedValue([caseRow({ id: 100, ownerId: 5 })]);
+    await expect(
+      service.run(tester, me, 2, { action: 'setOwner', ids: [100, 101], ownerId: 5 }),
+    ).resolves.toEqual({ affected: 1 });
+    expect(mock.db.testCase.updateManyAndReturn).toHaveBeenCalledWith({
+      where: { ...scope, ownerId: { not: 5 } },
+      data: { ownerId: 5, version: { increment: 1 }, updatedById: 1 },
+    });
+    expect(mock.db.testCaseVersion.createMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the owner with null and refuses a user who cannot own cases', async () => {
+    mock.db.testCase.updateManyAndReturn.mockResolvedValue([]);
+    await service.run(tester, me, 2, { action: 'setOwner', ids: [100, 101], ownerId: null });
+    expect(mock.db.testCase.updateManyAndReturn).toHaveBeenCalledWith({
+      where: { ...scope, ownerId: { not: null } },
+      data: { ownerId: null, version: { increment: 1 }, updatedById: 1 },
+    });
+    mock.db.user.findUnique.mockResolvedValue({
+      isAdmin: false,
+      isActive: true,
+      memberships: [{ role: 'viewer' }],
+    } as never);
+    await expect(
+      service.run(tester, me, 2, { action: 'setOwner', ids: [100], ownerId: 7 }),
+    ).rejects.toMatchObject({ code: 'BAD_OWNER' });
+  });
+
   it('updates only cases whose tags change, under row locks', async () => {
     mock.db.$queryRaw.mockResolvedValue([
       { id: 100, tags: ['Keep'] },

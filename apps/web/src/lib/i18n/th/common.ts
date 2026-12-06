@@ -143,6 +143,7 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
   Pending: 'รอดำเนินการ',
   Normal: 'ปกติ',
   Nobody: 'ไม่มีใคร',
+  'Select a person': 'เลือกบุคคล',
   'Coming soon': 'เร็วๆ นี้',
   Loading: 'กำลังโหลด',
   'Loading…': 'กำลังโหลด…',

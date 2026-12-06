@@ -10,6 +10,7 @@ import {
 } from '@tmt/shared';
 import { useCallback, useMemo } from 'react';
 import { toId } from '@/lib/forms';
+import { enumsOf, listParam, peopleOf, type PersonPick } from '@/lib/url-lists';
 import { routes } from '@/lib/routes';
 import { useUrlSearchParams, type UrlUpdateOptions } from '@/hooks/use-url-search-params';
 
@@ -21,13 +22,19 @@ export interface CasesUrlState {
   unsectioned: boolean;
   caseId: number | null;
   q: string;
-  caseType: CaseType | null;
-  status: CaseStatus | null;
+  /** Any of these types (`type=Boundary,Abnormal`); empty = all. */
+  types: CaseType[];
+  /** Any of these statuses (`status=draft,ready`); empty = all. */
+  statuses: CaseStatus[];
   /** Any of these priorities (`priority=critical,high`); empty = all. */
   priority: CasePriority[];
+  /** User ids and/or `'me'` (resolved by the page); empty = anyone. */
+  owners: PersonPick[];
   /** One tag, case-insensitive; '' = all. */
   tag: string;
   page: number;
+  /** Rows per page chosen in the footer, or null = the server's default. */
+  size: number | null;
 }
 
 export type CasesUrlPatch = Partial<{
@@ -39,26 +46,18 @@ const PARAM: Record<Exclude<keyof CasesUrlState, 'unsectioned'>, string> = {
   sectionId: 'section',
   caseId: 'case',
   q: 'q',
-  caseType: 'type',
-  status: 'status',
+  types: 'type',
+  statuses: 'status',
   priority: 'priority',
+  owners: 'owner',
   tag: 'tag',
   page: 'page',
+  size: 'size',
 };
 
 const NO_SECTION = 'none';
 
-function oneOf<T extends string>(list: readonly T[], value: string | null): T | null {
-  return value !== null && (list as readonly string[]).includes(value) ? (value as T) : null;
-}
-
-function priorities(value: string | null): CasePriority[] {
-  if (!value) return [];
-  const set = new Set(value.split(',').map((v) => v.trim()));
-  return CASE_PRIORITIES.filter((p) => set.has(p));
-}
-
-/** Library state from the URL: `?suite=&section=<id|none>&case=&q=&type=&status=&priority=&tag=&page=`. */
+/** Library state from the URL: `?suite=&section=<id|none>&case=&q=&type=&status=&priority=&owner=&tag=&page=&size=`. */
 export function parseCasesUrl(params: URLSearchParams): CasesUrlState {
   const section = params.get('section');
   return {
@@ -67,11 +66,13 @@ export function parseCasesUrl(params: URLSearchParams): CasesUrlState {
     unsectioned: section === NO_SECTION,
     caseId: toId(params.get('case')),
     q: params.get('q') ?? '',
-    caseType: oneOf(CASE_TYPES, params.get('type')),
-    status: oneOf(CASE_STATUSES, params.get('status')),
-    priority: priorities(params.get('priority')),
+    types: enumsOf(CASE_TYPES, params.get('type')),
+    statuses: enumsOf(CASE_STATUSES, params.get('status')),
+    priority: enumsOf(CASE_PRIORITIES, params.get('priority')),
+    owners: peopleOf(params.get('owner')),
     tag: params.get('tag') ?? '',
     page: Math.max(1, toId(params.get('page')) ?? 1),
+    size: toId(params.get('size')),
   };
 }
 
@@ -91,8 +92,9 @@ export function applyCasesPatch(prev: URLSearchParams, patch: CasesUrlPatch): UR
     }
     const name = PARAM[key];
     if (Array.isArray(value)) {
-      if (value.length === 0) next.delete(name);
-      else next.set(name, value.join(','));
+      const list = listParam(value);
+      if (list === null) next.delete(name);
+      else next.set(name, list);
     } else if (
       value === null ||
       value === undefined ||
@@ -104,7 +106,9 @@ export function applyCasesPatch(prev: URLSearchParams, patch: CasesUrlPatch): UR
       if (!(key === 'sectionId' && patch.unsectioned === true)) next.delete(name);
     } else next.set(name, String(value));
   }
-  if (!keys.includes('page') && keys.some((k) => k !== 'caseId')) next.delete('page');
+  // Opening a case or changing the page size keeps the page; every other change starts at page 1.
+  if (!keys.includes('page') && keys.some((k) => k !== 'caseId' && k !== 'size'))
+    next.delete('page');
   return next;
 }
 

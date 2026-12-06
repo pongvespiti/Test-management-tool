@@ -16,7 +16,7 @@ export type ResultStatus = (typeof RESULT_STATUSES)[number];
 export const EXECUTED_STATUSES = ['ok', 'ng', 'ok_cond', 'blocked', 'nt', 'na'] as const;
 export type ExecutedStatus = (typeof EXECUTED_STATUSES)[number];
 
-export const CASE_TYPES = ['Normal', 'Abnormal'] as const;
+export const CASE_TYPES = ['Normal', 'Abnormal', 'Boundary'] as const;
 export type CaseType = (typeof CASE_TYPES)[number];
 
 /** Review workflow: draft → in_review → ready (approved); "request changes" sends it back to draft. */

@@ -53,6 +53,7 @@ enum ReleaseStatus {
 enum CaseType {
   Normal
   Abnormal
+  Boundary
 
   @@map("case_type")
 }
@@ -283,6 +284,7 @@ model User {
   projectsCreated      Project[]            @relation("ProjectCreatedBy")
   testCasesCreated     TestCase[]           @relation("TestCaseCreatedBy")
   testCasesUpdated     TestCase[]           @relation("TestCaseUpdatedBy")
+  testCasesOwned       TestCase[]           @relation("TestCaseOwner")
   testCasesToReview    TestCase[]           @relation("TestCaseReviewer")
   reviewsRequested     TestCase[]           @relation("TestCaseReviewRequestedBy")
   reviewsDone          TestCase[]           @relation("TestCaseReviewedBy")
@@ -576,6 +578,8 @@ model TestCase {
   reviewedById        Int?         @map("reviewed_by_id")
   reviewedAt          DateTime?    @map("reviewed_at") @db.Timestamptz(6)
   reviewNote          String?      @map("review_note")
+  /// Who answers for the case. Defaults to the creator; shown as "Owner" in the case list.
+  ownerId             Int?         @map("owner_id")
   createdById         Int?         @map("created_by_id")
   updatedById         Int?         @map("updated_by_id")
   createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -586,6 +590,7 @@ model TestCase {
   reviewer          User?             @relation("TestCaseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
   reviewRequestedBy User?             @relation("TestCaseReviewRequestedBy", fields: [reviewRequestedById], references: [id], onDelete: SetNull)
   reviewedBy        User?             @relation("TestCaseReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  owner             User?             @relation("TestCaseOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   createdBy         User?             @relation("TestCaseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy         User?             @relation("TestCaseUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   versions          TestCaseVersion[]
@@ -597,6 +602,7 @@ model TestCase {
   @@unique([suiteId, seq])
   @@unique([suiteId, code], map: "test_cases_suite_code_live_key", where: raw("code IS NOT NULL AND NOT is_deleted"))
   @@index([suiteId, sectionId])
+  @@index([suiteId, ownerId])
   @@index([tags], type: Gin)
   @@index([steps(ops: JsonbPathOps)], type: Gin)
   @@index([status, reviewerId], map: "test_cases_review_queue_idx", where: raw("status = 'in_review'"))

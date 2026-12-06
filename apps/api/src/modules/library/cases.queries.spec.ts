@@ -23,17 +23,20 @@ describe('caseFilterSql', () => {
     const where = caseFilterSql(2, {
       sectionIds: [5, 6],
       unsectioned: true,
-      caseType: 'Abnormal',
-      status: 'draft',
+      caseType: ['Abnormal', 'Boundary'],
+      status: ['draft', 'ready'],
+      ownerIds: [7],
       priority: ['critical', 'high'],
       tag: 'Smoke',
       q: '50%_x',
     });
     expect(where.text).toContain('tc.section_id IN ($2,$3)');
     expect(where.text).toContain('tc.section_id IS NULL');
-    expect(where.text).toContain('tc.case_type::text = $4');
-    expect(where.text).toContain('tc.priority::text IN ($6,$7)');
-    expect(where.text).toContain('lower(t.tag) = lower($8)');
+    expect(where.text).toContain('tc.case_type::text IN ($4,$5)');
+    expect(where.text).toContain('tc.status::text IN ($6,$7)');
+    expect(where.text).toContain('tc.owner_id IN ($8)');
+    expect(where.text).toContain('tc.priority::text IN ($9,$10)');
+    expect(where.text).toContain('lower(t.tag) = lower($11)');
     expect(where.text).toContain('tc.custom::text ILIKE');
     const pattern = '%50\\%\\_x%';
     expect(where.values).toEqual([
@@ -41,7 +44,10 @@ describe('caseFilterSql', () => {
       5,
       6,
       'Abnormal',
+      'Boundary',
       'draft',
+      'ready',
+      7,
       'critical',
       'high',
       'Smoke',

@@ -144,6 +144,7 @@ export function caseRow(overrides: Partial<TestCase> = {}): TestCase {
     code: null,
     title: 'Power ON from app',
     caseType: 'Normal',
+    ownerId: null,
     status: 'ready',
     priority: 'medium',
     tags: [],

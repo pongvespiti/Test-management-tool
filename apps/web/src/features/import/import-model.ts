@@ -53,7 +53,7 @@ export const TARGET_HINTS: Partial<Record<ImportTarget, string>> = {
   section_code: 'Code of the section, e.g. 3.2',
   code: 'Your own id, kept next to the system id',
   title: 'Required (or a case code)',
-  type: 'Normal / Abnormal; empty → Normal',
+  type: 'Normal / Abnormal / Boundary; empty → Normal',
   precondition: 'Multi-line text kept',
   procedure: 'Multi-line text kept',
   expected: 'Multi-line text kept',

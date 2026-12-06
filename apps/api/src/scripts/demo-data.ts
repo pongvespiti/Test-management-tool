@@ -136,6 +136,7 @@ export const DEMO_SUITES: readonly DemoSuite[] = [
       'Write setpoint': [
         ['Write setpoint 25 °C', 'Normal', 'high'],
         ['Write setpoint out of range', 'Abnormal', 'medium'],
+        ['Setpoint upper limit is 30 °C', 'Boundary', 'high'],
       ],
       'Error handling': [['Timeout when the unit is off', 'Abnormal', 'high']],
     },

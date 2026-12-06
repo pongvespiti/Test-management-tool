@@ -85,6 +85,8 @@ describe('CaseFormDialog', () => {
       code: '3-2-1',
       title: 'Fan speed',
       caseType: 'Abnormal',
+      // The person creating the case owns it unless they pick someone else.
+      ownerId: 1,
       status: 'ready',
       priority: 'critical',
       tags: ['wifi', 'smoke'],
@@ -98,6 +100,33 @@ describe('CaseFormDialog', () => {
       remark: '',
       summaryGroup: '',
       custom: { test_id: 'T-9', register: '40002', notes: 'Check twice' },
+    });
+  });
+
+  it('lets the creator hand the case to another owner, and offers Boundary', async () => {
+    const saved = makeCase({ id: 31, displayId: 'UOT-004' });
+    const { user, api, onClose, dialog } = renderForm({
+      handlers: {
+        'POST /projects/3/suites/1/cases': saved,
+        'GET /projects/3/members': [
+          { user: { id: 1, username: 'alice', displayName: 'Alice Tester' }, role: 'tester' },
+          { user: { id: 2, username: 'bob', displayName: 'Bob Lead' }, role: 'lead' },
+          { user: { id: 3, username: 'vera', displayName: 'Vera Viewer' }, role: 'viewer' },
+        ],
+      },
+    });
+    const owner = within(dialog).getByRole('combobox', { name: 'Owner' });
+    await waitFor(() => expect(owner).toHaveTextContent('Alice Tester'));
+    await user.click(within(dialog).getByRole('radio', { name: 'Boundary' }));
+    await user.type(within(dialog).getByLabelText('Title'), 'Upper limit');
+    await user.click(owner);
+    expect(screen.queryByRole('option', { name: /Vera Viewer/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: /Bob Lead/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create case' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(saved));
+    expect(api.find('POST', '/projects/3/suites/1/cases')[0]!.body).toMatchObject({
+      caseType: 'Boundary',
+      ownerId: 2,
     });
   });
 

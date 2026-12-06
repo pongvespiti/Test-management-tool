@@ -12,6 +12,7 @@ import type {
   SectionNode,
   SectionTreeDTO,
   SuiteDTO,
+  CaseFacetsDTO,
   TestCaseDTO,
 } from '@tmt/shared';
 import {
@@ -31,6 +32,8 @@ let lead: Client;
 let tester: Client;
 let viewer: Client;
 let leadId: number;
+let testerId: number;
+let viewerId: number;
 let projectId: number;
 let P: string;
 
@@ -51,6 +54,8 @@ beforeAll(async () => {
   leadId = (await createUser(t.prisma, 'lead')).id;
   const testerUser = await createUser(t.prisma, 'tester');
   const viewerUser = await createUser(t.prisma, 'viewer');
+  testerId = testerUser.id;
+  viewerId = viewerUser.id;
   projectId = (
     await createProject(t.prisma, 'LIB', [
       { userId: leadId, role: 'lead' },
@@ -267,6 +272,69 @@ describe('test cases', () => {
     const missing = await viewer.get(`${P}/suites/${suite.id}/cases?sectionId=999999`);
     expect(missing.status).toBe(404);
     expect(errorCode(missing)).toBe('SECTION_NOT_FOUND');
+  });
+
+  it('gives a case an owner (default: the creator) and filters and counts by owner and type', async () => {
+    const own = await newSuite('OWN');
+    const mine = await newCase(own.id, { title: 'Made by tester', caseType: 'Boundary' });
+    expect(mine.owner).toMatchObject({ id: testerId });
+    expect(mine.caseType).toBe('Boundary');
+    const given = await newCase(own.id, { title: 'Given to lead', ownerId: leadId });
+    expect(given.owner).toMatchObject({ id: leadId });
+    const nobody = await newCase(own.id, { title: 'No owner', ownerId: null });
+    expect(nobody.owner).toBeNull();
+    const refused = await tester.post(`${P}/suites/${own.id}/cases`, {
+      title: 'Viewer owner',
+      ownerId: viewerId,
+    });
+    expect(refused.status).toBe(422);
+    expect(errorCode(refused)).toBe('BAD_OWNER');
+
+    const list = async (query: string) =>
+      (
+        await expectStatus<Paged<TestCaseDTO>>(
+          viewer.get(`${P}/suites/${own.id}/cases${query}`),
+          200,
+        )
+      ).items.map((c) => c.title);
+    expect(await list(`?ownerId=${leadId}`)).toEqual(['Given to lead']);
+    expect(await list(`?ownerId=${leadId},${testerId}`)).toEqual([
+      'Made by tester',
+      'Given to lead',
+    ]);
+    expect(await list('?caseType=Boundary,Abnormal')).toEqual(['Made by tester']);
+    expect(await list('?status=draft,ready')).toHaveLength(3);
+
+    const facets = await expectStatus<CaseFacetsDTO>(
+      viewer.get(`${P}/suites/${own.id}/cases/facets?ownerId=${leadId}`),
+      200,
+    );
+    // The owner menu ignores the owner filter; the type menu keeps it.
+    expect(facets.owner).toEqual({ [String(testerId)]: 1, [String(leadId)]: 1 });
+    expect(facets.type).toEqual({ Normal: 1 });
+    expect(facets.status).toEqual({ ready: 1 });
+
+    const changed = await expectStatus<TestCaseDTO>(
+      tester.patch(`${P}/cases/${nobody.id}`, { ownerId: testerId }),
+      200,
+    );
+    expect(changed.owner).toMatchObject({ id: testerId });
+    const bulk = await expectStatus<{ affected: number }>(
+      tester.post(`${P}/suites/${own.id}/cases/bulk`, {
+        action: 'setOwner',
+        ids: [mine.id, given.id, nobody.id],
+        ownerId: leadId,
+      }),
+      200,
+    );
+    expect(bulk.affected).toBe(2);
+    expect(await list(`?ownerId=${leadId}`)).toHaveLength(3);
+    const badBulk = await tester.post(`${P}/suites/${own.id}/cases/bulk`, {
+      action: 'setOwner',
+      ids: [mine.id],
+      ownerId: viewerId,
+    });
+    expect(errorCode(badBulk)).toBe('BAD_OWNER');
   });
 
   it('versions edits with optimistic concurrency', async () => {

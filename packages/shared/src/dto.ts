@@ -267,6 +267,8 @@ export interface TestCaseDTO {
   code: string | null;
   title: string;
   caseType: CaseType;
+  /** Who answers for the case (default: the creator). */
+  owner: UserRef | null;
   status: CaseStatus;
   priority: CasePriority;
   tags: string[];
@@ -2077,6 +2079,17 @@ export interface RunFacetsDTO {
   planStatus: FacetCounts;
   tester: FacetCounts;
   build: FacetCounts;
+}
+
+/** Value counts of the Test cases filter menus (`GET …/suites/:id/cases/facets`). */
+export interface CaseFacetsDTO {
+  status: FacetCounts;
+  priority: FacetCounts;
+  type: FacetCounts;
+  /** Keyed by owner user id. */
+  owner: FacetCounts;
+  /** Keyed by tag, lower-case. */
+  tag: FacetCounts;
 }
 
 /** Value counts of the Defects filter menus (`GET …/defects/facets`). */

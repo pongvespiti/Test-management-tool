@@ -76,7 +76,7 @@ describe('GET /options', () => {
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
       values: {
         casePriorities: ['critical', 'high', 'medium', 'low'],
-        caseTypes: ['Normal', 'Abnormal'],
+        caseTypes: ['Normal', 'Abnormal', 'Boundary'],
         caseStatuses: ['draft', 'in_review', 'ready', 'deprecated'],
         resultStatuses: ['untested', 'ok', 'ng', 'ok_cond', 'blocked', 'nt', 'na'],
         planStatuses: ['draft', 'in_progress', 'completed'],

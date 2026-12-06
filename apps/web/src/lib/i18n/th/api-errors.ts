@@ -80,6 +80,8 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'The person is not a member of this project': 'บุคคลนี้ไม่ได้เป็นสมาชิกของโปรเจกต์นี้',
   'The release does not belong to this project': 'รุ่นปล่อยนี้ไม่ได้อยู่ในโปรเจกต์นี้',
   'The report template does not belong to this project': 'แม่แบบรายงานนี้ไม่ได้อยู่ในโปรเจกต์นี้',
+  'The owner must be a tester or lead of this project':
+    'เจ้าของเคสต้องเป็น tester หรือ lead ของโปรเจกต์นี้',
   'The reviewer must be a lead of this project': 'ผู้ตรวจทานต้องเป็น lead ของโปรเจกต์นี้',
   'The section does not belong to this suite': 'หมวดนี้ไม่ได้อยู่ในชุดทดสอบนี้',
   'The section still has cases or sub-sections': 'หมวดนี้ยังมีเคสหรือหมวดย่อยอยู่',

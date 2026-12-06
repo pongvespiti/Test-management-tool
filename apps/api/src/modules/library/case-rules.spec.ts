@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { caseRow } from '../../../test/unit/fixtures.js';
 import { createPrismaMock } from '../../../test/unit/prisma-mock.js';
 import {
+  assertOwner,
   assertReviewer,
   assertSharedSteps,
   assertStatusChange,
@@ -129,5 +130,34 @@ describe('assertReviewer', () => {
     } as never);
     await expect(assertReviewer(db, 10, 8)).rejects.toMatchObject({ code: 'BAD_REVIEWER' });
     await expect(assertReviewer(db, 10, null)).resolves.toBeUndefined();
+  });
+});
+
+describe('assertOwner', () => {
+  it('needs no check without an owner', async () => {
+    const { db } = createPrismaMock();
+    await expect(assertOwner(db, 10, null)).resolves.toBeUndefined();
+    await expect(assertOwner(db, 10, undefined)).resolves.toBeUndefined();
+    expect(db.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('accepts active testers, leads and administrators only', async () => {
+    const { db } = createPrismaMock();
+    const user = (isAdmin: boolean, isActive: boolean, roles: string[]) =>
+      ({ isAdmin, isActive, memberships: roles.map((role) => ({ role })) }) as never;
+    db.user.findUnique.mockResolvedValueOnce(user(false, true, ['tester']));
+    await expect(assertOwner(db, 10, 5)).resolves.toBeUndefined();
+    db.user.findUnique.mockResolvedValueOnce(user(false, true, ['lead']));
+    await expect(assertOwner(db, 10, 5)).resolves.toBeUndefined();
+    db.user.findUnique.mockResolvedValueOnce(user(true, true, []));
+    await expect(assertOwner(db, 10, 6)).resolves.toBeUndefined();
+    db.user.findUnique.mockResolvedValueOnce(user(false, true, ['viewer']));
+    await expect(assertOwner(db, 10, 7)).rejects.toMatchObject({ code: 'BAD_OWNER' });
+    db.user.findUnique.mockResolvedValueOnce(user(false, true, []));
+    await expect(assertOwner(db, 10, 8)).rejects.toMatchObject({ code: 'BAD_OWNER' });
+    db.user.findUnique.mockResolvedValueOnce(user(false, false, ['tester']));
+    await expect(assertOwner(db, 10, 9)).rejects.toMatchObject({ code: 'BAD_OWNER' });
+    db.user.findUnique.mockResolvedValueOnce(null);
+    await expect(assertOwner(db, 10, 10)).rejects.toMatchObject({ code: 'BAD_OWNER' });
   });
 });

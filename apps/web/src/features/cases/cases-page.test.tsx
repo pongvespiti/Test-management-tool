@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { CasesPage } from './cases-page';
 import {
@@ -26,6 +27,13 @@ function handlers(overrides: Record<string, unknown> = {}) {
     'GET /projects/3/suites': [suite],
     'GET /projects/3/suites/1/sections': makeTree(),
     'GET /projects/3/suites/1/cases': paged([first, second]),
+    'GET /projects/3/suites/1/cases/facets': {
+      status: { ready: 2 },
+      priority: { high: 2 },
+      type: { Normal: 2 },
+      owner: { '1': 1, '7': 1 },
+      tag: { smoke: 1 },
+    },
     'GET /projects/3/tags': [{ tag: 'smoke', count: 4 }],
     'GET /projects/3/cases/9': first,
     'GET /projects/3/comments': [],
@@ -35,6 +43,12 @@ function handlers(overrides: Record<string, unknown> = {}) {
 }
 
 const lead = { project: makeProject() };
+
+/** "+ Filter" → pick what to filter by. */
+const addFilter = async (user: UserEvent, name: string) => {
+  await user.click(screen.getByRole('button', { name: 'Filter' }));
+  await user.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }));
+};
 
 describe('CasesPage', () => {
   beforeEach(() => openUrl('/projects/3/cases'));
@@ -50,7 +64,9 @@ describe('CasesPage', () => {
     expect(screen.getByRole('button', { name: 'All cases 2' })).toHaveAttribute('aria-current');
     expect(screen.getByRole('button', { name: 'Power 1' })).toBeInTheDocument();
     const list = api.find('GET', '/projects/3/suites/1/cases')[0]!;
-    expect(Object.fromEntries(list.query)).toEqual({ page: '1' });
+    expect(Object.fromEntries(list.query)).toEqual({ page: '1', pageSize: '25' });
+    expect(screen.getByRole('columnheader', { name: 'Owner' })).toBeInTheDocument();
+    expect(within(row).getByText('Tester A')).toBeInTheDocument();
   });
 
   it('hides the editing actions from viewers', async () => {
@@ -77,7 +93,9 @@ describe('CasesPage', () => {
     openUrl(
       '/projects/3/cases?suite=1&q=power&status=draft&priority=critical,high&tag=smoke&page=2',
     );
-    const api = mockApi(handlers({ 'GET /projects/3/suites/1/cases': paged([first], 120) }));
+    const api = mockApi(
+      handlers({ 'GET /projects/3/suites/1/cases': { ...paged([first], 120), pageSize: 25 } }),
+    );
     const { user, rerender } = renderWithProviders(<CasesPage />, lead);
     await screen.findByRole('row', { name: /UOT-001/ });
     expect(Object.fromEntries(api.find('GET', '/projects/3/suites/1/cases')[0]!.query)).toEqual({
@@ -86,19 +104,25 @@ describe('CasesPage', () => {
       priority: 'critical,high',
       tag: 'smoke',
       page: '2',
+      pageSize: '25',
     });
-    expect(screen.getByText('51–100 of 120')).toBeInTheDocument();
+    expect(screen.getByText('26–50 of 120 cases')).toBeInTheDocument();
     expect(screen.getByLabelText('Search cases in this suite')).toHaveValue('power');
-    expect(screen.getByRole('combobox', { name: 'Filter by tag' })).toHaveTextContent('smoke');
+    // The first two chips show, the rest fold into "+N more".
+    expect(screen.getByRole('button', { name: 'Change filter Status' })).toHaveTextContent('Draft');
+    expect(screen.getByRole('button', { name: 'Change filter Priority' })).toHaveTextContent(
+      'Critical, +1',
+    );
+    expect(screen.getByRole('button', { name: /1 more filters: Tag/ })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Page 3' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
     expect(urlParams().page).toBe('3');
 
     await user.click(screen.getByRole('button', { name: 'Power 1' }));
     expect(urlParams()).toMatchObject({ section: '11', q: 'power' });
     expect(urlParams().page).toBeUndefined();
 
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(urlParams()).toEqual({ suite: '1', section: '11' });
 
     followUrl();
@@ -112,27 +136,64 @@ describe('CasesPage', () => {
     );
   });
 
-  it('filters by type, priority and the unsectioned cases', async () => {
-    mockApi(handlers());
+  it('filters by type, priority, owner, "Mine" and the unsectioned cases', async () => {
+    mockApi(
+      handlers({
+        'GET /projects/3/members': [
+          { user: { id: 7, username: 'tester.a', displayName: 'Tester A' }, role: 'tester' },
+          { user: { id: 8, username: 'viewer.a', displayName: 'Viewer A' }, role: 'viewer' },
+        ],
+      }),
+    );
     const { user, rerender } = renderWithProviders(<CasesPage />, lead);
+    const sync = () => {
+      followUrl();
+      rerender(<CasesPage />);
+    };
     await screen.findByRole('row', { name: /UOT-001/ });
-    await user.click(screen.getByRole('combobox', { name: 'Filter by type' }));
-    await user.click(await screen.findByRole('option', { name: 'Abnormal' }));
+    await addFilter(user, 'Type');
+    await user.click(await screen.findByRole('checkbox', { name: /Abnormal/ }));
     expect(urlParams().type).toBe('Abnormal');
-    await user.click(screen.getByRole('button', { name: 'Filter by priority' }));
-    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Low' }));
-    expect(urlParams().priority).toBe('low');
-    followUrl();
-    rerender(<CasesPage />);
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Critical' }));
-    expect(urlParams().priority).toBe('critical,low');
-    followUrl();
-    rerender(<CasesPage />);
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Low' }));
-    expect(urlParams().priority).toBe('critical');
+    sync();
+    // Boundary is one of the types, in the order the server lists them.
+    await user.click(screen.getByRole('checkbox', { name: /Boundary/ }));
+    expect(urlParams().type).toBe('Abnormal,Boundary');
+    sync();
     await user.keyboard('{Escape}');
+    await addFilter(user, 'Priority');
+    await user.click(await screen.findByRole('checkbox', { name: /Low/ }));
+    expect(urlParams().priority).toBe('low');
+    sync();
+    await user.click(screen.getByRole('checkbox', { name: /Critical/ }));
+    expect(urlParams().priority).toBe('low,critical');
+    sync();
+    await user.keyboard('{Escape}');
+    await addFilter(user, 'Owner');
+    // Only people who can edit the library own cases.
+    expect(screen.queryByRole('checkbox', { name: /Viewer A/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('checkbox', { name: /Tester A/ }));
+    expect(urlParams().owner).toBe('7');
+    sync();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: /^Mine/ }));
+    expect(urlParams().owner).toBe('me');
+    sync();
+    expect(screen.getByRole('button', { name: /^Mine/ })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: /^Mine/ }));
+    expect(urlParams().owner).toBeUndefined();
     await user.click(screen.getByRole('button', { name: 'Unsectioned 1' }));
     expect(urlParams().section).toBe('none');
+  });
+
+  it('keeps the page size chosen in the footer', async () => {
+    mockApi(
+      handlers({ 'GET /projects/3/suites/1/cases': { ...paged([first], 120), pageSize: 25 } }),
+    );
+    const { user } = renderWithProviders(<CasesPage />, lead);
+    await screen.findByRole('row', { name: /UOT-001/ });
+    await user.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    await user.click(await screen.findByRole('option', { name: '50' }));
+    expect(urlParams().size).toBe('50');
   });
 
   it('searches after typing and at once on Enter', async () => {
@@ -203,8 +264,8 @@ describe('CasesPage', () => {
     const { user } = renderWithProviders(<CasesPage />, lead);
     expect(await screen.findByText('No test cases match')).toBeInTheDocument();
     fail = true;
-    await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
-    await user.click(await screen.findByRole('option', { name: 'Draft' }));
+    await addFilter(user, 'Status');
+    await user.click(await screen.findByRole('checkbox', { name: /Draft/ }));
     expect(urlParams().status).toBe('draft');
   });
 
@@ -226,6 +287,39 @@ describe('CasesPage', () => {
       priority: 'critical',
     });
     await waitFor(() => expect(screen.queryByText('2 cases selected')).not.toBeInTheDocument());
+  });
+
+  it('assigns an owner to the selection, or clears it', async () => {
+    const api = mockApi(
+      handlers({
+        'POST /projects/3/suites/1/cases/bulk': { affected: 2 },
+        'GET /projects/3/members': [
+          { user: { id: 7, username: 'tester.a', displayName: 'Tester A' }, role: 'tester' },
+        ],
+      }),
+    );
+    const bodies = () => api.find('POST', '/projects/3/suites/1/cases/bulk').map((c) => c.body);
+    const { user } = renderWithProviders(<CasesPage />, lead);
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Select all cases on this page' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Assign owner' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Assign owner to 2 cases' });
+    expect(within(dialog).getByRole('button', { name: 'Assign owner' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('combobox', { name: 'Owner' }));
+    await user.click(await screen.findByRole('option', { name: /Tester A/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Assign owner' }));
+    await waitFor(() => expect(bodies()).toHaveLength(1));
+    expect(bodies()[0]).toEqual({ ids: [9, 10], action: 'setOwner', ownerId: 7 });
+
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Select all cases on this page' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Assign owner' }));
+    const again = await screen.findByRole('dialog', { name: 'Assign owner to 2 cases' });
+    await user.click(within(again).getByRole('button', { name: 'Clear owner' }));
+    await waitFor(() => expect(bodies()).toHaveLength(2));
+    expect(bodies()[1]).toEqual({ ids: [9, 10], action: 'setOwner', ownerId: null });
   });
 
   it('moves, tags, submits and deletes the selection', async () => {

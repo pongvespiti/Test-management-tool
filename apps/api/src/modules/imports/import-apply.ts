@@ -214,6 +214,7 @@ async function applyCreates(
       custom: cleanCustom(plan.fieldDefs, p.custom),
       sortOrder,
       source: { fileName: ctx.fileName, sheet: plan.parsed.sheet, row: p.row },
+      ownerId: ctx.userId,
       createdById: ctx.userId,
       updatedById: ctx.userId,
     };

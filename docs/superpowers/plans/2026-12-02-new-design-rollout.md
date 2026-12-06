@@ -117,3 +117,14 @@ Import, Settings, API tokens, Projects, device QR page, stand import) are not ch
   in the pane. Stands: the stand opens as a bottom sheet on phones; request rows under a state
   heading drop the repeated pill. Kept different: Defects title/New defect stay in the page header
   like every list; no result filter on Test runs (board 2A has none).
+- 2026-12-09: **R4 done** (Test cases, board 1A + 1C menus): one-line filter bar (search, "Mine"
+  pill, "+ Filter" → Status / Priority / Owner / Type / Tag with value counts, several values per
+  menu, `GET …/suites/:id/cases/facets`), new **Owner** column and field (default = creator, bulk
+  "Assign owner" / "Clear owner"), **Boundary** is a real `CaseType` (migration
+  `20261209000000_case_owner_boundary`; Excel import/export write "Boundary"), paging footer,
+  filters in the URL. Tests: shared 160+, API unit 678, e2e 400, web 1049, excel 76. Checked in the
+  real browser (English and Thai, 1440 px), no console errors. Differences left: no sortable column
+  headers (server order = suite order), relative dates ("6 days ago") stay English in Thai (old
+  limit), the sections panel stays beside the list (board 1A has no such panel; kept because the
+  suite tree is how cases are organised), the table scrolls sideways below ~1400 px when custom
+  field columns are shown. Next: R4b (defect statuses Assigned / Ready for Verification), then R4c.

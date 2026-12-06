@@ -31,6 +31,8 @@ export const qk = {
   cases: (projectId: number) => ['cases', projectId] as const,
   caseList: (projectId: number, suiteId: number, params: object) =>
     ['cases', projectId, 'list', suiteId, params] as const,
+  caseFacets: (projectId: number, suiteId: number, params: object) =>
+    ['cases', projectId, 'facets', suiteId, params] as const,
   caseSearch: (projectId: number, q: string, limit: number) =>
     ['cases', projectId, 'search', q, limit] as const,
   case: (projectId: number, caseId: number) => ['cases', projectId, 'one', caseId] as const,

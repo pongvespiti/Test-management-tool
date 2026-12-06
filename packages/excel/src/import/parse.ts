@@ -427,6 +427,7 @@ export function parseGrid(grid: Grid, opts: ParseOptions): ParsedImport {
     if (typeCols.length > 0) {
       if (!typeRaw) warnings.add('type_defaulted', 'Type is empty — set to Normal', r);
       else if (/^abnormal/i.test(typeRaw)) caseType = 'Abnormal';
+      else if (/^boundary/i.test(typeRaw)) caseType = 'Boundary';
       else if (!/^normal/i.test(typeRaw)) {
         warnings.add('unknown_type', `Unknown type “${typeRaw.slice(0, 40)}” — set to Normal`, r);
       }

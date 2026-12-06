@@ -4,6 +4,7 @@ import type { FieldDef, TestCaseDTO } from '@tmt/shared';
 import { CaseStatusBadge, CaseTypeBadge } from '@/components/common/badges';
 import { CasePriorityLabel } from '@/components/common/case-priority-label';
 import { MonoId } from '@/components/common/mono-id';
+import { UserAvatar } from '@/features/collab/user-avatar';
 import { TagList } from '@/components/common/tag-list';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -47,7 +48,7 @@ export function CaseTable({
   const selectedOnPage = selection ? pageIds.filter((id) => selection.ids.has(id)).length : 0;
 
   return (
-    <Table className="min-w-[800px]">
+    <Table className="min-w-[810px]">
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           {selection && (
@@ -65,20 +66,21 @@ export function CaseTable({
               />
             </TableHead>
           )}
-          <TableHead className="w-[124px]">{t('ID')}</TableHead>
+          <TableHead className="w-[104px]">{t('ID')}</TableHead>
           <TableHead className="w-11 px-0 text-center" title={t('Priority')}>
             <span aria-hidden="true">{t('Pri.')}</span>
             <span className="sr-only">{t('Priority')}</span>
           </TableHead>
-          <TableHead className="min-w-[220px]">{t('Title')}</TableHead>
-          <TableHead className="w-[104px]">{t('Type')}</TableHead>
-          <TableHead className="w-[112px]">{t('Status')}</TableHead>
+          <TableHead className="min-w-[200px]">{t('Title')}</TableHead>
+          <TableHead className="w-[92px]">{t('Type')}</TableHead>
+          <TableHead className="w-[128px]">{t('Owner')}</TableHead>
+          <TableHead className="w-[100px]">{t('Status')}</TableHead>
           {columns.map((f) => (
             <TableHead key={f.key} className="max-w-[220px] min-w-[120px] truncate">
               {f.label}
             </TableHead>
           ))}
-          <TableHead className="w-[130px]">{t('Updated')}</TableHead>
+          <TableHead className="w-[104px]">{t('Updated')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -139,6 +141,16 @@ export function CaseTable({
               </TableCell>
               <TableCell>
                 <CaseTypeBadge type={c.caseType} />
+              </TableCell>
+              <TableCell>
+                {c.owner ? (
+                  <span className="flex min-w-0 items-center gap-2 text-sm">
+                    <UserAvatar user={c.owner} size={22} />
+                    <span className="min-w-0 truncate">{c.owner.displayName}</span>
+                  </span>
+                ) : (
+                  <span className="text-sm text-muted-foreground">—</span>
+                )}
               </TableCell>
               <TableCell>
                 <CaseStatusBadge status={c.status} />

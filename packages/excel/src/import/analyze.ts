@@ -175,7 +175,7 @@ function suggestFor(
   return { target };
 }
 
-/** True unless most filled cells hold something other than Normal/Abnormal. */
+/** True unless most filled cells hold something other than Normal/Abnormal/Boundary. */
 function looksLikeCaseType(grid: Grid, shape: TableShape, col: number): boolean {
   let filled = 0;
   let other = 0;
@@ -183,7 +183,7 @@ function looksLikeCaseType(grid: Grid, shape: TableShape, col: number): boolean 
     const t = normalizeLine(grid.text(r, col));
     if (!t) continue;
     filled++;
-    if (!/^(ab)?normal\b/i.test(t)) other++;
+    if (!/^((ab)?normal|boundary)\b/i.test(t)) other++;
   }
   return filled === 0 || other * 2 <= filled;
 }

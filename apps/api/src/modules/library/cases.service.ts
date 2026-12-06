@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma, Suite, TestCase } from '@tmt/database';
 import {
   normalizeText,
+  type CaseFacetsDTO,
+  type CaseFacetsQuery,
   type CaseRunHistoryItem,
   type CaseSearchResultDTO,
   type CaseStatus,
@@ -18,10 +20,12 @@ import { conflict, notFound } from '../../common/errors/app.exception.js';
 import { isRecordNotFound, isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import { paged, pageWindow } from '../../common/http/pagination.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
+import { withoutFilters } from '../../common/lists/facets.js';
 import { loadUserRefs, refOf } from '../../common/users/user-refs.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import {
+  assertOwner,
   assertSectionInSuite,
   assertSharedSteps,
   assertStatusChange,
@@ -32,8 +36,10 @@ import {
   reviewEnforced,
 } from './case-rules.js';
 import {
+  caseFacets,
   caseFilterSql,
   caseRunHistory,
+  type CaseFilter,
   countCases,
   orderedCases,
   searchProjectCases,
@@ -61,28 +67,42 @@ export class CasesService {
     private readonly activity: ActivityService,
   ) {}
 
-  /** One page of a suite's cases in library order, with all list filters. */
-  async list(projectId: number, suiteId: number, q: ListCasesQuery): Promise<Paged<TestCaseDTO>> {
-    const db = this.prisma.db;
-    const suite = await getSuite(db, projectId, suiteId);
-    const tree = await loadSectionTree(db, suite.id);
+  /** List filters of a query as the SQL filter (sections resolved against the suite's tree). */
+  private filterOf(tree: SectionTree, q: ListCasesQuery | CaseFacetsQuery): CaseFilter {
     let sectionIds: number[] | undefined;
     if (q.sectionId !== undefined) {
       if (!tree.byId.has(q.sectionId)) throw notFound('Section', 'SECTION_NOT_FOUND');
       sectionIds = q.includeSubsections ? tree.subtreeIds(q.sectionId) : [q.sectionId];
     }
-    const where = caseFilterSql(suite.id, {
+    return {
       sectionIds,
       unsectioned: q.unsectioned,
       caseType: q.caseType,
       status: q.status,
       priority: q.priority,
+      ownerIds: q.ownerId,
       tag: q.tag,
       q: q.q,
-    });
+    };
+  }
+
+  /** One page of a suite's cases in library order, with all list filters. */
+  async list(projectId: number, suiteId: number, q: ListCasesQuery): Promise<Paged<TestCaseDTO>> {
+    const db = this.prisma.db;
+    const suite = await getSuite(db, projectId, suiteId);
+    const tree = await loadSectionTree(db, suite.id);
+    const where = caseFilterSql(suite.id, this.filterOf(tree, q));
     const total = await countCases(db, where);
     const rows = await orderedCases(db, where, tree, pageWindow(q.page, q.pageSize));
     return paged(await suiteCaseDTOs(db, rows, suite, tree), total, q.page, q.pageSize);
+  }
+
+  /** How many cases each value of each filter menu matches, that menu's own filter left out. */
+  async facets(projectId: number, suiteId: number, q: CaseFacetsQuery): Promise<CaseFacetsDTO> {
+    const db = this.prisma.db;
+    const suite = await getSuite(db, projectId, suiteId);
+    const filter = this.filterOf(await loadSectionTree(db, suite.id), q);
+    return caseFacets(db, suite.id, (leftOut) => withoutFilters(filter, leftOut));
   }
 
   /** Best matches for a free text across every active suite of the project (header search). */
@@ -106,6 +126,7 @@ export class CasesService {
     const suite = await getSuite(db, ctx.id, suiteId);
     const tree = await loadSectionTree(db, suite.id);
     assertSectionInSuite(tree, input.sectionId);
+    await assertOwner(db, ctx.id, input.ownerId);
     const policy = await loadReviewPolicy(db, ctx.id, ctx.role);
     const status = createStatus(input.status, policy);
     const steps = normalizeSteps(input.steps);
@@ -149,6 +170,9 @@ export class CasesService {
     if (input.sectionId !== undefined) {
       assertSectionInSuite(await loadSectionTree(db, suite.id), input.sectionId);
     }
+    if (input.ownerId !== undefined && input.ownerId !== c.ownerId) {
+      await assertOwner(db, ctx.id, input.ownerId);
+    }
     const policy = await loadReviewPolicy(db, ctx.id, ctx.role);
     if (input.status !== undefined) assertStatusChange(c.status, input.status, policy);
     const steps = input.steps !== undefined ? normalizeSteps(input.steps) : undefined;
@@ -179,6 +203,7 @@ export class CasesService {
       ...(input.code !== undefined && { code: input.code }),
       ...(input.title !== undefined && { title: input.title }),
       ...(input.caseType !== undefined && { caseType: input.caseType }),
+      ...(input.ownerId !== undefined && { ownerId: input.ownerId }),
       status,
       ...(input.priority !== undefined && { priority: input.priority }),
       ...(input.tags !== undefined && { tags: input.tags }),

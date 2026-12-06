@@ -47,12 +47,12 @@ export function UserSelect({
     .toSorted((a, b) => a.label.localeCompare(b.label));
   return (
     <Select
-      value={value === null ? NONE : String(value)}
+      value={value === null ? (clearable ? NONE : '') : String(value)}
       onValueChange={(v) => onChange(v === NONE ? null : Number(v))}
       disabled={disabled || members.isPending}
     >
       <SelectTrigger id={id} className="w-full" {...aria}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={t(placeholder)} />
       </SelectTrigger>
       <SelectContent>
         {clearable && (

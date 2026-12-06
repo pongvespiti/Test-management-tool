@@ -51,5 +51,6 @@ Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
   re-created). Helpers: `createTestApp()`, `createUser()`, `login()` in `test/helpers.ts`.
 - New migrations must also be applied to the test database used by e2e (the helpers do it from the
   migration folder).
-- Pending here: nothing specific; R4 Excel touches `packages/excel` and the export routes in
+- Cases (R4): `test_cases.owner_id` (default = creator, bulk `setOwner`), `CaseType.Boundary`, list filters are SQL (`caseFilterSql`) and `GET …/cases/facets` counts each menu with its own filter left out. Excel import/export write "Boundary" in the case-type cell.
+- Pending here: nothing specific; Excel changes touch `packages/excel` and the export routes in
   `modules/reports` / `modules/test-plan`.

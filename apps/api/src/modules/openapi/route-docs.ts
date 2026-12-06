@@ -331,9 +331,16 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'GET /api/v1/projects/{projectId}/suites/{suiteId}/cases': {
     tag: 'Library',
-    summary: 'Test cases of a suite (tree order, paged)',
+    summary:
+      'Test cases of a suite (tree order, paged; status, type, priority and owner take several values)',
     success: 200,
     response: 'Paged<TestCaseDTO>',
+  },
+  'GET /api/v1/projects/{projectId}/suites/{suiteId}/cases/facets': {
+    tag: 'Library',
+    summary: 'Value counts of the case list filter menus (each menu leaves its own filter out)',
+    success: 200,
+    response: 'CaseFacetsDTO',
   },
   'GET /api/v1/projects/{projectId}/cases/search': {
     tag: 'Library',
@@ -352,7 +359,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'POST /api/v1/projects/{projectId}/suites/{suiteId}/cases/bulk': {
     tag: 'Library',
-    summary: 'Bulk action on cases (move, status, type, priority, tags, review, delete)',
+    summary: 'Bulk action on cases (move, status, type, priority, owner, tags, review, delete)',
     notes: '`delete` and `approve` need the lead role.',
     success: 200,
     response: '{ affected: number }',
@@ -780,7 +787,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'GET /api/v1/projects/{projectId}/runs': {
     tag: 'Runs',
-    summary: 'Runs of every plan (most recently changed first, or in group order with group=topic; paged)',
+    summary:
+      'Runs of every plan (most recently changed first, or in group order with group=topic; paged)',
     success: 200,
     response: 'Paged<RunDTO>',
   },

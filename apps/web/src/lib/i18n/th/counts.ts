@@ -85,4 +85,7 @@ export const TH_COUNTS: Readonly<Record<string, string>> = {
   'already had it': 'เป็นค่านี้อยู่แล้ว',
   'did not have them': 'ไม่มีแท็กเหล่านี้',
   'were skipped (already in review or deprecated)': 'ถูกข้าม (อยู่ระหว่างตรวจทานหรือเลิกใช้แล้ว)',
+  'Owner assigned': 'มอบหมายเจ้าของแล้ว',
+  'Owner cleared': 'ล้างเจ้าของแล้ว',
+  'already had this owner': 'เป็นเจ้าของคนนี้อยู่แล้ว',
 };
