@@ -51,7 +51,7 @@ export function SortableHead<K extends string>({
         onClick={() => onSort(nextSort(sort, id))}
         aria-label={t('Sort by {name}', { name: name.toLowerCase() })}
         className={cn(
-          'inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+          'inline-flex items-center gap-1 [text-transform:inherit] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
           on && 'text-foreground',
         )}
       >

@@ -37,6 +37,8 @@ interface CaseListPanelProps {
   onOpen: (tc: TestCaseDTO) => void;
   /** Present when bulk actions are allowed. */
   selection?: { ids: ReadonlySet<number>; set: (ids: ReadonlySet<number>) => void };
+  /** Controls in front of the search box. */
+  leading?: React.ReactNode;
 }
 
 /** Toolbar, bulk actions, case table and paging of the library. */
@@ -52,6 +54,7 @@ export function CaseListPanel({
   showSection,
   onOpen,
   selection,
+  leading,
 }: CaseListPanelProps) {
   const t = useT();
   const page = cases.data;
@@ -86,6 +89,7 @@ export function CaseListPanel({
   return (
     <Card className="min-w-0 gap-0 py-0">
       <CaseToolbar
+        leading={leading}
         url={url}
         counts={counts}
         onChange={onFilter}

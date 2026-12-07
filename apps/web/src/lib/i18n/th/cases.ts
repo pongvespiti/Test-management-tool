@@ -163,4 +163,5 @@ export const TH_CASES: Readonly<Record<string, string>> = {
     'เจ้าของรับผิดชอบเคสนี้ “ล้างเจ้าของ” จะทำให้เคสไม่มีเจ้าของ',
   'Clear owner': 'ล้างเจ้าของ',
   Mine: 'ของฉัน',
+  'Show the whole suite': 'แสดงทั้งชุดทดสอบ',
 };

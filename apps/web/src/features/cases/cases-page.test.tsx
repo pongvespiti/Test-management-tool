@@ -211,6 +211,29 @@ describe('CasesPage', () => {
     await waitFor(() => expect(owner()).toHaveAttribute('aria-sort', 'descending'));
   });
 
+  it('folds the Sections panel away and keeps the suite and section in the bar', async () => {
+    openUrl('/projects/3/cases?suite=1&section=11');
+    mockApi(handlers());
+    const { user } = renderWithProviders(<CasesPage />, lead);
+    await screen.findByRole('row', { name: /UOT-001/ });
+    const toggle = screen.getByRole('button', { name: 'Sections' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'New section' })).toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: 'New section' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Suite' })).toHaveTextContent(/\(UOT\)/);
+    expect(screen.getByText('Power')).toBeInTheDocument();
+    expect(window.localStorage.getItem('tmt:casesSectionsPanel')).toBe('closed');
+    await user.click(screen.getByRole('button', { name: 'Show the whole suite' }));
+    expect(urlParams()).toEqual({ suite: '1' });
+
+    await user.click(toggle);
+    expect(screen.getByRole('button', { name: 'New section' })).toBeInTheDocument();
+    expect(window.localStorage.getItem('tmt:casesSectionsPanel')).toBeNull();
+  });
+
   it('keeps the page size chosen in the footer', async () => {
     mockApi(
       handlers({ 'GET /projects/3/suites/1/cases': { ...paged([first], 120), pageSize: 25 } }),

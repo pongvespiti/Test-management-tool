@@ -25,13 +25,22 @@ interface CaseToolbarProps {
   onClearAll: () => void;
   /** The line under the bar (case count). */
   below: React.ReactNode;
+  /** Controls in front of the search box (Sections button, suite picker). */
+  leading?: React.ReactNode;
 }
 
 /**
  * Filter bar of the case list (design board 1A): search, "Mine", chips for Status, Priority, Owner,
  * Type and Tag, each menu with the number of cases a value matches.
  */
-export function CaseToolbar({ url, counts, onChange, onClearAll, below }: CaseToolbarProps) {
+export function CaseToolbar({
+  url,
+  counts,
+  onChange,
+  onClearAll,
+  below,
+  leading,
+}: CaseToolbarProps) {
   const t = useT();
   const { user } = useAuth();
   const { projectId } = useProject();
@@ -164,26 +173,29 @@ export function CaseToolbar({ url, counts, onChange, onClearAll, below }: CaseTo
   return (
     <FilterBar
       search={
-        <SearchInput
-          placeholder={t('Search this suite: id, code, title, steps…')}
-          aria-label={t('Search cases in this suite')}
-          className="max-w-[300px] flex-[0_1_300px]"
-          value={text}
-          onValueChange={(value) => {
-            setText(value);
-            commit.run(value);
-          }}
-          onClear={() => {
-            commit.cancel();
-            setText('');
-            onChange({ q: '' });
-          }}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return;
-            commit.cancel();
-            onChange({ q: text.trim() });
-          }}
-        />
+        <>
+          {leading}
+          <SearchInput
+            placeholder={t('Search this suite: id, code, title, steps…')}
+            aria-label={t('Search cases in this suite')}
+            className="max-w-[300px] flex-[0_1_300px]"
+            value={text}
+            onValueChange={(value) => {
+              setText(value);
+              commit.run(value);
+            }}
+            onClear={() => {
+              commit.cancel();
+              setText('');
+              onChange({ q: '' });
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              commit.cancel();
+              onChange({ q: text.trim() });
+            }}
+          />
+        </>
       }
       quick={
         user && (
