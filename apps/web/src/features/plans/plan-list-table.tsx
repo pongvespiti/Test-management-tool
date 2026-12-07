@@ -3,9 +3,8 @@
 import type { PlanDTO } from '@tmt/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type MouseEvent } from 'react';
-import { ExpandToggle } from '@/components/common/expand-toggle';
-import { Badge } from '@/components/ui/badge';
+import type { MouseEvent } from 'react';
+import { GroupHeaderRow } from '@/components/common/group-header-row';
 import {
   Table,
   TableBody,
@@ -15,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { HEAD_ROW, TH } from '@/features/reports/report-ui';
+import { useFoldedGroups } from '@/hooks/use-folded-groups';
 import { formatDateSpan, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
@@ -42,14 +42,7 @@ export function PlanListTable({
   actions: PlanRowActions;
 }) {
   const t = useT();
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (key: string) =>
-    setClosed((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const folding = useFoldedGroups();
 
   return (
     <Table className="min-w-[960px]">
@@ -67,10 +60,10 @@ export function PlanListTable({
       </TableHeader>
       <TableBody>
         {groups.map((g) => {
-          const open = !grouped || !closed.has(g.key);
+          const open = !grouped || folding.isOpen(g.key);
           return [
             grouped && (
-              <GroupRow key={g.key} group={g} open={open} onToggle={() => toggle(g.key)} />
+              <GroupRow key={g.key} group={g} open={open} onToggle={() => folding.toggle(g.key)} />
             ),
             ...(open ? g.plans.map((p) => <PlanRow key={p.id} plan={p} actions={actions} />) : []),
           ];
@@ -91,30 +84,16 @@ function GroupRow({
   onToggle: () => void;
 }) {
   const t = useT();
-  const name = group.release?.name ?? t('No release');
   const { startDate, endDate } = group.release ?? { startDate: null, endDate: null };
   return (
-    <TableRow className="cursor-pointer bg-muted/60 hover:bg-muted" onClick={onToggle}>
-      <TableCell colSpan={COLUMNS - 1} className="py-2.5 pl-3">
-        <div className="flex items-center gap-2">
-          <ExpandToggle
-            open={open}
-            label={t(open ? 'Collapse {name}' : 'Expand {name}', { name })}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-          />
-          <span className="font-semibold">{name}</span>
-          <Badge variant="outline" className="rounded-full bg-background px-2">
-            {group.plans.length}
-          </Badge>
-        </div>
-      </TableCell>
-      <TableCell className="py-2.5 pr-5 text-right text-xs whitespace-nowrap text-muted-foreground">
-        {formatDateSpan(startDate, endDate)}
-      </TableCell>
-    </TableRow>
+    <GroupHeaderRow
+      name={group.release?.name ?? t('No release')}
+      count={group.plans.length}
+      open={open}
+      onToggle={onToggle}
+      columns={COLUMNS}
+      aside={formatDateSpan(startDate, endDate)}
+    />
   );
 }
 

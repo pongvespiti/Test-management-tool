@@ -100,6 +100,9 @@ describe('GET /options', () => {
         defectPriorities: ['high', 'medium', 'low'],
         defectSorts: ['updated', 'created', 'severity', 'priority'],
         caseSorts: ['id', 'title', 'owner', 'updated'],
+        deviceKinds: ['unit', 'phone', 'router', 'other'],
+        deviceStatuses: ['available', 'in_use', 'repair'],
+        sessionStatuses: ['planned', 'in_progress', 'completed'],
       },
       defectViews: [
         { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },

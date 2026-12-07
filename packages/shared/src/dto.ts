@@ -2214,4 +2214,8 @@ export interface OptionValuesDTO {
   defectSorts: DefectSort[];
   /** Sortable columns of the test case list. */
   caseSorts: CaseSort[];
+  /** Kinds and statuses of lab devices, and statuses of exploratory sessions, in display order. */
+  deviceKinds: DeviceKind[];
+  deviceStatuses: DeviceStatus[];
+  sessionStatuses: SessionStatus[];
 }

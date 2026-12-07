@@ -182,7 +182,6 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'Not started.': 'ยังไม่เริ่ม',
   'Report a new defect on the': 'แจ้ง defect ใหม่ในหน้า',
   ', then link it here.': ', แล้วเชื่อมที่นี่',
-  box: 'กล่อง',
   'Used by views A and C, by the "as on screen" print styles and by Excel styles A and C. The formal style stays black and white. Colours of single types and values are set in the Device library.':
     'ใช้กับมุมมอง A และ C รูปแบบพิมพ์ "as on screen" และรูปแบบ Excel A และ C รูปแบบทางการยังเป็นขาวดำ สีของแต่ละชนิดและค่าตั้งในคลังอุปกรณ์',
   'is hard to read on its background': 'อ่านยากบนพื้นหลังของมัน',

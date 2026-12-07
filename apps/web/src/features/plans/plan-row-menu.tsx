@@ -20,7 +20,7 @@ export function PlanRowMenu({ plan, actions }: { plan: PlanDTO; actions: PlanRow
     <RowMenu
       name={plan.docNo}
       items={[
-        { label: 'Open', onSelect: () => router.push(routes.plan(projectId, plan.id)) },
+        { label: 'Open|menu', onSelect: () => router.push(routes.plan(projectId, plan.id)) },
         { label: 'Export Excel…', onSelect: () => actions.onExport(plan) },
         {
           label: 'Print',

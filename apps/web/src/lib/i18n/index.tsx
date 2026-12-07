@@ -26,11 +26,17 @@ const STORAGE_KEY = 'tmt.locale';
 export type TextValues = Readonly<Record<string, string | number | boolean | null | undefined>>;
 
 /**
+ * `Open|menu`: the lowercase words after a `|` tell apart two English texts that are the same
+ * word (the status "Open" and the menu item "Open"); they are never shown.
+ */
+const withoutContext = (text: string) => text.replace(/\|[a-z ]+$/, '');
+
+/**
  * Text in the chosen language; text that has no translation is returned unchanged. `{name}` marks
  * in the text are replaced by `values.name`, in English as well as in Thai.
  */
 export function translate(locale: Locale, text: string, values?: TextValues): string {
-  const base = locale === 'th' ? (TH[text] ?? text) : text;
+  const base = locale === 'th' ? (TH[text] ?? withoutContext(text)) : withoutContext(text);
   if (!values) return base;
   return base.replace(/\{(\w+)\}/g, (mark, name: string) =>
     name in values ? shown(values[name]) : mark,

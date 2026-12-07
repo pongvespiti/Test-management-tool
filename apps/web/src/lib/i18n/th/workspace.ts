@@ -143,5 +143,4 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Not handed out': 'ยังไม่ได้มอบหมาย',
   '{name} · no run yet': '{name} · ยังไม่มีรอบทดสอบ',
   Assign: 'มอบหมาย',
-  'QR stickers for devices': 'สติกเกอร์ QR ของอุปกรณ์',
 };

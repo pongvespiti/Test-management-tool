@@ -195,7 +195,7 @@ function SharedStepLibrary() {
               <RowMenu
                 name={s.name}
                 items={[
-                  { label: 'Open', onSelect: () => select(s.id) },
+                  { label: 'Open|menu', onSelect: () => select(s.id) },
                   {
                     label: 'Edit',
                     onSelect: () => editor.open({ sharedStep: s }),

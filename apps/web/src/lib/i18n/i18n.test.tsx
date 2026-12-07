@@ -36,6 +36,17 @@ describe('translate', () => {
 
 const as = () => ({ project: makeProject({ myRole: 'tester' }) });
 
+describe('translate with a context', () => {
+  it('tells two texts with the same English word apart and never shows the context', () => {
+    expect(translate('en', 'Open|menu')).toBe('Open');
+    expect(translate('en', 'Open')).toBe('Open');
+    expect(translate('th', 'Open|menu')).toBe('เปิด');
+    expect(translate('th', 'Open')).toBe('เปิดอยู่');
+    // A context without Thai falls back to the plain English word.
+    expect(translate('th', 'Zzz|menu')).toBe('Zzz');
+  });
+});
+
 describe('language switch', () => {
   it('is English until chosen, then Thai in the menu and page titles, and is remembered', async () => {
     const { user, unmount } = renderWithProviders(

@@ -72,6 +72,7 @@ function stub(extra: Record<string, unknown> = {}) {
 }
 
 const row = (name: string) => screen.getByText(name).closest('tr')!;
+const menuOf = (name: string) => screen.getByRole('button', { name: `Actions for ${name}` });
 
 describe('Devices page', () => {
   beforeEach(() => openUrl('/projects/3/devices'));
@@ -119,17 +120,33 @@ describe('Devices page', () => {
     const api = stub({ 'POST /projects/3/devices/4/return': device({ id: 4 }) });
     const { user } = renderWithProviders(<DevicesPage />, as('tester'));
     await screen.findByText('Unit A');
-    expect(screen.queryByRole('button', { name: 'Return Phone K9' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Return Unit B' }));
+    await user.click(menuOf('Phone K9'));
+    expect(screen.queryByRole('menuitem', { name: 'Return' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(menuOf('Unit B'));
+    await user.click(screen.getByRole('menuitem', { name: 'Return' }));
     await waitFor(() => expect(api.find('POST', '/projects/3/devices/4/return')).toHaveLength(1));
   });
 
   it('lets a lead return a device for someone else and delete devices', async () => {
     stub();
-    renderWithProviders(<DevicesPage />, as('lead'));
+    const { user } = renderWithProviders(<DevicesPage />, as('lead'));
     await screen.findByText('Unit A');
-    expect(screen.getByRole('button', { name: 'Return Phone K9' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete Unit A' })).toBeInTheDocument();
+    await user.click(menuOf('Phone K9'));
+    expect(screen.getByRole('menuitem', { name: 'Return' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(menuOf('Unit A'));
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+  });
+
+  it('asks before deleting and then deletes the device', async () => {
+    const api = stub({ 'DELETE /projects/3/devices/1': null });
+    const { user } = renderWithProviders(<DevicesPage />, as('lead'));
+    await screen.findByText('Unit A');
+    await user.click(menuOf('Unit A'));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.find('DELETE', '/projects/3/devices/1')).toHaveLength(1));
   });
 
   it('sends a free device to repair and back', async () => {
@@ -138,20 +155,22 @@ describe('Devices page', () => {
       'PATCH /projects/3/devices/3': device({ id: 3 }),
     });
     const { user } = renderWithProviders(<DevicesPage />, as());
-    await user.click(await screen.findByRole('button', { name: 'Send Unit A to repair' }));
+    await screen.findByText('Unit A');
+    await user.click(menuOf('Unit A'));
+    await user.click(screen.getByRole('menuitem', { name: 'Send to repair' }));
     await waitFor(() =>
       expect(api.find('PATCH', '/projects/3/devices/1').at(0)!.body).toEqual({ status: 'repair' }),
     );
-    await user.click(screen.getByRole('button', { name: 'Router R1 is back from repair' }));
+    await user.click(menuOf('Router R1'));
+    await user.click(screen.getByRole('menuitem', { name: 'Back from repair' }));
     await waitFor(() =>
       expect(api.find('PATCH', '/projects/3/devices/3').at(0)!.body).toEqual({
         status: 'available',
       }),
     );
     // A held device cannot be sent to repair.
-    expect(
-      screen.queryByRole('button', { name: 'Send Phone K9 to repair' }),
-    ).not.toBeInTheDocument();
+    await user.click(menuOf('Phone K9'));
+    expect(screen.queryByRole('menuitem', { name: 'Send to repair' })).not.toBeInTheDocument();
   });
 
   it('adds a device and reports a name already in use', async () => {
@@ -178,19 +197,126 @@ describe('Devices page', () => {
     await screen.findByText('Unit A');
     expect(screen.queryByRole('button', { name: 'New device' })).not.toBeInTheDocument();
     expect(within(row('Unit A')).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument();
   });
 
-  it('filters by kind through the address and the query', async () => {
-    const api = stub();
+  it('shows how many devices are in use or in repair beside the title', async () => {
+    stub();
+    renderWithProviders(<DevicesPage />, as());
+    await screen.findByText('Unit A');
+    expect(screen.getByText('2 in use · 1 in repair')).toBeInTheDocument();
+    expect(screen.getByText('4 devices')).toBeInTheDocument();
+  });
+
+  it('groups by kind with a count and folds a group', async () => {
+    stub();
+    const { user } = renderWithProviders(<DevicesPage />, as());
+    await screen.findByText('Unit A');
+    const unitGroup = screen.getByRole('button', { name: 'Collapse AC unit' });
+    expect(unitGroup.closest('tr')).toHaveTextContent('2');
+    await user.click(unitGroup);
+    expect(screen.queryByText('Unit A')).not.toBeInTheDocument();
+    expect(screen.getByText('Phone K9')).toBeInTheDocument();
+  });
+
+  it('groups by status or not at all from View options', async () => {
+    stub();
+    const { user } = renderWithProviders(<DevicesPage />, as());
+    await screen.findByText('Unit A');
+    await user.click(screen.getByRole('button', { name: /View options · Group by Kind/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Status' }));
+    expect(screen.getByRole('button', { name: 'Collapse Available' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /View options · Group by Status/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'None' }));
+    expect(screen.queryByRole('button', { name: /^Collapse / })).not.toBeInTheDocument();
+    // The kind moves to the second line when there is no kind header.
+    expect(row('Unit A')).toHaveTextContent('AC unit');
+  });
+
+  it('filters by kind from + Filter, with counts, and keeps it in the address', async () => {
+    stub();
     const { user, rerender } = renderWithProviders(<DevicesPage />, as());
     await screen.findByText('Unit A');
-    await user.click(screen.getByRole('radio', { name: 'Phone' }));
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(await screen.findByRole('menuitem', { name: /^Kind/ }));
+    expect(screen.getByRole('checkbox', { name: /AC unit/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Phone/ }));
     expect(urlParams()).toEqual({ kind: 'phone' });
     followUrl();
     rerender(<DevicesPage />);
-    await waitFor(() =>
-      expect(api.find('GET', '/projects/3/devices').at(-1)!.query.get('kind')).toBe('phone'),
+    expect(screen.queryByText('Unit A')).not.toBeInTheDocument();
+    expect(screen.getByText('Phone K9')).toBeInTheDocument();
+  });
+
+  it('reads the filters and sort from the address', async () => {
+    openUrl('/projects/3/devices?status=in_use&sort=name&dir=desc');
+    stub();
+    renderWithProviders(<DevicesPage />, as());
+    await screen.findByText('Phone K9');
+    expect(screen.queryByText('Unit A')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change filter Status' })).toHaveTextContent(
+      'In use',
     );
+    const names = screen.getAllByRole('row').map((r) => r.textContent ?? '');
+    expect(names.findIndex((n) => n.includes('Unit B'))).toBeLessThan(
+      names.findIndex((n) => n.includes('Phone K9')),
+    );
+  });
+
+  it('has Available and Held by me quick views that can be switched off', async () => {
+    stub();
+    const { user, rerender } = renderWithProviders(<DevicesPage />, as());
+    await screen.findByText('Unit A');
+    await user.click(screen.getByRole('button', { name: /^Available/ }));
+    expect(urlParams()).toEqual({ status: 'available' });
+    followUrl();
+    rerender(<DevicesPage />);
+    expect(screen.queryByText('Phone K9')).not.toBeInTheDocument();
+    // The pressed pill stands for the status, so there is no chip next to it.
+    expect(screen.queryByRole('button', { name: 'Change filter Status' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Available/ }));
+    expect(urlParams()).toEqual({});
+    followUrl();
+    rerender(<DevicesPage />);
+    await user.click(screen.getByRole('button', { name: /^Held by me/ }));
+    expect(urlParams()).toEqual({ mine: 'true' });
+    followUrl();
+    rerender(<DevicesPage />);
+    expect(screen.getByText('Unit B')).toBeInTheDocument();
+    expect(screen.queryByText('Unit A')).not.toBeInTheDocument();
+  });
+
+  it('searches name, model, serial and holder in the browser', async () => {
+    stub();
+    const { user } = renderWithProviders(<DevicesPage />, as());
+    await screen.findByText('Unit A');
+    await user.type(screen.getByRole('textbox', { name: 'Search devices' }), 'somchai');
+    expect(screen.queryByText('Unit A')).not.toBeInTheDocument();
+    expect(screen.getByText('Phone K9')).toBeInTheDocument();
+    expect(screen.getByText('1 device')).toBeInTheDocument();
+  });
+
+  it('sorts by status and by holder from the column titles', async () => {
+    stub();
+    const { user, rerender } = renderWithProviders(<DevicesPage />, as());
+    await screen.findByText('Unit A');
+    await user.click(screen.getByRole('button', { name: 'Sort by status' }));
+    expect(urlParams()).toEqual({ sort: 'status' });
+    followUrl();
+    rerender(<DevicesPage />);
+    await user.click(screen.getByRole('button', { name: 'Sort by status' }));
+    expect(urlParams()).toEqual({ sort: 'status', dir: 'desc' });
+  });
+
+  it('offers to clear the filters when none matches', async () => {
+    openUrl('/projects/3/devices?kind=other');
+    stub();
+    const { user, rerender } = renderWithProviders(<DevicesPage />, as());
+    expect(await screen.findByText('No devices match')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    followUrl();
+    rerender(<DevicesPage />);
+    expect(await screen.findByText('Unit A')).toBeInTheDocument();
   });
 });
 
@@ -200,11 +326,18 @@ describe('Devices page — library tabs and links', () => {
   it('has Lab devices and Library tabs; the library tab shows the tree', async () => {
     stub();
     renderWithProviders(<DevicesPage />, as('lead'));
-    expect(await screen.findByRole('tab', { name: /Lab devices/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    expect(await screen.findByRole('link', { name: 'Lab devices' })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
-    openUrl('/projects/3/devices?tab=library');
+    expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute(
+      'href',
+      '/projects/3/devices?tab=library',
+    );
+    expect(screen.getByRole('link', { name: 'QR stickers' })).toHaveAttribute(
+      'href',
+      '/projects/3/devices/stickers',
+    );
   });
 
   it('opens the library tab from the URL', async () => {
