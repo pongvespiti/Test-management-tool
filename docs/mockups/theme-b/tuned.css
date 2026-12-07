@@ -1,32 +1,83 @@
-:root{
-  --radius:0.75rem;
-  --background:#eef2f8;
-  --foreground:#101828;
-  --card-foreground:#101828;
-  --primary:#2457d6;
-  --ring:#2457d6;
-  --sidebar:#f8faff;
-  --sidebar-primary:#2457d6;
-  --accent:#e8efff;
-  --accent-foreground:#1e40af;
-  --sidebar-accent:#ffffff;
-  --sidebar-accent-foreground:#1d4ed8;
-  --muted:#f5f7fb;
-  --muted-foreground:#5b6577;
-  --border:#e3e8f1;
-  --input:#d0d7e3;
-  --divider:#edf1f7;
+:root {
+  --radius: 0.75rem;
+  --background: #eef2f8;
+  --foreground: #101828;
+  --card-foreground: #101828;
+  --primary: #2457d6;
+  --ring: #2457d6;
+  --sidebar: #f8faff;
+  --sidebar-primary: #2457d6;
+  --accent: #e8efff;
+  --accent-foreground: #1e40af;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #1d4ed8;
+  --muted: #f5f7fb;
+  --muted-foreground: #5b6577;
+  --border: #e3e8f1;
+  --input: #d0d7e3;
+  --divider: #edf1f7;
 }
-body{font-family:'Inter Variable','IBM Plex Sans Thai',ui-sans-serif,system-ui,sans-serif !important;letter-spacing:-0.006em}
-header.fixed{box-shadow:0 1px 0 #e3e8f1,0 6px 16px -10px rgba(16,24,40,.18) !important;border-bottom:0 !important}
-aside{background:linear-gradient(180deg,#f8faff,#f2f5fc) !important}
-aside a{border-radius:10px !important}
-aside a[aria-current=page]{box-shadow:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(36,87,214,.10),inset 3px 0 0 #2457d6 !important;background:#fff !important}
-[data-slot=card],main section.rounded-xl,main div.rounded-xl.border{border-radius:16px !important;border-color:transparent !important;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.12) !important}
-[data-slot=card] .text-3xl,[data-slot=card] .text-2xl{font-size:34px !important;letter-spacing:-0.03em;font-weight:700 !important}
-[data-slot=table-head]{text-transform:uppercase !important;font-size:11px !important;letter-spacing:.06em !important;color:#5b6577 !important;font-weight:600 !important}
-[data-slot=table-header]{background:#f5f7fb !important}
-[data-slot=table-row]:hover{background:#f8faff !important}
-[data-slot=button]{border-radius:10px !important;font-weight:600 !important}
-[data-slot=button].bg-primary{box-shadow:0 1px 2px rgba(16,24,40,.08),0 4px 10px -4px rgba(36,87,214,.55) !important}
-h1{letter-spacing:-0.025em !important}
+body {
+  font-family:
+    'Inter Variable', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif !important;
+  letter-spacing: -0.006em;
+}
+header.fixed {
+  box-shadow:
+    0 1px 0 #e3e8f1,
+    0 6px 16px -10px rgba(16, 24, 40, 0.18) !important;
+  border-bottom: 0 !important;
+}
+aside {
+  background: linear-gradient(180deg, #f8faff, #f2f5fc) !important;
+}
+aside a {
+  border-radius: 10px !important;
+}
+aside a[aria-current='page'] {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 2px 8px rgba(36, 87, 214, 0.1),
+    inset 3px 0 0 #2457d6 !important;
+  background: #fff !important;
+}
+[data-slot='card'],
+main section.rounded-xl,
+main div.rounded-xl.border {
+  border-radius: 16px !important;
+  border-color: transparent !important;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.05),
+    0 8px 24px -12px rgba(16, 24, 40, 0.12) !important;
+}
+[data-slot='card'] .text-3xl,
+[data-slot='card'] .text-2xl {
+  font-size: 34px !important;
+  letter-spacing: -0.03em;
+  font-weight: 700 !important;
+}
+[data-slot='table-head'] {
+  text-transform: uppercase !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em !important;
+  color: #5b6577 !important;
+  font-weight: 600 !important;
+}
+[data-slot='table-header'] {
+  background: #f5f7fb !important;
+}
+[data-slot='table-row']:hover {
+  background: #f8faff !important;
+}
+[data-slot='button'] {
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+}
+[data-slot='button'].bg-primary {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 4px 10px -4px rgba(36, 87, 214, 0.55) !important;
+}
+h1 {
+  letter-spacing: -0.025em !important;
+}

@@ -250,7 +250,8 @@ export async function testPlanWorkbook(
       textBelow(String(before[ENV_COL]), BEFORE[ENV_COL]!.width),
       BEFORE[ENV_COL]!.width,
     );
-    const envHeight = !notTested && (t.pictures?.environment?.length ?? 0) > 0 ? envBottom * 0.75 : 0;
+    const envHeight =
+      !notTested && (t.pictures?.environment?.length ?? 0) > 0 ? envBottom * 0.75 : 0;
     const devicePictures = notTested ? [] : (t.pictures?.device ?? []);
 
     let used: number;
@@ -302,7 +303,11 @@ export async function testPlanWorkbook(
       ];
       used = 1;
     }
-    const rowCap = notTested ? (used === 1 ? NOT_TESTED_ROW_HEIGHT : NOT_TESTED_SUB_ROW_HEIGHT) : 409;
+    const rowCap = notTested
+      ? used === 1
+        ? NOT_TESTED_ROW_HEIGHT
+        : NOT_TESTED_SUB_ROW_HEIGHT
+      : 409;
     heights.forEach((h, j) => (ws.getRow(row + j).height = Math.min(rowCap, h)));
 
     const side = (offset: number, value: string | number, bold: boolean) => {
