@@ -1,0 +1,63 @@
+'use client';
+
+import type { SortDirection } from '@tmt/shared';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { TableHead } from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+
+export interface ColumnSort<K extends string = string> {
+  by: K;
+  dir: SortDirection;
+}
+
+/** The sort after a click on column `key`: ascending first, then descending, then back to ascending. */
+export function nextSort<K extends string>(current: ColumnSort<K> | null, key: K): ColumnSort<K> {
+  return current?.by === key && current.dir === 'asc'
+    ? { by: key, dir: 'desc' }
+    : { by: key, dir: 'asc' };
+}
+
+interface SortableHeadProps<K extends string> {
+  id: K;
+  sort: ColumnSort<K> | null;
+  onSort: (next: ColumnSort<K>) => void;
+  children: ReactNode;
+  /** Plain-text column name for the button label. */
+  name: string;
+  className?: string;
+}
+
+/** A table column title that sorts the table (`aria-sort` on the cell, button inside). */
+export function SortableHead<K extends string>({
+  id,
+  sort,
+  onSort,
+  children,
+  name,
+  className,
+}: SortableHeadProps<K>) {
+  const t = useT();
+  const on = sort?.by === id;
+  const Icon = !on ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <TableHead
+      className={className}
+      aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(nextSort(sort, id))}
+        aria-label={t('Sort by {name}', { name: name.toLowerCase() })}
+        className={cn(
+          'inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+          on && 'text-foreground',
+        )}
+      >
+        {children}
+        <Icon className="size-3" aria-hidden />
+      </button>
+    </TableHead>
+  );
+}

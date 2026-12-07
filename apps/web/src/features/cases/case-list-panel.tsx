@@ -133,6 +133,8 @@ export function CaseListPanel({
             activeId={url.caseId}
             onOpen={onOpen}
             selection={tableSelection}
+            sort={url.sort ? { by: url.sort, dir: url.dir } : null}
+            onSort={(next) => onFilter({ sort: next.by, dir: next.dir })}
           />
         )}
       </div>

@@ -93,7 +93,8 @@ export class CasesService {
     const tree = await loadSectionTree(db, suite.id);
     const where = caseFilterSql(suite.id, this.filterOf(tree, q));
     const total = await countCases(db, where);
-    const rows = await orderedCases(db, where, tree, pageWindow(q.page, q.pageSize));
+    const order = q.sort ? { by: q.sort, dir: q.dir ?? 'asc' } : undefined;
+    const rows = await orderedCases(db, where, tree, pageWindow(q.page, q.pageSize), order);
     return paged(await suiteCaseDTOs(db, rows, suite, tree), total, q.page, q.pageSize);
   }
 

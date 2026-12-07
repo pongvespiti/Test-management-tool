@@ -179,6 +179,8 @@ export function useCases(projectId: number, suiteId: number | null, params: Case
         ownerId: params.ownerId,
         tag: params.tag,
         unsectioned: params.unsectioned ? 'true' : undefined,
+        sort: params.sort,
+        dir: params.sort ? params.dir : undefined,
         page: params.page,
         pageSize: params.pageSize,
       }),

@@ -5,6 +5,7 @@ import {
   CASE_TEMPLATES,
   CASE_TYPES,
   DEFECT_PRIORITIES,
+  CASE_SORTS,
   DEFECT_QUICK_VIEWS,
   DEFECT_SEVERITIES,
   DEFECT_SORTS,
@@ -98,6 +99,7 @@ export class OptionsService {
         defectSeverities: [...DEFECT_SEVERITIES],
         defectPriorities: [...DEFECT_PRIORITIES],
         defectSorts: [...DEFECT_SORTS],
+        caseSorts: [...CASE_SORTS],
       },
       defectViews: DEFECT_QUICK_VIEWS.map((v) => ({ id: v.id, statuses: [...v.statuses] })),
     };

@@ -2,11 +2,13 @@ import { z } from 'zod';
 import { MAX_CASE_STEPS, MAX_ENV_ROWS, MAX_SHARED_STEPS, MAX_SUITE_FIELDS } from '../constants';
 import {
   CASE_PRIORITIES,
+  CASE_SORTS,
   CASE_STATUSES,
   CASE_TEMPLATES,
   CASE_TYPES,
   FIELD_TYPES,
   REVIEW_DECISIONS,
+  SORT_DIRECTIONS,
 } from '../enums';
 import {
   csvList,
@@ -183,10 +185,19 @@ export const listCasesQuerySchema = paginationSchema.extend({
   tag: z.string().trim().max(50).optional(),
   /** Only cases that are not in any section. */
   unsectioned: queryBool.optional(),
+  /** Column order; omitted = library order (section tree, then the cases' own order). */
+  sort: z.enum(CASE_SORTS).optional(),
+  /** Direction of `sort`; omitted = ascending. */
+  dir: z.enum(SORT_DIRECTIONS).optional(),
 });
 export type ListCasesQuery = z.infer<typeof listCasesQuerySchema>;
 /** Same filters as the case list, without paging (value counts of the filter menus). */
-export const caseFacetsQuerySchema = listCasesQuerySchema.omit({ page: true, pageSize: true });
+export const caseFacetsQuerySchema = listCasesQuerySchema.omit({
+  page: true,
+  pageSize: true,
+  sort: true,
+  dir: true,
+});
 export type CaseFacetsQuery = z.infer<typeof caseFacetsQuerySchema>;
 
 /** Shortest text the project-wide case search accepts. */

@@ -15,6 +15,7 @@ import type {
   CasePriority,
   CaseStatus,
   CaseTemplate,
+  CaseSort,
   CaseType,
   CommentEntityType,
   DefectPriority,
@@ -2211,4 +2212,6 @@ export interface OptionValuesDTO {
   defectPriorities: DefectPriority[];
   /** Orders of the defects list; the first is the default. */
   defectSorts: DefectSort[];
+  /** Sortable columns of the test case list. */
+  caseSorts: CaseSort[];
 }

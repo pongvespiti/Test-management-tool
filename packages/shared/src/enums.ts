@@ -82,6 +82,12 @@ export type DefectStatus = (typeof DEFECT_STATUSES)[number];
  * list the most urgent first, then the most recently changed.
  */
 export const DEFECT_SORTS = ['updated', 'created', 'severity', 'priority'] as const;
+
+/** Columns the test case list can be sorted by (omitted = library order: sections, then order). */
+export const CASE_SORTS = ['id', 'title', 'owner', 'updated'] as const;
+export type CaseSort = (typeof CASE_SORTS)[number];
+export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
+export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 export type DefectSort = (typeof DEFECT_SORTS)[number];
 
 /** Statuses that count as "open" on dashboards. */

@@ -79,6 +79,8 @@ function CaseLibrary() {
   // The lists wait for the options: the server's page size comes from there.
   const cases = useCases(projectId, pageSize > 0 ? (suite?.id ?? null) : null, {
     ...listFilters,
+    sort: url.sort ?? undefined,
+    dir: url.sort ? url.dir : undefined,
     page: url.page,
     pageSize,
   });

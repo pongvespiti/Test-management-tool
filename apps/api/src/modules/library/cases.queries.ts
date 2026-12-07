@@ -8,8 +8,10 @@ import {
   type CasePriority,
   type CaseFacetsDTO,
   type CaseSearchResultDTO,
+  type CaseSort,
   type CaseStatus,
   type CaseType,
+  type SortDirection,
   type TestCaseDTO,
 } from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
@@ -184,21 +186,47 @@ export async function caseFacets(
   return out;
 }
 
+/** A column order of the case list (see `CASE_SORTS`). */
+export interface CaseOrder {
+  by: CaseSort;
+  dir: SortDirection;
+}
+
+/** ORDER BY of a column sort; ties fall back to the case number, empty owners last. */
+export function caseOrderSql(order: CaseOrder): Prisma.Sql {
+  const dir = order.dir === 'desc' ? Prisma.sql`DESC` : Prisma.sql`ASC`;
+  switch (order.by) {
+    case 'id':
+      return Prisma.sql`tc.seq ${dir}`;
+    case 'title':
+      return Prisma.sql`lower(tc.title) ${dir}, tc.seq`;
+    case 'owner':
+      return Prisma.sql`(SELECT lower(u.display_name) FROM users u WHERE u.id = tc.owner_id) ${dir} NULLS LAST, tc.seq`;
+    case 'updated':
+      return Prisma.sql`tc.updated_at ${dir}, tc.seq`;
+  }
+}
+
 /**
- * Cases matching a {@link caseFilterSql} clause in library order: section tree order (unsectioned
- * first), then sort order and case number. One page, or every case when `page` is omitted.
+ * Cases matching a {@link caseFilterSql} clause, by default in library order: section tree order
+ * (unsectioned first), then sort order and case number; or by a column when `order` is given.
+ * One page, or every case when `page` is omitted.
  */
 export async function orderedCases(
   db: Db,
   where: Prisma.Sql,
   tree: SectionTree,
   page?: { skip: number; take: number },
+  order?: CaseOrder,
 ): Promise<TestCase[]> {
   const limit = page ? Prisma.sql`LIMIT ${page.take} OFFSET ${page.skip}` : Prisma.empty;
+  const orderBy = order
+    ? caseOrderSql(order)
+    : Prisma.sql`array_position(string_to_array(${tree.ordered.join(',')}, ',')::int[], tc.section_id)
+        NULLS FIRST, tc.sort_order, tc.seq`;
   const ids = await db.$queryRaw<{ id: number }[]>(
     Prisma.sql`SELECT tc.id FROM test_cases tc WHERE ${where}
-      ORDER BY array_position(string_to_array(${tree.ordered.join(',')}, ',')::int[], tc.section_id)
-        NULLS FIRST, tc.sort_order, tc.seq
+      ORDER BY ${orderBy}
       ${limit}`,
   );
   if (ids.length === 0) return [];

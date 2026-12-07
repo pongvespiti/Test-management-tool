@@ -1,6 +1,8 @@
 'use client';
 
 import type { FieldDef, TestCaseDTO } from '@tmt/shared';
+import type { CaseSort } from '@tmt/shared';
+import { SortableHead, type ColumnSort } from '@/components/common/sortable-head';
 import { CaseStatusBadge, CaseTypeBadge } from '@/components/common/badges';
 import { CasePriorityLabel } from '@/components/common/case-priority-label';
 import { MonoId } from '@/components/common/mono-id';
@@ -32,6 +34,9 @@ interface CaseTableProps {
   onOpen: (testCase: TestCaseDTO) => void;
   /** Present when the user may run bulk actions. */
   selection?: TableSelection;
+  /** Current column order (null = library order) and its change handler. */
+  sort?: ColumnSort<CaseSort> | null;
+  onSort?: (next: ColumnSort<CaseSort>) => void;
 }
 
 /** Case list of the library (one page). Rows open the detail panel (click, Enter or Space). */
@@ -42,6 +47,8 @@ export function CaseTable({
   activeId,
   onOpen,
   selection,
+  sort = null,
+  onSort,
 }: CaseTableProps) {
   const t = useT();
   const pageIds = cases.map((c) => c.id);
@@ -66,21 +73,63 @@ export function CaseTable({
               />
             </TableHead>
           )}
-          <TableHead className="w-[104px]">{t('ID')}</TableHead>
+          {onSort ? (
+            <SortableHead id="id" name={t('ID')} sort={sort} onSort={onSort} className="w-[104px]">
+              {t('ID')}
+            </SortableHead>
+          ) : (
+            <TableHead className="w-[104px]">{t('ID')}</TableHead>
+          )}
           <TableHead className="w-11 px-0 text-center" title={t('Priority')}>
             <span aria-hidden="true">{t('Pri.')}</span>
             <span className="sr-only">{t('Priority')}</span>
           </TableHead>
-          <TableHead className="min-w-[200px]">{t('Title')}</TableHead>
+          {onSort ? (
+            <SortableHead
+              id="title"
+              name={t('Title')}
+              sort={sort}
+              onSort={onSort}
+              className="min-w-[200px]"
+            >
+              {t('Title')}
+            </SortableHead>
+          ) : (
+            <TableHead className="min-w-[200px]">{t('Title')}</TableHead>
+          )}
           <TableHead className="w-[92px]">{t('Type')}</TableHead>
-          <TableHead className="w-[128px]">{t('Owner')}</TableHead>
+          {onSort ? (
+            <SortableHead
+              id="owner"
+              name={t('Owner')}
+              sort={sort}
+              onSort={onSort}
+              className="w-[128px]"
+            >
+              {t('Owner')}
+            </SortableHead>
+          ) : (
+            <TableHead className="w-[128px]">{t('Owner')}</TableHead>
+          )}
           <TableHead className="w-[100px]">{t('Status')}</TableHead>
           {columns.map((f) => (
             <TableHead key={f.key} className="max-w-[220px] min-w-[120px] truncate">
               {f.label}
             </TableHead>
           ))}
-          <TableHead className="w-[104px]">{t('Updated')}</TableHead>
+          {onSort ? (
+            <SortableHead
+              id="updated"
+              name={t('Updated')}
+              sort={sort}
+              onSort={onSort}
+              className="w-[104px]"
+            >
+              {t('Updated')}
+            </SortableHead>
+          ) : (
+            <TableHead className="w-[104px]">{t('Updated')}</TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>

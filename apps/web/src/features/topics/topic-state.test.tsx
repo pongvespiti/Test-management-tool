@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { translate } from '@/lib/i18n';
 import { TOPIC_STATE_LABELS, TopicStatePill } from './topic-state';

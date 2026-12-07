@@ -269,6 +269,16 @@ describe('test cases', () => {
     expect((await list('?caseType=Abnormal')).items.map((c) => c.title)).toEqual(['In A.1']);
     expect((await list('?q=30001')).items.map((c) => c.title)).toEqual(['In A']);
     expect((await list('?q=%25')).total).toBe(0);
+    // Column sorts (header clicks): by title both ways, by case number newest first.
+    expect((await list('?sort=title')).items.map((c) => c.title)).toEqual([
+      'In A',
+      'In A.1',
+      'Read ON/OFF',
+      'Unsectioned',
+    ]);
+    expect((await list('?sort=title&dir=desc')).items.map((c) => c.title)[0]).toBe('Unsectioned');
+    expect((await list('?sort=id&dir=desc')).items.map((c) => c.title)[0]).toBe('Unsectioned');
+    expect((await viewer.get(`${P}/suites/${suite.id}/cases?sort=colour`)).status).toBe(400);
     const missing = await viewer.get(`${P}/suites/${suite.id}/cases?sectionId=999999`);
     expect(missing.status).toBe(404);
     expect(errorCode(missing)).toBe('SECTION_NOT_FOUND');

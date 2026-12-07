@@ -2,11 +2,15 @@
 
 import {
   CASE_PRIORITIES,
+  CASE_SORTS,
+  SORT_DIRECTIONS,
   CASE_STATUSES,
   CASE_TYPES,
   type CasePriority,
+  type CaseSort,
   type CaseStatus,
   type CaseType,
+  type SortDirection,
 } from '@tmt/shared';
 import { useCallback, useMemo } from 'react';
 import { toId } from '@/lib/forms';
@@ -32,6 +36,9 @@ export interface CasesUrlState {
   owners: PersonPick[];
   /** One tag, case-insensitive; '' = all. */
   tag: string;
+  /** Column the list is ordered by (`sort=owner&dir=desc`); null = library order. */
+  sort: CaseSort | null;
+  dir: SortDirection;
   page: number;
   /** Rows per page chosen in the footer, or null = the server's default. */
   size: number | null;
@@ -51,13 +58,15 @@ const PARAM: Record<Exclude<keyof CasesUrlState, 'unsectioned'>, string> = {
   priority: 'priority',
   owners: 'owner',
   tag: 'tag',
+  sort: 'sort',
+  dir: 'dir',
   page: 'page',
   size: 'size',
 };
 
 const NO_SECTION = 'none';
 
-/** Library state from the URL: `?suite=&section=<id|none>&case=&q=&type=&status=&priority=&owner=&tag=&page=&size=`. */
+/** Library state from the URL: `?suite=&section=<id|none>&case=&q=&type=&status=&priority=&owner=&tag=&sort=&dir=&page=&size=`. */
 export function parseCasesUrl(params: URLSearchParams): CasesUrlState {
   const section = params.get('section');
   return {
@@ -71,6 +80,8 @@ export function parseCasesUrl(params: URLSearchParams): CasesUrlState {
     priority: enumsOf(CASE_PRIORITIES, params.get('priority')),
     owners: peopleOf(params.get('owner')),
     tag: params.get('tag') ?? '',
+    sort: CASE_SORTS.find((c) => c === params.get('sort')) ?? null,
+    dir: SORT_DIRECTIONS.find((d) => d === params.get('dir')) ?? 'asc',
     page: Math.max(1, toId(params.get('page')) ?? 1),
     size: toId(params.get('size')),
   };
@@ -100,7 +111,8 @@ export function applyCasesPatch(prev: URLSearchParams, patch: CasesUrlPatch): UR
       value === undefined ||
       value === '' ||
       value === false ||
-      (key === 'page' && value === 1)
+      (key === 'page' && value === 1) ||
+      (key === 'dir' && value === 'asc')
     ) {
       // Selecting "all" must not drop `section=none` set by the same patch.
       if (!(key === 'sectionId' && patch.unsectioned === true)) next.delete(name);

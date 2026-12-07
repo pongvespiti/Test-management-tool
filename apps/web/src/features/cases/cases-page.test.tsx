@@ -185,6 +185,32 @@ describe('CasesPage', () => {
     expect(urlParams().section).toBe('none');
   });
 
+  it('sorts by a column title: ascending, then descending', async () => {
+    const api = mockApi(handlers());
+    const { user, rerender } = renderWithProviders(<CasesPage />, lead);
+    await screen.findByRole('row', { name: /UOT-001/ });
+    const owner = () => screen.getByRole('columnheader', { name: /Owner/ });
+    expect(owner()).not.toHaveAttribute('aria-sort');
+    await user.click(screen.getByRole('button', { name: 'Sort by owner' }));
+    expect(urlParams()).toMatchObject({ sort: 'owner' });
+    expect(urlParams().dir).toBeUndefined();
+    followUrl();
+    rerender(<CasesPage />);
+    await waitFor(() => expect(owner()).toHaveAttribute('aria-sort', 'ascending'));
+    await waitFor(() =>
+      expect(
+        api
+          .find('GET', '/projects/3/suites/1/cases')
+          .some((c) => c.query.get('sort') === 'owner' && c.query.get('dir') === 'asc'),
+      ).toBe(true),
+    );
+    await user.click(screen.getByRole('button', { name: 'Sort by owner' }));
+    expect(urlParams()).toMatchObject({ sort: 'owner', dir: 'desc' });
+    followUrl();
+    rerender(<CasesPage />);
+    await waitFor(() => expect(owner()).toHaveAttribute('aria-sort', 'descending'));
+  });
+
   it('keeps the page size chosen in the footer', async () => {
     mockApi(
       handlers({ 'GET /projects/3/suites/1/cases': { ...paged([first], 120), pageSize: 25 } }),

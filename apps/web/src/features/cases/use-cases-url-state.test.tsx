@@ -13,7 +13,7 @@ describe('parseCasesUrl', () => {
   it('reads every parameter', () => {
     expect(
       parse(
-        'suite=2&section=11&case=9&q=fan&type=Abnormal,Boundary&status=draft,ready&priority=high,low,x&owner=me,7,x&tag=wifi&page=3&size=50',
+        'suite=2&section=11&case=9&q=fan&type=Abnormal,Boundary&status=draft,ready&priority=high,low,x&owner=me,7,x&tag=wifi&sort=owner&dir=desc&page=3&size=50',
       ),
     ).toEqual({
       suiteId: 2,
@@ -26,26 +26,32 @@ describe('parseCasesUrl', () => {
       priority: ['high', 'low'],
       owners: ['me', 7],
       tag: 'wifi',
+      sort: 'owner',
+      dir: 'desc',
       page: 3,
       size: 50,
     });
   });
 
   it('ignores invalid values and reads `section=none`', () => {
-    expect(parse('suite=x&section=none&case=-1&type=Odd&status=done&page=0')).toEqual({
-      suiteId: null,
-      sectionId: null,
-      unsectioned: true,
-      caseId: null,
-      q: '',
-      types: [],
-      statuses: [],
-      priority: [],
-      owners: [],
-      tag: '',
-      page: 1,
-      size: null,
-    });
+    expect(parse('suite=x&section=none&case=-1&type=Odd&status=done&sort=x&dir=up&page=0')).toEqual(
+      {
+        suiteId: null,
+        sectionId: null,
+        unsectioned: true,
+        caseId: null,
+        q: '',
+        types: [],
+        statuses: [],
+        priority: [],
+        owners: [],
+        tag: '',
+        sort: null,
+        dir: 'asc',
+        page: 1,
+        size: null,
+      },
+    );
   });
 });
 
@@ -78,6 +84,18 @@ describe('applyCasesPatch', () => {
     expect(patch('suite=1&page=4', { page: 5 })).toEqual({ suite: '1', page: '5' });
     expect(patch('suite=1&page=4', { page: 1 })).toEqual({ suite: '1' });
     expect(patch('suite=1&page=4', { size: 50 })).toEqual({ suite: '1', page: '4', size: '50' });
+  });
+
+  it('sets the column order, leaves out the default direction and resets the page', () => {
+    expect(patch('suite=1&page=3', { sort: 'title', dir: 'asc' })).toEqual({
+      suite: '1',
+      sort: 'title',
+    });
+    expect(patch('suite=1&sort=title', { sort: 'title', dir: 'desc' })).toEqual({
+      suite: '1',
+      sort: 'title',
+      dir: 'desc',
+    });
   });
 
   it('switches between a section and the unsectioned cases', () => {

@@ -6,6 +6,7 @@ import {
   caseFilterSql,
   caseRunHistory,
   countCases,
+  caseOrderSql,
   orderedCases,
   searchProjectCases,
   toCaseDTOs,
@@ -141,6 +142,26 @@ describe('case list queries', () => {
     expect(sql.text).toMatch(/LIMIT \$\d+ OFFSET \$\d+/);
     expect(sql.values).toEqual([2, '7,8', 25, 50]);
     expect(db.testCase.findMany).toHaveBeenCalledWith({ where: { id: { in: [3, 1] } } });
+  });
+
+  it('orders by a column when asked, ties by case number', async () => {
+    const { db } = createPrismaMock();
+    db.$queryRaw.mockResolvedValue([] as never);
+    await orderedCases(
+      db,
+      caseFilterSql(2),
+      tree,
+      { skip: 0, take: 25 },
+      { by: 'title', dir: 'desc' },
+    );
+    const sql = db.$queryRaw.mock.calls[0]![0] as unknown as Prisma.Sql;
+    expect(sql.text).toMatch(/ORDER BY lower\(tc.title\) DESC, tc.seq/);
+    expect(sql.text).not.toContain('array_position');
+    expect(caseOrderSql({ by: 'id', dir: 'asc' }).text).toBe('tc.seq ASC');
+    expect(caseOrderSql({ by: 'owner', dir: 'asc' }).text).toMatch(
+      /display_name\) FROM users u .* ASC NULLS LAST, tc.seq/,
+    );
+    expect(caseOrderSql({ by: 'updated', dir: 'desc' }).text).toBe('tc.updated_at DESC, tc.seq');
   });
 
   it('returns every case without a page and skips the reload when nothing matches', async () => {
