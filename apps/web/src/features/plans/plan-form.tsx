@@ -136,9 +136,10 @@ export function PlanForm({
     resolver,
   });
 
+  const keepTemplateId = (plan ?? copyFrom)?.templateId ?? null;
   const options = useMemo(
-    () => templateOptions(templates.data ?? [], (plan ?? copyFrom)?.templateId ?? null),
-    [templates.data, plan, copyFrom],
+    () => templateOptions(templates.data ?? [], keepTemplateId),
+    [templates.data, keepTemplateId],
   );
 
   const onSubmit = form.handleSubmit(async (values) => {

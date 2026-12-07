@@ -46,7 +46,7 @@ export function groupPlansByRelease(
   }
   const rank = (g: PlanGroup) =>
     g.release === null ? Number.MAX_SAFE_INTEGER : (order.get(g.release.id) ?? releases.length);
-  return [...groups.values()].sort(
+  return [...groups.values()].toSorted(
     (a, b) => rank(a) - rank(b) || (a.release?.name ?? '').localeCompare(b.release?.name ?? ''),
   );
 }

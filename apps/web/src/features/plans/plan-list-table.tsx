@@ -119,7 +119,6 @@ function GroupRow({
 }
 
 function PlanRow({ plan, actions }: { plan: PlanDTO; actions: PlanRowActions }) {
-  const t = useT();
   const { projectId } = useProject();
   const router = useRouter();
   const href = routes.plan(projectId, plan.id);
