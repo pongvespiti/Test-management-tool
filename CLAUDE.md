@@ -62,8 +62,9 @@ skill and follow it (they point to the docs instead of repeating them):
 | Reports, dashboards, metrics, traceability                   | `tmt-kpi-analytics`         |
 | CI, Docker, env vars, deploy, backup                         | `tmt-release-devops`        |
 
-Recommended plugins are listed in `.claude/settings.json` (Superpowers, code-review,
-security-guidance, typescript-lsp). In a cloud session they are enabled from the claude.ai account.
+Plugins are listed in `.claude/settings.json` (claude-code-setup, feature-dev, Superpowers,
+code-review, security-guidance, context7, playwright, frontend-design, code-simplifier,
+typescript-lsp). In a cloud session they are enabled from the claude.ai account.
 
 ## Owner's standing rules (must follow)
 
