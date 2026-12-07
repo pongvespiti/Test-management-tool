@@ -1,5 +1,7 @@
 'use client';
 
+import { SectionCard } from '@/features/reports/report-ui';
+import { TimeTotals } from '@/features/time/time-totals';
 import { totalOf, type PlanDTO } from '@tmt/shared';
 import { JUDGEMENT_LABELS } from '@/lib/labels';
 import {
@@ -351,6 +353,15 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
               <PlanJudgementCard plan={plan} projectId={projectId} editable={editable} />
             </div>
           </div>
+
+          <SectionCard
+            title={t('Time of this plan')}
+            subtitle={t('Added up over its runs: hands-on, waiting and logged time.')}
+          >
+            <p className="px-5 pb-4 text-sm">
+              <TimeTotals time={plan.time} />
+            </p>
+          </SectionCard>
 
           <PlanRunsCard
             plan={plan}

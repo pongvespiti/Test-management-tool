@@ -351,6 +351,7 @@ export function runCaseRow(overrides: Partial<RunCase> = {}): RunCase {
     executedById: null,
     executedAt: null,
     elapsedSec: null,
+    waitingSec: null,
     createdAt: T0,
     updatedAt: T0,
     ...overrides,
@@ -369,6 +370,7 @@ export function runCaseResultRow(overrides: Partial<RunCaseResult> = {}): RunCas
     executedById: 1,
     executedAt: T0,
     elapsedSec: null,
+    waitingSec: null,
     ...overrides,
   };
 }
@@ -396,6 +398,16 @@ export function reportTemplateRow(overrides: Partial<ReportTemplate> = {}): Repo
  */
 export function groupByMock(fn: unknown): jest.Mock<(...args: unknown[]) => Promise<unknown>> {
   return fn as jest.Mock<(...args: unknown[]) => Promise<unknown>>;
+}
+
+/**
+ * Stubs `db.runCase.groupBy`, which answers two questions: result counts per run and (when the call
+ * has `_sum`) the time recorded per run.
+ */
+export function runCaseGroupBy(fn: unknown, rows: { counts?: unknown[]; time?: unknown[] }): void {
+  groupByMock(fn).mockImplementation(async (args) =>
+    (args as { _sum?: unknown })._sum ? (rows.time ?? []) : (rows.counts ?? []),
+  );
 }
 
 // ---------------------------------------------------------------- JUnit XML samples

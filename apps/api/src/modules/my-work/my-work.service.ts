@@ -30,6 +30,7 @@ interface ResultAggregateRow {
   runCaseId: number;
   status: ResultStatus;
   elapsedSec: number | null;
+  waitingSec: number | null;
   executedAt: Date;
   releaseId: number | null;
   buildId: number | null;
@@ -183,7 +184,7 @@ export class MyWorkService {
     // The instants go in as ISO text: a bound Date would be read in the session time zone.
     const raw = await db.$queryRaw<ResultAggregateRow[]>`
       SELECT rcr.run_case_id AS "runCaseId", rcr.status AS "status",
-             rcr.elapsed_sec AS "elapsedSec", rcr.executed_at AS "executedAt",
+             rcr.elapsed_sec AS "elapsedSec", rcr.waiting_sec AS "waitingSec", rcr.executed_at AS "executedAt",
              p.release_id AS "releaseId", r.build_id AS "buildId"
       FROM run_case_results rcr
       JOIN run_cases rc ON rc.id = rcr.run_case_id
@@ -199,6 +200,7 @@ export class MyWorkService {
       runCaseId: r.runCaseId,
       status: r.status,
       elapsedSec: r.elapsedSec,
+      waitingSec: r.waitingSec,
       day: localDate(r.executedAt, tz),
       releaseId: r.releaseId,
       buildId: r.buildId,
@@ -218,10 +220,20 @@ export class MyWorkService {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, seq: true, title: true, status: true, severity: true },
     });
+    const logged = await db.runTimeEntry.aggregate({
+      where: {
+        userId,
+        run: { plan: { projectId } },
+        workedOn: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) },
+      },
+      _sum: { seconds: true },
+    });
     return {
       executed: result.executed,
       counts: result.counts,
       elapsedSec: result.elapsedSec,
+      waitingSec: result.waitingSec,
+      loggedSec: logged._sum.seconds ?? 0,
       days: result.days,
       groups: result.groups.map((g) => ({
         release: releases.get(g.releaseId ?? -1) ?? null,

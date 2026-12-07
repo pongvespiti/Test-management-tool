@@ -1,7 +1,7 @@
 'use client';
 
 import { type MyWorkDTO, type MyWorkRange } from '@tmt/shared';
-import { ChevronLeft, ChevronRight, ClipboardCopy, ListTodo, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ClipboardCopy, Clock, ListTodo, Search } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
@@ -31,6 +31,8 @@ import { copyText } from '@/lib/clipboard';
 import { formatDate, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
+import { LogTimeDialog } from '@/features/time/log-time-dialog';
+import { TimeTotals, totalSeconds } from '@/features/time/time-totals';
 import { useProject } from '@/providers/project-provider';
 import { useOptions } from '@/services/options';
 import type { TopicSuiteValue } from '@/features/topics/topic-suite-filter';
@@ -242,8 +244,10 @@ function Waiting({
 }) {
   const t = useT();
   const { assigned } = data;
+  const { can } = useProject();
   const name = data.user.displayName;
   const [text, setText] = useState('');
+  const [logging, setLogging] = useState(false);
   const columns = useHiddenColumns('tmt:myWorkHiddenColumns');
   const groups = groupWaiting(assigned.items, text);
   const shown = groups.reduce((n, g) => n + g.items.length, 0);
@@ -262,18 +266,26 @@ function Waiting({
       }
       flush
       actions={
-        assigned.total > 0 && (
-          <span className="text-sm text-muted-foreground">
-            {assigned.ng} {t('NG ·')} {assigned.blocked} {t('blocked ·')} {assigned.untested}{' '}
-            {t('untested')}
-            {assigned.remainingEstimateMinutes > 0 &&
-              ` · ${t('about {time} left', {
-                time: formatDuration(assigned.remainingEstimateMinutes * 60),
-              })}`}
-          </span>
-        )
+        <>
+          {assigned.total > 0 && (
+            <span className="text-sm text-muted-foreground">
+              {assigned.ng} {t('NG ·')} {assigned.blocked} {t('blocked ·')} {assigned.untested}{' '}
+              {t('untested')}
+              {assigned.remainingEstimateMinutes > 0 &&
+                ` · ${t('about {time} left', {
+                  time: formatDuration(assigned.remainingEstimateMinutes * 60),
+                })}`}
+            </span>
+          )}
+          {!other && can('execute') && (
+            <Button onClick={() => setLogging(true)}>
+              <Clock /> {t('Log time')}
+            </Button>
+          )}
+        </>
       }
     >
+      <LogTimeDialog open={logging} onClose={() => setLogging(false)} />
       {assigned.total === 0 ? (
         <EmptyState
           compact
@@ -340,7 +352,26 @@ function Done({ data, other }: { data: MyWorkDTO; other: boolean }) {
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label={t('Cases tested')} value={summary.executed} />
-        <StatTile label={t('Time spent')} value={formatDuration(summary.elapsedSec)} />
+        <StatTile
+          label={t('Time spent')}
+          value={formatDuration(
+            totalSeconds({
+              elapsedSec: summary.elapsedSec,
+              waitingSec: summary.waitingSec,
+              loggedSec: summary.loggedSec,
+            }),
+          )}
+        >
+          <p className="text-xs text-muted-foreground">
+            <TimeTotals
+              time={{
+                elapsedSec: summary.elapsedSec,
+                waitingSec: summary.waitingSec,
+                loggedSec: summary.loggedSec,
+              }}
+            />
+          </p>
+        </StatTile>
         <StatTile label={t('NG found')} value={counts.ng} />
       </div>
       {summary.executed === 0 ? (

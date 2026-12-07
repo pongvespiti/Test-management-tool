@@ -56,6 +56,7 @@ export interface MyResultRow {
   runCaseId: number;
   status: ResultStatus;
   elapsedSec: number | null;
+  waitingSec: number | null;
   day: string;
   releaseId: number | null;
   buildId: number | null;
@@ -73,6 +74,7 @@ export interface MyResultsSummary {
   executed: number;
   counts: StatusCounts;
   elapsedSec: number;
+  waitingSec: number;
   days: MyWorkDayDTO[];
   groups: MyGroupAggregate[];
 }
@@ -109,10 +111,12 @@ export function summarizeMyResults(rows: MyResultRow[], days: string[]): MyResul
   };
 
   let elapsedSec = 0;
+  let waitingSec = 0;
   for (const row of rows) {
     latest.set(row.runCaseId, row);
     const spent = row.elapsedSec ?? 0;
     elapsedSec += spent;
+    waitingSec += row.waitingSec ?? 0;
     groupOf(row).elapsedSec += spent;
     const day = perDay.get(row.day);
     if (day) {
@@ -133,6 +137,7 @@ export function summarizeMyResults(rows: MyResultRow[], days: string[]): MyResul
     executed: latest.size,
     counts,
     elapsedSec,
+    waitingSec,
     days: days.map((date) => {
       const d = perDay.get(date)!;
       return { date, executed: d.cases.size, elapsedSec: d.elapsedSec };

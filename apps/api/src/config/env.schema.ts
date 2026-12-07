@@ -122,6 +122,8 @@ export const envSchema = z
     LIST_PAGE_SIZES: optional(rowCounts(MAX_PAGE_SIZE)).transform((v) => v ?? [25, 50, 100]),
     LIST_DEFAULT_PAGE_SIZE: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(25),
     REMINDER_SWEEP_MINUTES: z.coerce.number().int().min(0).max(1440).default(15),
+    /** Minutes without activity before the case timer pauses by itself (0 = never). */
+    TIMER_IDLE_MINUTES: z.coerce.number().int().min(0).max(240).default(10),
     DEVICE_HELD_REMINDER_DAYS: z.coerce.number().int().min(1).max(365).default(3),
     /** Key material for sealing integration secrets (≥ 32 chars); generated into DATA_DIR if unset. */
     APP_SECRET: optional(z.string().min(32)),

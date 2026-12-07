@@ -64,6 +64,7 @@ export const qk = {
   runGroups: (projectId: number, params: object) => ['runs', projectId, 'groups', params] as const,
   runFacets: (projectId: number, params: object) => ['runs', projectId, 'facets', params] as const,
   run: (projectId: number, runId: number) => ['runs', projectId, runId] as const,
+  timeEntries: (projectId: number, runId: number) => ['time-entries', projectId, runId] as const,
   runCases: (projectId: number, runId: number) => ['runs', projectId, runId, 'cases'] as const,
   runCase: (projectId: number, runCaseId: number) => ['run-case', projectId, runCaseId] as const,
   runCasesAll: (projectId: number) => ['run-case', projectId] as const,

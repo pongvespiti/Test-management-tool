@@ -123,6 +123,14 @@ describe('AppConfig.fromEnv', () => {
     );
   });
 
+  it('reads the idle minutes of the timer (0 turns auto-pause off)', () => {
+    expect(AppConfig.fromEnv(base).timerIdleMinutes).toBe(10);
+    expect(AppConfig.fromEnv({ ...base, TIMER_IDLE_MINUTES: '0' }).timerIdleMinutes).toBe(0);
+    expect(() => AppConfig.fromEnv({ ...base, TIMER_IDLE_MINUTES: '500' })).toThrow(
+      /TIMER_IDLE_MINUTES/,
+    );
+  });
+
   it('reports every invalid variable in one error', () => {
     let message = '';
     try {

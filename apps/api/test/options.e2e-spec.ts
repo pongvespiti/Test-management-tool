@@ -14,6 +14,7 @@ beforeAll(async () => {
     tokenExpiryDays: [14, 60],
     tokenDefaultExpiryDays: 14,
     notificationPollSeconds: 30,
+    timerIdleMinutes: 7,
     publicUrl: 'https://tmt.example.com',
   });
   await createUser(t.prisma, 'ann');
@@ -55,6 +56,7 @@ describe('GET /options', () => {
         listDefaultPageSize: 25,
       },
       notificationPollSeconds: 30,
+      timer: { idleMinutes: 7, entryKinds: ['setup', 'other'] },
       publicUrl: 'https://tmt.example.com',
       myWorkRanges: ['day', 'week', 'month'],
       runCaseStatuses: ['ready', 'in_review', 'draft'],
@@ -73,6 +75,8 @@ describe('GET /options', () => {
         maxDeviceTableRows: 300,
         maxLibraryNote: 500,
         maxMatrixBuilds: 8,
+        maxTimeEntryMinutes: 1440,
+        maxTimeEntryNote: 500,
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
       values: {

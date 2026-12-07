@@ -245,6 +245,7 @@ export function useSetResult(projectId: number) {
                 actualResult: nextText(vars.actualResult, rc.actualResult),
                 resultRemark: nextText(vars.remark, rc.resultRemark),
                 elapsedSec: vars.elapsedSec === undefined ? rc.elapsedSec : vars.elapsedSec,
+                waitingSec: vars.waitingSec === undefined ? rc.waitingSec : vars.waitingSec,
                 stepResults:
                   vars.stepResults === undefined
                     ? rc.stepResults

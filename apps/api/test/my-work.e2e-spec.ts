@@ -106,7 +106,14 @@ describe('my work', () => {
       from: today(),
       to: today(),
       assigned: { untested: 3, ng: 0, blocked: 0, total: 3, remainingEstimateMinutes: 30 },
-      summary: { executed: 0, elapsedSec: 0, groups: [], defects: [] },
+      summary: {
+        executed: 0,
+        elapsedSec: 0,
+        waitingSec: 0,
+        loggedSec: 0,
+        groups: [],
+        defects: [],
+      },
     });
     expect(r.assigned.truncated).toBe(false);
     expect(r.assigned.items.map((i) => i.priority)).toEqual(['critical', 'medium', 'low']);
@@ -137,8 +144,12 @@ describe('my work', () => {
     const ok = await tom.put(`${P}/run-cases/${cases[0]!.id}/result`, {
       status: 'ok',
       elapsedSec: 120,
+      waitingSec: 45,
     });
     expect(ok.status).toBe(200);
+    expect(
+      (await tom.post(`${P}/runs/${run.id}/time-entries`, { kind: 'setup', minutes: 15 })).status,
+    ).toBe(201);
     expect(
       (
         await tom.post(`${P}/runs/${run.id}/results/bulk`, {
@@ -163,6 +174,8 @@ describe('my work', () => {
     expect(r.summary.executed).toBe(2);
     expect(r.summary.counts).toMatchObject({ ok: 1, ng: 1 });
     expect(r.summary.elapsedSec).toBe(120);
+    expect(r.summary.waitingSec).toBe(45);
+    expect(r.summary.loggedSec).toBe(900);
     expect(r.summary.days).toEqual([{ date: today(), executed: 2, elapsedSec: 120 }]);
     expect(r.summary.groups).toEqual([
       {

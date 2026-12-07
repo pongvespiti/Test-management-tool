@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import { emptyCounts, type MyWorkDTO } from '@tmt/shared';
-import { followUrl, mockApi, openUrl, testOptions, urlParams } from '@/features/cases/test-utils';
+import {
+  followUrl,
+  mockApi,
+  openUrl,
+  paged,
+  testOptions,
+  urlParams,
+} from '@/features/cases/test-utils';
+import { makeRun } from '@/features/runs/test-fixtures';
 import { makeTopics } from '@/features/topics/test-fixtures';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { MyWorkPage } from './my-work-page';
@@ -61,6 +69,8 @@ function makeMyWork(over: Partial<MyWorkDTO> = {}): MyWorkDTO {
       executed: 2,
       counts: { ...emptyCounts(), ok: 1, ng: 1 },
       elapsedSec: 150,
+      waitingSec: 0,
+      loggedSec: 0,
       days: [{ date: '2026-10-22', executed: 2, elapsedSec: 150 }],
       groups: [
         {
@@ -219,6 +229,79 @@ describe('MyWorkPage', () => {
     await waitFor(() =>
       expect(api.find('GET', '/projects/3/my-work').at(-1)!.query.get('date')).toBe('2026-09-01'),
     );
+  });
+
+  it('adds hands-on, waiting and logged time in the Time spent tile', async () => {
+    const base = makeMyWork();
+    mockApi({
+      'GET /projects/3/my-work': makeMyWork({
+        summary: { ...base.summary, elapsedSec: 3600, waitingSec: 600, loggedSec: 1800 },
+      }),
+    });
+    renderWithProviders(<MyWorkPage />, { project });
+    const tile = (await screen.findByText('Time spent')).closest('[data-slot=card]')!;
+    expect(tile).toHaveTextContent('1h 40m');
+    expect(tile).toHaveTextContent('Hands-on 1h');
+    expect(tile).toHaveTextContent('Waiting 10m');
+    expect(tile).toHaveTextContent('Logged 30m');
+  });
+
+  it('logs time on one of my open runs from the Waiting card', async () => {
+    const api = mockApi({
+      'GET /projects/3/my-work': makeMyWork(),
+      'GET /projects/3/runs': paged([
+        makeRun({ id: 3, code: 'R1' }),
+        makeRun({ id: 4, code: 'R2' }),
+      ]),
+      'POST /projects/3/runs/4/time-entries': {
+        id: 1,
+        runId: 4,
+        user: null,
+        kind: 'other',
+        seconds: 600,
+        note: null,
+        date: '2026-10-22',
+        createdAt: '2026-10-22T03:00:00.000Z',
+      },
+    });
+    const { user } = renderWithProviders(<MyWorkPage />, { project });
+    await user.click(await screen.findByRole('button', { name: 'Log time' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Log time' });
+    await user.click(within(dialog).getByRole('button', { name: 'Log time' }));
+    expect(
+      await within(dialog).findByText('Choose the run this time belongs to'),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('combobox', { name: 'Run' }));
+    await user.click(await screen.findByRole('option', { name: /R2/ }));
+    await user.click(within(dialog).getByRole('combobox', { name: 'Kind' }));
+    await user.click(await screen.findByRole('option', { name: 'Other' }));
+    await user.type(within(dialog).getByLabelText('Minutes'), '10');
+    await user.click(within(dialog).getByRole('button', { name: 'Log time' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/runs/4/time-entries')).toHaveLength(1),
+    );
+    expect(api.find('POST', '/projects/3/runs/4/time-entries')[0]!.body).toEqual({
+      kind: 'other',
+      minutes: 10,
+      note: '',
+    });
+    // Only my own runs of plans that are still open are offered.
+    const listed = api.find('GET', '/projects/3/runs')[0]!.query;
+    expect(listed.get('planStatus')).toBe('draft,in_progress');
+  });
+
+  it('hides Log time from viewers and when looking at another person', async () => {
+    mockApi({ 'GET /projects/3/my-work': makeMyWork() });
+    const view = renderWithProviders(<MyWorkPage />, {
+      project: makeProject({ myRole: 'viewer' }),
+    });
+    await screen.findByRole('region', { name: 'Waiting for me' });
+    expect(screen.queryByRole('button', { name: 'Log time' })).toBeNull();
+    view.unmount();
+    openUrl('/projects/3/my-work?user=5');
+    renderWithProviders(<MyWorkPage />, { project: makeProject({ myRole: 'lead' }) });
+    await screen.findByRole('region', { name: /Waiting for/ });
+    expect(screen.queryByRole('button', { name: 'Log time' })).toBeNull();
   });
 
   it('copies the summary as text', async () => {

@@ -23,6 +23,8 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useT } from '@/lib/i18n';
+import { LogTimeDialog } from '@/features/time/log-time-dialog';
+import { useOptions } from '@/services/options';
 import { useMembers } from '@/services/projects';
 import { useRun, useRunCases } from '@/services/runs';
 import { toId } from '@/lib/forms';
@@ -53,9 +55,16 @@ import {
 } from './run-cases';
 import { RunDefectsCard } from './run-defects-card';
 import { RunHeader, RunSummary } from './run-header';
+import { RunTimeCard } from './run-time-card';
+import { RunTimer, RunTimerContext } from './run-timer';
+import { AwayDialog, RunTimerButton } from './run-timer-ui';
 import { useRunUrlState } from './use-run-url-state';
 
 const EMPTY: RunCaseDTO[] = [];
+/** How often the page checks whether the person has been idle. */
+const IDLE_CHECK_MS = 10_000;
+/** Events that count as the person working on the page. */
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 const NO_IDS: ReadonlySet<number> = new Set();
 /** Smallest height of the list/detail work area (the page scrolls when the window is smaller). */
 const MIN_WORK_H = 520;
@@ -64,7 +73,7 @@ const INLINE_QUERY = '(min-width: 1200px)';
 /** Height of the list and detail cards (set from the window size, see below). */
 const WORK_H = 'h-[var(--run-work-h,560px)]';
 
-type DialogKind = 'edit' | 'add' | 'rerun' | 'junit';
+type DialogKind = 'edit' | 'add' | 'rerun' | 'junit' | 'time';
 
 function Loading() {
   return (
@@ -124,6 +133,9 @@ function RunExecution({ run }: { run: RunDTO }) {
   const casesQ = useRunCases(projectId, run.id);
   const members = useMembers(projectId);
   const [store] = useState(() => new DraftStore(draftsKey(run.id)));
+  const [timer] = useState(() => new RunTimer());
+  const options = useOptions();
+  const idleMinutes = options.data?.timer.idleMinutes ?? 0;
   const draftIds = useDraftIds(store);
   const inline = useMediaQuery(INLINE_QUERY);
   const formRef = useRef<ResultFormHandle>(null);
@@ -294,6 +306,23 @@ function RunExecution({ run }: { run: RunDTO }) {
     return () => window.removeEventListener('pagehide', onHide);
   }, [store]);
 
+  // Idle detection: stop the timers after `idleMinutes` without activity (0 = off, and off until
+  // the setting has arrived).
+  useEffect(() => {
+    timer.setIdleMinutes(idleMinutes);
+  }, [timer, idleMinutes]);
+  useEffect(() => {
+    const touch = () => timer.touch();
+    for (const name of ACTIVITY_EVENTS) window.addEventListener(name, touch, { passive: true });
+    document.addEventListener('visibilitychange', touch);
+    const check = window.setInterval(() => timer.check(), IDLE_CHECK_MS);
+    return () => {
+      for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, touch);
+      document.removeEventListener('visibilitychange', touch);
+      window.clearInterval(check);
+    };
+  }, [timer]);
+
   // The list and the detail fill the window below the header (each scrolls on its own).
   const headRef = useRef<HTMLDivElement>(null);
   const workRef = useRef<HTMLDivElement>(null);
@@ -456,11 +485,13 @@ function RunExecution({ run }: { run: RunDTO }) {
     );
 
   return (
-    <>
+    <RunTimerContext.Provider value={timer}>
       <div ref={headRef}>
         <RunHeader
           run={run}
           actions={{
+            timer: canExecute ? <RunTimerButton timer={timer} /> : undefined,
+            onLogTime: canExecute ? () => setDialog('time') : undefined,
             onEdit: canWrite ? () => setDialog('edit') : undefined,
             onAddCases: canWrite ? () => setDialog('add') : undefined,
             onRerun: canWrite ? () => setDialog('rerun') : undefined,
@@ -472,6 +503,7 @@ function RunExecution({ run }: { run: RunDTO }) {
           statusFilter={filters.status}
           onStatusFilter={(status) => update({ status })}
         />
+        <RunTimeCard run={run} />
         <RunDefectsCard projectId={projectId} runId={run.id} />
       </div>
 
@@ -573,6 +605,10 @@ function RunExecution({ run }: { run: RunDTO }) {
       <AddCasesDialog open={dialog === 'add'} run={run} onClose={closeDialog} />
       <RerunDialog open={dialog === 'rerun'} run={run} onClose={closeDialog} />
       <JunitImportDialog open={dialog === 'junit'} run={run} onClose={closeDialog} />
-    </>
+      <LogTimeDialog open={dialog === 'time'} run={run} onClose={closeDialog} />
+      {canExecute && (
+        <AwayDialog timer={timer} onCount={(seconds) => formRef.current?.addWaiting(seconds)} />
+      )}
+    </RunTimerContext.Provider>
   );
 }

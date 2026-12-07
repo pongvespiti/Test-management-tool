@@ -93,6 +93,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Open a topic to continue the run it belongs to.',
         'Switch the range (day, week or month) to see what you tested in that time.',
         'Due dates set by a manager show here and in your notifications.',
+        'Time spent adds hands-on, waiting and logged time. Use Log time for set-up or other work outside the cases.',
       ],
     },
     th: {
@@ -102,6 +103,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'เปิดหัวข้อเพื่อทำรอบทดสอบที่เกี่ยวข้องต่อ',
         'เปลี่ยนช่วงเวลา (วัน สัปดาห์ หรือเดือน) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
         'กำหนดส่งที่ผู้จัดการตั้งไว้จะแสดงที่นี่และในการแจ้งเตือน',
+        'เวลาที่ใช้รวมเวลาลงมือทดสอบ เวลารอ และเวลาที่บันทึกเอง ใช้ "บันทึกเวลา" สำหรับงานเตรียมการหรืองานอื่นนอกเคส',
       ],
     },
   },
@@ -172,6 +174,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'Set the result of each case (Pass, Fail, Blocked …) and add a remark or a picture.',
         'Use Fail to report a defect straight from the case.',
+        'Opening a case without a result starts its timer. Pause all timers stops them; after idle time you are asked whether the time away counts as waiting time.',
+        'Use Log time for set-up or other work outside the cases.',
         'Finish the run when every case has a result.',
       ],
     },
@@ -180,6 +184,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'ตั้งผลของแต่ละเคส (ผ่าน ไม่ผ่าน ถูกบล็อก …) และเพิ่มหมายเหตุหรือรูป',
         'กด Fail เพื่อแจ้ง defect ได้จากเคสนั้นเลย',
+        'เปิดเคสที่ยังไม่มีผลแล้วตัวจับเวลาจะเริ่มเอง ปุ่มหยุดจับเวลาทั้งหมดจะหยุดทุกตัว และเมื่อไม่ได้ใช้งานนานระบบจะถามว่านับเวลาที่หายไปเป็นเวลารอหรือไม่',
+        'ใช้ "บันทึกเวลา" สำหรับงานเตรียมการหรืองานอื่นนอกเคส',
         'จบรอบเมื่อทุกเคสมีผลแล้ว',
       ],
     },

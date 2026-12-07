@@ -44,6 +44,7 @@ export interface ResultValues {
   actualResult: string | null;
   remark: string | null;
   elapsedSec: number | null;
+  waitingSec: number | null;
   stepResults: StepResultDTO[] | null;
 }
 
@@ -52,7 +53,10 @@ export interface ResultValues {
  * them; an empty step result list clears the step results.
  */
 export function nextResultValues(
-  current: Pick<RunCase, 'actualResult' | 'resultRemark' | 'elapsedSec' | 'stepResults'>,
+  current: Pick<
+    RunCase,
+    'actualResult' | 'resultRemark' | 'elapsedSec' | 'waitingSec' | 'stepResults'
+  >,
   input: SetResultInput,
 ): ResultValues {
   return {
@@ -60,6 +64,7 @@ export function nextResultValues(
       input.actualResult === undefined ? current.actualResult : normalizeText(input.actualResult),
     remark: input.remark === undefined ? current.resultRemark : normalizeText(input.remark),
     elapsedSec: input.elapsedSec === undefined ? current.elapsedSec : input.elapsedSec,
+    waitingSec: input.waitingSec === undefined ? current.waitingSec : input.waitingSec,
     stepResults:
       input.stepResults === undefined
         ? stepResultsOf(current.stepResults)
@@ -147,6 +152,7 @@ export class ResultsService {
           actualResult: next.actualResult,
           resultRemark: next.remark,
           elapsedSec: next.elapsedSec,
+          waitingSec: next.waitingSec,
           stepResults: stepResultsInput(next.stepResults),
           executedById: executed ? me.id : null,
           executedAt: executed ? now : null,
@@ -163,6 +169,7 @@ export class ResultsService {
           executedById: me.id,
           executedAt: now,
           elapsedSec: next.elapsedSec,
+          waitingSec: next.waitingSec,
         },
       });
       if (executed) await markPlanInProgress(tx, plan.id);
@@ -208,6 +215,7 @@ export class ResultsService {
           actualResult: true,
           resultRemark: true,
           elapsedSec: true,
+          waitingSec: true,
           stepResults: true,
         },
       });
@@ -224,6 +232,7 @@ export class ResultsService {
             executedById: me.id,
             executedAt: now,
             elapsedSec: u.elapsedSec,
+            waitingSec: u.waitingSec,
           })),
         });
       }

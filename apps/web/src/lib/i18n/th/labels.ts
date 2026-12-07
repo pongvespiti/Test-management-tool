@@ -38,6 +38,7 @@ export const TH_LABELS: Readonly<Record<string, string>> = {
   'AC unit': 'เครื่องปรับอากาศ',
   Router: 'เราเตอร์',
   Other: 'อื่น ๆ',
+  Setup: 'เตรียมการ',
   Available: 'ว่าง',
   'In use': 'กำลังใช้',
   'In repair': 'กำลังซ่อม',

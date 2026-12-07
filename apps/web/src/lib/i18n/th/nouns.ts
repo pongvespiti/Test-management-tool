@@ -4,6 +4,7 @@
  */
 export const TH_NOUNS: Readonly<Record<string, string>> = {
   case: 'เคส',
+  minute: 'นาที',
   'test case': 'เคสทดสอบ',
   'failed case': 'เคสที่ไม่ผ่าน',
   'more case': 'เคสเพิ่มเติม',

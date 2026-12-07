@@ -202,6 +202,7 @@ describe('defect prefill from a run case', () => {
       actualResult: '  ',
       remark: '',
       elapsedSec: 0,
+      waitingSec: 0,
       timerStartedAt: null,
       stepResults: [
         { status: 'ok' as const, actual: '' },

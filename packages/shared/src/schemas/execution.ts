@@ -233,6 +233,8 @@ export const setResultSchema = z.object({
   actualResult: optionalText(20000),
   remark: optionalText(20000),
   elapsedSec: z.number().int().min(0).max(864000).nullable().optional(),
+  /** Time away from the keyboard the tester chose to count (kept apart from `elapsedSec`). */
+  waitingSec: z.number().int().min(0).max(864000).nullable().optional(),
   /**
    * Step results; length must equal the run case's step count (422 STEP_COUNT_MISMATCH).
    * Omitted = keep the current step results; null = clear them.

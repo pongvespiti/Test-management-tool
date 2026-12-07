@@ -14,6 +14,7 @@ import { JUDGEMENT_LABELS, RESULT_LABELS } from '@/lib/labels';
 import {
   ChevronDown,
   ChevronRight,
+  Clock,
   Download,
   Ellipsis,
   FileChartColumn,
@@ -55,6 +56,10 @@ import { statusLabelOf } from './run-cases';
 const ENV_OPEN_KEY = 'tmt:run-env-open';
 
 export interface RunActions {
+  /** Pause / Resume of the run's timers. */
+  timer?: ReactNode;
+  /** Opens the Log time dialog. */
+  onLogTime?: () => void;
   onEdit?: () => void;
   onAddCases?: () => void;
   onRerun?: () => void;
@@ -123,6 +128,14 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
         }
         actions={
           <>
+            {actions.timer}
+            {actions.onLogTime && (
+              <Button variant="outline" onClick={actions.onLogTime}>
+                <Clock />
+
+                {t('Log time')}
+              </Button>
+            )}
             <Button asChild variant="outline">
               <Link href={routes.runReport(projectId, run.id)}>
                 <FileChartColumn />

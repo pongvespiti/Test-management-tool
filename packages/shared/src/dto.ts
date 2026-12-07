@@ -5,6 +5,7 @@
 import type { DeviceLibrary } from './logic/device-library';
 import type { DeviceTable } from './logic/device-table';
 import type { MyWorkRange } from './schemas/execution';
+import type { TimeEntryKind } from './schemas/time-entries';
 import type { PrintSetup } from './schemas/test-plan';
 import type { DeviceRun, DeviceTableSettings } from './logic/device-table-views';
 import type { EnvDimension } from './logic/env-dimensions';
@@ -400,6 +401,7 @@ export interface RunSummaryDTO {
   judgement: Judgement | null;
   /** Set when this run is a re-run of another run. */
   sourceRun: RunRef | null;
+  time: RunTimeDTO;
 }
 
 export interface PlanDTO {
@@ -425,10 +427,31 @@ export interface PlanDTO {
   templateId: number | null;
   signedCopy: AttachmentDTO | null;
   counts: StatusCounts;
+  /** Sum of the time of its runs. */
+  time: RunTimeDTO;
   runs: RunSummaryDTO[];
   createdBy: UserRef | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Time recorded on a run (seconds): hands-on time of the cases, counted waiting, logged outside cases. */
+export interface RunTimeDTO {
+  elapsedSec: number;
+  waitingSec: number;
+  loggedSec: number;
+}
+
+export interface TimeEntryDTO {
+  id: number;
+  runId: number;
+  user: UserRef | null;
+  kind: TimeEntryKind;
+  seconds: number;
+  note: string | null;
+  /** Day the work was done (`YYYY-MM-DD`). */
+  date: string;
+  createdAt: string;
 }
 
 export interface RunDTO {
@@ -468,6 +491,7 @@ export interface RunDTO {
   build: NamedRef | null;
   /** Sum of case estimates; remaining = untested run cases only. */
   estimate: { totalMinutes: number; remainingMinutes: number };
+  time: RunTimeDTO;
   createdAt: string;
   updatedAt: string;
 }
@@ -540,6 +564,8 @@ export interface RunCaseDTO {
   executedBy: UserRef | null;
   executedAt: string | null;
   elapsedSec: number | null;
+  /** Counted time away from the keyboard, kept apart from `elapsedSec`. */
+  waitingSec: number | null;
   /** Index-aligned with `steps`; null when no step results were recorded. */
   stepResults: StepResultDTO[] | null;
   defectCount: number;
@@ -552,6 +578,7 @@ export interface ResultHistoryDTO {
   actualResult: string | null;
   remark: string | null;
   elapsedSec: number | null;
+  waitingSec: number | null;
   stepResults: StepResultDTO[] | null;
   source: ResultSource;
   executedBy: UserRef | null;
@@ -904,6 +931,10 @@ export interface MyWorkDTO {
     executed: number;
     counts: StatusCounts;
     elapsedSec: number;
+    /** Counted waiting time of the results in the period. */
+    waitingSec: number;
+    /** Time I logged outside the cases in the period. */
+    loggedSec: number;
     days: MyWorkDayDTO[];
     groups: MyWorkGroupDTO[];
     /** Defects I reported in the period. */
@@ -2136,6 +2167,8 @@ export interface OptionsDTO {
   };
   /** How often the web asks for new notifications. */
   notificationPollSeconds: number;
+  /** Case timer: minutes without activity before it pauses (0 = never) and the kinds of logged time. */
+  timer: { idleMinutes: number; entryKinds: TimeEntryKind[] };
   /** Address people reach the tool at (PUBLIC_URL); QR stickers point there. Null = use the address in the browser. */
   publicUrl: string | null;
   /** Period lengths of "My work", in display order. */
@@ -2156,6 +2189,8 @@ export interface OptionsDTO {
     maxLibraryNote: number;
     maxMatrixBuilds: number;
     maxDefectTeams: number;
+    maxTimeEntryMinutes: number;
+    maxTimeEntryNote: number;
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };

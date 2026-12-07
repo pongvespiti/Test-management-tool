@@ -24,6 +24,7 @@ export const ALL_TABLES = [
   'defect_links',
   'defects',
   'defect_teams',
+  'run_time_entries',
   'run_case_results',
   'run_cases',
   'test_runs',

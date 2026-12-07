@@ -24,6 +24,7 @@ export const API_TAGS = [
   { name: 'Plans', description: 'Test plans, judgement and Excel reports.' },
   { name: 'Runs', description: 'Runs and their cases.' },
   { name: 'Results', description: 'Recording results.' },
+  { name: 'Time entries', description: 'Time logged on a run outside its cases.' },
   { name: 'Automation', description: 'JUnit XML results from CI.' },
   { name: 'Defects', description: 'Defects and their links to results.' },
   {
@@ -915,6 +916,26 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'xlsx run report',
     produces: 'xlsx',
+  },
+
+  // ---- Time entries
+  'GET /api/v1/projects/{projectId}/runs/{runId}/time-entries': {
+    tag: 'Time entries',
+    summary: 'Time logged on a run outside its cases',
+    success: 200,
+    response: 'TimeEntryDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/runs/{runId}/time-entries': {
+    tag: 'Time entries',
+    summary: 'Log time on a run (set-up or other work)',
+    success: 201,
+    response: 'TimeEntryDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/runs/{runId}/time-entries/{entryId}': {
+    tag: 'Time entries',
+    summary: 'Remove a time entry (author or lead)',
+    success: 204,
+    response: 'void',
   },
 
   // ---- Results

@@ -38,11 +38,17 @@ export function summaryText(data: MyWorkDTO, projectName: string): string {
   ];
   if (summary.executed === 0) {
     lines.push('No test results recorded in this period.');
+    if (summary.loggedSec > 0) lines.push(`Time logged: ${formatDuration(summary.loggedSec)}`);
   } else {
     lines.push(
       `Tested ${plural(summary.executed, 'case')}: ${countsSummary(summary.counts)}`,
-      `Time spent: ${formatDuration(summary.elapsedSec)}`,
+      `Time spent: ${formatDuration(summary.elapsedSec + summary.waitingSec + summary.loggedSec)}`,
     );
+    if (summary.waitingSec > 0 || summary.loggedSec > 0) {
+      lines.push(
+        `  Hands-on ${formatDuration(summary.elapsedSec)}, waiting ${formatDuration(summary.waitingSec)}, logged ${formatDuration(summary.loggedSec)}`,
+      );
+    }
     if (summary.groups.length > 0) {
       lines.push('', 'By release / build:');
       for (const g of summary.groups) {
