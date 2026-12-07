@@ -130,7 +130,6 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'Page break': 'ขึ้นหน้าใหม่',
   'Export Excel': 'ส่งออก Excel',
   'Copied from': 'คัดลอกจาก',
-  'Builds (': 'บิลด์ (',
   'cases in at least one run': 'เคสที่อยู่ในรอบทดสอบอย่างน้อยหนึ่งรอบ',
   'of the cases in scope have a result': 'ของเคสในขอบเขตมีผลแล้ว',
   defects: 'defect',

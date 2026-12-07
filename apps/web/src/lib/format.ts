@@ -14,6 +14,15 @@ export function formatDate(value: string | null | undefined): string {
   return isValid(d) ? format(d, 'MMM d, yyyy') : '—';
 }
 
+/** `Nov 29, 2026 – Dec 20, 2026` (a missing side is `…`); null when both dates are missing. */
+export function formatDateSpan(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): string | null {
+  if (!start && !end) return null;
+  return `${start ? formatDate(start) : '…'} – ${end ? formatDate(end) : '…'}`;
+}
+
 /** `Oct 21, 2026 14:05`. */
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—';

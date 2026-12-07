@@ -226,4 +226,11 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
   'Current project': 'โปรเจกต์ปัจจุบัน',
   'No projects yet': 'ยังไม่มีโปรเจกต์',
   'All projects': 'ทุกโปรเจกต์',
+  'Builds ({count})': 'บิลด์ ({count})',
+  'No dates yet': 'ยังไม่กำหนดวันที่',
+  '{count} found': 'พบ {count}',
+  'Search releases': 'ค้นหารุ่นที่ปล่อย',
+  'No releases match the search.': 'ไม่พบรุ่นที่ปล่อยที่ตรงกับคำค้น',
+  'a release is a step of the product; list the application builds you test under it.':
+    'รุ่นที่ปล่อยคือขั้นหนึ่งของผลิตภัณฑ์ ใส่บิลด์ของแอปที่ทดสอบไว้ใต้รุ่นนั้น',
 };

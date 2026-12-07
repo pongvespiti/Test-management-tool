@@ -15,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { HEAD_ROW, TH } from '@/features/reports/report-ui';
-import { formatDate, pluralize } from '@/lib/format';
+import { formatDateSpan, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -112,9 +112,7 @@ function GroupRow({
         </div>
       </TableCell>
       <TableCell className="py-2.5 pr-5 text-right text-xs whitespace-nowrap text-muted-foreground">
-        {startDate || endDate
-          ? `${startDate ? formatDate(startDate) : '…'} – ${endDate ? formatDate(endDate) : '…'}`
-          : ''}
+        {formatDateSpan(startDate, endDate)}
       </TableCell>
     </TableRow>
   );
