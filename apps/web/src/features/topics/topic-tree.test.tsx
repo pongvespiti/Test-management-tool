@@ -26,6 +26,18 @@ describe('TopicTree', () => {
     expect(second).toHaveTextContent('Overdue');
   });
 
+  it('shows the topic header on one line: name, state, result summary and a progress bar', () => {
+    const topics = makeTopics().topics;
+    renderWithProviders(<TopicTree projectId={3} topics={topics} userId={null} />);
+    const topic = screen.getByRole('region', { name: topics[0]!.topic });
+    const heading = within(topic).getByRole('heading', { name: topics[0]!.topic });
+    const header = heading.parentElement!;
+    expect(header).toHaveTextContent(/OK|untested|No cases/);
+    expect(within(header).getByRole('img')).toBeInTheDocument();
+    expect(header.className).toContain('items-center');
+    expect(header.className).not.toContain('flex-wrap');
+  });
+
   it('opens a run into its sections and the cases of a section', async () => {
     mockApi({
       'GET /projects/3/runs/7/cases': [

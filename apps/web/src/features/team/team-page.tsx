@@ -3,7 +3,6 @@
 import type { TopicSuiteDTO } from '@tmt/shared';
 import { Layers, ShieldAlert, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { ComboboxSelect } from '@/components/common/combobox-select';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { FilterBar, type FilterField } from '@/components/common/filter-bar';
@@ -23,6 +22,8 @@ import { useWorkloadReport } from '@/services/reports';
 import { useTopics } from '@/services/topics';
 import { useProject } from '@/providers/project-provider';
 import { AssignSuiteDialog } from './assign-dialog';
+import { ReleaseChip } from './release-chip';
+import { TeamViewMenu } from './team-view-menu';
 import { countTopicGroups, filterTopicGroups, parseTeamQuick, type TeamQuick } from './team-model';
 
 const QUICK_VIEWS = [
@@ -121,20 +122,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
         )}
         actions={
           data && data.releases.length > 0 ? (
-            <div className="flex items-center gap-2">
-              <label htmlFor="team-release" className="text-sm font-medium text-muted-foreground">
-                {t('Release')}
-              </label>
-              <ComboboxSelect
-                id="team-release"
-                className="w-[220px]"
-                options={data.releases.map((r) => ({ value: String(r.id), label: r.name }))}
-                value={data.release ? String(data.release.id) : null}
-                onChange={(v) => pickRelease(v ? Number(v) : null)}
-                searchable={data.releases.length > 8}
-                emptyText={t('No releases')}
-              />
-            </div>
+            <ReleaseChip releases={data.releases} current={data.release} onPick={pickRelease} />
           ) : undefined
         }
       />
@@ -184,6 +172,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
               />
             }
             filters={filters}
+            view={<TeamViewMenu grouping="topic-suite" />}
             onClearAll={() => {
               setText('');
               setParams((prev) => {

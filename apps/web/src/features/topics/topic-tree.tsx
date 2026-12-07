@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { ResultBadge } from '@/components/common/badges';
 import { Spinner } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
-import { StackedProgress } from '@/components/common/stacked-progress';
+import { countsSummary, StackedProgress } from '@/components/common/stacked-progress';
 import { effectiveAssignee, groupBySection, PATH_SEP } from '@/features/runs/run-cases';
 import { useT } from '@/lib/i18n';
 import { useRunCases } from '@/services/runs';
@@ -221,11 +221,17 @@ export function TopicTree({
     <div className="flex flex-col gap-5">
       {topics.map((group) => (
         <section key={group.topic} aria-label={group.topic} className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h3 className="text-base font-semibold">{group.topic}</h3>
+          <div className="flex items-center gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
+            <h3 className="flex-none text-sm font-semibold">{group.topic}</h3>
             <TopicStatePill state={group.state} />
-            <div className="w-[260px]">
-              <StackedProgress counts={group.counts} showSummary />
+            <span
+              className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground"
+              title={countsSummary(group.counts)}
+            >
+              {countsSummary(group.counts)}
+            </span>
+            <div className="w-[150px] flex-none">
+              <StackedProgress counts={group.counts} height={6} />
             </div>
           </div>
           <div className="flex flex-col gap-3">

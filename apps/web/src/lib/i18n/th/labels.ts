@@ -14,6 +14,7 @@ export const TH_LABELS: Readonly<Record<string, string>> = {
   Assigned: 'มอบหมายแล้ว',
   'Ready for Verification': 'พร้อมตรวจสอบ',
   'In progress': 'กำลังดำเนินการ',
+  'Not started': 'ยังไม่เริ่ม',
   Rejected: 'ปฏิเสธแล้ว',
   Reopened: 'เปิดใหม่',
   Major: 'ร้ายแรง',

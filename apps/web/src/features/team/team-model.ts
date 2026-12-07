@@ -1,6 +1,10 @@
 import { addCounts, emptyCounts, type TopicGroupDTO, type TopicState } from '@tmt/shared';
 import type { TopicRunDTO, TopicSuiteDTO } from '@tmt/shared';
 
+/** How the Topics list is grouped; the board has the one choice, kept as a list for the menu. */
+export const TEAM_GROUPINGS = [{ value: 'topic-suite', label: 'Topic › Suite' }] as const;
+export type TeamGrouping = (typeof TEAM_GROUPINGS)[number]['value'];
+
 /** Ready-made filters of the Topics list (one at a time). */
 export type TeamQuick = 'unassigned' | 'overdue';
 

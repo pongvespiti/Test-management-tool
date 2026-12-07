@@ -126,6 +126,9 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Who holds which topic in a release, how far they are, and what still has no owner.':
     'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
   'Load per person': 'ภาระงานต่อคน',
+  'Topic › Suite': 'หัวข้อ › ชุดทดสอบ',
+  'Change release': 'เปลี่ยนรุ่นที่ปล่อย',
+  is: 'คือ',
   'Open work in the release.': 'งานที่ยังค้างในรุ่นที่ปล่อย',
   'No open work in this release.': 'ไม่มีงานค้างในรุ่นนี้',
   Topics: 'หัวข้อ',

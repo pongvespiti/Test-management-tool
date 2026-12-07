@@ -175,4 +175,29 @@ describe('TeamPage', () => {
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(await screen.findByText('1 topic · 2 runs')).toBeInTheDocument();
   });
+  it('shows the release as a chip without a clear button and picks another one', async () => {
+    stubs();
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    const chip = await screen.findByRole('button', { name: 'Change release' });
+    expect(chip).toHaveTextContent('Release is Step 1.1.7');
+    expect(screen.queryByRole('button', { name: /Remove filter Release/ })).toBeNull();
+    await user.click(chip);
+    const others = makeTopics().releases.filter((r) => r.name !== 'Step 1.1.7');
+    await user.click(await screen.findByRole('checkbox', { name: others[0]!.name }));
+    expect(urlParams()).toEqual({ release: String(others[0]!.id) });
+  });
+
+  it('offers View options with the one grouping, Topic › Suite', async () => {
+    stubs();
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    const button = await screen.findByRole('button', {
+      name: 'View options · Group by Topic › Suite',
+    });
+    await user.click(button);
+    expect(await screen.findByRole('menuitemradio', { name: 'Topic › Suite' })).toBeChecked();
+  });
 });
