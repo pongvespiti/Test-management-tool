@@ -1,29 +1,49 @@
 'use client';
 
-import { PLAN_STATUSES, type PlanStatus } from '@tmt/shared';
-import { PLAN_STATUS_LABELS } from '@/lib/labels';
+import { PLAN_STATUSES, type PlanDTO, type PlanStatus } from '@tmt/shared';
 import { ClipboardList, FunnelX, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
+import { confirmDelete } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState, Spinner } from '@/components/common/error-alert';
+import { FilterBar, type FilterField } from '@/components/common/filter-bar';
+import { GroupByMenu } from '@/components/common/group-by-menu';
+import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
-import { ReleaseSelect } from '@/components/common/release-select';
+import { ValueMenu } from '@/components/common/value-menu';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
-import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { Refreshing } from '@/features/reports/report-ui';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useT } from '@/lib/i18n';
-import { usePlans } from '@/services/plans';
+import { useStoredChoice } from '@/hooks/use-stored-choice';
+import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
+import { translateNow, useT } from '@/lib/i18n';
+import { PLAN_STATUS_LABELS } from '@/lib/labels';
+import { routes } from '@/lib/routes';
+import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
-import { NewPlanDialog } from './plan-form';
-import { PlanTable } from './plan-table';
-import { countByStatus, oneOf, planMatches } from './plan-utils';
+import { useDeletePlan, usePlans } from '@/services/plans';
+import { useReleases } from '@/services/projects';
+import { ExportDialog } from './export-dialog';
+import { NewPlanDialog, PlanFormDialog } from './plan-form';
+import {
+  countByRelease,
+  groupPlansByRelease,
+  PLAN_GROUPING_VALUES,
+  PLAN_GROUPINGS,
+  plansOfRelease,
+} from './plan-list-model';
+import { PlanListTable } from './plan-list-table';
+import type { PlanRowActions } from './plan-row-menu';
+import { oneOf, planMatches } from './plan-utils';
 
-/** Test plans of the project: release / status / text filters (kept in the URL) and "New test plan". */
+const GROUP_BY_KEY = 'tmt:plansGroupBy';
+
+/** Test plans of the project (board 4A): grouped by release, search / status / release in the URL. */
 export function PlansPage() {
   return (
     <Suspense
@@ -41,12 +61,18 @@ export function PlansPage() {
 function PlansList() {
   const t = useT();
   const { project, projectId, can } = useProject();
+  const router = useRouter();
   const [params, setParams] = useUrlSearchParams();
   const releaseId = toId(params.get('release'));
   const status = oneOf(PLAN_STATUSES, params.get('status'));
   const q = params.get('q') ?? '';
-  const plans = usePlans(projectId, releaseId);
+  const plans = usePlans(projectId);
+  const releases = useReleases(projectId);
+  const [groupBy, setGroupBy] = useStoredChoice(GROUP_BY_KEY, PLAN_GROUPING_VALUES, 'release');
   const creator = useModalTarget<true>();
+  const duplicator = useModalTarget<PlanDTO>();
+  const exporter = useModalTarget<PlanDTO>();
+  const remove = useDeletePlan(projectId);
   const canWrite = can('writePlans');
 
   const setParam = (key: string, value: string | null) =>
@@ -70,9 +96,24 @@ function PlansList() {
   const all = useMemo(() => plans.data ?? [], [plans.data]);
   const needle = text.trim().toLowerCase();
   const byText = useMemo(() => all.filter((p) => planMatches(p, needle)), [all, needle]);
-  const statusCounts = useMemo(() => countByStatus(byText), [byText]);
-  const visible = status ? byText.filter((p) => p.status === status) : byText;
+  const releaseCounts = useMemo(
+    () => countByRelease(status ? byText.filter((p) => p.status === status) : byText),
+    [byText, status],
+  );
+  const visible = useMemo(() => {
+    const inRelease = plansOfRelease(byText, releaseId);
+    return status ? inRelease.filter((p) => p.status === status) : inRelease;
+  }, [byText, releaseId, status]);
+  const groups = useMemo(
+    () =>
+      groupBy === 'release'
+        ? groupPlansByRelease(visible, releases.data ?? [])
+        : [{ key: 'all', release: null, plans: visible }],
+    [groupBy, visible, releases.data],
+  );
+  const inProgress = all.filter((p) => p.status === 'in_progress').length;
   const filtering = needle !== '' || status !== null || releaseId !== null;
+  const releaseName = releases.data?.find((r) => r.id === releaseId)?.name ?? null;
 
   const clearFilters = () => {
     commitText.cancel();
@@ -80,10 +121,45 @@ function PlansList() {
     setParams(() => new URLSearchParams());
   };
 
+  const filters: FilterField[] = [
+    {
+      id: 'release',
+      label: 'Release',
+      chip: releaseId === null ? null : (releaseName ?? String(releaseId)),
+      onRemove: () => setParam('release', null),
+      menu: (
+        <ValueMenu
+          name="Release"
+          single
+          options={(releases.data ?? []).map((r) => ({
+            value: String(r.id),
+            label: r.name,
+            count: releaseCounts[String(r.id)] ?? 0,
+          }))}
+          selected={releaseId === null ? [] : [String(releaseId)]}
+          onChange={([v]) => setParam('release', v ?? null)}
+        />
+      ),
+    },
+  ];
+
+  const actions: PlanRowActions = {
+    onExport: (plan) => exporter.open(plan),
+    onDuplicate: (plan) => duplicator.open(plan),
+    onDelete: (plan) =>
+      confirmDelete(`test plan ${plan.docNo}`, async () => {
+        try {
+          await remove.mutateAsync(plan.id);
+          notifySuccess(translateNow('Test plan {docNo} deleted.', { docNo: plan.docNo }));
+        } catch (err) {
+          notifyError(err, 'Could not delete the test plan');
+        }
+      }),
+  };
+
   const newButton = canWrite && (
     <Button onClick={() => creator.open(true)}>
       <Plus />
-
       {t('New test plan')}
     </Button>
   );
@@ -93,87 +169,77 @@ function PlansList() {
       <PageHeader
         help="plans"
         title="Test plans"
-        subtitle={`${project.name} · one plan per controlled test report, with a run per configuration`}
+        subtitle={project.name}
+        meta={inProgress > 0 ? t('{count} in progress', { count: inProgress }) : undefined}
         actions={newButton}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <SearchInput
-          aria-label={t('Search test plans')}
-          placeholder={t('Search doc no., title or run code')}
-          value={text}
-          onValueChange={(v) => {
-            setText(v);
-            commitText.run(v);
-          }}
-          onClear={() => {
-            commitText.cancel();
-            setText('');
-            setParam('q', null);
-          }}
-          className="max-w-[380px] min-w-0 flex-[1_1_260px]"
-        />
-        <div className="w-[220px]">
-          <label htmlFor="plans-release" className="sr-only">
-            {t('Filter by release')}
-          </label>
-          <ReleaseSelect
-            id="plans-release"
-            projectId={projectId}
-            placeholder={t('All releases')}
-            value={releaseId}
-            onChange={(id) => setParam('release', id ? String(id) : null)}
-          />
-        </div>
-        <SegmentedControl<'all' | PlanStatus>
-          aria-label={t('Filter by status')}
-          value={status ?? 'all'}
-          onChange={(v) => setParam('status', v === 'all' ? null : v)}
-          options={[
-            { value: 'all', label: `All (${byText.length})` },
-            ...PLAN_STATUSES.map((s) => ({
-              value: s,
-              label: `${PLAN_STATUS_LABELS[s]} (${statusCounts[s]})`,
-            })),
-          ]}
-        />
-      </div>
-
       <Card className="gap-0 overflow-hidden py-0">
-        <QueryState query={plans}>
-          {all.length === 0 && releaseId === null ? (
-            <EmptyState
-              icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
-              title={t('No test plans yet')}
-              description={t(
-                'A test plan carries the Doc No., purpose, test method and judgement criteria of one test report. Add a run for each configuration you test.',
-              )}
-              action={newButton}
+        <FilterBar
+          search={
+            <SearchInput
+              aria-label={t('Search test plans')}
+              placeholder={t('Search doc no., title or run code')}
+              value={text}
+              count={plans.data ? pluralize(visible.length, 'plan') : undefined}
+              onValueChange={(v) => {
+                setText(v);
+                commitText.run(v);
+              }}
+              onClear={() => {
+                commitText.cancel();
+                setText('');
+                setParam('q', null);
+              }}
+              className="max-w-[420px] min-w-0 flex-[1_1_300px]"
             />
-          ) : visible.length === 0 ? (
-            <EmptyState
-              compact
-              icon={<FunnelX className="size-6" strokeWidth={1.6} />}
-              title={filtering ? t('No test plans match your filters') : t('No test plans')}
-              description={
-                releaseId !== null && all.length === 0
-                  ? t('This release has no test plans yet.')
-                  : undefined
-              }
-              action={
-                filtering ? (
-                  <Button variant="outline" onClick={clearFilters}>
-                    {t('Clear filters')}
-                  </Button>
-                ) : undefined
-              }
+          }
+          quick={
+            <SegmentedControl<'all' | PlanStatus>
+              aria-label={t('Filter by status')}
+              value={status ?? 'all'}
+              onChange={(v) => setParam('status', v === 'all' ? null : v)}
+              options={[
+                { value: 'all', label: t('All') },
+                ...PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABELS[s] })),
+              ]}
             />
-          ) : (
-            <Refreshing active={plans.isPlaceholderData}>
-              <PlanTable plans={visible} showRelease showUpdated />
-            </Refreshing>
-          )}
-        </QueryState>
+          }
+          filters={filters}
+          onClearAll={clearFilters}
+          view={<GroupByMenu choices={PLAN_GROUPINGS} value={groupBy} onChange={setGroupBy} />}
+        />
+        <div className="border-t">
+          <QueryState query={plans}>
+            {all.length === 0 ? (
+              <EmptyState
+                icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
+                title={t('No test plans yet')}
+                description={t(
+                  'A test plan carries the Doc No., purpose, test method and judgement criteria of one test report. Add a run for each configuration you test.',
+                )}
+                action={newButton}
+              />
+            ) : visible.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<FunnelX className="size-6" strokeWidth={1.6} />}
+                title={filtering ? t('No test plans match your filters') : t('No test plans')}
+                action={
+                  filtering ? (
+                    <Button variant="outline" onClick={clearFilters}>
+                      {t('Clear filters')}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <Refreshing active={plans.isPlaceholderData}>
+                <PlanListTable groups={groups} grouped={groupBy === 'release'} actions={actions} />
+              </Refreshing>
+            )}
+          </QueryState>
+        </div>
       </Card>
 
       <NewPlanDialog
@@ -182,6 +248,22 @@ function PlansList() {
         onClose={creator.close}
         releaseId={releaseId}
       />
+      <PlanFormDialog
+        open={duplicator.opened}
+        formKey={duplicator.key}
+        plan={null}
+        copyFrom={duplicator.target}
+        onClose={duplicator.close}
+        onSaved={(saved) => router.push(routes.plan(projectId, saved.id))}
+      />
+      {exporter.target && (
+        <ExportDialog
+          plan={exporter.target}
+          open={exporter.opened}
+          formKey={exporter.key}
+          onClose={exporter.close}
+        />
+      )}
     </>
   );
 }

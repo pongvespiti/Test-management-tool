@@ -148,7 +148,6 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
     'แผนการทดสอบมีเลขที่เอกสาร วัตถุประสงค์ วิธีการทดสอบ และเกณฑ์การตัดสินของรายงานหนึ่งฉบับ เพิ่มรอบทดสอบสำหรับแต่ละชุดการตั้งค่าที่ทดสอบ',
   'No test plans match your filters': 'ไม่มีแผนการทดสอบที่ตรงกับตัวกรอง',
   'No test plans': 'ไม่มีแผนการทดสอบ',
-  'This release has no test plans yet.': 'รุ่นนี้ยังไม่มีแผนการทดสอบ',
   '{open} open': 'เปิดอยู่ {open}',
   // Review and sign-off
   'Review notes for the tester. Name the part (e.g. “Purpose” or a Test ID); paste a screenshot to point at it.':
@@ -258,4 +257,12 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'Show all columns': 'แสดงทุกคอลัมน์',
   'Judgement & runs': 'ผลและการตัดสิน',
   'View in Test runs': 'ดูในเมนูรอบการทดสอบ',
+  'signed copy attached': 'แนบสำเนาที่ลงนามแล้ว',
+  'Duplicate {docNo}': 'ทำสำเนา {docNo}',
+  'A new plan with the same release, template and texts. Runs and results are not copied.':
+    'แผนใหม่ที่ใช้รุ่นที่ปล่อย แม่แบบ และข้อความเดียวกัน ไม่คัดลอกรอบการทดสอบและผล',
+  'Export Excel…': 'ส่งออก Excel…',
+  Print: 'พิมพ์',
+  'Duplicate…': 'ทำสำเนา…',
+  '{count} in progress': 'กำลังทำ {count}',
 };

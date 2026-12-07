@@ -167,7 +167,6 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
   'Filter by status': 'กรองตามสถานะ',
   'All statuses': 'ทุกสถานะ',
   'Filter by tag': 'กรองตามแท็ก',
-  'Filter by release': 'กรองตามรุ่นที่ปล่อย',
   'All releases': 'ทุกรุ่นที่ปล่อย',
   'Filter by assignee': 'กรองตามผู้รับผิดชอบ',
   'All sections': 'ทุกหมวด',
