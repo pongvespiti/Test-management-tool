@@ -40,14 +40,17 @@ describe('SharedStepsPage', () => {
   it('lists the sets and searches names and step text', async () => {
     mockApi(handlers());
     const { user } = renderWithProviders(<SharedStepsPage />, { project: makeProject() });
-    const row = await screen.findByRole('row', { name: 'Log in to the app' });
+    const row = (await screen.findByRole('button', { name: 'Log in to the app' })).closest('li')!;
     expect(within(row).getByText('Use the test account')).toBeInTheDocument();
-    expect(within(row).getByText('2 cases')).toBeInTheDocument();
-    expect(within(row).getByText('Alice Tester')).toBeInTheDocument();
+    expect(row).toHaveTextContent('2 steps · 2 cases ·');
+    expect(within(row).getByTitle(/Alice Tester/)).toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', { name: 'Actions for Log in to the app' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('2 sets')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search shared steps'), 'wps');
-    expect(screen.queryByRole('row', { name: 'Log in to the app' })).not.toBeInTheDocument();
-    expect(screen.getByRole('row', { name: 'Pair the adapter' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Log in to the app' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pair the adapter' })).toBeInTheDocument();
     expect(screen.getByText('1 of 2')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search shared steps'), 'zzz');
     expect(screen.getByText('No shared steps match')).toBeInTheDocument();
@@ -69,7 +72,7 @@ describe('SharedStepsPage', () => {
     const { user, rerender } = renderWithProviders(<SharedStepsPage />, {
       project: makeProject({ myRole: 'tester' }),
     });
-    await user.click(await screen.findByRole('row', { name: 'Log in to the app' }));
+    await user.click(await screen.findByRole('button', { name: 'Log in to the app' }));
     expect(urlParams()).toEqual({ step: '5' });
     followUrl();
     rerender(<SharedStepsPage />);
@@ -161,6 +164,25 @@ describe('SharedStepsPage', () => {
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(urlParams()).toEqual({}));
     expect(api.find('DELETE', '/projects/3/shared-steps/6')[0]!.query.has('inline')).toBe(false);
+  });
+
+  it('edits and deletes from the row menu', async () => {
+    const api = mockApi(handlers({ 'DELETE /projects/3/shared-steps/6': undefined }));
+    const { user } = renderWithProviders(<SharedStepsPage />, { project: makeProject() });
+    const menu = await screen.findByRole('button', { name: 'Actions for Pair the adapter' });
+    await user.click(menu);
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Edit “Pair the adapter”' }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(menu);
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'Delete shared steps “Pair the adapter”?',
+    });
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.find('DELETE', '/projects/3/shared-steps/6')).toHaveLength(1));
   });
 
   it('copies the steps into the using cases before deleting a set in use', async () => {

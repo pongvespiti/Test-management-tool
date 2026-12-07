@@ -39,4 +39,7 @@ export const TH_CASE_SETS: Readonly<Record<string, string>> = {
   'Could not save the case set': 'บันทึกชุดเคสไม่ได้',
   'Could not remove the cases': 'เอาเคสออกไม่ได้',
   'Select {id}': 'เลือก {id}',
+  'Search case sets': 'ค้นหาชุดเคส',
+  'Search name, description or suite': 'ค้นหาชื่อ คำอธิบาย หรือชุดทดสอบ',
+  'No case sets match the search.': 'ไม่พบชุดเคสที่ตรงกับคำค้น',
 };

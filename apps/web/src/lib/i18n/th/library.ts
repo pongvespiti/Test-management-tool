@@ -147,4 +147,5 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'Show archived ({archivedCount})': 'แสดงที่เก็บถาวร ({archivedCount})',
   'Select a suite': 'เลือกชุดทดสอบ',
   'Requested by': 'ขอรีวิวโดย',
+  'not used': 'ยังไม่มีเคสใช้',
 };
