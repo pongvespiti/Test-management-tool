@@ -400,6 +400,7 @@ async function seedProjectContent(
     const created = await call('POST', `${projectPath}/defect-teams`, {
       name: team.name,
       leadId: userIds.get(team.lead)!,
+      memberIds: team.members.map((username) => userIds.get(username)!),
     });
     teamIds.set(team.name, created.id);
   }

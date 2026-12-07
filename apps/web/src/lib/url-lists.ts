@@ -1,3 +1,4 @@
+import { NO_FIXING_TEAM } from '@tmt/shared';
 import { toId } from './forms';
 
 /** A person picked in a filter menu: a user id, or `'me'` (resolved by the page). */
@@ -16,6 +17,16 @@ export function peopleOf(value: string | null): PersonPick[] {
   if (!value) return [];
   const me: PersonPick[] = value.split(',').includes('me') ? ['me'] : [];
   return [...me, ...idsOf(value)];
+}
+
+/** A fixing team picked in a filter menu: a team id, or `'none'` (defects sent to no team). */
+export type TeamPick = number | typeof NO_FIXING_TEAM;
+
+/** `none,3` → ['none', 3]. */
+export function teamsOf(value: string | null): TeamPick[] {
+  if (!value) return [];
+  const none: TeamPick[] = value.split(',').includes(NO_FIXING_TEAM) ? [NO_FIXING_TEAM] : [];
+  return [...none, ...idsOf(value)];
 }
 
 /** The values of a listed enum found in `a,b` (order of the enum, unknown ones dropped). */

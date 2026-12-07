@@ -16,6 +16,11 @@ import {
   type TestApp,
 } from './helpers.js';
 
+/** The part of a defect list row these tests read. */
+interface DefectListItemLite {
+  fixingTeam: { id: number } | null;
+}
+
 let t: TestApp;
 let lead: Client;
 let tester: Client;
@@ -24,6 +29,7 @@ let manager: Client;
 let developerId: number;
 let developer2Id: number;
 let testerId: number;
+let managerId: number;
 let P: string;
 let OTHER: string;
 
@@ -37,6 +43,7 @@ beforeAll(async () => {
   developerId = d.id;
   developer2Id = d2.id;
   testerId = te.id;
+  managerId = m.id;
   const project = await createProject(t.prisma, 'DEV', [
     { userId: l.id, role: 'lead' },
     { userId: te.id, role: 'tester' },
@@ -191,6 +198,115 @@ describe('fixing teams', () => {
     // A tester may be a lead of a team (testers work on defects too).
     const ok = await lead.post(`${P}/defect-teams`, { name: 'Test tools', leadId: testerId });
     expect(ok.status).toBe(201);
+  });
+
+  it('keeps the people of a team, the lead first and always a member', async () => {
+    const team = expectBody<DefectTeamDTO>(
+      await lead.post(`${P}/defect-teams`, {
+        name: 'Firmware',
+        leadId: developer2Id,
+        memberIds: [developerId, developerId, testerId],
+      }),
+      201,
+    );
+    // Listed once each; the lead first, then by name.
+    expect(team.members.map((u) => u.id)).toEqual([developer2Id, developerId, testerId]);
+    expect(team.lead?.id).toBe(developer2Id);
+
+    // Leaving the people out of a PATCH keeps them; a new lead joins them.
+    const newLead = expectBody<DefectTeamDTO>(
+      await lead.patch(`${P}/defect-teams/${team.id}`, { leadId: developerId }),
+      200,
+    );
+    expect(newLead.members.map((u) => u.id)).toEqual([developerId, developer2Id, testerId]);
+
+    // Naming the people replaces them, but the lead stays.
+    const replaced = expectBody<DefectTeamDTO>(
+      await lead.patch(`${P}/defect-teams/${team.id}`, { memberIds: [testerId] }),
+      200,
+    );
+    expect(replaced.members.map((u) => u.id)).toEqual([developerId, testerId]);
+
+    // A person may be in several teams.
+    const second = expectBody<DefectTeamDTO>(
+      await lead.post(`${P}/defect-teams`, { name: 'Cloud', memberIds: [testerId] }),
+      201,
+    );
+    expect(second.members.map((u) => u.id)).toEqual([testerId]);
+  });
+
+  it('refuses members who cannot work on defects, and too many people', async () => {
+    const viewerOnly = await lead.post(`${P}/defect-teams`, {
+      name: 'Managers',
+      memberIds: [managerId],
+    });
+    expect(viewerOnly.status).toBe(422);
+    expect(errorCode(viewerOnly)).toBe('BAD_TEAM_MEMBER');
+    const ghost = await lead.patch(`${P}/defect-teams/${app.id}`, { memberIds: [999999] });
+    expect(ghost.status).toBe(422);
+    expect(errorCode(ghost)).toBe('BAD_TEAM_MEMBER');
+    const many = await lead.post(`${P}/defect-teams`, {
+      name: 'Crowd',
+      memberIds: Array.from({ length: 51 }, (_, i) => i + 1),
+    });
+    expect(many.status).toBe(400);
+  });
+
+  it('assigns a colleague of the team together with the team in one step', async () => {
+    const team = expectBody<DefectTeamDTO[]>(await lead.get(`${P}/defect-teams`), 200).find(
+      (x) => x.name === 'Firmware',
+    )!;
+    const d = await report(tester, { title: 'Assign in one step' });
+    const done = expectBody<DefectDTO>(
+      await tester.patch(`${P}/defects/${d.id}`, {
+        fixingTeamId: team.id,
+        assigneeId: testerId,
+      }),
+      200,
+    );
+    expect(done).toMatchObject({
+      fixingTeam: { id: team.id },
+      assignee: { id: testerId },
+      status: 'assigned',
+    });
+  });
+
+  it('filters the defects by fixing team (or none) and counts them per team', async () => {
+    const teams = expectBody<DefectTeamDTO[]>(await lead.get(`${P}/defect-teams`), 200);
+    const firmware = teams.find((x) => x.name === 'Firmware')!;
+    const cloud = teams.find((x) => x.name === 'Cloud')!;
+    await report(tester, { title: 'Firmware only', fixingTeamId: firmware.id });
+    await report(tester, { title: 'No team here' });
+
+    const inFirmware = expectBody<{ items: DefectListItemLite[] }>(
+      await tester.get(`${P}/defects?fixingTeamId=${firmware.id}`),
+      200,
+    );
+    expect(inFirmware.items.length).toBeGreaterThan(0);
+    expect(inFirmware.items.every((x) => x.fixingTeam?.id === firmware.id)).toBe(true);
+
+    const none = expectBody<{ items: DefectListItemLite[] }>(
+      await tester.get(`${P}/defects?fixingTeamId=none`),
+      200,
+    );
+    expect(none.items.length).toBeGreaterThan(0);
+    expect(none.items.every((x) => x.fixingTeam === null)).toBe(true);
+
+    const both = expectBody<{ items: DefectListItemLite[] }>(
+      await tester.get(`${P}/defects?fixingTeamId=none,${cloud.id}`),
+      200,
+    );
+    expect(both.items.every((x) => x.fixingTeam === null || x.fixingTeam.id === cloud.id)).toBe(
+      true,
+    );
+
+    const facets = expectBody<{ team: Record<string, number> }>(
+      await tester.get(`${P}/defects/facets`),
+      200,
+    );
+    expect(facets.team[String(firmware.id)]).toBeGreaterThanOrEqual(2);
+    expect(facets.team.none).toBeGreaterThanOrEqual(1);
+    expect((await tester.get(`${P}/defects?fixingTeamId=abc`)).status).toBe(400);
   });
 
   it('removes a team and keeps its defects', async () => {

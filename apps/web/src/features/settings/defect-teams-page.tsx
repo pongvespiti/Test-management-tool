@@ -57,7 +57,7 @@ export function DefectTeamsPage() {
       <PageHeader
         help="defect-teams"
         title="Fixing teams"
-        subtitle={`${project.name} · ${t('teams that fix defects, each with a lead')}${
+        subtitle={`${project.name} · ${t('teams that fix defects, each with a lead and its members')}${
           canManage ? '' : ` (${t('read only — leads can change the teams')})`
         }`}
         actions={
@@ -76,15 +76,16 @@ export function DefectTeamsPage() {
               icon={<Users className="size-6" strokeWidth={1.6} />}
               title={t('No fixing teams yet')}
               description={t(
-                'Add a team such as App or Firmware. A tester then sends a defect to the team and its lead gets it.',
+                'Add a team such as App or Firmware and choose its people. A tester then assigns a defect to the team or to one of its people.',
               )}
             />
           ) : (
-            <Table className="min-w-[560px]">
+            <Table className="min-w-[680px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>{t('Team')}</TableHead>
-                  <TableHead className="w-[240px]">{t('Team lead')}</TableHead>
+                  <TableHead className="w-[200px]">{t('Team lead')}</TableHead>
+                  <TableHead>{t('Members')}</TableHead>
                   <TableHead className="w-[130px] text-right">{t('Open defects')}</TableHead>
                   {canManage && <TableHead className="w-[96px]" />}
                 </TableRow>
@@ -97,6 +98,11 @@ export function DefectTeamsPage() {
                       {team.lead?.displayName ?? (
                         <span className="text-muted-foreground">{t('No lead yet')}</span>
                       )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {team.members.length
+                        ? team.members.map((m) => m.displayName).join(', ')
+                        : t('No members yet')}
                     </TableCell>
                     <TableCell className="text-right">{team.openDefects}</TableCell>
                     {canManage && (

@@ -1,6 +1,7 @@
-import { format, formatDistanceToNow, isValid, parseISO } from 'date-fns';
-import { th } from 'date-fns/locale/th';
+import { format, isValid, parseISO } from 'date-fns';
+import { translateNow } from '@/lib/i18n';
 import { getCurrentLocale } from '@/lib/i18n/current';
+import { relativeTimeText } from '@/lib/relative-time';
 import { TH_NOUNS } from '@/lib/i18n/th/nouns';
 
 function toDate(value: string): Date {
@@ -30,13 +31,12 @@ export function formatDateTime(value: string | null | undefined): string {
   return isValid(d) ? format(d, 'MMM d, yyyy HH:mm') : '—';
 }
 
-/** `3 hours ago` (`3 ชั่วโมงที่แล้ว` while the app is in Thai). */
+/** `3 days ago` (`3 วันที่แล้ว` while the app is in Thai): short, always one line. */
 export function formatRelative(value: string | null | undefined): string {
   if (!value) return '—';
   const d = toDate(value);
   if (!isValid(d)) return '—';
-  const locale = getCurrentLocale() === 'th' ? th : undefined;
-  return formatDistanceToNow(d, { addSuffix: true, ...(locale && { locale }) });
+  return relativeTimeText(d, Date.now(), translateNow);
 }
 
 export function formatBytes(bytes: number): string {

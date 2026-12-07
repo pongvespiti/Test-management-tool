@@ -92,6 +92,7 @@ export class DefectsService {
             priority: true,
             releaseId: true,
             assigneeId: true,
+            fixingTeamId: true,
             foundInBuildId: true,
             fixedInBuildId: true,
           },

@@ -46,6 +46,7 @@ export function useDefects(
         planId: params.planId,
         runId: params.runId,
         assigneeId: params.assigneeId,
+        fixingTeamId: params.fixingTeamId,
         q: params.q,
         page: params.page,
         pageSize: params.pageSize,

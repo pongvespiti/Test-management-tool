@@ -55,6 +55,21 @@ describe('defectListWhere', () => {
     });
   });
 
+  it('filters by fixing team ids and by no team', () => {
+    expect(defectListWhere(10, query({ fixingTeamId: [3, 4] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ fixingTeamId: { in: [3, 4] } }] }],
+    });
+    expect(defectListWhere(10, query({ fixingTeamId: ['none'] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ fixingTeamId: null }] }],
+    });
+    expect(defectListWhere(10, query({ fixingTeamId: ['none', 3] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ fixingTeamId: { in: [3] } }, { fixingTeamId: null }] }],
+    });
+  });
+
   it('searches title and Jira key, and the defect number for key-like terms', () => {
     expect(searchOr('typo')).toEqual([
       { title: { contains: 'typo', mode: 'insensitive' } },

@@ -10,9 +10,9 @@ import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { Link2 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { BuildSelect } from '@/components/common/build-select';
+import { AssigneeSelect } from '@/components/common/assignee-select';
 import { FixingTeamSelect } from '@/components/common/fixing-team-select';
 import { ReleaseSelect } from '@/components/common/release-select';
-import { UserSelect } from '@/components/common/user-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -81,6 +81,8 @@ export function DefectForm({
 
   const releaseId = useWatch({ control: form.control, name: 'releaseId' });
   const teams = useDefectTeams(projectId);
+  const teamId = useWatch({ control: form.control, name: 'fixingTeamId' });
+  const chosenTeam = (teams.data ?? []).find((x) => x.id === teamId) ?? null;
 
   /**
    * Choosing a team puts its lead in Assignee when nobody is chosen yet (or the previous team's
@@ -250,10 +252,11 @@ export function DefectForm({
               <FormItem>
                 <FormLabel>{t('Assignee')}</FormLabel>
                 <FormControl>
-                  <UserSelect
+                  <AssigneeSelect
                     projectId={projectId}
-                    placeholder={t('Unassigned')}
+                    team={chosenTeam}
                     value={idValue(field.value)}
+                    keep={defect?.assignee ?? null}
                     onChange={field.onChange}
                   />
                 </FormControl>

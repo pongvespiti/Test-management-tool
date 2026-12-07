@@ -296,6 +296,7 @@ model User {
   sharedStepsUpdated   SharedStep[]         @relation("SharedStepUpdatedBy")
   caseSetsCreated      CaseSet[]            @relation("CaseSetCreatedBy")
   defectTeamsLed       DefectTeam[]         @relation("DefectTeamLead")
+  defectTeamMemberships DefectTeamMember[]
   caseSetsUpdated      CaseSet[]            @relation("CaseSetUpdatedBy")
   attachments          Attachment[]
   reportTemplates      ReportTemplate[]
@@ -1134,9 +1135,24 @@ model DefectTeam {
   project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   lead    User?    @relation("DefectTeamLead", fields: [leadId], references: [id], onDelete: SetNull)
   defects Defect[]
+  members DefectTeamMember[]
 
   @@unique([projectId, name])
   @@map("defect_teams")
+}
+
+/// A person in a fixing team (a person may be in several teams; the lead is always one).
+model DefectTeamMember {
+  teamId    Int      @map("team_id")
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  team DefectTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@map("defect_team_members")
 }
 
 /// Defect ↔ run case (and its library case) link.

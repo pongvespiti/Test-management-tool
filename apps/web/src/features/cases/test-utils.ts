@@ -24,6 +24,7 @@ import {
   MAX_DEVICE_TABLE_ROWS,
   MAX_LIBRARY_NOTE,
   MAX_DEFECT_TEAMS,
+  MAX_DEFECT_TEAM_MEMBERS,
   MAX_MATRIX_BUILDS,
   MAX_TIME_ENTRY_MINUTES,
   MAX_TIME_ENTRY_NOTE,
@@ -109,6 +110,7 @@ export const testOptions = (): OptionsDTO => ({
     maxTimeEntryNote: MAX_TIME_ENTRY_NOTE,
     maxMatrixBuilds: MAX_MATRIX_BUILDS,
     maxDefectTeams: MAX_DEFECT_TEAMS,
+    maxDefectTeamMembers: MAX_DEFECT_TEAM_MEMBERS,
   },
   colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
   values: {

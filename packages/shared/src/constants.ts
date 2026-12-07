@@ -27,6 +27,10 @@ export const MAX_STAND_REQUEST_TITLE = 120;
 export const MAX_MATRIX_BUILDS = 8;
 /** Most fixing teams one project may define. */
 export const MAX_DEFECT_TEAMS = 30;
+/** Filter and facet value of the defects sent to no fixing team (`?fixingTeamId=none,3`). */
+export const NO_FIXING_TEAM = 'none';
+/** Most people one fixing team may list (the lead included). */
+export const MAX_DEFECT_TEAM_MEMBERS = 50;
 /** Most custom fields one suite may define. */
 export const MAX_SUITE_FIELDS = 40;
 

@@ -4,7 +4,7 @@
  */
 import type { Prisma, RunCase, TestPlan, TestRun } from '@tmt/database';
 import type { CreateDefectInput, DefectFacetsQuery, DefectSort, DefectStatus } from '@tmt/shared';
-import { DEFECT_SORTS } from '@tmt/shared';
+import { DEFECT_SORTS, NO_FIXING_TEAM } from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
 import { envOf } from '../execution/execution.queries.js';
 
@@ -43,6 +43,16 @@ export function defectListWhere(projectId: number, q: DefectFacetsQuery): Prisma
   }
   if (q.assigneeId?.length) where.assigneeId = { in: q.assigneeId };
   const and: Prisma.DefectWhereInput[] = [];
+  if (q.fixingTeamId?.length) {
+    const ids = q.fixingTeamId.filter((v): v is number => v !== NO_FIXING_TEAM);
+    const none = q.fixingTeamId.includes(NO_FIXING_TEAM);
+    and.push({
+      OR: [
+        ...(ids.length ? [{ fixingTeamId: { in: ids } }] : []),
+        ...(none ? [{ fixingTeamId: null }] : []),
+      ],
+    });
+  }
   if (q.runId !== undefined) and.push({ links: { some: { runCase: { runId: q.runId } } } });
   if (q.planId !== undefined) {
     and.push({ links: { some: { runCase: { run: { planId: q.planId } } } } });

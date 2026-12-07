@@ -67,6 +67,7 @@ describe('GET /options', () => {
         maxSuiteFields: 40,
         maxCaseSteps: 200,
         maxDefectTeams: 30,
+        maxDefectTeamMembers: 50,
         maxSharedSteps: 100,
         maxActiveTokens: 20,
         maxUploadBytes: t.config.maxUploadBytes,

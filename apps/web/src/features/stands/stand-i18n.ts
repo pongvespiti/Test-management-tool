@@ -1,4 +1,4 @@
-import { format, formatDistanceToNow, isValid, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale/th';
 import { useCallback, useMemo } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
@@ -331,7 +331,7 @@ export function useStandsT(): StandsT {
   return useCallback((text, vars) => standsText(locale, text, vars), [locale]);
 }
 
-/** Dates in the page's language: `Nov 16, 2026` / `16 พ.ย. 2026`, and `3 hours ago` / `3 ชั่วโมงที่แล้ว`. */
+/** Dates in the page's language: `Nov 16, 2026` / `16 พ.ย. 2026`, and `3 days ago` / `3 วันที่แล้ว`. */
 export function useStandsDates() {
   const { locale } = useLocale();
   return useMemo(() => {
@@ -343,11 +343,7 @@ export function useStandsDates() {
         if (!d || !isValid(d)) return '—';
         return thai ? format(d, 'd MMM yyyy', { locale: th }) : formatDate(v);
       },
-      relative: (v: string | null | undefined) => {
-        const d = parse(v);
-        if (!d || !isValid(d)) return '—';
-        return thai ? formatDistanceToNow(d, { addSuffix: true, locale: th }) : formatRelative(v);
-      },
+      relative: (v: string | null | undefined) => formatRelative(v),
       /** `November 2026` / `พฤศจิกายน 2026`. */
       month: (year: number, month: number) =>
         format(new Date(year, month - 1, 1), 'LLLL yyyy', thai ? { locale: th } : undefined),

@@ -674,6 +674,8 @@ export interface DefectTeamDTO {
   id: number;
   name: string;
   lead: UserRef | null;
+  /** The people of the team, the lead first (a lead is always a member), then by name. */
+  members: UserRef[];
   /** Defects sent to this team that are not closed yet. */
   openDefects: number;
 }
@@ -2147,6 +2149,8 @@ export interface DefectFacetsDTO {
   release: FacetCounts;
   build: FacetCounts;
   assignee: FacetCounts;
+  /** By fixing team id; defects sent to no team count under `none`. */
+  team: FacetCounts;
 }
 
 /** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
@@ -2190,6 +2194,7 @@ export interface OptionsDTO {
     maxLibraryNote: number;
     maxMatrixBuilds: number;
     maxDefectTeams: number;
+    maxDefectTeamMembers: number;
     maxTimeEntryMinutes: number;
     maxTimeEntryNote: number;
   };

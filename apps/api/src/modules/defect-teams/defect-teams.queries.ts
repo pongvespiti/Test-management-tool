@@ -51,3 +51,40 @@ export async function assertTeamLead(
     );
   }
 }
+
+/**
+ * The people of a team must be active members of the project who may work on defects
+ * (422 BAD_TEAM_MEMBER); the ids are unique.
+ */
+export async function assertTeamMembers(
+  db: Db,
+  projectId: number,
+  userIds: readonly number[],
+): Promise<void> {
+  if (!userIds.length) return;
+  const found = await db.projectMember.count({
+    where: {
+      projectId,
+      userId: { in: [...userIds] },
+      role: { in: [...ROLE_SETS.writeDefects] },
+      user: { isActive: true },
+    },
+  });
+  if (found !== userIds.length) {
+    throw unprocessable(
+      'BAD_TEAM_MEMBER',
+      'Every team member must be an active member of this project who can work on defects',
+    );
+  }
+}
+
+/**
+ * The members a team is saved with: the wanted people (or the current ones when none are named)
+ * and the lead, each once.
+ */
+export function membersWithLead(
+  wanted: readonly number[],
+  leadId: number | null | undefined,
+): number[] {
+  return [...new Set([...(leadId ? [leadId] : []), ...wanted])];
+}

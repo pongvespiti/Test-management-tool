@@ -9,6 +9,7 @@ const team = (overrides: Partial<DefectTeamDTO> = {}): DefectTeamDTO => ({
   id: 7,
   name: 'App',
   lead: userRef(4, 'Dana Dev'),
+  members: [userRef(4, 'Dana Dev')],
   openDefects: 3,
   ...overrides,
 });
@@ -37,10 +38,23 @@ describe('DefectTeamsPage', () => {
   it('lists the teams with lead and open defects', async () => {
     renderPage('lead', [team(), team({ id: 9, name: 'Cloud', lead: null, openDefects: 0 })]);
     const row = await screen.findByRole('row', { name: 'App' });
-    expect(within(row).getByText('Dana Dev')).toBeInTheDocument();
+    const [, lead] = within(row).getAllByRole('cell');
+    expect(lead).toHaveTextContent('Dana Dev');
     expect(within(row).getByText('3')).toBeInTheDocument();
     expect(
       within(screen.getByRole('row', { name: 'Cloud' })).getByText('No lead yet'),
+    ).toBeInTheDocument();
+  });
+
+  it('lists the members of each team', async () => {
+    renderPage('lead', [
+      team({ members: [userRef(4, 'Dana Dev'), userRef(1, 'Alice Tester')] }),
+      team({ id: 9, name: 'Cloud', lead: null, members: [], openDefects: 0 }),
+    ]);
+    const row = await screen.findByRole('row', { name: 'App' });
+    expect(within(row).getByText('Dana Dev, Alice Tester')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('row', { name: 'Cloud' })).getByText('No members yet'),
     ).toBeInTheDocument();
   });
 
@@ -72,9 +86,30 @@ describe('DefectTeamsPage', () => {
     await user.click(await screen.findByRole('option', { name: /Dana Dev/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Add team' }));
     await waitFor(() => expect(api.find('POST', '/projects/3/defect-teams')).toHaveLength(1));
+    // The lead is a member of his team.
     expect(api.find('POST', '/projects/3/defect-teams')[0]!.body).toEqual({
       name: 'Firmware',
       leadId: 4,
+      memberIds: [4],
+    });
+  });
+
+  it('saves the people chosen as members, viewers are not offered', async () => {
+    const { user, api } = renderPage('lead', []);
+    await user.click(await screen.findByRole('button', { name: 'Add team' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Team name/), 'Cloud');
+    await user.click(within(dialog).getByRole('combobox', { name: /Members/ }));
+    expect(screen.queryByRole('option', { name: /Eli Viewer/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: /Alice Tester/ }));
+    await user.click(await screen.findByRole('option', { name: /Dana Dev/ }));
+    await user.keyboard('{Escape}');
+    await user.click(within(dialog).getByRole('button', { name: 'Add team' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/defect-teams')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/defect-teams')[0]!.body).toEqual({
+      name: 'Cloud',
+      leadId: null,
+      memberIds: [1, 4],
     });
   });
 
@@ -104,6 +139,7 @@ describe('DefectTeamsPage', () => {
     expect(api.find('PATCH', '/projects/3/defect-teams/7')[0]!.body).toEqual({
       name: 'App team',
       leadId: 4,
+      memberIds: [4],
     });
   });
 

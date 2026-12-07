@@ -21,6 +21,7 @@ import {
 import {
   csvList,
   idCsv,
+  teamCsv,
   idSchema,
   optionalDate,
   optionalLine,
@@ -305,6 +306,8 @@ export const listDefectsQuerySchema = paginationSchema.extend({
   planId: idSchema.optional(),
   runId: idSchema.optional(),
   assigneeId: idCsv.optional(),
+  /** Fixing teams (ids and/or `none` for defects sent to no team). */
+  fixingTeamId: teamCsv.optional(),
   q: z.string().trim().max(200).optional(),
   /** Order of the list; omitted = the first of `DEFECT_SORTS` (most recently updated). */
   sort: z.enum(DEFECT_SORTS).optional(),

@@ -10,12 +10,16 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   // Fixing teams (R4c)
   'Fixing team': 'ทีมที่แก้',
   'No team': 'ไม่ระบุทีม',
-  'Send to team': 'ส่งให้ทีม',
-  '{key} sent to {team}.': 'ส่ง {key} ให้ทีม {team} แล้ว',
-  '{key} is not sent to a team any more.': '{key} ไม่ได้ส่งให้ทีมใดแล้ว',
-  'Could not send the defect to the team': 'ส่ง defect ให้ทีมไม่สำเร็จ',
   'Sending a defect to a team assigns the team lead.':
     'ส่ง defect ให้ทีมแล้วระบบจะมอบหมายให้หัวหน้าทีม',
+  'Assign…': 'มอบหมาย…',
+  'Assign {key}': 'มอบหมาย {key}',
+  'Pick the team first; its lead is chosen for you and can hand the defect on.':
+    'เลือกทีมก่อน ระบบเลือกหัวหน้าทีมให้ และหัวหน้าส่งต่อให้คนอื่นได้',
+  '{key} assigned.': 'มอบหมาย {key} แล้ว',
+  'Could not assign the defect': 'มอบหมาย defect ไม่สำเร็จ',
+  'Team {name}': 'ทีม {name}',
+  'Others in the project': 'คนอื่นในโปรเจกต์',
   // Workflow buttons
   'Back to open': 'กลับไปเปิดอยู่',
   'Back to assigned': 'กลับไปมอบหมายแล้ว',
@@ -34,10 +38,7 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   'Pick a defect to see its details.': 'เลือก defect เพื่อดูรายละเอียด',
   'Not written': 'ไม่ได้เขียนไว้',
   'No files attached': 'ไม่มีไฟล์แนบ',
-  Reassign: 'เปลี่ยนผู้รับผิดชอบ',
   'Open full page': 'เปิดหน้าเต็ม',
-  'Could not reassign the defect': 'เปลี่ยนผู้รับผิดชอบของ defect ไม่ได้',
-  '{key} reassigned.': 'เปลี่ยนผู้รับผิดชอบของ {key} แล้ว',
   'Steps to reproduce': 'ขั้นตอนทำซ้ำ',
   'Not described': 'ไม่ได้อธิบายไว้',
   Activity: 'กิจกรรม',

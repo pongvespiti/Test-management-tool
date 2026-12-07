@@ -7,6 +7,7 @@ const d = (over: Partial<FacetDefect> = {}): FacetDefect => ({
   priority: 'high',
   releaseId: 2,
   assigneeId: null,
+  fixingTeamId: null,
   foundInBuildId: 7,
   fixedInBuildId: null,
   ...over,
@@ -24,5 +25,12 @@ describe('countDefectFacet', () => {
       high: 1,
       low: 1,
     });
+  });
+});
+
+describe('team facet', () => {
+  it('counts the defects sent to no team under none', () => {
+    const rows = [d(), d({ fixingTeamId: 3 }), d({ fixingTeamId: 3 }), d({ fixingTeamId: 5 })];
+    expect(countDefectFacet('team', rows)).toEqual({ none: 1, 3: 2, 5: 1 });
   });
 });

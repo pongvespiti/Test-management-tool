@@ -158,6 +158,15 @@ describe('TeamPage', () => {
     await user.click(screen.getByRole('button', { name: 'Sort by untested' }));
     expect(people()).toEqual(['Tom', 'Ann']);
   });
+
+  it('writes the sortable column titles in the same letter case as the plain ones', async () => {
+    stubs();
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    const sortable = await screen.findByRole('button', { name: 'Sort by untested' });
+    // A button does not take the case of its cell by itself.
+    expect(sortable).toHaveClass('[text-transform:inherit]');
+  });
+
   it('searches the topics by suite, run or person while typing', async () => {
     const base = makeTopics();
     const suite = makeTopicSuite({

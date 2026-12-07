@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  NO_FIXING_TEAM,
   OPEN_DEFECT_STATUSES,
   type DefectListItem,
   type DefectPriority,
@@ -21,9 +22,11 @@ import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { PagingFooter, pageSizeOf } from '@/components/common/paging-footer';
 import { QuickViews } from '@/components/common/quick-views';
 import { chipText, ValueMenu } from '@/components/common/value-menu';
+import type { TeamPick } from '@/lib/url-lists';
 import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useBuilds } from '@/services/builds';
+import { useDefectTeams } from '@/services/defect-teams';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useT } from '@/lib/i18n';
@@ -81,6 +84,7 @@ function DefectsList() {
   const jira = integrations.data?.jira?.enabled ? integrations.data.jira : null;
   const members = useMembers(projectId);
   const releases = useReleases(projectId);
+  const teams = useDefectTeams(projectId);
   const builds = useBuilds(projectId, null);
   const options = useOptions();
   const [groupBy, setGroupBy] = useStoredChoice<QueueGroupBy>(
@@ -100,6 +104,7 @@ function DefectsList() {
     releaseId: url.releaseIds.length ? url.releaseIds : undefined,
     buildId: url.buildIds.length ? url.buildIds : undefined,
     assigneeId: assigneeIds.length ? assigneeIds : undefined,
+    fixingTeamId: url.teamIds.length ? url.teamIds : undefined,
   };
   const sizes = options.data?.paging.listPageSizes ?? [];
   const pageSize = pageSizeOf(url.size, sizes, options.data?.paging.listDefaultPageSize ?? 0);
@@ -133,6 +138,16 @@ function DefectsList() {
       }))
       .toSorted((a, b) => a.label.localeCompare(b.label)),
   ];
+  const teamOptions = [
+    ...(teams.data ?? []).map((team) => ({
+      value: String(team.id),
+      label: team.name,
+      count: counts?.team[team.id] ?? 0,
+    })),
+    { value: NO_FIXING_TEAM, label: t('No team'), count: counts?.team[NO_FIXING_TEAM] ?? 0 },
+  ];
+  const teamName = (pick: TeamPick) =>
+    teamOptions.find((o) => o.value === String(pick))?.label ?? String(pick);
   const releaseOptions = (releases.data ?? []).map((r) => ({
     value: String(r.id),
     label: r.name,
@@ -159,7 +174,8 @@ function DefectsList() {
     url.priority.length ||
     url.releaseIds.length ||
     url.buildIds.length ||
-    url.assignees.length,
+    url.assignees.length ||
+    url.teamIds.length,
   );
   const values = options.data?.values;
   const defectViews = options.data?.defectViews ?? [];
@@ -262,6 +278,24 @@ function DefectsList() {
           options={assigneeOptions}
           selected={url.assignees.map(String)}
           onChange={(v) => url.update({ assignees: v.map((x) => (x === 'me' ? 'me' : Number(x))) })}
+        />
+      ),
+    },
+    {
+      id: 'team',
+      label: 'Fixing team',
+      chip: chipText(url.teamIds.map(teamName)),
+      onRemove: () => url.update({ teamIds: [] }),
+      menu: (
+        <ValueMenu
+          name="Fixing team"
+          options={teamOptions}
+          selected={url.teamIds.map(String)}
+          onChange={(v) =>
+            url.update({
+              teamIds: v.map((x) => (x === NO_FIXING_TEAM ? NO_FIXING_TEAM : Number(x))),
+            })
+          }
         />
       ),
     },

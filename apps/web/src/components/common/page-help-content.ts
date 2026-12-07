@@ -529,19 +529,20 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   'defect-teams': {
     en: {
       about:
-        'The teams that fix defects (App, Firmware …). Each has a lead who receives the defects sent to it.',
+        'The teams that fix defects (App, Firmware …). Each has a lead and members; a defect assigned to the team goes to its lead first.',
       steps: [
-        'Add a team and choose its lead (a developer, tester or lead of this project).',
-        'When reporting or editing a defect, choose the Fixing team: its lead becomes the assignee.',
-        'The lead can hand the defect to a colleague with Reassign; the team stays on the defect.',
+        'Add a team, choose its lead and its members (developers, testers or leads of this project).',
+        'On a defect press Assign…: pick the Fixing team (its lead becomes the assignee) or leave it empty.',
+        'The lead hands the defect to a colleague in Assign…; the team members are listed first and the team stays on the defect.',
       ],
     },
     th: {
-      about: 'ทีมที่แก้ defect (App, Firmware …) แต่ละทีมมีหัวหน้าทีมที่รับ defect ที่ส่งมาให้',
+      about:
+        'ทีมที่แก้ defect (App, Firmware …) แต่ละทีมมีหัวหน้าและสมาชิก defect ที่มอบหมายให้ทีมจะไปที่หัวหน้าก่อน',
       steps: [
-        'เพิ่มทีมและเลือกหัวหน้าทีม (developer, tester หรือ lead ของโปรเจกต์นี้)',
-        'ตอนแจ้งหรือแก้ defect ให้เลือกทีมที่แก้ หัวหน้าทีมจะเป็นผู้รับผิดชอบให้เอง',
-        'หัวหน้าทีมส่งต่อให้เพื่อนร่วมทีมด้วย Reassign ได้ ทีมยังอยู่ที่ defect',
+        'เพิ่มทีม เลือกหัวหน้าและสมาชิก (developer, tester หรือ lead ของโปรเจกต์นี้)',
+        'ที่ defect กด Assign… เลือกทีมที่แก้ (หัวหน้าทีมจะเป็นผู้รับผิดชอบให้เอง) หรือไม่เลือกทีมก็ได้',
+        'หัวหน้าส่งต่อให้เพื่อนร่วมทีมใน Assign… ได้ สมาชิกทีมอยู่ต้นรายการ และทีมยังอยู่ที่ defect',
       ],
     },
   },

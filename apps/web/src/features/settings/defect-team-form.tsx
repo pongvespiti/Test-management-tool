@@ -5,8 +5,10 @@ import {
   ROLE_SETS,
   updateDefectTeamSchema,
   type DefectTeamDTO,
+  type ProjectRole,
 } from '@tmt/shared';
 import { useForm } from 'react-hook-form';
+import { MultiSelect } from '@/components/common/multi-select';
 import { UserSelect } from '@/components/common/user-select';
 import {
   Form,
@@ -23,10 +25,13 @@ import { translateNow, useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useCreateDefectTeam, useUpdateDefectTeam } from '@/services/defect-teams';
 import { ApiError } from '@/services/client';
+import { useMembers } from '@/services/projects';
+import { useOptions } from '@/services/options';
 
 interface TeamFormValues {
   name: string;
   leadId: number | null;
+  memberIds: number[];
 }
 
 const validate = (v: TeamFormValues, editing: boolean) =>
@@ -44,12 +49,32 @@ export function DefectTeamForm({
 }) {
   const t = useT();
   const editing = team !== null;
+  const members = useMembers(projectId);
+  const limit = useOptions().data?.limits.maxDefectTeamMembers;
   const create = useCreateDefectTeam(projectId);
   const update = useUpdateDefectTeam(projectId);
   const form = useForm<TeamFormValues>({
-    defaultValues: { name: team?.name ?? '', leadId: team?.lead?.id ?? null },
+    defaultValues: {
+      name: team?.name ?? '',
+      leadId: team?.lead?.id ?? null,
+      memberIds: team?.members.map((m) => m.id) ?? [],
+    },
     resolver: flatResolver<TeamFormValues>((v) => validate(v, editing)),
   });
+
+  const people = (members.data ?? [])
+    .filter((m) => (ROLE_SETS.writeDefects as readonly ProjectRole[]).includes(m.role))
+    .map((m) => ({ value: String(m.user.id), label: m.user.displayName }))
+    .toSorted((a, b) => a.label.localeCompare(b.label));
+
+  /** Choosing a lead makes him a member as well (the server does the same). */
+  const pickLead = (leadId: number | null) => {
+    form.setValue('leadId', leadId, { shouldDirty: true });
+    const ids = form.getValues('memberIds');
+    if (leadId !== null && !ids.includes(leadId)) {
+      form.setValue('memberIds', [...ids, leadId], { shouldDirty: true });
+    }
+  };
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -90,11 +115,34 @@ export function DefectTeamForm({
                   roles={ROLE_SETS.writeDefects}
                   placeholder="No lead yet"
                   value={field.value}
-                  onChange={field.onChange}
+                  onChange={pickLead}
                 />
               </FormControl>
               <FormDescription>
                 {t('Defects sent to this team are assigned to the lead, who can hand them on.')}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="memberIds"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Members')}</FormLabel>
+              <FormControl>
+                <MultiSelect
+                  options={people}
+                  value={field.value.map(String)}
+                  onChange={(v) => field.onChange(v.map(Number))}
+                  maxValues={limit}
+                  placeholder={t('Choose the people of this team')}
+                  disabled={limit === undefined}
+                />
+              </FormControl>
+              <FormDescription>
+                {t('Members are listed first when a defect is assigned to this team.')}
               </FormDescription>
               <FormMessage />
             </FormItem>

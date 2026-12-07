@@ -29,6 +29,7 @@ function handlers(overrides: Record<string, unknown> = {}) {
       release: {},
       build: { 8: 1 },
       assignee: { 2: 1 },
+      team: {},
     },
     'GET /projects/3/defects/12': makeDefect({ id: 12, key: 'BUG-12' }),
     'GET /projects/3/defects/13': makeDefect({
@@ -178,22 +179,7 @@ describe('DefectsPage', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/defects/13');
   });
 
-  it('reassigns the selected defect from the pane, for those who can edit', async () => {
-    const wide = jest
-      .spyOn(window, 'matchMedia')
-      .mockReturnValue({ matches: true } as MediaQueryList);
-    const { user, api } = renderPage('tester', {
-      'PATCH /projects/3/defects/13': makeDefect({ id: 13, key: 'BUG-13' }),
-    });
-    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
-    await user.click(await within(pane).findByRole('button', { name: 'Reassign' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Bob Lead' }));
-    await waitFor(() => expect(api.find('PATCH', '/projects/3/defects/13')).toHaveLength(1));
-    expect(api.find('PATCH', '/projects/3/defects/13')[0]!.body).toEqual({ assigneeId: 2 });
-    wide.mockRestore();
-  });
-
-  it('sends the selected defect to a team from the pane, when teams exist', async () => {
+  it('assigns the selected defect from the pane: team first, then a person', async () => {
     const wide = jest
       .spyOn(window, 'matchMedia')
       .mockReturnValue({ matches: true } as MediaQueryList);
@@ -203,39 +189,74 @@ describe('DefectsPage', () => {
           id: 7,
           name: 'App',
           lead: { id: 2, username: 'bob.lead', displayName: 'Bob Lead' },
+          members: [{ id: 2, username: 'bob.lead', displayName: 'Bob Lead' }],
           openDefects: 0,
         },
       ],
       'PATCH /projects/3/defects/13': makeDefect({ id: 13, key: 'BUG-13' }),
     });
     const pane = await screen.findByRole('complementary', { name: 'Defect details' });
-    await user.click(await within(pane).findByRole('button', { name: 'Send to team' }));
-    await user.click(await screen.findByRole('menuitem', { name: /App/ }));
+    await user.click(await within(pane).findByRole('button', { name: 'Assign…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Assign BUG-13' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Fixing team' }));
+    await user.click(await screen.findByRole('option', { name: 'App' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(api.find('PATCH', '/projects/3/defects/13')).toHaveLength(1));
-    expect(api.find('PATCH', '/projects/3/defects/13')[0]!.body).toEqual({ fixingTeamId: 7 });
+    expect(api.find('PATCH', '/projects/3/defects/13')[0]!.body).toEqual({
+      fixingTeamId: 7,
+      assigneeId: 2,
+    });
     wide.mockRestore();
   });
 
-  it('hides Send to team when the project has no teams', async () => {
-    const wide = jest
-      .spyOn(window, 'matchMedia')
-      .mockReturnValue({ matches: true } as MediaQueryList);
-    renderPage('tester', { 'GET /projects/3/defect-teams': [] });
-    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
-    await within(pane).findByRole('button', { name: 'Reassign' });
-    expect(within(pane).queryByRole('button', { name: 'Send to team' })).not.toBeInTheDocument();
-    wide.mockRestore();
-  });
-
-  it('hides Reassign from viewers', async () => {
+  it('hides Assign… from viewers', async () => {
     const wide = jest
       .spyOn(window, 'matchMedia')
       .mockReturnValue({ matches: true } as MediaQueryList);
     renderPage('viewer');
     const pane = await screen.findByRole('complementary', { name: 'Defect details' });
     await within(pane).findByRole('heading', { name: 'App crashes on pairing' });
-    expect(within(pane).queryByRole('button', { name: 'Reassign' })).not.toBeInTheDocument();
+    expect(within(pane).queryByRole('button', { name: 'Assign…' })).not.toBeInTheDocument();
     wide.mockRestore();
+  });
+
+  it('filters by fixing team with the count of each team and "No team"', async () => {
+    const { user, sync } = renderPage('tester', {
+      'GET /projects/3/defect-teams': [
+        { id: 7, name: 'App', lead: null, members: [], openDefects: 0 },
+      ],
+      'GET /projects/3/defects/facets': {
+        status: {},
+        severity: {},
+        priority: {},
+        release: {},
+        build: {},
+        assignee: {},
+        team: { 7: 4, none: 9 },
+      },
+    });
+    await queueRow('BUG-12');
+    await addFilter(user, 'Fixing team');
+    const team = await screen.findByRole('checkbox', { name: /App/ });
+    expect(team.closest('label')).toHaveTextContent('4');
+    expect(screen.getByRole('checkbox', { name: /No team/ }).closest('label')).toHaveTextContent(
+      '9',
+    );
+    await user.click(team);
+    expect(urlParams().team).toBe('7');
+    sync();
+    await user.click(await screen.findByRole('checkbox', { name: /No team/ }));
+    expect(urlParams().team).toBe('7,none');
+  });
+
+  it('sends the teams of the URL with the list request', async () => {
+    openUrl('/projects/3/defects?team=none,7');
+    const { api } = renderPage();
+    await queueRow('BUG-12');
+    expect(listCalls(api)[0]!.query.get('fixingTeamId')).toBe('none,7');
+    expect(
+      await screen.findByRole('button', { name: 'Change filter Fixing team' }),
+    ).toBeInTheDocument();
   });
 
   it('sorts the list from the menu: the choice goes to the URL and the request', async () => {

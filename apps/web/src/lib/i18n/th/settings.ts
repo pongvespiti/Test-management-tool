@@ -183,10 +183,15 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Edit team': 'แก้ไขทีม',
   'No lead yet': 'ยังไม่มีหัวหน้าทีม',
   'No fixing teams yet': 'ยังไม่มีทีมที่แก้',
-  'Add a team such as App or Firmware. A tester then sends a defect to the team and its lead gets it.':
-    'เพิ่มทีม เช่น App หรือ Firmware แล้วผู้ทดสอบส่ง defect ให้ทีม หัวหน้าทีมจะได้รับงานนั้น',
+  'Add a team such as App or Firmware and choose its people. A tester then assigns a defect to the team or to one of its people.':
+    'เพิ่มทีม เช่น App หรือ Firmware แล้วเลือกคนในทีม จากนั้นผู้ทดสอบมอบหมาย defect ให้ทีมหรือให้คนในทีมได้',
+  'No members yet': 'ยังไม่มีสมาชิก',
+  'Choose the people of this team': 'เลือกคนในทีมนี้',
+  'Members are listed first when a defect is assigned to this team.':
+    'สมาชิกจะอยู่ต้นรายการเมื่อมอบหมาย defect ให้ทีมนี้',
   'Its defects stay as they are, without a team.': 'defect ของทีมนี้ยังอยู่ แต่จะไม่มีทีม',
-  'teams that fix defects, each with a lead': 'ทีมที่แก้ defect แต่ละทีมมีหัวหน้า',
+  'teams that fix defects, each with a lead and its members':
+    'ทีมที่แก้ defect แต่ละทีมมีหัวหน้าและสมาชิก',
   'read only — leads can change the teams': 'อ่านอย่างเดียว — หัวหน้าโปรเจกต์แก้ทีมได้',
   'Team “{name}” saved.': 'บันทึกทีม “{name}” แล้ว',
   'Team “{name}” removed.': 'ลบทีม “{name}” แล้ว',

@@ -47,10 +47,13 @@ export function PlanStatus({ plan }: { plan: PlanDTO }) {
   );
 }
 
-/** "about 9 hours ago" with the exact time on hover. */
+/** "9 h ago" on one line, with the exact time on hover. */
 export function PlanUpdated({ plan }: { plan: PlanDTO }) {
   return (
-    <span className="text-sm text-muted-foreground" title={formatDateTime(plan.updatedAt)}>
+    <span
+      className="whitespace-nowrap text-sm text-muted-foreground"
+      title={formatDateTime(plan.updatedAt)}
+    >
       {formatRelative(plan.updatedAt)}
     </span>
   );

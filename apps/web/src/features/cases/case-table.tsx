@@ -212,7 +212,10 @@ export function CaseTable({
                 </TableCell>
               ))}
               <TableCell>
-                <span className="text-sm text-muted-foreground" title={formatDateTime(c.updatedAt)}>
+                <span
+                  className="whitespace-nowrap text-sm text-muted-foreground"
+                  title={formatDateTime(c.updatedAt)}
+                >
                   {formatRelative(c.updatedAt)}
                 </span>
               </TableCell>

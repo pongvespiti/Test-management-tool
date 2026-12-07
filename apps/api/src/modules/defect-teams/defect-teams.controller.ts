@@ -27,7 +27,13 @@ export class DefectTeamsController {
 
   @Post()
   @ProjectPermission('manageDefectTeams')
-  @ApiErrorCodes('DEFECT_TEAM_NAME_TAKEN', 'BAD_TEAM_LEAD', 'TOO_MANY_TEAMS')
+  @ApiErrorCodes(
+    'DEFECT_TEAM_NAME_TAKEN',
+    'BAD_TEAM_LEAD',
+    'BAD_TEAM_MEMBER',
+    'TOO_MANY_TEAMS',
+    'TOO_MANY_TEAM_MEMBERS',
+  )
   create(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
@@ -38,7 +44,13 @@ export class DefectTeamsController {
 
   @Patch(':teamId')
   @ProjectPermission('manageDefectTeams')
-  @ApiErrorCodes('DEFECT_TEAM_NOT_FOUND', 'DEFECT_TEAM_NAME_TAKEN', 'BAD_TEAM_LEAD')
+  @ApiErrorCodes(
+    'DEFECT_TEAM_NOT_FOUND',
+    'DEFECT_TEAM_NAME_TAKEN',
+    'BAD_TEAM_LEAD',
+    'BAD_TEAM_MEMBER',
+    'TOO_MANY_TEAM_MEMBERS',
+  )
   update(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,

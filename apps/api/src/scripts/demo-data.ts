@@ -399,9 +399,9 @@ export const DEMO_RESULT_PATTERN: readonly ResultStatus[] = [
 ];
 
 /** Fixing teams of the demo project; the lead gets the defects sent to the team. */
-export const DEMO_TEAMS: readonly { name: string; lead: string }[] = [
-  { name: 'App', lead: 'demo.dev1' },
-  { name: 'Firmware', lead: 'demo.dev2' },
+export const DEMO_TEAMS: readonly { name: string; lead: string; members: readonly string[] }[] = [
+  { name: 'App', lead: 'demo.dev1', members: ['demo.dev2'] },
+  { name: 'Firmware', lead: 'demo.dev2', members: [] },
 ];
 
 export interface DemoDefect {

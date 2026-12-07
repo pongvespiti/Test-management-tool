@@ -9,8 +9,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
-import { th } from 'date-fns/locale/th';
+import { isValid, parseISO } from 'date-fns';
+import { relativeTimeText } from '@/lib/relative-time';
 import { TH } from './th';
 import { getCurrentLocale, setCurrentLocale } from './current';
 
@@ -105,14 +105,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
 export const useLocale = () => useContext(LocaleContext);
 
-/** `3 hours ago` / `3 ชั่วโมงที่แล้ว` in the chosen language. */
+/** `3 days ago` / `3 วันที่แล้ว` in the chosen language. */
 export function useRelativeTime(): (iso: string) => string {
   const { locale } = useLocale();
   return useCallback(
     (iso: string) => {
       const d = parseISO(iso);
       if (!isValid(d)) return '—';
-      return formatDistanceToNow(d, { addSuffix: true, ...(locale === 'th' && { locale: th }) });
+      return relativeTimeText(d, Date.now(), (text, values) => translate(locale, text, values));
     },
     [locale],
   );

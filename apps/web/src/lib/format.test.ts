@@ -31,7 +31,7 @@ describe('format helpers', () => {
     expect(formatRelative(null)).toBe('—');
     setCurrentLocale('th');
     try {
-      expect(formatRelative(past)).toBe('3 วันที่ผ่านมา');
+      expect(formatRelative(past)).toBe('3 วันที่แล้ว');
     } finally {
       setCurrentLocale('en');
     }

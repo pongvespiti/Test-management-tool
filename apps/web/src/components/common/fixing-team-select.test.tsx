@@ -6,8 +6,8 @@ import { mockApi, userRef } from '@/features/cases/test-utils';
 import { FixingTeamSelect } from './fixing-team-select';
 
 const teams: DefectTeamDTO[] = [
-  { id: 7, name: 'App', lead: userRef(4, 'Dana Dev'), openDefects: 1 },
-  { id: 9, name: 'Cloud', lead: null, openDefects: 0 },
+  { id: 7, name: 'App', lead: userRef(4, 'Dana Dev'), members: [], openDefects: 1 },
+  { id: 9, name: 'Cloud', lead: null, members: [], openDefects: 0 },
 ];
 
 describe('FixingTeamSelect', () => {
