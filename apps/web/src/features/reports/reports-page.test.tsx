@@ -262,8 +262,9 @@ describe('ReportsPage', () => {
     openUrl('/projects/3/reports?tab=traceability&release=5');
     const api = stubReports();
     const realCreate = URL.createObjectURL;
-    const realRevoke = URL.revokeObjectURL;
     URL.createObjectURL = jest.fn(() => 'blob:csv');
+    // Not restored below: `saveTextFile` revokes the URL 2 s later, and on a slow machine that
+    // timer fires after this test, when jsdom has no `revokeObjectURL` of its own.
     URL.revokeObjectURL = jest.fn();
     jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     try {
@@ -303,7 +304,6 @@ describe('ReportsPage', () => {
       expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
     } finally {
       URL.createObjectURL = realCreate;
-      URL.revokeObjectURL = realRevoke;
     }
   });
 
