@@ -101,11 +101,9 @@ describe('GET /options', () => {
         defectSorts: ['updated', 'created', 'severity', 'priority'],
       },
       defectViews: [
-        { id: 'open', statuses: ['new', 'open', 'reopened'] },
-        { id: 'assigned', statuses: ['assigned'] },
+        { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },
         { id: 'in_progress', statuses: ['in_progress'] },
-        { id: 'resolved', statuses: ['resolved'] },
-        { id: 'retest', statuses: ['ready_for_verification'] },
+        { id: 'verify', statuses: ['resolved', 'ready_for_verification'] },
         { id: 'closed', statuses: ['closed', 'rejected'] },
       ],
     });

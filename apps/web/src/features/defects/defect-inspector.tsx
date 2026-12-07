@@ -194,7 +194,7 @@ export function DefectInspector({
             <DefectStatusBadge status={d.status} />
           </div>
           <h2 className="text-[19px] leading-snug font-semibold">{d.title}</h2>
-          <DefectWorkflow defect={d} canEdit={canEdit} hideStatus />
+          <DefectWorkflow defect={d} canEdit={canEdit} hideStatus compact />
           {retestNote(d) && (
             <p className="rounded-md bg-muted px-3 py-2 text-[13px]">{retestNote(d)}</p>
           )}

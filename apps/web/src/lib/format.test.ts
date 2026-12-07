@@ -4,6 +4,7 @@ import {
   formatBytes,
   formatDate,
   formatDateTime,
+  formatRelative,
   formatNumber,
   initials,
   pluralize,
@@ -15,6 +16,18 @@ describe('format helpers', () => {
     expect(formatDate(null)).toBe('—');
     expect(formatDate('not a date')).toBe('—');
     expect(formatDateTime('2026-10-21T14:05:00')).toBe('Oct 21, 2026 14:05');
+  });
+
+  it('writes relative times in the language in use', () => {
+    const past = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+    expect(formatRelative(past)).toBe('3 days ago');
+    expect(formatRelative(null)).toBe('—');
+    setCurrentLocale('th');
+    try {
+      expect(formatRelative(past)).toBe('3 วันที่ผ่านมา');
+    } finally {
+      setCurrentLocale('en');
+    }
   });
 
   it('formats sizes and counts', () => {

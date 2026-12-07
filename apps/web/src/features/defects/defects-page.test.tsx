@@ -154,6 +154,24 @@ describe('DefectsPage', () => {
     wide.mockRestore();
   });
 
+  it('keeps the workflow line of the pane on one line: only the current step is named', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    renderPage();
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    await within(pane).findByRole('heading', { name: 'App crashes on pairing' });
+    const path = within(pane).getByRole('list', { name: 'Workflow' });
+    expect(path).toHaveClass('flex-nowrap');
+    const current = within(path).getByText('New');
+    expect(current).not.toHaveClass('sr-only');
+    // The other steps keep their names for screen readers and as a tooltip.
+    const later = within(path).getByText('Closed');
+    expect(later).toHaveClass('sr-only');
+    expect(later.closest('li')).toHaveAttribute('title', 'Closed');
+    wide.mockRestore();
+  });
+
   it('opens the defect page when a row is picked on a narrow screen', async () => {
     const { user } = renderPage();
     await user.click(await queueRow('BUG-13'));
@@ -310,8 +328,14 @@ describe('DefectsPage', () => {
       'true',
     );
     await user.click(within(quick).getByRole('button', { name: 'Open 2' }));
-    expect(urlParams().status).toBe('new,open,reopened');
+    expect(urlParams().status).toBe('new,open,assigned,reopened');
     sync();
+    // Five pills: All, Open, In progress, To verify, Closed.
+    expect(
+      within(quick)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['All2', 'Open2', 'In progress0', 'To verify0', 'Closed0']);
     expect(within(quick).getByRole('button', { name: 'Open 2' })).toHaveAttribute(
       'aria-pressed',
       'true',

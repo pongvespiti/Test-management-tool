@@ -58,11 +58,18 @@ describe('defect workflow', () => {
     );
   });
 
-  it('shows every status in exactly one quick view except the ones folded into Open', () => {
+  it('shows every status in exactly one quick view', () => {
     const shown = DEFECT_QUICK_VIEWS.flatMap((v) => [...v.statuses]);
     expect(new Set(shown).size).toBe(shown.length);
     expect(shown.toSorted()).toEqual([...DEFECT_STATUSES].toSorted());
-    expect(DEFECT_QUICK_VIEWS.find((v) => v.id === 'retest')?.statuses).toEqual([
+    expect(DEFECT_QUICK_VIEWS.map((v) => v.id)).toEqual([
+      'open',
+      'in_progress',
+      'verify',
+      'closed',
+    ]);
+    expect(DEFECT_QUICK_VIEWS.find((v) => v.id === 'verify')?.statuses).toEqual([
+      'resolved',
       'ready_for_verification',
     ]);
   });

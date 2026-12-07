@@ -89,15 +89,14 @@ export const OPEN_DEFECT_STATUSES = ['new', 'open', 'assigned', 'in_progress', '
 
 /**
  * Quick views of the defects list (status pills in front of the filter bar): the statuses each
- * one shows. "All" is the empty filter and is not listed. Reopened counts as open; rejected as
- * closed.
+ * one shows. "All" is the empty filter and is not listed. Assigned and Reopened count as open,
+ * Resolved and Ready for Verification as "to verify", Rejected as closed (owner's choice 2026-12-07:
+ * five pills on one line; single statuses stay in + Filter › Status).
  */
 export const DEFECT_QUICK_VIEWS = [
-  { id: 'open', statuses: ['new', 'open', 'reopened'] },
-  { id: 'assigned', statuses: ['assigned'] },
+  { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },
   { id: 'in_progress', statuses: ['in_progress'] },
-  { id: 'resolved', statuses: ['resolved'] },
-  { id: 'retest', statuses: ['ready_for_verification'] },
+  { id: 'verify', statuses: ['resolved', 'ready_for_verification'] },
   { id: 'closed', statuses: ['closed', 'rejected'] },
 ] as const satisfies readonly { id: string; statuses: readonly DefectStatus[] }[];
 export type DefectQuickViewId = (typeof DEFECT_QUICK_VIEWS)[number]['id'];

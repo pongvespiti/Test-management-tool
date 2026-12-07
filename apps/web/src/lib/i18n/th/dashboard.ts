@@ -53,6 +53,7 @@ export const TH_DASHBOARD: Readonly<Record<string, string>> = {
   'no resolved defect is waiting for a retest on its fix build.':
     'ไม่มี defect ที่แก้แล้วและรอทดสอบซ้ำบนบิลด์ที่แก้',
   'Waiting for retest': 'รอทดสอบซ้ำ',
+  'To verify': 'รอตรวจสอบ',
   'Resolved defects with a fix build whose failed cases are not tested on that build yet.':
     'defect ที่แก้แล้วและมีบิลด์ที่แก้ แต่เคสที่ไม่ผ่านยังไม่ถูกทดสอบบนบิลด์นั้น',
   'Showing {count} of {total} defects (most severe first).':
