@@ -192,7 +192,7 @@ describe('MyWorkPage', () => {
     const { user } = renderWithProviders(<MyWorkPage />, { project });
     const waiting = await screen.findByRole('region', { name: 'Waiting for me' });
     const ng = within(waiting).getByRole('row', { name: /SY-002/ });
-    expect(ng).toHaveTextContent('Oct 30, 2026');
+    expect(ng).toHaveTextContent(/Oct 30(, 2026)?/);
     expect(within(waiting).getByRole('columnheader', { name: 'Due' })).toBeInTheDocument();
     await user.click(within(waiting).getByRole('button', { name: 'View' }));
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Due' }));
@@ -231,7 +231,7 @@ describe('MyWorkPage', () => {
     );
   });
 
-  it('adds hands-on, waiting and logged time in the Time spent tile', async () => {
+  it('adds hands-on, waiting and logged time in the Time spent figure of the compact strip', async () => {
     const base = makeMyWork();
     mockApi({
       'GET /projects/3/my-work': makeMyWork({
@@ -239,7 +239,9 @@ describe('MyWorkPage', () => {
       }),
     });
     renderWithProviders(<MyWorkPage />, { project });
-    const tile = (await screen.findByText('Time spent')).closest('[data-slot=card]')!;
+    const tile = (await screen.findByText('Time spent')).parentElement!;
+    // One compact strip (board 2B) instead of three big cards.
+    expect(tile.closest('dl')).toHaveTextContent(/Cases tested.*Time spent.*NG found/);
     expect(tile).toHaveTextContent('1h 40m');
     expect(tile).toHaveTextContent('Hands-on 1h');
     expect(tile).toHaveTextContent('Waiting 10m');

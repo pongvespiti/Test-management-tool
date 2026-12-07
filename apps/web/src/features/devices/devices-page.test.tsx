@@ -86,6 +86,7 @@ describe('Devices page', () => {
     expect(row('Phone K9')).toHaveTextContent('In use');
     expect(row('Phone K9')).toHaveTextContent('Somchai');
     expect(row('Router R1')).toHaveTextContent('In repair');
+    expect(screen.queryByText('ACS Smart control')).not.toBeInTheDocument();
   });
 
   it('takes a free device', async () => {

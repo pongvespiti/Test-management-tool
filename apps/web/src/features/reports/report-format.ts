@@ -1,3 +1,4 @@
+import { formatLocalDate } from '@/lib/date-format';
 /**
  * Pure helpers of the report pages and the dashboard: chart series and data shaping, totals, labels,
  * and the URL state of the reports page.
@@ -16,7 +17,7 @@ import {
   type WorkloadRowDTO,
 } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
-import { format, isValid, parseISO } from 'date-fns';
+import { isValid, parseISO } from 'date-fns';
 import type { ChartConfig } from '@/components/ui/chart';
 import { formatDate } from '@/lib/format';
 import { routes, toQueryString } from '@/lib/routes';
@@ -38,10 +39,10 @@ export function chartConfig(series: readonly Series[]): ChartConfig {
   return Object.fromEntries(series.map((s) => [s.key, { label: s.label, color: s.color }]));
 }
 
-/** `2026-10-21` → `Oct 21` (values that are not dates are shown as they are). */
+/** `2026-10-21` → `Oct 21` / `21 ต.ค.` (values that are not dates are shown as they are). */
 export function formatDay(date: string): string {
   const d = parseISO(date);
-  return isValid(d) ? format(d, 'MMM d') : date;
+  return isValid(d) ? formatLocalDate(d, 'dayMonth') : date;
 }
 
 export function personName(user: UserRef | null | undefined, empty = 'Unassigned'): string {

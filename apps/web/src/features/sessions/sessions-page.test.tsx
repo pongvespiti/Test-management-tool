@@ -69,6 +69,8 @@ describe('Exploratory sessions list', () => {
     });
     renderWithProviders(<SessionsPage />, as());
     expect(await screen.findByText('1 in progress')).toBeInTheDocument();
+    // Per board 4D the project name is not repeated under the title.
+    expect(screen.queryByText('ACS Smart control')).not.toBeInTheDocument();
   });
 
   it('folds a group and can show the status in each row instead', async () => {

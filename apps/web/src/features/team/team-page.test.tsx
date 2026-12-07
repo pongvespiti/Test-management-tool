@@ -159,12 +159,22 @@ describe('TeamPage', () => {
     expect(people()).toEqual(['Tom', 'Ann']);
   });
 
-  it('writes the sortable column titles in the same letter case as the plain ones', async () => {
+  it('writes every column title of the load table in sentence case like the board', async () => {
     stubs();
     renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
     const sortable = await screen.findByRole('button', { name: 'Sort by untested' });
     // A button does not take the case of its cell by itself.
     expect(sortable).toHaveClass('[text-transform:inherit]');
+    for (const head of screen.getAllByRole('columnheader')) expect(head).toHaveClass('normal-case');
+  });
+
+  it('shows the topic and run count beside View options, not on a line of its own', async () => {
+    stubs();
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    const count = await screen.findByText(/^\d+ topics? · \d+ runs?$/);
+    expect(count.parentElement).toContainElement(
+      screen.getByRole('button', { name: /View options/ }),
+    );
   });
 
   it('searches the topics by suite, run or person while typing', async () => {

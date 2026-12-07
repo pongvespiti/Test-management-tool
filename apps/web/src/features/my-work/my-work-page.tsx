@@ -22,7 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDuration } from '@/features/runs/time';
-import { Refreshing, SectionCard, StatTile } from '@/features/reports/report-ui';
+import { Refreshing, SectionCard } from '@/features/reports/report-ui';
 import { useHiddenColumns } from '@/hooks/use-hidden-columns';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { useT } from '@/lib/i18n';
@@ -31,6 +31,7 @@ import { copyText } from '@/lib/clipboard';
 import { formatDate, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
+import { ActivityStats } from './activity-stats';
 import { LogTimeDialog } from '@/features/time/log-time-dialog';
 import { TimeTotals, totalSeconds } from '@/features/time/time-totals';
 import { useProject } from '@/providers/project-provider';
@@ -350,30 +351,31 @@ function Done({ data, other }: { data: MyWorkDTO; other: boolean }) {
   const { counts } = summary;
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label={t('Cases tested')} value={summary.executed} />
-        <StatTile
-          label={t('Time spent')}
-          value={formatDuration(
-            totalSeconds({
-              elapsedSec: summary.elapsedSec,
-              waitingSec: summary.waitingSec,
-              loggedSec: summary.loggedSec,
-            }),
-          )}
-        >
-          <p className="text-xs text-muted-foreground">
-            <TimeTotals
-              time={{
+      <ActivityStats
+        stats={[
+          { label: t('Cases tested'), value: summary.executed },
+          {
+            label: t('Time spent'),
+            value: formatDuration(
+              totalSeconds({
                 elapsedSec: summary.elapsedSec,
                 waitingSec: summary.waitingSec,
                 loggedSec: summary.loggedSec,
-              }}
-            />
-          </p>
-        </StatTile>
-        <StatTile label={t('NG found')} value={counts.ng} />
-      </div>
+              }),
+            ),
+            detail: (
+              <TimeTotals
+                time={{
+                  elapsedSec: summary.elapsedSec,
+                  waitingSec: summary.waitingSec,
+                  loggedSec: summary.loggedSec,
+                }}
+              />
+            ),
+          },
+          { label: t('NG found'), value: counts.ng },
+        ]}
+      />
       {summary.executed === 0 ? (
         <SectionCard title={t('Results by release and build')} flush>
           <EmptyState

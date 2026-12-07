@@ -23,7 +23,7 @@ export function DevicesHeader({
   meta?: ReactNode;
   actions?: ReactNode;
 }) {
-  const { project, projectId } = useProject();
+  const { projectId } = useProject();
   const tabs: UnderlineTab[] = [
     { id: 'lab', label: 'Lab devices', href: routes.devices(projectId) },
     { id: 'library', label: 'Library', href: `${routes.devices(projectId)}?tab=library` },
@@ -31,13 +31,7 @@ export function DevicesHeader({
   ];
   return (
     <div className="no-print">
-      <PageHeader
-        help={help}
-        title="Devices"
-        subtitle={project.name}
-        meta={meta}
-        actions={actions}
-      />
+      <PageHeader help={help} title="Devices" meta={meta} actions={actions} />
       <UnderlineTabs label="Devices sections" tabs={tabs} active={tab} />
     </div>
   );

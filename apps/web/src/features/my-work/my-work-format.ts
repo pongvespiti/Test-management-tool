@@ -1,6 +1,8 @@
 import { type MyWorkDTO, type MyWorkRange } from '@tmt/shared';
 import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { addDays, addMonths, format, parseISO, startOfMonth } from 'date-fns';
+import type { CurrentLocale } from '@/lib/i18n/current';
+import { formatLocalDate } from '@/lib/date-format';
 import { countsSummary } from '@/components/common/stacked-progress';
 import { formatDuration } from '@/features/runs/time';
 
@@ -16,14 +18,23 @@ export function shiftPeriod(range: MyWorkRange, from: string, direction: -1 | 1)
   return shiftDate(from, direction * (range === 'week' ? 7 : 1));
 }
 
-/** `Thu, Oct 22, 2026` for a day; `Oct 19 – Oct 25, 2026` for a week; `October 2026` for a month. */
-export function periodTitle(range: MyWorkRange, from: string, to: string): string {
-  if (range === 'day') return format(parseISO(from), 'EEE, MMM d, yyyy');
-  if (range === 'month') return format(parseISO(from), 'MMMM yyyy');
+/**
+ * `Thu, Oct 22, 2026` for a day; `Oct 19 – Oct 25, 2026` for a week; `October 2026` for a month
+ * (in Thai `พฤ. 22 ต.ค. 2026`, `19 ต.ค. – 25 ต.ค. 2026`, `ตุลาคม 2026`).
+ */
+export function periodTitle(
+  range: MyWorkRange,
+  from: string,
+  to: string,
+  locale?: CurrentLocale,
+): string {
+  if (range === 'day') return formatLocalDate(parseISO(from), 'weekdayDate', locale);
+  if (range === 'month') return formatLocalDate(parseISO(from), 'monthYear', locale);
   const start = parseISO(from);
   const end = parseISO(to);
   const sameYear = start.getFullYear() === end.getFullYear();
-  return `${format(start, sameYear ? 'MMM d' : 'MMM d, yyyy')} – ${format(end, 'MMM d, yyyy')}`;
+  const first = formatLocalDate(start, sameYear ? 'dayMonth' : 'date', locale);
+  return `${first} – ${formatLocalDate(end, 'date', locale)}`;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -32,7 +43,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function summaryText(data: MyWorkDTO, projectName: string): string {
   const { summary, assigned } = data;
   const lines = [
-    `Work summary — ${periodTitle(data.range, data.from, data.to)} — ${data.user.displayName}`,
+    `Work summary — ${periodTitle(data.range, data.from, data.to, 'en')} — ${data.user.displayName}`,
     `Project: ${projectName}`,
     '',
   ];

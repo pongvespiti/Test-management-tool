@@ -48,7 +48,7 @@ function sortOf(sort: string | null, dir: string | null): SessionSort | null {
 /** Route `/projects/[projectId]/sessions`: exploratory sessions of the project (board 4D). */
 export function SessionsPage() {
   const t = useT();
-  const { project, projectId, can, role } = useProject();
+  const { projectId, can, role } = useProject();
   const { user } = useAuth();
   const router = useRouter();
   const [params, setParams] = useUrlSearchParams();
@@ -138,7 +138,6 @@ export function SessionsPage() {
       <PageHeader
         help="sessions"
         title="Exploratory sessions"
-        subtitle={project.name}
         meta={inProgress > 0 ? t('{count} in progress', { count: inProgress }) : undefined}
         actions={newButton}
       />

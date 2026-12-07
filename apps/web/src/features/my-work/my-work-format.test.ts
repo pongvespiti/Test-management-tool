@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyCounts, type MyWorkDTO } from '@tmt/shared';
+import { setCurrentLocale } from '@/lib/i18n/current';
 import { periodTitle, shiftDate, shiftPeriod, summaryText } from './my-work-format';
 
 const base = (over: Partial<MyWorkDTO> = {}): MyWorkDTO => ({
@@ -57,6 +58,19 @@ describe('period helpers', () => {
     expect(periodTitle('week', '2026-10-19', '2026-10-25')).toBe('Oct 19 – Oct 25, 2026');
     expect(periodTitle('week', '2026-12-28', '2027-01-03')).toBe('Dec 28, 2026 – Jan 3, 2027');
     expect(periodTitle('month', '2026-12-01', '2026-12-31')).toBe('December 2026');
+  });
+
+  it('titles the period in Thai with Thai month names and the A.D. year', () => {
+    setCurrentLocale('th');
+    try {
+      expect(periodTitle('day', '2026-12-16', '2026-12-16')).toBe('พ. 16 ธ.ค. 2026');
+      expect(periodTitle('week', '2026-12-14', '2026-12-20')).toBe('14 ธ.ค. – 20 ธ.ค. 2026');
+      expect(periodTitle('month', '2026-12-01', '2026-12-31')).toBe('ธันวาคม 2026');
+      // The period in the copied work summary stays English like the rest of its sentences.
+      expect(summaryText(base(), 'ACS project')).toContain('Work summary — Oct 19 – Oct 25, 2026');
+    } finally {
+      setCurrentLocale('en');
+    }
   });
 });
 

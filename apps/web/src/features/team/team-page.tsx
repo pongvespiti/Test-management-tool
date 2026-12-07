@@ -149,7 +149,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
         <SectionCard
           title={t('Topics')}
           subtitle={t(
-            'Topic → suite → run → section → case. Hand a suite to one person with its button.',
+            'Topic › suite › run. Open a run for its sections. Hand a suite to one person with its button.',
           )}
           flush
         >
@@ -172,7 +172,16 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
               />
             }
             filters={filters}
-            view={<TeamViewMenu grouping="topic-suite" />}
+            view={
+              <div className="flex items-center gap-3">
+                {data && (
+                  <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+                    {pluralize(shown.topics, 'topic')} · {pluralize(shown.runs, 'run')}
+                  </span>
+                )}
+                <TeamViewMenu grouping="topic-suite" />
+              </div>
+            }
             onClearAll={() => {
               setText('');
               setParams((prev) => {
@@ -182,13 +191,6 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
                 return out;
               });
             }}
-            below={
-              data && (
-                <p className="text-[13px] text-muted-foreground">
-                  {pluralize(shown.topics, 'topic')} · {pluralize(shown.runs, 'run')}
-                </p>
-              )
-            }
           />
           <QueryState query={query}>
             {data && (
@@ -211,7 +213,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
                     }
                   />
                 ) : (
-                  <div className="px-5 pb-5">
+                  <div>
                     <TopicTree
                       projectId={projectId}
                       topics={topics}

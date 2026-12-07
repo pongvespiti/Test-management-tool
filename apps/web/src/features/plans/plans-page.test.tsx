@@ -90,7 +90,7 @@ describe('PlansPage', () => {
     window.localStorage.clear();
   });
 
-  it('keeps the release and status filters in the URL', async () => {
+  it('keeps a release from a link and the status filter in the URL, without "+ Filter"', async () => {
     openUrl('/projects/3/plans?release=5');
     stubApi();
     const { user, rerender } = renderWithProviders(<PlansPage />, tester);
@@ -101,8 +101,11 @@ describe('PlansPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/FW 2\.4\.0/, { selector: 'button *, button' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Filter' }));
-    await user.click(screen.getByRole('menuitem', { name: /^Release/ }));
+    // Per board 4A the list is grouped by release: no "+ Filter" and no project name on top.
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
+    expect(screen.queryByText('ACS Smart control')).not.toBeInTheDocument();
+    // The chip of the release given by the link still opens its menu.
+    await user.click(screen.getByRole('button', { name: 'Change filter Release' }));
     await user.click(await screen.findByRole('checkbox', { name: /FW 3\.0/ }));
     expect(urlParams()).toEqual({ release: '6' });
     followUrl();

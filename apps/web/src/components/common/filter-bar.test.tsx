@@ -29,6 +29,12 @@ function setup(filters: FilterField[], props: Partial<Parameters<typeof FilterBa
 }
 
 describe('FilterBar', () => {
+  it('hides "+ Filter" when the filters are only set from outside, chips stay', () => {
+    setup([filter('a', 'One')], { addable: false });
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change filter a' })).toBeInTheDocument();
+  });
+
   it('shows a "Name: value" chip per filter in use on the same line', () => {
     setup([filter('a', 'One'), filter('b', null), filter('c', 'Three')]);
     expect(screen.getByRole('button', { name: 'Change filter a' })).toHaveTextContent('a: One');

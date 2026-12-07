@@ -144,3 +144,10 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.
 
 - Team page (R5c): Release is a chip in the page header (`features/team/release-chip.tsx`, "Release is v1.0", no clear button because Team always needs a release); `team-view-menu.tsx` is the "View options · Group by Topic › Suite" menu (`TEAM_GROUPINGS` in `team-model.ts`, one choice for now); the topic header in `features/topics/topic-tree.tsx` is one line (name, state pill, result summary) with the progress bar at the right; `TopicStatePill` labels are translated.
+
+## Owner's picks of 2026-12-08
+
+- Test plans, Devices and Sessions show no project name under the title; Test plans has no "+ Filter" (`FilterBar` `addable={false}`; a `?release=` link still shows its chip).
+- Dates: `lib/date-format.ts` `formatLocalDate(date, 'date' | 'dateTime' | 'dayMonth' | 'monthYear' | 'weekdayDate', locale?)` — English `Dec 16, 2026`, Thai `16 ธ.ค. 2026` (A.D. year). `formatDate`/`formatDateTime` use it; `formatShortDate` leaves the current year out (Team, My topics, Waiting due dates). My work's copied summary stays English (`periodTitle(..., 'en')`).
+- `TopicTree` is one grouped table (board "Team"): topic header rows fold; suite and run rows share the `ROW` grid (name, who, due, results, state/action); a run still opens into its sections. Team puts "N topics · N runs" beside View options. `WorkloadTable` with `onPick` (Team) uses sentence-case titles and left-aligned numbers; the "open My work" icon shows on row hover.
+- My work: `features/my-work/activity-stats.tsx` (`ActivityStats`) replaces the three big tiles with one compact strip.

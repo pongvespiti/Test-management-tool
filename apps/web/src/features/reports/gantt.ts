@@ -1,3 +1,4 @@
+import { formatLocalDate } from '@/lib/date-format';
 /** Pure model of the release Gantt: lanes of bars per topic or per person over a day range. */
 import { progressOf, type ScheduleDTO, type ScheduleItemDTO } from '@tmt/shared';
 import { addDays, differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
@@ -75,7 +76,7 @@ function ticksOf(start: Date, days: number): GanttTick[] {
   let first = 0;
   while (addDays(start, first).getDay() !== 1 && first < days) first += 1;
   for (let day = first; day < days; day += step) {
-    ticks.push({ day, label: format(addDays(start, day), 'MMM d') });
+    ticks.push({ day, label: formatLocalDate(addDays(start, day), 'dayMonth') });
   }
   return ticks;
 }

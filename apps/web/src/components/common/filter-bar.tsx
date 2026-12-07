@@ -34,6 +34,7 @@ export function FilterBar({
   view,
   below,
   maxChips = 2,
+  addable = true,
 }: {
   search: ReactNode;
   quick?: ReactNode;
@@ -43,6 +44,11 @@ export function FilterBar({
   below?: ReactNode;
   /** Chips shown before the rest fold into "+N more". */
   maxChips?: number;
+  /**
+   * false = no "+ Filter" button: the filters can only be set from outside (a link), their chips
+   * still show and can be removed.
+   */
+  addable?: boolean;
 }) {
   const t = useT();
   const active = filters.filter((f) => f.chip !== null);
@@ -58,7 +64,7 @@ export function FilterBar({
           <FilterChip key={f.id} field={f} />
         ))}
         {folded.length > 0 && <MoreFilters fields={folded} />}
-        <AddFilter fields={filters} />
+        {addable && <AddFilter fields={filters} />}
         {active.length > 0 && (
           <Button
             size="sm"

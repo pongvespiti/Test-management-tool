@@ -132,8 +132,8 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Open work in the release.': 'งานที่ยังค้างในรุ่นที่ปล่อย',
   'No open work in this release.': 'ไม่มีงานค้างในรุ่นนี้',
   Topics: 'หัวข้อ',
-  'Topic → suite → run → section → case. Hand a suite to one person with its button.':
-    'หัวข้อ → ชุดทดสอบ → รอบทดสอบ → หมวด → เคส มอบชุดทดสอบให้คนหนึ่งด้วยปุ่มของชุดนั้น',
+  'Topic › suite › run. Open a run for its sections. Hand a suite to one person with its button.':
+    'หัวข้อ › ชุดทดสอบ › รอบทดสอบ เปิดรอบทดสอบเพื่อดูหมวด มอบหมายชุดทดสอบให้คนหนึ่งด้วยปุ่มของชุดนั้น',
   'No runs in this release': 'ไม่มีรอบทดสอบในรุ่นนี้',
   'Create runs under a plan of the release, then hand their suites out here.':
     'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายชุดทดสอบที่นี่',

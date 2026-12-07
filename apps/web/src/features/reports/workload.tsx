@@ -130,37 +130,45 @@ export function WorkloadTable({
         ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
         : { key, direction: key === 'person' ? 'asc' : 'desc' },
     );
-  const right = cn(TH, 'text-right');
+  // Team page (board "Team"): titles in sentence case and every column aligned to the left.
+  const plain = sortable;
+  const th = cn(
+    TH,
+    plain && '[&:not([scope=row])]:normal-case [&:not([scope=row])]:tracking-normal normal-case',
+  );
+  const right = cn(th, !plain && 'text-right');
+  const align = plain ? 'left' : 'right';
+  const num = plain ? '' : 'text-right';
   return (
     <Table className={compact ? 'min-w-[400px]' : 'min-w-[820px]'}>
       <TableHeader>
         <TableRow className={HEAD_ROW}>
           {sortable ? (
-            <SortHead id="person" sort={sort} onSort={sortBy} className="pl-5">
+            <SortHead id="person" sort={sort} onSort={sortBy} className={cn(th, 'pl-5')}>
               {t('Person')}
             </SortHead>
           ) : (
-            <TableHead className={cn(TH, 'pl-5')}>{t('Person')}</TableHead>
+            <TableHead className={cn(th, 'pl-5')}>{t('Person')}</TableHead>
           )}
           {!compact &&
             (sortable ? (
-              <SortHead id="runCases" sort={sort} onSort={sortBy} align="right">
+              <SortHead className={th} id="runCases" sort={sort} onSort={sortBy} align={align}>
                 {t('Run cases')}
               </SortHead>
             ) : (
               <TableHead className={right}>{t('Run cases')}</TableHead>
             ))}
-          {!compact && <TableHead className={TH}>{t('Executed')}</TableHead>}
+          {!compact && <TableHead className={th}>{t('Executed')}</TableHead>}
           {!compact &&
             (sortable ? (
-              <SortHead id="ng" sort={sort} onSort={sortBy} align="right">
+              <SortHead className={th} id="ng" sort={sort} onSort={sortBy} align={align}>
                 {t('NG')}
               </SortHead>
             ) : (
               <TableHead className={right}>{t('NG')}</TableHead>
             ))}
           {sortable ? (
-            <SortHead id="untested" sort={sort} onSort={sortBy} align="right">
+            <SortHead className={th} id="untested" sort={sort} onSort={sortBy} align={align}>
               {t('Untested')}
             </SortHead>
           ) : (
@@ -168,10 +176,11 @@ export function WorkloadTable({
           )}
           {sortable ? (
             <SortHead
+              className={th}
               id="remaining"
               sort={sort}
               onSort={sortBy}
-              align="right"
+              align={align}
               title={t('Sum of the estimates of the untested cases')}
             >
               {t('Est. remaining')}
@@ -189,6 +198,7 @@ export function WorkloadTable({
       <TableBody className="tabular-nums">
         {sorted.map((r) => (
           <TableRow
+            className="group/row"
             key={r.user?.id ?? 'unassigned'}
             data-state={onPick && r.user && picked === r.user.id ? 'selected' : undefined}
           >
@@ -213,7 +223,7 @@ export function WorkloadTable({
                       href={routes.myWork(projectId, { user: r.user.id })}
                       aria-label={t('Open the work of {name}', { name: personName(r.user) })}
                       title={t("Open this person's waiting cases and day / week summary")}
-                      className="rounded p-1 text-muted-foreground hover:text-foreground"
+                      className="rounded p-1 text-muted-foreground opacity-0 group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100"
                     >
                       <ExternalLink className="size-3.5" aria-hidden />
                     </Link>
@@ -238,7 +248,7 @@ export function WorkloadTable({
                 </p>
               )}
             </TableCell>
-            {!compact && <TableCell className="text-right">{formatNumber(r.runCases)}</TableCell>}
+            {!compact && <TableCell className={num}>{formatNumber(r.runCases)}</TableCell>}
             {!compact && (
               <TableCell>
                 <Meter value={r.executed} total={r.runCases} />
@@ -247,18 +257,18 @@ export function WorkloadTable({
             {!compact && (
               <TableCell
                 className={cn(
-                  'text-right',
+                  num,
                   r.ng ? 'font-semibold text-destructive' : 'text-muted-foreground',
                 )}
               >
                 {formatNumber(r.ng)}
               </TableCell>
             )}
-            <TableCell className="text-right font-semibold">{formatNumber(r.untested)}</TableCell>
-            <TableCell className="text-right">
+            <TableCell className={cn(num, 'font-semibold')}>{formatNumber(r.untested)}</TableCell>
+            <TableCell className={num}>
               {formatMinutes(r.remainingEstimateMinutes) || '—'}
             </TableCell>
-            <TableCell className="pr-5 text-right">{formatNumber(r.executedLast7Days)}</TableCell>
+            <TableCell className={cn(num, 'pr-5')}>{formatNumber(r.executedLast7Days)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

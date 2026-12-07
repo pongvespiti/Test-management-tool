@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/table';
 import { UserAvatar } from '@/features/collab/user-avatar';
 import { copyText } from '@/lib/clipboard';
-import { formatDate } from '@/lib/format';
+import { formatShortDate } from '@/lib/format';
 import { translateNow, useT } from '@/lib/i18n';
 import { RESULT_LABELS } from '@/lib/labels';
 import { notifySuccess } from '@/lib/notify';
@@ -196,7 +196,9 @@ function WaitingRow({
           {item.build?.name ?? <span className="text-muted-foreground">—</span>}
         </TableCell>
       )}
-      {show('due') && <TableCell className="text-sm">{formatDate(item.dueDate)}</TableCell>}
+      {show('due') && (
+        <TableCell className="text-sm whitespace-nowrap">{formatShortDate(item.dueDate)}</TableCell>
+      )}
       {show('from') && (
         <TableCell>
           {item.from ? (

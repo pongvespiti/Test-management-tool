@@ -18,7 +18,9 @@ describe('TopicTree', () => {
       '/projects/3/runs/7',
     );
     expect(first).toHaveTextContent('Tom');
-    expect(first).toHaveTextContent('Due Nov 20, 2026');
+    // Dates of the current year leave the year out (board "Team": "Due Dec 10").
+    expect(first).toHaveTextContent(/Due Nov 20/);
+    expect(first).toHaveTextContent('1 OK · 1 untested');
     expect(first).toHaveTextContent('In progress');
     const second = within(topic).getByRole('list', { name: 'Runs of Adapter Model B' });
     expect(second).toHaveTextContent('Not assigned');
@@ -36,6 +38,41 @@ describe('TopicTree', () => {
     expect(within(header).getByRole('img')).toBeInTheDocument();
     expect(header.className).toContain('items-center');
     expect(header.className).not.toContain('flex-wrap');
+  });
+
+  it('lines the suite row up with its runs: run count, due date, results and the state', () => {
+    renderWithProviders(<TopicTree projectId={3} topics={makeTopics().topics} userId={null} />);
+    const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });
+    const suiteRow = runs.previousElementSibling as HTMLElement;
+    expect(suiteRow).toHaveTextContent('Adapter Model A');
+    expect(suiteRow).toHaveTextContent('1 run');
+    expect(suiteRow).toHaveTextContent('In progress');
+    // Suite and run rows share one grid, so their columns line up.
+    expect(suiteRow.className).toBe(
+      runs.querySelector('li > div')!.className.replace('py-2', 'bg-muted/25 py-2'),
+    );
+  });
+
+  it('folds a topic to its header row', async () => {
+    const topics = makeTopics().topics;
+    const { user } = renderWithProviders(<TopicTree projectId={3} topics={topics} userId={null} />);
+    await user.click(screen.getByRole('button', { name: `Hide suites of ${topics[0]!.topic}` }));
+    expect(screen.queryByRole('list', { name: 'Runs of Adapter Model A' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: topics[0]!.topic })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: `Show suites of ${topics[0]!.topic}` }));
+    expect(screen.getByRole('list', { name: 'Runs of Adapter Model A' })).toBeInTheDocument();
+  });
+
+  it('shows the action in place of the suite state when given (Team: Assign)', () => {
+    renderWithProviders(
+      <TopicTree
+        projectId={3}
+        topics={makeTopics().topics}
+        userId={null}
+        action={(suite) => <button type="button">Assign {suite.suite.prefix}</button>}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Assign A35' })).toBeInTheDocument();
   });
 
   it('opens a run into its sections and the cases of a section', async () => {

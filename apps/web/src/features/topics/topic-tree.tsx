@@ -7,21 +7,38 @@ import { ResultBadge } from '@/components/common/badges';
 import { Spinner } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { countsSummary, StackedProgress } from '@/components/common/stacked-progress';
+import { UserAvatar } from '@/features/collab/user-avatar';
 import { effectiveAssignee, groupBySection, PATH_SEP } from '@/features/runs/run-cases';
 import { useT } from '@/lib/i18n';
 import { useRunCases } from '@/services/runs';
-import { formatDate } from '@/lib/format';
+import { formatShortDate, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { TopicStatePill } from './topic-state';
 import { ExpandToggle } from '@/components/common/expand-toggle';
+
+/**
+ * One grid for suite and run rows so their columns line up (board "Team"): name, who, due,
+ * results, and the state or action at the right.
+ */
+const ROW =
+  'grid grid-cols-[minmax(220px,1fr)_170px_110px_minmax(180px,280px)_120px] items-center gap-x-4 border-t px-4';
+
+function Summary({ counts }: { counts: TopicRunDTO['counts'] }) {
+  const text = countsSummary(counts);
+  return (
+    <span className="truncate text-[12px] text-muted-foreground" title={text}>
+      {text}
+    </span>
+  );
+}
 
 function DueText({ date, overdue }: { date: string | null; overdue: boolean }) {
   const t = useT();
   if (!date) return <span className="text-muted-foreground">{t('No due date')}</span>;
   return (
     <span className={cn(overdue && 'font-medium text-destructive')}>
-      {t('Due')} {formatDate(date)}
+      {t('Due')} {formatShortDate(date)}
     </span>
   );
 }
@@ -116,44 +133,52 @@ function RunRow({
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
-    <li className="border-t first:border-t-0">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
-        <ExpandToggle
-          open={open}
-          onClick={() => setOpen((v) => !v)}
-          label={`${open ? 'Hide' : 'Show'} sections of ${run.code}`}
-        />
-        <div className="min-w-[180px] flex-1">
-          <Link
-            href={routes.run(projectId, run.id)}
-            className="font-mono text-[13px] font-medium text-primary hover:underline"
-          >
-            {run.code}
-          </Link>
-          <span className="ml-2 text-sm text-muted-foreground">
-            {[run.scenario, run.build?.name].filter(Boolean).join(' · ')}
-          </span>
-          <p className="text-xs text-muted-foreground">{run.planDocNo}</p>
+    <li>
+      <div className={cn(ROW, 'py-2')}>
+        <div className="flex min-w-0 items-start gap-1 pl-5">
+          <ExpandToggle
+            open={open}
+            onClick={() => setOpen((v) => !v)}
+            label={`${open ? 'Hide' : 'Show'} sections of ${run.code}`}
+            className="mt-px size-5"
+          />
+          <div className="min-w-0">
+            <p
+              className="truncate text-[13px]"
+              title={[run.code, run.scenario, run.build?.name].filter(Boolean).join(' · ')}
+            >
+              <Link
+                href={routes.run(projectId, run.id)}
+                className="font-mono text-[12px] font-medium text-primary hover:underline"
+              >
+                {run.code}
+              </Link>{' '}
+              {[run.scenario, run.build?.name].filter(Boolean).join(' · ')}
+            </p>
+            <p className="truncate font-mono text-[11px] text-muted-foreground">{run.planDocNo}</p>
+          </div>
         </div>
-        {showTester && (
-          <span className="w-[150px] flex-none text-sm">
-            {run.tester?.displayName ?? (
+        <span className="flex min-w-0 items-center gap-2 text-[13px]">
+          {showTester &&
+            (run.tester ? (
+              <>
+                <UserAvatar user={run.tester} size={22} />
+                <span className="truncate">{run.tester.displayName}</span>
+              </>
+            ) : (
               <span className="text-muted-foreground">{t('Not assigned')}</span>
-            )}
-          </span>
-        )}
-        <span className="w-[130px] flex-none text-sm">
+            ))}
+        </span>
+        <span className="text-[12px]">
           <DueText date={run.dueDate} overdue={run.overdue} />
         </span>
-        <div className="w-[230px] flex-none">
-          <StackedProgress counts={run.counts} showSummary />
-        </div>
-        <span className="w-[130px] flex-none">
+        <Summary counts={run.counts} />
+        <span className="flex justify-end">
           <TopicStatePill state={run.state} overdue={run.overdue} />
         </span>
       </div>
       {open && (
-        <div className="px-3 pb-2 pl-11">
+        <div className="border-t bg-muted/20 px-4 pb-2 pl-14">
           <RunSections projectId={projectId} run={run} userId={userId} />
         </div>
       )}
@@ -175,16 +200,21 @@ function SuiteBlock({
   action?: (suite: TopicSuiteDTO) => ReactNode;
 }) {
   return (
-    <div className="rounded-lg border">
-      <div className="flex flex-wrap items-center gap-3 bg-muted/50 px-3 py-2">
-        <p className="min-w-0 flex-1 text-sm font-semibold">
+    <>
+      <div className={cn(ROW, 'bg-muted/25 py-2')}>
+        <p className="min-w-0 truncate pl-5 text-[13px] font-semibold">
           {suite.suite.name} <MonoId>{suite.suite.prefix}</MonoId>
         </p>
-        <span className="text-sm">
+        <span className="text-[12px] text-muted-foreground">
+          {pluralize(suite.runs.length, 'run')}
+        </span>
+        <span className="text-[12px]">
           <DueText date={suite.dueDate} overdue={suite.overdue} />
         </span>
-        <TopicStatePill state={suite.state} overdue={suite.overdue} />
-        {action?.(suite)}
+        <Summary counts={suite.counts} />
+        <span className="flex justify-end">
+          {action ? action(suite) : <TopicStatePill state={suite.state} overdue={suite.overdue} />}
+        </span>
       </div>
       <ul aria-label={`Runs of ${suite.suite.name}`}>
         {suite.runs.map((run) => (
@@ -197,13 +227,15 @@ function SuiteBlock({
           />
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 
 /**
- * Topic → suite → run → section → case, with progress at every level. `userId` = a person's own
- * list (their cases only); null = the whole team, which also shows each run's tester.
+ * Topic → suite → run → section → case as one grouped table (board "Team"): a header row per
+ * topic that folds, a row per suite, a row per run, sections and cases when a run is opened.
+ * `userId` = a person's own list (their cases only); null = the whole team, which also shows each
+ * run's tester.
  */
 export function TopicTree({
   projectId,
@@ -214,40 +246,58 @@ export function TopicTree({
   projectId: number;
   topics: readonly TopicGroupDTO[];
   userId: number | null;
-  /** Extra control in each suite header (e.g. "Assign"). */
+  /** Extra control in each suite row (e.g. "Assign"); without it the suite shows its state. */
   action?: (suite: TopicSuiteDTO) => ReactNode;
 }) {
+  const [folded, setFolded] = useState<Set<string>>(new Set());
+  const toggle = (topic: string) =>
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(topic)) next.delete(topic);
+      else next.add(topic);
+      return next;
+    });
   return (
-    <div className="flex flex-col gap-5">
-      {topics.map((group) => (
-        <section key={group.topic} aria-label={group.topic} className="flex flex-col gap-2">
-          <div className="flex items-center gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
-            <h3 className="flex-none text-sm font-semibold">{group.topic}</h3>
-            <TopicStatePill state={group.state} />
-            <span
-              className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground"
-              title={countsSummary(group.counts)}
-            >
-              {countsSummary(group.counts)}
-            </span>
-            <div className="w-[150px] flex-none">
-              <StackedProgress counts={group.counts} height={6} />
-            </div>
-          </div>
-          <div className="flex flex-col gap-3">
-            {group.suites.map((suite) => (
-              <SuiteBlock
-                key={suite.suite.id}
-                projectId={projectId}
-                suite={suite}
-                userId={userId}
-                showTester={userId === null}
-                action={action}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+    <div className="overflow-x-auto">
+      <div className="min-w-[860px]">
+        {topics.map((group) => {
+          const open = !folded.has(group.topic);
+          return (
+            <section key={group.topic} aria-label={group.topic}>
+              <div className="flex items-center gap-3 border-t bg-muted/60 px-4 py-2">
+                <ExpandToggle
+                  open={open}
+                  onClick={() => toggle(group.topic)}
+                  label={`${open ? 'Hide' : 'Show'} suites of ${group.topic}`}
+                  className="size-5"
+                />
+                <h3 className="flex-none text-[13px] font-semibold">{group.topic}</h3>
+                <TopicStatePill state={group.state} />
+                <span
+                  className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground"
+                  title={countsSummary(group.counts)}
+                >
+                  {countsSummary(group.counts)}
+                </span>
+                <div className="w-[150px] flex-none">
+                  <StackedProgress counts={group.counts} height={6} />
+                </div>
+              </div>
+              {open &&
+                group.suites.map((suite) => (
+                  <SuiteBlock
+                    key={suite.suite.id}
+                    projectId={projectId}
+                    suite={suite}
+                    userId={userId}
+                    showTester={userId === null}
+                    action={action}
+                  />
+                ))}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

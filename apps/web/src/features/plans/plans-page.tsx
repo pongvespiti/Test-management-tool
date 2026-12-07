@@ -60,7 +60,7 @@ export function PlansPage() {
 
 function PlansList() {
   const t = useT();
-  const { project, projectId, can } = useProject();
+  const { projectId, can } = useProject();
   const router = useRouter();
   const [params, setParams] = useUrlSearchParams();
   const releaseId = toId(params.get('release'));
@@ -169,7 +169,6 @@ function PlansList() {
       <PageHeader
         help="plans"
         title="Test plans"
-        subtitle={project.name}
         meta={inProgress > 0 ? t('{count} in progress', { count: inProgress }) : undefined}
         actions={newButton}
       />
@@ -206,6 +205,7 @@ function PlansList() {
             />
           }
           filters={filters}
+          addable={false}
           onClearAll={clearFilters}
           view={<GroupByMenu choices={PLAN_GROUPINGS} value={groupBy} onChange={setGroupBy} />}
         />
