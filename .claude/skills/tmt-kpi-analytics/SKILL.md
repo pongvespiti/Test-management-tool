@@ -6,12 +6,14 @@ description: Use when adding or changing TMT reports, dashboards, metrics, trace
 # TMT KPI and analytics
 
 ## Where things live
+
 - API: `apps/api/src/modules/reports`, `dashboard`, `my-work`; pure metric logic in
   `packages/shared/src/logic/` (`metrics.ts`, `matrix.ts`, `topic-summary.ts`) with tests.
 - Web: `apps/web/src/features/reports`, `dashboard`; charts with recharts.
 - Reports are derived from history, not stored aggregates (ADR-009).
 
 ## Rules
+
 - Period choices and defaults come from env (`REPORT_PERIOD_DAYS`, `REPORT_DEFAULT_DAYS`, validated
   at start-up) and reach the web through `OptionsDTO`. No hard-coded period lists in the web.
 - Report dates print in `REPORT_TIMEZONE` (IANA name).

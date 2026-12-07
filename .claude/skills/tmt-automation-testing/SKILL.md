@@ -6,6 +6,7 @@ description: Use when writing, running or fixing automated tests in TMT (Jest un
 # TMT automation testing
 
 ## Infrastructure (verified)
+
 - Jest 30 everywhere; API uses `@swc/jest`, ESM via `node --experimental-vm-modules`.
 - API unit: `pnpm --filter @tmt/api test`. API e2e (supertest, real PostgreSQL 16):
   `pnpm --filter @tmt/api test:e2e` with `TEST_DATABASE_URL` (the database is dropped and re-created
@@ -17,6 +18,7 @@ description: Use when writing, running or fixing automated tests in TMT (Jest un
   API e2e 393, web 981. Re-run to confirm; do not quote as current.
 
 ## Rules
+
 - Every change ships with tests next to it; e2e for any permission or data-shape change.
 - Never skip, disable or loosen a test to get green.
 - No real names in fixtures. No browser E2E suite exists in the repo; screen checks against the

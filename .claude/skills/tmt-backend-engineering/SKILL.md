@@ -22,6 +22,7 @@ Authoritative detail: `apps/api/CLAUDE.md` and `docs/conventions.md` (API sectio
   `Prisma.DbNull` for null.
 
 ## Verify
+
 `pnpm --filter @tmt/shared build` (if shared changed), `pnpm typecheck`, `pnpm lint`,
 `pnpm --filter @tmt/api test`, and `pnpm --filter @tmt/api test:e2e` (needs `TEST_DATABASE_URL`).
 Tests accompany every change.

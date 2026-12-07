@@ -8,7 +8,7 @@ description: Use when building or changing TMT web screens in apps/web — pages
 Authoritative detail: `apps/web/CLAUDE.md` and `docs/conventions.md` (Web section).
 
 - Next.js 16 App Router, React 19, shadcn/ui (new-york) + Tailwind v4, TanStack Query, react-hook-form
-  + shared Zod schema, lucide-react, sonner, cmdk, recharts. No second UI system.
+  - shared Zod schema, lucide-react, sonner, cmdk, recharts. No second UI system.
 - `src/app` routes only; `src/features/<feature>` pages/dialogs/tables/tests;
   `src/components/common` shared pieces; `src/lib` routes, status colours.
 - **All API calls live in `src/services/`** (one client, one file per resource, keys in `keys.ts`;
@@ -22,5 +22,6 @@ Authoritative detail: `apps/web/CLAUDE.md` and `docs/conventions.md` (Web sectio
   beside the mockup, report remaining differences.
 
 ## Verify
+
 `pnpm --filter @tmt/web test`, `pnpm typecheck`, `pnpm lint`. Use `renderWithProviders()` and
 `mockApi`; import Jest globals from `@jest/globals`.

@@ -6,6 +6,7 @@ description: Use when changing CI, Docker images, docker-compose, environment va
 # TMT release and DevOps
 
 ## Facts (verified)
+
 - Git host: GitHub. CI: `.github/workflows/ci.yml` (verify: format, lint, typecheck, build, coverage;
   e2e with PostgreSQL 16 service; docker image build for api and web, not pushed).
 - Runtime: Node >= 22.12 (`.nvmrc`), pnpm 10.28 pinned in `package.json`.
@@ -15,6 +16,7 @@ description: Use when changing CI, Docker images, docker-compose, environment va
   A backup cron and a restore drill are still open (see root `CLAUDE.md`).
 
 ## Rules
+
 - New env var: validate in `apps/api/src/config`, add to `.env.example` and `docs/deployment.md`,
   never a hard-coded value.
 - Deploy always runs `pnpm db:deploy`; list new migrations in root `CLAUDE.md`.

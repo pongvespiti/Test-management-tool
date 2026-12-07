@@ -6,6 +6,7 @@ description: Use when touching authentication, sessions, API tokens, roles, perm
 # TMT RBAC and security
 
 ## What exists (verify in code before relying)
+
 - Auth: local accounts; scrypt hashes; random session token in HttpOnly cookie, only its SHA-256
   stored (`sessions`); idle 12 h / max 7 d; lockout after repeated failures; per-IP login limit;
   Bearer API tokens (`tmt_...`, hash only) refused on `@SessionOnly` routes. ADR-004, ADR-007.
@@ -18,6 +19,7 @@ description: Use when touching authentication, sessions, API tokens, roles, perm
 - Audit: `ActivityLog` through `ActivityService.log(tx, ...)`.
 
 ## Rules
+
 - Backend authorization is mandatory; the UI only hides buttons.
 - Add a new action as a key in `permissions.ts` first, then use `@ProjectPermission(key)`: never
   compare roles inline in a controller.
@@ -27,5 +29,6 @@ description: Use when touching authentication, sessions, API tokens, roles, perm
 - Secrets and tokens never in logs, DTOs or the repo; `APP_SECRET` from env.
 
 ## Open gaps (need owner decision, do not invent)
+
 Executive / Authorized Viewer / Project Manager roles, team-level scope, several roles per project,
 LDAP (enum exists, not implemented), audit coverage of every write.

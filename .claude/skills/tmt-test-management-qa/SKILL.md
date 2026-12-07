@@ -10,6 +10,7 @@ judgement criteria) -> **Test runs** (one run = one environment set) -> results 
 Library: Suites (custom fields, environment template) -> sections -> test cases.
 
 ## Invariants
+
 - Run case snapshots (ADR-003): a run keeps its own copy of the case; later library edits and
   soft deletes must not change finished runs. Completed plans are not rewritten by renames/maps.
 - Sign-off: Make / Check / Approve in the app with each signer's saved signature; exports may leave
@@ -21,6 +22,7 @@ Library: Suites (custom fields, environment template) -> sections -> test cases.
 - Data hygiene: no company names, real product/model names or person names (use ACU-01, TEAM, Phone A).
 
 ## When changing behaviour
+
 Read the matching spec in `docs/superpowers/specs/`, add or update e2e tests under
 `apps/api/test/` (names like `plans-runs`, `signoff`, `report-review`), and update
 `PENDING.md` if anything stays open.
