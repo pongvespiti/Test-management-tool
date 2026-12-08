@@ -1276,6 +1276,14 @@ export interface TopicsDTO {
   suitesWithoutRuns: Array<{ id: number; name: string; topic: string }>;
 }
 
+/** The run after it was handed to a person (or taken back). */
+export interface AssignRunResultDTO {
+  runId: number;
+  testerId: number | null;
+  /** YYYY-MM-DD, null when the run has no due date. */
+  dueDate: string | null;
+}
+
 export interface AssignSuitesResultDTO {
   /** Runs given to the person. */
   updatedRuns: number;

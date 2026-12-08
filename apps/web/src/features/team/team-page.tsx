@@ -1,7 +1,7 @@
 'use client';
 
-import type { TopicSuiteDTO } from '@tmt/shared';
-import { Layers, ShieldAlert, UserPlus } from 'lucide-react';
+import type { TopicRunDTO } from '@tmt/shared';
+import { Layers, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
@@ -21,7 +21,7 @@ import { useT } from '@/lib/i18n';
 import { useWorkloadReport } from '@/services/reports';
 import { useTopics } from '@/services/topics';
 import { useProject } from '@/providers/project-provider';
-import { AssignSuiteDialog } from './assign-dialog';
+import { AssignRunDialog } from './assign-run-dialog';
 import { ReleaseChip } from './release-chip';
 import { TeamViewMenu } from './team-view-menu';
 import { countTopicGroups, filterTopicGroups, parseTeamQuick, type TeamQuick } from './team-model';
@@ -63,7 +63,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
   const data = query.data;
   const workload = useWorkloadReport(projectId, { releaseId: data?.release?.id ?? releaseId });
   const [text, setText] = useState('');
-  const [target, setTarget] = useState<{ topic: string; suite: TopicSuiteDTO } | null>(null);
+  const [target, setTarget] = useState<TopicRunDTO | null>(null);
   const canAssign = can('assignTopics');
 
   const pickRelease = (next: number | null) =>
@@ -149,7 +149,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
         <SectionCard
           title={t('Topics')}
           subtitle={t(
-            'Topic › suite › run. Open a run for its sections. Hand a suite to one person with its button.',
+            'Topic › suite › run. Open a run for its sections. Hand a run to one person with its button.',
           )}
           flush
         >
@@ -206,9 +206,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
                     }
                     description={
                       data.topics.length === 0
-                        ? t(
-                            'Create runs under a plan of the release, then hand their suites out here.',
-                          )
+                        ? t('Create runs under a plan of the release, then hand them out here.')
                         : t('Change or clear the filters to see the topics again.')
                     }
                   />
@@ -219,22 +217,14 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
                       topics={topics}
                       userId={personId}
                       action={
-                        canAssign && data.release
-                          ? (suite) => (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  setTarget({
-                                    topic:
-                                      topics.find((g) => g.suites.includes(suite))?.topic ?? '',
-                                    suite,
-                                  })
-                                }
-                              >
-                                <UserPlus className="size-4" /> {t('Assign')}
-                              </Button>
-                            )
+                        canAssign
+                          ? (run) =>
+                              // A finished run is not handed out again: it keeps its state.
+                              run.state === 'done' ? null : (
+                                <Button size="sm" variant="outline" onClick={() => setTarget(run)}>
+                                  {run.tester ? t('Change|button') : t('Assign')}
+                                </Button>
+                              )
                           : undefined
                       }
                     />
@@ -271,14 +261,8 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
           </SectionCard>
         )}
       </div>
-      {target && data?.release && (
-        <AssignSuiteDialog
-          projectId={projectId}
-          releaseId={data.release.id}
-          topic={target.topic}
-          suite={target.suite}
-          onClose={() => setTarget(null)}
-        />
+      {target && (
+        <AssignRunDialog projectId={projectId} run={target} onClose={() => setTarget(null)} />
       )}
     </>
   );

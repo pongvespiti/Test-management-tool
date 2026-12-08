@@ -138,11 +138,13 @@ function RunRow({
   run,
   userId,
   showTester,
+  action,
 }: {
   projectId: number;
   run: TopicRunDTO;
   userId: number | null;
   showTester: boolean;
+  action?: (run: TopicRunDTO) => ReactNode;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -188,7 +190,7 @@ function RunRow({
         </span>
         <Summary counts={run.counts} bar />
         <span className="flex justify-end">
-          <TopicStatePill state={run.state} overdue={run.overdue} />
+          {action?.(run) ?? <TopicStatePill state={run.state} overdue={run.overdue} />}
         </span>
       </div>
       {open && (
@@ -211,7 +213,7 @@ function SuiteBlock({
   suite: TopicSuiteDTO;
   userId: number | null;
   showTester: boolean;
-  action?: (suite: TopicSuiteDTO) => ReactNode;
+  action?: (run: TopicRunDTO) => ReactNode;
 }) {
   return (
     <>
@@ -227,7 +229,7 @@ function SuiteBlock({
         </span>
         <Summary counts={suite.counts} />
         <span className="flex justify-end">
-          {action ? action(suite) : <TopicStatePill state={suite.state} overdue={suite.overdue} />}
+          <TopicStatePill state={suite.state} overdue={suite.overdue} />
         </span>
       </div>
       <ul aria-label={`Runs of ${suite.suite.name}`}>
@@ -238,6 +240,7 @@ function SuiteBlock({
             run={run}
             userId={userId}
             showTester={showTester}
+            action={action}
           />
         ))}
       </ul>
@@ -260,8 +263,8 @@ export function TopicTree({
   projectId: number;
   topics: readonly TopicGroupDTO[];
   userId: number | null;
-  /** Extra control in each suite row (e.g. "Assign"); without it the suite shows its state. */
-  action?: (suite: TopicSuiteDTO) => ReactNode;
+  /** Control at the right of a run row (e.g. "Assign"); null or none = the run's state. */
+  action?: (run: TopicRunDTO) => ReactNode;
 }) {
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const toggle = (topic: string) =>

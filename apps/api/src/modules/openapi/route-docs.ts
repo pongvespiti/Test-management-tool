@@ -898,6 +898,14 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'AssignSuitesResultDTO',
   },
+  'POST /api/v1/projects/{projectId}/topics/assign-run': {
+    tag: 'Runs',
+    summary: 'Give one run to a person',
+    notes:
+      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of one run. Open to managers and leads (`assignTopics`). A run in a completed plan is refused (409 PLAN_LOCKED). Case-level assignments stay.',
+    success: 200,
+    response: 'AssignRunResultDTO',
+  },
   'POST /api/v1/projects/{projectId}/runs/{runId}/assign': {
     tag: 'Runs',
     summary: 'Assign run cases (null = back to the run tester)',

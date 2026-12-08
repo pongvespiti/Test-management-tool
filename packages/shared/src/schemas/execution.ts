@@ -387,6 +387,15 @@ export const assignSuitesSchema = z.object({
 });
 export type AssignSuitesInput = z.infer<typeof assignSuitesSchema>;
 
+/** Give one run to a person (null = take it away); managers and leads, who cannot edit runs. */
+export const assignRunSchema = z.object({
+  runId: idSchema,
+  testerId: idSchema.nullable(),
+  /** Omitted = keep the due date; empty = clear it. */
+  dueDate: optionalDate,
+});
+export type AssignRunInput = z.infer<typeof assignRunSchema>;
+
 // ---------------------------------------------------------------- automation (JUnit XML)
 
 /** Query string of `POST …/runs/:runId/junit` (multipart field `file`). */

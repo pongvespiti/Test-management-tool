@@ -113,11 +113,11 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Could not load the cases.': 'โหลดเคสไม่ได้',
   'Not assigned': 'ยังไม่มอบหมาย',
   // Team
-  'Hand out {name}': 'มอบหมาย {name}',
-  'No one (take the topic back)': 'ไม่มีใคร (เอาหัวข้อคืน)',
-  'Leave empty to keep the due dates the runs already have.':
-    'เว้นว่างไว้เพื่อคงกำหนดส่งเดิมของรอบทดสอบ',
-  'Hand out': 'มอบหมาย',
+  'Assign {code}': 'มอบหมาย {code}',
+  'Change|button': 'เปลี่ยน',
+  'Only this run changes. Results already recorded stay with it.':
+    'เปลี่ยนเฉพาะรอบทดสอบนี้ ผลที่บันทึกไว้แล้วยังอยู่กับรอบทดสอบนี้',
+  'No one (take the run back)': 'ไม่มีใคร (เอารอบทดสอบคืน)',
   'Take back': 'เอาคืน',
   'Only managers and leads can open this page':
     'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
@@ -132,11 +132,11 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Open work in the release.': 'งานที่ยังค้างในรุ่นที่ปล่อย',
   'No open work in this release.': 'ไม่มีงานค้างในรุ่นนี้',
   Topics: 'หัวข้อ',
-  'Topic › suite › run. Open a run for its sections. Hand a suite to one person with its button.':
-    'หัวข้อ › ชุดทดสอบ › รอบทดสอบ เปิดรอบทดสอบเพื่อดูหมวด มอบหมายชุดทดสอบให้คนหนึ่งด้วยปุ่มของชุดนั้น',
+  'Topic › suite › run. Open a run for its sections. Hand a run to one person with its button.':
+    'หัวข้อ › ชุดทดสอบ › รอบทดสอบ เปิดรอบทดสอบเพื่อดูหมวด มอบหมายรอบทดสอบให้คนหนึ่งด้วยปุ่มของรอบนั้น',
   'No runs in this release': 'ไม่มีรอบทดสอบในรุ่นนี้',
-  'Create runs under a plan of the release, then hand their suites out here.':
-    'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายชุดทดสอบที่นี่',
+  'Create runs under a plan of the release, then hand them out here.':
+    'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายที่นี่',
   'Not handed out yet': 'ยังไม่ได้มอบหมาย',
   'Runs without a tester, and suites that have no run in this release.':
     'รอบทดสอบที่ยังไม่มีผู้ทดสอบ และชุดทดสอบที่ยังไม่มีรอบทดสอบในรุ่นนี้',

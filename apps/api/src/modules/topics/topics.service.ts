@@ -4,6 +4,8 @@ import {
   can,
   emptyCounts,
   totalOf,
+  type AssignRunInput,
+  type AssignRunResultDTO,
   type AssignSuitesInput,
   type AssignSuitesResultDTO,
   type NamedRef,
@@ -22,6 +24,7 @@ import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { pickRelease } from '../dashboard/dashboard.service.js';
+import { assertPlanEditable, getRunInProject } from '../execution/execution.queries.js';
 import { assertAssignee } from '../execution/run-changes.service.js';
 import { localDate } from '../reports/report-dates.js';
 import { earliest, isOverdue, stateOf, sumCounts } from './topics.compute.js';
@@ -303,6 +306,67 @@ export class TopicsService {
       lockedRuns: runs.length - open.length,
       suitesWithoutRuns: suiteIds.filter((id) => !withRuns.has(id)),
     };
+  }
+
+  /** Gives one run to a person (or takes it back); a run in a completed plan is refused (409). */
+  async assignRun(
+    ctx: ProjectContext,
+    me: AuthUser,
+    input: AssignRunInput,
+  ): Promise<AssignRunResultDTO> {
+    const db = this.prisma.db;
+    const { run, plan } = await getRunInProject(db, ctx.id, input.runId);
+    assertPlanEditable(plan);
+    if (input.testerId !== null) await assertAssignee(db, ctx.id, input.testerId);
+    const person =
+      input.testerId === null
+        ? null
+        : await db.user.findUnique({
+            where: { id: input.testerId },
+            select: { displayName: true },
+          });
+    const updated = await db.$transaction(async (tx) => {
+      const r = await tx.testRun.update({
+        where: { id: run.id },
+        data: {
+          testerId: input.testerId,
+          ...(input.dueDate !== undefined && { dueDate: parseDateOnly(input.dueDate) }),
+        },
+        select: { testerId: true, dueDate: true },
+      });
+      await this.activity.log(tx, {
+        projectId: ctx.id,
+        userId: me.id,
+        entityType: 'run',
+        entityId: run.id,
+        action: 'assigned',
+        summary:
+          person === null
+            ? `Took run ${run.code} in ${plan.docNo} away from its tester`
+            : `Gave run ${run.code} in ${plan.docNo} to ${person.displayName}`,
+        data: { testerId: input.testerId },
+      });
+      if (input.testerId !== null && input.testerId !== run.testerId) {
+        await notifyUsers(
+          tx,
+          [
+            {
+              userId: input.testerId,
+              projectId: ctx.id,
+              kind: 'assigned',
+              message: {
+                title: { key: 'run_assigned_plain', vars: { code: run.code } },
+                body: textMessage(plan.docNo),
+              },
+              link: `/projects/${ctx.id}/runs/${run.id}`,
+            },
+          ],
+          me.id,
+        );
+      }
+      return r;
+    });
+    return { runId: run.id, testerId: updated.testerId, dueDate: dateOnly(updated.dueDate) };
   }
 }
 

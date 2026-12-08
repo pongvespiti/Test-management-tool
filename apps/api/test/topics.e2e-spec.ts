@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import type {
+  AssignRunResultDTO,
   AssignSuitesResultDTO,
   PlanDTO,
   ReleaseDTO,
@@ -169,6 +170,53 @@ describe('topics', () => {
     expect(adapter.suites[1]!.runs[0]).toMatchObject({ tester: { id: annId }, dueDate: null });
   });
 
+  it('gives one run to a person: a manager may, the run keeps its other fields', async () => {
+    const before = (await topics(lead)).topics[0]!.suites[0]!.runs[0]!;
+    const given = expectBody<AssignRunResultDTO>(
+      await manager.post(`${P}/topics/assign-run`, {
+        runId: before.id,
+        testerId: annId,
+        dueDate: '2026-12-20',
+      }),
+      200,
+    );
+    expect(given).toEqual({ runId: before.id, testerId: annId, dueDate: '2026-12-20' });
+    const after = (await topics(lead)).topics[0]!.suites[0]!.runs[0]!;
+    expect(after).toMatchObject({
+      tester: { id: annId },
+      dueDate: '2026-12-20',
+      code: before.code,
+    });
+    // Without a due date in the request the date stays; null takes the run back.
+    const kept = expectBody<AssignRunResultDTO>(
+      await manager.post(`${P}/topics/assign-run`, { runId: before.id, testerId: null }),
+      200,
+    );
+    expect(kept).toEqual({ runId: before.id, testerId: null, dueDate: '2026-12-20' });
+    // Put it back as the next tests expect.
+    expectBody(
+      await manager.post(`${P}/topics/assign-run`, {
+        runId: before.id,
+        testerId: before.tester?.id ?? null,
+        dueDate: before.dueDate ?? '',
+      }),
+      200,
+    );
+  });
+
+  it('refuses a run handout for a viewer, a stranger, a manager as tester or a bad id', async () => {
+    const run = (await topics(lead)).topics[0]!.suites[0]!.runs[0]!;
+    const post = (body: Record<string, unknown>, client: Client = manager) =>
+      client.post(`${P}/topics/assign-run`, body);
+    expect((await post({ runId: run.id, testerId: tomId }, tom)).status).toBe(403);
+    expect((await post({ runId: 99999, testerId: tomId })).status).toBe(404);
+    expect((await post({ runId: run.id, testerId: viewerId })).status).toBe(422);
+    expect((await post({ testerId: tomId })).status).toBe(400);
+    expect((await post({ runId: run.id, testerId: tomId, dueDate: '20-11-2026' })).status).toBe(
+      400,
+    );
+  });
+
   it('shows one person only their runs, with their own progress', async () => {
     const cases = expectBody<RunCaseDTO[]>(await tom.get(`${P}/runs/${runs[0]!.id}/cases`), 200);
     expectBody(await tom.put(`${P}/run-cases/${cases[0]!.id}/result`, { status: 'ok' }), 200);
@@ -255,5 +303,9 @@ describe('topics', () => {
       200,
     );
     expect(locked).toEqual({ updatedRuns: 0, lockedRuns: 1, suitesWithoutRuns: [] });
+    // One run of a completed plan is refused too.
+    expect(
+      (await manager.post(`${P}/topics/assign-run`, { runId: run.id, testerId: tomId })).status,
+    ).toBe(409);
   });
 });

@@ -35,35 +35,62 @@ describe('TeamPage', () => {
     expect(screen.getByText('Only managers and leads can open this page')).toBeInTheDocument();
   });
 
-  it('shows the load per person and the topics with an Assign button', async () => {
+  it('shows the load per person and a button on each run: Assign, or Change when it has a tester', async () => {
     stubs();
     renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
     expect(await screen.findByRole('link', { name: 'Open the work of Tom' })).toHaveAttribute(
       'href',
       '/projects/3/my-work?user=5',
     );
-    expect((await screen.findAllByRole('button', { name: /Assign/ })).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('button', { name: 'Change' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Assign' })).toHaveLength(1);
   });
 
-  it('hands a suite to a person with the chosen due date', async () => {
+  it('has no hand-out button on a suite row and none on a finished run', async () => {
+    const base = makeTopics();
+    const done = makeTopicRun({ id: 90, code: 'DONE_01', state: 'done' });
+    stubs({
+      'GET /projects/3/topics': {
+        ...base,
+        topics: [
+          {
+            ...base.topics[0]!,
+            suites: [
+              makeTopicSuite({ suite: { id: 9, name: 'Finished', prefix: 'F' }, runs: [done] }),
+            ],
+          },
+        ],
+      },
+    });
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    const runs = await screen.findByRole('list', { name: 'Runs of Finished' });
+    expect(within(runs).queryByRole('button', { name: /Assign|Change/ })).toBeNull();
+    expect(within(runs).getByText('Done')).toBeInTheDocument();
+    // The suite row above it carries no button either.
+    const suiteRow = runs.previousElementSibling as HTMLElement;
+    expect(within(suiteRow).queryByRole('button')).toBeNull();
+  });
+
+  it('hands one run to a person, keeping its due date when it was not touched', async () => {
     const topics = makeTopics();
     const api = stubs({
-      'POST /projects/3/topics/assign': { updatedRuns: 1, lockedRuns: 0, suitesWithoutRuns: [] },
+      'POST /projects/3/topics/assign-run': { runId: 8, testerId: 5, dueDate: '2026-11-05' },
       'GET /projects/3/members': [],
     });
     const { user } = renderWithProviders(<TeamPage />, {
       project: makeProject({ myRole: 'lead' }),
     });
-    const buttons = await screen.findAllByRole('button', { name: /Assign/ });
-    await user.click(buttons[0]!);
+    await user.click(await screen.findByRole('button', { name: 'Assign' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: /Hand out/ })).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Hand out' }));
-    await waitFor(() => expect(api.find('POST', '/projects/3/topics/assign')).toHaveLength(1));
-    expect(api.find('POST', '/projects/3/topics/assign')[0]!.body).toEqual({
-      releaseId: topics.release!.id,
-      suiteIds: [topics.topics[0]!.suites[0]!.suite.id],
-      testerId: 5,
+    expect(within(dialog).getByRole('heading', { name: 'Assign KR_02' })).toBeInTheDocument();
+    // Nobody picked: the dialog offers taking the run back, not handing it out.
+    expect(within(dialog).getByRole('button', { name: 'Take back' })).toBeInTheDocument();
+    expect(topics.topics[0]!.suites[1]!.runs[0]!.id).toBe(8);
+    await user.click(within(dialog).getByRole('button', { name: 'Take back' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/topics/assign-run')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/topics/assign-run')[0]!.body).toEqual({
+      runId: 8,
+      testerId: null,
     });
   });
 

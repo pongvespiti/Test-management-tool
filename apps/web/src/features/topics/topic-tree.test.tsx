@@ -91,16 +91,27 @@ describe('TopicTree', () => {
     expect(screen.getByRole('list', { name: 'Runs of Adapter Model A' })).toBeInTheDocument();
   });
 
-  it('shows the action in place of the suite state when given (Team: Assign)', () => {
+  it("shows the action in place of a run's state when given (Team: Assign); null keeps the state", () => {
     renderWithProviders(
       <TopicTree
         projectId={3}
         topics={makeTopics().topics}
         userId={null}
-        action={(suite) => <button type="button">Assign {suite.suite.prefix}</button>}
+        action={(run) =>
+          run.code === 'KR_01' ? <button type="button">Assign {run.code}</button> : null
+        }
       />,
     );
-    expect(screen.getByRole('button', { name: 'Assign A35' })).toBeInTheDocument();
+    const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });
+    expect(within(runs).getByRole('button', { name: 'Assign KR_01' })).toBeInTheDocument();
+    expect(within(runs).queryByText('In progress')).toBeNull();
+    // The suite row keeps its state: runs are what is handed out.
+    const suiteRow = runs.previousElementSibling as HTMLElement;
+    expect(within(suiteRow).getByText('In progress')).toBeInTheDocument();
+    expect(within(suiteRow).queryByRole('button')).toBeNull();
+    // A run the action returns null for shows its state.
+    const other = screen.getByRole('list', { name: 'Runs of Adapter Model B' });
+    expect(within(other).getByText('Not started')).toBeInTheDocument();
   });
 
   it('opens a run into its sections and the cases of a section', async () => {
