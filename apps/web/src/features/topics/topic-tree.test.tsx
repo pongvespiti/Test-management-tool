@@ -64,6 +64,16 @@ describe('TopicTree', () => {
     expect(runs.querySelector('li > div')!.className).not.toMatch(/\bbg-/);
   });
 
+  it('draws a progress bar on the topic and run rows but not on the suite row', () => {
+    renderWithProviders(<TopicTree projectId={3} topics={makeTopics().topics} userId={null} />);
+    const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });
+    const suiteRow = runs.previousElementSibling as HTMLElement;
+    const topicRow = suiteRow.previousElementSibling as HTMLElement;
+    expect(topicRow.querySelector('[role="img"]')).not.toBeNull();
+    expect(suiteRow.querySelector('[role="img"]')).toBeNull();
+    expect(runs.querySelector('li > div [role="img"]')).not.toBeNull();
+  });
+
   it("gives the run name the tester's room in a person's own list", () => {
     renderWithProviders(<TopicTree projectId={3} topics={makeTopics().topics} userId={5} />);
     const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });

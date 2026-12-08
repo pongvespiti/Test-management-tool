@@ -28,11 +28,21 @@ const TEAM_COLUMNS = 'grid-cols-[minmax(220px,1fr)_170px_110px_minmax(180px,280p
 const OWN_COLUMNS = 'grid-cols-[minmax(260px,1fr)_90px_110px_minmax(180px,280px)_120px]';
 const rowClass = (showTester: boolean) => cn(GRID, showTester ? TEAM_COLUMNS : OWN_COLUMNS);
 
-function Summary({ counts }: { counts: TopicRunDTO['counts'] }) {
+function Summary({ counts, bar = false }: { counts: TopicRunDTO['counts']; bar?: boolean }) {
   const text = countsSummary(counts);
-  return (
-    <span className="truncate text-[12px] text-muted-foreground" title={text}>
+  const label = (
+    <span className="min-w-0 truncate text-[12px] text-muted-foreground" title={text}>
       {text}
+    </span>
+  );
+  if (!bar) return label;
+  // A run is one person's work: a small bar lets you see who is behind without reading numbers.
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="w-[70px] flex-none">
+        <StackedProgress counts={counts} height={6} />
+      </span>
+      {label}
     </span>
   );
 }
@@ -176,7 +186,7 @@ function RunRow({
         <span className="text-[12px]">
           <DueText date={run.dueDate} overdue={run.overdue} />
         </span>
-        <Summary counts={run.counts} />
+        <Summary counts={run.counts} bar />
         <span className="flex justify-end">
           <TopicStatePill state={run.state} overdue={run.overdue} />
         </span>
