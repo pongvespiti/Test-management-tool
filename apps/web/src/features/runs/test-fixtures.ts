@@ -109,7 +109,16 @@ export function makeDetail(
   rc: RunCaseDTO,
   overrides: Partial<RunCaseDetailDTO> = {},
 ): RunCaseDetailDTO {
-  return { ...rc, history: [], attachments: [], defects: [], otherRuns: [], caseCreatedBy: null, caseOwner: null, ...overrides };
+  return {
+    ...rc,
+    history: [],
+    attachments: [],
+    defects: [],
+    otherRuns: [],
+    caseCreatedBy: null,
+    caseOwner: null,
+    ...overrides,
+  };
 }
 
 export function makeDefectItem(overrides: Partial<DefectListItem> = {}): DefectListItem {
