@@ -2,12 +2,9 @@ import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   assignRunSchema,
-  assignSuitesSchema,
   topicsQuerySchema,
   type AssignRunInput,
   type AssignRunResultDTO,
-  type AssignSuitesInput,
-  type AssignSuitesResultDTO,
   type TopicsDTO,
   type TopicsQuery,
 } from '@tmt/shared';
@@ -30,18 +27,6 @@ export class TopicsController {
     @Query({ schema: topicsQuerySchema }) q: TopicsQuery,
   ): Promise<TopicsDTO> {
     return this.topics.get(ctx, user, q);
-  }
-
-  /** Gives the runs of some suites in a release to a person, with an optional due date. */
-  @Post('assign')
-  @HttpCode(200)
-  @ProjectPermission('assignTopics')
-  assign(
-    @CurrentProject() ctx: ProjectContext,
-    @CurrentUser() user: AuthUser,
-    @Body({ schema: assignSuitesSchema }) body: AssignSuitesInput,
-  ): Promise<AssignSuitesResultDTO> {
-    return this.topics.assign(ctx, user, body);
   }
 
   /** Gives one run to a person (null = back to nobody), with an optional due date. */

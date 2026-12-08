@@ -890,14 +890,6 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'TopicsDTO',
   },
-  'POST /api/v1/projects/{projectId}/topics/assign': {
-    tag: 'Runs',
-    summary: 'Give the runs of suites in a release to a person',
-    notes:
-      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of every run of the suites in the release. Runs in completed plans are left alone. Case-level assignments stay.',
-    success: 200,
-    response: 'AssignSuitesResultDTO',
-  },
   'POST /api/v1/projects/{projectId}/topics/assign-run': {
     tag: 'Runs',
     summary: 'Give one run to a person',

@@ -357,6 +357,7 @@ async function seedProjectContent(
   await call('PUT', `${projectPath}/device-library`, DEMO_DEVICE_LIBRARY);
 
   let firstNg: number | null = null;
+  const runIdsBySuite = new Map<number, number[]>();
   for (const [index, demo] of DEMO_RUNS.entries()) {
     const suite = suites[demo.suite]!;
     const run = await call('POST', `${projectPath}/plans/${plan.id}/runs`, {
@@ -364,11 +365,12 @@ async function seedProjectContent(
       code: demo.code,
       scenario: DEMO_SUITES[demo.suite]!.name,
       environment: Object.entries(demo.environment).map(([label, value]) => ({ label, value })),
-      // The lead's suites are handed out below, like the Team page does it.
+      // The lead's runs are handed out below, like the Team page does it.
       ...(demo.holder === 'tester' && { testerId }),
       dueDate: dayFromToday(demo.dueInDays),
       buildId: buildId(demo.build),
     });
+    runIdsBySuite.set(demo.suite, [...(runIdsBySuite.get(demo.suite) ?? []), run.id]);
     const runCases = await call<Id[]>('GET', `${projectPath}/runs/${run.id}/cases`);
     for (const [position, runCase] of runCases.entries()) {
       const status = DEMO_RESULT_PATTERN[(position + index * 3) % DEMO_RESULT_PATTERN.length]!;
@@ -380,19 +382,20 @@ async function seedProjectContent(
       if (status === 'ng' && firstNg === null) firstNg = runCase.id;
     }
   }
-  // Suites held by the lead are handed out once for all their runs (what the Team page does).
+  // Every run of a suite held by the lead goes to the lead, due when the suite's first run is.
   for (const suiteIndex of new Set(
     DEMO_RUNS.filter((r) => r.holder === 'lead').map((r) => r.suite),
   )) {
     const due = Math.min(
       ...DEMO_RUNS.filter((r) => r.suite === suiteIndex).map((r) => r.dueInDays),
     );
-    await call('POST', `${projectPath}/topics/assign`, {
-      releaseId: activeRelease.id,
-      suiteIds: [suites[suiteIndex]!.id],
-      testerId: leadId,
-      dueDate: dayFromToday(due),
-    });
+    for (const runId of runIdsBySuite.get(suiteIndex) ?? []) {
+      await call('POST', `${projectPath}/topics/assign-run`, {
+        runId,
+        testerId: leadId,
+        dueDate: dayFromToday(due),
+      });
+    }
   }
 
   const teamIds = new Map<string, number>();

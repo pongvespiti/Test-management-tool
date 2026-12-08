@@ -6,8 +6,6 @@ import {
   totalOf,
   type AssignRunInput,
   type AssignRunResultDTO,
-  type AssignSuitesInput,
-  type AssignSuitesResultDTO,
   type NamedRef,
   type ResultStatus,
   type StatusCounts,
@@ -213,98 +211,6 @@ export class TopicsService {
         suites: [...suites].map(([id, name]) => ({ id, name })),
       })),
       suitesWithoutRuns,
-    };
-  }
-
-  /** Hands the runs of the suites in a release to one person (and sets / clears their due date). */
-  async assign(
-    ctx: ProjectContext,
-    me: AuthUser,
-    input: AssignSuitesInput,
-  ): Promise<AssignSuitesResultDTO> {
-    const db = this.prisma.db;
-    const release = await db.release.findFirst({
-      where: { id: input.releaseId, projectId: ctx.id },
-      select: { id: true, name: true },
-    });
-    if (!release) throw unprocessable('BAD_RELEASE', 'The release does not belong to this project');
-    const suiteIds = [...new Set(input.suiteIds)];
-    const suites = await db.suite.findMany({
-      where: { id: { in: suiteIds }, projectId: ctx.id },
-      select: { id: true, name: true },
-    });
-    if (suites.length !== suiteIds.length) {
-      throw unprocessable('BAD_SUITE', 'A suite does not belong to this project');
-    }
-    if (input.testerId !== null) await assertAssignee(db, ctx.id, input.testerId);
-
-    const runs = await db.testRun.findMany({
-      where: { suiteId: { in: suiteIds }, plan: { projectId: ctx.id, releaseId: release.id } },
-      select: {
-        id: true,
-        code: true,
-        suiteId: true,
-        plan: { select: { docNo: true, status: true } },
-      },
-    });
-    const open = runs.filter((r) => r.plan.status !== 'completed');
-    const withRuns = new Set(runs.map((r) => r.suiteId));
-    const person =
-      input.testerId === null
-        ? null
-        : await db.user.findUnique({
-            where: { id: input.testerId },
-            select: { displayName: true },
-          });
-
-    await db.$transaction(async (tx) => {
-      if (open.length === 0) return;
-      await tx.testRun.updateMany({
-        where: { id: { in: open.map((r) => r.id) } },
-        data: {
-          testerId: input.testerId,
-          ...(input.dueDate !== undefined && { dueDate: parseDateOnly(input.dueDate) }),
-        },
-      });
-      for (const run of open) {
-        await this.activity.log(tx, {
-          projectId: ctx.id,
-          userId: me.id,
-          entityType: 'run',
-          entityId: run.id,
-          action: 'assigned',
-          summary:
-            person === null
-              ? `Took run ${run.code} in ${run.plan.docNo} away from its tester`
-              : `Gave run ${run.code} in ${run.plan.docNo} to ${person.displayName}`,
-          data: { testerId: input.testerId, releaseId: release.id },
-        });
-      }
-      // One notification for the whole handout (not one per run).
-      await notifyUsers(
-        tx,
-        [
-          {
-            userId: input.testerId,
-            projectId: ctx.id,
-            kind: 'assigned',
-            message: {
-              title: {
-                key: open.length === 1 ? 'runs_handed_one' : 'runs_handed_many',
-                vars: { n: open.length, release: release.name },
-              },
-              body: textMessage([...new Set(open.map((r) => r.code))].slice(0, 8).join(', ')),
-            },
-            link: `/projects/${ctx.id}/my-work`,
-          },
-        ],
-        me.id,
-      );
-    });
-    return {
-      updatedRuns: open.length,
-      lockedRuns: runs.length - open.length,
-      suitesWithoutRuns: suiteIds.filter((id) => !withRuns.has(id)),
     };
   }
 

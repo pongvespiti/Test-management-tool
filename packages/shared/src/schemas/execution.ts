@@ -377,16 +377,6 @@ export const topicsQuerySchema = z.object({
 });
 export type TopicsQuery = z.infer<typeof topicsQuerySchema>;
 
-/** Give the runs of some suites of a release to one person (null = take them away). */
-export const assignSuitesSchema = z.object({
-  releaseId: idSchema,
-  suiteIds: z.array(idSchema).min(1).max(200),
-  testerId: idSchema.nullable(),
-  /** Omitted = keep the due dates; empty = clear them. */
-  dueDate: optionalDate,
-});
-export type AssignSuitesInput = z.infer<typeof assignSuitesSchema>;
-
 /** Give one run to a person (null = take it away); managers and leads, who cannot edit runs. */
 export const assignRunSchema = z.object({
   runId: idSchema,

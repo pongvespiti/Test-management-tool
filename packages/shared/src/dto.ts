@@ -1284,15 +1284,6 @@ export interface AssignRunResultDTO {
   dueDate: string | null;
 }
 
-export interface AssignSuitesResultDTO {
-  /** Runs given to the person. */
-  updatedRuns: number;
-  /** Runs in completed plans, left as they were. */
-  lockedRuns: number;
-  /** Suites with no run in the release. */
-  suitesWithoutRuns: number[];
-}
-
 export interface DefectReportDTO {
   byStatus: Record<DefectStatus, number>;
   bySeverity: Record<DefectSeverity, number>;

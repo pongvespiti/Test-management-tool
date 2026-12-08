@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import type {
   AssignRunResultDTO,
-  AssignSuitesResultDTO,
   PlanDTO,
   ReleaseDTO,
   RunCaseDTO,
@@ -139,30 +138,25 @@ describe('topics', () => {
     expect((await topics(manager, '?topic=nothing')).topics).toEqual([]);
   });
 
-  it('gives suites to people, one suite each, with a due date', async () => {
-    const first = expectBody<AssignSuitesResultDTO>(
-      await manager.post(`${P}/topics/assign`, {
-        releaseId: release.id,
-        suiteIds: [suites[0]!.id, suites[2]!.id],
-        testerId: tomId,
-        dueDate: '2026-11-20',
-      }),
-      200,
-    );
-    expect(first).toEqual({ updatedRuns: 2, lockedRuns: 0, suitesWithoutRuns: [] });
-    const second = expectBody<AssignSuitesResultDTO>(
-      await lead.post(`${P}/topics/assign`, {
-        releaseId: release.id,
-        suiteIds: [suites[1]!.id, suites[3]!.id],
-        testerId: annId,
-      }),
-      200,
-    );
-    // The Modbus suite has no run in the release yet.
-    expect(second).toEqual({ updatedRuns: 1, lockedRuns: 0, suitesWithoutRuns: [suites[3]!.id] });
+  const give = (client: Client, runId: number, testerId: number | null, dueDate?: string) =>
+    client.post(`${P}/topics/assign-run`, {
+      runId,
+      testerId,
+      ...(dueDate !== undefined && { dueDate }),
+    });
 
-    const all = await topics(lead);
-    const adapter = all.topics[0]!;
+  it('gives runs to people, a manager or a lead, with an optional due date', async () => {
+    const first = expectBody<AssignRunResultDTO>(
+      await give(manager, runs[0]!.id, tomId, '2026-11-20'),
+      200,
+    );
+    expect(first).toEqual({ runId: runs[0]!.id, testerId: tomId, dueDate: '2026-11-20' });
+    expectBody(await give(manager, runs[2]!.id, tomId, '2026-11-20'), 200);
+    const second = expectBody<AssignRunResultDTO>(await give(lead, runs[1]!.id, annId), 200);
+    // No due date sent: the run keeps what it had (none).
+    expect(second).toEqual({ runId: runs[1]!.id, testerId: annId, dueDate: null });
+
+    const adapter = (await topics(lead)).topics[0]!;
     expect(adapter.suites[0]!.runs[0]).toMatchObject({
       tester: { id: tomId },
       dueDate: '2026-11-20',
@@ -170,51 +164,13 @@ describe('topics', () => {
     expect(adapter.suites[1]!.runs[0]).toMatchObject({ tester: { id: annId }, dueDate: null });
   });
 
-  it('gives one run to a person: a manager may, the run keeps its other fields', async () => {
-    const before = (await topics(lead)).topics[0]!.suites[0]!.runs[0]!;
-    const given = expectBody<AssignRunResultDTO>(
-      await manager.post(`${P}/topics/assign-run`, {
-        runId: before.id,
-        testerId: annId,
-        dueDate: '2026-12-20',
-      }),
-      200,
-    );
-    expect(given).toEqual({ runId: before.id, testerId: annId, dueDate: '2026-12-20' });
-    const after = (await topics(lead)).topics[0]!.suites[0]!.runs[0]!;
-    expect(after).toMatchObject({
-      tester: { id: annId },
-      dueDate: '2026-12-20',
-      code: before.code,
-    });
-    // Without a due date in the request the date stays; null takes the run back.
-    const kept = expectBody<AssignRunResultDTO>(
-      await manager.post(`${P}/topics/assign-run`, { runId: before.id, testerId: null }),
-      200,
-    );
-    expect(kept).toEqual({ runId: before.id, testerId: null, dueDate: '2026-12-20' });
+  it('keeps the due date when none is sent, and takes the run back with null', async () => {
+    const kept = expectBody<AssignRunResultDTO>(await give(manager, runs[0]!.id, annId), 200);
+    expect(kept).toEqual({ runId: runs[0]!.id, testerId: annId, dueDate: '2026-11-20' });
+    const back = expectBody<AssignRunResultDTO>(await give(manager, runs[0]!.id, null), 200);
+    expect(back).toEqual({ runId: runs[0]!.id, testerId: null, dueDate: '2026-11-20' });
     // Put it back as the next tests expect.
-    expectBody(
-      await manager.post(`${P}/topics/assign-run`, {
-        runId: before.id,
-        testerId: before.tester?.id ?? null,
-        dueDate: before.dueDate ?? '',
-      }),
-      200,
-    );
-  });
-
-  it('refuses a run handout for a viewer, a stranger, a manager as tester or a bad id', async () => {
-    const run = (await topics(lead)).topics[0]!.suites[0]!.runs[0]!;
-    const post = (body: Record<string, unknown>, client: Client = manager) =>
-      client.post(`${P}/topics/assign-run`, body);
-    expect((await post({ runId: run.id, testerId: tomId }, tom)).status).toBe(403);
-    expect((await post({ runId: 99999, testerId: tomId })).status).toBe(404);
-    expect((await post({ runId: run.id, testerId: viewerId })).status).toBe(422);
-    expect((await post({ testerId: tomId })).status).toBe(400);
-    expect((await post({ runId: run.id, testerId: tomId, dueDate: '20-11-2026' })).status).toBe(
-      400,
-    );
+    expectBody(await give(manager, runs[0]!.id, tomId, '2026-11-20'), 200);
   });
 
   it('shows one person only their runs, with their own progress', async () => {
@@ -256,56 +212,30 @@ describe('topics', () => {
     for (const client of [tom, viewer]) {
       expect((await client.get(`${P}/topics`)).status).toBe(403);
       expect((await client.get(`${P}/topics?userId=${annId}`)).status).toBe(403);
-      const res = await client.post(`${P}/topics/assign`, {
-        releaseId: release.id,
-        suiteIds: [suites[0]!.id],
-        testerId: tomId,
-      });
-      expect(res.status).toBe(403);
+      expect((await give(client, runs[0]!.id, tomId)).status).toBe(403);
     }
     // Everyone sees their own list.
     expect((await topics(viewer, `?userId=${viewerId}`)).topics).toEqual([]);
   });
 
-  it('validates the release, suites, person and dates', async () => {
-    const bad = (body: object) => manager.post(`${P}/topics/assign`, body);
-    const ok = { releaseId: release.id, suiteIds: [suites[0]!.id], testerId: tomId };
-    expect((await bad({ ...ok, releaseId: 9999 })).status).toBe(422);
-    expect((await bad({ ...ok, suiteIds: [9999] })).status).toBe(422);
+  it('validates the run, the person and the date', async () => {
+    const bad = (body: object) => manager.post(`${P}/topics/assign-run`, body);
+    const ok = { runId: runs[0]!.id, testerId: tomId };
+    expect((await bad({ ...ok, runId: 99999 })).status).toBe(404);
     // A viewer cannot be given work; neither can a manager.
     expect((await bad({ ...ok, testerId: viewerId })).status).toBe(422);
-    expect((await bad({ ...ok, suiteIds: [] })).status).toBe(400);
+    expect((await bad({ testerId: tomId })).status).toBe(400);
     expect((await bad({ ...ok, dueDate: '20-11-2026' })).status).toBe(400);
     expect((await manager.get(`${P}/topics?userId=${viewerId + 1000}`)).status).toBe(422);
   });
 
-  it('takes runs away and clears the due date; completed plans stay as they are', async () => {
-    const cleared = expectBody<AssignSuitesResultDTO>(
-      await manager.post(`${P}/topics/assign`, {
-        releaseId: release.id,
-        suiteIds: [suites[0]!.id],
-        testerId: null,
-        dueDate: '',
-      }),
-      200,
-    );
-    expect(cleared.updatedRuns).toBe(1);
+  it('clears the due date; a run of a completed plan stays as it is (409)', async () => {
+    const cleared = expectBody<AssignRunResultDTO>(await give(manager, runs[0]!.id, null, ''), 200);
+    expect(cleared).toEqual({ runId: runs[0]!.id, testerId: null, dueDate: null });
     const run = (await topics(lead)).topics[0]!.suites[0]!.runs[0]!;
     expect(run).toMatchObject({ tester: null, dueDate: null });
 
     expectBody(await lead.post(`${P}/plans/${plan.id}/complete`), 200);
-    const locked = expectBody<AssignSuitesResultDTO>(
-      await manager.post(`${P}/topics/assign`, {
-        releaseId: release.id,
-        suiteIds: [suites[0]!.id],
-        testerId: tomId,
-      }),
-      200,
-    );
-    expect(locked).toEqual({ updatedRuns: 0, lockedRuns: 1, suitesWithoutRuns: [] });
-    // One run of a completed plan is refused too.
-    expect(
-      (await manager.post(`${P}/topics/assign-run`, { runId: run.id, testerId: tomId })).status,
-    ).toBe(409);
+    expect((await give(manager, runs[0]!.id, tomId)).status).toBe(409);
   });
 });
