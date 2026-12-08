@@ -12,7 +12,7 @@ import {
 } from '@tmt/shared';
 import { unprocessable } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
-import { loadUserRefs } from '../../common/users/user-refs.js';
+import { loadUserRefs, refOf } from '../../common/users/user-refs.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { toAttachmentDTO } from '../collab/attachments.mapper.js';
@@ -100,9 +100,18 @@ export class ResultsService {
       orderBy: [{ executedAt: 'desc' }, { id: 'desc' }],
     });
     const files = await attachmentsOf(db, projectId, 'run_case', [rc.id]);
+    const libraryCase =
+      rc.testCaseId !== null
+        ? await db.testCase.findUnique({
+            where: { id: rc.testCaseId },
+            select: { createdById: true, ownerId: true },
+          })
+        : null;
     const users = await loadUserRefs(db, [
       ...history.map((h) => h.executedById),
       ...files.map((f) => f.createdById),
+      libraryCase?.createdById ?? null,
+      libraryCase?.ownerId ?? null,
     ]);
     const defects = await defectRefsByRunCase(db, [rc.id]);
     const otherRuns =
@@ -115,6 +124,8 @@ export class ResultsService {
       attachments: files.map((f) => toAttachmentDTO(f, users)),
       defects: defects.get(rc.id) ?? [],
       otherRuns,
+      caseCreatedBy: refOf(users, libraryCase?.createdById),
+      caseOwner: refOf(users, libraryCase?.ownerId),
     };
   }
 

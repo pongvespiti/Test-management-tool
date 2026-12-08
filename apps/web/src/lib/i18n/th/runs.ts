@@ -262,6 +262,8 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'New session': 'เซสชันใหม่',
   'Session filters': 'ตัวกรองเซสชัน',
   Owner: 'เจ้าของ',
+  'Written by': 'ผู้เขียนเคส',
+  'Ask this person if the case is unclear': 'ถามคนนี้ได้ถ้าอ่านเคสแล้วไม่เข้าใจ',
   'No exploratory sessions yet': 'ยังไม่มีเซสชันเชิงสำรวจ',
   'No sessions match': 'ไม่มีเซสชันที่ตรงกัน',
   'Start a session when you test without a script — for example after an unexpected result — and record what you find.':

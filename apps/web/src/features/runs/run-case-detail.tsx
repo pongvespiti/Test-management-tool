@@ -6,6 +6,7 @@ import {
   type ResultHistoryDTO,
   type RunCaseDTO,
   type RunDTO,
+  type UserRef,
 } from '@tmt/shared';
 import { RESULT_SOURCE_LABELS } from '@/lib/labels';
 import { Clock, History, X } from 'lucide-react';
@@ -136,6 +137,14 @@ export function RunCaseDetail({
             '—'
           )}
         </Property>
+        <CaseAuthor
+          label={t('Written by')}
+          user={detail.data?.caseCreatedBy}
+          loading={detail.isPending}
+        />
+        {detail.data?.caseOwner && detail.data.caseOwner.id !== detail.data.caseCreatedBy?.id && (
+          <CaseAuthor label={t('Owner')} user={detail.data.caseOwner} loading={false} />
+        )}
         {rc.references && <Property label={t('References')}>{rc.references}</Property>}
         {rc.tags.length > 0 && (
           <Property label={t('Tags')}>
@@ -347,5 +356,33 @@ export function MissingRunCase({ onClose }: { onClose: () => void }) {
         {t('Close')}
       </Button>
     </div>
+  );
+}
+
+/** Who wrote or answers for the library case, so a tester knows whom to ask. */
+function CaseAuthor({
+  label,
+  user,
+  loading,
+}: {
+  label: string;
+  user: UserRef | null | undefined;
+  loading: boolean;
+}) {
+  const t = useT();
+  return (
+    <Property label={label}>
+      {user ? (
+        <span
+          className="flex items-center gap-1.5"
+          title={t('Ask this person if the case is unclear')}
+        >
+          <UserAvatar user={user} size={22} />
+          <span className="min-w-0">{user.displayName}</span>
+        </span>
+      ) : (
+        <span className="text-muted-foreground">{loading ? '…' : '—'}</span>
+      )}
+    </Property>
   );
 }

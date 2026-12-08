@@ -600,6 +600,10 @@ export interface RunCaseDetailDTO extends RunCaseDTO {
   defects: DefectRef[];
   /** The same library case in other runs (newest first). */
   otherRuns: CaseRunHistoryItem[];
+  /** Who wrote the library case (null when unknown or the case was deleted). */
+  caseCreatedBy: UserRef | null;
+  /** Who answers for the library case; testers ask this person about it. */
+  caseOwner: UserRef | null;
 }
 
 export interface MatrixRowDTO {

@@ -121,6 +121,10 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
   label lists (for example a filter list built outside a component) keep the English words; CSV
   files use the words of the language in use.
 
+## Run case: who wrote it
+
+`run-case-detail.tsx` shows "Written by" (the library case's `createdBy`) and, when different, "Owner" (`RunCaseDetailDTO.caseCreatedBy` / `caseOwner`, read live from the library case; null for a deleted case), with a tooltip "Ask this person if the case is unclear" (owner's request 2026-12-09). The library case page already shows Owner and "Created … by".
+
 ## Reports "By build" and run defects
 
 - `features/reports/build-matrix-tab.tsx` (+ `build-matrix-format.ts`): Reports tab `builds`. Builds are chosen in a `MultiSelect` (limit `options.limits.maxMatrixBuilds`), kept in the URL as `builds=3,5,8` (order = column order), optional `suite=`; data from `useBuildMatrix()` (`GET /reports/build-matrix`). Filters All / Changed / Regression / Fixed / Still failing, CSV export.
