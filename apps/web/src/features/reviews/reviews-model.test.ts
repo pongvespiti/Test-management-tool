@@ -6,6 +6,7 @@ import {
   filterReviews,
   groupBySuite,
   reviewScopeOf,
+  textDiff,
   wordDiff,
 } from './reviews-model';
 
@@ -78,5 +79,31 @@ describe('reviews model', () => {
     ).toBe('Press SWING once on the remote');
     expect(wordDiff('', 'New line')).toEqual([{ kind: 'added', text: 'New line' }]);
     expect(wordDiff('Same', 'Same')).toEqual([{ kind: 'same', text: 'Same' }]);
+  });
+});
+
+describe('textDiff', () => {
+  it('compares a single line word by word', () => {
+    const parts = textDiff('Press MODE once', 'Press MODE twice');
+    expect(parts.filter((p) => p.kind !== 'same').map((p) => `${p.kind}:${p.text}`)).toEqual([
+      'removed:once',
+      'added:twice',
+    ]);
+  });
+
+  it('shows lines with little in common as one dropped and one added line', () => {
+    const parts = textDiff('Louver moves through 4 positions.', 'The unit responds within 1 s.');
+    expect(parts.map((p) => p.kind)).toEqual(['removed', 'same', 'added']);
+  });
+
+  it('keeps equal lines, compares paired lines and marks extra lines', () => {
+    const parts = textDiff(
+      '1. Open\n2. Press once\n3. Done',
+      '1. Open\n2. Press twice\n3. Done\n4. Check',
+    );
+    const joined = parts
+      .map((p) => (p.kind === 'same' ? p.text : `[${p.kind}:${p.text.trim()}]`))
+      .join('');
+    expect(joined).toBe('1. Open\n2. Press [removed:once][added:twice]\n3. Done\n[added:4. Check]');
   });
 });

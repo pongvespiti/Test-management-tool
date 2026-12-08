@@ -95,6 +95,154 @@ describe('ReviewsPage', () => {
     expect(within(aside).getByText('4')).toHaveClass('bg-success/15');
   });
 
+  const stepsCase = makeCase({
+    status: 'in_review',
+    review,
+    template: 'steps',
+    steps: [
+      { kind: 'step', action: 'Switch on the unit', expected: 'Cool mode' },
+      { kind: 'step', action: 'Press MODE twice', expected: 'Heat' },
+      { kind: 'step', action: 'Set swing to Auto', expected: 'Louver moves' },
+    ],
+  });
+  const stepVersions = [
+    {
+      version: 3,
+      data: { title: stepsCase.title, template: 'steps' },
+      changedBy: null,
+      changedAt: '2026-01-02T00:00:00.000Z',
+    },
+    {
+      version: 2,
+      data: {
+        title: stepsCase.title,
+        template: 'steps',
+        steps: [
+          { kind: 'step', action: 'Switch on the unit', expected: 'Cool mode' },
+          { kind: 'step', action: 'Press MODE once', expected: 'Heat' },
+        ],
+      },
+      changedBy: null,
+      changedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ];
+
+  it('reads the whole case with the changed steps marked, in three ways', async () => {
+    mockApi(
+      handlers({
+        'GET /projects/3/reviews': [stepsCase, second],
+        'GET /projects/3/cases/9/versions': stepVersions,
+      }),
+    );
+    const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
+    const aside = await screen.findByLabelText('Selected case');
+    expect(await within(aside).findByText('2 changes since v2')).toBeInTheDocument();
+    // Full case: unchanged line plain, edited and new lines marked.
+    expect(within(aside).getByText('Switch on the unit')).toBeInTheDocument();
+    expect(within(aside).getByText('once')).toHaveClass('line-through');
+    expect(within(aside).getByText('twice')).toHaveClass('bg-success/15');
+    expect(within(aside).getByText('Edited')).toBeInTheDocument();
+    expect(within(aside).getByText('New')).toBeInTheDocument();
+    // Changes only: the unchanged line is gone.
+    await user.click(within(aside).getByRole('tab', { name: 'Changes only' }));
+    expect(within(aside).queryByText('Switch on the unit')).not.toBeInTheDocument();
+    expect(within(aside).getByText('Set swing to Auto')).toBeInTheDocument();
+    // Side by side: the older version has its own column.
+    await user.click(within(aside).getByRole('tab', { name: 'Side by side' }));
+    expect(within(aside).getByRole('columnheader', { name: /^v2 · / })).toBeInTheDocument();
+    expect(
+      within(aside).getByRole('columnheader', { name: 'Current version' }),
+    ).toBeInTheDocument();
+  });
+
+  it('expands into the reader, moves with J and approves with the note, then shows the next case', async () => {
+    const api = mockApi(
+      handlers({
+        'GET /projects/3/reviews': [stepsCase, second],
+        'GET /projects/3/cases/9/versions': stepVersions,
+        'POST /projects/3/cases/9/review': makeCase({ status: 'ready' }),
+      }),
+    );
+    const { user } = renderWithProviders(<ReviewsPage />, {
+      project: makeProject(),
+      auth: { user: makeUser({ id: 2 }) },
+    });
+    await user.click(
+      await within(await screen.findByLabelText('Selected case')).findByRole('button', {
+        name: /Expand/,
+      }),
+    );
+    const reader = await screen.findByRole('dialog', { name: 'Case reviews' });
+    expect(within(reader).getByText('Case 1 of 2')).toBeInTheDocument();
+    // The Review column lists the changes and compares with the version before.
+    const column = within(reader).getByRole('complementary', { name: 'Review' });
+    expect(await within(column).findByText('2 changes')).toBeInTheDocument();
+    expect(within(column).getByText(/Step 2 edited/)).toHaveTextContent('“once” → “twice”');
+    await user.keyboard('j');
+    expect(within(reader).getByText('Case 2 of 2')).toBeInTheDocument();
+    await user.keyboard('k');
+    // The case changed, so the Review column was drawn again.
+    const again = within(reader).getByRole('complementary', { name: 'Review' });
+    // Sending back needs a note; approving does not.
+    await user.click(within(again).getByRole('button', { name: 'Send back with a note' }));
+    expect(await within(again).findByText('Say what needs to change')).toBeInTheDocument();
+    await user.type(within(again).getByLabelText(/Note to the requester/), 'Check step 2');
+    await user.click(within(again).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/cases/9/review')[0]!.body).toEqual({
+        decision: 'approve',
+        note: 'Check step 2',
+      }),
+    );
+  });
+
+  it('compares with the newest older version that differs in content, not a status-only one', async () => {
+    mockApi(
+      handlers({
+        'GET /projects/3/reviews': [stepsCase, second],
+        'GET /projects/3/cases/9/versions': [
+          stepVersions[0],
+          // Same content, only the status moved: nothing for a reviewer to read.
+          {
+            ...stepVersions[0]!,
+            version: 2,
+            data: { ...stepVersions[0]!.data, steps: stepsCase.steps, status: 'draft' },
+          },
+          { ...stepVersions[1]!, version: 1 },
+        ],
+      }),
+    );
+    renderWithProviders(<ReviewsPage />, { project: makeProject() });
+    const aside = await screen.findByLabelText('Selected case');
+    expect(await within(aside).findByText('2 changes since v1')).toBeInTheDocument();
+  });
+
+  it('shows a text case side by side with the older text on the left', async () => {
+    mockApi(
+      handlers({
+        'GET /projects/3/cases/9/versions': [
+          {
+            version: 3,
+            data: { procedure: 'Press MODE twice' },
+            changedBy: null,
+            changedAt: '2026-01-02T00:00:00.000Z',
+          },
+          {
+            version: 2,
+            data: { procedure: 'Press MODE once' },
+            changedBy: null,
+            changedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      }),
+    );
+    const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
+    const aside = await screen.findByLabelText('Selected case');
+    await user.click(await within(aside).findByRole('tab', { name: 'Side by side' }));
+    expect(await within(aside).findAllByText(/^v2 · /)).toHaveLength(2);
+    expect(within(aside).getAllByText('Current version').length).toBeGreaterThan(0);
+  });
+
   it('filters by who the review was asked of, in the browser', async () => {
     const api = mockApi(handlers());
     const { user, rerender } = renderWithProviders(<ReviewsPage />, {
@@ -144,7 +292,11 @@ describe('ReviewsPage', () => {
       }),
     );
     const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
-    await user.click(await screen.findByRole('button', { name: 'Approve UOT-001' }));
+    await user.click(
+      within(await screen.findByLabelText('Selected case')).getByRole('button', {
+        name: 'Approve',
+      }),
+    );
     let dialog = await screen.findByRole('dialog', { name: 'Approve test case' });
     expect(within(dialog).getByText('Power on the unit')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
@@ -178,7 +330,11 @@ describe('ReviewsPage', () => {
       }),
     );
     const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
-    await user.click(await screen.findByRole('button', { name: 'Approve UOT-001' }));
+    await user.click(
+      within(await screen.findByLabelText('Selected case')).getByRole('button', {
+        name: 'Approve',
+      }),
+    );
     const dialog = await screen.findByRole('dialog', { name: 'Approve test case' });
     await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

@@ -3,7 +3,7 @@
 import type { ReviewDecision, TestCaseDTO } from '@tmt/shared';
 import { ArrowRight, ClipboardCheck, FunnelX } from 'lucide-react';
 import Link from 'next/link';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { BulkBar, BulkBarButton } from '@/components/common/bulk-bar';
 import { confirmAction } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReviewDialog } from '@/features/cases/review-dialogs';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
+import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { formatRelative, pluralize } from '@/lib/format';
@@ -28,6 +29,8 @@ import { useBulkCases, useSuites } from '@/services/library';
 import { useReviewQueue } from '@/services/shared-steps';
 import { BulkSendBackDialog } from './bulk-send-back-dialog';
 import { ReviewAside } from './review-aside';
+import { REVIEW_MODES } from './review-case-body';
+import { isTyping, ReviewReader } from './review-reader';
 import {
   countByScope,
   filterReviews,
@@ -75,6 +78,9 @@ function ReviewQueue() {
   const sendBack = useModalTarget<'send-back'>();
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set());
   const [focusId, setFocusId] = useState<number | null>(null);
+  const [reading, setReading] = useState(false);
+  // How to read the case (full / side by side / changes only) is remembered per browser.
+  const [mode, setMode] = useStoredChoice('tmt:reviewMode', REVIEW_MODES, 'full');
   const items = useMemo(() => queue.data ?? [], [queue.data]);
 
   // Search filters instantly; the address follows after a short pause.
@@ -115,6 +121,20 @@ function ReviewQueue() {
     () => (suites.data ?? []).find((s) => s.id === focused?.suiteId)?.fieldDefs ?? [],
     [suites.data, focused?.suiteId],
   );
+
+  // E opens the reader on the picked case (not while typing or with a dialog open).
+  useEffect(() => {
+    if (!focused || reading) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'e' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTyping(e.target) || document.querySelector('[role="dialog"], [role="alertdialog"]'))
+        return;
+      e.preventDefault();
+      setReading(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focused, reading]);
 
   const toggle = (id: number, on: boolean) =>
     setPicked(() => {
@@ -270,7 +290,7 @@ function ReviewQueue() {
                     key={c.id}
                     className={cn(
                       'flex items-center gap-3 border-b px-4 py-2.5 last:border-b-0',
-                      focused?.id === c.id && 'bg-muted/60',
+                      focused?.id === c.id && 'bg-accent shadow-[inset_3px_0_0_var(--primary)]',
                     )}
                   >
                     {isLead && (
@@ -292,16 +312,6 @@ function ReviewQueue() {
                     <span className="hidden text-xs whitespace-nowrap text-muted-foreground sm:inline">
                       {r.requestedAt ? formatRelative(r.requestedAt) : ''}
                     </span>
-                    {isLead && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        aria-label={`Approve ${c.displayId}`}
-                        onClick={() => decision.open({ testCase: c, decision: 'approve' })}
-                      >
-                        {t('Approve')}
-                      </Button>
-                    )}
                   </li>
                 );
               })}
@@ -343,7 +353,7 @@ function ReviewQueue() {
           />
         }
       />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
         <Card className="gap-0 overflow-hidden py-0">
           <div className="px-4 pt-3.5 pb-3">
             <SearchInput
@@ -380,12 +390,31 @@ function ReviewQueue() {
           <ReviewAside
             testCase={focused}
             fieldDefs={focusedDefs}
+            suiteName={suiteName(focused.suiteId)}
+            mode={mode}
+            onMode={setMode}
+            onExpand={() => setReading(true)}
             canDecide={isLead}
             onApprove={() => decision.open({ testCase: focused, decision: 'approve' })}
             onSendBack={() => decision.open({ testCase: focused, decision: 'request_changes' })}
           />
         )}
       </div>
+      <ReviewReader
+        open={reading && shown.length > 0}
+        items={shown}
+        focusedId={focused?.id ?? null}
+        onFocus={setFocusId}
+        onClose={() => setReading(false)}
+        scopeLabel={t(REVIEW_SCOPES.find((x) => x.value === scope)?.label ?? 'All')}
+        fieldDefsOf={(suiteId) =>
+          (suites.data ?? []).find((x) => x.id === suiteId)?.fieldDefs ?? []
+        }
+        suiteName={suiteName}
+        canDecide={isLead}
+        mode={mode}
+        onMode={setMode}
+      />
       {decision.target && (
         <ReviewDialog
           open={decision.opened}

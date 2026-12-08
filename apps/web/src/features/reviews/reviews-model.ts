@@ -126,3 +126,82 @@ export function wordDiff(before: string, after: string): DiffPart[] {
   while (j < b.length) push(b[j++]!, 'added');
   return parts;
 }
+
+/** Below this share of shared text two lines are shown as dropped and added, not word by word. */
+const SIMILAR = 0.4;
+
+const lengthOf = (parts: readonly DiffPart[], kinds: DiffPart['kind'][]) =>
+  parts.filter((p) => kinds.includes(p.kind)).reduce((n, p) => n + p.text.trim().length, 0);
+
+/** Words of one line against another; a line that has hardly anything in common is replaced whole. */
+function lineWords(before: string, after: string): DiffPart[] {
+  const parts = wordDiff(before, after);
+  const shared = lengthOf(parts, ['same']);
+  const longest = Math.max(before.trim().length, after.trim().length);
+  if (longest === 0 || shared / longest >= SIMILAR) return parts;
+  return [
+    { text: before, kind: 'removed' },
+    { text: ' ', kind: 'same' },
+    { text: after, kind: 'added' },
+  ];
+}
+
+/**
+ * The difference between two texts for reading: line by line when the text has several lines
+ * (equal lines stay, the lines in between are paired in order and compared word by word), word
+ * by word for a single line. A pair of lines with little in common is shown as one removed and
+ * one added line, which reads better than words interleaved.
+ */
+export function textDiff(before: string, after: string): DiffPart[] {
+  if (!before.includes('\n') && !after.includes('\n')) return lineWords(before, after);
+  const a = before.split('\n');
+  const b = after.split('\n');
+  const lcs = Array.from({ length: a.length + 1 }, () =>
+    Array.from({ length: b.length + 1 }, () => 0),
+  );
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      lcs[i]![j] =
+        a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  const out: DiffPart[] = [];
+  const push = (text: string, kind: DiffPart['kind'], newline = true) =>
+    out.push({ text: newline ? `${text}\n` : text, kind });
+  let i = 0;
+  let j = 0;
+  const flush = (oi: number, nj: number) => {
+    const olds = a.slice(i, oi);
+    const news = b.slice(j, nj);
+    const both = Math.min(olds.length, news.length);
+    for (let k = 0; k < both; k++) {
+      const words = lineWords(olds[k]!, news[k]!);
+      out.push(...words, { text: '\n', kind: 'same' });
+    }
+    for (const o of olds.slice(both)) push(o, 'removed');
+    for (const n of news.slice(both)) push(n, 'added');
+    i = oi;
+    j = nj;
+  };
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      push(a[i]!, 'same');
+      i++;
+      j++;
+    } else {
+      // Collect the unmatched lines up to the next line both texts share.
+      let oi = i;
+      let nj = j;
+      while (oi < a.length && !b.slice(j).includes(a[oi]!)) oi++;
+      if (oi < a.length) nj = j + b.slice(j).indexOf(a[oi]!);
+      else {
+        oi = a.length;
+        nj = b.length;
+      }
+      flush(oi, nj);
+    }
+  }
+  flush(a.length, b.length);
+  // The last line has no line break of its own.
+  const last = out.at(-1);
+  if (last?.text.endsWith('\n')) last.text = last.text.slice(0, -1);
+  return out;
+}
