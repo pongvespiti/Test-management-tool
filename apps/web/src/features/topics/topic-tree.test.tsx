@@ -51,6 +51,14 @@ describe('TopicTree', () => {
     expect(suiteRow.className).toBe(
       runs.querySelector('li > div')!.className.replace('py-2', 'bg-muted/25 py-2'),
     );
+    expect(suiteRow.className).toContain('170px');
+  });
+
+  it("gives the run name the tester's room in a person's own list", () => {
+    renderWithProviders(<TopicTree projectId={3} topics={makeTopics().topics} userId={5} />);
+    const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });
+    expect(runs.querySelector('li > div')!.className).not.toContain('170px');
+    expect(runs).not.toHaveTextContent('Tom');
   });
 
   it('folds a topic to its header row', async () => {

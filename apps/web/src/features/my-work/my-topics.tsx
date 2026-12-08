@@ -77,6 +77,7 @@ export function MyTopics({
           </div>
         ) : undefined
       }
+      flush
     >
       <QueryState query={query}>
         {data && (

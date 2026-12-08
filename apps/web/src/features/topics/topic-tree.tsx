@@ -21,8 +21,12 @@ import { ExpandToggle } from '@/components/common/expand-toggle';
  * One grid for suite and run rows so their columns line up (board "Team"): name, who, due,
  * results, and the state or action at the right.
  */
-const ROW =
-  'grid grid-cols-[minmax(220px,1fr)_170px_110px_minmax(180px,280px)_120px] items-center gap-x-4 border-t px-4';
+const GRID = 'grid items-center gap-x-4 border-t px-4';
+/** Team view: name, tester, due, results, state/action. */
+const TEAM_COLUMNS = 'grid-cols-[minmax(220px,1fr)_170px_110px_minmax(180px,280px)_120px]';
+/** A person's own list has no tester column to fill: the name takes that room. */
+const OWN_COLUMNS = 'grid-cols-[minmax(260px,1fr)_90px_110px_minmax(180px,280px)_120px]';
+const rowClass = (showTester: boolean) => cn(GRID, showTester ? TEAM_COLUMNS : OWN_COLUMNS);
 
 function Summary({ counts }: { counts: TopicRunDTO['counts'] }) {
   const text = countsSummary(counts);
@@ -134,7 +138,7 @@ function RunRow({
   const [open, setOpen] = useState(false);
   return (
     <li>
-      <div className={cn(ROW, 'py-2')}>
+      <div className={cn(rowClass(showTester), 'py-2')}>
         <div className="flex min-w-0 items-start gap-1 pl-5">
           <ExpandToggle
             open={open}
@@ -201,7 +205,7 @@ function SuiteBlock({
 }) {
   return (
     <>
-      <div className={cn(ROW, 'bg-muted/25 py-2')}>
+      <div className={cn(rowClass(showTester), 'bg-muted/25 py-2')}>
         <p className="min-w-0 truncate pl-5 text-[13px] font-semibold">
           {suite.suite.name} <MonoId>{suite.suite.prefix}</MonoId>
         </p>
