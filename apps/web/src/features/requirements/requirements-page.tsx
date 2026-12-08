@@ -293,7 +293,12 @@ export function RequirementsPage() {
           }
         />
         {ticked.length > 0 && (
-          <BulkBar count={ticked.length} onClear={() => setSelected(new Set())}>
+          <BulkBar
+            count={ticked.length}
+            total={visibleIds.length}
+            onSelectAll={(on) => setSelected(on ? new Set(visibleIds) : new Set())}
+            onClear={() => setSelected(new Set())}
+          >
             {canWrite && (
               <BulkBarButton onClick={() => bulkLinker.open('link')}>
                 {t('Link to cases')}

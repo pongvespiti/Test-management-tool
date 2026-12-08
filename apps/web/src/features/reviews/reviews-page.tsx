@@ -152,7 +152,6 @@ function ReviewQueue() {
   };
 
   const filtering = text.trim() !== '';
-  const allShown = shown.length > 0 && selected.length === shown.length;
 
   let body;
   if (queue.isPending) {
@@ -220,18 +219,35 @@ function ReviewQueue() {
   } else {
     body = (
       <ul aria-label={t('Cases waiting for review')}>
-        {isLead && (
-          <li className="flex items-center gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground">
-            <Checkbox
-              aria-label={t('Select all cases in the queue')}
-              checked={allShown ? true : selected.length > 0 ? 'indeterminate' : false}
-              onCheckedChange={(on) =>
-                setPicked(on === true ? new Set(shown.map((c) => c.id)) : new Set())
-              }
-            />
-            {t('Select all')}
-          </li>
-        )}
+        {isLead &&
+          (selected.length > 0 ? (
+            <li>
+              <BulkBar
+                count={selected.length}
+                total={shown.length}
+                onSelectAll={(on) => setPicked(on ? new Set(shown.map((c) => c.id)) : new Set())}
+                onClear={() => setPicked(new Set())}
+              >
+                <BulkBarButton onClick={approveSelected} disabled={bulk.isPending}>
+                  {t('Approve selected')}
+                </BulkBarButton>
+                <BulkBarButton onClick={() => sendBack.open('send-back')}>
+                  {t('Send back with a note')}
+                </BulkBarButton>
+              </BulkBar>
+            </li>
+          ) : (
+            <li className="flex items-center gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground">
+              <Checkbox
+                aria-label={t('Select all cases in the queue')}
+                checked={false}
+                onCheckedChange={(on) =>
+                  setPicked(on === true ? new Set(shown.map((c) => c.id)) : new Set())
+                }
+              />
+              {t('Select all')}
+            </li>
+          ))}
         {groups.map((g) => (
           <li key={g.suiteId}>
             <p className="flex items-baseline gap-2 px-4 pt-3 pb-1">
@@ -355,16 +371,6 @@ function ReviewQueue() {
               </p>
             )}
           </div>
-          {isLead && selected.length > 0 && (
-            <BulkBar count={selected.length} onClear={() => setPicked(new Set())}>
-              <BulkBarButton onClick={approveSelected} disabled={bulk.isPending}>
-                {t('Approve selected')}
-              </BulkBarButton>
-              <BulkBarButton onClick={() => sendBack.open('send-back')}>
-                {t('Send back with a note')}
-              </BulkBarButton>
-            </BulkBar>
-          )}
           <div className="relative border-t">
             <LoadingOverlay visible={queue.isFetching && !queue.isPending} />
             {body}

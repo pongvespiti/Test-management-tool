@@ -193,11 +193,13 @@ describe('ReviewsPage', () => {
     );
     const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
     await user.click(await screen.findByRole('checkbox', { name: 'Select UOT-001' }));
-    expect(screen.getByRole('checkbox', { name: 'Select all cases in the queue' })).toHaveAttribute(
-      'data-state',
-      'indeterminate',
+    // The light-blue bar takes the place of the "Select all" row, with its own tick box.
+    const barBox = within(screen.getByRole('region', { name: 'Selected rows' })).getByRole(
+      'checkbox',
+      { name: 'Select all' },
     );
-    await user.click(screen.getByRole('checkbox', { name: 'Select all cases in the queue' }));
+    expect(barBox).toHaveAttribute('data-state', 'indeterminate');
+    await user.click(barBox);
     expect(screen.getByText('2 selected')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Approve selected' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Approve 2 cases?' });

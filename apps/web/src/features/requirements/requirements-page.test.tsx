@@ -46,6 +46,24 @@ describe('Requirements page', () => {
     expect(within(jira).getByTitle('No case tests this requirement')).toHaveTextContent('No case');
   });
 
+  it('shows the light-blue bar with its own tick box when rows are ticked', async () => {
+    stub();
+    const { user } = renderWithProviders(<RequirementsPage />, as());
+    await user.click(await screen.findByRole('checkbox', { name: 'Select REQ-1' }));
+    const bar = screen.getByRole('region', { name: 'Selected rows' });
+    expect(within(bar).getByText('1 selected')).toBeInTheDocument();
+    const barBox = within(bar).getByRole('checkbox', { name: 'Select all' });
+    expect(barBox).toHaveAttribute('data-state', 'indeterminate');
+    await user.click(barBox);
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('region', { name: 'Selected rows' })).getByRole('button', {
+        name: 'Clear',
+      }),
+    );
+    expect(screen.queryByRole('region', { name: 'Selected rows' })).not.toBeInTheDocument();
+  });
+
   it('filters by source through the address and the query', async () => {
     const api = stub();
     const { user, rerender } = renderWithProviders(<RequirementsPage />, as());
