@@ -205,7 +205,7 @@ function SuiteBlock({
 }) {
   return (
     <>
-      <div className={cn(rowClass(showTester), 'bg-muted/25 py-2')}>
+      <div className={cn(rowClass(showTester), 'bg-muted py-2')}>
         <p className="min-w-0 truncate pl-5 text-[13px] font-semibold">
           {suite.suite.name} <MonoId>{suite.suite.prefix}</MonoId>
         </p>
@@ -268,7 +268,7 @@ export function TopicTree({
           const open = !folded.has(group.topic);
           return (
             <section key={group.topic} aria-label={group.topic}>
-              <div className="flex items-center gap-3 border-t bg-muted/60 px-4 py-2">
+              <div className="flex items-center gap-3 border-t bg-secondary px-4 py-2">
                 <ExpandToggle
                   open={open}
                   onClick={() => toggle(group.topic)}

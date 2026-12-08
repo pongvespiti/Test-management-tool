@@ -49,9 +49,19 @@ describe('TopicTree', () => {
     expect(suiteRow).toHaveTextContent('In progress');
     // Suite and run rows share one grid, so their columns line up.
     expect(suiteRow.className).toBe(
-      runs.querySelector('li > div')!.className.replace('py-2', 'bg-muted/25 py-2'),
+      runs.querySelector('li > div')!.className.replace('py-2', 'bg-muted py-2'),
     );
     expect(suiteRow.className).toContain('170px');
+  });
+
+  it('shades the levels like the board: topic darker than suite, runs white', () => {
+    renderWithProviders(<TopicTree projectId={3} topics={makeTopics().topics} userId={null} />);
+    const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });
+    const suiteRow = runs.previousElementSibling as HTMLElement;
+    const topicRow = suiteRow.previousElementSibling as HTMLElement;
+    expect(topicRow.className).toContain('bg-secondary');
+    expect(suiteRow.className).toContain('bg-muted');
+    expect(runs.querySelector('li > div')!.className).not.toMatch(/\bbg-/);
   });
 
   it("gives the run name the tester's room in a person's own list", () => {
