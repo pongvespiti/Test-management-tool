@@ -36,12 +36,12 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
     'เคสที่มอบให้คุณ หรืออยู่ในรอบทดสอบของคุณและยังไม่มอบใคร ในแผนที่ยังไม่เสร็จ',
   'Cases show up here when a run is theirs or a case is assigned to them.':
     'เคสจะแสดงที่นี่เมื่อรอบทดสอบเป็นของคุณหรือเคสถูกมอบให้คุณ',
-  'Release · build': 'รุ่นที่ปล่อย · บิลด์',
+  'Release · build': 'รุ่นที่ปล่อย · Build',
   'Showing the first {count} of {total} cases (NG and blocked first).':
     'แสดง {count} จาก {total} เคสแรก (NG และถูกบล็อกก่อน)',
   'Cases tested': 'เคสที่ทดสอบ',
   'Time spent': 'เวลาที่ใช้',
-  'Results by release and build': 'ผลตามรุ่นที่ปล่อยและบิลด์',
+  'Results by release and build': 'ผลตามรุ่นที่ปล่อยและBuild',
   'No results recorded in this period': 'ไม่มีผลที่บันทึกในช่วงนี้',
   'Results recorded on a run appear here.': 'ผลที่บันทึกในรอบทดสอบจะแสดงที่นี่',
   'Each case is counted once, by its latest result in the period.':
@@ -93,13 +93,13 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Ask a project lead or an administrator to add you as a member.':
     'ขอให้หัวหน้าโปรเจกต์หรือผู้ดูแลระบบเพิ่มคุณเป็นสมาชิก',
   // Releases
-  'Build date': 'วันที่บิลด์',
-  'What changed in this build (e.g. bug fixes)': 'บิลด์นี้เปลี่ยนอะไร (เช่น แก้บั๊ก)',
-  'Add build': 'เพิ่มบิลด์',
-  'Edit build': 'แก้ไขบิลด์',
-  'New build': 'บิลด์ใหม่',
+  'Build date': 'วันที่Build',
+  'What changed in this build (e.g. bug fixes)': 'Buildนี้เปลี่ยนอะไร (เช่น แก้บั๊ก)',
+  'Add build': 'เพิ่มBuild',
+  'Edit build': 'แก้ไขBuild',
+  'New build': 'Buildใหม่',
   'No builds yet. Add the application builds you test, e.g. 1.1.7(1.0.0).':
-    'ยังไม่มีบิลด์ เพิ่มบิลด์ของแอปที่ทดสอบ เช่น 1.1.7(1.0.0)',
+    'ยังไม่มีBuild เพิ่มBuildของแอปที่ทดสอบ เช่น 1.1.7(1.0.0)',
   'End date': 'วันสิ้นสุด',
   'Create release': 'สร้างรุ่นที่ปล่อย',
   'Edit release': 'แก้ไขรุ่นที่ปล่อย',
@@ -139,7 +139,7 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
     'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายที่นี่',
   'Not handed out yet': 'ยังไม่ได้มอบหมาย',
   'Runs without a tester, and suites that have no run in this release.':
-    'รอบทดสอบที่ยังไม่มีผู้ทดสอบ และชุดทดสอบที่ยังไม่มีรอบทดสอบในรุ่นนี้',
+    'รอบทดสอบที่ยังไม่มีTester และชุดทดสอบที่ยังไม่มีรอบทดสอบในรุ่นนี้',
   'Not handed out': 'ยังไม่ได้มอบหมาย',
   '{name} · no run yet': '{name} · ยังไม่มีรอบทดสอบ',
   Assign: 'มอบหมาย',

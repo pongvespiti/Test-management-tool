@@ -5,8 +5,8 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Search test runs': 'ค้นหารอบทดสอบ',
   'Filter by plan status': 'กรองตามสถานะแผน',
   'All plan statuses': 'ทุกสถานะของแผน',
-  'Filter by tester': 'กรองตามผู้ทดสอบ',
-  'Any tester': 'ผู้ทดสอบทุกคน',
+  'Filter by tester': 'กรองตามTester',
+  'Any tester': 'Testerทุกคน',
   'From date': 'ตั้งแต่วันที่',
   'To date': 'ถึงวันที่',
   'Loading test runs…': 'กำลังโหลดรอบทดสอบ…',
@@ -35,7 +35,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Defects of this run': 'Defect ของรอบทดสอบนี้',
   'Defects could not be loaded': 'โหลด defect ไม่ได้',
   'No defect is linked to a result of this run.': 'ไม่มี defect ที่ผูกกับผลของรอบทดสอบนี้',
-  'Found in {build}': 'พบในบิลด์ {build}',
+  'Found in {build}': 'พบในBuild {build}',
   '{count} more in the Defects list.': 'อีก {count} รายการในหน้า Defects',
   'Open Defects': 'เปิดหน้า Defects',
   // Add cases / run form
@@ -147,7 +147,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Reset to untested…': 'รีเซ็ตเป็นยังไม่ทดสอบ…',
   'Set result': 'ตั้งผล',
   'Assign to': 'มอบหมายให้',
-  'Choose a tester': 'เลือกผู้ทดสอบ',
+  'Choose a tester': 'เลือกTester',
   'Assign {count}': 'มอบหมาย {count} เคส',
   // Defects of a result
   'No linked defects.': 'ไม่มี defect ที่เชื่อม',
@@ -160,7 +160,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'No other defects in this project.': 'ไม่มี defect อื่นในโปรเจกต์นี้',
   // Case panel
   'Close case': 'ปิดเคส',
-  'run tester': 'ผู้ทดสอบของรอบ',
+  'run tester': 'Testerของรอบ',
   'Last executed': 'ทดสอบล่าสุด',
   'Test procedure': 'ขั้นตอนทดสอบ',
   'Case note': 'หมายเหตุเคส',
@@ -266,7 +266,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'No sessions match': 'ไม่มีเซสชันที่ตรงกัน',
   'Start a session when you test without a script — for example after an unexpected result — and record what you find.':
     'เริ่มเซสชันเมื่อทดสอบโดยไม่มีสคริปต์ เช่น หลังพบผลที่ไม่คาดคิด แล้วบันทึกสิ่งที่พบ',
-  'Release · build': 'รุ่นที่ปล่อย · บิลด์',
+  'Release · build': 'รุ่นที่ปล่อย · Build',
   '< 1 min': '< 1 นาที',
   '{minutes} min': '{minutes} นาที',
   '{hours} h': '{hours} ชม.',

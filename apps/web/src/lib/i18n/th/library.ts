@@ -68,6 +68,25 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'Jira status': 'สถานะใน Jira',
   'The text changed — check the cases': 'ข้อความเปลี่ยน — ตรวจเคส',
   'No case tests this requirement': 'ไม่มีเคสที่ทดสอบข้อกำหนดนี้',
+  'ID or title': 'ID หรือชื่อ',
+  'Link to cases': 'เชื่อมกับเคส',
+  'Mark text change as reviewed': 'ทำเครื่องหมายว่าตรวจข้อความที่เปลี่ยนแล้ว',
+  'Text changed': 'ข้อความเปลี่ยน',
+  'Select all': 'เลือกทั้งหมด',
+  'Select {key}': 'เลือก {key}',
+  'Selected rows': 'แถวที่เลือก',
+  '{requirements} marked as reviewed.': 'ทำเครื่องหมายว่าตรวจแล้ว {requirements}',
+  'Delete {requirements}?': 'ลบ{requirements}?',
+  '{requirements} deleted.': 'ลบ{requirements}แล้ว',
+  'Their links to cases are removed; the cases stay. Cases that cite the ID in their References still do.':
+    'การเชื่อมกับเคสจะถูกลบ แต่เคสยังอยู่ เคสที่อ้าง ID ในช่อง References ยังอ้างถึงต่อไป',
+  'Ticking rows opens the bulk bar: Link to cases · Mark text change as reviewed · Delete. Row menu: Open · Link cases · Open in Jira.':
+    'ติ๊กแถวเพื่อเปิดแถบจัดการหลายรายการ: เชื่อมกับเคส · ทำเครื่องหมายว่าตรวจข้อความที่เปลี่ยนแล้ว · ลบ เมนูของแถว: เปิด · เชื่อมเคส · เปิดใน Jira',
+  'Link cases to {requirements}': 'เชื่อมเคสกับ{requirements}',
+  'Tick the cases that test every selected requirement. Cases already linked to them stay linked.':
+    'ติ๊กเคสที่ทดสอบข้อกำหนดที่เลือกทุกข้อ เคสที่เชื่อมอยู่แล้วจะยังคงเชื่อมอยู่',
+  'No cases picked.': 'ยังไม่ได้เลือกเคส',
+  '{cases} linked to {requirements}.': 'เชื่อม{cases}กับ{requirements}แล้ว',
   // Case reviews
   'Loading the review queue…': 'กำลังโหลดคิวรีวิว…',
   'Reviews could not be loaded': 'โหลดรีวิวไม่ได้',
@@ -75,7 +94,7 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'Cases assigned to you or to any lead show up here when someone submits them.':
     'เคสที่มอบให้คุณหรือหัวหน้าทีมคนใดก็ได้จะแสดงที่นี่เมื่อมีคนส่งรีวิว',
   'Testers send cases here with “Submit for review” in the case panel or the bulk actions of the test case library.':
-    'ผู้ทดสอบส่งเคสมาที่นี่ด้วย “Submit for review” ในแผงของเคส หรือจากการดำเนินการหลายเคสในคลังเทสต์เคส',
+    'Testerส่งเคสมาที่นี่ด้วย “Submit for review” ในแผงของเคส หรือจากการดำเนินการหลายเคสในคลังเทสต์เคส',
   'Open the test case library': 'เปิดคลังเทสต์เคส',
   'Select all cases in the queue': 'เลือกทุกเคสในคิว',
   Requested: 'ขอรีวิวเมื่อ',
@@ -138,7 +157,7 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
     'ชุดทดสอบของหัวข้อเดียวกันจะแสดงรวมกัน เช่น หนึ่งชุดต่อหนึ่งรุ่นยูนิตใต้ “Adapter operation test” ถ้าว่างจะใช้ชื่อชุดทดสอบ',
   'Environment template': 'แม่แบบสภาพแวดล้อม',
   'Labels a tester fills in for every test run of this suite (shown in the run header and the exported report).':
-    'ป้ายที่ผู้ทดสอบกรอกในทุกรอบทดสอบของชุดนี้ (แสดงในหัวของรอบทดสอบและในรายงานที่ส่งออก)',
+    'ป้ายที่Testerกรอกในทุกรอบทดสอบของชุดนี้ (แสดงในหัวของรอบทดสอบและในรายงานที่ส่งออก)',
   'All changes saved.': 'บันทึกการเปลี่ยนแปลงทั้งหมดแล้ว',
   'Save suite': 'บันทึกชุดทดสอบ',
   'Create a suite for each family of test cases, or import an Excel workbook to create one.':
@@ -147,5 +166,21 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'Show archived ({archivedCount})': 'แสดงที่เก็บถาวร ({archivedCount})',
   'Select a suite': 'เลือกชุดทดสอบ',
   'Requested by': 'ขอรีวิวโดย',
+  'Assigned to me': 'มอบหมายให้ฉัน',
+  'Requested by {name}': 'ขอรีวิวโดย {name}',
+  'Send back with a note': 'ส่งกลับพร้อมหมายเหตุ',
+  'Send back {cases} with a note': 'ส่ง{cases}กลับพร้อมหมายเหตุ',
+  'Say what needs to change': 'ระบุสิ่งที่ต้องแก้ไข',
+  'Sent back {cases}.': 'ส่ง{cases}กลับแล้ว',
+  'Sent back {sent}, then failed': 'ส่งกลับแล้ว {sent} เคส แล้วเกิดข้อผิดพลาด',
+  'Required — the authors see it in the cases’ comments':
+    'จำเป็น — ผู้เขียนเห็นในความคิดเห็นของเคส',
+  'No earlier version to compare with.': 'ไม่มีเวอร์ชันก่อนหน้าให้เทียบ',
+  'What changed': 'สิ่งที่เปลี่ยน',
+  'Open in the library': 'เปิดในคลังเคส',
+  'No case is waiting for any lead': 'ไม่มีเคสที่รอ Lead คนใดคนหนึ่ง',
+  'Cases waiting for review': 'เคสที่รอรีวิว',
+  '{count} waiting': 'รอ {count} รายการ',
+  'Search cases…': 'ค้นหาเคส…',
   'not used': 'ยังไม่มีเคสใช้',
 };

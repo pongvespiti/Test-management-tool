@@ -42,7 +42,7 @@ export const TH_CASES: Readonly<Record<string, string>> = {
   'Procedure and expected result as free text (like the Excel sheets).':
     'ขั้นตอนและผลที่คาดหวังเป็นข้อความอิสระ (เหมือนชีต Excel)',
   'Numbered steps, each with its own expected result; testers record a result per step.':
-    'ขั้นตอนมีเลขกำกับ แต่ละขั้นมีผลที่คาดหวังของตัวเอง ผู้ทดสอบบันทึกผลทีละขั้น',
+    'ขั้นตอนมีเลขกำกับ แต่ละขั้นมีผลที่คาดหวังของตัวเอง Testerบันทึกผลทีละขั้น',
   'This case has its procedure as text. Numbered lines (“1.” or “1)”) can become steps; expected-result lines go to the step with the same number. The text version stays with the case.':
     'เคสนี้เขียนขั้นตอนเป็นข้อความ บรรทัดที่มีเลขกำกับ (“1.” หรือ “1)”) แปลงเป็นขั้นตอนได้ บรรทัดผลที่คาดหวังจะไปอยู่ที่ขั้นที่มีเลขเดียวกัน ข้อความเดิมยังเก็บไว้กับเคส',
   'Convert numbered lines to steps': 'แปลงบรรทัดที่มีเลขเป็นขั้นตอน',

@@ -106,6 +106,32 @@ export function useSetRequirementCases(projectId: number) {
   });
 }
 
+/**
+ * Links cases to several requirements at once: each keeps the cases it already has (the ones that
+ * only cite the key stay in References) and gets the picked ones added.
+ */
+export function useAddCasesToRequirements(projectId: number) {
+  const { all } = useRefresh(projectId);
+  return useMutation({
+    mutationFn: async ({
+      requirementIds,
+      caseIds,
+    }: {
+      requirementIds: number[];
+      caseIds: number[];
+    }) => {
+      for (const id of requirementIds) {
+        const r = await api.get<RequirementDTO>(`${base(projectId)}/${id}`);
+        const linked = r.cases.filter((c) => c.via !== 'refs').map((c) => c.id);
+        await api.put<RequirementDTO>(`${base(projectId)}/${id}/cases`, {
+          caseIds: [...new Set([...linked, ...caseIds])],
+        });
+      }
+    },
+    onSuccess: all,
+  });
+}
+
 // ---- Excel / CSV import (the file itself is uploaded with `useImportUpload`)
 
 export function useAnalyzeRequirementImport(projectId: number) {

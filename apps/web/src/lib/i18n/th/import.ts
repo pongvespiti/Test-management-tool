@@ -1,8 +1,8 @@
 /** Thai wording of the Excel import wizard. */
 export const TH_IMPORT: Readonly<Record<string, string>> = {
-  'Importing needs the tester role': 'การนำเข้าต้องมีบทบาทผู้ทดสอบ (tester)',
+  'Importing needs the tester role': 'การนำเข้าต้องมีบทบาทTester (tester)',
   'You can see what was imported below. Ask a project lead for the tester role to import workbooks yourself.':
-    'คุณดูสิ่งที่นำเข้าได้ด้านล่าง ขอบทบาทผู้ทดสอบจากหัวหน้าโปรเจกต์หากต้องการนำเข้าไฟล์เอง',
+    'คุณดูสิ่งที่นำเข้าได้ด้านล่าง ขอบทบาทTesterจากหัวหน้าโปรเจกต์หากต้องการนำเข้าไฟล์เอง',
   'The uploaded file expired': 'ไฟล์ที่อัปโหลดหมดอายุแล้ว',
   'Uploads are kept for 2 hours. Upload the file again to continue.':
     'ไฟล์ที่อัปโหลดเก็บไว้ 2 ชั่วโมง อัปโหลดไฟล์อีกครั้งเพื่อทำต่อ',

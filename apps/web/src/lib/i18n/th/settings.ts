@@ -58,8 +58,7 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Test case review': 'การรีวิวเทสต์เคส',
   'Require review before cases are Ready': 'ต้องรีวิวก่อนที่เคสจะเป็น Ready',
   'On — only leads make cases Ready.': 'เปิด — เฉพาะหัวหน้าทีมเท่านั้นที่ทำให้เคสเป็น Ready',
-  'Off — testers can mark cases Ready themselves.':
-    'ปิด — ผู้ทดสอบทำเครื่องหมายเคสเป็น Ready ได้เอง',
+  'Off — testers can mark cases Ready themselves.': 'ปิด — Testerทำเครื่องหมายเคสเป็น Ready ได้เอง',
   'When review is required': 'เมื่อต้องรีวิว',
   'Save settings': 'บันทึกการตั้งค่า',
   'Archive project': 'เก็บโปรเจกต์ถาวร',
@@ -95,7 +94,7 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Could not load the Jira settings': 'โหลดการตั้งค่า Jira ไม่ได้',
   'Could not load the Jira status': 'โหลดสถานะ Jira ไม่ได้',
   'Testers can create Jira issues from defects, link existing issues and sync their status.':
-    'ผู้ทดสอบสร้างรายการ Jira จาก defect เชื่อมรายการที่มีอยู่ และซิงก์สถานะได้',
+    'Testerสร้างรายการ Jira จาก defect เชื่อมรายการที่มีอยู่ และซิงก์สถานะได้',
   'Jira URL': 'URL ของ Jira',
   'Address of your Jira site, without /browse/… or /rest/…':
     'ที่อยู่ของไซต์ Jira โดยไม่ต้องมี /browse/… หรือ /rest/…',
@@ -184,7 +183,7 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'No lead yet': 'ยังไม่มีหัวหน้าทีม',
   'No fixing teams yet': 'ยังไม่มีทีมที่แก้',
   'Add a team such as App or Firmware and choose its people. A tester then assigns a defect to the team or to one of its people.':
-    'เพิ่มทีม เช่น App หรือ Firmware แล้วเลือกคนในทีม จากนั้นผู้ทดสอบมอบหมาย defect ให้ทีมหรือให้คนในทีมได้',
+    'เพิ่มทีม เช่น App หรือ Firmware แล้วเลือกคนในทีม จากนั้นTesterมอบหมาย defect ให้ทีมหรือให้คนในทีมได้',
   'No members yet': 'ยังไม่มีสมาชิก',
   'Choose the people of this team': 'เลือกคนในทีมนี้',
   'Members are listed first when a defect is assigned to this team.':
@@ -201,7 +200,7 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
     'defect ที่ส่งให้ทีมนี้จะมอบหมายให้หัวหน้าทีม ซึ่งส่งต่อให้คนอื่นได้',
   'Could not save the team': 'บันทึกทีมไม่สำเร็จ',
   'Could not remove the team': 'ลบทีมไม่สำเร็จ',
-  'developers, testers and leads of the project': 'นักพัฒนา ผู้ทดสอบ และหัวหน้าของโปรเจกต์',
+  'developers, testers and leads of the project': 'นักพัฒนา Tester และหัวหน้าของโปรเจกต์',
   'Reads everything like a viewer, and also works the defects: reports, edits, assigns and moves them, and comments on them. Does not record results, edit test cases or edit plans.':
     'ดูได้ทุกอย่างเหมือนผู้ดู และทำงานกับ defect: แจ้ง แก้ มอบหมาย เปลี่ยนสถานะ และคอมเมนต์ ไม่บันทึกผลทดสอบ ไม่แก้เทสต์เคสหรือแผน',
 };

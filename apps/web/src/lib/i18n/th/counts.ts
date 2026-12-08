@@ -38,7 +38,7 @@ export const TH_COUNTS: Readonly<Record<string, string>> = {
   '{cases} updated from {file}.': 'อัปเดต {cases} จาก {file} แล้ว',
   '{cases} created and added': 'สร้างและเพิ่ม {cases}',
   '{cases} set to {status}.': 'ตั้ง {cases} เป็น {status} แล้ว',
-  '{cases} now follow the run tester.': '{cases} ตามผู้ทดสอบของรอบทดสอบแล้ว',
+  '{cases} now follow the run tester.': '{cases} ตามTesterของรอบทดสอบแล้ว',
   '{cases} assigned to {who}.': 'มอบหมาย {cases} ให้ {who} แล้ว',
   '{cases} removed from the run.': 'เอา {cases} ออกจากรอบทดสอบแล้ว',
   '{cases} already has a result, which will be deleted with it':

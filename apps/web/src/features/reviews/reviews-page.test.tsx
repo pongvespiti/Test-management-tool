@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
-import { makeProject, renderWithProviders } from '@/test/render';
+import { makeProject, makeUser, renderWithProviders } from '@/test/render';
 import {
   apiError,
   followUrl,
@@ -44,51 +44,94 @@ function handlers(overrides: Record<string, unknown> = {}) {
 describe('ReviewsPage', () => {
   beforeEach(() => openUrl('/projects/3/reviews'));
 
-  it('lists the cases waiting for review with links into the library', async () => {
+  it('lists the cases by suite with who asked, who reviews and the case in the side card', async () => {
     const api = mockApi(handlers());
     renderWithProviders(<ReviewsPage />, { project: makeProject({ requireCaseReview: true }) });
-    expect(await screen.findByRole('link', { name: 'Power on the unit' })).toHaveAttribute(
-      'href',
-      '/projects/3/cases?suite=1&case=9',
-    );
-    expect(screen.getByText('Unit operation test › Power')).toBeInTheDocument();
-    expect(screen.getByText('Modbus')).toBeInTheDocument();
-    expect(screen.getByText('Any lead')).toBeInTheDocument();
-    expect(screen.getByText('Bob Lead')).toBeInTheDocument();
-    expect(screen.getByText('Updated the steps')).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Cases waiting for review' });
+    expect(within(list).getByText('Unit operation test')).toBeInTheDocument();
+    expect(within(list).getByText('Modbus')).toBeInTheDocument();
+    expect(within(list).getByText('UOT-001 · Power · Alice Tester · Any lead')).toBeInTheDocument();
+    expect(within(list).getByText(/MB-001 · Alice Tester · Bob Lead/)).toBeInTheDocument();
+    expect(screen.getByText('2 waiting')).toBeInTheDocument();
     expect(screen.getByText('2 cases')).toBeInTheDocument();
     expect(screen.getByText(/Only approved cases become Ready/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open MB-001 in the library' })).toHaveAttribute(
+    // The oldest request is open in the side card, with a way into the library.
+    const aside = screen.getByLabelText('Selected case');
+    expect(within(aside).getByText('Power on the unit')).toBeInTheDocument();
+    expect(aside).toHaveTextContent('Requested by Alice Tester');
+    expect(aside).toHaveTextContent('Updated the steps');
+    expect(within(aside).getByRole('link', { name: /Open in the library/ })).toHaveAttribute(
       'href',
-      '/projects/3/cases?suite=2&case=10',
+      '/projects/3/cases?suite=1&case=9',
     );
     expect(api.find('GET', '/projects/3/reviews')[0]!.query.get('mine')).toBe('false');
     expect(api.find('GET', '/projects/3/suites')[0]!.query.get('includeArchived')).toBe('true');
   });
 
-  it('switches to the cases waiting for me through the URL', async () => {
+  it('shows what changed in the newest version of the picked case', async () => {
+    mockApi(
+      handlers({
+        'GET /projects/3/cases/10/versions': [
+          {
+            version: 3,
+            data: { title: 'Read register 4', precondition: 'Unit is on' },
+            changedBy: null,
+            changedAt: '2026-01-02T00:00:00.000Z',
+          },
+          {
+            version: 2,
+            data: { title: 'Read register 3', precondition: 'Unit is on' },
+            changedBy: null,
+            changedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      }),
+    );
+    const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
+    await user.click(await screen.findByRole('button', { name: /Read register/ }));
+    const aside = screen.getByLabelText('Selected case');
+    expect(await within(aside).findByText('Title')).toBeInTheDocument();
+    expect(within(aside).getByText('3')).toHaveClass('line-through');
+    expect(within(aside).getByText('4')).toHaveClass('bg-success/15');
+  });
+
+  it('filters by who the review was asked of, in the browser', async () => {
     const api = mockApi(handlers());
-    const { user, rerender } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
-    await screen.findByRole('link', { name: 'Power on the unit' });
-    await user.click(screen.getByRole('radio', { name: 'Waiting for me' }));
-    expect(urlParams()).toEqual({ mine: '1' });
+    const { user, rerender } = renderWithProviders(<ReviewsPage />, {
+      project: makeProject(),
+      auth: { user: makeUser({ id: 2 }) },
+    });
+    await screen.findByRole('list', { name: 'Cases waiting for review' });
+    await user.click(screen.getByRole('radio', { name: /Assigned to me/ }));
+    expect(urlParams()).toEqual({ scope: 'mine' });
     followUrl();
     rerender(<ReviewsPage />);
-    expect(await screen.findByText('Assigned to you, or to any lead')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        api.find('GET', '/projects/3/reviews').some((c) => c.query.get('mine') === 'true'),
-      ).toBe(true),
-    );
-    await user.click(screen.getByRole('radio', { name: 'All in review' }));
+    expect(await screen.findByText('1 case')).toBeInTheDocument();
+    expect(screen.queryByText('Power on the unit', { selector: 'span' })).not.toBeInTheDocument();
+    expect(screen.getByText('Read register', { selector: 'span' })).toBeInTheDocument();
+    // One request for the queue: the scopes are told apart in the page.
+    expect(
+      api.find('GET', '/projects/3/reviews').every((c) => c.query.get('mine') === 'false'),
+    ).toBe(true);
+    await user.click(screen.getByRole('radio', { name: /^All/ }));
     expect(urlParams()).toEqual({});
+  });
+
+  it('searches the queue by title, ID or note', async () => {
+    mockApi(handlers());
+    const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
+    await screen.findByRole('list', { name: 'Cases waiting for review' });
+    await user.type(screen.getByLabelText('Search cases'), 'register');
+    expect(screen.getByText('1 case')).toBeInTheDocument();
+    expect(screen.queryByText('Power on the unit', { selector: 'span' })).not.toBeInTheDocument();
   });
 
   it('shows read-only rows to testers', async () => {
     mockApi(handlers());
     renderWithProviders(<ReviewsPage />, { project: makeProject({ myRole: 'tester' }) });
-    await screen.findByRole('link', { name: 'Power on the unit' });
-    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    await screen.findByRole('list', { name: 'Cases waiting for review' });
+    expect(screen.queryByRole('button', { name: /^Approve/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send back with a note' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.getByText(/waiting for a lead’s approval\.$/)).toBeInTheDocument();
   });
@@ -101,7 +144,7 @@ describe('ReviewsPage', () => {
       }),
     );
     const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
-    await user.click((await screen.findAllByRole('button', { name: 'Approve' }))[0]!);
+    await user.click(await screen.findByRole('button', { name: 'Approve UOT-001' }));
     let dialog = await screen.findByRole('dialog', { name: 'Approve test case' });
     expect(within(dialog).getByText('Power on the unit')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
@@ -111,7 +154,12 @@ describe('ReviewsPage', () => {
       note: '',
     });
 
-    await user.click(screen.getByRole('button', { name: 'Request changes on MB-001' }));
+    await user.click(screen.getByRole('button', { name: /Read register/ }));
+    await user.click(
+      within(screen.getByLabelText('Selected case')).getByRole('button', {
+        name: 'Send back with a note',
+      }),
+    );
     dialog = await screen.findByRole('dialog', { name: 'Request changes' });
     await user.type(within(dialog).getByLabelText('What needs to change?'), 'Wrong register');
     await user.click(within(dialog).getByRole('button', { name: 'Request changes' }));
@@ -130,7 +178,7 @@ describe('ReviewsPage', () => {
       }),
     );
     const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
-    await user.click((await screen.findAllByRole('button', { name: 'Approve' }))[0]!);
+    await user.click(await screen.findByRole('button', { name: 'Approve UOT-001' }));
     const dialog = await screen.findByRole('dialog', { name: 'Approve test case' });
     await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -150,11 +198,11 @@ describe('ReviewsPage', () => {
       'indeterminate',
     );
     await user.click(screen.getByRole('checkbox', { name: 'Select all cases in the queue' }));
-    expect(screen.getByText('2 cases selected')).toBeInTheDocument();
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Approve selected' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Approve 2 cases?' });
     await user.click(within(confirm).getByRole('button', { name: 'Approve' }));
-    await waitFor(() => expect(screen.queryByText('2 cases selected')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('2 selected')).not.toBeInTheDocument());
     expect(api.find('POST', '/projects/3/suites/1/cases/bulk')[0]!.body).toEqual({
       ids: [9],
       action: 'approve',
@@ -163,6 +211,36 @@ describe('ReviewsPage', () => {
       ids: [10],
       action: 'approve',
     });
+  });
+
+  it('sends the selected cases back with one note', async () => {
+    const api = mockApi(
+      handlers({
+        'POST /projects/3/cases/9/review': makeCase({ status: 'draft' }),
+        'POST /projects/3/cases/10/review': makeCase({ id: 10, status: 'draft' }),
+      }),
+    );
+    const { user } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Select all cases in the queue' }),
+    );
+    await user.click(
+      within(screen.getByRole('region', { name: 'Selected rows' })).getByRole('button', {
+        name: 'Send back with a note',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Send back 2 cases with a note' });
+    await user.click(within(dialog).getByRole('button', { name: 'Send back with a note' }));
+    expect(await within(dialog).findByText('Say what needs to change')).toBeInTheDocument();
+    expect(api.find('POST', '/projects/3/cases/9/review')).toHaveLength(0);
+    await user.type(within(dialog).getByLabelText('What needs to change?'), 'Use the new template');
+    await user.click(within(dialog).getByRole('button', { name: 'Send back with a note' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/cases/10/review')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/cases/9/review')[0]!.body).toEqual({
+      decision: 'request_changes',
+      note: 'Use the new template',
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('keeps the selection when approving fails and can clear it', async () => {
@@ -178,13 +256,13 @@ describe('ReviewsPage', () => {
     await waitFor(() =>
       expect(api.find('POST', '/projects/3/suites/1/cases/bulk')).toHaveLength(1),
     );
-    expect(screen.getByText('1 case selected')).toBeInTheDocument();
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear' }));
-    expect(screen.queryByText('1 case selected')).not.toBeInTheDocument();
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
   });
 
   it('explains an empty queue and a failed load', async () => {
-    openUrl('/projects/3/reviews?mine=1');
+    openUrl('/projects/3/reviews?scope=mine');
     let fail = false;
     mockApi(
       handlers({
@@ -192,7 +270,7 @@ describe('ReviewsPage', () => {
       }),
     );
     const { unmount } = renderWithProviders(<ReviewsPage />, { project: makeProject() });
-    expect(await screen.findByText('Nothing is waiting for you')).toBeInTheDocument();
+    expect(await screen.findByText('No test cases are waiting for review')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the test case library' })).toHaveAttribute(
       'href',
       '/projects/3/cases',

@@ -3,7 +3,7 @@ import { TH_API_ERRORS, TH_API_THINGS } from './th/api-errors';
 /** Messages of the API built from a name: the pattern, and the Thai sentence made from the name. */
 const NAMED: readonly [RegExp, (name: string) => string][] = [
   [/^(.+) not found$/, (what) => `ไม่พบ${TH_API_THINGS[what] ?? what}`],
-  [/^Build (.+) already exists in this release$/, (n) => `บิลด์ ${n} มีอยู่แล้วในรุ่นปล่อยนี้`],
+  [/^Build (.+) already exists in this release$/, (n) => `Build ${n} มีอยู่แล้วในรุ่นปล่อยนี้`],
   [/^Case code (.*) is already used in this suite$/, (n) => `รหัสเคส ${n} ถูกใช้แล้วในชุดทดสอบนี้`],
   [
     /^A case set named “(.+)” already exists in this suite$/,

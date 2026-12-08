@@ -1,47 +1,43 @@
 'use client';
 
 import type { ReviewDecision, TestCaseDTO } from '@tmt/shared';
-import { ArrowRight, Check, CheckCheck, ClipboardCheck, MessageSquareWarning } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, FunnelX } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense, useMemo, useState } from 'react';
+import { BulkBar, BulkBarButton } from '@/components/common/bulk-bar';
 import { confirmAction } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
-import { IconButton } from '@/components/common/icon-button';
-import { MonoId } from '@/components/common/mono-id';
+import { LoadingOverlay, SearchInput, SegmentedControl } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ReviewDialog } from '@/features/cases/review-dialogs';
+import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { formatRelative, pluralize } from '@/lib/format';
 import { translateNow, useT } from '@/lib/i18n';
-import { useBulkCases, useSuites } from '@/services/library';
-import { useReviewQueue } from '@/services/shared-steps';
-import { formatDateTime, formatRelative, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
-import { LoadingOverlay, SegmentedControl, SelectionBar } from '@/components/common/list-controls';
-import { REVIEW_BUTTON, ReviewDialog } from '@/features/cases/review-dialogs';
-import { caseLink } from '@/features/cases/use-cases-url-state';
-import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useBulkCases, useSuites } from '@/services/library';
+import { useReviewQueue } from '@/services/shared-steps';
+import { BulkSendBackDialog } from './bulk-send-back-dialog';
+import { ReviewAside } from './review-aside';
+import {
+  countByScope,
+  filterReviews,
+  groupBySuite,
+  REVIEW_SCOPES,
+  reviewScopeOf,
+} from './reviews-model';
 
 /** The server returns at most this many cases (oldest requests first). */
 const QUEUE_LIMIT = 500;
-
-const SCOPES = [
-  { value: 'all', label: 'All in review' },
-  { value: 'mine', label: 'Waiting for me' },
-] as const;
 
 /** Case ids by suite (bulk approval works per suite). */
 export function idsBySuite(cases: readonly Pick<TestCaseDTO, 'id' | 'suiteId'>[]) {
@@ -68,39 +64,71 @@ export function ReviewsPage() {
 function ReviewQueue() {
   const t = useT();
   const { projectId, can, project } = useProject();
+  const { user } = useAuth();
   const isLead = can('reviewCases');
   const [params, setParams] = useUrlSearchParams();
-  const mine = params.get('mine') === '1';
-  const queue = useReviewQueue(projectId, mine);
+  const scope = reviewScopeOf(params.get('scope'), params.get('mine'));
+  const queue = useReviewQueue(projectId, false);
   const suites = useSuites(projectId, true);
   const bulk = useBulkCases(projectId);
   const decision = useModalTarget<{ testCase: TestCaseDTO; decision: ReviewDecision }>();
+  const sendBack = useModalTarget<'send-back'>();
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set());
+  const [focusId, setFocusId] = useState<number | null>(null);
   const items = useMemo(() => queue.data ?? [], [queue.data]);
-  // Only cases still in the list count as selected.
-  const selected = useMemo(
-    () => new Set(items.filter((c) => picked.has(c.id)).map((c) => c.id)),
-    [items, picked],
+
+  // Search filters instantly; the address follows after a short pause.
+  const urlText = params.get('q') ?? '';
+  const [text, setText] = useState(urlText);
+  const [syncedText, setSyncedText] = useState(urlText);
+  if (urlText !== syncedText) {
+    setSyncedText(urlText);
+    if (text.trim() !== urlText) setText(urlText);
+  }
+  const commitText = useDebouncedCallback(
+    (value: string) =>
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (value.trim()) next.set('q', value.trim());
+        else next.delete('q');
+        return next;
+      }),
+    300,
   );
+
+  const meId = user?.id ?? null;
+  const counts = useMemo(() => countByScope(items, meId), [items, meId]);
+  const shown = useMemo(
+    () => filterReviews(items, { scope, text, meId }),
+    [items, scope, text, meId],
+  );
+  // Only cases still shown count as selected.
+  const selected = useMemo(() => shown.filter((c) => picked.has(c.id)), [shown, picked]);
+  const focused = shown.find((c) => c.id === focusId) ?? shown[0] ?? null;
 
   const suiteName = useMemo(() => {
     const map = new Map((suites.data ?? []).map((s) => [s.id, s.name]));
     return (id: number) => map.get(id) ?? `Suite #${id}`;
   }, [suites.data]);
+  const groups = useMemo(() => groupBySuite(shown, suiteName), [shown, suiteName]);
+  const focusedDefs = useMemo(
+    () => (suites.data ?? []).find((s) => s.id === focused?.suiteId)?.fieldDefs ?? [],
+    [suites.data, focused?.suiteId],
+  );
 
-  const toggle = (id: number) =>
+  const toggle = (id: number, on: boolean) =>
     setPicked(() => {
-      const next = new Set(selected);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      const next = new Set(selected.map((c) => c.id));
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
 
   const approveSelected = () => {
-    const chosen = items.filter((c) => selected.has(c.id));
+    const chosen = [...selected];
     confirmAction({
       title: translateNow('Approve {cases}?', { cases: pluralize(chosen.length, 'case') }),
-      message: 'The cases become Ready. Use “Request changes” on a row to send one back instead.',
+      message: 'The cases become Ready. Use “Send back with a note” to return them instead.',
       confirmLabel: 'Approve',
       onConfirm: async () => {
         let affected = 0;
@@ -123,7 +151,8 @@ function ReviewQueue() {
     });
   };
 
-  const allSelected = items.length > 0 && selected.size === items.length;
+  const filtering = text.trim() !== '';
+  const allShown = shown.length > 0 && selected.length === shown.length;
 
   let body;
   if (queue.isPending) {
@@ -138,18 +167,46 @@ function ReviewQueue() {
         />
       </div>
     );
-  } else if (items.length === 0) {
+  } else if (shown.length === 0 && (filtering || items.length > 0)) {
+    body = (
+      <EmptyState
+        compact
+        icon={<FunnelX className="size-6" strokeWidth={1.6} />}
+        title={
+          filtering || scope === 'all'
+            ? t('No cases match')
+            : scope === 'mine'
+              ? t('Nothing is waiting for you')
+              : t('No case is waiting for any lead')
+        }
+        action={
+          filtering ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                commitText.cancel();
+                setText('');
+                setParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  next.delete('q');
+                  return next;
+                });
+              }}
+            >
+              {t('Clear filters')}
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  } else if (shown.length === 0) {
     body = (
       <EmptyState
         icon={<ClipboardCheck className="size-6" strokeWidth={1.6} />}
-        title={mine ? t('Nothing is waiting for you') : t('No test cases are waiting for review')}
-        description={
-          mine
-            ? t('Cases assigned to you or to any lead show up here when someone submits them.')
-            : t(
-                'Testers send cases here with “Submit for review” in the case panel or the bulk actions of the test case library.',
-              )
-        }
+        title={t('No test cases are waiting for review')}
+        description={t(
+          'Testers send cases here with “Submit for review” in the case panel or the bulk actions of the test case library.',
+        )}
         action={
           <Button asChild variant="outline">
             <Link href={routes.cases(projectId)}>
@@ -162,134 +219,80 @@ function ReviewQueue() {
     );
   } else {
     body = (
-      <Table className="min-w-[1000px]">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {isLead && (
-              <TableHead className="w-10">
-                <Checkbox
-                  aria-label={t('Select all cases in the queue')}
-                  checked={allSelected ? true : selected.size > 0 ? 'indeterminate' : false}
-                  onCheckedChange={(on) =>
-                    setPicked(on === true ? new Set(items.map((c) => c.id)) : new Set())
-                  }
-                />
-              </TableHead>
-            )}
-            <TableHead className="w-[110px]">{t('ID')}</TableHead>
-            <TableHead>{t('Test case')}</TableHead>
-            <TableHead className="w-[150px]">{t('Requested by')}</TableHead>
-            <TableHead className="w-[140px]">{t('Requested')}</TableHead>
-            <TableHead className="w-[140px]">{t('Reviewer')}</TableHead>
-            <TableHead className="w-[220px]">{t('Note')}</TableHead>
-            <TableHead className={isLead ? 'w-[200px]' : 'w-20'}>
-              <span className="sr-only">{t('Actions')}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((c) => {
-            const r = c.review;
-            const href = caseLink(projectId, c);
-            return (
-              <TableRow key={c.id} data-state={selected.has(c.id) ? 'selected' : undefined}>
-                {isLead && (
-                  <TableCell>
-                    <Checkbox
-                      aria-label={`Select ${c.displayId}`}
-                      checked={selected.has(c.id)}
-                      onCheckedChange={() => toggle(c.id)}
-                    />
-                  </TableCell>
-                )}
-                <TableCell>
-                  <Link href={href} className="text-accent-foreground hover:underline">
-                    <MonoId>{c.displayId}</MonoId>
-                  </Link>
-                  {c.code && (
-                    <p
-                      className="max-w-[100px] truncate font-mono text-xs text-muted-foreground"
-                      title={c.code}
-                    >
-                      {c.code}
-                    </p>
-                  )}
-                </TableCell>
-                <TableCell className="whitespace-normal">
-                  <Link href={href} className="line-clamp-2 text-sm font-medium hover:underline">
-                    {c.title}
-                  </Link>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {[suiteName(c.suiteId), ...c.sectionPath].join(' › ')}
-                  </p>
-                </TableCell>
-                <TableCell>{r.requestedBy?.displayName ?? '—'}</TableCell>
-                <TableCell>
-                  <span className="text-muted-foreground" title={formatDateTime(r.requestedAt)}>
-                    {formatRelative(r.requestedAt)}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  {r.reviewer ? (
-                    r.reviewer.displayName
-                  ) : (
-                    <span className="text-muted-foreground">{t('Any lead')}</span>
-                  )}
-                </TableCell>
-                <TableCell className="max-w-[220px] whitespace-normal">
-                  {r.note ? (
-                    <Tooltip delayDuration={400}>
-                      <TooltipTrigger asChild>
-                        <p className="line-clamp-2 text-sm">{r.note}</p>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-[360px] whitespace-pre-wrap">
-                        {r.note}
-                      </TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-1.5">
-                    {isLead && (
-                      <>
-                        <Button
-                          size="sm"
-                          className={`h-7 ${REVIEW_BUTTON.approve}`}
-                          onClick={() => decision.open({ testCase: c, decision: 'approve' })}
-                        >
-                          <Check />
-
-                          {t('Approve')}
-                        </Button>
-                        <IconButton
-                          label={`Request changes on ${c.displayId}`}
-                          className="size-7 border bg-card"
-                          onClick={() =>
-                            decision.open({ testCase: c, decision: 'request_changes' })
-                          }
-                        >
-                          <MessageSquareWarning />
-                        </IconButton>
-                      </>
+      <ul aria-label={t('Cases waiting for review')}>
+        {isLead && (
+          <li className="flex items-center gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground">
+            <Checkbox
+              aria-label={t('Select all cases in the queue')}
+              checked={allShown ? true : selected.length > 0 ? 'indeterminate' : false}
+              onCheckedChange={(on) =>
+                setPicked(on === true ? new Set(shown.map((c) => c.id)) : new Set())
+              }
+            />
+            {t('Select all')}
+          </li>
+        )}
+        {groups.map((g) => (
+          <li key={g.suiteId}>
+            <p className="flex items-baseline gap-2 px-4 pt-3 pb-1">
+              <span className="text-sm font-semibold">{g.name}</span>
+              <span className="text-xs text-muted-foreground">{g.cases.length}</span>
+            </p>
+            <ul>
+              {g.cases.map((c) => {
+                const r = c.review;
+                const line = [
+                  c.displayId,
+                  ...c.sectionPath,
+                  r.requestedBy?.displayName,
+                  r.reviewer ? r.reviewer.displayName : t('Any lead'),
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <li
+                    key={c.id}
+                    className={cn(
+                      'flex items-center gap-3 border-b px-4 py-2.5 last:border-b-0',
+                      focused?.id === c.id && 'bg-muted/60',
                     )}
-                    <IconButton
-                      asChild
-                      label={`Open ${c.displayId} in the library`}
-                      className="size-7 text-primary"
+                  >
+                    {isLead && (
+                      <Checkbox
+                        aria-label={`Select ${c.displayId}`}
+                        checked={selected.some((s) => s.id === c.id)}
+                        onCheckedChange={(on) => toggle(c.id, on === true)}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      aria-pressed={focused?.id === c.id}
+                      className="min-w-0 flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => setFocusId(c.id)}
                     >
-                      <Link href={href}>
-                        <ArrowRight />
-                      </Link>
-                    </IconButton>
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                      <span className="block truncate text-sm font-semibold">{c.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{line}</span>
+                    </button>
+                    <span className="hidden text-xs whitespace-nowrap text-muted-foreground sm:inline">
+                      {r.requestedAt ? formatRelative(r.requestedAt) : ''}
+                    </span>
+                    {isLead && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Approve ${c.displayId}`}
+                        onClick={() => decision.open({ testCase: c, decision: 'approve' })}
+                      >
+                        {t('Approve')}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ul>
     );
   }
 
@@ -298,71 +301,85 @@ function ReviewQueue() {
       <PageHeader
         help="reviews"
         title="Case reviews"
+        meta={queue.data ? t('{count} waiting', { count: items.length }) : undefined}
         subtitle={
           project.requireCaseReview
             ? t('Test cases waiting for a lead’s approval. Only approved cases become Ready.')
             : t('Test cases waiting for a lead’s approval.')
         }
+        actions={
+          <SegmentedControl
+            aria-label={t('Which cases to show')}
+            options={REVIEW_SCOPES.map((s) => ({
+              value: s.value,
+              label: `${t(s.label)} ${counts[s.value]}`,
+            }))}
+            value={scope}
+            onChange={(v) =>
+              setParams((prev) => {
+                const next = new URLSearchParams(prev);
+                next.delete('mine');
+                if (v === 'all') next.delete('scope');
+                else next.set('scope', v);
+                return next;
+              })
+            }
+          />
+        }
       />
-      <Card className="gap-0 py-0">
-        <div className="flex flex-col gap-3 px-4 pt-4 pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <SegmentedControl
-                aria-label={t('Which cases to show')}
-                options={SCOPES}
-                value={mine ? 'mine' : 'all'}
-                onChange={(v) =>
-                  setParams((prev) => {
-                    if (v === 'mine') prev.set('mine', '1');
-                    else prev.delete('mine');
-                    return prev;
-                  })
-                }
-              />
-              {mine && (
-                <span className="text-xs text-muted-foreground">
-                  {t('Assigned to you, or to any lead')}
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {queue.data ? pluralize(items.length, 'case') : ''}
-              {queue.data && items.length >= QUEUE_LIMIT
-                ? ` ${t('(oldest {limit})', { limit: QUEUE_LIMIT })}`
-                : ''}
-            </p>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <Card className="gap-0 overflow-hidden py-0">
+          <div className="px-4 pt-3.5 pb-3">
+            <SearchInput
+              aria-label={t('Search cases')}
+              placeholder={t('Search cases…')}
+              value={text}
+              count={queue.data ? pluralize(shown.length, 'case') : undefined}
+              onValueChange={(v) => {
+                setText(v);
+                commitText.run(v);
+              }}
+              onClear={() => {
+                commitText.cancel();
+                setText('');
+                setParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  next.delete('q');
+                  return next;
+                });
+              }}
+            />
+            {queue.data && items.length >= QUEUE_LIMIT && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {t('(oldest {limit})', { limit: QUEUE_LIMIT })}
+              </p>
+            )}
           </div>
-          {isLead && selected.size > 0 && (
-            <SelectionBar
-              label={translateNow('{count} selected', { count: pluralize(selected.size, 'case') })}
-            >
-              <Button
-                size="sm"
-                className={`h-8 ${REVIEW_BUTTON.approve}`}
-                loading={bulk.isPending}
-                onClick={approveSelected}
-              >
-                <CheckCheck />
-
+          {isLead && selected.length > 0 && (
+            <BulkBar count={selected.length} onClear={() => setPicked(new Set())}>
+              <BulkBarButton onClick={approveSelected} disabled={bulk.isPending}>
                 {t('Approve selected')}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-8"
-                onClick={() => setPicked(new Set())}
-              >
-                {t('Clear')}
-              </Button>
-            </SelectionBar>
+              </BulkBarButton>
+              <BulkBarButton onClick={() => sendBack.open('send-back')}>
+                {t('Send back with a note')}
+              </BulkBarButton>
+            </BulkBar>
           )}
-        </div>
-        <div className="relative border-t">
-          <LoadingOverlay visible={queue.isFetching && !queue.isPending} />
-          {body}
-        </div>
-      </Card>
+          <div className="relative border-t">
+            <LoadingOverlay visible={queue.isFetching && !queue.isPending} />
+            {body}
+          </div>
+        </Card>
+        {focused && (
+          <ReviewAside
+            testCase={focused}
+            fieldDefs={focusedDefs}
+            canDecide={isLead}
+            onApprove={() => decision.open({ testCase: focused, decision: 'approve' })}
+            onSendBack={() => decision.open({ testCase: focused, decision: 'request_changes' })}
+          />
+        )}
+      </div>
       {decision.target && (
         <ReviewDialog
           open={decision.opened}
@@ -370,6 +387,17 @@ function ReviewQueue() {
           testCase={decision.target.testCase}
           formKey={decision.key}
           onClose={decision.close}
+        />
+      )}
+      {sendBack.opened && (
+        <BulkSendBackDialog
+          key={sendBack.key}
+          cases={selected}
+          onClose={sendBack.close}
+          onDone={() => {
+            sendBack.close();
+            setPicked(new Set());
+          }}
         />
       )}
     </>
