@@ -62,6 +62,9 @@ skill and follow it (they point to the docs instead of repeating them):
 | Reports, dashboards, metrics, traceability                   | `tmt-kpi-analytics`         |
 | CI, Docker, env vars, deploy, backup                         | `tmt-release-devops`        |
 
+A `UserPromptSubmit` hook (`.claude/hooks/route-skills.mjs`, wired in `.claude/settings.json`) reads each
+prompt and tells Claude which of these skills to invoke; keep its keyword list and this table in step.
+
 Plugins are listed in `.claude/settings.json` (claude-code-setup, feature-dev, Superpowers,
 code-review, security-guidance, context7, playwright, frontend-design, code-simplifier,
 typescript-lsp). In a cloud session they are enabled from the claude.ai account.
