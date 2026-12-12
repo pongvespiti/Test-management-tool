@@ -3,6 +3,7 @@ import {
   filtersToParams,
   paramsToFilters,
   reportSummaryQuerySchema,
+  summaryViewConfigSchema,
   savedViewInputSchema,
 } from '../src';
 
@@ -26,8 +27,22 @@ describe('summary schemas', () => {
     expect(reportSummaryQuerySchema.parse({ f: 'Platform=iOS' }).f).toEqual(['Platform=iOS']);
     expect(reportSummaryQuerySchema.parse({}).f).toEqual([]);
     expect(reportSummaryQuerySchema.parse({ rows: '@topic', f: ['a=1', 'a=2'] })).toMatchObject({
-      rows: '@topic',
+      rows: ['@topic'],
       f: ['a=1', 'a=2'],
+    });
+  });
+
+  it('takes several dimensions per side, outer first, without duplicates', () => {
+    const q = reportSummaryQuerySchema.parse({ rows: ['Unit', 'Mobile', 'Unit'], cols: '@build' });
+    expect(q).toMatchObject({ rows: ['Unit', 'Mobile'], cols: ['@build'] });
+    expect(
+      reportSummaryQuerySchema.safeParse({ rows: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).success,
+    ).toBe(false);
+    // Views saved before several dimensions: one key or null.
+    expect(summaryViewConfigSchema.parse({ rows: 'Platform', cols: null })).toEqual({
+      rows: ['Platform'],
+      cols: [],
+      filters: {},
     });
   });
 
@@ -36,7 +51,7 @@ describe('summary schemas', () => {
     expect(savedViewInputSchema.parse({ name: ' Mine ', config: {} })).toEqual({
       name: 'Mine',
       shared: false,
-      config: { rows: null, cols: null, filters: {} },
+      config: { rows: [], cols: [], filters: {} },
     });
   });
 });

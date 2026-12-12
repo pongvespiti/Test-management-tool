@@ -55,7 +55,7 @@ function renderPage(role: 'lead' | 'tester' | 'viewer' = 'tester', overrides = {
 }
 
 const listCalls = (api: ReturnType<typeof mockApi>) =>
-  api.find('GET', '/projects/3/defects').filter((c) => c.query.get('pageSize') === '50');
+  api.find('GET', '/projects/3/defects').filter((c) => !c.query.has('pageSize'));
 
 describe('DefectsPage', () => {
   beforeEach(() => openUrl('/projects/3/defects'));
@@ -96,7 +96,7 @@ describe('DefectsPage', () => {
     expect(screen.getByText('To Do')).toBeInTheDocument();
     expect(screen.getByText('2 defects')).toBeInTheDocument();
     expect(screen.getByText(/ACS Smart control · 2 open/)).toBeInTheDocument();
-    expect(Object.fromEntries(listCalls(api)[0]!.query)).toEqual({ page: '1', pageSize: '50' });
+    expect(Object.fromEntries(listCalls(api)[0]!.query)).toEqual({ page: '1' });
     const open = api
       .find('GET', '/projects/3/defects')
       .find((c) => c.query.get('pageSize') === '1')!;
@@ -120,7 +120,6 @@ describe('DefectsPage', () => {
       assigneeId: '1',
       q: 'fan',
       page: '2',
-      pageSize: '50',
     });
     expect(screen.getByLabelText('Search defects')).toHaveValue('fan');
     await user.click(screen.getByRole('button', { name: 'Page 3' }));

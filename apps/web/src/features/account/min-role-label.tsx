@@ -1,5 +1,6 @@
 import { RoleBadge } from '@/components/common/badges';
 import { StatusPill } from '@/components/common/status-pill';
+import { useT } from '@/lib/i18n';
 import { GRAY } from '@/lib/status';
 
 const TITLES: Record<string, string> = {
@@ -24,6 +25,7 @@ const HINTS: Record<string, string> = {
 
 /** Who may call an operation (`x-min-role`). */
 export function MinRoleLabel({ role }: { role: string | null }) {
+  const t = useT();
   if (!role) return null;
   const title = TITLES[role] ?? `Minimum role: ${role}`;
   let pill;
@@ -35,8 +37,8 @@ export function MinRoleLabel({ role }: { role: string | null }) {
     role === 'admin'
   )
     pill = <RoleBadge role={role} />;
-  else if (role === 'public') pill = <StatusPill tone={GRAY}>Public</StatusPill>;
-  else if (role === 'user') pill = <StatusPill tone={GRAY}>Any user</StatusPill>;
+  else if (role === 'public') pill = <StatusPill tone={GRAY}>{t('Public')}</StatusPill>;
+  else if (role === 'user') pill = <StatusPill tone={GRAY}>{t('Any user')}</StatusPill>;
   else pill = <StatusPill tone={GRAY}>{role}</StatusPill>;
   return (
     <span title={title} className="inline-flex">

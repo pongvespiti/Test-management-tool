@@ -217,7 +217,7 @@ export async function buildRunDTOs(
   if (rows.length === 0) return [];
   const suiteRows = await db.suite.findMany({
     where: { id: { in: [...new Set(rows.map((r) => r.run.suiteId))] } },
-    select: { id: true, name: true, prefix: true, fieldDefs: true },
+    select: { id: true, name: true, prefix: true, fieldDefs: true, topic: true, sortOrder: true },
   });
   const suites = new Map(suiteRows.map((s) => [s.id, s]));
   const runIds = rows.map((r) => r.run.id);

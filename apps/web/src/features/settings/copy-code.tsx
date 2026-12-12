@@ -4,16 +4,18 @@ import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { copyText } from '@/lib/clipboard';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** Monospace snippet (a placeholder) that copies itself on click — compact for long lists. */
 export function CopyCode({ value, invalid = false }: { value: string; invalid?: boolean }) {
+  const t = useT();
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   useEffect(() => {
     if (state === 'idle') return;
-    const t = window.setTimeout(() => setState('idle'), 1500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setState('idle'), 1500);
+    return () => window.clearTimeout(timer);
   }, [state]);
 
   const Icon = state === 'copied' ? Check : state === 'failed' ? X : Copy;
@@ -46,10 +48,10 @@ export function CopyCode({ value, invalid = false }: { value: string; invalid?: 
       </TooltipTrigger>
       <TooltipContent>
         {state === 'copied'
-          ? 'Copied'
+          ? t('Copied')
           : state === 'failed'
-            ? 'Copy failed — select and copy manually'
-            : 'Copy'}
+            ? t('Copy failed — select and copy manually')
+            : t('Copy')}
       </TooltipContent>
     </Tooltip>
   );

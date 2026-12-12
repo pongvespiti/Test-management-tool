@@ -1,25 +1,29 @@
-# CLAUDE.md — packages/shared (`@tmt/shared`)
+# packages/shared — the contract between API and web
 
-**Contract เดียว** ที่ทั้ง API และเว็บใช้ร่วมกัน — ห้ามประกาศ DTO / enum / schema ซ้ำใน app
+Everything both apps must agree on lives here, and **nothing here imports another workspace**.
+Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
+`pnpm --filter @tmt/shared build` after every edit or the apps keep seeing the old `dist`.
 
-```
-src/
-  enums.ts, labels.ts, constants.ts   สถานะ, ป้ายชื่อ, ค่าคงที่ของโดเมน (limit ที่เป็นส่วนของ contract)
-  dto.ts                              response DTO types
-  schemas/*.ts                        Zod request schemas ต่อโดเมน (library, execution, stands, …)
-  logic/                              pure domain logic:
-    permissions.ts   PERMISSIONS: permission key → role ขั้นต่ำ (viewer < manager < tester < lead)
-    doc-no.ts        เลขเอกสาร test plan ({YY}TR-TEAM-{MM}-{SEQ})
-    references.ts    แยก requirement key จากข้อความ References (`req 1` = `REQ-1`)
-    messages.ts      template ข้อความ notification (EN/TH) เก็บเป็น message key + values
-    env-dimensions.ts, summary-view.ts, matrix.ts, metrics.ts, steps.ts, text.ts
-```
+- `src/enums.ts`, `constants.ts`, `labels.ts` — enums, shared limits (`MAX_ENV_ROWS`,
+  `MAX_DEVICE_TABLE_COLUMNS = 20`, `MAX_DEVICE_TABLE_ROWS = 300`, `MAX_LIBRARY_NOTE = 500`, `MAX_CASE_SET_CASES = 5000`, `RUN_CASE_STATUSES`,
+  `TEST_PLAN_RESULTS`, `TOPIC_SUMMARY_RESULTS` …), display labels.
+- `src/schemas/*` — Zod request schemas (used by the API pipes and the web forms).
+- `src/dto.ts` — response DTO types (e.g. `OptionsDTO`, `TestPlanItemDTO`, `ProjectDTO`,
+  `MeDTO`). Anything the web renders as a list/limit that the backend owns belongs in a DTO.
+- `src/logic/*` — pure domain logic with full tests in `test/`:
+  `device-library.ts` (tree of typed items, suggestions `suggestValues`/`suggestItems`, `resolvePick` (pick with choices followed to any depth), `retired` items (`isInactive`, `activeChildrenOf`: hidden from suggestions, picks, OS values and device links, still valid for runs), rename,
+  respell, link candidates), `device-table.ts` (the `DeviceTable` type: columns with label and typeId, rows of
+  strings; `deviceTableFromRuns`, `deviceTableFromText`, `deviceTableText`, `isEmptyTable`,
+  `mergeSpans` merges a cell downward only while its value repeats and the cell to its left is
+  merged too), `device-table-views.ts` (settings + defaults A5/B6/C5/D8/fRows 8/fCols 4, column
+  groups, matrix, tree, cards with unit-side header, header groups, summary, filter,
+  `parentHint`, `combineRows`), `options.ts`, `permissions.ts`, `doc-no.ts`, `matrix.ts`,
+  `metrics.ts`, `topic-summary.ts` and others.
+- Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
+  `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
 
-กฎ:
-
-- **ไม่ import แพ็กเกจอื่นใน monorepo** (dependency มีแค่ `zod`), ต้องเป็น pure function ไม่มี I/O
-- เปลี่ยน schema/enum แล้วต้องตรวจทั้ง `apps/api` และ `apps/web` (`pnpm typecheck` ที่ root)
-- เพิ่ม message ของ notification ต้องมีทั้งอังกฤษและไทย และ row เก่าที่เป็นข้อความอังกฤษต้องยังแสดงได้
-- Build ด้วย tsup (`pnpm --filter @tmt/shared build`) — app ใช้ไฟล์ใน `dist`, แก้แล้วต้อง build ใหม่
-  (Turborepo จัดการให้เมื่อรันจาก root)
-- เทสต์ใน `test/**/*.test.ts`; logic ทุกตัวควรครอบคลุมทุก branch
+Rules: no hard-coded environment values, no company/product/person names in fixtures, tests next
+to every new helper (`pnpm --filter @tmt/shared test`, 160 tests). Colours (R5): `logic/colors.ts` (contrast, readable
+text, shade), `DeviceTableSettings.colors` (project colours, defaults when missing), library
+types have `group` and `headerColor`, items `color`; `COLOR_PRESETS` and `MIN_CONTRAST` are served
+in `OptionsDTO.colors`.

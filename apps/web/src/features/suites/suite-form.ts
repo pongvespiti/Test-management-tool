@@ -3,8 +3,6 @@ import { schemaErrors, type FlatErrors } from '@/lib/form-errors';
 import { slugKey } from '@/lib/slug';
 
 /** Limits of `updateSuiteSchema`. */
-export const MAX_FIELDS = 40;
-export const MAX_LABELS = 80;
 
 /** One custom field row in the editor. Saved keys cannot change. */
 export interface FieldRow {
@@ -31,11 +29,12 @@ export interface SuiteFormValues {
   envTemplate: EnvRow[];
 }
 
-export const FIELD_TYPE_OPTIONS: { value: FieldType; label: string }[] = [
-  { value: 'text', label: 'Text (one line)' },
-  { value: 'longtext', label: 'Long text' },
-  { value: 'select', label: 'Choice list' },
-];
+/** How each field type reads; the types themselves come from GET /options. */
+export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
+  text: 'Text (one line)',
+  longtext: 'Long text',
+  select: 'Choice list',
+};
 
 export function fieldRow(def: FieldDef, isNew = false): FieldRow {
   return {
@@ -120,7 +119,11 @@ export function validateSuiteForm(values: SuiteFormValues): FlatErrors {
 }
 
 /** Rows plus the new labels of a pasted list (trimmed, case-insensitive unique, up to the limit). */
-export function mergeEnvLabels(rows: readonly EnvRow[], labels: readonly string[]): EnvRow[] {
+export function mergeEnvLabels(
+  rows: readonly EnvRow[],
+  labels: readonly string[],
+  limit: number,
+): EnvRow[] {
   const existing = new Set(rows.map((r) => r.label.trim().toLowerCase()));
   const fresh: EnvRow[] = [];
   for (const raw of labels) {
@@ -130,5 +133,5 @@ export function mergeEnvLabels(rows: readonly EnvRow[], labels: readonly string[
     existing.add(k);
     fresh.push({ label });
   }
-  return [...rows, ...fresh.slice(0, Math.max(0, MAX_LABELS - rows.length))];
+  return [...rows, ...fresh.slice(0, Math.max(0, limit - rows.length))];
 }

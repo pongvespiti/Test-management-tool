@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDateTime, formatRelative } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 export interface TableSelection {
   ids: ReadonlySet<number>;
@@ -41,6 +42,7 @@ export function CaseTable({
   onOpen,
   selection,
 }: CaseTableProps) {
+  const t = useT();
   const pageIds = cases.map((c) => c.id);
   const selectedOnPage = selection ? pageIds.filter((id) => selection.ids.has(id)).length : 0;
 
@@ -51,7 +53,7 @@ export function CaseTable({
           {selection && (
             <TableHead className="w-10">
               <Checkbox
-                aria-label="Select all cases on this page"
+                aria-label={t('Select all cases on this page')}
                 checked={
                   selectedOnPage === 0
                     ? false
@@ -63,20 +65,20 @@ export function CaseTable({
               />
             </TableHead>
           )}
-          <TableHead className="w-[124px]">ID</TableHead>
-          <TableHead className="w-11 px-0 text-center" title="Priority">
-            <span aria-hidden="true">Pri.</span>
-            <span className="sr-only">Priority</span>
+          <TableHead className="w-[124px]">{t('ID')}</TableHead>
+          <TableHead className="w-11 px-0 text-center" title={t('Priority')}>
+            <span aria-hidden="true">{t('Pri.')}</span>
+            <span className="sr-only">{t('Priority')}</span>
           </TableHead>
-          <TableHead className="min-w-[220px]">Title</TableHead>
-          <TableHead className="w-[104px]">Type</TableHead>
-          <TableHead className="w-[112px]">Status</TableHead>
+          <TableHead className="min-w-[220px]">{t('Title')}</TableHead>
+          <TableHead className="w-[104px]">{t('Type')}</TableHead>
+          <TableHead className="w-[112px]">{t('Status')}</TableHead>
           {columns.map((f) => (
             <TableHead key={f.key} className="max-w-[220px] min-w-[120px] truncate">
               {f.label}
             </TableHead>
           ))}
-          <TableHead className="w-[130px]">Updated</TableHead>
+          <TableHead className="w-[130px]">{t('Updated')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

@@ -10,6 +10,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { Card } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 // ------------------------------------------------------------------ tables & cards
@@ -75,7 +76,7 @@ export function StatTile({
   return (
     <Card className="gap-1.5 px-5 py-[18px]">
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className="text-[30px] leading-[38px] font-bold">{value}</p>
+      <p className="text-[34px] leading-[40px] font-bold tracking-[-0.03em]">{value}</p>
       {children}
     </Card>
   );
@@ -142,8 +143,9 @@ export interface LegendItem {
 
 /** Series legend (always shown for two or more series, so colour is never the only key). */
 export function SeriesLegend({ items }: { items: readonly LegendItem[] }) {
+  const t = useT();
   return (
-    <ul aria-label="Legend" className="m-0 flex list-none flex-wrap gap-x-3.5 gap-y-1 p-0">
+    <ul aria-label={t('Legend')} className="m-0 flex list-none flex-wrap gap-x-3.5 gap-y-1 p-0">
       {items.map((item) => (
         <li key={item.label} className="inline-flex items-center gap-1.5">
           <span
@@ -173,23 +175,26 @@ export function ViewToggle({
   value: ChartView;
   onChange: (view: ChartView) => void;
 }) {
+  const t = useT();
   return (
     <ToggleGroup
       type="single"
       variant="outline"
       size="sm"
-      aria-label="View as"
+      aria-label={t('View as')}
       value={value}
       onValueChange={(v) => v && onChange(v as ChartView)}
       className="bg-card"
     >
       <ToggleGroupItem value="chart" className="gap-1 px-2.5 text-xs">
         <ChartColumn aria-hidden className="size-3.5" />
-        Chart
+
+        {t('Chart')}
       </ToggleGroupItem>
       <ToggleGroupItem value="table" className="gap-1 px-2.5 text-xs">
         <Table2 aria-hidden className="size-3.5" />
-        Table
+
+        {t('Table')}
       </ToggleGroupItem>
     </ToggleGroup>
   );

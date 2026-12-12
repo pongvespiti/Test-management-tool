@@ -1,12 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { newUid, plainStep } from '@/features/cases/case-form-model';
 import { makeSharedStep } from '@/features/cases/test-utils';
-import {
-  MAX_SHARED_STEPS,
-  toSharedStepBody,
-  toSharedStepValues,
-  validateSharedStepForm,
-} from './shared-step-model';
+import { toSharedStepBody, toSharedStepValues, validateSharedStepForm } from './shared-step-model';
 
 describe('shared step form model', () => {
   it('starts a new set with one empty step and copies an existing one', () => {
@@ -22,7 +17,6 @@ describe('shared step form model', () => {
       'Sign in',
     ]);
     expect(toSharedStepValues(makeSharedStep({ steps: [] })).steps).toHaveLength(1);
-    expect(MAX_SHARED_STEPS).toBe(100);
   });
 
   it('builds the body from plain steps only', () => {

@@ -30,6 +30,13 @@ export class AppConfig {
   readonly initialAdminPassword!: string | null;
   readonly defaultDocNoPattern!: string;
   readonly reportTimezone!: string;
+  readonly reportPeriodDays!: number[];
+  readonly reportDefaultDays!: number;
+  readonly tokenExpiryDays!: number[];
+  readonly tokenDefaultExpiryDays!: number;
+  readonly notificationPollSeconds!: number;
+  readonly reminderSweepMinutes!: number;
+  readonly deviceHeldReminderDays!: number;
   readonly appSecret!: string | null;
 
   constructor(values: AppConfig) {
@@ -75,6 +82,13 @@ export class AppConfig {
       initialAdminPassword: e.INITIAL_ADMIN_PASSWORD ?? null,
       defaultDocNoPattern: e.DEFAULT_DOC_NO_PATTERN,
       reportTimezone: e.REPORT_TIMEZONE,
+      reportPeriodDays: e.REPORT_PERIOD_DAYS,
+      reportDefaultDays: e.REPORT_DEFAULT_DAYS,
+      tokenExpiryDays: e.TOKEN_EXPIRY_DAYS,
+      tokenDefaultExpiryDays: e.TOKEN_DEFAULT_EXPIRY_DAYS,
+      notificationPollSeconds: e.NOTIFICATION_POLL_SECONDS,
+      reminderSweepMinutes: e.REMINDER_SWEEP_MINUTES,
+      deviceHeldReminderDays: e.DEVICE_HELD_REMINDER_DAYS,
       appSecret: e.APP_SECRET ?? null,
     } as AppConfig);
   }

@@ -46,14 +46,14 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Fan speed' });
-    await user.click(screen.getByRole('button', { name: 'Edit run' }));
+    await user.click(screen.getByRole('button', { name: 'Edit test run' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
     const code = within(dialog).getByLabelText('Test ID');
     await user.clear(code);
     await user.type(code, 'KR_02');
     await user.click(within(dialog).getByRole('button', { name: 'Add value' }));
     await user.type(within(dialog).getByLabelText('Environment label 3'), 'Phone');
-    await user.type(within(dialog).getByLabelText('Environment value 3'), 'Pixel 9');
+    await user.type(within(dialog).getByLabelText('Environment value 3'), 'Phone K9');
     await user.click(within(dialog).getByRole('button', { name: 'Add value' }));
     await user.click(within(dialog).getByRole('button', { name: 'Remove environment value 1' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -73,7 +73,7 @@ describe('run dialogs', () => {
       remark: '',
       environment: [
         { label: 'Router', value: 'ASUS AX' },
-        { label: 'Phone', value: 'Pixel 9' },
+        { label: 'Phone', value: 'Phone K9' },
       ],
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -82,7 +82,7 @@ describe('run dialogs', () => {
   it('validates the run form', async () => {
     const { user, api } = renderRun();
     await screen.findByRole('heading', { name: 'Fan speed' });
-    await user.click(screen.getByRole('button', { name: 'Edit run' }));
+    await user.click(screen.getByRole('button', { name: 'Edit test run' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
     await user.clear(within(dialog).getByLabelText('Test ID'));
     await user.clear(within(dialog).getByLabelText('Environment label 1'));

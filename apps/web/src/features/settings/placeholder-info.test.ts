@@ -57,7 +57,7 @@ describe('placeholder shapes', () => {
 describe('describePlaceholder', () => {
   it.each([
     ['${plan.docNo}', 'Document number of the test plan'],
-    ['run.code', 'Run code (Test ID)'],
+    ['run.code', 'Test ID'],
     ['run.ok', 'Number of “OK” results'],
     ['run.nope', null],
     ['env.unit_model', 'Environment “Unit model”'],
@@ -94,6 +94,7 @@ describe('suggestPlaceholder', () => {
     requirements: ['${table:requirements.status}'],
     dimensions: [],
     sessions: [],
+    topics: [],
   };
 
   it('suggests the closest known placeholder for a small typo', () => {
@@ -115,6 +116,7 @@ describe('suggestPlaceholder', () => {
         requirements: [],
         dimensions: [],
         sessions: [],
+        topics: [],
       }),
     ).toBeNull();
   });

@@ -7,6 +7,7 @@ import {
   makeSuite,
   mockApi,
   openUrl,
+  testOptions,
   urlParams,
 } from '@/features/cases/test-utils';
 import { SuitesSettingsPage } from './suites-settings-page';
@@ -102,6 +103,22 @@ describe('SuitesSettingsPage', () => {
     expect(
       await within(dialog).findByText('Another suite of this project uses this prefix'),
     ).toBeInTheDocument();
+  });
+
+  it('stops adding fields at the limit from the server', async () => {
+    mockApi(
+      handlers({
+        'GET /options': {
+          ...testOptions(),
+          limits: { ...testOptions().limits, maxSuiteFields: 2 },
+        },
+      }),
+    );
+    const { user } = renderWithProviders(<SuitesSettingsPage />, lead);
+    const add = await screen.findByRole('button', { name: 'Add field' });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    expect(screen.getByRole('button', { name: 'Add field' })).toBeDisabled();
   });
 
   it('saves fields and environment labels', async () => {

@@ -34,6 +34,7 @@ import {
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
+import { markReviewsChanged } from './review-changes.js';
 import { RUN_CODE_KEY, runCodeTaken, touchPlan } from './runs.service.js';
 import {
   insertRunCases,
@@ -129,6 +130,13 @@ export class RunChangesService {
         summary: `Added ${fresh.length} case(s) to run ${run.code} in ${plan.docNo}`,
         data: { testCaseIds: fresh.map((c) => c.id) },
       });
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `${fresh.length} case(s) added to run ${run.code}`,
+        runIds: [run.id],
+      });
       return fresh.length;
     }, BULK_TX);
     return { added };
@@ -170,6 +178,13 @@ export class RunChangesService {
           displayIds: rows.map((r) => r.displayId),
           executed: executed.length,
         },
+      });
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `${deleted.count} case(s) removed from run ${run.code}`,
+        runIds: [run.id],
       });
       return { removedFiles, removed: deleted.count };
     }, BULK_TX);
@@ -267,6 +282,13 @@ export class RunChangesService {
             statuses: input.statuses,
             refreshFromLibrary: input.refreshFromLibrary,
           },
+        });
+        await markReviewsChanged(tx, {
+          projectId: ctx.id,
+          planId: plan.id,
+          actorId: me.id,
+          note: `Run ${r.code} added (re-run of ${source.code})`,
+          runIds: [r.id],
         });
         return r;
       }, BULK_TX);

@@ -1,3 +1,4 @@
+import { markReviewsChanged } from '../execution/review-changes.js';
 /**
  * JUnit results import into a run (api.md § Automation, ADR-010). Everything happens in one
  * transaction; a dry run executes the same steps and rolls back, so its preview (including cases
@@ -156,6 +157,13 @@ export class JunitImportService {
         await lockEditablePlan(tx, plan.id);
         const result = await this.apply(tx, run, input);
         if (input.options.dryRun) throw new DryRunRollback(result);
+        await markReviewsChanged(tx, {
+          projectId: input.projectId,
+          planId: plan.id,
+          actorId: input.userId,
+          note: `${run.code}: results imported from ${input.fileName}`,
+          runIds: [run.id],
+        });
         return result;
       }, BULK_TX);
     } catch (e) {

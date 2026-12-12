@@ -1,8 +1,16 @@
 import { textMessage } from '@tmt/shared';
 import { Injectable } from '@nestjs/common';
 import type { TestPlan, TestRun } from '@tmt/database';
-import type { CreateRunInput, DuplicateRunInput, RunDTO, UpdateRunInput } from '@tmt/shared';
+import type {
+  CreateRunInput,
+  DuplicateRunInput,
+  ListProjectRunsQuery,
+  Paged,
+  RunDTO,
+  UpdateRunInput,
+} from '@tmt/shared';
 import { conflict, unprocessable } from '../../common/errors/app.exception.js';
+import { pageWindow, paged } from '../../common/http/pagination.js';
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { assertActiveUser, parseDateOnly } from '../../common/users/user-refs.js';
@@ -23,7 +31,9 @@ import {
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
+import { projectRunsWhere } from './run-list.js';
 import { copyRunSnapshot, insertRunCases, snapshotCases } from './snapshot.js';
+import { markReviewsChanged } from './review-changes.js';
 import { notifyUsers } from '../notifications/notify.js';
 
 /** Unique index of `(plan_id, code)`. */
@@ -59,6 +69,24 @@ export class RunsService {
       db,
       runs.map((run) => ({ run, plan })),
     );
+  }
+
+  /** One page of the runs of every plan of the project, most recently changed first. */
+  async listForProject(projectId: number, q: ListProjectRunsQuery): Promise<Paged<RunDTO>> {
+    const db = this.prisma.db;
+    const where = projectRunsWhere(projectId, q);
+    const total = await db.testRun.count({ where });
+    const rows = await db.testRun.findMany({
+      where,
+      include: { plan: true },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      ...pageWindow(q.page, q.pageSize),
+    });
+    const items = await buildRunDTOs(
+      db,
+      rows.map(({ plan, ...run }) => ({ run, plan })),
+    );
+    return paged(items, total, q.page, q.pageSize);
   }
 
   async get(projectId: number, runId: number): Promise<RunDTO> {
@@ -98,6 +126,7 @@ export class RunsService {
             suiteId: suite.id,
             code: input.code,
             scenario: input.scenario ?? null,
+            reportDocNo: input.reportDocNo ?? '',
             environment: envInput(listed),
             testerId: input.testerId ?? null,
             buildId: input.buildId ?? null,
@@ -116,6 +145,13 @@ export class RunsService {
           entityId: r.id,
           action: 'created',
           summary: `Created run ${r.code} in ${plan.docNo} with ${snapshot.length} cases from ${suite.name}`,
+        });
+        await markReviewsChanged(tx, {
+          projectId: ctx.id,
+          planId: plan.id,
+          actorId: me.id,
+          note: `Run ${r.code} added`,
+          runIds: [r.id],
         });
         await notifyUsers(
           tx,
@@ -175,6 +211,7 @@ export class RunsService {
             ...(input.judgement !== undefined && { judgement: input.judgement }),
             ...(input.judgementNote !== undefined && { judgementNote: input.judgementNote }),
             ...(input.remark !== undefined && { remark: input.remark }),
+            ...(input.reportDocNo !== undefined && { reportDocNo: input.reportDocNo ?? '' }),
             ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
           },
         });
@@ -186,6 +223,13 @@ export class RunsService {
           action: 'updated',
           summary: `Updated run ${r.code} in ${plan.docNo}`,
           data: input,
+        });
+        await markReviewsChanged(tx, {
+          projectId: ctx.id,
+          planId: plan.id,
+          actorId: me.id,
+          note: `Run ${r.code} edited`,
+          runIds: [r.id],
         });
         if (input.testerId !== undefined && input.testerId !== run.testerId) {
           await notifyUsers(
@@ -230,6 +274,14 @@ export class RunsService {
         'run_case',
         runCases.map((r) => r.id),
       );
+      // Before the delete: the run's suite says which reports it belonged to.
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `Run ${run.code} deleted`,
+        runIds: [run.id],
+      });
       await tx.testRun.delete({ where: { id: run.id } });
       await touchPlan(tx, plan.id);
       await this.activity.log(tx, {
@@ -271,6 +323,8 @@ export class RunsService {
             suiteId: run.suiteId,
             code: input.code,
             scenario: input.scenario !== undefined ? input.scenario : run.scenario,
+            reportDocNo:
+              input.reportDocNo !== undefined ? (input.reportDocNo ?? '') : run.reportDocNo,
             environment: envInput(listed),
             testerId: input.testerId !== undefined ? input.testerId : run.testerId,
             buildId: input.buildId !== undefined ? input.buildId : run.buildId,
@@ -288,6 +342,13 @@ export class RunsService {
           action: 'created',
           summary: `Duplicated run ${run.code} as ${r.code} in ${plan.docNo}`,
           data: { sourceRunId: run.id },
+        });
+        await markReviewsChanged(tx, {
+          projectId: ctx.id,
+          planId: plan.id,
+          actorId: me.id,
+          note: `Run ${r.code} added (copy of ${run.code})`,
+          runIds: [r.id],
         });
         return r;
       }, BULK_TX);

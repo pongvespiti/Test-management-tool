@@ -1,8 +1,7 @@
-import type { Metadata } from 'next';
-import { EnvListsPage } from '@/features/settings/env-lists-page';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Environment lists' };
-
-export default function Page() {
-  return <EnvListsPage />;
+/** The device library moved to Devices → Library. */
+export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = await params;
+  redirect(`/projects/${projectId}/devices?tab=library`);
 }

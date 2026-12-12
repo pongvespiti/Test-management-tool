@@ -15,9 +15,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useDebouncedValue } from '@/hooks/use-debounce';
-import { useDefects, useLinkDefect } from '@/lib/api/defects';
-import { useIntegrationsStatus } from '@/lib/api/integrations';
-import { usePlan } from '@/lib/api/plans';
+import { translateNow, useT } from '@/lib/i18n';
+import { useDefects, useLinkDefect } from '@/services/defects';
+import { useIntegrationsStatus } from '@/services/integrations';
+import { usePlan } from '@/services/plans';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -48,6 +49,7 @@ export function RunCaseDefects({
   canWrite: boolean;
   getDraft: () => ResultDraft | null;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const integrations = useIntegrationsStatus(projectId);
   const jiraEnabled = Boolean(integrations.data?.jira?.enabled);
@@ -61,7 +63,7 @@ export function RunCaseDefects({
       {loading && !defects ? (
         <Spinner className="size-4 animate-spin text-muted-foreground" />
       ) : list.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No linked defects.</p>
+        <p className="text-sm text-muted-foreground">{t('No linked defects.')}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {list.map((d) => (
@@ -92,11 +94,12 @@ export function RunCaseDefects({
             onClick={() => setCreating(defectPrefill(rc, run, getDraft()))}
           >
             <Plus />
-            {failed ? 'Create defect from this result' : 'Create defect'}
+            {failed ? t('Create defect from this result') : t('Create defect')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => setLinking(true)}>
             <Link2 />
-            Link existing defect
+
+            {t('Link existing defect')}
           </Button>
         </div>
       )}
@@ -104,7 +107,9 @@ export function RunCaseDefects({
       <Dialog open={creating !== null} onOpenChange={(o) => !o && setCreating(null)}>
         <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
-            <DialogTitle>New defect from {rc.displayId}</DialogTitle>
+            <DialogTitle>
+              {t('New defect from {displayId}', { displayId: rc.displayId })}
+            </DialogTitle>
           </DialogHeader>
           {creating && (
             <CreateDefectBody
@@ -120,7 +125,9 @@ export function RunCaseDefects({
       <Dialog open={linking} onOpenChange={setLinking}>
         <DialogContent className="sm:max-w-[620px]">
           <DialogHeader>
-            <DialogTitle>Link a defect to {rc.displayId}</DialogTitle>
+            <DialogTitle>
+              {t('Link a defect to {displayId}', { displayId: rc.displayId })}
+            </DialogTitle>
           </DialogHeader>
           {linking && (
             <LinkDefectBody
@@ -174,6 +181,7 @@ function LinkDefectBody({
   linked: ReadonlySet<number>;
   onDone: () => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   const [q, setQ] = useState('');
   const debounced = useDebouncedValue(q.trim(), 250);
@@ -189,7 +197,7 @@ function LinkDefectBody({
     setBusyId(defectId);
     try {
       await link.mutateAsync({ defectId, runCaseId });
-      notifySuccess(`${key} linked.`);
+      notifySuccess(translateNow('{key} linked.', { key }));
       onDone();
     } catch (err) {
       notifyError(err, 'Could not link the defect');
@@ -201,8 +209,8 @@ function LinkDefectBody({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <SearchInput
-        placeholder="Search key (BUG-12), title or Jira key"
-        aria-label="Search defects"
+        placeholder={t('Search key (BUG-12), title or Jira key')}
+        aria-label={t('Search defects')}
         value={q}
         onValueChange={setQ}
         autoFocus
@@ -214,7 +222,7 @@ function LinkDefectBody({
       ) : items.length === 0 ? (
         <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
           <Bug className="size-4" aria-hidden />
-          {debounced ? 'No defect matches.' : 'No other defects in this project.'}
+          {debounced ? t('No defect matches.') : t('No other defects in this project.')}
         </p>
       ) : (
         <div className="flex max-h-[360px] flex-col gap-1 overflow-y-auto">
@@ -227,9 +235,7 @@ function LinkDefectBody({
               onClick={() => void onLink(d.id, d.key)}
               className="flex items-center gap-2 rounded-lg border border-[#e3e6ea] px-2.5 py-2 text-left hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60"
             >
-              <span className="shrink-0 font-mono text-sm font-semibold text-[#1971c2]">
-                {d.key}
-              </span>
+              <span className="shrink-0 font-mono text-sm font-semibold text-primary">{d.key}</span>
               <span className="min-w-0 flex-1 truncate text-sm" title={d.title}>
                 {d.title}
               </span>
@@ -245,7 +251,7 @@ function LinkDefectBody({
       )}
       <DialogFooter>
         <Button variant="outline" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </DialogFooter>
     </div>

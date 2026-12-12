@@ -12,6 +12,7 @@ import {
 import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale/th';
 import { TH } from './th';
+import { getCurrentLocale, setCurrentLocale } from './current';
 
 export const LOCALES = ['en', 'th'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -20,9 +21,29 @@ export const LOCALE_LABELS: Record<Locale, string> = { en: 'English', th: 'ภ�
 
 const STORAGE_KEY = 'tmt.locale';
 
-/** Text in the chosen language; text that has no translation is returned unchanged. */
-export function translate(locale: Locale, text: string): string {
-  return locale === 'th' ? (TH[text] ?? text) : text;
+/** Values filled into the `{name}` marks of a text. */
+/** Like a React child: missing values (`undefined`, `null`, `false`) show as nothing. */
+export type TextValues = Readonly<Record<string, string | number | boolean | null | undefined>>;
+
+/**
+ * Text in the chosen language; text that has no translation is returned unchanged. `{name}` marks
+ * in the text are replaced by `values.name`, in English as well as in Thai.
+ */
+export function translate(locale: Locale, text: string, values?: TextValues): string {
+  const base = locale === 'th' ? (TH[text] ?? text) : text;
+  if (!values) return base;
+  return base.replace(/\{(\w+)\}/g, (mark, name: string) =>
+    name in values ? shown(values[name]) : mark,
+  );
+}
+
+function shown(value: TextValues[string]): string {
+  return value === undefined || value === null || typeof value === 'boolean' ? '' : String(value);
+}
+
+/** `translate` in the language in use; for text shown by plain functions such as toasts. */
+export function translateNow(text: string, values?: TextValues): string {
+  return translate(getCurrentLocale(), text, values);
 }
 
 function readStored(): Locale | null {
@@ -49,21 +70,26 @@ interface LocaleValue {
 
 const LocaleContext = createContext<LocaleValue>({ locale: 'en', setLocale: () => undefined });
 
-/** The language of the menu and page titles; remembered per browser. English until chosen. */
+/** The language of the whole app; remembered per browser. English until chosen. */
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en');
 
   // Read after mount so the first render matches the server's.
   useEffect(() => {
     const stored = readStored();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, unknown while rendering on the server
-    if (stored) setLocaleState(stored);
+    if (stored) {
+      setCurrentLocale(stored); // before the re-render, so plain helpers already speak the new language
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, unknown while rendering on the server
+      setLocaleState(stored);
+    }
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale;
+    setCurrentLocale(locale);
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
+    setCurrentLocale(next); // before the re-render, so plain helpers already speak the new language
     setLocaleState(next);
     store(next);
   }, []);
@@ -87,7 +113,10 @@ export function useRelativeTime(): (iso: string) => string {
 }
 
 /** `t('Defects')` → "ข้อบกพร่อง" in Thai. */
-export function useT(): (text: string) => string {
+export function useT(): (text: string, values?: TextValues) => string {
   const { locale } = useLocale();
-  return useCallback((text: string) => translate(locale, text), [locale]);
+  return useCallback(
+    (text: string, values?: TextValues) => translate(locale, text, values),
+    [locale],
+  );
 }

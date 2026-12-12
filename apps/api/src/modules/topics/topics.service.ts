@@ -150,11 +150,16 @@ export class TopicsService {
     }
 
     const groups = new Map<string, TopicGroupDTO>();
+    const options = new Map<string, Map<number, string>>();
+    const wantTopic = q.topic?.toLowerCase();
     for (const run of runs) {
       const list = runDtos.get(run.suiteId);
-      if (!list || groups.get(topicOf(run.suite))?.suites.some((s) => s.suite.id === run.suiteId)) {
-        continue;
-      }
+      if (!list) continue;
+      const topic = topicOf(run.suite);
+      options.set(topic, (options.get(topic) ?? new Map()).set(run.suite.id, run.suite.name));
+      if (wantTopic !== undefined && topic.toLowerCase() !== wantTopic) continue;
+      if (q.suiteId !== undefined && run.suiteId !== q.suiteId) continue;
+      if (groups.get(topic)?.suites.some((s) => s.suite.id === run.suiteId)) continue;
       const counts = sumCounts(list.map((r) => r.counts));
       const state = stateOf(counts);
       const due = earliest(list.filter((r) => r.state !== 'done').map((r) => r.dueDate));
@@ -167,7 +172,6 @@ export class TopicsService {
         dueDate: due,
         overdue: list.some((r) => r.overdue),
       };
-      const topic = topicOf(run.suite);
       const group = groups.get(topic) ?? {
         topic,
         suites: [],
@@ -201,6 +205,10 @@ export class TopicsService {
       user,
       timezone: tz,
       topics: [...groups.values()],
+      filterOptions: [...options].map(([topic, suites]) => ({
+        topic,
+        suites: [...suites].map(([id, name]) => ({ id, name })),
+      })),
       suitesWithoutRuns,
     };
   }

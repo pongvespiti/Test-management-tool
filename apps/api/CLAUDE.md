@@ -1,50 +1,53 @@
-# CLAUDE.md — apps/api (`@tmt/api`, NestJS)
+# apps/api — NestJS REST API
 
-REST API ของ TMT: auth/authorisation, use case, persistence, OpenAPI. อ่าน `../../CLAUDE.md` ก่อน
+Follow the root `CLAUDE.md` and `docs/conventions.md` (API section). Key points:
 
-## โครงสร้าง
+- Layout: `src/common` (decorators, guards, errors), `src/config` (env schema + typed `AppConfig`;
+  never read `process.env` elsewhere), `src/prisma` (`this.prisma.db`), `src/modules/<feature>/`
+  with `*.module.ts`, `*.controller.ts` (HTTP only), `*.service.ts` (use cases),
+  `*.queries.ts` (shared reads), `*.mapper.ts` (row → DTO, pure).
+- Every project route has `@ProjectPermission('<key>')` (keys/min roles in `PERMISSIONS` of
+  `@tmt/shared`); `@AdminOnly()`, `@SessionOnly()`, `@TechnicianAllowed()` where needed; list error
+  codes with `@ApiErrorCodes(...)`. Every route needs an entry in
+  `src/modules/openapi/route-docs.ts` (a test fails otherwise).
+- Validate with the shared Zod schemas (`@Body({ schema })`, `@Query`, `@Param('x', ID)`); errors
+  are `AppException` helpers with stable `UPPER_SNAKE` codes.
+- Prisma only; multi-step changes in `$transaction`; write an activity entry
+  (`ActivityService.log(tx, …)`) in the same transaction; filter by the project from
+  `@CurrentProject()`.
+- DTOs, enums, limits and result lists come from `@tmt/shared`. Lists the web needs are served by
+  `GET /api/v1/options` (`modules/options`), driven by env (`REPORT_PERIOD_DAYS`,
+  `REPORT_DEFAULT_DAYS`, `TOKEN_EXPIRY_DAYS`, `TOKEN_DEFAULT_EXPIRY_DAYS`, `NOTIFICATION_POLL_SECONDS`, `REMINDER_SWEEP_MINUTES`, `DEVICE_HELD_REMINDER_DAYS`) and shared constants.
+- ESM: relative imports end in `.js`. Prisma JSON columns: cast with
+  `as unknown as Prisma.InputJsonValue`, use `Prisma.DbNull` for null.
 
-```
-src/
-  common/     decorators (@ProjectPermission, @AdminOnly, @SessionOnly, @TechnicianAllowed, @ApiErrorCodes),
-              guards, errors (AppException), http, security (CSRF, rate limit), types
-  config/     env.schema.ts (Zod) + AppConfig — inject AppConfig, ห้ามอ่าน process.env ตรง ๆ
-  prisma/     PrismaService (client เดียว) → this.prisma.db
-  modules/<feature>/  *.module.ts, *.controller.ts, *.service.ts, *.queries.ts, *.mapper.ts, *.spec.ts
-  scripts/    seed.ts, demo-data.ts  (pnpm db:seed)
-test/         *.e2e-spec.ts + helpers.ts (createTestApp, createUser, login), unit fixtures ใน test/unit
-```
+## Recently added server features (Device under test work)
 
-โมดูล: auth, users, projects, library, imports, execution, defects, templates, reports (+traceability,
-compare), dimensions, requirements, sessions, dashboard, topics, my-work, notifications, devices,
-**stands** (ของแล็บ), collab, integrations (Jira), automation (JUnit), activity, storage, openapi, health
+- `test-plan` module: `test_plan_rows.device_table` (+by/at) per row; saving a table clears the
+  typed `device` text; `deviceTable: null` resets to values from runs. DTO adds `deviceTable`,
+  `generatedDeviceTable`, `deviceTableEdited`, `deviceRuns` (latest run per environment).
+- `PUT …/test-plan/print-setup` (needs `writePlans`, allowed on completed plans; presentation only)
+  stores `test_plans.print_setup`.
+- Project `deviceTableSettings` (projects.device_table_settings, lead edits through PATCH project);
+  per-user view in `users.device_table_view` via `PUT /auth/me/preferences`.
+- Reminders (`notifications/reminders.*`): `ReminderScheduler` (timer, off when `REMINDER_SWEEP_MINUTES=0`, always off in tests) calls `RemindersService.sweepAll`; pure date rules in `reminder-rules.ts`; kinds `due_soon`/`overdue` (runs, releases), `booking_soon`, `device_held`; dedupe key per event.
+- Project run list: `GET /projects/:id/runs` (`execution/runs.controller.ts` → `RunsService.listForProject`, filter rules in `execution/run-list.ts`; query `listProjectRunsQuerySchema`: `q`, `planId`, `topic`, `suiteId`, `planStatus` csv, `testerId`, `buildId`, `from`/`to` matching tested date or due date; newest change first; `Paged<RunDTO>`). Runs are still created and exported per plan.
+- Topics (`topics/topics.service.ts`): `GET /projects/:id/topics` accepts `topic` and `suiteId` (filter) and returns `filterOptions` (all topics with sub-topics before filtering).
+- Case sets (`library/case-sets.*`): reusable named groups of cases of one suite (`/projects/:id/case-sets`, add/remove cases, max `MAX_CASE_SET_CASES`); `caseSetId` in the run case filter (`execution/snapshot.ts`, `BAD_CASE_SET` 422).
+- Stand requests of kind `other` (technician work without a stand: `title`, `standId` null); completing one changes no stand.
+- Device library (tree of typed items) with revision check (409 on stale save); `GET …/device-library/rename-preview` counts runs a rename would change and runs it skips; rename, map and normalize-runs never touch runs of completed plans.
+- Stand QR pages: `GET /stands/code/:code`, stand problems (`stand_issues`: `POST /stands/:id/issues`
+  by anyone, `GET /stands/issues`, `POST /stands/issues/:id/resolve` technicians/admins; technicians
+  get a `stand_issue` notification; `StandDTO.openIssues`), `GET …/devices/:deviceId`,
+  `OptionsDTO.publicUrl` (from `PUBLIC_URL`).
 
-## กฎการเขียนโค้ด
+## Tests
 
-- **Controller** = HTTP เท่านั้น; ทุก project route มี `@ProjectPermission('<key>')` (key อยู่ใน
-  `PERMISSIONS` ของ `@tmt/shared`), validate ด้วย `@Body({ schema })` / `@Query({ schema })` /
-  `@Param('x', ID)` ใช้ Zod จาก shared — ห้าม validate เอง
-- **ทุก route ใหม่ต้องเพิ่มใน `src/modules/openapi/route-docs.ts`** — `test/openapi.e2e-spec.ts` จะ fail ถ้าขาด
-- **Error**: โยน `AppException` helper (`notFound`, `conflict`, `unprocessable`, `forbidden`) พร้อม code
-  `UPPER_SNAKE` คงที่; unique violation ใช้ `isUniqueViolation(e, 'constraint')`
-- **Data**: Prisma เท่านั้น; ถ้าจำเป็นต้อง raw ใช้ `$queryRaw` แบบ tagged template; งานหลายขั้นใช้
-  `this.prisma.db.$transaction(async (tx) => …)` แล้วส่ง `tx` ต่อ
-- **Audit**: ทุกการเปลี่ยนแปลงเรียก `ActivityService.log(tx, …)` ใน transaction เดียวกัน
-- **Project scoping**: ทุก query กรองด้วย project id จาก `@CurrentProject()`; id ของโปรเจกต์อื่น → 404/422
-- ข้ามโมดูลได้ผ่าน `*.queries.ts` / `*.mapper.ts` หรือ service ที่ export — ห้าม import controller
-- **ESM (NodeNext)**: relative import ลงท้าย `.js`; dependency ต้องเป็น ESM หรือ CJS ธรรมดา (Jest รัน native ESM)
-- บัญชีช่างผ่าน guard เฉพาะ route ที่มี `@TechnicianAllowed`; notification ระดับแล็บมี `project_id = null`
-- ไฟล์ evidence stream ลง `DATA_DIR/tmp/uploads` (hash ระหว่างทาง) แล้ว rename เข้า storage
-  สูงสุด `MAX_ATTACHMENT_MB`; ไฟล์ import/template ตรวจในหน่วยความจำ สูงสุด `MAX_UPLOAD_MB`
-
-## เทสต์
-
-```bash
-pnpm --filter @tmt/api test        # unit: สร้าง service ตรง ๆ กับ createPrismaMock()
-pnpm --filter @tmt/api test:e2e    # e2e: PostgreSQL จริงจาก TEST_DATABASE_URL (ถูก drop/สร้างใหม่!)
-```
-
-- `import { describe, expect, it, jest } from '@jest/globals'`
-- Unit: assert Prisma call ที่สำคัญ (where, data) และ error code
-- E2E: ครอบคลุม HTTP → DB, สิทธิ์ของแต่ละ role และ error code ของทุกโมดูล
-- เพิ่มตารางใหม่ → อัปเดต `ALL_TABLES` ใน `packages/database/src/tables.ts` ด้วย (ใช้ล้าง DB เทสต์)
+- Unit: `pnpm --filter @tmt/api test` (Prisma mocked via `test/unit`). Needs
+  `NODE_OPTIONS=--experimental-vm-modules` if you call jest directly.
+- E2E: `pnpm --filter @tmt/api test:e2e` against `TEST_DATABASE_URL` (the DB is dropped and
+  re-created). Helpers: `createTestApp()`, `createUser()`, `login()` in `test/helpers.ts`.
+- New migrations must also be applied to the test database used by e2e (the helpers do it from the
+  migration folder).
+- Pending here: nothing specific; R4 Excel touches `packages/excel` and the export routes in
+  `modules/reports` / `modules/test-plan`.

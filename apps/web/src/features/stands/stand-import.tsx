@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useImportStandSheet } from '@/lib/api/stands';
+import { useImportStandSheet } from '@/services/stands';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { BLUE, GRAY, GREEN } from '@/lib/status';
 import { useStandsT } from './stand-i18n';

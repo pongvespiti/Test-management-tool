@@ -1,6 +1,9 @@
 import {
   SUMMARY_BUILD,
+  SUMMARY_FUNCTION,
   SUMMARY_RELEASE,
+  SUMMARY_RUN,
+  SUMMARY_SUITE,
   SUMMARY_TOPIC,
   addCounts,
   emptyCounts,
@@ -13,6 +16,12 @@ import {
   type SummaryFilters,
 } from '@tmt/shared';
 
+/** Result counts of one function of a run (summary group of its cases, else their top section). */
+export interface SummaryFunction {
+  name: string;
+  counts: StatusCounts;
+}
+
 /** One run with its result counts, as the summary sees it. */
 export interface SummaryRun {
   id: number;
@@ -20,14 +29,18 @@ export interface SummaryRun {
   code: string;
   environment: readonly EnvEntryDTO[];
   topic: string | null;
+  /** Suite (sub-topic) name. */
+  suite: string;
   release: string | null;
   build: string | null;
   counts: StatusCounts;
+  /** Counts per function, in case order; optional (then the function dimension is not offered). */
+  functions?: readonly SummaryFunction[];
 }
 
 export interface SummaryOptions {
-  rows: string | null;
-  cols: string | null;
+  rows: readonly string[];
+  cols: readonly string[];
   filters: SummaryFilters;
   /** Labels of the project's environment lists, in list order (decides the order of dimensions). */
   labelOrder: readonly string[];
@@ -35,15 +48,24 @@ export interface SummaryOptions {
 
 const BUILTINS: readonly { key: string; label: string }[] = [
   { key: SUMMARY_TOPIC, label: 'Topic' },
+  { key: SUMMARY_SUITE, label: 'Sub-topic (suite)' },
+  { key: SUMMARY_RUN, label: 'Test ID' },
+  { key: SUMMARY_FUNCTION, label: 'Function' },
   { key: SUMMARY_RELEASE, label: 'Release' },
   { key: SUMMARY_BUILD, label: 'Build' },
 ];
 
+/** Built-ins listed in the order the runs come in (not sorted by value). */
+const IN_RUN_ORDER = new Set([SUMMARY_RUN, SUMMARY_FUNCTION]);
+
 /** The value a run has on one dimension; '' when the run does not say. */
 export function valueOfRun(run: SummaryRun, key: string): string {
-  if (key === SUMMARY_TOPIC) return run.topic?.trim() ?? '';
+  if (key === SUMMARY_TOPIC) return run.topic?.trim() || run.suite.trim();
+  if (key === SUMMARY_SUITE) return run.suite.trim();
+  if (key === SUMMARY_RUN) return run.code;
   if (key === SUMMARY_RELEASE) return run.release?.trim() ?? '';
   if (key === SUMMARY_BUILD) return run.build?.trim() ?? '';
+  if (key === SUMMARY_FUNCTION) return '';
   const k = envKey(key);
   const entry = run.environment.find((e) => envKey(e.label) === k);
   return entry?.value.trim() ?? '';
@@ -57,10 +79,21 @@ export function compareValues(a: string, b: string): number {
   return a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
 }
 
-function matches(run: SummaryRun, filters: SummaryFilters, skip?: string): boolean {
+/** A run, or one function of a run when the function dimension is in use. */
+interface Item {
+  run: SummaryRun;
+  fn: string;
+  counts: StatusCounts;
+}
+
+function valueOf(item: Item, key: string): string {
+  return key === SUMMARY_FUNCTION ? item.fn : valueOfRun(item.run, key);
+}
+
+function matches(item: Item, filters: SummaryFilters, skip?: string): boolean {
   for (const [key, values] of Object.entries(filters)) {
     if (key === skip || values.length === 0) continue;
-    const v = envKey(valueOfRun(run, key));
+    const v = envKey(valueOf(item, key));
     if (!values.some((x) => envKey(x) === v)) return false;
   }
   return true;
@@ -84,13 +117,47 @@ function environmentLabels(runs: readonly SummaryRun[], order: readonly string[]
   return [...listed, ...extra.toSorted().map((k) => seen.get(k)!)];
 }
 
+function itemsOf(runs: readonly SummaryRun[], byFunction: boolean): Item[] {
+  return runs.flatMap((run) =>
+    byFunction && run.functions && run.functions.length > 0
+      ? run.functions.map((f) => ({ run, fn: f.name, counts: f.counts }))
+      : [{ run, fn: '', counts: run.counts }],
+  );
+}
+
+/** Compares value tuples position by position (run and function keep their first-seen order). */
+function tupleComparer(keys: readonly string[], rank: Map<string, Map<string, number>>) {
+  return (a: readonly string[], b: readonly string[]): number => {
+    for (let i = 0; i < keys.length; i++) {
+      const order = rank.get(keys[i]!);
+      const d = order
+        ? (order.get(a[i]!) ?? 0) - (order.get(b[i]!) ?? 0)
+        : compareValues(a[i]!, b[i]!);
+      if (d !== 0) return d;
+    }
+    return 0;
+  };
+}
+
+const tupleId = (t: readonly string[]) => t.join('\u0001');
+
 /**
  * Filters the runs, offers the dimensions with the values seen (counted with the filters of the
  * other dimensions applied, so choosing Android narrows the OS versions) and sums the result
- * counts per row/column value. A dimension no run carries is not offered.
+ * counts per combination of row values × combination of column values. Several dimensions per
+ * side nest outer first (Unit × Mobile × OS ver). A dimension no run carries is not offered.
  */
 export function summaryOf(runs: readonly SummaryRun[], opts: SummaryOptions): SummaryDTO {
   const filters = opts.filters;
+  const hasFunctions = runs.some((r) => (r.functions?.length ?? 0) > 0);
+  const byFunction =
+    hasFunctions &&
+    (opts.rows.includes(SUMMARY_FUNCTION) ||
+      opts.cols.includes(SUMMARY_FUNCTION) ||
+      (filters[SUMMARY_FUNCTION]?.length ?? 0) > 0);
+  const allFunctions = itemsOf(runs, hasFunctions);
+  const items = itemsOf(runs, byFunction);
+
   const dims: { key: string; label: string; builtin: boolean }[] = [
     ...environmentLabels(runs, opts.labelOrder).map((label) => ({
       key: label,
@@ -101,53 +168,75 @@ export function summaryOf(runs: readonly SummaryRun[], opts: SummaryOptions): Su
   ];
   const dimensions: SummaryDimensionDTO[] = dims
     .map((d) => {
-      const counts = new Map<string, number>();
-      for (const r of runs) {
-        if (!matches(r, filters, d.key)) continue;
-        const v = valueOfRun(r, d.key);
-        counts.set(v, (counts.get(v) ?? 0) + 1);
+      // Options count runs; the function dimension looks at every function of the runs.
+      const source = d.key === SUMMARY_FUNCTION ? allFunctions : items;
+      const counts = new Map<string, Set<number>>();
+      for (const it of source) {
+        if (!matches(it, filters, d.key)) continue;
+        const v = valueOf(it, d.key);
+        const set = counts.get(v) ?? new Set<number>();
+        set.add(it.run.id);
+        counts.set(v, set);
       }
       for (const [key, values] of Object.entries(filters)) {
         if (envKey(key) !== envKey(d.key)) continue;
         for (const v of values)
-          if (![...counts.keys()].some((c) => envKey(c) === envKey(v))) counts.set(v, 0);
+          if (![...counts.keys()].some((c) => envKey(c) === envKey(v))) counts.set(v, new Set());
       }
       const options = [...counts.entries()]
-        .map(([value, n]) => ({ value, runs: n }))
+        .map(([value, set]) => ({ value, runs: set.size }))
         .toSorted((a, b) => compareValues(a.value, b.value));
       return { ...d, options };
     })
     // A dimension no run carries is of no use as a filter or grouping.
-    .filter((d) => runs.some((r) => valueOfRun(r, d.key) !== ''));
+    .filter((d) =>
+      (d.key === SUMMARY_FUNCTION ? allFunctions : items).some((it) => valueOf(it, d.key) !== ''),
+    );
 
-  const kept = runs.filter((r) => matches(r, filters));
+  const kept = items.filter((it) => matches(it, filters));
+  // First-seen order of runs and functions (runs come in plan order, functions in case order).
+  const rank = new Map<string, Map<string, number>>();
+  for (const key of [...opts.rows, ...opts.cols]) {
+    if (!IN_RUN_ORDER.has(key) || rank.has(key)) continue;
+    const order = new Map<string, number>();
+    for (const it of kept) {
+      const v = valueOf(it, key);
+      if (!order.has(v)) order.set(v, order.size);
+    }
+    rank.set(key, order);
+  }
+
   const cells = new Map<string, SummaryCellDTO>();
-  const rowSet = new Set<string>();
-  const colSet = new Set<string>();
+  const rowSet = new Map<string, string[]>();
+  const colSet = new Map<string, string[]>();
+  const runIds = new Set<number>();
   let total = emptyCounts();
-  for (const r of kept) {
-    const row = opts.rows ? valueOfRun(r, opts.rows) : '';
-    const col = opts.cols ? valueOfRun(r, opts.cols) : '';
-    rowSet.add(row);
-    colSet.add(col);
-    const id = `${row}\u0000${col}`;
+  for (const it of kept) {
+    const row = opts.rows.map((k) => valueOf(it, k));
+    const col = opts.cols.map((k) => valueOf(it, k));
+    rowSet.set(tupleId(row), row);
+    colSet.set(tupleId(col), col);
+    const id = `${tupleId(row)}\u0000${tupleId(col)}`;
     let cell = cells.get(id);
     if (!cell) {
       cell = { row, col, counts: emptyCounts(), runs: [] };
       cells.set(id, cell);
     }
-    cell.counts = addCounts(cell.counts, r.counts);
-    cell.runs.push({ id: r.id, planId: r.planId, code: r.code });
-    total = addCounts(total, r.counts);
+    cell.counts = addCounts(cell.counts, it.counts);
+    if (!cell.runs.some((r) => r.id === it.run.id)) {
+      cell.runs.push({ id: it.run.id, planId: it.run.planId, code: it.run.code });
+    }
+    runIds.add(it.run.id);
+    total = addCounts(total, it.counts);
   }
   return {
     dimensions,
-    rows: opts.rows,
-    cols: opts.cols,
-    rowValues: [...rowSet].toSorted(compareValues),
-    colValues: [...colSet].toSorted(compareValues),
+    rows: [...opts.rows],
+    cols: [...opts.cols],
+    rowValues: [...rowSet.values()].toSorted(tupleComparer(opts.rows, rank)),
+    colValues: [...colSet.values()].toSorted(tupleComparer(opts.cols, rank)),
     cells: [...cells.values()],
-    totals: { counts: total, runs: kept.length },
+    totals: { counts: total, runs: runIds.size },
     scopeRuns: runs.length,
   };
 }

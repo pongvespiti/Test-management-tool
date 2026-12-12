@@ -1,19 +1,14 @@
 'use client';
 
-import {
-  CASE_PRIORITIES,
-  CASE_PRIORITY_LABELS,
-  CASE_STATUS_LABELS,
-  type CasePriority,
-  type RunDTO,
-  type SectionNode,
-} from '@tmt/shared';
+import { CASE_PRIORITIES, type CasePriority, type RunDTO, type SectionNode } from '@tmt/shared';
+import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS } from '@/lib/labels';
 import { Info } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CaseSetField } from '@/features/case-sets/case-set-field';
 import {
   Dialog,
   DialogContent,
@@ -23,9 +18,10 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useAddRunCases } from '@/lib/api/automation';
-import { useSectionTree } from '@/lib/api/library';
-import { useTags } from '@/lib/api/shared-steps';
+import { useT, translateNow } from '@/lib/i18n';
+import { useAddRunCases } from '@/services/automation';
+import { useSectionTree } from '@/services/library';
+import { useTags } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
@@ -48,11 +44,13 @@ export function flattenSections(nodes: SectionNode[], depth = 0, out: MultiOptio
 }
 
 function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
+  const t = useT();
   const { projectId } = useProject();
   const id = useId();
   const tree = useSectionTree(projectId, run.suite.id);
   const tags = useTags(projectId);
   const add = useAddRunCases(projectId);
+  const [caseSetId, setCaseSetId] = useState<string | null>(null);
   const [sectionIds, setSectionIds] = useState<string[]>([]);
   const [priorities, setPriorities] = useState<CasePriority[]>([]);
   const [tagValues, setTagValues] = useState<string[]>([]);
@@ -60,7 +58,7 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
 
   const sectionOptions = useMemo(() => flattenSections(tree.data?.sections ?? []), [tree.data]);
   const tagOptions = useMemo(
-    () => (tags.data ?? []).map((t) => ({ value: t.tag, label: `${t.tag} (${t.count})` })),
+    () => (tags.data ?? []).map((tag) => ({ value: tag.tag, label: `${tag.tag} (${tag.count})` })),
     [tags.data],
   );
 
@@ -68,6 +66,7 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
     try {
       const res = await add.mutateAsync({
         runId: run.id,
+        ...(caseSetId !== null && { caseSetId: Number(caseSetId) }),
         ...(sectionIds.length > 0 && { sectionIds: sectionIds.map(Number) }),
         ...(priorities.length > 0 && { priorities }),
         ...(tagValues.length > 0 && { tags: tagValues }),
@@ -75,7 +74,13 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
       });
       if (res.added === 0)
         notifySuccess('No new cases matched — every matching case is already in the run.');
-      else notifySuccess(`${pluralize(res.added, 'case')} added to run ${run.code}.`);
+      else
+        notifySuccess(
+          translateNow('{cases} added to run {code}.', {
+            cases: pluralize(res.added, 'case'),
+            code: run.code,
+          }),
+        );
       onDone();
     } catch (err) {
       notifyError(err, 'Could not add the cases');
@@ -88,31 +93,43 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
         <Info />
         <AlertDescription>
           <p>
-            Cases come from suite <strong>{run.suite.name}</strong> and are appended in library
-            order. Cases already in this run are skipped. Empty filters include everything.
+            {t('Cases come from suite')} <strong>{run.suite.name}</strong>{' '}
+            {t(
+              'and are appended in library order. Cases already in this run are skipped. Empty filters include everything.',
+            )}
           </p>
         </AlertDescription>
       </Alert>
       {tree.isError && <ErrorAlert error={tree.error} onRetry={() => void tree.refetch()} />}
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-sections`}>Sections</Label>
+        <Label htmlFor={`${id}-set`}>{t('Case set')}</Label>
+        <CaseSetField
+          id={`${id}-set`}
+          projectId={projectId}
+          suiteId={run.suite.id}
+          value={caseSetId}
+          onChange={setCaseSetId}
+        />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor={`${id}-sections`}>{t('Sections')}</Label>
         <MultiSelect
           id={`${id}-sections`}
           aria-describedby={`${id}-sections-hint`}
-          placeholder="All sections"
-          emptyText="No sections"
+          placeholder={t('All sections')}
+          emptyText={t('No sections')}
           options={sectionOptions}
           value={sectionIds}
           onChange={setSectionIds}
           disabled={tree.isPending}
         />
         <p id={`${id}-sections-hint`} className="text-xs text-muted-foreground">
-          Includes their sub-sections
+          {t('Includes their sub-sections')}
         </p>
       </div>
       <div className="grid gap-2">
         <p id={`${id}-priority`} className="text-sm font-medium">
-          Priority
+          {t('Priority')}
         </p>
         <ToggleGroup
           type="multiple"
@@ -131,12 +148,12 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
         </ToggleGroup>
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={`${id}-tags`}>Tags</Label>
+        <Label htmlFor={`${id}-tags`}>{t('Tags')}</Label>
         <MultiSelect
           id={`${id}-tags`}
           aria-describedby={`${id}-tags-hint`}
-          placeholder="Any tag"
-          emptyText="No tags in this project"
+          placeholder={t('Any tag')}
+          emptyText={t('No tags in this project')}
           options={tagOptions}
           value={tagValues}
           onChange={setTagValues}
@@ -144,14 +161,16 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
           disabled={tags.isPending}
         />
         <p id={`${id}-tags-hint`} className="text-xs text-muted-foreground">
-          Cases with at least one of these tags
+          {t('Cases with at least one of these tags')}
         </p>
       </div>
       <div className="grid gap-1.5">
         <p id={`${id}-status`} className="text-sm font-medium">
-          Review status
+          {t('Review status')}
         </p>
-        <p className="text-xs text-muted-foreground">Only ready cases are normally executed</p>
+        <p className="text-xs text-muted-foreground">
+          {t('Only ready cases are normally executed')}
+        </p>
         <div role="group" aria-labelledby={`${id}-status`} className="mt-1 flex flex-wrap gap-4">
           {REVIEW_STATUSES.map((s) => (
             <label key={s} className="flex items-center gap-2 text-sm">
@@ -173,14 +192,14 @@ function AddCasesForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
       </div>
       <DialogFooter className="mt-1">
         <Button variant="outline" onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           onClick={() => void submit()}
           loading={add.isPending}
           disabled={statuses.length === 0}
         >
-          Add cases
+          {t('Add cases')}
         </Button>
       </DialogFooter>
     </div>
@@ -200,11 +219,12 @@ export function AddCasesDialog({
   run: RunDTO;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[620px]">
         <DialogHeader>
-          <DialogTitle>Add cases to {run.code}</DialogTitle>
+          <DialogTitle>{t('Add cases to {code}', { code: run.code })}</DialogTitle>
         </DialogHeader>
         {open && <AddCasesForm run={run} onDone={onClose} />}
       </DialogContent>

@@ -11,9 +11,8 @@ import { BulkActionsBar } from './bulk-actions-bar';
 import { CaseTable, type TableSelection } from './case-table';
 import { CaseToolbar } from './case-toolbar';
 import { LoadingOverlay, PagePagination } from '@/components/common/list-controls';
+import { useT } from '@/lib/i18n';
 import type { CasesUrlPatch, CasesUrlState } from './use-cases-url-state';
-
-export const PAGE_SIZE = 50;
 
 interface CaseListPanelProps {
   suite: SuiteDTO;
@@ -44,16 +43,19 @@ export function CaseListPanel({
   onOpen,
   selection,
 }: CaseListPanelProps) {
+  const t = useT();
   const page = cases.data;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // The server decides the page size and reports it with every page.
+  const pageSize = page?.pageSize ?? 1;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const columns = useMemo(() => suite.fieldDefs.filter((f) => f.showInTable), [suite.fieldDefs]);
   const filtered = Boolean(
     url.q || url.caseType || url.status || url.priority.length > 0 || url.tag,
   );
-  const from = total === 0 ? 0 : (url.page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(total, url.page * PAGE_SIZE);
+  const from = total === 0 ? 0 : (url.page - 1) * pageSize + 1;
+  const to = Math.min(total, url.page * pageSize);
 
   const tableSelection: TableSelection | undefined = selection && {
     ids: selection.ids,
@@ -84,7 +86,7 @@ export function CaseListPanel({
           />
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {page
-              ? total > PAGE_SIZE
+              ? total > pageSize
                 ? `${from}–${to} of ${formatNumber(total)}`
                 : pluralize(total, 'case')
               : ''}
@@ -102,7 +104,7 @@ export function CaseListPanel({
       <div className="relative border-t">
         <LoadingOverlay visible={cases.isFetching && !cases.isPending} />
         {cases.isPending ? (
-          <p className="p-4 text-sm text-muted-foreground">Loading test cases…</p>
+          <p className="p-4 text-sm text-muted-foreground">{t('Loading test cases…')}</p>
         ) : cases.error ? (
           <div className="p-4">
             <ErrorAlert error={cases.error} onRetry={() => void cases.refetch()} />
@@ -111,11 +113,11 @@ export function CaseListPanel({
           <EmptyState
             compact
             icon={<TextSearch className="size-6" strokeWidth={1.6} />}
-            title={filtered ? 'No test cases match' : 'No test cases here yet'}
+            title={filtered ? t('No test cases match') : t('No test cases here yet')}
             description={
               filtered
-                ? 'Change the search or filters.'
-                : 'Create a case, pick another section, or import the suite from Excel.'
+                ? t('Change the search or filters.')
+                : t('Create a case, pick another section, or import the suite from Excel.')
             }
           />
         ) : (

@@ -1,4 +1,5 @@
-import { RESULT_LABELS, stepsToText, type RunCaseDTO, type RunDTO } from '@tmt/shared';
+import { stepsToText, type RunCaseDTO, type RunDTO } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import type { DefectPrefill } from '../defects/defect-model';
 import type { ResultDraft } from './drafts';
 

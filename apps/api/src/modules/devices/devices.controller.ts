@@ -32,9 +32,19 @@ export class DevicesController {
     return this.devices.list(ctx, me, q);
   }
 
+  @Get(':deviceId')
+  @ProjectPermission('read')
+  @ApiErrorCodes('DEVICE_NOT_FOUND')
+  get(
+    @CurrentProject() ctx: ProjectContext,
+    @Param('deviceId', ID) deviceId: number,
+  ): Promise<DeviceDTO> {
+    return this.devices.get(ctx, deviceId);
+  }
+
   @Post()
   @ProjectPermission('writeDevices')
-  @ApiErrorCodes('DEVICE_NAME_TAKEN')
+  @ApiErrorCodes('DEVICE_NAME_TAKEN', 'UNKNOWN_LIBRARY_ITEM')
   create(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
@@ -45,7 +55,7 @@ export class DevicesController {
 
   @Patch(':deviceId')
   @ProjectPermission('writeDevices')
-  @ApiErrorCodes('DEVICE_NOT_FOUND', 'DEVICE_NAME_TAKEN', 'DEVICE_IN_USE')
+  @ApiErrorCodes('DEVICE_NOT_FOUND', 'DEVICE_NAME_TAKEN', 'DEVICE_IN_USE', 'UNKNOWN_LIBRARY_ITEM')
   update(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,

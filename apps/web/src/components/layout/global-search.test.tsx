@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { CaseSearchHit, CaseSearchResultDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
+import { testOptions } from '@/features/cases/test-utils';
 import { mockRouter, resetNavigation, setNavigation } from '@/test/mocks/next-navigation';
 import { jsonResponse, makeProject, renderWithProviders } from '@/test/render';
 import { GlobalSearch } from './global-search';
@@ -33,7 +34,11 @@ describe('GlobalSearch', () => {
   beforeEach(() => {
     resetNavigation();
     fetchMock = jest.fn() as FetchMock;
-    globalThis.fetch = fetchMock;
+    // GET /options is answered here; `fetchMock` only sees the search requests.
+    globalThis.fetch = ((input, init) =>
+      String(input).endsWith('/options')
+        ? Promise.resolve(jsonResponse(testOptions()))
+        : fetchMock(input, init)) as typeof fetch;
   });
   afterEach(() => {
     globalThis.fetch = realFetch;

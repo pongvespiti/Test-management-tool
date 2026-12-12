@@ -6,7 +6,7 @@ export function makeTopicRun(over: Partial<TopicRunDTO> = {}): TopicRunDTO {
   return {
     id: 7,
     code: 'KR_01',
-    scenario: 'Model A · Pixel 9',
+    scenario: 'Model A · Phone K9',
     planId: 2,
     planDocNo: '26TR-TEAM-11-001',
     planStatus: 'in_progress',
@@ -71,6 +71,15 @@ export function makeTopics(over: Partial<TopicsDTO> = {}): TopicsDTO {
         counts: { ...emptyCounts(), ok: 1, untested: 3 },
         total: 4,
         state: 'in_progress',
+      },
+    ],
+    filterOptions: [
+      {
+        topic: 'Adapter operation test',
+        suites: [
+          { id: 1, name: 'Adapter Model A' },
+          { id: 2, name: 'Adapter Model B' },
+        ],
       },
     ],
     suitesWithoutRuns: [{ id: 9, name: 'Modbus system test', topic: 'Modbus system test' }],

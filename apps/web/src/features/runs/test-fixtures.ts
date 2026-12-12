@@ -33,7 +33,14 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     planTitle: 'FW 2.4 regression',
     planStatus: 'in_progress',
     planReleaseId: 4,
-    suite: { id: 1, name: 'Unit operation test', prefix: 'UOT', fieldDefs: [] },
+    suite: {
+      id: 1,
+      name: 'Unit operation test',
+      prefix: 'UOT',
+      fieldDefs: [],
+      topic: null,
+      sortOrder: 1,
+    },
     code: 'KR_01',
     scenario: 'Korea model',
     environment: [
@@ -46,6 +53,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     judgement: null,
     judgementNote: null,
     remark: null,
+    reportDocNo: '',
     sortOrder: 0,
     counts: counts({ untested: 2, ok: 1, ng: 1 }),
     suggestedJudgement: 'not_pass',

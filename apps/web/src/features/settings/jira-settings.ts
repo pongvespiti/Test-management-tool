@@ -1,5 +1,5 @@
 import { jiraConfigSchema, type JiraAuthType, type JiraConfigDTO } from '@tmt/shared';
-import type { JiraConfigBody } from '@/lib/api/integrations';
+import type { JiraConfigBody } from '@/services/integrations';
 import { schemaErrors, type FlatErrors } from '@/lib/form-errors';
 
 /** Values of the Jira settings form (the secret is never loaded, only typed). */

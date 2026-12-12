@@ -29,6 +29,7 @@ const placeholders = {
   requirements: ['${table:requirements.key}', '${table:requirements.status}'],
   dimensions: ['${table:dimensions.value}'],
   sessions: ['${table:sessions.key}'],
+  topics: ['${table:topics.subTopic}'],
 };
 
 const check = (overrides: Partial<TemplateCheckDTO> = {}): TemplateCheckDTO => ({

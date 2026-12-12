@@ -2,13 +2,12 @@
 
 import {
   DEFECT_SEVERITIES,
-  DEFECT_SEVERITY_LABELS,
   DEFECT_STATUSES,
-  DEFECT_STATUS_LABELS,
   OPEN_DEFECT_STATUSES,
   type DefectSeverity,
   type DefectStatus,
 } from '@tmt/shared';
+import { DEFECT_SEVERITY_LABELS, DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { Bug, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -33,9 +32,10 @@ import {
 import { Toggle } from '@/components/ui/toggle';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useDefects } from '@/lib/api/defects';
-import { useIntegrationsStatus } from '@/lib/api/integrations';
-import { useMembers } from '@/lib/api/projects';
+import { useT } from '@/lib/i18n';
+import { useDefects } from '@/services/defects';
+import { useIntegrationsStatus } from '@/services/integrations';
+import { useMembers } from '@/services/projects';
 import { formatDateTime, formatNumber, formatRelative, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
@@ -49,7 +49,6 @@ import { jiraIssueUrl } from './defect-model';
 import { JiraKey } from './jira';
 import { useDefectsUrlState } from './use-defects-url-state';
 
-const PAGE_SIZE = 50;
 const STATUS_OPTIONS = DEFECT_STATUSES.map((s) => ({ value: s, label: DEFECT_STATUS_LABELS[s] }));
 const SEVERITY_OPTIONS = DEFECT_SEVERITIES.map((s) => ({
   value: s,
@@ -79,6 +78,7 @@ export function DefectsPage() {
 
 /** Defect list: URL-synced filters, paged table with Jira keys, "New defect". */
 function DefectsList() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const { user } = useAuth();
   const router = useRouter();
@@ -98,7 +98,6 @@ function DefectsList() {
     buildId: url.buildId ?? undefined,
     assigneeId,
     page: url.page,
-    pageSize: PAGE_SIZE,
   });
   const openCount = useDefects(projectId, { status: OPEN_SET, pageSize: 1 });
 
@@ -124,7 +123,7 @@ function DefectsList() {
   const page = defects.data;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / (page?.pageSize ?? 1)));
   const filtered = Boolean(
     url.q ||
     url.status.length ||
@@ -138,13 +137,15 @@ function DefectsList() {
   const newButton = can('writeDefects') && (
     <Button onClick={() => creator.open('new')}>
       <Plus />
-      New defect
+
+      {t('New defect')}
     </Button>
   );
 
   return (
     <>
       <PageHeader
+        help="defects"
         title="Defects"
         subtitle={
           <>
@@ -159,8 +160,8 @@ function DefectsList() {
         <div className="flex flex-col gap-3 p-4 pb-3">
           <div className="flex flex-wrap items-end gap-3">
             <SearchInput
-              placeholder="Search key, title or Jira key"
-              aria-label="Search defects"
+              placeholder={t('Search key, title or Jira key')}
+              aria-label={t('Search defects')}
               className="max-w-[360px] flex-[1_1_240px]"
               value={text}
               onValueChange={(value) => {
@@ -179,8 +180,8 @@ function DefectsList() {
               }}
             />
             <MultiSelect
-              aria-label="Filter by status"
-              placeholder="All statuses"
+              aria-label={t('Filter by status')}
+              placeholder={t('All statuses')}
               searchable={false}
               options={STATUS_OPTIONS}
               value={url.status}
@@ -188,8 +189,8 @@ function DefectsList() {
               className="w-[230px]"
             />
             <MultiSelect
-              aria-label="Filter by severity"
-              placeholder="All severities"
+              aria-label={t('Filter by severity')}
+              placeholder={t('All severities')}
               searchable={false}
               options={SEVERITY_OPTIONS}
               value={url.severity}
@@ -198,33 +199,33 @@ function DefectsList() {
             />
             <div className="w-[190px]">
               <label htmlFor={`${id}-release`} className="sr-only">
-                Filter by release
+                {t('Filter by release')}
               </label>
               <ReleaseSelect
                 id={`${id}-release`}
                 projectId={projectId}
-                placeholder="All releases"
+                placeholder={t('All releases')}
                 value={url.releaseId}
                 onChange={(releaseId) => url.update({ releaseId })}
               />
             </div>
             <div className="w-[190px]">
               <label htmlFor={`${id}-build`} className="sr-only">
-                Filter by build
+                {t('Filter by build')}
               </label>
               <BuildSelect
                 id={`${id}-build`}
                 projectId={projectId}
                 releaseId={url.releaseId}
-                placeholder="All builds"
+                placeholder={t('All builds')}
                 value={url.buildId}
                 onChange={(buildId) => url.update({ buildId })}
               />
             </div>
             <ComboboxSelect
-              aria-label="Filter by assignee"
-              placeholder="Anyone"
-              clearLabel="Anyone"
+              aria-label={t('Filter by assignee')}
+              placeholder={t('Anyone')}
+              clearLabel={t('Anyone')}
               options={assigneeOptions}
               value={url.assignee === null ? null : String(url.assignee)}
               onChange={(v) => url.update({ assignee: v === 'me' ? 'me' : v ? Number(v) : null })}
@@ -240,11 +241,11 @@ function DefectsList() {
                 onPressedChange={() => url.update({ status: openOnly ? [] : OPEN_SET })}
                 className="h-7 rounded-full px-3 text-xs"
               >
-                Open defects only
+                {t('Open defects only')}
               </Toggle>
               {filtered && (
                 <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={url.clear}>
-                  Clear filters
+                  {t('Clear filters')}
                 </Button>
               )}
             </div>
@@ -257,7 +258,7 @@ function DefectsList() {
         <div className="relative border-t">
           <LoadingOverlay visible={defects.isFetching && !defects.isPending} />
           {defects.isPending ? (
-            <p className="p-4 text-sm text-muted-foreground">Loading defects…</p>
+            <p className="p-4 text-sm text-muted-foreground">{t('Loading defects…')}</p>
           ) : defects.isError ? (
             <div className="p-4">
               <ErrorAlert error={defects.error} onRetry={() => void defects.refetch()} />
@@ -265,11 +266,13 @@ function DefectsList() {
           ) : items.length === 0 ? (
             <EmptyState
               icon={<Bug className="size-6" strokeWidth={1.6} />}
-              title={filtered ? 'No defects match' : 'No defects yet'}
+              title={filtered ? t('No defects match') : t('No defects yet')}
               description={
                 filtered
-                  ? 'Change the search or the filters.'
-                  : 'Defects are usually created from an NG result on the run page, or here with “New defect”.'
+                  ? t('Change the search or the filters.')
+                  : t(
+                      'Defects are usually created from an NG result on the run page, or here with “New defect”.',
+                    )
               }
               action={!filtered ? newButton : undefined}
             />
@@ -277,15 +280,15 @@ function DefectsList() {
             <Table className="min-w-[1040px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[88px]">Key</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="w-[100px]">Severity</TableHead>
-                  <TableHead className="w-[80px]">Priority</TableHead>
-                  <TableHead className="w-[112px]">Status</TableHead>
-                  <TableHead className="w-[136px]">Assignee</TableHead>
-                  <TableHead className="w-[116px]">Release</TableHead>
-                  <TableHead className="w-[128px]">Jira</TableHead>
-                  <TableHead className="w-[104px]">Updated</TableHead>
+                  <TableHead className="w-[88px]">{t('Key')}</TableHead>
+                  <TableHead>{t('Title')}</TableHead>
+                  <TableHead className="w-[100px]">{t('Severity')}</TableHead>
+                  <TableHead className="w-[80px]">{t('Priority')}</TableHead>
+                  <TableHead className="w-[112px]">{t('Status')}</TableHead>
+                  <TableHead className="w-[136px]">{t('Assignee')}</TableHead>
+                  <TableHead className="w-[116px]">{t('Release')}</TableHead>
+                  <TableHead className="w-[128px]">{t('Jira')}</TableHead>
+                  <TableHead className="w-[104px]">{t('Updated')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -326,7 +329,7 @@ function DefectsList() {
                         <span
                           className={`block truncate ${d.assignee ? '' : 'text-muted-foreground'}`}
                         >
-                          {d.assignee?.displayName ?? 'Unassigned'}
+                          {d.assignee?.displayName ?? t('Unassigned')}
                         </span>
                       </TableCell>
                       <TableCell className="max-w-0">
@@ -377,7 +380,7 @@ function DefectsList() {
       <Dialog open={creator.opened} onOpenChange={(o) => !o && creator.close()}>
         <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
-            <DialogTitle>New defect</DialogTitle>
+            <DialogTitle>{t('New defect')}</DialogTitle>
           </DialogHeader>
           {creator.target && (
             <DefectForm

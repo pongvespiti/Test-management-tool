@@ -41,11 +41,19 @@ export const routes = {
       request: query?.request ?? undefined,
       model: query?.model ?? undefined,
     })}`,
+  /** Page behind a stand's QR sticker (mobile friendly). */
+  standPage: (code: string) => `/stands/code/${encodeURIComponent(code)}`,
+  /** Printable QR stickers for the stands. */
+  standStickers: '/stands/stickers',
 
   project,
   dashboard: project,
   plans: (projectId: Id) => `${project(projectId)}/plans`,
   plan: (projectId: Id, planId: Id) => `${project(projectId)}/plans/${planId}`,
+  testPlanForm: (projectId: Id, planId: Id) => `${project(projectId)}/plans/${planId}/form`,
+  testPlanPrint: (projectId: Id, planId: Id) => `${project(projectId)}/plans/${planId}/form/print`,
+  topicSummary: (projectId: Id, planId: Id, topic?: string) =>
+    `${project(projectId)}/plans/${planId}/summary${toQueryString({ topic })}`,
   runs: (projectId: Id) => `${project(projectId)}/runs`,
   run: (projectId: Id, runId: Id, query?: { case?: Id | null }) =>
     `${project(projectId)}/runs/${runId}${toQueryString({ case: query?.case ?? undefined })}`,
@@ -63,6 +71,11 @@ export const routes = {
   reviews: (projectId: Id) => `${project(projectId)}/reviews`,
   sharedSteps: (projectId: Id, query?: { step?: Id | null }) =>
     `${project(projectId)}/shared-steps${toQueryString({ step: query?.step ?? undefined })}`,
+  caseSets: (projectId: Id, query?: { suite?: Id | null; set?: Id | null }) =>
+    `${project(projectId)}/case-sets${toQueryString({
+      suite: query?.suite ?? undefined,
+      set: query?.set ?? undefined,
+    })}`,
   import: (projectId: Id, query?: { suite?: Id | null }) =>
     `${project(projectId)}/import${toQueryString({ suite: query?.suite ?? undefined })}`,
   defects: (projectId: Id) => `${project(projectId)}/defects`,
@@ -72,7 +85,12 @@ export const routes = {
   myWork: (projectId: Id, query?: { user?: Id | null }) =>
     `${project(projectId)}/my-work${toQueryString({ user: query?.user ?? undefined })}`,
   requirements: (projectId: Id) => `${project(projectId)}/requirements`,
-  devices: (projectId: Id) => `${project(projectId)}/devices`,
+  devices: (projectId: Id, tab?: 'lab' | 'library') =>
+    `${project(projectId)}/devices${tab === 'library' ? '?tab=library' : ''}`,
+  /** Page behind a device's QR sticker (mobile friendly). */
+  device: (projectId: Id, deviceId: Id) => `${project(projectId)}/devices/${deviceId}`,
+  /** Printable QR stickers for the devices of a project. */
+  deviceStickers: (projectId: Id) => `${project(projectId)}/devices/stickers`,
   notifications: (projectId: Id) => `${project(projectId)}/notifications`,
   sessions: (projectId: Id) => `${project(projectId)}/sessions`,
   session: (projectId: Id, sessionId: Id) => `${project(projectId)}/sessions/${sessionId}`,

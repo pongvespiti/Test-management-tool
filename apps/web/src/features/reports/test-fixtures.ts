@@ -4,6 +4,7 @@
  */
 import { jest } from '@jest/globals';
 import type {
+  BuildMatrixDTO,
   CompareDTO,
   CoverageRowDTO,
   DashboardDTO,
@@ -288,6 +289,63 @@ export function makeDashboard(overrides: Partial<DashboardDTO> = {}): DashboardD
         updatedAt: '2026-10-20T00:00:00.000Z',
       },
     ],
+    topics: [
+      {
+        topic: 'Unit operation',
+        suites: 2,
+        runs: 3,
+        counts: counts({ ok: 6, ng: 1, untested: 3 }),
+        state: 'in_progress',
+        dueDate: '2026-10-18',
+        overdue: true,
+      },
+      {
+        topic: 'Modbus system',
+        suites: 1,
+        runs: 1,
+        counts: counts({ ok: 4 }),
+        state: 'done',
+        dueDate: null,
+        overdue: false,
+      },
+    ],
+    dueRuns: {
+      total: 3,
+      items: [
+        {
+          id: 21,
+          code: 'KR_01',
+          scenario: 'AP mode · iOS',
+          planId: 7,
+          planDocNo: '26TR-TEAM-10-001',
+          topic: 'Unit operation',
+          tester: userRef(1, 'Alice Tester'),
+          dueDate: '2026-10-18',
+          daysLeft: -2,
+          counts: counts({ ok: 2, untested: 3 }),
+        },
+        {
+          id: 22,
+          code: 'KR_02',
+          scenario: null,
+          planId: 7,
+          planDocNo: '26TR-TEAM-10-001',
+          topic: 'Unit operation',
+          tester: null,
+          dueDate: '2026-10-20',
+          daysLeft: 0,
+          counts: counts({ untested: 4 }),
+        },
+      ],
+    },
+    requirements: {
+      total: 20,
+      passing: 14,
+      failing: 2,
+      inProgress: 2,
+      notCovered: 2,
+      needsReview: 1,
+    },
     ...overrides,
   };
 }
@@ -383,14 +441,14 @@ export function makeSummary(overrides: Partial<SummaryDTO> = {}): SummaryDTO {
         options: [{ value: 'Unit operation test', runs: 3 }],
       },
     ],
-    rows: null,
-    cols: null,
-    rowValues: [''],
-    colValues: [''],
+    rows: [],
+    cols: [],
+    rowValues: [[]],
+    colValues: [[]],
     cells: [
       {
-        row: '',
-        col: '',
+        row: [],
+        col: [],
         counts: counts({ ok: 12, ng: 2, blocked: 1, untested: 1 }),
         runs: [run(1), run(2), run(3)],
       },
@@ -407,7 +465,7 @@ export function makeSavedView(overrides: Partial<SavedViewDTO> = {}): SavedViewD
     name: 'Android by unit',
     shared: false,
     owner: userRef(1, 'Alice Tester'),
-    config: { rows: 'Platform', cols: 'Unit model', filters: {} },
+    config: { rows: ['Platform'], cols: ['Unit model'], filters: {} },
     createdAt: '2026-11-01T00:00:00.000Z',
     ...overrides,
   };
@@ -544,6 +602,55 @@ export function makeSchedule(overrides: Partial<ScheduleDTO> = {}): ScheduleDTO 
       item(2, { suite: 'Adapter Model A', topic: 'Adapter operation test', due: '2026-11-20' }),
       item(3, { start: null, due: null, tester: null, topic: null, suite: 'Modbus' }),
     ],
+    ...overrides,
+  };
+}
+
+export function makeBuildMatrix(overrides: Partial<BuildMatrixDTO> = {}): BuildMatrixDTO {
+  const suite = 'Unit operation test';
+  const zero = { untested: 0, ok: 0, ng: 0, ok_cond: 0, blocked: 0, nt: 0, na: 0 };
+  return {
+    builds: [
+      { id: 1, name: 'B1', release: 'Step 1', counts: { ...zero, ok: 3, ng: 1 }, passRate: 0.75 },
+      { id: 2, name: 'B2', release: 'Step 1', counts: { ...zero, ok: 2, ng: 2 }, passRate: 0.5 },
+      { id: 3, name: 'B3', release: 'Step 1', counts: { ...zero, ok: 4 }, passRate: 1 },
+    ],
+    rows: [
+      {
+        testCaseId: 1,
+        displayId: 'UO-001',
+        title: 'Power on',
+        suite,
+        results: ['ok', 'ng', 'ng'],
+        change: 'regression',
+      },
+      {
+        testCaseId: 2,
+        displayId: 'UO-002',
+        title: 'Power off',
+        suite,
+        results: ['ng', null, 'ok'],
+        change: 'fixed',
+      },
+      {
+        testCaseId: 3,
+        displayId: 'UO-003',
+        title: 'Reset',
+        suite,
+        results: ['ok', 'ok', 'ok'],
+        change: 'unchanged',
+      },
+    ],
+    summary: {
+      regression: 1,
+      still_failing: 0,
+      not_run: 0,
+      newly_run: 0,
+      fixed: 1,
+      only_base: 0,
+      only_target: 0,
+      unchanged: 1,
+    },
     ...overrides,
   };
 }

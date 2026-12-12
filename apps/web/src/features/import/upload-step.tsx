@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useDropzone, type Accept, type FileRejection } from 'react-dropzone';
 import { Progress } from '@/components/ui/progress';
 import { formatBytes } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const MAX_MB = 25;
@@ -54,6 +55,7 @@ export function UploadStep({
   fileName: string | null;
   fileSize: number | null;
 }) {
+  const t = useT();
   const [rejected, setRejected] = useState<string | null>(null);
   const { getRootProps, getInputProps, isDragAccept, isDragReject } = useDropzone({
     onDrop: (files, rejections) => {
@@ -102,11 +104,13 @@ export function UploadStep({
         </span>
         <div className="max-w-xl">
           <p className="text-lg font-semibold">
-            Drop the Excel workbook here, or click to choose it
+            {t('Drop the Excel workbook here, or click to choose it')}
           </p>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            .xlsx or .csv, up to {MAX_MB} MB. The team’s layouts (Unit operation, Adapter, Modbus
-            system/function) are recognised automatically; any other table can be mapped by hand.
+            {t(
+              '.xlsx or .csv, up to {MAX_MB} MB. The team’s layouts (Unit operation, Adapter, Modbus system/function) are recognised automatically; any other table can be mapped by hand.',
+              { MAX_MB },
+            )}
           </p>
         </div>
       </div>
@@ -119,16 +123,16 @@ export function UploadStep({
         <div aria-live="polite" className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="min-w-0 truncate">
-              Uploading <b>{fileName}</b>
+              {t('Uploading')} <b>{fileName}</b>
               {fileSize !== null ? ` (${formatBytes(fileSize)})` : ''}…
             </span>
             <span className="shrink-0 text-muted-foreground">
-              {progress >= 1 ? 'Reading the workbook…' : `${Math.round(progress * 100)}%`}
+              {progress >= 1 ? t('Reading the workbook…') : `${Math.round(progress * 100)}%`}
             </span>
           </div>
           <Progress
             value={Math.max(2, progress * 100)}
-            aria-label="Upload progress"
+            aria-label={t('Upload progress')}
             className={progress >= 1 ? 'animate-pulse' : undefined}
           />
         </div>

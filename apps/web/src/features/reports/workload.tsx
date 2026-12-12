@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import Link from 'next/link';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
 import { RESULT_TONES } from '@/lib/status';
@@ -61,6 +62,7 @@ export function WorkloadTable({
   /** Dashboard version: person, untested, remaining estimate, last 7 days. */
   compact?: boolean;
 }) {
+  const t = useT();
   const { projectId, can } = useProject();
   const sorted = sortWorkload(rows);
   const right = cn(TH, 'text-right');
@@ -68,16 +70,16 @@ export function WorkloadTable({
     <Table className={compact ? 'min-w-[400px]' : 'min-w-[820px]'}>
       <TableHeader>
         <TableRow className={HEAD_ROW}>
-          <TableHead className={cn(TH, 'pl-5')}>Person</TableHead>
-          {!compact && <TableHead className={right}>Run cases</TableHead>}
-          {!compact && <TableHead className={TH}>Executed</TableHead>}
-          {!compact && <TableHead className={right}>NG</TableHead>}
-          <TableHead className={right}>Untested</TableHead>
-          <TableHead className={right} title="Sum of the estimates of the untested cases">
-            {compact ? 'Est. left' : 'Est. remaining'}
+          <TableHead className={cn(TH, 'pl-5')}>{t('Person')}</TableHead>
+          {!compact && <TableHead className={right}>{t('Run cases')}</TableHead>}
+          {!compact && <TableHead className={TH}>{t('Executed')}</TableHead>}
+          {!compact && <TableHead className={right}>{t('NG')}</TableHead>}
+          <TableHead className={right}>{t('Untested')}</TableHead>
+          <TableHead className={right} title={t('Sum of the estimates of the untested cases')}>
+            {compact ? t('Est. left') : t('Est. remaining')}
           </TableHead>
-          <TableHead className={cn(right, 'pr-5')} title="Results recorded in the last 7 days">
-            {compact ? '7 days' : 'Last 7 days'}
+          <TableHead className={cn(right, 'pr-5')} title={t('Results recorded in the last 7 days')}>
+            {compact ? t('7 days') : t('Last 7 days')}
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -100,7 +102,7 @@ export function WorkloadTable({
               )}
               {compact && (
                 <p className="text-xs text-muted-foreground">
-                  {formatNumber(r.executed)} of {formatNumber(r.runCases)} executed
+                  {formatNumber(r.executed)} {t('of')} {formatNumber(r.runCases)} {t('executed')}
                 </p>
               )}
             </TableCell>

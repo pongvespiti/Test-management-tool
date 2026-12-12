@@ -92,8 +92,23 @@ enum NotificationKind {
   requirement_changed
   stand_request
   stand_request_update
+  stand_issue
+  report_comment
+  report_approved
+  report_changed
+  booking_soon
+  device_held
 
   @@map("notification_kind")
+}
+
+enum ReviewStatus {
+  draft
+  submitted
+  checked
+  approved
+
+  @@map("review_status")
 }
 
 enum PlanStatus {
@@ -102,6 +117,15 @@ enum PlanStatus {
   completed
 
   @@map("plan_status")
+}
+
+/// How the test reports of a plan are cut: one per run (sub-topic × configuration) or one per
+/// suite (sub-topic) with a sheet per run.
+enum ReportMode {
+  per_run
+  per_suite
+
+  @@map("report_mode")
 }
 
 enum Judgement {
@@ -196,6 +220,8 @@ enum AttachmentEntityType {
   plan
   comment
   template
+  plan_row_env
+  plan_row_device
 
   @@map("attachment_entity_type")
 }
@@ -205,6 +231,7 @@ enum CommentEntityType {
   run_case
   test_case
   plan
+  topic_report
 
   @@map("comment_entity_type")
 }
@@ -226,6 +253,8 @@ enum IntegrationKind {
 
 /// A person who signs in. Users are deactivated, never deleted (history keeps their name).
 model User {
+  /// Own Device under test view (A, B, C, D, F); null = the project default.
+  deviceTableView    String?      @map("device_table_view")
   id                 Int          @id @default(autoincrement())
   /// Stored lower-case; unique case-insensitively by construction.
   username           String       @unique
@@ -238,6 +267,8 @@ model User {
   /// Lab technician: sees and works only on test stands (install / uninstall requests).
   isTechnician       Boolean      @default(false) @map("is_technician")
   isActive           Boolean      @default(true) @map("is_active")
+  /// Signature picture (PNG / JPEG, ≤ 200 KB) used to sign test plans and reports.
+  signature          Bytes?
   mustChangePassword Boolean      @default(true) @map("must_change_password")
   failedLogins       Int          @default(0) @map("failed_logins")
   lockedUntil        DateTime?    @map("locked_until") @db.Timestamptz(6)
@@ -258,9 +289,21 @@ model User {
   caseVersions         TestCaseVersion[]
   sharedStepsCreated   SharedStep[]         @relation("SharedStepCreatedBy")
   sharedStepsUpdated   SharedStep[]         @relation("SharedStepUpdatedBy")
+  caseSetsCreated      CaseSet[]            @relation("CaseSetCreatedBy")
+  caseSetsUpdated      CaseSet[]            @relation("CaseSetUpdatedBy")
   attachments          Attachment[]
   reportTemplates      ReportTemplate[]
   plansCreated         TestPlan[]           @relation("PlanCreatedBy")
+  topicNotesUpdated    TopicReportNote[]    @relation("TopicNoteUpdatedBy")
+  reviewsApproved      ReportReview[]       @relation("ReviewApprovedBy")
+  reviewsMade          ReportReview[]       @relation("ReviewMadeBy")
+  reviewsChecked       ReportReview[]       @relation("ReviewCheckedBy")
+  reviewsApprovedFor   ReportReview[]       @relation("ReviewApprovedFor")
+  rowsLeadReviewed     TestPlanRow[]        @relation("RowLeadReviewed")
+  rowsManagerReviewed  TestPlanRow[]        @relation("RowManagerReviewed")
+  reviewsChanged       ReportReview[]       @relation("ReviewChangedBy")
+  commentsResolved     Comment[]            @relation("CommentResolvedBy")
+  testPlanRowsUpdated  TestPlanRow[]        @relation("TestPlanRowUpdatedBy")
   plansCompleted       TestPlan[]           @relation("PlanCompletedBy")
   runsCreated          TestRun[]            @relation("RunCreatedBy")
   runsTested           TestRun[]            @relation("RunTester")
@@ -272,6 +315,8 @@ model User {
   standBookings        StandBooking[]       @relation("StandBookingCreatedBy")
   standRequestsHandled StandRequest[]       @relation("StandRequestTechnician")
   standRequestsMade    StandRequest[]       @relation("StandRequestRequestedBy")
+  standIssuesReported  StandIssue[]         @relation("StandIssueReportedBy")
+  standIssuesResolved  StandIssue[]         @relation("StandIssueResolvedBy")
   standBookingsTested  StandBooking[]       @relation("StandBookingTester")
   standEvents          StandEvent[]
   defectsReported      Defect[]             @relation("DefectReporter")
@@ -285,6 +330,7 @@ model User {
   requirementsCreated  Requirement[]        @relation("RequirementCreatedBy")
   notifications        Notification[]
   devicesHeld          Device[]             @relation("DeviceHolder")
+  deviceTablesEdited   TestPlanRow[]        @relation("RowDeviceTableBy")
   requirementsReviewed Requirement[]        @relation("RequirementReviewedBy")
   sessionNotes         ExploratoryNote[]
 
@@ -330,33 +376,40 @@ model ApiToken {
 // ----------------------------------------------------------------------------------- projects
 
 model Project {
-  id                Int      @id @default(autoincrement())
+  id                  Int      @id @default(autoincrement())
   /// Short upper-case key used in ids (e.g. `ACS`).
-  key               String   @unique
-  name              String
-  description       String?
+  key                 String   @unique
+  name                String
+  description         String?
   /// Document-number pattern for test plans, tokens {YY} {YYYY} {MM} {SEQ}.
-  docNoPattern      String   @map("doc_no_pattern")
-  isArchived        Boolean  @default(false) @map("is_archived")
+  docNoPattern        String   @map("doc_no_pattern")
+  isArchived          Boolean  @default(false) @map("is_archived")
   /// When true only leads can make cases `ready` (review workflow).
-  requireCaseReview Boolean  @default(false) @map("require_case_review")
+  requireCaseReview   Boolean  @default(false) @map("require_case_review")
   /// Next defect number (`BUG-<n>`), incremented atomically.
-  nextDefectSeq     Int      @default(1) @map("next_defect_seq")
-  nextSessionSeq    Int      @default(1) @map("next_session_seq")
+  nextDefectSeq       Int      @default(1) @map("next_defect_seq")
+  nextSessionSeq      Int      @default(1) @map("next_session_seq")
   /// Lists of values behind the run environment labels: `{ label, parent, values: { value, parent }[] }[]`.
-  envDimensions     Json     @default("[]") @map("env_dimensions")
-  createdById       Int?     @map("created_by_id")
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  envDimensions       Json     @default("[]") @map("env_dimensions")
+  /// Device library `{ types, items }` (see @tmt/shared device-library); null = not built yet.
+  deviceLibrary       Json?    @map("device_library")
+  /// Device under test view settings `{ defaultView, limits }` (see @tmt/shared); null = defaults.
+  deviceTableSettings Json?    @map("device_table_settings")
+  createdById         Int?     @map("created_by_id")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   createdBy       User?                @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   members         ProjectMember[]
   releases        Release[]
   suites          Suite[]
   sharedSteps     SharedStep[]
+  caseSets        CaseSet[]
   attachments     Attachment[]
   reportTemplates ReportTemplate[]
   plans           TestPlan[]
+  topicNotes      TopicReportNote[]
+  reviews         ReportReview[]
   defects         Defect[]
   comments        Comment[]
   imports         Import[]
@@ -458,6 +511,7 @@ model Suite {
   testCases       TestCase[]
   reportTemplates ReportTemplate[]
   runs            TestRun[]
+  caseSets        CaseSet[]
   imports         Import[]
 
   @@unique([projectId, prefix])
@@ -538,6 +592,7 @@ model TestCase {
   runCases          RunCase[]
   defectLinks       DefectLink[]
   requirementLinks  RequirementCase[]
+  caseSetItems      CaseSetItem[]
 
   @@unique([suiteId, seq])
   @@unique([suiteId, code], map: "test_cases_suite_code_live_key", where: raw("code IS NOT NULL AND NOT is_deleted"))
@@ -585,6 +640,44 @@ model SharedStep {
 
   @@unique([projectId, name])
   @@map("shared_steps")
+}
+
+/// Named, reusable selection of cases of one suite (smoke set, regression set …) for new runs.
+model CaseSet {
+  id          Int      @id @default(autoincrement())
+  projectId   Int      @map("project_id")
+  suiteId     Int      @map("suite_id")
+  /// Unique per suite.
+  name        String
+  description String?
+  createdById Int?     @map("created_by_id")
+  updatedById Int?     @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  suite     Suite         @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("CaseSetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User?         @relation("CaseSetUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  items     CaseSetItem[]
+
+  @@unique([suiteId, name])
+  @@index([projectId])
+  @@map("case_sets")
+}
+
+/// A case in a case set (deleted cases stay listed but are never added to a run).
+model CaseSetItem {
+  caseSetId  Int      @map("case_set_id")
+  testCaseId Int      @map("test_case_id")
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+
+  caseSet  CaseSet  @relation(fields: [caseSetId], references: [id], onDelete: Cascade)
+  testCase TestCase @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@id([caseSetId, testCaseId])
+  @@index([testCaseId])
+  @@map("case_set_items")
 }
 
 // ---------------------------------------------------------------------- files & report templates
@@ -657,27 +750,166 @@ model TestPlan {
   dueDate           DateTime?  @map("due_date") @db.Date
   overallJudgement  Judgement? @map("overall_judgement")
   judgementNote     String?    @map("judgement_note")
+  reportMode        ReportMode @default(per_run) @map("report_mode")
   status            PlanStatus @default(draft)
   completedAt       DateTime?  @map("completed_at") @db.Timestamptz(6)
   completedById     Int?       @map("completed_by_id")
   templateId        Int?       @map("template_id")
   /// Scanned, hand-signed report uploaded after completion.
   signedCopyId      String?    @map("signed_copy_id") @db.Uuid
+  /// Page setup of the printed test plan and its Excel export; null = defaults.
+  printSetup        Json?      @map("print_setup")
   createdById       Int?       @map("created_by_id")
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  release     Release?        @relation(fields: [releaseId], references: [id], onDelete: SetNull)
-  completedBy User?           @relation("PlanCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
-  template    ReportTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  signedCopy  Attachment?     @relation("PlanSignedCopy", fields: [signedCopyId], references: [id], onDelete: SetNull)
-  createdBy   User?           @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  runs        TestRun[]
+  project        Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  release        Release?          @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  completedBy    User?             @relation("PlanCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  template       ReportTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  signedCopy     Attachment?       @relation("PlanSignedCopy", fields: [signedCopyId], references: [id], onDelete: SetNull)
+  createdBy      User?             @relation("PlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  runs           TestRun[]
+  topicNotes     TopicReportNote[]
+  reviews        ReportReview[]
+  testPlanTopics TestPlanTopic[]
+  testPlanRows   TestPlanRow[]
 
   @@unique([projectId, docNo])
   @@index([projectId, releaseId])
   @@map("test_plans")
+}
+
+/// Texts of a topic summary report (one per plan and topic); a new plan starts from the latest one.
+model TopicReportNote {
+  id          Int      @id @default(autoincrement())
+  projectId   Int      @map("project_id")
+  planId      Int      @map("plan_id")
+  /// Topic as shown (Suite.topic, else the suite name).
+  topic       String
+  /// Lower-case trimmed topic, for matching across plans.
+  topicKey    String   @map("topic_key")
+  /// Document number of the topic's test report (listed in the test plan).
+  docNo       String   @default("") @map("doc_no")
+  purpose     String   @default("")
+  method      String   @default("")
+  criteria    String   @default("")
+  scope       String   @default("")
+  remarks     String   @default("")
+  /// Test plan form overrides for this plan ('' = generated from the runs).
+  devices     String   @default("")
+  pic         String   @default("")
+  result      String   @default("")
+  /// Remark column of the test plan form.
+  planRemark  String   @default("") @map("plan_remark")
+  updatedById Int?     @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan      TestPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  updatedBy User?    @relation("TopicNoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([planId, topicKey])
+  @@index([projectId, topicKey])
+  @@map("topic_report_notes")
+}
+
+/// Review of one test report (a topic of a plan) or of the test plan document (topic_key '@plan').
+model ReportReview {
+  id                     Int          @id @default(autoincrement())
+  projectId              Int          @map("project_id")
+  planId                 Int          @map("plan_id")
+  topic                  String
+  topicKey               String       @map("topic_key")
+  status                 ReviewStatus @default(draft)
+  madeById               Int?         @map("made_by_id")
+  madeAt                 DateTime?    @map("made_at") @db.Timestamptz(6)
+  /// Signature picture (PNG / JPEG) copied at signing time.
+  madeSignature          Bytes?       @map("made_signature")
+  checkedById            Int?         @map("checked_by_id")
+  checkedAt              DateTime?    @map("checked_at") @db.Timestamptz(6)
+  checkedSignature       Bytes?       @map("checked_signature")
+  approvedById           Int?         @map("approved_by_id")
+  approvedAt             DateTime?    @map("approved_at") @db.Timestamptz(6)
+  approvedSignature      Bytes?       @map("approved_signature")
+  /// An admin approved for this manager.
+  approvedForId          Int?         @map("approved_for_id")
+  /// When a change sent the approved report back to review.
+  changedAfterApprovalAt DateTime?    @map("changed_after_approval_at") @db.Timestamptz(6)
+  changedById            Int?         @map("changed_by_id")
+  changeNote             String       @default("") @map("change_note")
+  createdAt              DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan        TestPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  approvedBy  User?    @relation("ReviewApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  madeBy      User?    @relation("ReviewMadeBy", fields: [madeById], references: [id], onDelete: SetNull)
+  checkedBy   User?    @relation("ReviewCheckedBy", fields: [checkedById], references: [id], onDelete: SetNull)
+  approvedFor User?    @relation("ReviewApprovedFor", fields: [approvedForId], references: [id], onDelete: SetNull)
+  changedBy   User?    @relation("ReviewChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@unique([planId, topicKey])
+  @@map("report_reviews")
+}
+
+/// Topic (heading 1, 2, 3 …) of a plan's own test plan table.
+model TestPlanTopic {
+  id        Int      @id @default(autoincrement())
+  planId    Int      @map("plan_id")
+  name      String
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  plan TestPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  rows TestPlanRow[]
+
+  @@index([planId])
+  @@map("test_plan_topics")
+}
+
+/// Sub-topic row of a plan's test plan table. Device / PIC / result / Doc No. '' = generated.
+model TestPlanRow {
+  id                  Int       @id @default(autoincrement())
+  topicId             Int       @map("topic_id")
+  planId              Int       @map("plan_id")
+  sortOrder           Int       @map("sort_order")
+  subTopic            String    @map("sub_topic")
+  purpose             String    @default("")
+  category            String    @default("")
+  environment         String    @default("")
+  device              String    @default("")
+  pic                 String    @default("")
+  result              String    @default("")
+  docNo               String    @default("") @map("doc_no")
+  remark              String    @default("")
+  /// Not tested in this step: shown grey, data kept.
+  notTested           Boolean   @default(false) @map("not_tested")
+  suiteIds            Int[]     @default([]) @map("suite_ids")
+  /// Device under test table `{ columns, rows }` (see @tmt/shared device-table); null = from runs.
+  deviceTable         Json?     @map("device_table")
+  deviceTableById     Int?      @map("device_table_by_id")
+  deviceTableAt       DateTime? @map("device_table_at") @db.Timestamptz(6)
+  /// "Reviewed" marks of the lead and the manager (cleared when the row is edited).
+  leadReviewedById    Int?      @map("lead_reviewed_by_id")
+  leadReviewedAt      DateTime? @map("lead_reviewed_at") @db.Timestamptz(6)
+  managerReviewedById Int?      @map("manager_reviewed_by_id")
+  managerReviewedAt   DateTime? @map("manager_reviewed_at") @db.Timestamptz(6)
+  updatedById         Int?      @map("updated_by_id")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  topic             TestPlanTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  plan              TestPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  updatedBy         User?         @relation("TestPlanRowUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  leadReviewedBy    User?         @relation("RowLeadReviewed", fields: [leadReviewedById], references: [id], onDelete: SetNull)
+  managerReviewedBy User?         @relation("RowManagerReviewed", fields: [managerReviewedById], references: [id], onDelete: SetNull)
+  deviceTableBy     User?         @relation("RowDeviceTableBy", fields: [deviceTableById], references: [id], onDelete: SetNull)
+
+  @@index([topicId])
+  @@index([planId])
+  @@map("test_plan_rows")
 }
 
 /// One execution of a suite in a plan (one device / configuration / "Test ID").
@@ -696,6 +928,8 @@ model TestRun {
   judgement     Judgement?
   judgementNote String?    @map("judgement_note")
   remark        String?
+  /// Document number of the run's test report (from the company system; may be shared).
+  reportDocNo   String     @default("") @map("report_doc_no")
   sortOrder     Int        @default(0) @map("sort_order")
   /// The run this one re-runs (NG/Blocked carry-over).
   sourceRunId   Int?       @map("source_run_id")
@@ -860,19 +1094,30 @@ model DefectLink {
 }
 
 model Comment {
-  id         Int               @id @default(autoincrement())
-  projectId  Int               @map("project_id")
-  entityType CommentEntityType @map("entity_type")
-  entityId   Int               @map("entity_id")
-  body       String
-  authorId   Int?              @map("author_id")
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id           Int               @id @default(autoincrement())
+  projectId    Int               @map("project_id")
+  entityType   CommentEntityType @map("entity_type")
+  entityId     Int               @map("entity_id")
+  body         String
+  authorId     Int?              @map("author_id")
+  /// Top-level comment this one replies to (test report threads).
+  parentId     Int?              @map("parent_id")
+  /// Test report threads: when the thread was marked fixed (null = open).
+  resolvedAt   DateTime?         @map("resolved_at") @db.Timestamptz(6)
+  resolvedById Int?              @map("resolved_by_id")
+  /// Cell of the test plan table the comment points at (`row:<id>:<field>`, `topic:<id>`).
+  anchor       String?
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author     User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  parent     Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    Comment[] @relation("CommentReplies")
+  resolvedBy User?     @relation("CommentResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId])
+  @@index([parentId])
   @@map("comments")
 }
 
@@ -1120,21 +1365,25 @@ enum DeviceStatus {
 
 /// A physical test device (air conditioner unit, phone, router …) with the person holding it now.
 model Device {
-  id        Int          @id @default(autoincrement())
-  projectId Int          @map("project_id")
-  kind      DeviceKind
-  name      String
-  model     String?
-  serial    String?
+  id                 Int          @id @default(autoincrement())
+  projectId          Int          @map("project_id")
+  kind               DeviceKind
+  name               String
+  model              String?
+  /// Model in the device library (item id); null = not linked.
+  libraryItemId      String?      @map("library_item_id")
+  /// Set once the device was matched to the library (automatically or by hand).
+  libraryLinkChecked Boolean      @default(false) @map("library_link_checked")
+  serial             String?
   /// OS version or firmware.
-  osVersion String?      @map("os_version")
-  status    DeviceStatus @default(available)
+  osVersion          String?      @map("os_version")
+  status             DeviceStatus @default(available)
   /// Set exactly when `status` is `in_use`.
-  holderId  Int?         @map("holder_id")
-  heldSince DateTime?    @map("held_since") @db.Timestamptz(6)
-  note      String?
-  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  holderId           Int?         @map("holder_id")
+  heldSince          DateTime?    @map("held_since") @db.Timestamptz(6)
+  note               String?
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   holder  User?   @relation("DeviceHolder", fields: [holderId], references: [id], onDelete: SetNull)
@@ -1149,6 +1398,7 @@ enum StandRequestKind {
   install
   uninstall
   replace
+  other
 
   @@map("stand_request_kind")
 }
@@ -1195,6 +1445,7 @@ model Stand {
   bookings  StandBooking[]
   requests  StandRequest[]
   events    StandEvent[]
+  issues    StandIssue[]
 
   @@index([zoneId, sortOrder])
   @@map("stands")
@@ -1228,14 +1479,17 @@ model StandBooking {
   @@map("stand_bookings")
 }
 
-/// A request to a technician to install, uninstall or replace the unit on a stand on a day.
+/// A request to a technician to install, uninstall or replace the unit on a stand on a day, or to
+/// do other work (kind `other`: a free-text title, the stand is optional).
 model StandRequest {
   id             Int                @id @default(autoincrement())
-  standId        Int                @map("stand_id")
+  standId        Int?               @map("stand_id")
   projectId      Int?               @map("project_id")
   kind           StandRequestKind
   /// Model to install (install / replace).
   model          String?
+  /// What to do (kind `other`).
+  title          String?
   technicianId   Int                @map("technician_id")
   requestedById  Int                @map("requested_by_id")
   requestedDate  DateTime           @map("requested_date") @db.Date
@@ -1248,7 +1502,7 @@ model StandRequest {
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  stand       Stand        @relation(fields: [standId], references: [id], onDelete: Cascade)
+  stand       Stand?       @relation(fields: [standId], references: [id], onDelete: Cascade)
   project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
   events      StandEvent[]
   technician  User         @relation("StandRequestTechnician", fields: [technicianId], references: [id], onDelete: Restrict)
@@ -1258,6 +1512,25 @@ model StandRequest {
   @@index([standId, status])
   @@index([requestedById])
   @@map("stand_requests")
+}
+
+/// A problem reported on a stand (broken unit, missing cable ...) until a technician resolves it.
+model StandIssue {
+  id             Int       @id @default(autoincrement())
+  standId        Int       @map("stand_id")
+  text           String
+  reportedById   Int       @map("reported_by_id")
+  resolvedById   Int?      @map("resolved_by_id")
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolutionNote String?   @map("resolution_note")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  stand      Stand @relation(fields: [standId], references: [id], onDelete: Cascade)
+  reportedBy User  @relation("StandIssueReportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  resolvedBy User? @relation("StandIssueResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([standId, resolvedAt])
+  @@map("stand_issues")
 }
 
 /// How a stand's unit changed: done request, a hand edit, or the sheet import.

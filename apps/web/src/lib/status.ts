@@ -4,18 +4,8 @@
  * where neighbouring colours also differ in lightness.
  */
 import {
-  CASE_PRIORITY_LABELS,
-  CASE_STATUS_LABELS,
-  DEFECT_PRIORITY_LABELS,
-  DEFECT_SEVERITY_LABELS,
-  DEFECT_STATUS_LABELS,
-  DEVICE_STATUS_LABELS,
-  JUDGEMENT_LABELS,
-  MATRIX_CELL_LABELS,
-  PLAN_STATUS_LABELS,
-  RELEASE_STATUS_LABELS,
-  RESULT_LABELS,
   type CasePriority,
+  type TopicJudgement,
   type CaseStatus,
   type DefectPriority,
   type DefectSeverity,
@@ -28,6 +18,19 @@ import {
   type ResultStatus,
   type StandRequestStatus,
 } from '@tmt/shared';
+import {
+  CASE_PRIORITY_LABELS,
+  CASE_STATUS_LABELS,
+  DEFECT_PRIORITY_LABELS,
+  DEFECT_SEVERITY_LABELS,
+  DEFECT_STATUS_LABELS,
+  DEVICE_STATUS_LABELS,
+  JUDGEMENT_LABELS,
+  MATRIX_CELL_LABELS,
+  PLAN_STATUS_LABELS,
+  RELEASE_STATUS_LABELS,
+  RESULT_LABELS,
+} from '@/lib/labels';
 
 export interface Tone {
   fg: string;
@@ -167,4 +170,12 @@ export const labels = {
   priority: DEFECT_PRIORITY_LABELS,
   casePriority: CASE_PRIORITY_LABELS,
   matrix: MATRIX_CELL_LABELS,
+};
+
+/** Colours of a topic / run result (PASS, NOT PASS, IN PROGRESS, NOT STARTED). */
+export const TOPIC_JUDGEMENT_TONES: Record<TopicJudgement, Tone> = {
+  pass: { fg: '#2B8A3E', bg: '#EBFBEE' },
+  not_pass: { fg: '#C92A2A', bg: '#FFF5F5' },
+  in_progress: { fg: '#E67700', bg: '#FFF9DB' },
+  not_started: { fg: '#495057', bg: '#F1F3F5' },
 };

@@ -58,6 +58,8 @@ export async function purgeCollab(
     keys.push(...(await purgeAttachments(db, 'comment', commentIds)));
     await db.comment.deleteMany({ where: { id: { in: commentIds } } });
   }
-  keys.push(...(await purgeAttachments(db, entityType, entityIds)));
+  // Test reports have no files of their own, only their comments do.
+  if (entityType !== 'topic_report')
+    keys.push(...(await purgeAttachments(db, entityType, entityIds)));
   return keys;
 }

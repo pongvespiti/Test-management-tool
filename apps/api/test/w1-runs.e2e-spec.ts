@@ -395,7 +395,7 @@ describe('re-run and duplicate', () => {
       scenario: 'Android 16',
       testerId,
       environment: [
-        { label: 'Phone', value: 'Pixel' },
+        { label: 'Phone', value: 'Phone B' },
         { label: 'OS', value: '16' },
       ],
     });
@@ -423,7 +423,7 @@ describe('re-run and duplicate', () => {
       sourceRun: { id: source.id, code: 'SRC' },
       tester: { id: testerId },
       environment: [
-        { label: 'Phone', value: 'Pixel' },
+        { label: 'Phone', value: 'Phone B' },
         { label: 'OS', value: '16' },
       ],
       counts: { untested: 2 },
@@ -485,11 +485,11 @@ describe('re-run and duplicate', () => {
     const env = expectBody<RunDTO>(
       await tester.post(`${P}/runs/${source.id}/rerun`, {
         code: 'ENV',
-        environment: [{ label: 'Phone', value: 'iPhone' }],
+        environment: [{ label: 'Phone', value: 'Phone C' }],
       }),
       201,
     );
-    expect(env.environment).toEqual([{ label: 'Phone', value: 'iPhone' }]);
+    expect(env.environment).toEqual([{ label: 'Phone', value: 'Phone C' }]);
   });
 
   it('keeps the old snapshot unless refreshFromLibrary (deleted cases keep it anyway)', async () => {
@@ -584,7 +584,7 @@ describe('run report', () => {
       testerId,
       testedDate: '2026-10-20',
       environment: [
-        { label: 'Phone', value: 'Pixel 9' },
+        { label: 'Phone', value: 'Phone K9' },
         { label: 'OS', value: 'Android 16' },
         { label: 'App version', value: '1.2.3' },
       ],
@@ -750,7 +750,7 @@ describe('run report', () => {
     });
     expect(rows['Test run']!.b).toBe('REPORT');
     expect(rows['App version']!.b).toBe('1.2.3');
-    expect(rows.Phone!.b).toBe('Pixel 9');
+    expect(rows.Phone!.b).toBe('Phone K9');
     expect(rows['Tested date']!.b).toEqual(new Date(Date.UTC(2026, 9, 20)));
     expect(rows.NG!.b).toEqual({ formula: 'COUNTIF(Results!$H$2:$H$4,"NG")', result: 1 });
     expect(rows.OK!.b).toMatchObject({ result: 1 });

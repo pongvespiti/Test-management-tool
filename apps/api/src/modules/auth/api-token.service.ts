@@ -1,15 +1,18 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { ApiToken } from '@tmt/database';
-import { API_TOKEN_PREFIX, type ApiTokenDTO, type CreatedTokenDTO } from '@tmt/shared';
+import {
+  API_TOKEN_PREFIX,
+  MAX_ACTIVE_TOKENS,
+  type ApiTokenDTO,
+  type CreatedTokenDTO,
+} from '@tmt/shared';
 import { notFound, unprocessable } from '../../common/errors/app.exception.js';
 import type { AuthUser } from '../../common/types/auth.js';
 import { iso } from '../../common/users/user-refs.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { sha256Hex } from './session.service.js';
 
-/** Active tokens a user may hold at the same time. */
-export const MAX_ACTIVE_TOKENS = 20;
 /** Characters of the token kept for display (`tmt_3fA9`). */
 const DISPLAY_PREFIX_LENGTH = API_TOKEN_PREFIX.length + 4;
 /** `last_used_at` is refreshed at most this often. */

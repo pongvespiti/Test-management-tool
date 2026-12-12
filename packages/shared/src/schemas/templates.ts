@@ -28,6 +28,18 @@ export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
 export const exportQuerySchema = z.object({
   /** 0 or omitted = plan's template, else project default, else built-in. */
   templateId: z.coerce.number().int().min(0).optional(),
+  /** Only the runs of this topic or sub-topic (one report per sub-topic, a sheet per run). */
+  topic: z.string().trim().min(1).max(200).optional(),
+  /** Only this test run (one report per run). */
+  runId: z.coerce.number().int().positive().optional(),
+});
+export type ExportQuery = z.infer<typeof exportQuerySchema>;
+
+/** Test plan form: `templateId` 0/omitted = built-in layout, else that template. */
+export const testPlanExportQuerySchema = z.object({
+  templateId: z.coerce.number().int().min(0).optional(),
+  /** Leave the Approve / Check / Make boxes empty, to sign by hand. */
+  blank: queryBool.optional(),
 });
 
 export const lookupUsersQuerySchema = z.object({
@@ -35,7 +47,15 @@ export const lookupUsersQuerySchema = z.object({
 });
 
 export const attachmentFieldsSchema = z.object({
-  entityType: z.enum(['run_case', 'defect', 'test_case', 'plan', 'comment']),
+  entityType: z.enum([
+    'run_case',
+    'defect',
+    'test_case',
+    'plan',
+    'comment',
+    'plan_row_env',
+    'plan_row_device',
+  ]),
   entityId: idSchema,
 });
 export type AttachmentFieldsInput = z.infer<typeof attachmentFieldsSchema>;

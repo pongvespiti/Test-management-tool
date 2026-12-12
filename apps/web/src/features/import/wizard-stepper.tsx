@@ -3,6 +3,7 @@
 import { Check } from 'lucide-react';
 import { Fragment } from 'react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 export interface WizardStep {
   label: string;
@@ -28,6 +29,7 @@ export function WizardStepper({
   onSelect: (index: number) => void;
   label: string;
 }) {
+  const t = useT();
   return (
     <>
       <ol aria-label={label} className="hidden items-start gap-3 lg:flex">
@@ -96,7 +98,7 @@ export function WizardStepper({
         })}
       </ol>
       <p className="text-sm font-semibold lg:hidden">
-        Step {Math.min(active, steps.length - 1) + 1} of {steps.length} ·{' '}
+        {t('Step')} {Math.min(active, steps.length - 1) + 1} {t('of')} {steps.length} ·{' '}
         {steps[Math.min(active, steps.length - 1)]?.label}
       </p>
     </>

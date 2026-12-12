@@ -9,6 +9,7 @@
 export const API_TAGS = [
   { name: 'Health', description: 'Service status.' },
   { name: 'Auth', description: 'Sign-in with a session cookie.' },
+  { name: 'Options', description: 'Choice lists and limits the web app shows.' },
   { name: 'API access', description: 'Personal API tokens.' },
   { name: 'Users', description: 'User administration.' },
   { name: 'Projects', description: 'Projects, settings and members.' },
@@ -17,6 +18,7 @@ export const API_TAGS = [
   { name: 'Library', description: 'Suites, sections and test cases.' },
   { name: 'Reviews', description: 'Case review workflow and tags.' },
   { name: 'Shared steps', description: 'Reusable step sets.' },
+  { name: 'Case sets', description: 'Named, reusable selections of the cases of one suite.' },
   { name: 'Import', description: 'Excel/CSV import of test cases.' },
   { name: 'Plans', description: 'Test plans, judgement and Excel reports.' },
   { name: 'Runs', description: 'Runs and their cases.' },
@@ -61,6 +63,14 @@ export interface RouteDoc {
 /** Key: `<METHOD> <OpenAPI path>`, e.g. `GET /api/v1/projects/{projectId}/suites`. */
 export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // ---- Health
+  'GET /api/v1/options': {
+    tag: 'Options',
+    summary: 'Choice lists and limits for the web app',
+    notes:
+      'Any signed-in account, technicians included. Report periods come from `REPORT_PERIOD_DAYS` / `REPORT_DEFAULT_DAYS`, token expiry choices from `TOKEN_EXPIRY_DAYS` / `TOKEN_DEFAULT_EXPIRY_DAYS`, the notification poll interval from `NOTIFICATION_POLL_SECONDS`.',
+    success: 200,
+    response: 'OptionsDTO',
+  },
   'GET /api/health': {
     tag: 'Health',
     summary: 'Service and database health',
@@ -91,6 +101,31 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'POST /api/v1/auth/change-password': {
     tag: 'Auth',
     summary: 'Change my password (other sessions are revoked)',
+    success: 204,
+    response: 'void',
+  },
+  'GET /api/v1/auth/me/signature': {
+    tag: 'Auth',
+    summary: 'My signature picture',
+    success: 200,
+    response: 'image',
+    produces: 'file',
+  },
+  'PUT /api/v1/auth/me/preferences': {
+    tag: 'Auth',
+    summary: 'Save my preferences (Device under test view; null = project default)',
+    success: 204,
+    response: 'void',
+  },
+  'PUT /api/v1/auth/me/signature': {
+    tag: 'Auth',
+    summary: 'Save my signature (PNG or JPEG data URL, at most 200 KB)',
+    success: 204,
+    response: 'void',
+  },
+  'DELETE /api/v1/auth/me/signature': {
+    tag: 'Auth',
+    summary: 'Remove my signature',
     success: 204,
     response: 'void',
   },
@@ -394,6 +429,49 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     response: 'TagCountDTO[]',
   },
 
+  // ---- Case sets
+  'GET /api/v1/projects/{projectId}/case-sets': {
+    tag: 'Case sets',
+    summary: 'Case sets of the project (`suiteId` = one suite)',
+    success: 200,
+    response: 'CaseSetDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/case-sets': {
+    tag: 'Case sets',
+    summary: 'Create a case set of one suite',
+    success: 201,
+    response: 'CaseSetDTO',
+  },
+  'GET /api/v1/projects/{projectId}/case-sets/{caseSetId}': {
+    tag: 'Case sets',
+    summary: 'Case set with its cases in library order',
+    success: 200,
+    response: 'CaseSetDetailDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/case-sets/{caseSetId}': {
+    tag: 'Case sets',
+    summary: 'Rename a case set or change its description',
+    success: 200,
+    response: 'CaseSetDTO',
+  },
+  'POST /api/v1/projects/{projectId}/case-sets/{caseSetId}/cases': {
+    tag: 'Case sets',
+    summary: 'Add cases to a case set (duplicates skipped)',
+    success: 200,
+    response: 'CaseSetDTO',
+  },
+  'POST /api/v1/projects/{projectId}/case-sets/{caseSetId}/cases/remove': {
+    tag: 'Case sets',
+    summary: 'Remove cases from a case set',
+    success: 200,
+    response: 'CaseSetDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/case-sets/{caseSetId}': {
+    tag: 'Case sets',
+    summary: 'Delete a case set (the cases stay)',
+    success: 204,
+    response: 'void',
+  },
   // ---- Shared steps
   'GET /api/v1/projects/{projectId}/shared-steps': {
     tag: 'Shared steps',
@@ -516,9 +594,162 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'GET /api/v1/projects/{projectId}/plans/{planId}/export.xlsx': {
     tag: 'Plans',
     summary: 'Test report from the Excel template (ADR-002)',
-    notes: '`templateId` 0/omitted = the plan template, else the project default, else built-in.',
+    notes:
+      '`templateId` 0/omitted = the plan template, else the project default, else built-in. `topic` = one topic or sub-topic (a sheet per run), `runId` = one test run.',
     success: 200,
     response: 'xlsx test report',
+    produces: 'xlsx',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/topic-summary': {
+    tag: 'Plans',
+    summary: 'Summary report of one topic (all its test runs, grouped A, B, C …)',
+    notes:
+      '`columns` = summary | section | type; `groupBy` = an environment list that splits each suite; `refPlanId` adds the same topic of an earlier plan.',
+    success: 200,
+    response: 'TopicSummaryDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/topic-summary.xlsx': {
+    tag: 'Plans',
+    summary: 'Topic summary report workbook (Summary sheet, reference sheet)',
+    success: 200,
+    response: 'xlsx topic summary report',
+    produces: 'xlsx',
+  },
+  'PUT /api/v1/projects/{projectId}/plans/{planId}/topic-summary/notes': {
+    tag: 'Plans',
+    summary: 'Save the texts of a topic summary report (purpose, method, criteria, scope, remarks)',
+    success: 200,
+    response: 'TopicNotesDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/reviews': {
+    tag: 'Plans',
+    summary: 'Review status of every test report of the plan and of the test plan document (@plan)',
+    success: 200,
+    response: 'ReportReviewDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews': {
+    tag: 'Plans',
+    summary: 'Create the review of a report when missing (comments hang on its id)',
+    notes: '`topic` = a topic or sub-topic of the plan, or `@plan` for the test plan document.',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/approve': {
+    tag: 'Plans',
+    summary: 'Approve: sign the Approve box (manager; admins with forUserId = a manager)',
+    notes: 'No lock: a later change of its runs, results or texts clears all signatures.',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/submit': {
+    tag: 'Plans',
+    summary: 'Make: submit a report or the test plan for review with your signature (tester, lead)',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/check': {
+    tag: 'Plans',
+    summary: 'Check: sign the Check box (lead)',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/reviews/reset': {
+    tag: 'Plans',
+    summary: 'Clear the Make / Check / Approve boxes (lead, manager)',
+    success: 201,
+    response: 'ReportReviewDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/reviews/{reviewId}/signature/{slot}': {
+    tag: 'Plans',
+    summary: 'Signature picture of a signed box (made | checked | approved)',
+    success: 200,
+    response: 'image',
+    produces: 'file',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}/mark': {
+    tag: 'Plans',
+    summary: "Set or clear the caller's reviewed mark on a test plan row (lead, manager)",
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan': {
+    tag: 'Plans',
+    summary: "The plan's own test plan table (topics, sub-topics, generated values, pictures)",
+    notes:
+      'Created on first open from the runs (one topic per suite topic, one row per suite) with the values typed before.',
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics': {
+    tag: 'Plans',
+    summary: 'Add a topic (with one empty sub-topic)',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics/{topicId}': {
+    tag: 'Plans',
+    summary: 'Rename a topic',
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics/{topicId}': {
+    tag: 'Plans',
+    summary: 'Delete a topic with its sub-topics',
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/topics/{topicId}/move': {
+    tag: 'Plans',
+    summary: 'Move a topic up or down',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows': {
+    tag: 'Plans',
+    summary: 'Add a sub-topic to a topic',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}': {
+    tag: 'Plans',
+    summary: 'Edit a sub-topic row',
+    notes:
+      "Device / PIC / result / Doc No. '' = generated from the linked suites; notTested = grey.",
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}': {
+    tag: 'Plans',
+    summary: 'Delete a sub-topic row and its pictures',
+    success: 200,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/rows/{rowId}/move': {
+    tag: 'Plans',
+    summary: 'Move a sub-topic up or down (across topics at the edges)',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'POST /api/v1/projects/{projectId}/plans/{planId}/test-plan/copy': {
+    tag: 'Plans',
+    summary: "Copy another plan's test plan into this one (only while nobody edited it)",
+    notes: '409 TEST_PLAN_NOT_EMPTY otherwise; Result is not copied.',
+    success: 201,
+    response: 'TestPlanDocDTO',
+  },
+  'PUT /api/v1/projects/{projectId}/plans/{planId}/test-plan/print-setup': {
+    tag: 'Plans',
+    summary: 'Save the page setup of the printed test plan and its Excel export',
+    notes: 'Presentation only: does not clear signatures and is allowed on completed plans.',
+    success: 200,
+    response: 'PrintSetup',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/test-plan.xlsx': {
+    tag: 'Plans',
+    summary: 'Test plan form: topics, sub-topics, devices, results and report numbers',
+    notes: '`templateId` 0/omitted = built-in layout, else that template (`${table:topics.*}`).',
+    success: 200,
+    response: 'xlsx test plan',
     produces: 'xlsx',
   },
   'PUT /api/v1/projects/{projectId}/plans/{planId}/signed-copy': {
@@ -546,6 +777,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Create a run from suite cases (sections, cases, priorities, tags, statuses)',
     success: 201,
     response: 'RunDTO',
+  },
+  'GET /api/v1/projects/{projectId}/runs': {
+    tag: 'Runs',
+    summary: 'Runs of every plan (most recently changed first, paged)',
+    success: 200,
+    response: 'Paged<RunDTO>',
   },
   'GET /api/v1/projects/{projectId}/runs/{runId}': {
     tag: 'Runs',
@@ -722,7 +959,21 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'POST /api/v1/projects/{projectId}/comments': {
     tag: 'Collaboration',
-    summary: 'Comment on a defect, run case, test case or plan',
+    summary: 'Comment on a defect, run case, test case, plan or test report',
+    notes:
+      'Test report comments (`topic_report`, entityId = review id) are open to testers, leads and managers and may reply to a top-level comment (`parentId`).',
+    success: 201,
+    response: 'CommentDTO',
+  },
+  'POST /api/v1/projects/{projectId}/comments/{commentId}/resolve': {
+    tag: 'Collaboration',
+    summary: 'Mark a test report comment thread fixed',
+    success: 201,
+    response: 'CommentDTO',
+  },
+  'POST /api/v1/projects/{projectId}/comments/{commentId}/reopen': {
+    tag: 'Collaboration',
+    summary: 'Reopen a test report comment thread',
     success: 201,
     response: 'CommentDTO',
   },
@@ -838,6 +1089,14 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'CompareDTO',
   },
+  'GET /api/v1/projects/{projectId}/reports/build-matrix': {
+    tag: 'Reports',
+    summary: 'The latest result of every test case on two or more builds, side by side',
+    notes:
+      '`builds` is a comma-separated list of build ids (two up to `limits.maxMatrixBuilds` of `GET /options`), shown oldest build first; `suiteId` limits it to one suite. Per case, `change` compares the first build with the last one.',
+    success: 200,
+    response: 'BuildMatrixDTO',
+  },
   'GET /api/v1/projects/{projectId}/requirements': {
     tag: 'Requirements',
     summary: 'List requirements with the number of cases linked to or citing each',
@@ -944,6 +1203,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Devices',
     summary: 'Change a device, or send it to repair and back',
     notes: 'A device someone holds cannot be sent to repair: it is returned first.',
+    success: 200,
+    response: 'DeviceDTO',
+  },
+  'GET /api/v1/projects/{projectId}/devices/{deviceId}': {
+    tag: 'Devices',
+    summary: 'One device (the page behind its QR sticker)',
     success: 200,
     response: 'DeviceDTO',
   },
@@ -1072,25 +1337,48 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     response: 'void',
   },
 
-  // ---- Environment lists
-  'GET /api/v1/projects/{projectId}/env-dimensions': {
+  // ---- Device library
+  'GET /api/v1/projects/{projectId}/device-library': {
     tag: 'Runs',
-    summary: 'Lists of values behind the run environment labels',
+    summary: 'Device library: typed items in a tree behind the run environment labels',
     success: 200,
-    response: 'EnvDimensionsDTO',
+    response: 'DeviceLibraryDTO',
   },
-  'PUT /api/v1/projects/{projectId}/env-dimensions': {
+  'PUT /api/v1/projects/{projectId}/device-library': {
     tag: 'Runs',
-    summary:
-      'Replace the environment lists (a list may depend on another, e.g. OS version on Platform)',
+    summary: 'Replace the device library (types and items)',
     success: 200,
-    response: 'EnvDimensionsDTO',
+    response: 'DeviceLibraryDTO',
   },
-  'POST /api/v1/projects/{projectId}/env-dimensions/normalize-runs': {
+  'GET /api/v1/projects/{projectId}/device-library/unlisted': {
     tag: 'Runs',
-    summary: 'Respell the environment of every run to the lists and add the values found in runs',
+    summary: 'Values used in runs that are not in the device library',
     success: 200,
-    response: 'NormalizeRunsResultDTO',
+    response: 'UnlistedValuesDTO',
+  },
+  'POST /api/v1/projects/{projectId}/device-library/map': {
+    tag: 'Runs',
+    summary: 'Change a value typed in runs into a listed one',
+    success: 200,
+    response: 'UpdatedRunsDTO',
+  },
+  'GET /api/v1/projects/{projectId}/device-library/rename-preview': {
+    tag: 'Runs',
+    summary: 'How many runs a rename of a type or value would change',
+    success: 200,
+    response: 'RenamePreviewDTO',
+  },
+  'POST /api/v1/projects/{projectId}/device-library/rename': {
+    tag: 'Runs',
+    summary: 'Rename a type or a value (library, runs, suite templates, views)',
+    success: 200,
+    response: 'RenameLibraryResultDTO',
+  },
+  'POST /api/v1/projects/{projectId}/device-library/normalize-runs': {
+    tag: 'Runs',
+    summary: 'Respell the environment of every run to the device library',
+    success: 200,
+    response: 'UpdatedRunsDTO',
   },
 
   // ---- Report templates
@@ -1240,6 +1528,30 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Active technicians (for requests)',
     success: 200,
     response: 'UserRef[]',
+  },
+  'GET /api/v1/stands/issues': {
+    tag: 'Test stands',
+    summary: 'Problems reported on the stands (open ones by default)',
+    success: 200,
+    response: 'StandIssueDTO[]',
+  },
+  'POST /api/v1/stands/issues/{issueId}/resolve': {
+    tag: 'Test stands',
+    summary: 'Mark a reported problem as resolved (technicians and admins)',
+    success: 200,
+    response: 'StandIssueDTO',
+  },
+  'GET /api/v1/stands/code/{code}': {
+    tag: 'Test stands',
+    summary: 'The stand behind a QR sticker, found by its code',
+    success: 200,
+    response: 'StandDTO',
+  },
+  'POST /api/v1/stands/{standId}/issues': {
+    tag: 'Test stands',
+    summary: 'Report a problem on a stand (anyone signed in; technicians are notified)',
+    success: 201,
+    response: 'StandIssueDTO',
   },
   'POST /api/v1/stands/zones': {
     tag: 'Test stands',

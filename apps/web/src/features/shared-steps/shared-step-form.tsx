@@ -17,20 +17,21 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
+import { translateNow, useT } from '@/lib/i18n';
+import { ApiError } from '@/services/client';
 import {
   useCreateSharedStep,
   useFetchSharedStep,
   useUpdateSharedStep,
-} from '@/lib/api/shared-steps';
+} from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import type { EditorStep } from '@/features/cases/case-form-model';
 import { errorAt, flatResolver } from '@/lib/form-errors';
 import { StepsEditor } from '@/features/cases/steps-editor';
+import { useOptions } from '@/services/options';
 import {
-  MAX_SHARED_STEPS,
   toSharedStepBody,
   toSharedStepValues,
   validateSharedStepForm,
@@ -48,7 +49,9 @@ export function SharedStepForm({
   sharedStep: SharedStepDTO | null;
   onDone: (saved?: SharedStepDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
+  const maxSteps = useOptions().data?.limits.maxSharedSteps;
   const create = useCreateSharedStep(projectId);
   const update = useUpdateSharedStep(projectId);
   const fetchSharedStep = useFetchSharedStep(projectId);
@@ -70,8 +73,8 @@ export function SharedStepForm({
         : await create.mutateAsync(body);
       notifySuccess(
         sharedStep
-          ? `“${saved.name}” saved${saved.usageCount > 0 ? ` — ${pluralize(saved.usageCount, 'case')} use the new steps` : ''}.`
-          : `Shared steps “${saved.name}” created.`,
+          ? `“${saved.name}” saved${saved.usageCount > 0 ? ` — ${translateNow('{cases} use the new steps', { cases: pluralize(saved.usageCount, 'case') })}` : ''}.`
+          : translateNow('Shared steps “{name}” created.', { name: saved.name }),
       );
       onDone(saved);
     } catch (err) {
@@ -101,11 +104,12 @@ export function SharedStepForm({
         {conflict && (
           <Alert variant="warning">
             <TriangleAlert />
-            <AlertTitle>Changed by someone else</AlertTitle>
+            <AlertTitle>{t('Changed by someone else')}</AlertTitle>
             <AlertDescription>
               <p>
-                Another person saved these shared steps while you were editing. Load their version
-                to continue (copy your text first if you need it), or cancel.
+                {t(
+                  'Another person saved these shared steps while you were editing. Load their version to continue (copy your text first if you need it), or cancel.',
+                )}
               </p>
               <Button
                 type="button"
@@ -113,7 +117,7 @@ export function SharedStepForm({
                 className="mt-1 bg-warning text-white hover:bg-warning/90"
                 onClick={() => void loadLatest()}
               >
-                Load latest version
+                {t('Load latest version')}
               </Button>
             </AlertDescription>
           </Alert>
@@ -122,8 +126,10 @@ export function SharedStepForm({
           <Alert variant="info">
             <Info />
             <AlertDescription>
-              Used by {pluralize(usage, 'test case')}. Your changes apply to all of them; runs that
-              were already created keep their own copy of the steps.
+              {t('Used by')} {pluralize(usage, 'test case')}
+              {t(
+                '. Your changes apply to all of them; runs that were already created keep their own copy of the steps.',
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -132,9 +138,9 @@ export function SharedStepForm({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{t('Name')}</FormLabel>
               <FormControl>
-                <Input placeholder="Log in to the ACS app" required autoFocus {...field} />
+                <Input placeholder={t('Log in to the ACS app')} required autoFocus {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -145,19 +151,19 @@ export function SharedStepForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{t('Description')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} />
               </FormControl>
               <FormDescription>
-                Optional — when to use these steps, test data, prerequisites
+                {t('Optional — when to use these steps, test data, prerequisites')}
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
         <div className="flex flex-col gap-1.5">
-          <p className="text-sm font-medium">Steps</p>
+          <p className="text-sm font-medium">{t('Steps')}</p>
           <StepsEditor
             steps={steps}
             onChange={(apply) => {
@@ -166,15 +172,15 @@ export function SharedStepForm({
             }}
             errorFor={(i, field) => errorAt(errors, `steps.${i}.${field}`)}
             error={errorAt(errors, 'steps')}
-            max={MAX_SHARED_STEPS}
+            max={maxSteps}
           />
         </div>
         <div className="mt-1 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => onDone()}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending || update.isPending} disabled={conflict}>
-            {sharedStep ? 'Save' : 'Create shared steps'}
+            {sharedStep ? t('Save') : t('Create shared steps')}
           </Button>
         </div>
       </form>

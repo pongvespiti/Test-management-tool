@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useOptionalProject } from '@/providers/project-provider';
+import { CreatorCredit } from './creator-credit';
 import { isNavItemActive, navSections, type NavSection } from './nav-config';
 
 function SidebarSection({
@@ -35,10 +36,10 @@ function SidebarSection({
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  'flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                   active
-                    ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-                    : 'font-medium text-sidebar-foreground hover:bg-muted',
+                    ? 'relative bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-card before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-sidebar-primary'
+                    : 'font-medium text-sidebar-foreground hover:bg-sidebar-border/50',
                 )}
               >
                 <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.8} />
@@ -54,19 +55,20 @@ function SidebarSection({
 
 /** Left navigation: project sections inside a project, the workspace otherwise. */
 export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useT();
   const pathname = usePathname();
   const project = useOptionalProject();
   const { isAdmin, isTechnician } = useAuth();
   const sections = navSections(
     project?.projectId ?? null,
     isAdmin,
-    project?.can('viewTeam') ?? false,
+    (permission) => project?.can(permission as never) ?? false,
     isTechnician,
   );
 
   return (
     <ScrollArea className="h-full">
-      <nav aria-label="Main" className="flex flex-col gap-1 p-3 pb-8">
+      <nav aria-label={t('Main')} className="flex flex-col gap-1 p-3 pb-8">
         {sections.map((section) => (
           <SidebarSection
             key={section.title}
@@ -75,6 +77,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
             onNavigate={onNavigate}
           />
         ))}
+        <CreatorCredit className="mt-6 px-3" />
       </nav>
     </ScrollArea>
   );

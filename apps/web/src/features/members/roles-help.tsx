@@ -1,6 +1,7 @@
 import type { ProjectRole } from '@tmt/shared';
 import { RoleBadge } from '@/components/common/badges';
 import { Card } from '@/components/ui/card';
+import { useT } from '@/lib/i18n';
 
 const ROWS: { role: ProjectRole; text: string }[] = [
   { role: 'viewer', text: 'Read everything in the project and export test cases and reports.' },
@@ -20,9 +21,10 @@ const ROWS: { role: ProjectRole; text: string }[] = [
 
 /** Short explanation of what each project role may do (mirrors PERMISSIONS in @tmt/shared). */
 export function RolesHelp() {
+  const t = useT();
   return (
     <Card className="gap-3 px-5">
-      <h2 className="font-semibold">Roles</h2>
+      <h2 className="font-semibold">{t('Roles')}</h2>
       <div className="flex flex-col gap-2">
         {ROWS.map((r) => (
           <div key={r.role} className="flex items-start gap-3">

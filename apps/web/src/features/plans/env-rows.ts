@@ -7,9 +7,6 @@ export interface EnvRow {
   value: string;
 }
 
-/** Most environment items a run can record (`envEntrySchema` array limit). */
-export const MAX_ENV_ROWS = 80;
-
 let envSeq = 0;
 /** Unique key of a new row. */
 export const envUid = () => `env${(envSeq++).toString(36)}`;

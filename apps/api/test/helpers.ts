@@ -44,6 +44,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}, dataDir = os.tmpd
     LOG_LEVEL: 'silent',
     DATA_DIR: dataDir,
     LOGIN_RATE_LIMIT_PER_MIN: '10000',
+    REMINDER_SWEEP_MINUTES: '0',
     WEB_ORIGINS: 'http://localhost:3000',
   });
   return new AppConfig({ ...base, ...overrides } as AppConfig);

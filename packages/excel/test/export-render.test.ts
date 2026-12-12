@@ -475,3 +475,76 @@ describe('run sheet with pictures, notes, formulas and a hidden sheet', () => {
     expect(wb.getWorksheet('Sum')!.getCell('B3').value).toBe(5);
   });
 });
+
+describe('test plan form and the part of the plan a file covers', () => {
+  const topic = (o: Partial<import('../src/export').ReportTopic>) => ({
+    no: '',
+    topic: '',
+    topicAll: 'System',
+    subNo: '1.1',
+    subTopic: 'Unit operation',
+    purpose: 'Confirm unit operation',
+    category: '1. Offline\n2. Online',
+    method: '',
+    criteria: '',
+    devices: 'UT_01: Android / 15',
+    pic: 'Ann',
+    result: 'PASS',
+    docNo: 'TR-1',
+    remark: '',
+    runs: 1,
+    ...o,
+  });
+
+  it('repeats a row per sub-topic and fills the report values', async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('TestPlan');
+    ws.getCell('A1').value = 'Test plan ${release.name} — ${report.scope}';
+    ['no', 'topic', 'subNo', 'subTopic', 'devices', 'result', 'docNo'].forEach((f, i) => {
+      ws.getCell(3, i + 1).value = `\${table:topics.${f}}`;
+    });
+    ws.getCell('A5').value = 'Report ${report.docNo} ${report.topic} ${report.judgement}';
+    const template = Buffer.from(await wb.xlsx.writeBuffer());
+    expect((await checkTemplate(template, { runSheet: null })).unknown).toEqual([]);
+
+    const out = await open(
+      await renderReport(
+        template,
+        { runSheet: null },
+        {
+          ...sampleReport(),
+          topics: [
+            topic({ no: '1', topic: 'System' }),
+            topic({ subNo: '1.2', subTopic: 'Special mode', result: 'NOT PASS', docNo: '' }),
+          ],
+          report: {
+            scope: 'Topic',
+            topic: 'Unit operation',
+            docNo: 'TR-1',
+            purpose: '',
+            method: '',
+            criteria: '',
+            testScope: '',
+            remarks: '',
+            judgement: 'PASS',
+            runs: 'UT_01',
+          },
+        },
+      ),
+    );
+    const s = out.getWorksheet('TestPlan')!;
+    expect(s.getCell('A1').value).toBe('Test plan R1 & hotfix — Topic');
+    expect([1, 2, 3, 4, 5, 6, 7].map((c) => s.getCell(3, c).value)).toEqual([
+      '1',
+      'System',
+      '1.1',
+      'Unit operation',
+      'UT_01: Android / 15',
+      'PASS',
+      'TR-1',
+    ]);
+    expect(s.getCell('D4').value).toBe('Special mode');
+    expect(s.getCell('A4').value).toBeNull();
+    expect(s.getCell('A6').value).toBe('Report TR-1 Unit operation PASS');
+  });
+});

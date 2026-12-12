@@ -31,8 +31,9 @@ import {
 } from '@/features/reports/trend-charts';
 import { WorkloadTable } from '@/features/reports/workload';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { useDashboard } from '@/lib/api/collab';
-import { useTrendReport, useWorkloadReport } from '@/lib/api/reports';
+import { useT } from '@/lib/i18n';
+import { useDashboard } from '@/services/collab';
+import { useTrendReport, useWorkloadReport } from '@/services/reports';
 import { toId } from '@/lib/forms';
 import { routes, toQueryString } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
@@ -42,6 +43,7 @@ import { periodOf, releaseLabel } from './dashboard-format';
 import { KpiTiles } from './kpi-tiles';
 import { ReadinessCard } from './readiness-card';
 import { RetestCard } from './retest-card';
+import { DueRunsCard, TopicsCard } from './topics-card';
 
 const TREND_DAYS = 14;
 const LINK = 'text-sm font-semibold text-primary hover:underline';
@@ -62,6 +64,7 @@ export function DashboardPage() {
 }
 
 function Dashboard() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const [params, setParams] = useUrlSearchParams();
   const releaseParam = toId(params.get('release'));
@@ -84,20 +87,21 @@ function Dashboard() {
   const newPlanButton = can('writePlans') && (
     <Button onClick={() => creator.open(true)}>
       <Plus />
-      New test plan
+
+      {t('New test plan')}
     </Button>
   );
 
   if (!data) {
     return (
       <>
-        <PageHeader eyebrow={project.name} title="Dashboard" />
+        <PageHeader help="dashboard" eyebrow={project.name} title="Dashboard" />
         {dashboard.isError ? (
           <div className="flex max-w-[640px] flex-col gap-4">
             <ErrorAlert error={dashboard.error} onRetry={() => void dashboard.refetch()} />
             {releaseParam !== null && (
               <Button variant="outline" className="w-fit" onClick={() => selectRelease(null)}>
-                Show the current release
+                {t('Show the current release')}
               </Button>
             )}
           </div>
@@ -117,10 +121,13 @@ function Dashboard() {
   return (
     <>
       <PageHeader
+        help="dashboard"
         eyebrow={project.name}
         title={release ? `Release overview — ${release.name}` : 'Project overview'}
         badges={release && <ReleaseStatusBadge status={release.status} />}
-        subtitle={release ? periodOf(release) : 'All test plans of the project (no releases yet)'}
+        subtitle={
+          release ? periodOf(release) : t('All test plans of the project (no releases yet)')
+        }
         actions={
           <>
             {data.releases.length > 0 && (
@@ -129,7 +136,7 @@ function Dashboard() {
                   htmlFor="dashboard-release"
                   className="text-sm font-medium text-muted-foreground"
                 >
-                  Release
+                  {t('Release')}
                 </label>
                 <ComboboxSelect
                   id="dashboard-release"
@@ -141,7 +148,7 @@ function Dashboard() {
                   value={releaseId === null ? null : String(releaseId)}
                   onChange={selectRelease}
                   searchable={data.releases.length > 8}
-                  emptyText="No releases"
+                  emptyText={t('No releases')}
                 />
               </div>
             )}
@@ -152,12 +159,35 @@ function Dashboard() {
 
       <Refreshing active={!dashboard.data}>
         <div className="flex flex-col gap-6">
-          <KpiTiles kpis={data.kpis} />
+          <KpiTiles
+            kpis={data.kpis}
+            requirements={data.requirements}
+            projectId={projectId}
+            releaseId={releaseId}
+          />
 
           <ReadinessCard projectId={projectId} releaseId={releaseId} data={data} />
 
+          <div className="grid items-stretch gap-6 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-7">
+              <TopicsCard
+                projectId={projectId}
+                releaseId={releaseId}
+                topics={data.topics}
+                canSeeTeam={can('viewTeam')}
+              />
+            </div>
+            <div className="min-w-0 xl:col-span-5">
+              <DueRunsCard
+                projectId={projectId}
+                total={data.dueRuns.total}
+                items={data.dueRuns.items}
+              />
+            </div>
+          </div>
+
           <SectionCard
-            title={release ? 'Test plans in this release' : 'Test plans'}
+            title={release ? t('Test plans in this release') : t('Test plans')}
             actions={
               <div className="flex flex-wrap items-center gap-4">
                 <ResultLegend />
@@ -165,7 +195,7 @@ function Dashboard() {
                   href={`${routes.plans(projectId)}${toQueryString({ release: releaseId })}`}
                   className={LINK}
                 >
-                  All plans
+                  {t('All plans')}
                 </Link>
               </div>
             }
@@ -175,8 +205,10 @@ function Dashboard() {
               <EmptyState
                 compact
                 icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
-                title={release ? 'No test plans in this release yet' : 'No test plans yet'}
-                description="A test plan holds the Doc No., purpose and judgement criteria of one test report, with a run per configuration."
+                title={release ? t('No test plans in this release yet') : t('No test plans yet')}
+                description={t(
+                  'A test plan holds the Doc No., purpose and judgement criteria of one test report, with a run per configuration.',
+                )}
                 action={newPlanButton}
               />
             ) : (
@@ -233,17 +265,18 @@ function Dashboard() {
 
 /** Last 14 days: results per day (stacked by status) and remaining untested run cases. */
 function TrendCard({ projectId, releaseId }: { projectId: number; releaseId: number | null }) {
+  const t = useT();
   const trend = useTrendReport(projectId, { releaseId, days: TREND_DAYS });
   const [view, setView] = useState<ChartView>('chart');
   const points = trend.data?.points ?? [];
   return (
     <SectionCard
       title={`Execution — last ${TREND_DAYS} days`}
-      subtitle="Results recorded per day and run cases still untested (burndown)"
+      subtitle={t('Results recorded per day and run cases still untested (burndown)')}
       actions={
         <>
           <Link href={reportLink(projectId, 'trend', releaseId)} className={LINK}>
-            Reports
+            {t('Reports')}
           </Link>
           <ViewToggle value={view} onChange={setView} />
         </>
@@ -258,13 +291,13 @@ function TrendCard({ projectId, releaseId }: { projectId: number; releaseId: num
               icon={<ChartLine className="size-6" strokeWidth={1.6} />}
               title={
                 trend.data.total === 0
-                  ? 'No run cases yet'
+                  ? t('No run cases yet')
                   : `No activity in the last ${TREND_DAYS} days`
               }
               description={
                 trend.data.total === 0
-                  ? 'The trend appears once the plans have runs.'
-                  : 'Nothing was executed and nothing is waiting. Reports show longer periods.'
+                  ? t('The trend appears once the plans have runs.')
+                  : t('Nothing was executed and nothing is waiting. Reports show longer periods.')
               }
             />
           ) : view === 'table' ? (
@@ -274,14 +307,14 @@ function TrendCard({ projectId, releaseId }: { projectId: number; releaseId: num
               <SeriesLegend items={EXECUTED_LEGEND} />
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="min-w-0">
-                  <p className="mb-2 text-sm font-semibold">Executed per day</p>
+                  <p className="mb-2 text-sm font-semibold">{t('Executed per day')}</p>
                   <ExecutedPerDayChart points={points} height={200} />
                 </div>
                 <div className="min-w-0">
                   <p className="mb-2 text-sm font-semibold">
-                    Remaining untested{' '}
+                    {t('Remaining untested')}{' '}
                     <span className="text-xs font-normal text-muted-foreground">
-                      · {trend.data.total} run cases in scope
+                      {t('· {total} run cases in scope', { total: trend.data.total })}
                     </span>
                   </p>
                   <BurndownChart points={points} height={200} />
@@ -296,16 +329,20 @@ function TrendCard({ projectId, releaseId }: { projectId: number; releaseId: num
 
 /** Untested work per person over the plans of the release that are not completed. */
 function WorkloadCard({ projectId, releaseId }: { projectId: number; releaseId: number | null }) {
+  const t = useT();
+  const { can } = useProject();
   const workload = useWorkloadReport(projectId, { releaseId });
   const rows = workload.data ?? [];
   return (
     <SectionCard
-      title="Workload"
-      subtitle="Open plans · effective assignee"
+      title={t('Workload')}
+      subtitle={t('Open plans · effective assignee')}
       actions={
-        <Link href={reportLink(projectId, 'workload', releaseId)} className={LINK}>
-          Details
-        </Link>
+        can('viewTeam') && (
+          <Link href={routes.team(projectId)} className={LINK}>
+            {t('Team page')}
+          </Link>
+        )
       }
       flush
       className="h-full"
@@ -315,8 +352,8 @@ function WorkloadCard({ projectId, releaseId }: { projectId: number; releaseId: 
           {rows.length === 0 ? (
             <EmptyState
               compact
-              title="No open work"
-              description="No untested run cases in plans that are still open."
+              title={t('No open work')}
+              description={t('No untested run cases in plans that are still open.')}
             />
           ) : (
             <WorkloadTable rows={rows} compact />

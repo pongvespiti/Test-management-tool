@@ -7,6 +7,15 @@ import { StatusPill } from '@/components/common/status-pill';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useT } from '@/lib/i18n';
 import { GREEN, ORANGE, OUTLINE } from '@/lib/status';
 import { CodeBlock } from './code-block';
 import { InlineMarkdown } from './inline-markdown';
@@ -20,6 +29,7 @@ import {
   type ApiOperation,
   type SchemaField,
 } from './openapi';
+import { cn } from '@/lib/utils';
 
 const STATUS_TEXT: Record<string, string> = {
   '200': 'OK',
@@ -37,6 +47,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const FIELD_HEAD = 'h-auto px-3 py-1.5';
+const FIELD_CELL = 'px-3 py-1.5 align-top';
+
 function FieldTable({
   rows,
   showIn = false,
@@ -44,37 +57,47 @@ function FieldTable({
   rows: (SchemaField & { in?: string })[];
   showIn?: boolean;
 }) {
+  const t = useT();
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full min-w-[560px] text-sm">
-        <thead className="bg-muted text-left">
-          <tr>
-            <th className="px-3 py-1.5 font-semibold">Name</th>
-            {showIn && <th className="w-[70px] px-3 py-1.5 font-semibold">In</th>}
-            <th className="px-3 py-1.5 font-semibold">Type</th>
-            <th className="px-3 py-1.5 font-semibold">Notes</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="rounded-md border">
+      <Table className="min-w-[560px]">
+        <TableHeader className="bg-muted">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={FIELD_HEAD}>{t('Name')}</TableHead>
+            {showIn && <TableHead className={cn(FIELD_HEAD, 'w-[70px]')}>{t('In')}</TableHead>}
+            <TableHead className={FIELD_HEAD}>{t('Type')}</TableHead>
+            <TableHead className={FIELD_HEAD}>{t('Notes')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r) => (
-            <tr key={`${r.in ?? ''}:${r.name}`} className="border-t align-top">
-              <td className="px-3 py-1.5 whitespace-nowrap">
+            <TableRow key={`${r.in ?? ''}:${r.name}`} className="align-top hover:bg-transparent">
+              <TableCell className={cn(FIELD_CELL, 'whitespace-nowrap')}>
                 <span className="font-mono font-semibold">{r.name}</span>
                 {r.required && (
-                  <span className="ml-1.5 text-xs font-semibold text-destructive">required</span>
+                  <span className="ml-1.5 text-xs font-semibold text-destructive">
+                    {t('required')}
+                  </span>
                 )}
-              </td>
-              {showIn && <td className="px-3 py-1.5 text-muted-foreground">{r.in}</td>}
-              <td className="px-3 py-1.5 font-mono text-xs text-foreground/80 [overflow-wrap:anywhere]">
+              </TableCell>
+              {showIn && (
+                <TableCell className={cn(FIELD_CELL, 'text-muted-foreground')}>{r.in}</TableCell>
+              )}
+              <TableCell
+                className={cn(
+                  FIELD_CELL,
+                  'font-mono text-xs text-foreground/80 [overflow-wrap:anywhere]',
+                )}
+              >
                 {r.type}
-              </td>
-              <td className="px-3 py-1.5 text-muted-foreground">
+              </TableCell>
+              <TableCell className={cn(FIELD_CELL, 'text-muted-foreground')}>
                 {[r.description, ...r.notes].filter(Boolean).join(' · ') || '—'}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -89,6 +112,7 @@ export function ApiOperationDetails({
   op: ApiOperation;
   origin: string;
 }) {
+  const t = useT();
   const [schemaOpen, setSchemaOpen] = useState(false);
   const params = op.parameters.map((p) => ({
     name: p.name,
@@ -112,7 +136,7 @@ export function ApiOperationDetails({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-[1_1_360px] flex-wrap items-center gap-x-6 gap-y-2">
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Who can call it</span>
+            <span className="text-muted-foreground">{t('Who can call it')}</span>
             <MinRoleLabel role={op.minRole} />
             <span className="text-muted-foreground">{minRoleHint(op.minRole)}</span>
           </div>
@@ -121,35 +145,35 @@ export function ApiOperationDetails({
               <TooltipTrigger asChild>
                 <span className="inline-flex">
                   <StatusPill tone={ORANGE} leftSection={<Lock aria-hidden className="size-3" />}>
-                    Session only
+                    {t('Session only')}
                   </StatusPill>
                 </span>
               </TooltipTrigger>
               <TooltipContent>
-                Refused to API tokens (403 TOKEN_NOT_ALLOWED) — use a browser session
+                {t('Refused to API tokens (403 TOKEN_NOT_ALLOWED) — use a browser session')}
               </TooltipContent>
             </Tooltip>
           )}
-          {op.deprecated && <StatusPill tone={OUTLINE}>Deprecated</StatusPill>}
+          {op.deprecated && <StatusPill tone={OUTLINE}>{t('Deprecated')}</StatusPill>}
         </div>
         <div className="flex items-center gap-1.5">
           {op.operationId && (
             <span className="text-xs text-muted-foreground">
-              operationId <code className="font-mono">{op.operationId}</code>
+              {t('operationId')} <code className="font-mono">{op.operationId}</code>
             </span>
           )}
-          <CopyButton value={link} label="Copy link to this endpoint" />
+          <CopyButton value={link} label={t('Copy link to this endpoint')} />
         </div>
       </div>
 
       {params.length > 0 && (
-        <Section title="Parameters">
+        <Section title={t('Parameters')}>
           <FieldTable rows={params} showIn />
         </Section>
       )}
 
       {body && (
-        <Section title="Request body">
+        <Section title={t('Request body')}>
           <p className="mb-1.5 text-sm text-muted-foreground">
             <code className="font-mono text-xs">{body.contentType}</code>
             {body.description ? (
@@ -162,7 +186,7 @@ export function ApiOperationDetails({
           {fields.length > 0 ? (
             <FieldTable rows={fields} />
           ) : (
-            <p className="text-sm text-muted-foreground">No documented fields.</p>
+            <p className="text-sm text-muted-foreground">{t('No documented fields.')}</p>
           )}
           {body.schema && (
             <div className="mt-1.5">
@@ -175,13 +199,13 @@ export function ApiOperationDetails({
                 aria-expanded={schemaOpen}
               >
                 {schemaOpen ? <ChevronDown /> : <ChevronRight />}
-                {schemaOpen ? 'Hide JSON schema' : 'Show JSON schema'}
+                {schemaOpen ? t('Hide JSON schema') : t('Show JSON schema')}
               </Button>
               {schemaOpen && (
                 <div className="mt-1.5">
                   <CodeBlock
                     code={JSON.stringify(body.schema, null, 2)}
-                    copyLabel="Copy schema"
+                    copyLabel={t('Copy schema')}
                     scroll
                   />
                 </div>
@@ -191,7 +215,7 @@ export function ApiOperationDetails({
         </Section>
       )}
 
-      <Section title="Response">
+      <Section title={t('Response')}>
         {op.success ? (
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone={GREEN}>
@@ -205,12 +229,12 @@ export function ApiOperationDetails({
             )}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Not documented.</p>
+          <p className="text-sm text-muted-foreground">{t('Not documented.')}</p>
         )}
       </Section>
 
       {op.errorCodes.length > 0 && (
-        <Section title="Error codes">
+        <Section title={t('Error codes')}>
           <div className="flex flex-wrap gap-1.5">
             {op.errorCodes.map((c) => (
               <Badge
@@ -223,20 +247,22 @@ export function ApiOperationDetails({
             ))}
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            In <code className="font-mono">error.code</code>; the common codes listed at the top
-            apply too.
+            {t('In')} <code className="font-mono">error.code</code>
+            {t('; the common codes listed at the top apply too.')}
           </p>
         </Section>
       )}
 
-      <Section title="Example">
-        <CodeBlock code={curlFor(doc, op, origin)} copyLabel="Copy command" />
+      <Section title={t('Example')}>
+        <CodeBlock code={curlFor(doc, op, origin)} copyLabel={t('Copy command')} />
         <p className="mt-1.5 text-xs text-muted-foreground">
           {op.isPublic
-            ? 'No sign-in needed.'
+            ? t('No sign-in needed.')
             : op.sessionOnly
-              ? 'Session only: sign in first with POST /api/v1/auth/login (curl -c cookies.txt …).'
-              : 'Replace the <…> placeholders; $TMT_TOKEN holds your API token.'}
+              ? t(
+                  'Session only: sign in first with POST /api/v1/auth/login (curl -c cookies.txt …).',
+                )
+              : t('Replace the <…> placeholders; $TMT_TOKEN holds your API token.')}
         </p>
       </Section>
     </div>

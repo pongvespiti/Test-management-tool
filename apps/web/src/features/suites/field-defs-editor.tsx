@@ -22,16 +22,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useT } from '@/lib/i18n';
 import { slugKey } from '@/lib/slug';
 import { errorAt } from '@/lib/form-errors';
 import { TagsInput } from '@/features/cases/tags-input';
-import {
-  FIELD_TYPE_OPTIONS,
-  MAX_FIELDS,
-  newFieldRow,
-  type FieldRow,
-  type SuiteFormValues,
-} from './suite-form';
+import { useOptions } from '@/services/options';
+import { FIELD_TYPE_LABELS, newFieldRow, type FieldRow, type SuiteFormValues } from './suite-form';
 
 /** Editor for a suite's custom fields (extra Excel columns such as "Test ID", "Register", "Value"). */
 export function FieldDefsEditor({
@@ -41,12 +37,16 @@ export function FieldDefsEditor({
   form: UseFormReturn<SuiteFormValues>;
   readOnly: boolean;
 }) {
+  const t = useT();
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
     name: 'fieldDefs',
   });
   const rows = useWatch({ control: form.control, name: 'fieldDefs' }) as FieldRow[];
   const listError = errorAt(form.formState.errors, 'fieldDefs');
+  const options = useOptions().data;
+  const fieldTypes = options?.fieldTypes;
+  const limit = options?.limits.maxSuiteFields;
 
   /** Row errors are positional: start over after the rows moved. */
   const restructure = (change: () => void) => {
@@ -58,8 +58,9 @@ export function FieldDefsEditor({
     <div className="flex flex-col gap-3">
       {fields.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No custom fields. Add fields for extra columns of your Excel sheets (e.g. Test ID,
-          Register address, Setting value).
+          {t(
+            'No custom fields. Add fields for extra columns of your Excel sheets (e.g. Test ID, Register address, Setting value).',
+          )}
         </p>
       )}
       {fields.map((item, index) => {
@@ -73,7 +74,7 @@ export function FieldDefsEditor({
                 name={`fieldDefs.${index}.label`}
                 render={({ field }) => (
                   <FormItem className="min-w-0 flex-[2_1_200px]">
-                    <FormLabel>Label</FormLabel>
+                    <FormLabel>{t('Label')}</FormLabel>
                     <FormControl>
                       <Input
                         required
@@ -100,7 +101,7 @@ export function FieldDefsEditor({
                 name={`fieldDefs.${index}.key`}
                 render={({ field }) => (
                   <FormItem className="min-w-0 flex-[1_1_150px]">
-                    <FormLabel>Key</FormLabel>
+                    <FormLabel>{t('Key')}</FormLabel>
                     <FormControl>
                       <Input
                         className="font-mono"
@@ -108,7 +109,7 @@ export function FieldDefsEditor({
                         title={
                           row.isNew || readOnly
                             ? undefined
-                            : 'The key of a saved field cannot change'
+                            : t('The key of a saved field cannot change')
                         }
                         {...field}
                         onChange={(e) => {
@@ -126,11 +127,11 @@ export function FieldDefsEditor({
                 name={`fieldDefs.${index}.type`}
                 render={({ field }) => (
                   <FormItem className="min-w-0 flex-[1_1_150px]">
-                    <FormLabel>Type</FormLabel>
+                    <FormLabel>{t('Type')}</FormLabel>
                     <Select
                       value={field.value}
                       onValueChange={(v) => field.onChange(v as FieldType)}
-                      disabled={readOnly}
+                      disabled={readOnly || !fieldTypes}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
@@ -138,9 +139,9 @@ export function FieldDefsEditor({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {FIELD_TYPE_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>
-                            {o.label}
+                        {(fieldTypes ?? []).map((fieldType) => (
+                          <SelectItem key={fieldType} value={fieldType}>
+                            {FIELD_TYPE_LABELS[fieldType]}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -160,7 +161,7 @@ export function FieldDefsEditor({
                         disabled={readOnly}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">Show in table</FormLabel>
+                    <FormLabel className="font-normal">{t('Show in table')}</FormLabel>
                   </FormItem>
                 )}
               />
@@ -199,17 +200,17 @@ export function FieldDefsEditor({
                 name={`fieldDefs.${index}.options`}
                 render={({ field }) => (
                   <FormItem className="mt-3">
-                    <FormLabel>Options</FormLabel>
+                    <FormLabel>{t('Options')}</FormLabel>
                     <FormControl>
                       <TagsInput
                         value={field.value}
                         onChange={field.onChange}
                         readOnly={readOnly}
-                        placeholder="Add option"
+                        placeholder={t('Add option')}
                         splitChars={[',']}
                       />
                     </FormControl>
-                    <FormDescription>Press Enter after each option</FormDescription>
+                    <FormDescription>{t('Press Enter after each option')}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -224,11 +225,12 @@ export function FieldDefsEditor({
           type="button"
           variant="outline"
           className="w-fit"
-          disabled={fields.length >= MAX_FIELDS}
+          disabled={limit === undefined || fields.length >= limit}
           onClick={() => restructure(() => append(newFieldRow(rows.map((r) => r.key))))}
         >
           <Plus />
-          Add field
+
+          {t('Add field')}
         </Button>
       )}
     </div>

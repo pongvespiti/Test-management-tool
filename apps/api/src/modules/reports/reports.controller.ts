@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import {
   reportCoverageQuerySchema,
   reportDefectsQuerySchema,
+  reportBuildMatrixQuerySchema,
   reportCompareQuerySchema,
   reportScopeSchema,
   reportSummaryQuerySchema,
@@ -10,7 +11,9 @@ import {
   type CoverageRowDTO,
   type DefectReportDTO,
   type ReleaseComparisonRowDTO,
+  type BuildMatrixDTO,
   type CompareDTO,
+  type ReportBuildMatrixQuery,
   type CompareSideDTO,
   type ReopenReportDTO,
   type ScheduleDTO,
@@ -141,6 +144,17 @@ export class ReportsController {
     @Query({ schema: reportCompareQuerySchema }) q: ReportCompareQuery,
   ): Promise<CompareDTO> {
     return this.comparison.compare(ctx.id, q);
+  }
+
+  /** The latest result of every case on two or more builds, side by side (`builds=3,5,8`). */
+  @Get('build-matrix')
+  @ProjectPermission('viewReports')
+  @ApiErrorCodes('BUILD_NOT_FOUND')
+  buildMatrix(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: reportBuildMatrixQuerySchema }) q: ReportBuildMatrixQuery,
+  ): Promise<BuildMatrixDTO> {
+    return this.comparison.buildMatrix(ctx.id, q);
   }
 
   /** Runs with their planned window (plan start, run or plan due date), topic and tester — for the Gantt. */

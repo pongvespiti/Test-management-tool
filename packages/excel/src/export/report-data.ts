@@ -21,6 +21,19 @@ export interface ReportData {
     judgementNote: string | null;
     /** Export label, e.g. "Completed". */
     status: string;
+    /** Review of the test plan document: "Draft" or "Approved". */
+    reviewStatus?: string;
+    /** Who approved the test plan document ('' when not approved). */
+    approvedBy?: string;
+    /** Date (YYYY-MM-DD) of that approval ('' when not approved). */
+    approvedAt?: string;
+    /** Make / Check / Approve: who signed ("A for B" when an admin approved for a manager) and when. */
+    makeBy?: string;
+    makeAt?: string;
+    checkBy?: string;
+    checkAt?: string;
+    approveBy?: string;
+    approveAt?: string;
   };
   /** Summary group names in display order (columns of the summary matrix). */
   groups: string[];
@@ -31,6 +44,89 @@ export interface ReportData {
   dimensions?: ReportDimension[];
   /** Exploratory sessions of the plan's release (`${table:sessions.*}`); none when left out. */
   sessions?: ReportSession[];
+  /** What this file reports on (`${report.*}`): the whole plan, one topic or one test run. */
+  report?: ReportScopeInfo;
+  /** Topics and sub-topics of the plan, as in the team's test plan (`${table:topics.*}`). */
+  topics?: ReportTopic[];
+}
+
+/** `${report.*}`: the part of the plan this file covers and the texts of its report. */
+export interface ReportScopeInfo {
+  /** "Test plan", "Topic" or "Test run". */
+  scope: string;
+  /** Topic or sub-topic name; the run's suite for a test run; '' for the whole plan. */
+  topic: string;
+  /** Document number of the topic's test report (typed in the summary report texts). */
+  docNo: string;
+  purpose: string;
+  method: string;
+  criteria: string;
+  /** "Test scope" / test category text of the topic. */
+  testScope: string;
+  remarks: string;
+  /** PASS, NOT PASS, IN PROGRESS or NOT STARTED over the runs in the file. */
+  judgement: string;
+  /** Test IDs in the file, comma separated. */
+  runs: string;
+  /**
+   * Review of the report: "Draft" or "Approved". A whole-plan file is "Approved" only when every
+   * report of the plan is.
+   */
+  status?: string;
+  /** Who approved the report ('' when not approved or for a whole-plan file). */
+  approvedBy?: string;
+  /** Date (YYYY-MM-DD) of the approval. */
+  approvedAt?: string;
+  /** Make / Check / Approve: who signed ("A for B" when an admin approved for a manager) and when. */
+  makeBy?: string;
+  makeAt?: string;
+  checkBy?: string;
+  checkAt?: string;
+  approveBy?: string;
+  approveAt?: string;
+}
+
+/** One row of `${table:topics.*}`: a sub-topic of the plan (or a topic without sub-topics). */
+export interface ReportTopic {
+  /** Topic number ("1"), only on the first row of the topic (else ''). */
+  no: string;
+  /** Topic name, only on the first row of the topic (else ''). */
+  topic: string;
+  /** Topic name on every row. */
+  topicAll: string;
+  /** "1.1"; for a topic without sub-topics the topic number. */
+  subNo: string;
+  subTopic: string;
+  purpose: string;
+  /** Test category / scope text of the sub-topic. */
+  category: string;
+  method: string;
+  criteria: string;
+  /** One line per test run: "Test ID: environment values". */
+  devices: string;
+  /** Testers of the runs, comma separated. */
+  pic: string;
+  /** PASS, NOT PASS, IN PROGRESS or NOT STARTED. */
+  result: string;
+  docNo: string;
+  remark: string;
+  runs: number;
+  /** Review of the sub-topic's report: "Draft" or "Approved". */
+  status?: string;
+  /** Test environment text of the row. */
+  environment?: string;
+  /** "Not tested" when the step does not test it (row shown grey), else ''. */
+  notTested?: string;
+  /** Pictures of the Test environment / Device cells (built-in test plan only). */
+  pictures?: { environment: ReportPicture[]; device: ReportPicture[] };
+}
+
+/** A picture placed in a cell of the built-in test plan. */
+export interface ReportPicture {
+  fileName: string;
+  /** 'png' | 'jpeg' | 'gif' */
+  extension: string;
+  buffer: Buffer;
 }
 
 /** One row of `${table:requirements.*}`: a requirement and the results of the plan's cases that test it. */
@@ -94,6 +190,8 @@ export interface ReportRun {
   judgement: string | null;
   judgementNote: string | null;
   remark: string | null;
+  /** Document number of the run's test report ('' = not set). */
+  docNo?: string;
   /** Environment values in template order. */
   envList: { label: string; value: string }[];
   /** Environment values by slug (`slugKey(label)`), for `${env.<slug>}`. */
@@ -177,9 +275,31 @@ export function workbookContext(data: ReportData): Record<string, unknown> {
     today: data.today,
     project: data.project,
     release: data.release ?? { name: '' },
-    plan: data.plan,
+    plan: { reviewStatus: 'Draft', approvedBy: '', approvedAt: '', ...NO_SIGNS, ...data.plan },
+    report: {
+      status: 'Draft',
+      approvedBy: '',
+      approvedAt: '',
+      ...NO_SIGNS,
+      ...(data.report ?? EMPTY_REPORT),
+    },
   };
 }
+
+const NO_SIGNS = { makeBy: '', makeAt: '', checkBy: '', checkAt: '', approveBy: '', approveAt: '' };
+
+const EMPTY_REPORT: ReportScopeInfo = {
+  scope: 'Test plan',
+  topic: '',
+  docNo: '',
+  purpose: '',
+  method: '',
+  criteria: '',
+  testScope: '',
+  remarks: '',
+  judgement: '',
+  runs: '',
+};
 
 /** Context of one run sheet: workbook values plus `${run.*}` and `${env.*}`. */
 export function runContext(data: ReportData, run: ReportRun): Record<string, unknown> {
@@ -234,5 +354,6 @@ export function workbookTables(data: ReportData): Record<string, TableItem[]> {
     requirements: (data.requirements ?? []).map(requirementTableItem),
     dimensions: (data.dimensions ?? []).map(dimensionTableItem),
     sessions: (data.sessions ?? []).map(sessionTableItem),
+    topics: (data.topics ?? []).map(({ pictures: _pictures, ...t }) => ({ ...t })),
   };
 }

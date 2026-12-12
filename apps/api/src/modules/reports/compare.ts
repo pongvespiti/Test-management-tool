@@ -1,5 +1,8 @@
 import {
   COMPARE_CHANGES,
+  RESULT_STATUSES,
+  type BuildMatrixBuildDTO,
+  type BuildMatrixRowDTO,
   type CompareChange,
   type CompareRowDTO,
   type ResultStatus,
@@ -74,4 +77,79 @@ export function compareResults(
       a.displayId.localeCompare(b.displayId, 'en', { numeric: true }),
   );
   return { rows, summary };
+}
+
+/** A build column of the matrix before its results are counted. */
+export interface MatrixBuild {
+  id: number;
+  name: string;
+  release: string;
+}
+
+/** The latest result of one case on one build. */
+export interface BuildResult extends SideResult {
+  buildId: number;
+}
+
+/**
+ * The latest result of every case on each build, side by side. `change` compares the first build with
+ * the last one (see `classify`); the builds in between are only shown.
+ */
+export function buildMatrix(
+  builds: readonly MatrixBuild[],
+  results: readonly BuildResult[],
+): {
+  builds: BuildMatrixBuildDTO[];
+  rows: BuildMatrixRowDTO[];
+  summary: Record<CompareChange, number>;
+} {
+  const column = new Map(builds.map((b, i) => [b.id, i]));
+  const cases = new Map<number, BuildMatrixRowDTO>();
+  const counts = builds.map(
+    () => Object.fromEntries(RESULT_STATUSES.map((s) => [s, 0])) as Record<ResultStatus, number>,
+  );
+  for (const r of results) {
+    const col = column.get(r.buildId);
+    if (col === undefined) continue;
+    let row = cases.get(r.testCaseId);
+    if (!row) {
+      row = {
+        testCaseId: r.testCaseId,
+        displayId: r.displayId,
+        title: r.title,
+        suite: r.suite,
+        results: builds.map(() => null),
+        change: 'unchanged',
+      };
+      cases.set(r.testCaseId, row);
+    }
+    row.results[col] = r.status;
+    counts[col]![r.status] += 1;
+  }
+  const summary = Object.fromEntries(COMPARE_CHANGES.map((c) => [c, 0])) as Record<
+    CompareChange,
+    number
+  >;
+  const rows = [...cases.values()];
+  for (const row of rows) {
+    row.change = classify(row.results[0] ?? null, row.results[builds.length - 1] ?? null);
+    summary[row.change] += 1;
+  }
+  const rank = (c: CompareChange) => COMPARE_CHANGES.indexOf(c);
+  rows.sort(
+    (a, b) =>
+      rank(a.change) - rank(b.change) ||
+      a.suite.localeCompare(b.suite, 'en', { numeric: true }) ||
+      a.displayId.localeCompare(b.displayId, 'en', { numeric: true }),
+  );
+  return {
+    builds: builds.map((b, i) => {
+      const c = counts[i]!;
+      const good = c.ok + c.ok_cond;
+      const judged = good + c.ng + c.blocked;
+      return { ...b, counts: c, passRate: judged === 0 ? null : good / judged };
+    }),
+    rows,
+    summary,
+  };
 }

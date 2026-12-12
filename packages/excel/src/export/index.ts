@@ -23,6 +23,9 @@ export type {
   ReportRequirement,
   ReportDimension,
   ReportSession,
+  ReportScopeInfo,
+  ReportTopic,
+  ReportPicture,
   CellScalar,
   TableItem,
 } from './report-data';

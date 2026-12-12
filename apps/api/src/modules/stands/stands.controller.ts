@@ -16,6 +16,9 @@ import {
   acceptStandRequestSchema,
   completeStandRequestSchema,
   createStandBookingSchema,
+  createStandIssueSchema,
+  listStandIssuesQuerySchema,
+  resolveStandIssueSchema,
   createStandRequestSchema,
   createStandSchema,
   createStandZoneSchema,
@@ -36,6 +39,10 @@ import {
   type AcceptStandRequestInput,
   type CompleteStandRequestInput,
   type CreateStandBookingInput,
+  type CreateStandIssueInput,
+  type ListStandIssuesQuery,
+  type ResolveStandIssueInput,
+  type StandIssueDTO,
   type CreateStandInput,
   type CreateStandRequestInput,
   type CreateStandZoneInput,
@@ -111,6 +118,28 @@ export class StandsController {
     @Query({ schema: technicianWorkQuerySchema }) q: TechnicianWorkQuery,
   ): Promise<TechnicianWorkDTO> {
     return this.stands.technicianWork(q);
+  }
+
+  // ------------------------------------------------------------ problems
+
+  /** Problems reported on the stands (open ones by default). */
+  @Get('issues')
+  listIssues(
+    @Query({ schema: listStandIssuesQuerySchema }) q: ListStandIssuesQuery,
+  ): Promise<StandIssueDTO[]> {
+    return this.stands.listIssues(q);
+  }
+
+  /** A technician or administrator marks a reported problem as resolved. */
+  @Post('issues/:issueId/resolve')
+  @HttpCode(200)
+  @ApiErrorCodes('STAND_ISSUE_NOT_FOUND')
+  resolveIssue(
+    @CurrentUser() me: AuthUser,
+    @Param('issueId', ID) issueId: number,
+    @Body({ schema: resolveStandIssueSchema }) body: ResolveStandIssueInput,
+  ): Promise<StandIssueDTO> {
+    return this.stands.resolveIssue(me, issueId, body);
   }
 
   // ------------------------------------------------------------ zones
@@ -296,6 +325,24 @@ export class StandsController {
     @Body({ schema: createStandSchema }) body: CreateStandInput,
   ): Promise<StandDTO> {
     return this.stands.createStand(me, body);
+  }
+
+  /** The stand behind a QR sticker. */
+  @Get('code/:code')
+  @ApiErrorCodes('STAND_NOT_FOUND')
+  getByCode(@CurrentUser() me: AuthUser, @Param('code') code: string): Promise<StandDTO> {
+    return this.stands.getByCode(me, code);
+  }
+
+  /** Anyone signed in may report a problem on a stand; the technicians are notified. */
+  @Post(':standId/issues')
+  @ApiErrorCodes('STAND_NOT_FOUND')
+  createIssue(
+    @CurrentUser() me: AuthUser,
+    @Param('standId', ID) standId: number,
+    @Body({ schema: createStandIssueSchema }) body: CreateStandIssueInput,
+  ): Promise<StandIssueDTO> {
+    return this.stands.createIssue(me, standId, body);
   }
 
   @Get(':standId')

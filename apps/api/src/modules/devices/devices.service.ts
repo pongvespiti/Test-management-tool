@@ -1,16 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@tmt/database';
 import {
+  itemPath,
+  linkCandidate,
   roleAtLeast,
   type CreateDeviceInput,
+  type DeviceLibrary,
   type DeviceDTO,
   type ListDevicesQuery,
   type UpdateDeviceInput,
 } from '@tmt/shared';
-import { conflict, forbidden, notFound } from '../../common/errors/app.exception.js';
+import { conflict, forbidden, notFound, unprocessable } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
+import { DimensionsService } from '../dimensions/dimensions.service.js';
 
 const include = {
   holder: { select: { id: true, username: true, displayName: true } },
@@ -18,12 +22,15 @@ const include = {
 
 type DeviceRow = Prisma.DeviceGetPayload<{ include: typeof include }>;
 
-export function toDeviceDTO(d: DeviceRow): DeviceDTO {
+export function toDeviceDTO(d: DeviceRow, library: DeviceLibrary): DeviceDTO {
   return {
     id: d.id,
     kind: d.kind,
     name: d.name,
     model: d.model,
+    // A link to an item that is no longer in the library counts as no link.
+    libraryItemId: d.libraryItemId && itemPath(library, d.libraryItemId) ? d.libraryItemId : null,
+    modelPath: d.libraryItemId ? itemPath(library, d.libraryItemId) : null,
     serial: d.serial,
     osVersion: d.osVersion,
     status: d.status,
@@ -44,9 +51,61 @@ export class DevicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
+    private readonly dimensions: DimensionsService,
   ) {}
 
+  private library(projectId: number): Promise<DeviceLibrary> {
+    return this.dimensions.libraryOf(this.prisma.db, projectId);
+  }
+
+  /** A device's library item must exist in the project's library (or be the one it has now). */
+  private async checkItem(
+    projectId: number,
+    itemId: string | null | undefined,
+    current: string | null = null,
+  ) {
+    const library = await this.library(projectId);
+    if (itemId && itemId !== current && !library.items.some((i) => i.id === itemId))
+      throw unprocessable('UNKNOWN_LIBRARY_ITEM', 'That model is not in the device library');
+    return library;
+  }
+
+  /**
+   * The model text of a device linked to a library item: when the caller links a device and does
+   * not type a model, the model becomes the item's own spelling (so it never keeps an old text).
+   */
+  private modelFromItem(
+    library: DeviceLibrary,
+    itemId: string | null | undefined,
+    model: string | null | undefined,
+  ): { model: string } | undefined {
+    if (!itemId || model !== undefined) return undefined;
+    const item = library.items.find((i) => i.id === itemId);
+    return item ? { model: item.value } : undefined;
+  }
+
+  /**
+   * Devices that were never matched to the library get linked once when their model text names
+   * exactly one library model; afterwards only people change the link.
+   */
+  private async autoLink(projectId: number, library: DeviceLibrary): Promise<void> {
+    if (library.items.length === 0) return;
+    const unchecked = await this.prisma.db.device.findMany({
+      where: { projectId, libraryLinkChecked: false },
+      select: { id: true, model: true, libraryItemId: true },
+    });
+    for (const d of unchecked) {
+      const item = d.libraryItemId ? null : linkCandidate(library, d.model);
+      await this.prisma.db.device.updateMany({
+        where: { id: d.id, libraryLinkChecked: false },
+        data: { libraryLinkChecked: true, ...(item && { libraryItemId: item.id }) },
+      });
+    }
+  }
+
   async list(ctx: ProjectContext, me: AuthUser, q: ListDevicesQuery): Promise<DeviceDTO[]> {
+    const library = await this.library(ctx.id);
+    await this.autoLink(ctx.id, library);
     const rows = await this.prisma.db.device.findMany({
       where: {
         projectId: ctx.id,
@@ -65,18 +124,29 @@ export class DevicesService {
       include,
       orderBy: [{ kind: 'asc' }, { name: 'asc' }],
     });
-    return rows.map(toDeviceDTO);
+    return rows.map((r) => toDeviceDTO(r, library));
+  }
+
+  /** One device (the page behind its QR sticker). */
+  async get(ctx: ProjectContext, id: number): Promise<DeviceDTO> {
+    return toDeviceDTO(await this.find(ctx, id), await this.library(ctx.id));
   }
 
   async create(ctx: ProjectContext, me: AuthUser, input: CreateDeviceInput): Promise<DeviceDTO> {
+    const library = await this.checkItem(ctx.id, input.libraryItemId);
     try {
       return await this.prisma.db.$transaction(async (tx) => {
         const row = await tx.device.create({
-          data: { ...input, projectId: ctx.id },
+          data: {
+            ...input,
+            ...this.modelFromItem(library, input.libraryItemId, input.model),
+            projectId: ctx.id,
+            libraryLinkChecked: true,
+          },
           include,
         });
         await this.log(tx, ctx, me, row.id, 'created', `Added device ${row.name}`);
-        return toDeviceDTO(row);
+        return toDeviceDTO(row, library);
       });
     } catch (e) {
       throw this.nameTaken(e, input.name);
@@ -90,6 +160,7 @@ export class DevicesService {
     input: UpdateDeviceInput,
   ): Promise<DeviceDTO> {
     const current = await this.find(ctx, id);
+    const library = await this.checkItem(ctx.id, input.libraryItemId, current.libraryItemId);
     if (input.status === 'repair' && current.status === 'in_use')
       throw conflict('DEVICE_IN_USE', `${current.name} is held by ${current.holder?.displayName}`);
     // An in-use device keeps its holder; "available" only ends a repair.
@@ -98,7 +169,12 @@ export class DevicesService {
       return await this.prisma.db.$transaction(async (tx) => {
         const row = await tx.device.update({
           where: { id },
-          data: { ...input, status },
+          data: {
+            ...input,
+            ...this.modelFromItem(library, input.libraryItemId, input.model),
+            status,
+            ...(input.libraryItemId !== undefined && { libraryLinkChecked: true }),
+          },
           include,
         });
         const summary =
@@ -106,7 +182,7 @@ export class DevicesService {
             ? `${row.name} is ${input.status === 'repair' ? 'in repair' : 'back from repair'}`
             : `Changed device ${row.name}`;
         await this.log(tx, ctx, me, id, 'updated', summary);
-        return toDeviceDTO(row);
+        return toDeviceDTO(row, library);
       });
     } catch (e) {
       throw this.nameTaken(e, input.name ?? current.name);
@@ -139,7 +215,10 @@ export class DevicesService {
         );
       }
       await this.log(tx, ctx, me, id, 'checked_out', `${me.displayName} took ${current.name}`);
-      return toDeviceDTO(await tx.device.findUniqueOrThrow({ where: { id }, include }));
+      return toDeviceDTO(
+        await tx.device.findUniqueOrThrow({ where: { id }, include }),
+        await this.library(ctx.id),
+      );
     });
   }
 
@@ -166,7 +245,10 @@ export class DevicesService {
         'returned',
         `${me.displayName} returned ${current.name}${by}`,
       );
-      return toDeviceDTO(await tx.device.findUniqueOrThrow({ where: { id }, include }));
+      return toDeviceDTO(
+        await tx.device.findUniqueOrThrow({ where: { id }, include }),
+        await this.library(ctx.id),
+      );
     });
   }
 

@@ -12,12 +12,11 @@ import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
-} from '@/lib/api/notifications';
+} from '@/services/notifications';
 import { useRelativeTime, useT } from '@/lib/i18n';
 import { useProject } from '@/providers/project-provider';
+import { useOptions } from '@/services/options';
 import { NotificationItem } from './notification-item';
-
-const PAGE_SIZE = 100;
 
 /** Route `/projects/[projectId]/notifications`: everything addressed to me in this project. */
 export function NotificationsPage() {
@@ -27,7 +26,8 @@ export function NotificationsPage() {
   const router = useRouter();
   const [params, setParams] = useUrlSearchParams();
   const unreadOnly = params.get('show') === 'unread';
-  const query = useNotifications(projectId, { unread: unreadOnly || undefined, limit: PAGE_SIZE });
+  const limit = useOptions().data?.paging.notificationPageSize;
+  const query = useNotifications(projectId, { unread: unreadOnly || undefined, limit });
   const read = useMarkNotificationRead(projectId);
   const readAll = useMarkAllNotificationsRead(projectId);
   const items = query.data?.items ?? [];
@@ -35,9 +35,12 @@ export function NotificationsPage() {
   return (
     <>
       <PageHeader
+        help="notifications"
         eyebrow={project.name}
         title="Notifications"
-        subtitle={t('Runs given to you, due dates, fixes to retest and requirements that changed')}
+        subtitle={t(
+          'Runs given to you, due dates, fixes to retest, changed requirements and report reviews',
+        )}
         actions={
           <Button
             variant="outline"
@@ -50,7 +53,7 @@ export function NotificationsPage() {
       />
       <div className="mb-4">
         <SegmentedControl
-          aria-label="Show"
+          aria-label={t('Show')}
           value={unreadOnly ? 'unread' : 'all'}
           onChange={(v) =>
             setParams((prev) => {
@@ -77,7 +80,7 @@ export function NotificationsPage() {
           />
         ) : (
           <ul
-            aria-label="Notifications"
+            aria-label={t('Notifications')}
             className="divide-y overflow-hidden rounded-xl border bg-card"
           >
             {items.map((n) => (

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { screen } from '@testing-library/react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { UserMenu } from '@/components/layout/user-menu';
+import { CreatorCredit } from '@/components/layout/creator-credit';
 import { PageHeader } from '@/components/common/page-header';
 import { projectNav } from '@/components/layout/nav-config';
 import { openUrl } from '@/features/cases/test-utils';
@@ -26,7 +27,7 @@ describe('translate', () => {
   });
 
   it('has a Thai wording for every menu group and item', () => {
-    const missing = projectNav(3, true)
+    const missing = projectNav(3, () => true)
       .flatMap((s) => [s.title, ...s.items.map((i) => i.label)])
       .filter((text) => !(text in TH));
     expect(missing).toEqual([]);
@@ -53,7 +54,7 @@ describe('language switch', () => {
 
     expect(screen.getByRole('link', { name: 'ข้อบกพร่อง' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'ข้อบกพร่อง' })).toBeInTheDocument();
-    expect(screen.getByText('การทดสอบ')).toBeInTheDocument();
+    expect(screen.getByText('งานทดสอบ')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('th');
     expect(window.localStorage.getItem('tmt.locale')).toBe('th');
     unmount();
@@ -87,5 +88,36 @@ describe('language switch', () => {
     } finally {
       Storage.prototype.getItem = original;
     }
+  });
+});
+
+describe('user manual link', () => {
+  it('shows the manual of MANUAL_URL in a new tab, and nothing without one', async () => {
+    const { user, unmount } = renderWithProviders(
+      <UserMenu manualUrl="https://manual.example/tmt" />,
+      as(),
+    );
+    await user.click(screen.getByRole('button', { name: /Account menu/ }));
+    const link = await screen.findByRole('menuitem', { name: 'User manual' });
+    expect(link).toHaveAttribute('href', 'https://manual.example/tmt');
+    expect(link).toHaveAttribute('target', '_blank');
+    await user.keyboard('{Escape}');
+    unmount();
+
+    const again = renderWithProviders(<UserMenu />, as());
+    await again.user.click(screen.getByRole('button', { name: /Account menu/ }));
+    await screen.findByRole('menuitem', { name: 'Change password' });
+    expect(screen.queryByRole('menuitem', { name: 'User manual' })).not.toBeInTheDocument();
+  });
+});
+
+describe('creator credit', () => {
+  it('names the creator of the system in both languages', async () => {
+    const { unmount } = renderWithProviders(<CreatorCredit />, as());
+    expect(screen.getByText('Created by Panupong Songserm')).toBeInTheDocument();
+    unmount();
+    window.localStorage.setItem('tmt.locale', 'th');
+    renderWithProviders(<CreatorCredit />, as());
+    expect(await screen.findByText('ผู้คิดค้นระบบ Panupong Songserm')).toBeInTheDocument();
   });
 });

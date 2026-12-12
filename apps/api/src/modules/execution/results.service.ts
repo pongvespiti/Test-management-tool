@@ -34,6 +34,7 @@ import {
   lockEditablePlan,
   markPlanInProgress,
 } from './execution.queries.js';
+import { markReviewsChanged } from './review-changes.js';
 
 const HISTORY_CHUNK = 500;
 /** Other runs of the same library case shown on a run case. */
@@ -174,6 +175,13 @@ export class ResultsService {
         summary: `${rc.displayId} → ${RESULT_LABELS[input.status]} in run ${run.code}`,
         data: { status: input.status, previous: current.status },
       });
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `${run.code} · ${rc.displayId} → ${RESULT_LABELS[input.status]}`,
+        runIds: [run.id],
+      });
     });
     const [dto] = await loadRunCaseDTOs(db, { ids: [rc.id] });
     return dto!;
@@ -228,6 +236,13 @@ export class ResultsService {
         action: 'results_bulk',
         summary: `Set ${updated.length} result(s) to ${RESULT_LABELS[input.status]} in run ${run.code}`,
         data: { status: input.status, runCaseIds: updated.map((u) => u.id) },
+      });
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `${run.code}: ${updated.length} result(s) → ${RESULT_LABELS[input.status]}`,
+        runIds: [run.id],
       });
       return updated.length;
     }, BULK_TX);

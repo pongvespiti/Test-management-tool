@@ -74,10 +74,16 @@ describe('devices', () => {
       holder: null,
       heldSince: null,
     });
-    phone = await add({ kind: 'phone', name: 'Pixel 9', osVersion: 'Android 15', note: '' });
+    phone = await add({ kind: 'phone', name: 'Phone K9', osVersion: 'Android 15', note: '' });
     expect(phone.note).toBeNull();
     // Ordered by kind (unit, phone …), then name.
-    expect((await list(viewer)).map((d) => d.name)).toEqual(['Unit A', 'Pixel 9']);
+    expect((await list(viewer)).map((d) => d.name)).toEqual(['Unit A', 'Phone K9']);
+  });
+
+  it('returns one device (the page behind its QR sticker); a missing one is 404', async () => {
+    const one = expectBody<DeviceDTO>(await viewer.get(`${P}/devices/${unit.id}`), 200);
+    expect(one).toMatchObject({ id: unit.id, name: 'Unit A', serial: 'SN-001' });
+    expect(errorCode(await viewer.get(`${P}/devices/99999`))).toBe('DEVICE_NOT_FOUND');
   });
 
   it('refuses a second device with the same name and invalid input', async () => {
@@ -90,7 +96,7 @@ describe('devices', () => {
   });
 
   it('filters by kind, status, text and holder', async () => {
-    expect((await list(viewer, '?kind=phone')).map((d) => d.name)).toEqual(['Pixel 9']);
+    expect((await list(viewer, '?kind=phone')).map((d) => d.name)).toEqual(['Phone K9']);
     expect((await list(viewer, '?q=sn-001')).map((d) => d.name)).toEqual(['Unit A']);
     expect(await list(viewer, '?status=repair')).toEqual([]);
     expect(await list(tom, '?mine=true')).toEqual([]);
@@ -171,7 +177,7 @@ describe('devices', () => {
   });
 
   it('renaming onto an existing name is refused; a missing device is 404', async () => {
-    const res = await tom.patch(`${P}/devices/${unit.id}`, { name: 'Pixel 9' });
+    const res = await tom.patch(`${P}/devices/${unit.id}`, { name: 'Phone K9' });
     expect(res.status).toBe(409);
     expect(errorCode(res)).toBe('DEVICE_NAME_TAKEN');
     const missing = await tom.post(`${P}/devices/99999/check-out`);
@@ -186,5 +192,111 @@ describe('devices', () => {
     expect(log.map((l) => l.action)).toEqual(
       expect.arrayContaining(['created', 'checked_out', 'returned', 'updated', 'deleted']),
     );
+  });
+});
+
+describe('lab devices and the device library', () => {
+  const LIB = {
+    types: [
+      { id: 'tp', label: 'Platform', color: null },
+      { id: 'tm', label: 'Mobile', color: null },
+      { id: 'to', label: 'OS ver', color: null },
+    ],
+    items: [
+      { id: 'android', typeId: 'tp', value: 'Android', parentId: null, note: '' },
+      { id: 'phoneA', typeId: 'tm', value: 'Phone A', parentId: 'android', note: '' },
+      { id: 'os15', typeId: 'to', value: '15', parentId: 'phoneA', note: '' },
+    ],
+  };
+  let linked: DeviceDTO;
+
+  it('links an existing device whose model names one library model', async () => {
+    const before = add({ kind: 'phone', name: 'PH-01', model: ' phone a ' });
+    const fifteen = add({ kind: 'phone', name: 'PH-02', model: '15' });
+    await Promise.all([before, fifteen]);
+    // Devices that existed before the library (the migration leaves them unchecked).
+    await t.prisma.db.device.updateMany({
+      where: { name: { in: ['PH-01', 'PH-02'] } },
+      data: { libraryLinkChecked: false },
+    });
+    expectBody(await lead.put(`${P}/device-library`, LIB), 200);
+    const rows = await list(viewer);
+    linked = rows.find((d) => d.name === 'PH-01')!;
+    expect(linked).toMatchObject({ libraryItemId: 'phoneA', modelPath: 'Android › Phone A' });
+    expect(rows.find((d) => d.name === 'PH-02')).toMatchObject({
+      libraryItemId: null,
+      modelPath: null,
+    });
+  });
+
+  it('refuses an unknown library item and lets a device be unlinked', async () => {
+    const bad = await tom.post(`${P}/devices`, {
+      kind: 'phone',
+      name: 'PH-03',
+      libraryItemId: 'nope',
+    });
+    expect(bad.status).toBe(422);
+    expect(errorCode(bad)).toBe('UNKNOWN_LIBRARY_ITEM');
+    const created = add({ kind: 'phone', name: 'PH-04', libraryItemId: 'phoneA' });
+    expect(await created).toMatchObject({ modelPath: 'Android › Phone A', model: 'Phone A' });
+    const off = expectBody<DeviceDTO>(
+      await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: null }),
+      200,
+    );
+    expect(off).toMatchObject({ libraryItemId: null, model: 'phone a' });
+    // Unlinking by hand sticks: the list does not link it again.
+    const again = await list(viewer);
+    expect(again.find((d) => d.name === 'PH-01')!.libraryItemId).toBeNull();
+    // Linking again writes the library's spelling into the model text; a typed model is kept.
+    expect(
+      expectBody<DeviceDTO>(
+        await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: 'phoneA' }),
+        200,
+      ),
+    ).toMatchObject({ libraryItemId: 'phoneA', model: 'Phone A' });
+    expect(
+      expectBody<DeviceDTO>(
+        await tom.patch(`${P}/devices/${linked.id}`, {
+          libraryItemId: 'phoneA',
+          model: 'My phone',
+        }),
+        200,
+      ).model,
+    ).toBe('My phone');
+    // Put the device back as the following tests expect it.
+    expectBody(
+      await tom.patch(`${P}/devices/${linked.id}`, { libraryItemId: null, model: 'phone a' }),
+      200,
+    );
+  });
+
+  it('treats a link to an item that is gone as no link', async () => {
+    const ghost = await add({ kind: 'phone', name: 'PH-05' });
+    await t.prisma.db.device.update({ where: { id: ghost.id }, data: { libraryItemId: 'ghost' } });
+    expect((await list(viewer)).find((d) => d.name === 'PH-05')).toMatchObject({
+      libraryItemId: null,
+      modelPath: null,
+    });
+    expectBody(await tom.patch(`${P}/devices/${ghost.id}`, { note: 'still editable' }), 200);
+  });
+
+  it('clears links when the library item is removed', async () => {
+    const lib = expectBody<{ revision?: number }>(await lead.get(`${P}/device-library`), 200);
+    expectBody(
+      await lead.put(`${P}/device-library`, {
+        ...LIB,
+        revision: lib.revision,
+        items: LIB.items.filter((i) => i.id === 'android'),
+        types: LIB.types.slice(0, 1),
+      }),
+      200,
+    );
+    const rows = await list(viewer);
+    expect(rows.find((d) => d.name === 'PH-01')).toMatchObject({
+      libraryItemId: null,
+      modelPath: null,
+      model: 'phone a',
+    });
+    expect(rows.find((d) => d.name === 'PH-04')!.libraryItemId).toBeNull();
   });
 });

@@ -17,6 +17,8 @@ describe('AppConfig.fromEnv', () => {
       loginLockMinutes: 15,
       defaultDocNoPattern: '{YY}TR-TEAM-{MM}-{SEQ}',
       reportTimezone: 'Asia/Bangkok',
+      reportPeriodDays: [7, 14, 30, 90],
+      reportDefaultDays: 30,
       publicUrl: null,
       initialAdminPassword: null,
       appSecret: null,
@@ -54,6 +56,54 @@ describe('AppConfig.fromEnv', () => {
     expect(c.initialAdminPassword).toBeNull();
     expect(c.appSecret).toBeNull();
     expect(c.publicUrl).toBeNull();
+  });
+
+  it('reads the report periods and checks the default is one of them', () => {
+    const c = AppConfig.fromEnv({
+      ...base,
+      REPORT_PERIOD_DAYS: '90, 7,30',
+      REPORT_DEFAULT_DAYS: '7',
+    });
+    expect(c.reportPeriodDays).toEqual([7, 30, 90]);
+    expect(c.reportDefaultDays).toBe(7);
+    expect(() => AppConfig.fromEnv({ ...base, REPORT_DEFAULT_DAYS: '45' })).toThrow(
+      /REPORT_DEFAULT_DAYS.*one of REPORT_PERIOD_DAYS/,
+    );
+    expect(() => AppConfig.fromEnv({ ...base, REPORT_PERIOD_DAYS: '7,abc' })).toThrow(
+      /REPORT_PERIOD_DAYS/,
+    );
+    expect(() => AppConfig.fromEnv({ ...base, REPORT_PERIOD_DAYS: '0,400' })).toThrow(
+      /REPORT_PERIOD_DAYS/,
+    );
+  });
+
+  it('reads the token expiry choices and checks the default is one of them', () => {
+    const c = AppConfig.fromEnv({
+      ...base,
+      TOKEN_EXPIRY_DAYS: '365, 7',
+      TOKEN_DEFAULT_EXPIRY_DAYS: '7',
+    });
+    expect(c.tokenExpiryDays).toEqual([7, 365]);
+    expect(c.tokenDefaultExpiryDays).toBe(7);
+    const fresh = AppConfig.fromEnv(base);
+    expect(fresh.tokenExpiryDays).toEqual([30, 90, 365]);
+    expect(fresh.tokenDefaultExpiryDays).toBe(90);
+    expect(() => AppConfig.fromEnv({ ...base, TOKEN_DEFAULT_EXPIRY_DAYS: '45' })).toThrow(
+      /TOKEN_DEFAULT_EXPIRY_DAYS.*one of TOKEN_EXPIRY_DAYS/,
+    );
+    expect(() => AppConfig.fromEnv({ ...base, TOKEN_EXPIRY_DAYS: '30,4000' })).toThrow(
+      /TOKEN_EXPIRY_DAYS/,
+    );
+  });
+
+  it('reads the notification poll interval within its bounds', () => {
+    expect(AppConfig.fromEnv(base).notificationPollSeconds).toBe(60);
+    expect(
+      AppConfig.fromEnv({ ...base, NOTIFICATION_POLL_SECONDS: '30' }).notificationPollSeconds,
+    ).toBe(30);
+    expect(() => AppConfig.fromEnv({ ...base, NOTIFICATION_POLL_SECONDS: '2' })).toThrow(
+      /NOTIFICATION_POLL_SECONDS/,
+    );
   });
 
   it('reports every invalid variable in one error', () => {

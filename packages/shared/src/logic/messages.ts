@@ -36,6 +36,25 @@ export const MESSAGES = T({
   run_due_soon: { en: '{code} · {suite} is due soon', th: '{code} · {suite} ใกล้ถึงกำหนดส่ง' },
   run_overdue: { en: '{code} · {suite} is overdue', th: '{code} · {suite} เลยกำหนดส่งแล้ว' },
   run_due_body: { en: '{docNo}, due {due}', th: '{docNo} กำหนดส่ง {due}' },
+  release_due_soon: { en: 'Release {name} ends soon', th: 'Release {name} ใกล้สิ้นสุด' },
+  release_overdue: {
+    en: 'Release {name} is past its end date',
+    th: 'Release {name} เลยวันสิ้นสุดแล้ว',
+  },
+  release_due_body: {
+    en: '{open} plan(s) not completed, ends {due}',
+    th: 'ยังมี {open} แผนที่ไม่เสร็จ สิ้นสุด {due}',
+  },
+  booking_soon: {
+    en: '{code} is booked for you from {date}',
+    th: 'สแตนด์ {code} ถูกจองให้คุณตั้งแต่ {date}',
+  },
+  booking_soon_body: { en: '{model}, until {end}', th: '{model} ถึง {end}' },
+  device_held: {
+    en: '{name} has been with you for {days} days',
+    th: 'คุณถือ {name} มาแล้ว {days} วัน',
+  },
+  device_held_body: { en: 'Return it if you are done', th: 'คืนอุปกรณ์ถ้าใช้งานเสร็จแล้ว' },
   defect_retest: {
     en: '{key} is resolved — ready for retest',
     th: '{key} แก้ไขแล้ว พร้อมให้ทดสอบซ้ำ',
@@ -49,6 +68,8 @@ export const MESSAGES = T({
   stand_what_install: { en: 'Install {model} at {code}', th: 'ติดตั้ง {model} ที่ {code}' },
   stand_what_replace: { en: 'Replace {model} at {code}', th: 'เปลี่ยนเป็นรุ่น {model} ที่ {code}' },
   stand_what_uninstall: { en: 'Uninstall at {code}', th: 'ถอดแอร์ที่ {code}' },
+  stand_what_other: { en: 'Other work: {title}', th: 'งานอื่นๆ: {title}' },
+  stand_what_other_at: { en: 'Other work: {title} at {code}', th: 'งานอื่นๆ: {title} ที่ {code}' },
   stand_request: { en: '{actor}: {what} on {date}', th: '{actor} ขอ: {what} วันที่ {date}' },
   stand_accepted: {
     en: '{what} accepted for {date} by {actor}',
@@ -57,6 +78,15 @@ export const MESSAGES = T({
   stand_rejected: { en: '{what} rejected by {actor}', th: '{actor} ปฏิเสธงาน {what}' },
   stand_done: { en: '{what} done by {actor}', th: '{actor} ทำงาน {what} เสร็จแล้ว' },
   stand_cancelled: { en: '{what} cancelled by {actor}', th: '{actor} ยกเลิกคำขอ {what}' },
+  stand_issue: { en: '{actor} reported a problem at {code}', th: '{actor} แจ้งปัญหาที่ {code}' },
+  report_commented: { en: '{actor} commented on {report}', th: '{actor} คอมเมนต์ใน {report}' },
+  report_approved: { en: '{report} approved by {actor}', th: '{actor} อนุมัติ {report} แล้ว' },
+  report_changed: {
+    en: '{report} changed after your approval',
+    th: '{report} มีการแก้ไขหลังคุณอนุมัติ รอรีวิวอีกครั้ง',
+  },
+  report_name_topic: { en: '{topic} report · {docNo}', th: 'รายงาน {topic} · {docNo}' },
+  report_name_plan: { en: 'Test plan {docNo}', th: 'Test plan {docNo}' },
   text: { en: '{text}', th: '{text}' },
 });
 

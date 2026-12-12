@@ -2,7 +2,7 @@
 
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { isApiError } from '@/lib/api/client';
+import { isApiError } from '@/services/client';
 
 /** Retries only transient failures (network/5xx), never 4xx answers. */
 function shouldRetry(failureCount: number, error: unknown): boolean {

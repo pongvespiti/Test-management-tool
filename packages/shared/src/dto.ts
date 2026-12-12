@@ -2,6 +2,11 @@
  * Response shapes of the REST API (`/api/v1`). Plain types only — the server maps DB rows to these,
  * the web app consumes them. Dates are ISO-8601 strings; date-only values are `YYYY-MM-DD`.
  */
+import type { DeviceLibrary } from './logic/device-library';
+import type { DeviceTable } from './logic/device-table';
+import type { MyWorkRange } from './schemas/execution';
+import type { PrintSetup } from './schemas/test-plan';
+import type { DeviceRun, DeviceTableSettings } from './logic/device-table-views';
 import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
 import type {
@@ -27,6 +32,7 @@ import type {
   StandRequestKind,
   StandRequestStatus,
   PlanStatus,
+  ReportMode,
   ProjectRole,
   ReleaseStatus,
   ResultSource,
@@ -34,8 +40,12 @@ import type {
   RequirementSource,
   SessionNoteKind,
   SessionStatus,
+  ReviewStatus,
+  RunCaseStatus,
+  DeviceTableView,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
+import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
 
 export interface Paged<T> {
   items: T[];
@@ -79,6 +89,10 @@ export interface MembershipDTO {
 export interface MeDTO {
   user: UserDTO;
   memberships: MembershipDTO[];
+  /** A signature picture is saved (needed to sign test plans and reports). */
+  hasSignature: boolean;
+  /** The caller's own choices (null = the project default). */
+  preferences: { deviceTableView: DeviceTableView | null };
 }
 
 export interface ProjectDTO {
@@ -90,6 +104,8 @@ export interface ProjectDTO {
   isArchived: boolean;
   /** Only leads can make cases `ready` (see review workflow). */
   requireCaseReview: boolean;
+  /** Default view and row limits of the Device under test tables (defaults filled in). */
+  deviceTableSettings: DeviceTableSettings;
   /** Effective role of the caller (admins act as lead). */
   myRole: ProjectRole;
   createdAt: string;
@@ -293,6 +309,32 @@ export interface SharedStepDetailDTO extends SharedStepDTO {
   usedBy: CaseRefDTO[];
 }
 
+/** Named, reusable selection of cases of one suite. */
+export interface CaseSetDTO {
+  id: number;
+  suiteId: number;
+  suiteName: string;
+  name: string;
+  description: string | null;
+  /** Cases of the set that are still live (not deleted). */
+  caseCount: number;
+  createdBy: UserRef | null;
+  updatedBy: UserRef | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CaseSetCaseDTO extends CaseRefDTO {
+  status: CaseStatus;
+  /** Deleted from the library: kept in the list, never added to a run. */
+  deleted: boolean;
+}
+
+export interface CaseSetDetailDTO extends CaseSetDTO {
+  /** In library tree order. */
+  cases: CaseSetCaseDTO[];
+}
+
 export interface TagCountDTO {
   tag: string;
   count: number;
@@ -366,6 +408,7 @@ export interface PlanDTO {
   testMethod: string | null;
   judgementCriteria: string | null;
   rawDataPath: string | null;
+  reportMode: ReportMode;
   /** Planned first and last day of testing (YYYY-MM-DD). */
   startDate: string | null;
   dueDate: string | null;
@@ -392,7 +435,16 @@ export interface RunDTO {
   planStatus: PlanStatus;
   /** Release of the plan: the run's build is chosen among its builds. */
   planReleaseId: number | null;
-  suite: { id: number; name: string; prefix: string; fieldDefs: FieldDef[] };
+  suite: {
+    id: number;
+    name: string;
+    prefix: string;
+    fieldDefs: FieldDef[];
+    /** Topic of the suite (heading in the test plan); null = none. */
+    topic: string | null;
+    /** Position of the suite in the library (orders the topics and suites of a plan). */
+    sortOrder: number;
+  };
   code: string;
   scenario: string | null;
   environment: EnvEntryDTO[];
@@ -403,6 +455,8 @@ export interface RunDTO {
   judgement: Judgement | null;
   judgementNote: string | null;
   remark: string | null;
+  /** Document number of the run's test report ('' = not set). */
+  reportDocNo: string;
   sortOrder: number;
   counts: StatusCounts;
   suggestedJudgement: Judgement | null;
@@ -565,6 +619,42 @@ export interface CommentDTO {
   author: UserRef | null;
   createdAt: string;
   updatedAt: string;
+  /** Top-level comment this one replies to (test report comments only). */
+  parentId: number | null;
+  /** Cell of the test plan table it points at (`row:<id>:<field>`, `topic:<id>`). */
+  anchor: string | null;
+  /** When a test report comment was marked fixed; null = open. */
+  resolvedAt: string | null;
+  resolvedBy: UserRef | null;
+}
+
+/** One signed box of a document (Make / Check / Approve). */
+export interface SignSlotDTO {
+  by: UserRef | null;
+  at: string;
+  /** Approve signed by an admin for this manager. */
+  for: UserRef | null;
+}
+
+/** Review of one test report (topic of a plan) or of the test plan document (`topic = '@plan'`). */
+export interface ReportReviewDTO {
+  /** Null until someone approves or comments. */
+  id: number | null;
+  topic: string;
+  status: ReviewStatus;
+  approvedBy: UserRef | null;
+  approvedAt: string | null;
+  /** Set when a change sent an approved report back to review. */
+  changedAfterApprovalAt: string | null;
+  changedBy: UserRef | null;
+  changeNote: string;
+  /** Open (not fixed) comment threads. */
+  openComments: number;
+  made: SignSlotDTO | null;
+  checked: SignSlotDTO | null;
+  approved: SignSlotDTO | null;
+  /** All three boxes signed. */
+  complete: boolean;
 }
 
 export interface ActivityDTO {
@@ -668,6 +758,50 @@ export interface DashboardDTO {
   plans: PlanDTO[];
   attention: AttentionItemDTO[];
   openDefects: DefectListItem[];
+  /** Progress per test topic (`Suite.topic`, else the suite name) of the plans in scope. */
+  topics: DashboardTopicDTO[];
+  /** Runs of open plans that are past their due date or due within `DUE_SOON_DAYS`, not done. */
+  dueRuns: { total: number; items: DashboardDueRunDTO[] };
+  /** Requirements of the table with their latest results in scope (release or project). */
+  requirements: DashboardRequirementsDTO;
+}
+
+export interface DashboardTopicDTO {
+  topic: string;
+  suites: number;
+  runs: number;
+  counts: StatusCounts;
+  state: TopicState;
+  /** Earliest due date of its runs that are not done (`YYYY-MM-DD`). */
+  dueDate: string | null;
+  overdue: boolean;
+}
+
+export interface DashboardDueRunDTO {
+  id: number;
+  code: string;
+  scenario: string | null;
+  planId: number;
+  planDocNo: string;
+  topic: string;
+  tester: UserRef | null;
+  dueDate: string;
+  /** Calendar days from today to the due date; negative = overdue. */
+  daysLeft: number;
+  counts: StatusCounts;
+}
+
+/**
+ * Status of each requirement from the latest results of its cases: not covered (no case), failing
+ * (a case NG or blocked), in progress (a case untested or never run), else passing.
+ */
+export interface DashboardRequirementsDTO {
+  total: number;
+  passing: number;
+  failing: number;
+  inProgress: number;
+  notCovered: number;
+  needsReview: number;
 }
 
 // ---------------------------------------------------------------- my work
@@ -1056,6 +1190,11 @@ export interface TopicsDTO {
   user: UserRef | null;
   timezone: string;
   topics: TopicGroupDTO[];
+  /**
+   * Every topic with its sub-topics that have runs in this list, before the topic / suite filter
+   * is applied (so the filter can still offer the other choices).
+   */
+  filterOptions: Array<{ topic: string; suites: Array<{ id: number; name: string }> }>;
   /** Whole list only: suites with no run in the release (nothing to hand out yet). */
   suitesWithoutRuns: Array<{ id: number; name: string; topic: string }>;
 }
@@ -1160,8 +1299,50 @@ export interface CoverageRowDTO {
 }
 
 /** Lists of values behind the environment labels of the project's runs. */
+/** Result of renaming an environment list or value. */
+export interface RenameEnvResultDTO {
+  dimensions: EnvDimension[];
+  updatedRuns: number;
+  updatedSuites: number;
+  updatedViews: number;
+}
+
 export interface EnvDimensionsDTO {
   dimensions: EnvDimension[];
+}
+
+/** The project's device library. */
+export type DeviceLibraryDTO = DeviceLibrary;
+
+/** A run environment value whose label has no type, or whose type has no such item. */
+export interface UnlistedValueDTO {
+  label: string;
+  value: string;
+  /** Number of runs (and sessions) that use it. */
+  runs: number;
+}
+
+export interface UnlistedValuesDTO {
+  values: UnlistedValueDTO[];
+}
+
+/** Runs whose environment holds the type or value about to be renamed (and the ones left alone). */
+export interface RenamePreviewDTO {
+  /** Runs that would change. */
+  runs: number;
+  /** Matching runs of completed plans, which stay as signed. */
+  skippedRuns: number;
+}
+
+export interface RenameLibraryResultDTO {
+  library: DeviceLibrary;
+  updatedRuns: number;
+  updatedSuites: number;
+  updatedViews: number;
+}
+
+export interface UpdatedRunsDTO {
+  updatedRuns: number;
 }
 
 export interface NormalizeRunsResultDTO {
@@ -1330,7 +1511,7 @@ export interface SummaryOptionDTO {
 
 /** A dimension the summary can filter or group by (environment label or built-in). */
 export interface SummaryDimensionDTO {
-  /** Environment label, or `@topic` / `@release` / `@build`. */
+  /** Environment label, or a built-in: `@topic`, `@suite`, `@run`, `@function`, `@release`, `@build`. */
   key: string;
   label: string;
   builtin: boolean;
@@ -1345,19 +1526,20 @@ export interface SummaryRunRefDTO {
 }
 
 export interface SummaryCellDTO {
-  /** Value on the row dimension ('' = not set or no row dimension). */
-  row: string;
-  col: string;
+  /** Values on the row dimensions, outer first ('' = not set); [] when no row dimension. */
+  row: string[];
+  col: string[];
   counts: StatusCounts;
   runs: SummaryRunRefDTO[];
 }
 
 export interface SummaryDTO {
   dimensions: SummaryDimensionDTO[];
-  rows: string | null;
-  cols: string | null;
-  rowValues: string[];
-  colValues: string[];
+  rows: string[];
+  cols: string[];
+  /** Value combinations present, in order (each as long as `rows` / `cols`). */
+  rowValues: string[][];
+  colValues: string[][];
   cells: SummaryCellDTO[];
   totals: { counts: StatusCounts; runs: number };
   /** Runs in the scope before the filters. */
@@ -1474,13 +1656,41 @@ export interface CompareDTO {
   summary: Record<CompareChange, number>;
 }
 
+/** One build column of the "By build" matrix. */
+export interface BuildMatrixBuildDTO {
+  id: number;
+  name: string;
+  release: string;
+  /** Latest result of each case on this build, counted by result. */
+  counts: Record<ResultStatus, number>;
+  /** (OK + OK w/ cond.) ÷ (OK + OK w/ cond. + NG + Blocked); null when nothing has a verdict. */
+  passRate: number | null;
+}
+
+export interface BuildMatrixRowDTO {
+  testCaseId: number;
+  displayId: string;
+  title: string;
+  suite: string;
+  /** Latest result per build, in the order of `builds`; null = the case was not run on that build. */
+  results: (ResultStatus | null)[];
+  /** First build with a verdict against the last build with one. */
+  change: CompareChange;
+}
+
+export interface BuildMatrixDTO {
+  builds: BuildMatrixBuildDTO[];
+  rows: BuildMatrixRowDTO[];
+  summary: Record<CompareChange, number>;
+}
+
 export interface SavedViewDTO {
   id: number;
   name: string;
   /** Shared views are visible to everyone in the project. */
   shared: boolean;
   owner: UserRef | null;
-  config: { rows: string | null; cols: string | null; filters: Record<string, string[]> };
+  config: { rows: string[]; cols: string[]; filters: Record<string, string[]> };
   createdAt: string;
 }
 
@@ -1555,6 +1765,10 @@ export interface DeviceDTO {
   kind: DeviceKind;
   name: string;
   model: string | null;
+  /** Model in the device library (item id); null = not linked. */
+  libraryItemId: string | null;
+  /** Path of the linked library item, e.g. `Android › Phone A` (null when not linked). */
+  modelPath: string | null;
   serial: string | null;
   osVersion: string | null;
   status: DeviceStatus;
@@ -1590,12 +1804,15 @@ export interface StandBookingDTO {
 
 export interface StandRequestDTO {
   id: number;
-  standId: number;
-  standCode: string;
-  zoneName: string;
+  /** Null for other work not tied to a stand. */
+  standId: number | null;
+  standCode: string | null;
+  zoneName: string | null;
   project: { id: number; key: string; name: string } | null;
   kind: StandRequestKind;
   model: string | null;
+  /** What to do (other work). */
+  title: string | null;
   technician: UserRef;
   requestedBy: UserRef;
   requestedDate: string;
@@ -1624,6 +1841,22 @@ export interface StandDTO {
   nextBooking: StandBookingDTO | null;
   /** Requests still open (requested or accepted). */
   openRequests: number;
+  /** Reported problems not yet resolved. */
+  openIssues: number;
+}
+
+/** A problem reported on a stand. */
+export interface StandIssueDTO {
+  id: number;
+  standId: number;
+  standCode: string;
+  text: string;
+  reportedBy: UserRef;
+  createdAt: string;
+  /** Null while the problem is open. */
+  resolvedBy: UserRef | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
 }
 
 export interface StandZoneDTO {
@@ -1690,14 +1923,159 @@ export interface TechnicianWorkDTO {
     install: number;
     uninstall: number;
     replace: number;
+    /** Other work done (not tied to the unit on a stand). */
+    other: number;
     rejected: number;
     /** Stand data changed by hand (model, in charge …) outside requests. */
     manual: number;
   };
   /** Done requests per month (1–12). */
-  months: { month: number; install: number; uninstall: number; replace: number }[];
+  months: {
+    month: number;
+    install: number;
+    uninstall: number;
+    replace: number;
+    other: number;
+  }[];
   /** Requests handled (done or rejected) in the year, newest first. */
   requests: StandRequestDTO[];
   /** Stand changes the technician made by hand or by import, newest first. */
   events: StandEventDTO[];
+}
+
+// ---------------------------------------------------------------- topic summary report
+
+export interface TopicNotesDTO {
+  /** Document number of the topic's test report; never copied from an earlier plan. */
+  docNo: string;
+  /** Overrides of the generated values for this plan ('' = generated); never copied. */
+  devices: string;
+  pic: string;
+  result: string;
+  planRemark: string;
+  purpose: string;
+  method: string;
+  criteria: string;
+  scope: string;
+  remarks: string;
+  /** Set when no texts were saved for this plan yet and these come from an earlier plan. */
+  copiedFrom: { planId: number; docNo: string; title: string } | null;
+  updatedAt: string | null;
+  updatedBy: UserRef | null;
+}
+
+export interface TopicSummaryPartDTO extends TopicSummaryPart {
+  plan: { id: number; docNo: string; title: string; release: NamedRef | null };
+}
+
+export interface TopicSummaryDTO {
+  topic: string;
+  /** Topics and sub-topics (suites) of the plan in outline order, for the picker. */
+  scopes: TopicScope[];
+  columns: MatrixGroupBy;
+  groupBy: string | null;
+  /** Environment lists used by the runs of the topic (choices for `groupBy`). */
+  groupByOptions: string[];
+  project: { id: number; key: string; name: string };
+  current: TopicSummaryPartDTO;
+  reference: TopicSummaryPartDTO | null;
+  notes: TopicNotesDTO;
+  /** Review status of this report (printed on the Team form). */
+  review: ReportReviewDTO;
+  generatedAt: string;
+}
+
+/** One row (sub-topic) of a plan's test plan table. */
+export interface TestPlanItemDTO {
+  id: number;
+  /** "1.2" — from the position, never stored. */
+  no: string;
+  subTopic: string;
+  purpose: string;
+  category: string;
+  environment: string;
+  /** Typed values ('' = use the generated one). */
+  device: string;
+  pic: string;
+  result: string;
+  docNo: string;
+  remark: string;
+  /** Not tested in this step: grey, data kept. */
+  notTested: boolean;
+  suiteIds: number[];
+  /** From the plan's runs of the linked suites and their summary reports ('' when not linked). */
+  generated: { device: string; pic: string; result: string; docNo: string };
+  /** What the document shows (typed, else generated). */
+  shown: { device: string; pic: string; result: string; docNo: string };
+  pictures: { environment: AttachmentDTO[]; device: AttachmentDTO[] };
+  /** Runs of the linked suites in this plan. */
+  runs: number;
+  /** Stored Device under test table (null = the generated one is shown). */
+  deviceTable: DeviceTable | null;
+  /** Table built from the environments of the linked runs. */
+  generatedDeviceTable: DeviceTable;
+  /** Linked runs (latest per environment) with their result, for the matrix view. */
+  deviceRuns: DeviceRun[];
+  /** Who last saved the stored table. */
+  deviceTableEdited: { by: UserRef | null; at: string } | null;
+  /** "Reviewed" marks (cleared when the row is edited). */
+  leadReviewed: { by: UserRef | null; at: string } | null;
+  managerReviewed: { by: UserRef | null; at: string } | null;
+}
+
+export interface TestPlanTopicDTO {
+  id: number;
+  /** "1" — from the position. */
+  no: string;
+  name: string;
+  rows: TestPlanItemDTO[];
+}
+
+/** A plan's test plan document. */
+export interface TestPlanDocDTO {
+  topics: TestPlanTopicDTO[];
+  /** Page setup of the printed plan and its Excel export. */
+  printSetup: PrintSetup;
+  /** Suites with runs in this plan (to link rows to). */
+  suites: { id: number; name: string; topic: string | null }[];
+}
+
+/** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
+export interface OptionsDTO {
+  testPlanResults: string[];
+  topicSummaryResults: string[];
+  reportPeriods: { days: number[]; defaultDays: number };
+  /** Expiry choices (days) of a new API token and the one chosen by default; "never" is always offered. */
+  tokenExpiry: { days: number[]; defaultDays: number };
+  /** Rows of the notifications list and bell preview, hits of the case search boxes. */
+  paging: {
+    notificationPageSize: number;
+    notificationPreviewSize: number;
+    caseSearchHits: number;
+    caseLinkHits: number;
+  };
+  /** How often the web asks for new notifications. */
+  notificationPollSeconds: number;
+  /** Address people reach the tool at (PUBLIC_URL); QR stickers point there. Null = use the address in the browser. */
+  publicUrl: string | null;
+  /** Period lengths of "My work", in display order. */
+  myWorkRanges: MyWorkRange[];
+  runCaseStatuses: RunCaseStatus[];
+  fieldTypes: FieldType[];
+  caseTemplates: CaseTemplate[];
+  limits: {
+    maxEnvRows: number;
+    maxSuiteFields: number;
+    maxCaseSteps: number;
+    maxSharedSteps: number;
+    maxActiveTokens: number;
+    maxUploadBytes: number;
+    maxAttachmentBytes: number;
+    maxDeviceTableColumns: number;
+    maxDeviceTableRows: number;
+    maxLibraryNote: number;
+    maxMatrixBuilds: number;
+  };
+  /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
+  colors: { presets: string[]; minContrast: number };
 }

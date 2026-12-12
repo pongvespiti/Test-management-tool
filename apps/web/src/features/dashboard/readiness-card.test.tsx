@@ -77,6 +77,18 @@ describe('ReadinessCard', () => {
     expect(card).toHaveTextContent('fixes waiting for a retest');
   });
 
+  it('shows no link when no critical or major defect is open', () => {
+    const data = dashboard(base);
+    data.kpis = {
+      ...data.kpis,
+      openDefectsBySeverity: { critical: 0, major: 0, minor: 2, trivial: 0 },
+    };
+    renderWithProviders(<ReadinessCard projectId={3} releaseId={5} data={data} />);
+    const card = screen.getByRole('region', { name: 'Release readiness' });
+    expect(card).toHaveTextContent('0 critical or major open defects');
+    expect(within(card).queryByRole('link', { name: /critical or major/ })).not.toBeInTheDocument();
+  });
+
   it('leaves out the figures when there are no cases and marks missing data', () => {
     const { unmount } = renderWithProviders(
       <ReadinessCard

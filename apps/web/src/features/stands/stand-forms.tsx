@@ -7,12 +7,12 @@ import {
   createStandZoneSchema,
   roleAtLeast,
   STAND_REQUEST_KINDS,
-  STAND_REQUEST_KIND_LABELS,
   type StandBookingDTO,
   type StandDTO,
   type StandRequestKind,
   type StandZoneDTO,
 } from '@tmt/shared';
+import { STAND_REQUEST_KIND_LABELS } from '@/lib/labels';
 import { useState, type ReactNode } from 'react';
 import { DateInput } from '@/components/common/date-input';
 import { SegmentedControl } from '@/components/common/list-controls';
@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import {
   useCreateBooking,
   useCreateStand,
@@ -44,20 +44,20 @@ import {
   useUpdateBooking,
   useUpdateStand,
   useUpdateZone,
-} from '@/lib/api/stands';
+} from '@/services/stands';
 import { schemaErrors } from '@/lib/form-errors';
 import { notifyError, notifySuccess } from '@/lib/notify';
-import { useMembers } from '@/lib/api/projects';
+import { useMembers } from '@/services/projects';
 import { getLastProjectId } from '@/lib/storage';
 import { useAuth } from '@/providers/auth-provider';
 import { addDaysIso, todayIso } from './stand-dates';
 import { useStandsDates, useStandsT } from './stand-i18n';
 
-const FIELD = 'flex flex-col gap-1.5';
-const LABEL = 'text-sm font-medium';
+export const FIELD = 'flex flex-col gap-1.5';
+export const LABEL = 'text-sm font-medium';
 const NONE = '__none__';
 
-function FieldError({ message }: { message?: string }) {
+export function FieldError({ message }: { message?: string }) {
   const t = useStandsT();
   return message ? <p className="text-sm text-destructive">{t(message)}</p> : null;
 }
@@ -102,7 +102,7 @@ function Pick({
   );
 }
 
-function FormDialog({
+export function FormDialog({
   title,
   description,
   onClose,
@@ -628,6 +628,7 @@ export function RequestForm({
   const [stand, setStand] = useState(String(standId ?? ''));
   const [kind, setKind] = useState<StandRequestKind>('install');
   const [model, setModel] = useState(initialModel ?? '');
+  const [title, setTitle] = useState('');
   const [technician, setTechnician] = useState('');
   const [project, setProject] = useState(defaultProject(projects));
   const [day, setDay] = useState<string | null>(addDaysIso(todayIso(), 1));
@@ -635,12 +636,15 @@ export function RequestForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const techs = technicians.data ?? [];
 
+  const isOther = kind === 'other';
+
   const submit = async () => {
     const body = {
-      standId: Number(stand),
+      standId: stand ? Number(stand) : null,
       projectId: project ? Number(project) : null,
       kind,
-      model: kind === 'uninstall' ? null : model,
+      model: kind === 'install' || kind === 'replace' ? model : null,
+      title: isOther ? title : null,
       technicianId: Number(technician),
       requestedDate: day ?? '',
       note,
@@ -683,15 +687,18 @@ export function RequestForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <Pick
           id="request-stand"
-          label={t('Stand')}
+          label={isOther ? t('Stand (optional)') : t('Stand')}
           value={stand}
           onChange={setStand}
-          options={stands.map((s) => ({
-            value: String(s.id),
-            label: s.currentModel
-              ? `${s.code} (${s.currentModel})`
-              : t('{code} (empty)', { code: s.code }),
-          }))}
+          options={[
+            ...(isOther ? [{ value: '', label: t('No stand') }] : []),
+            ...stands.map((s) => ({
+              value: String(s.id),
+              label: s.currentModel
+                ? `${s.code} (${s.currentModel})`
+                : t('{code} (empty)', { code: s.code }),
+            })),
+          ]}
           invalid={!!errors.standId}
         />
         <Pick
@@ -705,9 +712,25 @@ export function RequestForm({
         />
       </div>
       {(errors.standId || errors.technicianId) && (
-        <FieldError message="Choose the stand and the technician" />
+        <FieldError
+          message={isOther ? 'Choose the technician' : 'Choose the stand and the technician'}
+        />
       )}
-      {kind !== 'uninstall' && (
+      {isOther && (
+        <div className={FIELD}>
+          <label htmlFor="request-title" className={LABEL}>
+            {t('What to do')}
+          </label>
+          <Input
+            id="request-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            aria-invalid={!!errors.title}
+          />
+          <FieldError message={errors.title} />
+        </div>
+      )}
+      {(kind === 'install' || kind === 'replace') && (
         <div className={FIELD}>
           <label htmlFor="request-model" className={LABEL}>
             {t('Model to install')}

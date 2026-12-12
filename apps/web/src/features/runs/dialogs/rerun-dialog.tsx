@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  RERUN_STATUSES,
-  RESULT_LABELS,
-  rerunSchema,
-  type RerunStatus,
-  type RunDTO,
-} from '@tmt/shared';
+import { RERUN_STATUSES, rerunSchema, type RerunStatus, type RunDTO } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -34,8 +29,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { useRerun } from '@/lib/api/automation';
-import { ApiError } from '@/lib/api/client';
+import { translateNow, useT } from '@/lib/i18n';
+import { useRerun } from '@/services/automation';
+import { ApiError } from '@/services/client';
 import { pluralize } from '@/lib/format';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -53,6 +49,7 @@ export function defaultRerunStatuses(run: Pick<RunDTO, 'counts'>): RerunStatus[]
 }
 
 function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
+  const t = useT();
   const { projectId } = useProject();
   const router = useRouter();
   const rerun = useRerun(projectId);
@@ -76,7 +73,7 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
     setFormError(null);
     try {
       const created = await rerun.mutateAsync({ runId: run.id, ...values });
-      notifySuccess(`Re-run ${created.code} created.`);
+      notifySuccess(translateNow('Re-run {code} created.', { code: created.code }));
       onDone();
       router.push(routes.run(projectId, created.id));
     } catch (err) {
@@ -120,7 +117,7 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="code"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Test ID of the re-run</FormLabel>
+                <FormLabel>{t('Test ID of the re-run')}</FormLabel>
                 <FormControl>
                   <Input className="font-mono" required autoFocus {...field} />
                 </FormControl>
@@ -133,7 +130,7 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             name="scenario"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Scenario</FormLabel>
+                <FormLabel>{t('Scenario')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
@@ -148,9 +145,11 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
           render={({ field }) => (
             <FormItem>
               <p id="rerun-statuses" className="text-sm font-medium">
-                Cases with these current results
+                {t('Cases with these current results')}
               </p>
-              <FormDescription>{pluralize(picked, 'case')} will be in the re-run</FormDescription>
+              <FormDescription>
+                {pluralize(picked, 'case')} {t('will be in the re-run')}
+              </FormDescription>
               <div
                 role="group"
                 aria-labelledby="rerun-statuses"
@@ -186,11 +185,11 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
           name="testerId"
           render={({ field }) => (
             <FormItem className="sm:w-80">
-              <FormLabel>Tester</FormLabel>
+              <FormLabel>{t('Tester')}</FormLabel>
               <FormControl>
                 <UserSelect
                   projectId={projectId}
-                  placeholder="Not set"
+                  placeholder={t('Not set')}
                   value={typeof field.value === 'number' ? field.value : null}
                   onChange={field.onChange}
                 />
@@ -213,14 +212,16 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          The re-run is added to the same test plan and links back to {run.code}.
+          {t('The re-run is added to the same test plan and links back to {code}.', {
+            code: run.code,
+          })}
         </p>
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onDone}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={rerun.isPending} disabled={picked === 0}>
-            Create re-run
+            {t('Create re-run')}
           </Button>
         </DialogFooter>
       </form>
@@ -238,11 +239,12 @@ export function RerunDialog({
   run: RunDTO;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-[620px]">
         <DialogHeader>
-          <DialogTitle>Re-run {run.code}</DialogTitle>
+          <DialogTitle>{t('Re-run {code}', { code: run.code })}</DialogTitle>
         </DialogHeader>
         {open && <RerunForm run={run} onDone={onClose} />}
       </DialogContent>

@@ -1,16 +1,8 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { AuthCard } from '@/features/auth/auth-card';
-import { LoginForm } from '@/features/auth/login-form';
+import { LoginCard } from '@/features/auth/login-card';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
 export default function LoginPage() {
-  return (
-    <AuthCard title="Sign in" subtitle="Use the account your administrator created for you.">
-      <Suspense>
-        <LoginForm />
-      </Suspense>
-    </AuthCard>
-  );
+  return <LoginCard />;
 }

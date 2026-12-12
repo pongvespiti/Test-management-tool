@@ -5,9 +5,11 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { copyText } from '@/lib/clipboard';
+import { useT } from '@/lib/i18n';
 
 /** Icon button that copies `value` and confirms with a check mark. */
 export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <Tooltip>
@@ -16,7 +18,7 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
           type="button"
           size="icon-sm"
           variant="ghost"
-          aria-label={copied ? 'Copied' : label}
+          aria-label={copied ? t('Copied') : label}
           onClick={async () => {
             if (await copyText(value)) {
               setCopied(true);
@@ -27,7 +29,7 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
           {copied ? <Check className="text-success" /> : <Copy />}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{copied ? 'Copied' : label}</TooltipContent>
+      <TooltipContent>{copied ? t('Copied') : label}</TooltipContent>
     </Tooltip>
   );
 }

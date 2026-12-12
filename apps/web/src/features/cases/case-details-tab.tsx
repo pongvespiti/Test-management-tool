@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { formatDateTime, pluralize } from '@/lib/format';
 import { FieldCaption, LabeledDivider } from '@/components/common/list-controls';
+import { useT } from '@/lib/i18n';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -27,6 +28,7 @@ export function CaseDetailsTab({
   testCase: TestCaseDTO;
   suite: SuiteDTO;
 }) {
+  const t = useT();
   const customDefs = suite.fieldDefs.filter((d) => (tc.custom[d.key] ?? '') !== '');
   const steps = tc.template === 'steps' ? flattenSteps(tc.steps) : [];
   const missing =
@@ -34,24 +36,24 @@ export function CaseDetailsTab({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 min-[36em]:grid-cols-3">
-        <Field label="Priority">
+        <Field label={t('Priority')}>
           <div className="text-sm">
             <CasePriorityLabel priority={tc.priority} />
           </div>
         </Field>
-        <Field label="Estimate">
+        <Field label={t('Estimate')}>
           <p className="text-sm">{formatMinutes(tc.estimateMinutes) || '—'}</p>
         </Field>
-        <Field label="References">
+        <Field label={t('References')}>
           <p className="text-sm [overflow-wrap:anywhere]">{tc.references || '—'}</p>
         </Field>
       </div>
       {tc.tags.length > 0 && (
-        <Field label="Tags">
+        <Field label={t('Tags')}>
           <TagList tags={tc.tags} max={12} wrap />
         </Field>
       )}
-      <Field label="Precondition">
+      <Field label={t('Precondition')}>
         <MultilineText value={tc.precondition} />
       </Field>
       {tc.template === 'steps' ? (
@@ -61,9 +63,10 @@ export function CaseDetailsTab({
               <Alert variant="warning" className="py-2">
                 <TriangleAlert />
                 <AlertDescription>
-                  {pluralize(missing.length, 'shared step')} used by this case{' '}
-                  {missing.length === 1 ? 'was' : 'were'} deleted and add no steps. Edit the case to
-                  remove {missing.length === 1 ? 'it' : 'them'}.
+                  {pluralize(missing.length, 'shared step')} {t('used by this case')}{' '}
+                  {missing.length === 1 ? 'was' : 'were'}{' '}
+                  {t('deleted and add no steps. Edit the case to remove')}{' '}
+                  {missing.length === 1 ? 'it' : 'them'}.
                 </AlertDescription>
               </Alert>
             )}
@@ -72,10 +75,10 @@ export function CaseDetailsTab({
         </Field>
       ) : (
         <>
-          <Field label="Procedure">
+          <Field label={t('Procedure')}>
             <MultilineText value={tc.procedure} />
           </Field>
-          <Field label="Expected result">
+          <Field label={t('Expected result')}>
             <MultilineText value={tc.expected} />
           </Field>
         </>
@@ -83,12 +86,12 @@ export function CaseDetailsTab({
       {(tc.remark || tc.summaryGroup) && (
         <div className="grid gap-4 min-[36em]:grid-cols-2">
           {tc.remark && (
-            <Field label="Remark">
+            <Field label={t('Remark')}>
               <MultilineText value={tc.remark} />
             </Field>
           )}
           {tc.summaryGroup && (
-            <Field label="Summary group">
+            <Field label={t('Summary group')}>
               <p className="text-sm">{tc.summaryGroup}</p>
             </Field>
           )}
@@ -96,7 +99,7 @@ export function CaseDetailsTab({
       )}
       {customDefs.length > 0 && (
         <>
-          <LabeledDivider label="Custom fields" />
+          <LabeledDivider label={t('Custom fields')} />
           <div className="grid gap-4 min-[36em]:grid-cols-2">
             {customDefs.map((d) => (
               <Field key={d.key} label={d.label}>
@@ -110,16 +113,16 @@ export function CaseDetailsTab({
       <div className="flex flex-col gap-1 text-xs text-muted-foreground">
         {tc.source?.fileName && (
           <p>
-            Imported from {tc.source.fileName}
+            {t('Imported from')} {tc.source.fileName}
             {tc.source.sheet ? ` · sheet “${tc.source.sheet}”` : ''}
             {tc.source.row ? ` · row ${tc.source.row}` : ''}
           </p>
         )}
         <p>
-          Created {formatDateTime(tc.createdAt)}
-          {tc.createdBy ? ` by ${tc.createdBy.displayName}` : ''} · updated{' '}
+          {t('Created')} {formatDateTime(tc.createdAt)}
+          {tc.createdBy ? ` by ${tc.createdBy.displayName}` : ''} {t('· updated')}{' '}
           {formatDateTime(tc.updatedAt)}
-          {tc.updatedBy ? ` by ${tc.updatedBy.displayName}` : ''} · version {tc.version}
+          {tc.updatedBy ? ` by ${tc.updatedBy.displayName}` : ''} {t('· version')} {tc.version}
         </p>
       </div>
     </div>

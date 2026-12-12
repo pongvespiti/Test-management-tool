@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { DimensionsController } from './dimensions.controller.js';
+import { DeviceLibraryController } from './device-library.controller.js';
 import { DimensionsService } from './dimensions.service.js';
 
-/** Lists of values for the run environment labels (Platform → OS version, Unit model …). */
+/** Device library behind the run environment labels (Type → Unit model → SW ID, Platform → Mobile …). */
 @Module({
-  controllers: [DimensionsController],
+  controllers: [DeviceLibraryController],
   providers: [DimensionsService],
   exports: [DimensionsService],
 })

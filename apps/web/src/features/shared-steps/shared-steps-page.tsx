@@ -20,8 +20,9 @@ import {
 } from '@/components/ui/table';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { ApiError } from '@/lib/api/client';
-import { useDeleteSharedStep, useSharedSteps } from '@/lib/api/shared-steps';
+import { translateNow, useT } from '@/lib/i18n';
+import { ApiError } from '@/services/client';
+import { useDeleteSharedStep, useSharedSteps } from '@/services/shared-steps';
 import { formatDateTime, formatRelative, pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -49,6 +50,7 @@ export function SharedStepsPage() {
 }
 
 function SharedStepLibrary() {
+  const t = useT();
   const { projectId, can } = useProject();
   const list = useSharedSteps(projectId);
   const remove = useDeleteSharedStep(projectId);
@@ -77,15 +79,22 @@ function SharedStepLibrary() {
   /** In use: deleting first copies the steps into every using case as plain steps (`?inline=true`). */
   const offerInline = (s: SharedStepDTO, usage: number) =>
     confirmAction({
-      title: `“${s.name}” is used by ${pluralize(usage, 'test case')}`,
+      title: translateNow('“{name}” is used by {cases}', {
+        name: s.name,
+        cases: pluralize(usage, 'test case'),
+      }),
       message: (
         <span className="flex flex-col gap-2">
           <span className="text-foreground">
-            To delete it, its {pluralize(s.steps.length, 'step')} are first copied into{' '}
-            {usage === 1 ? 'that case' : `those ${usage} cases`} as ordinary steps. The cases keep
-            the same steps; they simply stop following this shared set.
+            {t(
+              'To delete it, its {steps} are first copied into {cases} as ordinary steps. The cases keep the same steps; they simply stop following this shared set.',
+              {
+                steps: pluralize(s.steps.length, 'step'),
+                cases: usage === 1 ? t('that case') : t('those {usage} cases', { usage }),
+              },
+            )}
           </span>
-          <span>Runs that were already created are not affected.</span>
+          <span>{t('Runs that were already created are not affected.')}</span>
         </span>
       ),
       confirmLabel: `Delete and copy steps into the ${usage === 1 ? 'case' : `${usage} cases`}`,
@@ -98,8 +107,10 @@ function SharedStepLibrary() {
       await remove.mutateAsync({ id: s.id, inline });
       notifySuccess(
         inline
-          ? `“${s.name}” deleted; its steps were copied into the cases that used it.`
-          : `“${s.name}” deleted.`,
+          ? translateNow('“{name}” deleted; its steps were copied into the cases that used it.', {
+              name: s.name,
+            })
+          : translateNow('“{name}” deleted.', { name: s.name }),
       );
       if (selectedId === s.id) select(null);
     } catch (err) {
@@ -114,7 +125,7 @@ function SharedStepLibrary() {
     if (s.usageCount > 0) offerInline(s, s.usageCount);
     else
       confirmAction({
-        title: `Delete shared steps “${s.name}”?`,
+        title: translateNow('Delete shared steps “{name}”?', { name: s.name }),
         message: 'No test case uses them. This cannot be undone.',
         confirmLabel: 'Delete',
         danger: true,
@@ -132,13 +143,13 @@ function SharedStepLibrary() {
 
   let body;
   if (list.isPending) {
-    body = <p className="p-4 text-sm text-muted-foreground">Loading shared steps…</p>;
+    body = <p className="p-4 text-sm text-muted-foreground">{t('Loading shared steps…')}</p>;
   } else if (list.isError) {
     body = (
       <div className="p-4">
         <ErrorAlert
           error={list.error}
-          title="Shared steps could not be loaded"
+          title={t('Shared steps could not be loaded')}
           onRetry={() => void list.refetch()}
         />
       </div>
@@ -147,8 +158,10 @@ function SharedStepLibrary() {
     body = (
       <EmptyState
         icon={<Layers className="size-6" strokeWidth={1.6} />}
-        title="No shared steps yet"
-        description="Write steps that many cases repeat once — e.g. “Log in to the ACS app” or “Pair the Wi-Fi adapter” — and insert them into step-by-step cases."
+        title={t('No shared steps yet')}
+        description={t(
+          'Write steps that many cases repeat once — e.g. “Log in to the ACS app” or “Pair the Wi-Fi adapter” — and insert them into step-by-step cases.',
+        )}
         action={newButton('New shared steps')}
       />
     );
@@ -157,8 +170,8 @@ function SharedStepLibrary() {
       <EmptyState
         compact
         icon={<Search className="size-6" strokeWidth={1.6} />}
-        title="No shared steps match"
-        description="Change the search text."
+        title={t('No shared steps match')}
+        description={t('Change the search text.')}
       />
     );
   } else {
@@ -166,10 +179,10 @@ function SharedStepLibrary() {
       <Table className="min-w-[620px]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>Name</TableHead>
-            <TableHead className="w-20 text-right">Steps</TableHead>
-            <TableHead className="w-[100px] text-right">Used by</TableHead>
-            <TableHead className="w-[170px]">Updated</TableHead>
+            <TableHead>{t('Name')}</TableHead>
+            <TableHead className="w-20 text-right">{t('Steps')}</TableHead>
+            <TableHead className="w-[100px] text-right">{t('Used by')}</TableHead>
+            <TableHead className="w-[170px]">{t('Updated')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -235,8 +248,11 @@ function SharedStepLibrary() {
   return (
     <>
       <PageHeader
+        help="shared-steps"
         title="Shared steps"
-        subtitle="Reusable step sets (log in, pair the adapter …) that step-by-step test cases include. Editing a set updates every case that uses it."
+        subtitle={t(
+          'Reusable step sets (log in, pair the adapter …) that step-by-step test cases include. Editing a set updates every case that uses it.',
+        )}
         actions={newButton('New shared steps')}
       />
       <div
@@ -249,14 +265,16 @@ function SharedStepLibrary() {
           {all.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
               <SearchInput
-                placeholder="Search names and step text"
-                aria-label="Search shared steps"
+                placeholder={t('Search names and step text')}
+                aria-label={t('Search shared steps')}
                 className="max-w-[380px] flex-[1_1_240px]"
                 value={q}
                 onValueChange={setQ}
               />
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                {q.trim() ? `${items.length} of ${all.length}` : pluralize(all.length, 'set')}
+                {q.trim()
+                  ? t('{shown} of {total}', { shown: items.length, total: all.length })
+                  : pluralize(all.length, 'set')}
               </p>
             </div>
           )}
@@ -275,7 +293,7 @@ function SharedStepLibrary() {
       <Sheet open={selectedId !== null && !wide} onOpenChange={(o) => !o && select(null)}>
         <SheetContent aria-describedby={undefined} className="w-full gap-0 sm:max-w-[600px]">
           <SheetHeader className="border-b px-6 py-4">
-            <SheetTitle>Shared steps</SheetTitle>
+            <SheetTitle>{t('Shared steps')}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{!wide && detail}</div>
         </SheetContent>
@@ -291,7 +309,7 @@ function SharedStepLibrary() {
             <SheetTitle>
               {editor.target?.sharedStep
                 ? `Edit “${editor.target.sharedStep.name}”`
-                : 'New shared steps'}
+                : t('New shared steps')}
             </SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">

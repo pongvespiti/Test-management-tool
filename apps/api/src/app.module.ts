@@ -11,6 +11,7 @@ import { CsrfMiddleware } from './common/security/csrf.middleware.js';
 import { ActivityModule } from './modules/activity/activity.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { OptionsModule } from './modules/options/options.module.js';
 import { OpenApiModule } from './modules/openapi/openapi.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
@@ -33,18 +34,21 @@ import { ReportsModule } from './modules/reports/reports.module.js';
 import { RequirementsModule } from './modules/requirements/requirements.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
 import { TemplatesModule } from './modules/templates/templates.module.js';
+import { TestPlanModule } from './modules/test-plan/test-plan.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 /** Feature modules of the domain; each one owns its controllers and services. */
 const FEATURE_MODULES = [
   HealthModule,
   AuthModule,
+  OptionsModule,
   UsersModule,
   ProjectsModule,
   LibraryModule,
   ImportsModule,
   ExecutionModule,
   TemplatesModule,
+  TestPlanModule,
   AutomationModule,
   DefectsModule,
   CollabModule,

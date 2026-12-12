@@ -1,7 +1,6 @@
 'use client';
 
 import type { TopicGroupDTO, TopicRunDTO, TopicSuiteDTO } from '@tmt/shared';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { ResultBadge } from '@/components/common/badges';
@@ -9,31 +8,21 @@ import { Spinner } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { effectiveAssignee, groupBySection, PATH_SEP } from '@/features/runs/run-cases';
-import { useRunCases } from '@/lib/api/runs';
+import { useT } from '@/lib/i18n';
+import { useRunCases } from '@/services/runs';
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { TopicStatePill } from './topic-state';
+import { ExpandToggle } from '@/components/common/expand-toggle';
 
 function DueText({ date, overdue }: { date: string | null; overdue: boolean }) {
-  if (!date) return <span className="text-muted-foreground">No due date</span>;
+  const t = useT();
+  if (!date) return <span className="text-muted-foreground">{t('No due date')}</span>;
   return (
-    <span className={cn(overdue && 'font-medium text-destructive')}>Due {formatDate(date)}</span>
-  );
-}
-
-function Toggle({ open, onClick, label }: { open: boolean; onClick: () => void; label: string }) {
-  const Icon = open ? ChevronDown : ChevronRight;
-  return (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-label={label}
-      onClick={onClick}
-      className="flex size-6 flex-none items-center justify-center rounded text-muted-foreground hover:bg-muted"
-    >
-      <Icon className="size-4" />
-    </button>
+    <span className={cn(overdue && 'font-medium text-destructive')}>
+      {t('Due')} {formatDate(date)}
+    </span>
   );
 }
 
@@ -47,6 +36,7 @@ function RunSections({
   run: TopicRunDTO;
   userId: number | null;
 }) {
+  const t = useT();
   const query = useRunCases(projectId, run.id);
   const [open, setOpen] = useState<Set<string>>(new Set());
   if (query.isPending) {
@@ -57,7 +47,7 @@ function RunSections({
     );
   }
   if (query.isError)
-    return <p className="py-2 text-sm text-destructive">Could not load the cases.</p>;
+    return <p className="py-2 text-sm text-destructive">{t('Could not load the cases.')}</p>;
   // A person's list shows their cases only (assigned to them, else the run's tester).
   const cases = (query.data ?? []).filter(
     (rc) => userId === null || effectiveAssignee(rc, { tester: run.tester }).user?.id === userId,
@@ -77,13 +67,13 @@ function RunSections({
         return (
           <li key={g.key} className="rounded-md border bg-card">
             <div className="flex items-center gap-2 px-2 py-1.5">
-              <Toggle
+              <ExpandToggle
                 open={isOpen}
                 onClick={() => toggle(g.key)}
                 label={`${isOpen ? 'Hide' : 'Show'} cases of ${g.path.join(PATH_SEP) || 'no section'}`}
               />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                {g.path.join(PATH_SEP) || 'No section'}
+                {g.path.join(PATH_SEP) || t('No section')}
               </span>
               <div className="w-[220px] flex-none">
                 <StackedProgress counts={g.counts} showSummary />
@@ -123,11 +113,12 @@ function RunRow({
   userId: number | null;
   showTester: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <li className="border-t first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
-        <Toggle
+        <ExpandToggle
           open={open}
           onClick={() => setOpen((v) => !v)}
           label={`${open ? 'Hide' : 'Show'} sections of ${run.code}`}
@@ -146,7 +137,9 @@ function RunRow({
         </div>
         {showTester && (
           <span className="w-[150px] flex-none text-sm">
-            {run.tester?.displayName ?? <span className="text-muted-foreground">Not assigned</span>}
+            {run.tester?.displayName ?? (
+              <span className="text-muted-foreground">{t('Not assigned')}</span>
+            )}
           </span>
         )}
         <span className="w-[130px] flex-none text-sm">

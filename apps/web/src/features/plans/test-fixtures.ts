@@ -8,6 +8,7 @@ import {
   type MatrixDTO,
   type PlanDTO,
   type ReleaseDTO,
+  type ReportReviewDTO,
   type RunDTO,
   type RunSummaryDTO,
   type StatusCounts,
@@ -47,6 +48,7 @@ export function makePlan(overrides: Partial<PlanDTO> = {}): PlanDTO {
     testMethod: null,
     judgementCriteria: null,
     rawDataPath: 'N:\\TEAM\\raw',
+    reportMode: 'per_run',
     startDate: null,
     dueDate: null,
     overallJudgement: null,
@@ -89,13 +91,20 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     planTitle: 'Unit operation test — ACU18',
     planStatus: 'in_progress',
     planReleaseId: 4,
-    suite: { id: 1, name: 'Unit operation test', prefix: 'UOT', fieldDefs: [] },
+    suite: {
+      id: 1,
+      name: 'Unit operation test',
+      prefix: 'UOT',
+      fieldDefs: [],
+      topic: 'System',
+      sortOrder: 1,
+    },
     code: 'KR_01',
     scenario: 'AP mode · iOS',
     environment: [
       { label: 'Unit model', value: 'ACU18' },
       { label: 'Adapter FW', value: '3.12.119' },
-      { label: 'Phone', value: 'iPhone 15' },
+      { label: 'Phone', value: 'Phone C' },
     ],
     tester: userRef(1, 'Alice Tester'),
     testedDate: '2026-10-02',
@@ -103,6 +112,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     judgement: null,
     judgementNote: null,
     remark: null,
+    reportDocNo: '',
     sortOrder: 0,
     counts: counts({ ok: 8, ng: 1, untested: 1 }),
     suggestedJudgement: 'not_pass',
@@ -158,6 +168,29 @@ export function makeRelease(overrides: Partial<ReleaseDTO> = {}): ReleaseDTO {
     status: 'active',
     createdAt: T0,
     updatedAt: T0,
+    ...overrides,
+  };
+}
+
+/** Review of a report that nobody approved or commented on yet. */
+export function draftReview(
+  topic: string,
+  overrides: Partial<ReportReviewDTO> = {},
+): ReportReviewDTO {
+  return {
+    id: null,
+    topic,
+    status: 'draft',
+    approvedBy: null,
+    approvedAt: null,
+    changedAfterApprovalAt: null,
+    changedBy: null,
+    changeNote: '',
+    openComments: 0,
+    made: null,
+    checked: null,
+    approved: null,
+    complete: false,
     ...overrides,
   };
 }

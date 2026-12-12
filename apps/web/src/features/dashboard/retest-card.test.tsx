@@ -51,9 +51,10 @@ describe('groupBySourceRun', () => {
 describe('RetestCard', () => {
   beforeEach(() => openUrl('/projects/3'));
 
-  it('explains the feature when nothing waits', () => {
+  it('shrinks to one line when nothing waits', () => {
     renderWithProviders(<RetestCard projectId={3} total={0} items={[]} canCreate />, { project });
-    expect(screen.getByText('No fixes are waiting for a retest')).toBeInTheDocument();
+    expect(screen.getByText(/no resolved defect is waiting for a retest/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Waiting for retest' })).not.toBeInTheDocument();
   });
 
   it('lists the defect, its fix build and the failed cases with links', () => {

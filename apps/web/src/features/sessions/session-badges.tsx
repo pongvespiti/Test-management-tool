@@ -1,4 +1,4 @@
-import { SESSION_NOTE_KIND_LABELS, SESSION_STATUS_LABELS } from '@tmt/shared';
+import { SESSION_NOTE_KIND_LABELS, SESSION_STATUS_LABELS } from '@/lib/labels';
 import type { SessionNoteKind, SessionStatus } from '@tmt/shared';
 import { StatusPill } from '@/components/common/status-pill';
 import { NOTE_KIND_TONES, SESSION_STATUS_TONES } from './session-format';

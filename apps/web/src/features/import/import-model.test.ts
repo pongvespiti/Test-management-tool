@@ -7,7 +7,7 @@ import type {
   ImportColumnInfo,
   ImportRecordDTO,
 } from '@tmt/shared';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { makeSuite } from '../cases/test-utils';
 import {
   buildRunBody,

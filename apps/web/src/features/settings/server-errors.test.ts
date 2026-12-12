@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { applyValidationIssues, errorCode, validationIssues } from './server-errors';
 
 const validation = (details: unknown) => new ApiError(400, 'VALIDATION_ERROR', 'invalid', details);

@@ -27,6 +27,10 @@ export const CASE_PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;
 export type CasePriority = (typeof CASE_PRIORITIES)[number];
 
 /** `text` = procedure/expected as free text (the team's Excel style); `steps` = step-by-step. */
+/** Review statuses a new run may take cases from, in the order offered (deprecated never). */
+export const RUN_CASE_STATUSES = ['ready', 'in_review', 'draft'] as const;
+export type RunCaseStatus = (typeof RUN_CASE_STATUSES)[number];
+
 export const CASE_TEMPLATES = ['text', 'steps'] as const;
 export type CaseTemplate = (typeof CASE_TEMPLATES)[number];
 
@@ -35,6 +39,11 @@ export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
 export const PLAN_STATUSES = ['draft', 'in_progress', 'completed'] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
+
+/** How the test reports of a plan are cut: one per run (sub-topic × configuration) or one per suite
+ * (sub-topic) with a sheet per run. */
+export const REPORT_MODES = ['per_run', 'per_suite'] as const;
+export type ReportMode = (typeof REPORT_MODES)[number];
 
 export const JUDGEMENTS = ['pass', 'pass_with_condition', 'not_pass'] as const;
 export type Judgement = (typeof JUDGEMENTS)[number];
@@ -93,11 +102,24 @@ export const ATTACHMENT_ENTITY_TYPES = [
   'plan',
   'comment',
   'template',
+  'plan_row_env',
+  'plan_row_device',
 ] as const;
 export type AttachmentEntityType = (typeof ATTACHMENT_ENTITY_TYPES)[number];
 
-export const COMMENT_ENTITY_TYPES = ['defect', 'run_case', 'test_case', 'plan'] as const;
+export const COMMENT_ENTITY_TYPES = [
+  'defect',
+  'run_case',
+  'test_case',
+  'plan',
+  'topic_report',
+] as const;
 export type CommentEntityType = (typeof COMMENT_ENTITY_TYPES)[number];
+
+/** Review status of a test report (one topic of a plan) or of the test plan document. */
+/** draft → submitted (Make) → checked (Check) → approved (Approve; may come before Check). */
+export const REVIEW_STATUSES = ['draft', 'submitted', 'checked', 'approved'] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
 export const MATRIX_GROUP_BY = ['summary', 'section', 'type'] as const;
 export type MatrixGroupBy = (typeof MATRIX_GROUP_BY)[number];
@@ -166,6 +188,12 @@ export const NOTIFICATION_KINDS = [
   'requirement_changed',
   'stand_request',
   'stand_request_update',
+  'stand_issue',
+  'report_comment',
+  'report_approved',
+  'report_changed',
+  'booking_soon',
+  'device_held',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -178,7 +206,7 @@ export const DEVICE_STATUSES = ['available', 'in_use', 'repair'] as const;
 export type DeviceStatus = (typeof DEVICE_STATUSES)[number];
 
 /** What a technician is asked to do on a test stand. */
-export const STAND_REQUEST_KINDS = ['install', 'uninstall', 'replace'] as const;
+export const STAND_REQUEST_KINDS = ['install', 'uninstall', 'replace', 'other'] as const;
 export type StandRequestKind = (typeof STAND_REQUEST_KINDS)[number];
 
 /** requested → accepted → done; or rejected by the technician / cancelled by the requester. */
@@ -193,3 +221,7 @@ export type StandRequestStatus = (typeof STAND_REQUEST_STATUSES)[number];
 
 /** Requests a technician still has to act on. */
 export const OPEN_STAND_REQUEST_STATUSES: readonly StandRequestStatus[] = ['requested', 'accepted'];
+
+/** Ways to show a Device under test table on screen: clean table, cards, dark header with groups, tree, matrix. */
+export const DEVICE_TABLE_VIEWS = ['A', 'B', 'C', 'D', 'F'] as const;
+export type DeviceTableView = (typeof DEVICE_TABLE_VIEWS)[number];

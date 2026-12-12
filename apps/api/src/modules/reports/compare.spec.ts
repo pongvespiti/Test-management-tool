@@ -1,6 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 import type { ResultStatus } from '@tmt/shared';
-import { classify, compareResults, type SideResult } from './compare.js';
+import {
+  buildMatrix,
+  classify,
+  compareResults,
+  type BuildResult,
+  type SideResult,
+} from './compare.js';
 
 const res = (id: number, status: ResultStatus, suite = 'Unit'): SideResult => ({
   testCaseId: id,
@@ -63,5 +69,68 @@ describe('compareResults', () => {
       ['UO-003', 'unchanged'],
     ]);
     expect(out.rows[1]).toMatchObject({ base: 'ok', target: 'ng', title: 'Case 1' });
+  });
+});
+
+describe('buildMatrix', () => {
+  const builds = [
+    { id: 1, name: '1.0(1)', release: 'Step 1' },
+    { id: 2, name: '1.0(2)', release: 'Step 1' },
+    { id: 3, name: '1.0(3)', release: 'Step 1' },
+  ];
+  const at = (buildId: number, id: number, status: ResultStatus, suite = 'Unit'): BuildResult => ({
+    ...res(id, status, suite),
+    buildId,
+  });
+
+  it('puts the latest result of each case under its build and counts them', () => {
+    const m = buildMatrix(builds, [
+      at(1, 1, 'ok'),
+      at(2, 1, 'ng'),
+      at(3, 1, 'ok'),
+      at(1, 2, 'ng'),
+      at(3, 2, 'ng'),
+    ]);
+    expect(m.rows.map((r) => [r.testCaseId, r.results])).toEqual([
+      [2, ['ng', null, 'ng']],
+      [1, ['ok', 'ng', 'ok']],
+    ]);
+    expect(m.builds[0]!.counts).toMatchObject({ ok: 1, ng: 1 });
+    expect(m.builds[0]!.passRate).toBe(0.5);
+    expect(m.builds[1]!.passRate).toBe(0);
+    expect(m.builds[2]!.passRate).toBe(0.5);
+  });
+
+  it('judges a case by its first and its last build', () => {
+    const m = buildMatrix(builds, [
+      at(1, 1, 'ok'),
+      at(3, 1, 'ng'),
+      at(1, 2, 'ng'),
+      at(3, 2, 'ok'),
+      at(1, 3, 'ng'),
+      at(3, 3, 'ng'),
+      at(1, 4, 'ok'),
+      at(2, 4, 'ng'),
+      at(3, 4, 'ok'),
+      at(3, 5, 'ok'),
+      at(1, 6, 'ok'),
+    ]);
+    const change = Object.fromEntries(m.rows.map((r) => [r.testCaseId, r.change]));
+    expect(change).toEqual({
+      1: 'regression',
+      2: 'fixed',
+      3: 'still_failing',
+      4: 'unchanged',
+      5: 'only_target',
+      6: 'only_base',
+    });
+    expect(m.summary.regression).toBe(1);
+    expect(m.rows[0]!.change).toBe('regression');
+  });
+
+  it('has no pass rate for a build without a verdict and ignores other builds', () => {
+    const m = buildMatrix(builds, [at(1, 1, 'untested'), at(9, 2, 'ok')]);
+    expect(m.builds[0]!.passRate).toBeNull();
+    expect(m.rows).toHaveLength(1);
   });
 });

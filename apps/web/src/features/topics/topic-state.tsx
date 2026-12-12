@@ -1,5 +1,6 @@
 import type { TopicState } from '@tmt/shared';
 import { StatusPill } from '@/components/common/status-pill';
+import { useT } from '@/lib/i18n';
 import { BLUE, GRAY, GREEN, RED } from '@/lib/status';
 
 const LABELS: Record<TopicState, string> = {
@@ -17,10 +18,11 @@ export function TopicStatePill({
   state: TopicState;
   overdue?: boolean;
 }) {
+  const t = useT();
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <StatusPill tone={TONES[state]}>{LABELS[state]}</StatusPill>
-      {overdue && <StatusPill tone={RED}>Overdue</StatusPill>}
+      {overdue && <StatusPill tone={RED}>{t('Overdue')}</StatusPill>}
     </span>
   );
 }

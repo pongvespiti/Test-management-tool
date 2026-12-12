@@ -5,6 +5,7 @@ import { Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { IconButton } from '@/components/common/icon-button';
 import { Button } from '@/components/ui/button';
 import { formatDate, pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 /** Builds of one release, listed under its row on the releases page. */
 export function ReleaseBuilds({
@@ -22,12 +23,14 @@ export function ReleaseBuilds({
   onEdit: (build: BuildDTO) => void;
   onDelete: (build: BuildDTO) => void;
 }) {
+  const t = useT();
   return (
     <section aria-label={`Builds of ${releaseName}`} className="flex flex-col gap-2 py-1">
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           <Package aria-hidden className="size-3.5" />
-          Builds ({builds.length})
+          {t('Builds (')}
+          {builds.length})
         </h3>
         {canManage && (
           <Button
@@ -37,13 +40,14 @@ export function ReleaseBuilds({
             aria-label={`Add build to ${releaseName}`}
           >
             <Plus />
-            Add build
+
+            {t('Add build')}
           </Button>
         )}
       </div>
       {builds.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No builds yet. Add the application builds you test, e.g. 1.1.7(1.0.0).
+          {t('No builds yet. Add the application builds you test, e.g. 1.1.7(1.0.0).')}
         </p>
       ) : (
         <ul className="divide-y rounded-md border bg-background">

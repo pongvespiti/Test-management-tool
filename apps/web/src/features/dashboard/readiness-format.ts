@@ -1,6 +1,7 @@
 import type { ReadinessDTO, ReadinessState } from '@tmt/shared';
 import { formatDate, pluralize } from '@/lib/format';
 import { GRAY, GREEN, ORANGE, RED, type Tone } from '@/lib/status';
+import { translateNow } from '@/lib/i18n';
 
 export const READINESS_LABELS: Record<ReadinessState, string> = {
   no_cases: 'No cases',
@@ -27,8 +28,8 @@ function against(projected: string, end: string): string {
   );
   if (late === 0) return 'on the end date';
   return late < 0
-    ? `${pluralize(-late, 'day')} before the end date`
-    : `${pluralize(late, 'day')} after the end date`;
+    ? translateNow('{days} before the end date', { days: pluralize(-late, 'day') })
+    : translateNow('{days} after the end date', { days: pluralize(late, 'day') });
 }
 
 /** One sentence that says what the state means for this release. */
@@ -49,6 +50,15 @@ export function readinessMessage(r: ReadinessDTO): string {
         ? `At the pace of the last 7 days the testing finishes on ${formatDate(r.projectedDate)}, ${against(r.projectedDate, r.endDate!)} (${formatDate(r.endDate)}).`
         : `Nothing was tested in the last 7 days, so no finish date can be projected. The end date is ${formatDate(r.endDate)}.`;
     case 'overdue':
-      return `The end date (${formatDate(r.endDate)}) passed ${pluralize(-r.daysLeft!, 'day')} ago and ${pluralize(r.remaining, 'case')} still ${r.remaining === 1 ? 'has' : 'have'} no result.`;
+      return translateNow(
+        r.remaining === 1
+          ? 'The end date ({date}) passed {days} ago and {cases} still has no result.'
+          : 'The end date ({date}) passed {days} ago and {cases} still have no result.',
+        {
+          date: formatDate(r.endDate),
+          days: pluralize(-r.daysLeft!, 'day'),
+          cases: pluralize(r.remaining, 'case'),
+        },
+      );
   }
 }

@@ -1,4 +1,5 @@
-import { REQUIREMENT_SOURCE_LABELS, type RequirementSource } from '@tmt/shared';
+import { type RequirementSource } from '@tmt/shared';
+import { REQUIREMENT_SOURCE_LABELS } from '@/lib/labels';
 import { StatusPill } from '@/components/common/status-pill';
 import { REQUIREMENT_SOURCE_TONES } from './requirement-format';
 

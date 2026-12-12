@@ -1,4 +1,5 @@
-import { DEFECT_SEVERITY_LABELS, type MyWorkDTO, type MyWorkRange } from '@tmt/shared';
+import { type MyWorkDTO, type MyWorkRange } from '@tmt/shared';
+import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { addDays, format, parseISO } from 'date-fns';
 import { countsSummary } from '@/components/common/stacked-progress';
 import { formatDuration } from '@/features/runs/time';

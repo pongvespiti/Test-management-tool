@@ -6,6 +6,7 @@ import type {
   CasePriority,
   CaseType,
   DefectSeverity,
+  DeviceLibrary,
   ProjectRole,
   ResultStatus,
 } from '@tmt/shared';
@@ -193,46 +194,74 @@ export const DEMO_PLAN = {
 } as const;
 
 /** Lists behind the environment labels (Platform → OS ver / Mobile model depend on each other). */
-export const DEMO_ENV_LISTS = [
-  {
-    label: 'Platform',
-    parent: null,
-    values: [
-      { value: 'Android', parent: null },
-      { value: 'iOS', parent: null },
-    ],
-  },
-  {
-    label: 'OS ver',
-    parent: 'Platform',
-    values: [
-      { value: '14', parent: 'Android' },
-      { value: '15', parent: 'Android' },
-      { value: '17', parent: 'iOS' },
-      { value: '18', parent: 'iOS' },
-    ],
-  },
-  {
-    label: 'Mobile model',
-    parent: 'Platform',
-    values: [
-      { value: 'Phone A', parent: 'Android' },
-      { value: 'Phone B', parent: 'Android' },
-      { value: 'Phone C', parent: 'iOS' },
-    ],
-  },
-  { label: 'App version', parent: null, values: [] },
-  { label: 'Unit model', parent: null, values: [] },
-  { label: 'FW version', parent: null, values: [] },
-  { label: 'ADP&FW', parent: null, values: [] },
-  { label: 'Router', parent: null, values: [] },
-] as const;
+/** `[type, value, parent value]` rows of the demo device library (parent = last item with that value). */
+const DEMO_LIBRARY_ROWS: [string, string, string?][] = [
+  ['Type', 'RA'],
+  ['Unit model', 'Model A', 'RA'],
+  ['FW version', '1.0.0-rc1', 'Model A'],
+  ['Unit model', 'Model B', 'RA'],
+  ['FW version', '1.0.0-rc2', 'Model B'],
+  ['Platform', 'Android'],
+  ['Mobile model', 'Phone A', 'Android'],
+  ['OS ver', '15', 'Phone A'],
+  ['Resolution', '1080 x 2400', 'Phone A'],
+  ['Mobile model', 'Phone B', 'Android'],
+  ['OS ver', '14', 'Phone B'],
+  ['Platform', 'iOS'],
+  ['Mobile model', 'Phone C', 'iOS'],
+  ['OS ver', '17', 'Phone C'],
+  ['OS ver', '18', 'Phone C'],
+  ['Resolution', '1170 x 2532', 'Phone C'],
+  ['Adapter type', 'Gen 2'],
+  ['Adapter FW', '2.1.0', 'Gen 2'],
+  ['Adapter FW', '2.2.0', 'Gen 2'],
+  ['Adapter type', 'Gen 3'],
+  ['Adapter FW', '3.0.1', 'Gen 3'],
+  ['Adapter type', 'Gen 4'],
+  ['Adapter FW', '4.1.0', 'Gen 4'],
+  ['Adapter FW', '4.2.0', 'Gen 4'],
+];
+
+/** Group names shown above the columns of a branch in view C (type label → group). */
+const DEMO_LIBRARY_GROUPS: Record<string, string> = {
+  Type: 'UNIT',
+  Platform: 'PHONE',
+  'Adapter type': 'ADAPTER',
+};
+
+/** Demo device library (neutral names). Values typed in runs that are not here stay unlisted. */
+export const DEMO_DEVICE_LIBRARY: DeviceLibrary = (() => {
+  const lib: DeviceLibrary = { types: [], items: [] };
+  for (const [type, value, parent] of DEMO_LIBRARY_ROWS) {
+    let t = lib.types.find((x) => x.label === type);
+    if (!t)
+      lib.types.push(
+        (t = {
+          id: `t${lib.types.length + 1}`,
+          label: type,
+          color: null,
+          group: DEMO_LIBRARY_GROUPS[type] ?? '',
+          headerColor: null,
+        }),
+      );
+    const p = parent ? [...lib.items].reverse().find((i) => i.value === parent) : undefined;
+    lib.items.push({
+      id: `i${lib.items.length + 1}`,
+      typeId: t.id,
+      value,
+      parentId: p?.id ?? null,
+      note: '',
+      color: null,
+    });
+  }
+  return lib;
+})();
 
 export interface DemoRun {
   /** Index in DEMO_SUITES. */
   suite: number;
   code: string;
-  /** Environment of the run: label → value (new values join the lists when the run is saved). */
+  /** Environment of the run: label → value (values not in the library stay as typed). */
   environment: Record<string, string>;
   /** Build name in DEMO_BUILDS. */
   build: string;
@@ -540,10 +569,10 @@ export const DEMO_VIEWS = [
 
 /** Devices the team tests with; `repair` sends one to the repair state. */
 export const DEMO_DEVICES = [
-  { kind: 'unit', name: 'Unit A', model: 'ACU-35X', serial: 'SN-0001', osVersion: 'FW 2.0.1' },
-  { kind: 'unit', name: 'Unit B', model: 'ACU-35X', serial: 'SN-0002', osVersion: 'FW 2.0.0' },
-  { kind: 'phone', name: 'Pixel 9', model: 'Pixel 9', osVersion: 'Android 15' },
-  { kind: 'phone', name: 'iPhone 15', model: 'iPhone 15', osVersion: 'iOS 18' },
+  { kind: 'unit', name: 'Unit A', model: 'Model A', serial: 'SN-0001', osVersion: '1.0.0-rc1' },
+  { kind: 'unit', name: 'Unit B', model: 'Model B', serial: 'SN-0002', osVersion: '1.0.0-rc2' },
+  { kind: 'phone', name: 'PH-01', model: 'Phone A', osVersion: '15' },
+  { kind: 'phone', name: 'PH-03', model: 'Phone C', osVersion: '18' },
   { kind: 'router', name: 'Router R1', model: 'AX3000', osVersion: 'FW 1.4', repair: true },
 ] as const;
 

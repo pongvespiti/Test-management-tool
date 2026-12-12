@@ -2,24 +2,26 @@
 
 import { jiraIssueKeySchema, type DefectDTO, type IntegrationsStatusDTO } from '@tmt/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link2, RefreshCw, Send, TriangleAlert, Unlink, X } from 'lucide-react';
+import { Link2, RefreshCw, Send, TriangleAlert, Unlink } from 'lucide-react';
 import { useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ApiError } from '@/lib/api/client';
+import { translateNow, useT } from '@/lib/i18n';
+import { ApiError } from '@/services/client';
 import {
   useCreateJiraIssue,
   useLinkJiraIssue,
   useSyncJiraIssue,
   useUnlinkJiraIssue,
-} from '@/lib/api/defects';
-import { qk } from '@/lib/api/keys';
+} from '@/services/defects';
+import { qk } from '@/services/keys';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { errorMessage, notifySuccess } from '@/lib/notify';
 import { jiraIssueUrl, jiraMessages } from './defect-model';
 import { JiraKey } from './jira';
+import { ClearButton } from '@/components/common/clear-button';
 
 type JiraStatus = NonNullable<IntegrationsStatusDTO['jira']>;
 
@@ -36,6 +38,7 @@ export function JiraPanel({
   jira: JiraStatus;
   canUse: boolean;
 }) {
+  const t = useT();
   const qc = useQueryClient();
   const create = useCreateJiraIssue(defect.projectId);
   const link = useLinkJiraIssue(defect.projectId);
@@ -88,8 +91,8 @@ export function JiraPanel({
           <TriangleAlert />
           <AlertTitle>
             {error instanceof ApiError && error.code === 'JIRA_NOT_CONFIGURED'
-              ? 'Jira is not configured'
-              : 'Jira action failed'}
+              ? t('Jira is not configured')
+              : t('Jira action failed')}
           </AlertTitle>
           <AlertDescription>
             <p>{errorMessage(error)}</p>
@@ -99,14 +102,11 @@ export function JiraPanel({
               </p>
             ))}
           </AlertDescription>
-          <button
-            type="button"
-            aria-label="Dismiss"
+          <ClearButton
+            label={t('Dismiss')}
             onClick={() => setError(null)}
-            className="absolute top-2.5 right-2.5 flex size-6 items-center justify-center rounded-sm hover:bg-destructive/10"
-          >
-            <X className="size-3.5" aria-hidden />
-          </button>
+            className="absolute top-2.5 right-2.5 text-current hover:bg-destructive/10"
+          />
         </Alert>
       ) : null}
 
@@ -119,7 +119,7 @@ export function JiraPanel({
           >
             {defect.externalSyncedAt
               ? `Status synced ${formatRelative(defect.externalSyncedAt)}`
-              : 'Status not synced yet'}
+              : t('Status not synced yet')}
           </p>
           {canUse && (
             <div className="flex flex-wrap gap-2">
@@ -136,7 +136,7 @@ export function JiraPanel({
                 }
               >
                 {!sync.isPending && <RefreshCw />}
-                Sync status
+                {t('Sync status')}
               </Button>
               <Button
                 size="sm"
@@ -145,20 +145,24 @@ export function JiraPanel({
                 disabled={busy}
                 onClick={() =>
                   confirmAction({
-                    title: `Unlink ${linked}?`,
-                    message: `${defect.key} will no longer show the Jira issue. The issue itself stays in Jira.`,
+                    title: translateNow('Unlink {linked}?', { linked }),
+                    message: translateNow(
+                      '{key} will no longer show the Jira issue. The issue itself stays in Jira.',
+                      { key: defect.key },
+                    ),
                     confirmLabel: 'Unlink',
                     danger: true,
                     onConfirm: () =>
                       run(
                         () => unlink.mutateAsync({ defectId: defect.id }),
-                        (d) => `${d.key} unlinked from Jira.`,
+                        (d) => translateNow('{key} unlinked from Jira.', { key: d.key }),
                       ),
                   })
                 }
               >
                 <Unlink />
-                Unlink
+
+                {t('Unlink')}
               </Button>
             </div>
           )}
@@ -166,7 +170,7 @@ export function JiraPanel({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Not linked to a Jira issue ({jira.projectKey}).
+            {t('Not linked to a Jira issue ({projectKey}).', { projectKey: jira.projectKey })}
           </p>
           {canUse && (
             <>
@@ -183,12 +187,12 @@ export function JiraPanel({
                 }
               >
                 {!create.isPending && <Send />}
-                Create Jira issue
+                {t('Create Jira issue')}
               </Button>
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <Input
-                    aria-label="Existing Jira issue key"
+                    aria-label={t('Existing Jira issue key')}
                     placeholder={`${jira.projectKey}-123`}
                     className="h-8 font-mono"
                     aria-invalid={Boolean(keyError)}
@@ -219,7 +223,7 @@ export function JiraPanel({
                   onClick={() => void onLink()}
                 >
                   {!link.isPending && <Link2 />}
-                  Link existing
+                  {t('Link existing')}
                 </Button>
               </div>
             </>

@@ -1,9 +1,10 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { ClearButton } from '@/components/common/clear-button';
 
 const MAX_SUGGESTIONS = 8;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -63,6 +64,7 @@ export function TagsInput({
   id,
   ...aria
 }: TagsInputProps) {
+  const t = useT();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
@@ -75,7 +77,9 @@ export function TagsInput({
   const matches = useMemo(() => {
     const needle = text.trim().toLowerCase();
     return suggestions
-      .filter((s) => !value.some((t) => same(t, s)) && s.toLowerCase().includes(needle))
+      .filter(
+        (s) => !value.some((existing) => same(existing, s)) && s.toLowerCase().includes(needle),
+      )
       .slice(0, MAX_SUGGESTIONS);
   }, [suggestions, value, text]);
   const showList = open && editable && !full && matches.length > 0;
@@ -141,14 +145,11 @@ export function TagsInput({
           <Badge key={tag} variant="secondary" className="h-6 gap-1 font-normal">
             {tag}
             {editable && (
-              <button
-                type="button"
-                aria-label={`Remove ${tag}`}
-                className="-mr-1 rounded-sm text-muted-foreground hover:text-foreground"
+              <ClearButton
+                label={`Remove ${tag}`}
+                className="-mr-1 size-4"
                 onClick={() => onChange(value.filter((_, j) => j !== i))}
-              >
-                <X />
-              </button>
+              />
             )}
           </Badge>
         ))}
@@ -178,14 +179,7 @@ export function TagsInput({
           />
         )}
         {clearable && editable && value.length > 0 && (
-          <button
-            type="button"
-            aria-label="Remove all"
-            className="ml-auto grid size-6 place-items-center rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-            onClick={() => onChange([])}
-          >
-            <X className="size-3.5" />
-          </button>
+          <ClearButton label={t('Remove all')} className="ml-auto" onClick={() => onChange([])} />
         )}
       </div>
       {showList && (

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_STAND_REQUEST_TITLE } from '../constants';
 import { STAND_REQUEST_KINDS, STAND_REQUEST_STATUSES } from '../enums';
 import { idSchema, optionalLine, requiredLine } from './common';
 
@@ -104,18 +105,27 @@ export type ListStandBookingsQuery = z.infer<typeof listStandBookingsQuerySchema
 
 export const createStandRequestSchema = z
   .object({
-    standId: idSchema,
+    /** Required for install / uninstall / replace; optional for other work. */
+    standId: idSchema.nullable().optional(),
     projectId: idSchema.nullable().optional(),
     kind: z.enum(STAND_REQUEST_KINDS),
     /** Model to install (install / replace). */
     model: optionalLine(80),
+    /** What to do (other work). */
+    title: optionalLine(MAX_STAND_REQUEST_TITLE),
     technicianId: idSchema,
     requestedDate: isoDate,
     note: optionalLine(1000),
   })
-  .refine((v) => v.kind === 'uninstall' || !!v.model, {
-    message: 'Enter the model to install',
-    path: ['model'],
+  .superRefine((v, ctx) => {
+    if (v.kind === 'other') {
+      if (!v.title) ctx.addIssue({ code: 'custom', message: 'Enter what to do', path: ['title'] });
+      return;
+    }
+    if (!v.standId) ctx.addIssue({ code: 'custom', message: 'Choose a stand', path: ['standId'] });
+    if (v.kind !== 'uninstall' && !v.model) {
+      ctx.addIssue({ code: 'custom', message: 'Enter the model to install', path: ['model'] });
+    }
   });
 export type CreateStandRequestInput = z.infer<typeof createStandRequestSchema>;
 
@@ -166,3 +176,16 @@ export const technicianWorkQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
 });
 export type TechnicianWorkQuery = z.infer<typeof technicianWorkQuerySchema>;
+
+/** A problem reported on a stand (from the stand's QR page or the stand dialog). */
+export const createStandIssueSchema = z.object({ text: requiredLine(1000) });
+export type CreateStandIssueInput = z.infer<typeof createStandIssueSchema>;
+
+export const resolveStandIssueSchema = z.object({ note: optionalLine(1000) });
+export type ResolveStandIssueInput = z.infer<typeof resolveStandIssueSchema>;
+
+export const listStandIssuesQuerySchema = z.object({
+  standId: z.coerce.number().int().positive().optional(),
+  status: z.enum(['open', 'resolved', 'all']).default('open'),
+});
+export type ListStandIssuesQuery = z.infer<typeof listStandIssuesQuerySchema>;

@@ -6,13 +6,15 @@ import {
   followUrl,
   mockApi,
   openUrl,
+  testOptions,
   urlParams,
   type ApiCall,
 } from '@/features/cases/test-utils';
-import { makePlan, makeRelease } from '@/features/plans/test-fixtures';
+import { makeBuild, makePlan, makeRelease } from '@/features/plans/test-fixtures';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { ReportsPage } from './reports-page';
 import {
+  makeBuildMatrix,
   makeCompare,
   makeCoverage,
   makeReopens,
@@ -63,6 +65,30 @@ describe('ReportsPage', () => {
     stubChartSize();
   });
 
+  it('offers the report periods the server is configured with', async () => {
+    const api = stubReports({
+      'GET /options': { ...testOptions(), reportPeriods: { days: [7, 60], defaultDays: 60 } },
+    });
+    const { user, rerender } = renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByRole('radio', { name: '60 days' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: '30 days' })).not.toBeInTheDocument();
+    await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=60'));
+    await user.click(screen.getByRole('radio', { name: '7 days' }));
+    followUrl();
+    rerender(<ReportsPage />);
+    expect(urlParams()).toMatchObject({ days: '7' });
+    await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=7'));
+  });
+
+  it('asks for no report before the period choices arrive', async () => {
+    const api = stubReports({ 'GET /options': () => new Promise(() => {}) });
+    renderWithProviders(<ReportsPage />, as());
+    await screen.findByRole('tab', { name: 'Trend' });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.find('GET', '/projects/3/reports/trend')).toHaveLength(0);
+    expect(screen.queryByRole('radio', { name: '30 days' })).not.toBeInTheDocument();
+  });
+
   it('shows the execution trend of the whole project by default', async () => {
     const api = stubReports();
     const { user } = renderWithProviders(<ReportsPage />, as());
@@ -106,17 +132,6 @@ describe('ReportsPage', () => {
       ),
     );
 
-    await user.click(screen.getByRole('tab', { name: 'Workload' }));
-    expect(urlParams()).toEqual({ release: '5', plan: '7', days: '7', tab: 'workload' });
-    followUrl();
-    rerender(<ReportsPage />);
-    expect(await screen.findByText('Workload details')).toBeInTheDocument();
-    expect(lastQuery(api, 'workload')).toBe('planId=7');
-    expect(
-      screen.getByText('Run cases of plans that are not completed, per effective assignee.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Period' })).not.toBeInTheDocument();
-
     await user.click(screen.getByRole('tab', { name: 'Coverage' }));
     followUrl();
     rerender(<ReportsPage />);
@@ -147,30 +162,13 @@ describe('ReportsPage', () => {
     );
   });
 
-  it('shows the workload per person', async () => {
+  it('has no Workload tab; an old workload link opens the trend', async () => {
     openUrl('/projects/3/reports?tab=workload');
-    stubReports();
+    const api = stubReports();
     renderWithProviders(<ReportsPage />, as());
-    expect(await screen.findByText('Workload details')).toBeInTheDocument();
-    expect(tile('Run cases')).toHaveTextContent('35');
-    expect(tile('Untested')).toHaveTextContent('155 without an assignee or run tester');
-    expect(tile('Estimated work left')).toHaveTextContent('2h');
-    expect(tile('Executed in 7 days')).toHaveTextContent('14');
-    const details = screen.getByRole('region', { name: 'Workload details' });
-    expect(
-      within(details)
-        .getAllByRole('row')
-        .map((r) => r.textContent),
-    ).toEqual([
-      'PersonRun casesExecutedNGUntestedEst. remainingLast 7 days',
-      'Alice Tester2012281h 30m6',
-      'Bob Lead1080230m8',
-      'Unassigned5005—0',
-    ]);
-    await waitFor(() => expect(document.querySelectorAll('svg.recharts-surface')).toHaveLength(1));
-    expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent(
-      'Executed (not NG)NGUntested',
-    );
+    await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=30'));
+    expect(screen.queryByRole('tab', { name: 'Workload' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Trend' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows the defect flow and breakdowns', async () => {
@@ -269,7 +267,7 @@ describe('ReportsPage', () => {
     URL.revokeObjectURL = jest.fn();
     jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     try {
-      const { user } = renderWithProviders(<ReportsPage />, as());
+      const { user, rerender } = renderWithProviders(<ReportsPage />, as());
       expect(
         await screen.findByText('Reference → cases → latest result → defects'),
       ).toBeInTheDocument();
@@ -293,8 +291,13 @@ describe('ReportsPage', () => {
         }),
       ).toHaveAttribute('href', '/projects/3/defects/4');
 
-      await user.click(screen.getByRole('radio', { name: 'Needs attention' }));
+      await user.click(screen.getByRole('combobox', { name: 'Show' }));
+      await user.click(await screen.findByRole('option', { name: 'Needs attention' }));
+      expect(urlParams()).toMatchObject({ tstate: 'attention' });
+      followUrl();
+      rerender(<ReportsPage />);
       expect(screen.queryByText('PROJ-7')).not.toBeInTheDocument();
+      expect(screen.getByText('1 of 2')).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /Export CSV/ }));
       expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
@@ -329,12 +332,17 @@ describe('ReportsPage', () => {
         ],
       }),
     });
-    const { user } = renderWithProviders(<ReportsPage />, as());
+    const { rerender } = renderWithProviders(<ReportsPage />, as());
     const row = (await screen.findByText('REQ-5')).closest('li')!;
     expect(row).toHaveTextContent('No case tests it');
     expect(row).toHaveTextContent('Factory reset');
     expect(tile('Need attention')).toHaveTextContent('2');
-    await user.click(screen.getByRole('radio', { name: 'Needs attention' }));
+    openUrl('/projects/3/reports?tab=traceability&tstate=no_case');
+    rerender(<ReportsPage />);
+    expect(screen.getByText('REQ-5')).toBeInTheDocument();
+    expect(screen.queryByText('REQ-1')).not.toBeInTheDocument();
+    openUrl('/projects/3/reports?tab=traceability&tsource=jira&tq=reset');
+    rerender(<ReportsPage />);
     expect(screen.getByText('REQ-5')).toBeInTheDocument();
     expect(screen.queryByText('PROJ-7')).not.toBeInTheDocument();
   });
@@ -415,6 +423,49 @@ describe('ReportsPage', () => {
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent('UO-001 Power on');
     expect(rows[1]).toHaveTextContent('Regression');
+  });
+
+  it('shows the latest result of each case over the chosen builds', async () => {
+    openUrl('/projects/3/reports?tab=builds&builds=1,2,3&suite=4');
+    const api = stubReports({
+      'GET /projects/3/builds': [
+        makeBuild({ id: 1, name: 'B1' }),
+        makeBuild({ id: 2, name: 'B2' }),
+        makeBuild({ id: 3, name: 'B3' }),
+      ],
+      'GET /projects/3/suites': [],
+      'GET /projects/3/reports/build-matrix': makeBuildMatrix(),
+    });
+    const { user } = renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByText('Latest result per build')).toBeInTheDocument();
+    const call = api.find('GET', '/projects/3/reports/build-matrix').at(-1)!;
+    expect(call.query.get('builds')).toBe('1,2,3');
+    expect(call.query.get('suiteId')).toBe('4');
+    expect(tile('B1')).toHaveTextContent('75%');
+    expect(tile('B3')).toHaveTextContent('100%');
+
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Case', 'Suite', 'B1', 'B2', 'B3', 'Change']);
+    await user.click(screen.getByRole('radio', { name: 'Regression' }));
+    const rows = within(table).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveTextContent('UO-001 Power on');
+  });
+
+  it('asks for two builds before building the matrix', async () => {
+    openUrl('/projects/3/reports?tab=builds&builds=1');
+    const api = stubReports({
+      'GET /projects/3/builds': [makeBuild({ id: 1, name: 'B1' })],
+      'GET /projects/3/suites': [],
+    });
+    renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByText('Pick two or more builds')).toBeInTheDocument();
+    expect(api.find('GET', '/projects/3/reports/build-matrix')).toHaveLength(0);
   });
 
   it('asks for two runs or builds before comparing', async () => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import { emptyCounts, type MyWorkDTO } from '@tmt/shared';
-import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
+import { followUrl, mockApi, openUrl, testOptions, urlParams } from '@/features/cases/test-utils';
 import { makeTopics } from '@/features/topics/test-fixtures';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { MyWorkPage } from './my-work-page';
@@ -122,6 +122,16 @@ describe('MyWorkPage', () => {
     expect(screen.queryByRole('region', { name: 'Defects I reported' })).not.toBeInTheDocument();
   });
 
+  it('offers only the period lengths the server lists', async () => {
+    mockApi({
+      'GET /options': { ...testOptions(), myWorkRanges: ['week'] },
+      'GET /projects/3/my-work': makeMyWork(),
+    });
+    renderWithProviders(<MyWorkPage />, { project });
+    expect(await screen.findByRole('radio', { name: 'Week' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Day' })).not.toBeInTheDocument();
+  });
+
   it('switches to the week and pages through periods using the URL', async () => {
     const api = mockApi({
       'GET /projects/3/my-work': (c: { query: URLSearchParams }) =>
@@ -197,5 +207,36 @@ describe('MyWorkPage', () => {
     expect(call.query.get('userId')).toBe('5');
     // Testers cannot pick another person.
     expect(screen.queryByLabelText('Person')).not.toBeInTheDocument();
+  });
+
+  it('filters my topics by topic and sub-topic and keeps the choices in the URL', async () => {
+    openUrl('/projects/3/my-work?topic=Adapter%20operation%20test&suite=2');
+    const api = mockApi({
+      'GET /projects/3/my-work': makeMyWork(),
+      'GET /projects/3/topics': makeTopics({
+        user: { id: 5, username: 'tom', displayName: 'Tom' },
+      }),
+    });
+    const { user } = renderWithProviders(<MyWorkPage />, { project });
+    const mine = await screen.findByRole('region', { name: 'My topics' });
+    await within(mine).findByRole('region', { name: 'Adapter operation test' });
+    const call = api.find('GET', '/projects/3/topics').at(-1)!;
+    expect(call.query.get('topic')).toBe('Adapter operation test');
+    expect(call.query.get('suiteId')).toBe('2');
+
+    await user.click(within(mine).getByRole('combobox', { name: 'Filter by sub-topic' }));
+    await user.click(await screen.findByRole('option', { name: 'Adapter Model A' }));
+    expect(urlParams()).toMatchObject({ topic: 'Adapter operation test', suite: '1' });
+    followUrl();
+  });
+
+  it('says so when the filter hides every topic', async () => {
+    openUrl('/projects/3/my-work?topic=Nothing');
+    mockApi({
+      'GET /projects/3/my-work': makeMyWork(),
+      'GET /projects/3/topics': makeTopics({ topics: [] }),
+    });
+    renderWithProviders(<MyWorkPage />, { project });
+    expect(await screen.findByText('No topic matches the filter')).toBeInTheDocument();
   });
 });

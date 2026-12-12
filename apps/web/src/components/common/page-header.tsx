@@ -10,6 +10,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { PageHelp } from '@/components/common/page-help';
+import type { HelpKey } from '@/components/common/page-help-content';
 import { useT } from '@/lib/i18n';
 
 export interface Crumb {
@@ -26,6 +28,8 @@ interface PageHeaderProps {
   breadcrumbs?: Crumb[];
   /** Badges next to the eyebrow. */
   badges?: ReactNode;
+  /** Adds the ⓘ with this page's help next to the title. */
+  help?: HelpKey;
 }
 
 export function PageHeader({
@@ -35,6 +39,7 @@ export function PageHeader({
   actions,
   breadcrumbs,
   badges,
+  help,
 }: PageHeaderProps) {
   const t = useT();
   return (
@@ -69,9 +74,12 @@ export function PageHeader({
               {badges}
             </div>
           )}
-          <h1 className="text-2xl leading-8 font-semibold [overflow-wrap:anywhere]">
-            {typeof title === 'string' ? t(title) : title}
-          </h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-2xl leading-8 font-semibold [overflow-wrap:anywhere]">
+              {typeof title === 'string' ? t(title) : title}
+            </h1>
+            {help && <PageHelp helpKey={help} />}
+          </div>
           {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}

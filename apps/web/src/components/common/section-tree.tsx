@@ -1,9 +1,10 @@
 'use client';
 
 import type { SectionNode, SectionTreeDTO } from '@tmt/shared';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { ExpandToggle } from './expand-toggle';
 
 /** `'all'` = every case of the suite, `'none'` = cases without a section, number = section id. */
 export type SectionSelection = number | 'all' | 'none';
@@ -34,6 +35,7 @@ export function SectionTree({
   allLabel?: string;
   unsectionedSelectable?: boolean;
 }) {
+  const t = useT();
   const [toggled, setExpanded] = useState<Set<number>>(
     () => new Set(tree.sections.map((s) => s.id)),
   );
@@ -53,7 +55,7 @@ export function SectionTree({
     });
 
   return (
-    <nav aria-label="Sections" className="flex flex-col gap-px">
+    <nav aria-label={t('Sections')} className="flex flex-col gap-px">
       <TreeRow
         depth={0}
         label={allLabel}
@@ -77,7 +79,7 @@ export function SectionTree({
       {tree.unsectionedCount > 0 && (
         <TreeRow
           depth={0}
-          label="Unsectioned"
+          label={t('Unsectioned')}
           count={tree.unsectionedCount}
           active={selected === 'none'}
           onClick={unsectionedSelectable ? () => onSelect('none') : undefined}
@@ -173,15 +175,12 @@ function TreeRow({
       style={{ paddingLeft: depth * 16 }}
     >
       {hasChildren ? (
-        <button
-          type="button"
+        <ExpandToggle
+          open={open === true}
           onClick={onToggle}
-          aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
-          aria-expanded={open}
-          className="grid h-8 w-6 shrink-0 place-items-center text-muted-foreground"
-        >
-          {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-        </button>
+          label={open ? `Collapse ${label}` : `Expand ${label}`}
+          className="h-8"
+        />
       ) : (
         <span className="w-6 shrink-0" />
       )}

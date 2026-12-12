@@ -8,15 +8,8 @@ import type {
 } from '@tmt/shared';
 import { notFound } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
-import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { addDays, localDate } from '../reports/report-dates.js';
-import { notifyUsers } from './notify.js';
-
-/** Runs due within this many days (today included) give a "due soon" notification. */
-export const DUE_SOON_DAYS = 2;
-
-const dateKey = (d: Date) => d.toISOString().slice(0, 10);
+import { RemindersService } from './reminders.service.js';
 
 /** Notifications visible in a project (its own and lab-wide), or lab-wide only outside projects. */
 function scopeOf(ctx: ProjectContext | null): Prisma.NotificationWhereInput {
@@ -27,7 +20,7 @@ function scopeOf(ctx: ProjectContext | null): Prisma.NotificationWhereInput {
 export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: AppConfig,
+    private readonly reminders: RemindersService,
   ) {}
 
   async list(
@@ -90,50 +83,8 @@ export class NotificationsService {
     });
   }
 
-  /**
-   * Due dates have no event, so they are noticed when the user looks: runs of the user that still
-   * have untested cases and are due within two days or overdue (once per run and due date).
-   */
-  private async refreshDue(ctx: ProjectContext, me: AuthUser): Promise<void> {
-    const db = this.prisma.db;
-    const today = localDate(new Date(), this.config.reportTimezone);
-    const soon = addDays(today, DUE_SOON_DAYS);
-    const runs = await db.testRun.findMany({
-      where: {
-        testerId: me.id,
-        dueDate: { not: null, lte: new Date(`${soon}T00:00:00.000Z`) },
-        plan: { projectId: ctx.id, status: { not: 'completed' } },
-        runCases: { some: { status: 'untested' } },
-      },
-      select: {
-        id: true,
-        code: true,
-        dueDate: true,
-        suite: { select: { name: true } },
-        plan: { select: { docNo: true } },
-      },
-      take: 200,
-    });
-    await notifyUsers(
-      db,
-      runs.map((r) => {
-        const due = dateKey(r.dueDate!);
-        const overdue = due < today;
-        return {
-          userId: me.id,
-          projectId: ctx.id,
-          kind: overdue ? ('overdue' as const) : ('due_soon' as const),
-          message: {
-            title: {
-              key: overdue ? ('run_overdue' as const) : ('run_due_soon' as const),
-              vars: { code: r.code, suite: r.suite.name },
-            },
-            body: { key: 'run_due_body' as const, vars: { docNo: r.plan.docNo, due } },
-          },
-          link: `/projects/${ctx.id}/runs/${r.id}`,
-          dedupeKey: `${overdue ? 'overdue' : 'due'}:run:${r.id}:${due}`,
-        };
-      }),
-    );
+  /** Due dates have no event: a user looking at the bell gets theirs up to date first. */
+  private refreshDue(ctx: ProjectContext, me: AuthUser): Promise<void> {
+    return this.reminders.sweepRuns(new Date(), { userId: me.id, projectId: ctx.id });
   }
 }

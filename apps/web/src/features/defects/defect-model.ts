@@ -1,14 +1,14 @@
 /** Pure helpers of the defect pages: form values, workflow wording, Jira links and errors. */
 import {
   createDefectSchema,
-  DEFECT_STATUS_LABELS,
   type DefectDTO,
   type DefectPriority,
   type DefectSeverity,
   type DefectStatus,
 } from '@tmt/shared';
+import { DEFECT_STATUS_LABELS } from '@/lib/labels';
 import type { z } from 'zod';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 
 /** Prefill for a new defect (e.g. from an NG result). */
 export interface DefectPrefill {

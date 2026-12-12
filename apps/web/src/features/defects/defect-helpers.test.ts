@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { defectPrefill } from '../runs/defect-prefill';
 import { makeDefect, makeRunCase } from '../runs/test-fixtures';
 import {

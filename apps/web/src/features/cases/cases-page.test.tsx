@@ -50,7 +50,7 @@ describe('CasesPage', () => {
     expect(screen.getByRole('button', { name: 'All cases 2' })).toHaveAttribute('aria-current');
     expect(screen.getByRole('button', { name: 'Power 1' })).toBeInTheDocument();
     const list = api.find('GET', '/projects/3/suites/1/cases')[0]!;
-    expect(Object.fromEntries(list.query)).toEqual({ page: '1', pageSize: '50' });
+    expect(Object.fromEntries(list.query)).toEqual({ page: '1' });
   });
 
   it('hides the editing actions from viewers', async () => {
@@ -86,7 +86,6 @@ describe('CasesPage', () => {
       priority: 'critical,high',
       tag: 'smoke',
       page: '2',
-      pageSize: '50',
     });
     expect(screen.getByText('51–100 of 120')).toBeInTheDocument();
     expect(screen.getByLabelText('Search cases in this suite')).toHaveValue('power');

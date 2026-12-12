@@ -5,16 +5,17 @@
 import {
   DEFECT_STATUSES,
   OPEN_DEFECT_STATUSES,
-  RESULT_LABELS,
   type CoverageRowDTO,
   type DefectReportDTO,
   type ExecutedStatus,
+  type OptionsDTO,
   type ReleaseComparisonRowDTO,
   type ReportTrendDTO,
   type TrendPointDTO,
   type UserRef,
   type WorkloadRowDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { format, isValid, parseISO } from 'date-fns';
 import type { ChartConfig } from '@/components/ui/chart';
 import { formatDate } from '@/lib/format';
@@ -228,27 +229,25 @@ export const REPORT_TABS = [
   'trend',
   'summary',
   'schedule',
-  'workload',
   'defects',
   'reopens',
   'compare',
+  'builds',
   'releases',
   'coverage',
   'traceability',
 ] as const;
 export type ReportTab = (typeof REPORT_TABS)[number];
-export const REPORT_DAYS = [7, 14, 30, 90] as const;
-export const DEFAULT_DAYS = 30;
 
 /** Which scope filters a tab honours (api.md § Reports). */
 export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; days: boolean }> = {
   trend: { release: true, plan: true, days: true },
   summary: { release: true, plan: true, days: false },
   schedule: { release: true, plan: false, days: false },
-  workload: { release: true, plan: true, days: false },
   defects: { release: true, plan: false, days: true },
   reopens: { release: true, plan: false, days: false },
   compare: { release: false, plan: false, days: false },
+  builds: { release: true, plan: false, days: false },
   releases: { release: false, plan: false, days: false },
   coverage: { release: true, plan: false, days: false },
   traceability: { release: true, plan: false, days: false },
@@ -258,9 +257,10 @@ export function parseTab(value: string | null): ReportTab {
   return (REPORT_TABS as readonly string[]).includes(value ?? '') ? (value as ReportTab) : 'trend';
 }
 
-export function parseDays(value: string | null): number {
+/** Period of the address bar when it is one of the choices (GET /options), else the default. */
+export function parseDays(value: string | null, periods: OptionsDTO['reportPeriods']): number {
   const n = Number(value);
-  return (REPORT_DAYS as readonly number[]).includes(n) ? n : DEFAULT_DAYS;
+  return periods.days.includes(n) ? n : periods.defaultDays;
 }
 
 /** Start of the note "… filtered by release only". */
@@ -268,6 +268,7 @@ const TAB_SUBJECT: Partial<Record<ReportTab, string>> = {
   defects: 'Defects are',
   schedule: 'The schedule is',
   reopens: 'Reopen counts are',
+  builds: 'The build list is',
   coverage: 'Coverage is',
   traceability: 'Traceability is',
 };
@@ -279,8 +280,6 @@ export function scopeNote(tab: ReportTab, planSelected: boolean): string | null 
     return 'Compares every release of the project — the scope filters do not apply.';
   if (planSelected && !TAB_SCOPE[tab].plan)
     return `${TAB_SUBJECT[tab] ?? 'This tab is'} filtered by release only; the plan filter does not apply here.`;
-  if (tab === 'workload')
-    return 'Run cases of plans that are not completed, per effective assignee.';
   return null;
 }
 

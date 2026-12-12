@@ -13,20 +13,21 @@ import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { useT } from '@/lib/i18n';
 import {
   downloadSuiteExport,
   useCase,
   useCases,
   useSectionTree,
   useSuites,
-} from '@/lib/api/library';
+} from '@/services/library';
 import { notifyError } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { CaseDetail } from './case-detail';
 import { CaseFormDialog } from './case-form';
-import { CaseListPanel, PAGE_SIZE } from './case-list-panel';
+import { CaseListPanel } from './case-list-panel';
 import { SuitePanel } from './suite-panel';
 import { useCasesUrlState } from './use-cases-url-state';
 
@@ -48,6 +49,7 @@ export function CasesPage() {
 }
 
 function CaseLibrary() {
+  const t = useT();
   const { project, projectId, can } = useProject();
   const url = useCasesUrlState();
   const { update } = url;
@@ -64,7 +66,6 @@ function CaseLibrary() {
     priority: url.priority.length > 0 ? url.priority : undefined,
     tag: url.tag || undefined,
     page: url.page,
-    pageSize: PAGE_SIZE,
   });
   const openCase = useCase(projectId, url.caseId);
   const editor = useModalTarget<{ testCase: TestCaseDTO | null }>();
@@ -111,6 +112,7 @@ function CaseLibrary() {
 
   const header = (
     <PageHeader
+      help="cases"
       title="Test cases"
       subtitle={project.name}
       actions={
@@ -125,20 +127,23 @@ function CaseLibrary() {
               }
             >
               <Download />
-              Export
+
+              {t('Export')}
             </Button>
             {can('import') && (
               <Button asChild variant="outline">
                 <Link href={routes.import(projectId, { suite: suite.id })}>
                   <Upload />
-                  Import from Excel
+
+                  {t('Import from Excel')}
                 </Link>
               </Button>
             )}
             {can('writeLibrary') && (
               <Button onClick={() => editor.open({ testCase: null })}>
                 <Plus />
-                New case
+
+                {t('New case')}
               </Button>
             )}
           </>
@@ -154,21 +159,24 @@ function CaseLibrary() {
         <Card>
           <EmptyState
             icon={<ListChecks className="size-6" strokeWidth={1.6} />}
-            title="No test suites yet"
-            description="Import an Excel workbook to create a suite with its cases, or create an empty suite first."
+            title={t('No test suites yet')}
+            description={t(
+              'Import an Excel workbook to create a suite with its cases, or create an empty suite first.',
+            )}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 {can('import') && (
                   <Button asChild>
                     <Link href={routes.import(projectId)}>
                       <Upload />
-                      Import from Excel
+
+                      {t('Import from Excel')}
                     </Link>
                   </Button>
                 )}
                 {can('manageSuites') && (
                   <Button asChild variant="outline">
-                    <Link href={routes.settingsSuites(projectId)}>Create a suite</Link>
+                    <Link href={routes.settingsSuites(projectId)}>{t('Create a suite')}</Link>
                   </Button>
                 )}
               </div>
@@ -235,7 +243,7 @@ function CaseLibrary() {
       <Sheet open={url.caseId !== null && !wide} onOpenChange={(o) => !o && closeCase()}>
         <SheetContent aria-describedby={undefined} className="w-full gap-0 sm:max-w-[680px]">
           <SheetHeader className="border-b px-6 py-4">
-            <SheetTitle>Test case</SheetTitle>
+            <SheetTitle>{t('Test case')}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{!wide && detail}</div>
         </SheetContent>

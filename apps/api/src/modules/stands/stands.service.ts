@@ -16,12 +16,16 @@ import {
   type TechnicianWorkQuery,
   type CompleteStandRequestInput,
   type CreateStandBookingInput,
+  type CreateStandIssueInput,
   type CreateStandInput,
   type CreateStandRequestInput,
   type CreateStandZoneInput,
   type ListStandBookingsQuery,
+  type ListStandIssuesQuery,
   type ListStandRequestsQuery,
   type RejectStandRequestInput,
+  type ResolveStandIssueInput,
+  type StandIssueDTO,
   type StandBoardDTO,
   type StandBoardQuery,
   type StandBookingDTO,
@@ -106,11 +110,12 @@ function toRequestDTO(r: RequestRow): StandRequestDTO {
   return {
     id: r.id,
     standId: r.standId,
-    standCode: r.stand.code,
-    zoneName: r.stand.zone.name,
+    standCode: r.stand?.code ?? null,
+    zoneName: r.stand?.zone.name ?? null,
     project: r.project,
     kind: r.kind,
     model: r.model,
+    title: r.title,
     technician: r.technician,
     requestedBy: r.requestedBy,
     requestedDate: dateOnly(r.requestedDate)!,
@@ -190,6 +195,28 @@ const bookingNotFound = () => notFound('Booking', 'STAND_BOOKING_NOT_FOUND');
 
 /** Path of the web page that opens a request. */
 const requestLink = (id: number) => `/stands?tab=requests&request=${id}`;
+const standLink = (id: number) => `/stands?stand=${id}`;
+
+const issueInclude = {
+  stand: { select: { code: true } },
+  reportedBy: userSelect,
+  resolvedBy: userSelect,
+} satisfies Prisma.StandIssueInclude;
+type IssueRow = Prisma.StandIssueGetPayload<{ include: typeof issueInclude }>;
+
+function toIssueDTO(i: IssueRow): StandIssueDTO {
+  return {
+    id: i.id,
+    standId: i.standId,
+    standCode: i.stand.code,
+    text: i.text,
+    reportedBy: i.reportedBy,
+    createdAt: i.createdAt.toISOString(),
+    resolvedBy: i.resolvedBy,
+    resolvedAt: i.resolvedAt?.toISOString() ?? null,
+    resolutionNote: i.resolutionNote,
+  };
+}
 
 /**
  * Test stands of the lab, shared by all projects: where each AC model is installed, bookings of
@@ -273,7 +300,7 @@ export class StandsService {
     const db = this.prisma.db;
     const today = this.today();
     const todayDate = parseDateOnly(today)!;
-    const [zones, bookings, open] = await Promise.all([
+    const [zones, bookings, open, issues] = await Promise.all([
       db.standZone.findMany({
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
         include: {
@@ -296,8 +323,14 @@ export class StandsService {
         where: { status: { in: ['requested', 'accepted'] } },
         _count: { _all: true },
       }),
+      db.standIssue.groupBy({
+        by: ['standId'],
+        where: { resolvedAt: null },
+        _count: { _all: true },
+      }),
     ]);
     const openBy = new Map(open.map((o) => [o.standId, o._count._all]));
+    const issuesBy = new Map(issues.map((o) => [o.standId, o._count._all]));
     const bookingsBy = new Map<number, BookingRow[]>();
     for (const b of bookings) {
       const list = bookingsBy.get(b.standId) ?? [];
@@ -330,6 +363,7 @@ export class StandsService {
           currentBooking: current && toBookingDTO(current),
           nextBooking: next && toBookingDTO(next),
           openRequests: openBy.get(s.id) ?? 0,
+          openIssues: issuesBy.get(s.id) ?? 0,
         };
         if (needle && !matchesModel(dto, list, needle)) continue;
         stands.push(dto);
@@ -418,6 +452,93 @@ export class StandsService {
     if (!exists) throw standNotFound();
     const board = await this.board(me, {});
     return board.zones.flatMap((z) => z.stands).find((s) => s.id === standId)!;
+  }
+
+  /** The stand behind a QR sticker: found by its code. */
+  async getByCode(me: AuthUser, code: string): Promise<StandDTO> {
+    const row = await this.prisma.db.stand.findUnique({ where: { code }, select: { id: true } });
+    if (!row) throw standNotFound();
+    return this.get(me, row.id);
+  }
+
+  // ---------------------------------------------------------------- problems
+
+  async listIssues(q: ListStandIssuesQuery): Promise<StandIssueDTO[]> {
+    const rows = await this.prisma.db.standIssue.findMany({
+      where: {
+        standId: q.standId,
+        resolvedAt:
+          q.status === 'open' ? null : q.status === 'resolved' ? { not: null } : undefined,
+      },
+      include: issueInclude,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    return rows.map(toIssueDTO);
+  }
+
+  /** Anyone signed in may report a problem; the technicians are told. */
+  async createIssue(
+    me: AuthUser,
+    standId: number,
+    input: CreateStandIssueInput,
+  ): Promise<StandIssueDTO> {
+    const db = this.prisma.db;
+    const stand = await db.stand.findUnique({ where: { id: standId }, select: { code: true } });
+    if (!stand) throw standNotFound();
+    const row = await db.$transaction(async (tx) => {
+      const r = await tx.standIssue.create({
+        data: { standId, text: input.text, reportedById: me.id },
+        include: issueInclude,
+      });
+      await this.log(tx, me, 'stand_issue', r.id, 'created', `Problem at ${stand.code}`);
+      return r;
+    });
+    const technicians = await db.user.findMany({
+      where: { isTechnician: true, isActive: true },
+      select: { id: true },
+    });
+    await notifyUsers(
+      db,
+      technicians.map((t) => ({
+        userId: t.id,
+        projectId: null,
+        kind: 'stand_issue' as const,
+        message: {
+          title: { key: 'stand_issue', vars: { actor: me.displayName, code: stand.code } },
+          body: textMessage(input.text),
+        },
+        link: standLink(standId),
+      })),
+      me.id,
+    );
+    return toIssueDTO(row);
+  }
+
+  async resolveIssue(
+    me: AuthUser,
+    issueId: number,
+    input: ResolveStandIssueInput,
+  ): Promise<StandIssueDTO> {
+    this.assertManage(me);
+    const db = this.prisma.db;
+    const issue = await db.standIssue.findUnique({
+      where: { id: issueId },
+      include: { stand: { select: { code: true } } },
+    });
+    if (!issue) throw notFound('Stand problem', 'STAND_ISSUE_NOT_FOUND');
+    if (issue.resolvedAt) return toIssueDTO(await this.loadIssue(issueId));
+    await db.$transaction(async (tx) => {
+      await tx.standIssue.update({
+        where: { id: issueId },
+        data: { resolvedAt: new Date(), resolvedById: me.id, resolutionNote: input.note ?? null },
+      });
+      await this.log(tx, me, 'stand_issue', issueId, 'resolved', `Problem at ${issue.stand.code}`);
+    });
+    return toIssueDTO(await this.loadIssue(issueId));
+  }
+
+  private async loadIssue(id: number): Promise<IssueRow> {
+    return this.prisma.db.standIssue.findUniqueOrThrow({ where: { id }, include: issueInclude });
   }
 
   async createStand(me: AuthUser, input: CreateStandInput): Promise<StandDTO> {
@@ -772,8 +893,10 @@ export class StandsService {
       throw forbidden('Sending requests needs the tester role in a project');
     }
     const db = this.prisma.db;
-    const stand = await db.stand.findUnique({ where: { id: input.standId } });
-    if (!stand) throw unprocessable('STAND_NOT_FOUND', 'The stand does not exist');
+    const standId = input.standId ?? null;
+    if (standId !== null && !(await db.stand.findUnique({ where: { id: standId } }))) {
+      throw unprocessable('STAND_NOT_FOUND', 'The stand does not exist');
+    }
     const tech = await db.user.findUnique({
       where: { id: input.technicianId },
       select: { isTechnician: true, isActive: true },
@@ -784,10 +907,12 @@ export class StandsService {
     const row = await db.$transaction(async (tx) => {
       const r = await tx.standRequest.create({
         data: {
-          standId: input.standId,
+          standId,
           projectId: input.projectId ?? null,
           kind: input.kind,
-          model: input.kind === 'uninstall' ? null : (input.model ?? null),
+          model:
+            input.kind === 'install' || input.kind === 'replace' ? (input.model ?? null) : null,
+          title: input.kind === 'other' ? (input.title ?? null) : null,
           technicianId: input.technicianId,
           requestedById: me.id,
           requestedDate: parseDateOnly(input.requestedDate)!,
@@ -865,6 +990,8 @@ export class StandsService {
         ...(input.technicianNote !== undefined && { technicianNote: input.technicianNote }),
       }),
       async (tx, r) => {
+        // Other work does not change the unit on a stand.
+        if (r.kind === 'other' || r.standId === null) return;
         const model = r.kind === 'uninstall' ? null : r.model;
         const before = await tx.stand.findUniqueOrThrow({
           where: { id: r.standId },
@@ -1160,8 +1287,16 @@ export class StandsService {
       install: 0,
       uninstall: 0,
       replace: 0,
+      other: 0,
     }));
-    const totals = { install: 0, uninstall: 0, replace: 0, rejected: 0, manual: events.length };
+    const totals = {
+      install: 0,
+      uninstall: 0,
+      replace: 0,
+      other: 0,
+      rejected: 0,
+      manual: events.length,
+    };
     for (const r of requests) {
       if (r.status === 'rejected') {
         totals.rejected += 1;
@@ -1217,16 +1352,20 @@ export class StandsService {
 const open = (s: StandRequestStatus) => s === 'requested' || s === 'accepted';
 
 /** "Install ACU-25 at L1/A-1" as a message (shown in each reader's language). */
-function whatMessage(r: Pick<RequestCore, 'kind' | 'model' | 'stand'>): Message {
-  return {
-    key: `stand_what_${r.kind}`,
-    vars: { model: r.model ?? '', code: r.stand.code },
-  };
+function whatMessage(r: Pick<RequestCore, 'kind' | 'model' | 'title' | 'stand'>): Message {
+  if (r.kind === 'other') {
+    return r.stand
+      ? { key: 'stand_what_other_at', vars: { title: r.title ?? '', code: r.stand.code } }
+      : { key: 'stand_what_other', vars: { title: r.title ?? '' } };
+  }
+  return { key: `stand_what_${r.kind}`, vars: { model: r.model ?? '', code: r.stand?.code ?? '' } };
 }
 
-function describe(r: Pick<RequestCore, 'kind' | 'model' | 'stand'>): string {
+function describe(r: Pick<RequestCore, 'kind' | 'model' | 'title' | 'stand'>): string {
   const what = STAND_REQUEST_KIND_LABELS[r.kind];
-  return r.model ? `${what} ${r.model} at ${r.stand.code}` : `${what} at ${r.stand.code}`;
+  const where = r.stand ? ` at ${r.stand.code}` : '';
+  if (r.kind === 'other') return `${what}: ${r.title ?? ''}${where}`;
+  return r.model ? `${what} ${r.model}${where}` : `${what}${where}`;
 }
 
 function matchesModel(s: StandDTO, bookings: BookingRow[], needle: string): boolean {

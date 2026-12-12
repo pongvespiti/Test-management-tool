@@ -1,0 +1,44 @@
+import { TH_API_ERRORS, TH_API_THINGS } from './th/api-errors';
+
+/** Messages of the API built from a name: the pattern, and the Thai sentence made from the name. */
+const NAMED: readonly [RegExp, (name: string) => string][] = [
+  [/^(.+) not found$/, (what) => `ไม่พบ${TH_API_THINGS[what] ?? what}`],
+  [/^Build (.+) already exists in this release$/, (n) => `บิลด์ ${n} มีอยู่แล้วในรุ่นปล่อยนี้`],
+  [/^Case code (.*) is already used in this suite$/, (n) => `รหัสเคส ${n} ถูกใช้แล้วในชุดทดสอบนี้`],
+  [
+    /^A case set named “(.+)” already exists in this suite$/,
+    (n) => `มีชุดเคสชื่อ “${n}” ในชุดทดสอบนี้แล้ว`,
+  ],
+  [/^A device named "(.+)" already exists$/, (n) => `มีอุปกรณ์ชื่อ "${n}" แล้ว`],
+  [
+    /^Doc no\. (.+) is already used in this project$/,
+    (n) => `เลขที่เอกสาร ${n} ถูกใช้แล้วในโปรเจกต์นี้`,
+  ],
+  [/^Project key (.+) is already used$/, (n) => `คีย์โปรเจกต์ ${n} ถูกใช้แล้ว`],
+  [/^A requirement with the ID (.+) already exists$/, (n) => `มีข้อกำหนดรหัส ${n} อยู่แล้ว`],
+  [
+    /^Run code (.+) is already used in this test plan$/,
+    (n) => `รหัสรอบทดสอบ ${n} ถูกใช้แล้วในแผนทดสอบนี้`,
+  ],
+  [/^A shared step named “(.+)” already exists$/, (n) => `มีขั้นตอนร่วมชื่อ “${n}” อยู่แล้ว`],
+  [/^A stand with the code (.+) already exists$/, (n) => `มีสแตนด์รหัส ${n} อยู่แล้ว`],
+  [/^A zone named (.+) already exists$/, (n) => `มีโซนชื่อ ${n} อยู่แล้ว`],
+  [/^Prefix (.+) is already used in this project$/, (n) => `คำนำหน้า ${n} ถูกใช้แล้วในโปรเจกต์นี้`],
+  [/^Username (.+) is already used$/, (n) => `ชื่อผู้ใช้ ${n} ถูกใช้แล้ว`],
+  [/^You already have a view named "(.+)"$/, (n) => `คุณมีมุมมองชื่อ "${n}" อยู่แล้ว`],
+  [/^"(.+)" is already used$/, (n) => `"${n}" ถูกใช้แล้ว`],
+  [/^(.+) is not held by anyone$/, (n) => `${n} ไม่มีใครถืออยู่`],
+  [/^(.+) changed hands, look again$/, (n) => `${n} เปลี่ยนผู้ถือแล้ว ดูอีกครั้ง`],
+];
+
+/** An error message from the API in Thai when the language in use is Thai; otherwise as it came. */
+export function translateApiMessage(locale: 'en' | 'th', message: string): string {
+  if (locale !== 'th') return message;
+  const fixed = TH_API_ERRORS[message];
+  if (fixed) return fixed;
+  for (const [pattern, thai] of NAMED) {
+    const m = pattern.exec(message);
+    if (m) return thai(m[1]!);
+  }
+  return message;
+}

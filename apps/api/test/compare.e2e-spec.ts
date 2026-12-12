@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import type {
   BuildDTO,
+  BuildMatrixDTO,
   CompareDTO,
   CompareSideDTO,
   PlanDTO,
@@ -27,6 +28,9 @@ let lead: Client;
 let viewer: Client;
 let outsider: Client;
 let P: string;
+let suiteId: number;
+let planId: number;
+let releaseId: number;
 const run: Record<string, RunDTO> = {};
 const build: Record<string, BuildDTO> = {};
 
@@ -58,6 +62,7 @@ beforeAll(async () => {
   outsider = await login(t, 'outsider');
 
   const suite = await createSuite(t, projectId, { name: 'Unit operation', prefix: 'UO' });
+  suiteId = suite.id;
   const section = await createSection(t, suite.id, 'All');
   for (const title of ['Power on', 'Power off', 'Timer']) {
     await createCase(t, suite, l.id, { title, sectionId: section.id });
@@ -69,10 +74,12 @@ beforeAll(async () => {
       201,
     );
   }
+  releaseId = release.id;
   const plan = expectBody<PlanDTO>(
     await lead.post(`${P}/plans`, { docNo: 'D-1', title: 'T', releaseId: release.id }),
     201,
   );
+  planId = plan.id;
   for (const [code, b] of [
     ['R1', 'B1'],
     ['R2', 'B2'],
@@ -133,5 +140,52 @@ describe('GET reports/compare', () => {
     expect(errorCode(await get('run:999999', `run:${run.R1!.id}`))).toBe('RUN_NOT_FOUND');
     expect(errorCode(await get(`run:${run.R1!.id}`, 'build:999999'))).toBe('BUILD_NOT_FOUND');
     expect(errorCode(await get('run:1', 'run:2', outsider))).toBe('PROJECT_NOT_FOUND');
+  });
+});
+
+describe('GET reports/build-matrix', () => {
+  it('puts the latest result of each case under its build, oldest build first', async () => {
+    build.B3 = expectBody<BuildDTO>(
+      await lead.post(`${P}/releases/${releaseId}/builds`, { name: 'B3' }),
+      201,
+    );
+    run.R3 = expectBody<RunDTO>(
+      await lead.post(`${P}/plans/${planId}/runs`, {
+        suiteId,
+        code: 'R3',
+        buildId: build.B3.id,
+      }),
+      201,
+    );
+    await record(run.R3, { 'Power on': 'ok', 'Power off': 'ng', Timer: 'ok' });
+    const q = new URLSearchParams({
+      builds: [build.B3.id, build.B1!.id, build.B2!.id].join(','),
+    });
+    const out = expectBody<BuildMatrixDTO>(await viewer.get(`${P}/reports/build-matrix?${q}`), 200);
+    expect(out.builds.map((b) => b.name)).toEqual(['B1', 'B2', 'B3']);
+    expect(out.builds[0]).toMatchObject({ release: 'Step 1' });
+    expect(out.builds[0]!.passRate).toBeCloseTo(2 / 3);
+    expect(out.rows.map((r) => [r.title, r.results, r.change])).toEqual([
+      ['Power off', ['ng', 'ok', 'ng'], 'still_failing'],
+      ['Power on', ['ok', 'ng', 'ok'], 'unchanged'],
+      ['Timer', ['ok', 'untested', 'ok'], 'unchanged'],
+    ]);
+    expect(out.summary.still_failing).toBe(1);
+  });
+
+  it('can be limited to one suite', async () => {
+    const q = new URLSearchParams({ builds: `${build.B1!.id},${build.B2!.id}`, suiteId: '999999' });
+    const out = expectBody<BuildMatrixDTO>(await viewer.get(`${P}/reports/build-matrix?${q}`), 200);
+    expect(out.rows).toEqual([]);
+  });
+
+  it('refuses fewer than two builds, an unknown build and non-members', async () => {
+    const get = (builds: string, c: Client = viewer) =>
+      c.get(`${P}/reports/build-matrix?${new URLSearchParams({ builds })}`);
+    expect((await get(String(build.B1!.id))).status).toBe(400);
+    expect(errorCode(await get(`${build.B1!.id},999999`))).toBe('BUILD_NOT_FOUND');
+    expect(errorCode(await get(`${build.B1!.id},${build.B2!.id}`, outsider))).toBe(
+      'PROJECT_NOT_FOUND',
+    );
   });
 });

@@ -2,6 +2,30 @@
  * Test helpers of the library features (not shipped: only `*.test.tsx` files import this module).
  */
 import { jest } from '@jest/globals';
+import {
+  CASE_TEMPLATES,
+  COLOR_PRESETS,
+  FIELD_TYPES,
+  MAX_DEVICE_TABLE_COLUMNS,
+  MAX_DEVICE_TABLE_ROWS,
+  MAX_LIBRARY_NOTE,
+  MAX_MATRIX_BUILDS,
+  CASE_LINK_HITS,
+  CASE_SEARCH_HITS,
+  MAX_ACTIVE_TOKENS,
+  MAX_CASE_STEPS,
+  MAX_ENV_ROWS,
+  MAX_SHARED_STEPS,
+  NOTIFICATION_PAGE_SIZE,
+  NOTIFICATION_PREVIEW_SIZE,
+  MAX_SUITE_FIELDS,
+  MY_WORK_RANGES,
+  MIN_CONTRAST,
+  RUN_CASE_STATUSES,
+  TEST_PLAN_RESULTS,
+  TOPIC_SUMMARY_RESULTS,
+  type OptionsDTO,
+} from '@tmt/shared';
 import type {
   CommentDTO,
   MemberDTO,
@@ -31,12 +55,47 @@ type Handler = unknown;
 export const apiError = (status: number, code: string, message = code, details?: unknown) =>
   jsonResponse({ error: { code, message, details } }, status);
 
+/** What GET /options answers in tests (the server defaults). */
+export const testOptions = (): OptionsDTO => ({
+  testPlanResults: [...TEST_PLAN_RESULTS],
+  topicSummaryResults: [...TOPIC_SUMMARY_RESULTS],
+  reportPeriods: { days: [7, 14, 30, 90], defaultDays: 30 },
+  paging: {
+    notificationPageSize: NOTIFICATION_PAGE_SIZE,
+    notificationPreviewSize: NOTIFICATION_PREVIEW_SIZE,
+    caseSearchHits: CASE_SEARCH_HITS,
+    caseLinkHits: CASE_LINK_HITS,
+  },
+  notificationPollSeconds: 60,
+  publicUrl: null,
+  tokenExpiry: { days: [30, 90, 365], defaultDays: 90 },
+  myWorkRanges: [...MY_WORK_RANGES],
+  runCaseStatuses: [...RUN_CASE_STATUSES],
+  fieldTypes: [...FIELD_TYPES],
+  caseTemplates: [...CASE_TEMPLATES],
+  limits: {
+    maxEnvRows: MAX_ENV_ROWS,
+    maxSuiteFields: MAX_SUITE_FIELDS,
+    maxCaseSteps: MAX_CASE_STEPS,
+    maxSharedSteps: MAX_SHARED_STEPS,
+    maxActiveTokens: MAX_ACTIVE_TOKENS,
+    maxUploadBytes: 25 * 1024 * 1024,
+    maxAttachmentBytes: 500 * 1024 * 1024,
+    maxDeviceTableColumns: MAX_DEVICE_TABLE_COLUMNS,
+    maxDeviceTableRows: MAX_DEVICE_TABLE_ROWS,
+    maxLibraryNote: MAX_LIBRARY_NOTE,
+    maxMatrixBuilds: MAX_MATRIX_BUILDS,
+  },
+  colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
+});
+
 /**
  * Stubs `fetch` with handlers keyed by `METHOD /path`. A handler is the JSON body to answer, or a
  * function of the call returning a body or a `Response`; `undefined` answers 204. Unknown routes
- * answer 404. Every call is recorded (restored after each test by `restoreMocks`).
+ * answer 404; GET /options answers `testOptions()` unless stubbed. Every call is recorded (restored after each test by `restoreMocks`).
  */
-export function mockApi(handlers: Record<string, Handler>) {
+export function mockApi(stubs: Record<string, Handler>) {
+  const handlers: Record<string, Handler> = { 'GET /options': testOptions(), ...stubs };
   const calls: ApiCall[] = [];
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = new URL(String(input), 'http://localhost');
@@ -203,6 +262,10 @@ export function makeComment(overrides: Partial<CommentDTO> = {}): CommentDTO {
     entityId: 9,
     body: 'Check the fan too',
     author: userRef(1, 'Alice Tester'),
+    parentId: null,
+    anchor: null,
+    resolvedAt: null,
+    resolvedBy: null,
     createdAt: T0,
     updatedAt: T0,
     ...overrides,

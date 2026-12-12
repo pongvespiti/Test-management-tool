@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,10 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { matchLabel } from '@/components/common/combobox-select';
+import { ClearButton } from './clear-button';
 
 export interface MultiOption {
   value: string;
@@ -50,6 +52,7 @@ export function MultiSelect({
   'aria-label'?: string;
   'aria-describedby'?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const selected = options.filter((o) => value.includes(o.value));
   const toggle = (v: string) => {
@@ -93,7 +96,7 @@ export function MultiSelect({
           className="w-(--radix-popover-trigger-width) min-w-[240px] p-0"
         >
           <Command filter={matchLabel}>
-            {searchable && <CommandInput placeholder="Search…" />}
+            {searchable && <CommandInput placeholder={t('Search…')} />}
             <CommandList>
               <CommandEmpty>{emptyText}</CommandEmpty>
               {options.map((o) => {
@@ -127,14 +130,11 @@ export function MultiSelect({
         </PopoverContent>
       </Popover>
       {value.length > 0 && !disabled && (
-        <button
-          type="button"
-          aria-label="Clear selection"
+        <ClearButton
+          label={t('Clear selection')}
           onClick={() => onChange([])}
-          className="absolute top-1/2 right-8 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted"
-        >
-          <X className="size-3.5" aria-hidden />
-        </button>
+          className="absolute top-1/2 right-8 -translate-y-1/2"
+        />
       )}
     </div>
   );

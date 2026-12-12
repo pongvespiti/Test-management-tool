@@ -1,23 +1,24 @@
-# CLAUDE.md — packages/excel (`@tmt/excel`)
+# packages/excel — Excel / CSV import and template-based export
 
-อ่าน/เขียน Excel, CSV, JUnit และสร้าง test report โดย **เติม Excel template ที่ทีมควบคุม** (ADR-002)
-ใช้ `exceljs` + `jszip`, ขึ้นกับ `@tmt/shared` เท่านั้น
+- `src/import/*` reads workbooks (hidden sheets flagged, header-row auto-detect, merged cell
+  fill-down, group rows, column synonyms, zip-bomb guard) and CSV (JUnit XML is parsed in the
+  API's `modules/automation`). It feeds the API's import wizard (preview → dry run → commit).
+- `src/export/*` generates reports **from the team's controlled .xlsx used as a template**
+  (placeholders for plan fields, environment fields and case rows; the Test-ID sheet is cloned once
+  per run). Formatting, merged cells, logos and print setup come from the template, so the output
+  matches the controlled form 100%. Direct OOXML (zip/xml) manipulation is used, not a heavy
+  spreadsheet library. `pnpm --filter @tmt/excel template:build` builds the default template.
+- Do not commit the lab's real workbooks; tests use generated fixtures.
 
-```
-src/import/   analyze, detect, parse, synonyms (เดาชื่อหัวคอลัมน์), csv, workbook, zip-guard (กัน zip bomb)
-src/export/   render-report, fill-sheet, placeholders (${...}), report-data, styles, inspect (ตรวจ template)
-assets/default-report.xlsx      template ตั้งต้น — สร้างใหม่ด้วย `pnpm --filter @tmt/excel template:build`
-scripts/build-default-template.ts
-```
+## Device under test in Excel (R4, done)
 
-กฎ:
+The built-in test plan workbook (no template chosen) is written by the API, not by this package:
+`apps/api/src/modules/templates/test-plan-xlsx.ts` (sheet, page setup) and
+`device-table-xlsx.ts` (the table as real cells, merged like the screen with `mergeSpans`). Page
+setup comes from the plan's `PrintSetup` (paper, orientation, margins, fit to width, repeat header,
+page numbers, sign boxes first/last, manual and per-topic breaks). Styles: formal, A, C (A and C
+use the project's table colours, a type's header colour and group name; formal ignores them); B, D
+and F fall back to formal. Known limits: sign boxes "every page" act as "first", "long rows" cannot be
+honoured (Excel rows do not split), ExcelJS does not read page breaks back (tests check the XML).
 
-- Import ทำฝั่ง server เป็นขั้น: preview → dry run → commit (ADR-005); อ่านไฟล์ในหน่วยความจำ ขนาดไม่เกิน
-  `MAX_UPLOAD_MB`
-- Placeholder ของ template: ตาราง `runs`, `cases`, `envList` และ
-  `${table:requirements.*}`, `${table:dimensions.*}`, `${table:sessions.*}` — สร้างจาก run snapshot,
-  requirement และ session ของ release นั้น
-- **ต้องรักษารูปแบบ/สไตล์ของ template ของทีม** (เป็นเอกสารควบคุม) — เติมค่า ห้ามจัดรูปแบบใหม่
-- ห้าม commit workbook/report ของลูกค้าจริง; fixture เทสต์ต้องเป็นข้อมูลสมมติ
-- ต้องรับมือข้อมูลใหญ่ได้ (ทดสอบแล้ว ~20,000 cases / 270,000 run cases โดยหน่วยความจำไม่โต)
-- เทสต์ใน `test/**/*.test.ts`
+Tests: `pnpm --filter @tmt/excel test`.

@@ -19,12 +19,11 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Textarea } from '@/components/ui/textarea';
 import { pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useOptions } from '@/services/options';
 import { plainStep, type EditorStep } from './case-form-model';
 import { FieldCaption } from '@/components/common/list-controls';
-
-/** Case steps: `steps` array limit of `createCaseSchema` (a shared step reference counts as one). */
-export const MAX_CASE_STEPS = 200;
 
 type Update = (prev: EditorStep[]) => EditorStep[];
 
@@ -40,6 +39,7 @@ interface StepsEditorProps {
   onInsertShared?: () => void;
   /** Link to the shared steps page, shown inside shared step cards. */
   sharedStepsHref?: string;
+  /** Overrides the case step limit (shared step sets have their own). */
   max?: number;
   disabled?: boolean;
 }
@@ -71,11 +71,15 @@ export function StepsEditor({
   error,
   onInsertShared,
   sharedStepsHref,
-  max = MAX_CASE_STEPS,
+  max,
   disabled = false,
 }: StepsEditorProps) {
+  const t = useT();
   const numbers = stepNumbers(steps);
-  const full = steps.length >= max;
+  // A shared step reference counts as one step. The limit comes from `GET /options`.
+  const limit = useOptions().data?.limits;
+  const maxSteps = max ?? limit?.maxCaseSteps;
+  const full = maxSteps === undefined || steps.length >= maxSteps;
 
   const move = (index: number, to: number) =>
     onChange((prev) => {
@@ -94,15 +98,15 @@ export function StepsEditor({
     <div className="flex flex-col gap-2">
       {steps.length === 0 ? (
         <p className="rounded-md border bg-muted p-4 text-sm text-muted-foreground">
-          No steps yet. Add the first step
+          {t('No steps yet. Add the first step')}
           {onInsertShared ? ' or insert a shared step set (e.g. “Log in to the app”)' : ''}.
         </p>
       ) : (
         <div aria-hidden className="hidden items-center gap-3 pr-[108px] sm:flex">
           <span className="w-11 shrink-0" />
           <div className="grid flex-1 grid-cols-2 gap-2">
-            <FieldCaption className="mb-0">Action</FieldCaption>
-            <FieldCaption className="mb-0">Expected result</FieldCaption>
+            <FieldCaption className="mb-0">{t('Action')}</FieldCaption>
+            <FieldCaption className="mb-0">{t('Expected result')}</FieldCaption>
           </div>
         </div>
       )}
@@ -139,7 +143,7 @@ export function StepsEditor({
               <div>
                 <Textarea
                   aria-label={`Step ${numbers[i]} action`}
-                  placeholder="Action"
+                  placeholder={t('Action')}
                   rows={1}
                   className="min-h-9"
                   value={s.action}
@@ -152,7 +156,7 @@ export function StepsEditor({
               <div>
                 <Textarea
                   aria-label={`Step ${numbers[i]} expected result`}
-                  placeholder="Expected result"
+                  placeholder={t('Expected result')}
                   rows={1}
                   className="min-h-9"
                   value={s.expected}
@@ -181,7 +185,8 @@ export function StepsEditor({
           onClick={() => onChange((prev) => [...prev, plainStep()])}
         >
           <Plus />
-          Add step
+
+          {t('Add step')}
         </Button>
         {onInsertShared && (
           <Button
@@ -193,10 +198,15 @@ export function StepsEditor({
             onClick={onInsertShared}
           >
             <Layers />
-            Insert shared steps…
+
+            {t('Insert shared steps…')}
           </Button>
         )}
-        {full && <span className="text-xs text-muted-foreground">At most {max} steps.</span>}
+        {full && (
+          <span className="text-xs text-muted-foreground">
+            {t('At most {maxSteps} steps.', { maxSteps })}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -262,6 +272,7 @@ function SharedStepCard({
   actions: ReactNode;
   sharedStepsHref?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const count = step.missing ? 0 : step.steps.length;
   const preview = step.steps
@@ -296,7 +307,7 @@ function SharedStepCard({
             {step.missing ? `Deleted shared step #${step.sharedStepId}` : step.name}
           </span>
           <Badge variant="secondary" className="shrink-0 bg-card font-medium">
-            Shared · {pluralize(count, 'step')}
+            {t('Shared ·')} {pluralize(count, 'step')}
           </Badge>
           {!open && !step.missing && preview && (
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{preview}</span>
@@ -306,7 +317,7 @@ function SharedStepCard({
           <Alert variant="warning" className="my-1.5 py-2">
             <TriangleAlert />
             <AlertDescription>
-              This shared step was deleted, so it adds no steps. Remove it from the case.
+              {t('This shared step was deleted, so it adds no steps. Remove it from the case.')}
             </AlertDescription>
           </Alert>
         )}
@@ -314,16 +325,16 @@ function SharedStepCard({
           <StepsView steps={step.steps.map((p) => ({ ...p, sharedStepName: null }))} />
           {sharedStepsHref && (
             <p className="text-xs text-muted-foreground">
-              Edited on the{' '}
+              {t('Edited on the')}{' '}
               <a
                 href={sharedStepsHref}
                 target="_blank"
                 rel="noopener"
                 className="text-primary hover:underline"
               >
-                Shared steps page
+                {t('Shared steps page')}
               </a>{' '}
-              — changes apply to every case that uses them.
+              {t('— changes apply to every case that uses them.')}
             </p>
           )}
         </CollapsibleContent>

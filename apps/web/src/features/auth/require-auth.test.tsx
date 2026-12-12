@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { screen, waitFor } from '@testing-library/react';
-import { ApiError } from '@/lib/api/client';
+import { ApiError } from '@/services/client';
 import { mockRouter, setNavigation } from '@/test/mocks/next-navigation';
 import { makeUser, renderWithProviders } from '@/test/render';
 import { RequireAdmin } from './require-admin';
@@ -41,14 +41,30 @@ describe('RequireAuth', () => {
     setNavigation({ pathname: '/projects/3/cases' });
     const tech = makeUser({ isTechnician: true });
     const { unmount } = renderWithProviders(<RequireAuth>secret page</RequireAuth>, {
-      auth: { user: tech, me: { user: tech, memberships: [] } },
+      auth: {
+        user: tech,
+        me: {
+          user: tech,
+          memberships: [],
+          hasSignature: false,
+          preferences: { deviceTableView: null },
+        },
+      },
     });
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/stands'));
     expect(screen.queryByText('secret page')).not.toBeInTheDocument();
     unmount();
     setNavigation({ pathname: '/stands' });
     renderWithProviders(<RequireAuth>stands page</RequireAuth>, {
-      auth: { user: tech, me: { user: tech, memberships: [] } },
+      auth: {
+        user: tech,
+        me: {
+          user: tech,
+          memberships: [],
+          hasSignature: false,
+          preferences: { deviceTableView: null },
+        },
+      },
     });
     expect(screen.getByText('stands page')).toBeInTheDocument();
   });

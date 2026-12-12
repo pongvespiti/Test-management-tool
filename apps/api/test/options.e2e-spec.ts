@@ -1,0 +1,86 @@
+/**
+ * GET /options: choice lists and limits for the web, from the backend only.
+ */
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import type { OptionsDTO } from '@tmt/shared';
+import { anon, createTestApp, createUser, expectBody, login, type TestApp } from './helpers.js';
+
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await createTestApp({
+    reportPeriodDays: [7, 60],
+    reportDefaultDays: 60,
+    tokenExpiryDays: [14, 60],
+    tokenDefaultExpiryDays: 14,
+    notificationPollSeconds: 30,
+    publicUrl: 'https://tmt.example.com',
+  });
+  await createUser(t.prisma, 'ann');
+  await createUser(t.prisma, 'tech', { isTechnician: true });
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+describe('GET /options', () => {
+  it('gives signed-in users the lists and limits from the configuration', async () => {
+    const ann = await login(t, 'ann');
+    const body = expectBody<OptionsDTO>(await ann.get('/options'), 200);
+    expect(body).toEqual({
+      testPlanResults: [
+        'PASS',
+        'PASS WITH CONDITION',
+        'NOT PASS',
+        'IN PROGRESS',
+        'NOT STARTED',
+        '-',
+      ],
+      topicSummaryResults: [
+        'PASS',
+        'PASS WITH CONDITION',
+        'NOT PASS',
+        'IN PROGRESS',
+        'NOT STARTED',
+      ],
+      reportPeriods: { days: [7, 60], defaultDays: 60 },
+      tokenExpiry: { days: [14, 60], defaultDays: 14 },
+      paging: {
+        notificationPageSize: 100,
+        notificationPreviewSize: 8,
+        caseSearchHits: 8,
+        caseLinkHits: 20,
+      },
+      notificationPollSeconds: 30,
+      publicUrl: 'https://tmt.example.com',
+      myWorkRanges: ['day', 'week'],
+      runCaseStatuses: ['ready', 'in_review', 'draft'],
+      fieldTypes: ['text', 'longtext', 'select'],
+      caseTemplates: ['text', 'steps'],
+      limits: {
+        maxEnvRows: 80,
+        maxSuiteFields: 40,
+        maxCaseSteps: 200,
+        maxSharedSteps: 100,
+        maxActiveTokens: 20,
+        maxUploadBytes: t.config.maxUploadBytes,
+        maxAttachmentBytes: t.config.maxAttachmentBytes,
+        maxDeviceTableColumns: 20,
+        maxDeviceTableRows: 300,
+        maxLibraryNote: 500,
+        maxMatrixBuilds: 8,
+      },
+      colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
+    });
+  });
+
+  it('is open to technician accounts', async () => {
+    const tech = await login(t, 'tech');
+    expect((await tech.get('/options')).status).toBe(200);
+  });
+
+  it('refuses anonymous callers', async () => {
+    expect((await anon(t).get('/api/v1/options')).status).toBe(401);
+  });
+});

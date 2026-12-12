@@ -1,6 +1,7 @@
 'use client';
 
-import { DEFECT_STATUS_LABELS, type DefectDTO, type DefectStatus } from '@tmt/shared';
+import { type DefectDTO, type DefectStatus } from '@tmt/shared';
+import { DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -15,9 +16,10 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError } from '@/lib/api/client';
-import { useTransitionDefect } from '@/lib/api/defects';
-import { qk } from '@/lib/api/keys';
+import { useT } from '@/lib/i18n';
+import { ApiError } from '@/services/client';
+import { useTransitionDefect } from '@/services/defects';
+import { qk } from '@/services/keys';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import {
@@ -29,10 +31,11 @@ import {
 } from './defect-model';
 
 function WorkflowPath({ status }: { status: DefectStatus }) {
+  const t = useT();
   const current = workflowIndex(status);
   return (
     <ol
-      aria-label="Workflow"
+      aria-label={t('Workflow')}
       className="m-0 flex list-none flex-wrap items-center gap-x-1 gap-y-1.5 p-0"
     >
       {WORKFLOW_PATH.map((s, i) => {
@@ -50,7 +53,7 @@ function WorkflowPath({ status }: { status: DefectStatus }) {
               className={cn(
                 'inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold',
                 done && 'bg-[#2f9e44] text-white',
-                isCurrent && 'bg-[#1971c2] text-white',
+                isCurrent && 'bg-primary text-white',
                 !done && !isCurrent && 'border-2 border-[#adb5bd] bg-white text-[#5c6670]',
               )}
             >
@@ -67,7 +70,7 @@ function WorkflowPath({ status }: { status: DefectStatus }) {
               )}
             >
               {label}
-              {done && <span className="sr-only"> (done)</span>}
+              {done && <span className="sr-only"> {t('(done)')}</span>}
             </span>
             {i < WORKFLOW_PATH.length - 1 && (
               <span
@@ -87,6 +90,7 @@ function WorkflowPath({ status }: { status: DefectStatus }) {
 
 /** Current status, workflow path and the allowed transitions (each with an optional comment). */
 export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit: boolean }) {
+  const t = useT();
   const qc = useQueryClient();
   const id = useId();
   const transition = useTransitionDefect(defect.projectId);
@@ -119,12 +123,12 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Status</span>
+        <span className="text-sm text-muted-foreground">{t('Status')}</span>
         <DefectStatusBadge status={from} />
       </div>
       {from === 'rejected' ? (
         <p className="text-xs text-muted-foreground">
-          Rejected — not a defect or will not be fixed.
+          {t('Rejected — not a defect or will not be fixed.')}
         </p>
       ) : (
         <WorkflowPath status={from} />
@@ -160,11 +164,11 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
             <DialogTitle>
               {target
                 ? `${transitionLabel(from, target)} — ${defect.key} → ${DEFECT_STATUS_LABELS[target]}`
-                : 'Change status'}
+                : t('Change status')}
             </DialogTitle>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor={`${id}-comment`}>Comment (optional)</Label>
+            <Label htmlFor={`${id}-comment`}>{t('Comment (optional)')}</Label>
             <Textarea
               id={`${id}-comment`}
               rows={3}
@@ -175,19 +179,19 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
               onChange={(e) => setComment(e.currentTarget.value)}
             />
             <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-              Added to the defect&apos;s comments, e.g. the fix version or why it is rejected.
+              {t("Added to the defect's comments, e.g. the fix version or why it is rejected.")}
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               variant={target === 'rejected' ? 'destructive' : 'default'}
               loading={transition.isPending}
               onClick={() => void confirm()}
             >
-              {target ? transitionLabel(from, target) : 'Confirm'}
+              {target ? transitionLabel(from, target) : t('Confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

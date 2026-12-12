@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
 
 export interface TemplateFormValues {
   name: string;
@@ -64,6 +65,7 @@ export function TemplateFields({
   sheets: readonly string[] | null | undefined;
   keepSuiteId?: number | null;
 }) {
+  const t = useT();
   const sheetListId = useId();
   const sheetList = sheets && sheets.length > 0 ? sheets : null;
   const options = suiteOptions(suites, keepSuiteId);
@@ -75,11 +77,11 @@ export function TemplateFields({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{t('Name')}</FormLabel>
               <FormControl>
-                <Input placeholder="Test report (controlled form)" required {...field} />
+                <Input placeholder={t('Test report (controlled form)')} required {...field} />
               </FormControl>
-              <FormDescription>Shown when choosing a template for an export</FormDescription>
+              <FormDescription>{t('Shown when choosing a template for an export')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -89,18 +91,18 @@ export function TemplateFields({
           name="suiteId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Suite</FormLabel>
+              <FormLabel>{t('Suite')}</FormLabel>
               <Select
                 value={field.value ?? ALL_SUITES}
                 onValueChange={(v) => field.onChange(v === ALL_SUITES ? null : v)}
               >
                 <FormControl>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="All suites" />
+                    <SelectValue placeholder={t('All suites')} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value={ALL_SUITES}>All suites</SelectItem>
+                  <SelectItem value={ALL_SUITES}>{t('All suites')}</SelectItem>
                   {options.map((o) => (
                     <SelectItem key={o.value} value={o.value}>
                       {o.label}
@@ -108,7 +110,7 @@ export function TemplateFields({
                   ))}
                 </SelectContent>
               </Select>
-              <FormDescription>Optional — for a form made for one suite</FormDescription>
+              <FormDescription>{t('Optional — for a form made for one suite')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -119,10 +121,10 @@ export function TemplateFields({
         name="description"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Description</FormLabel>
+            <FormLabel>{t('Description')}</FormLabel>
             <FormControl>
               <Textarea
-                placeholder="Which document / revision of the controlled form this is"
+                placeholder={t('Which document / revision of the controlled form this is')}
                 rows={2}
                 {...field}
               />
@@ -136,12 +138,12 @@ export function TemplateFields({
         name="runSheet"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Run sheet</FormLabel>
+            <FormLabel>{t('Run sheet')}</FormLabel>
             <FormControl>
               {/* Free text with the workbook's sheet names as suggestions. */}
               <Input
                 className="font-mono"
-                placeholder={sheetList ? 'Choose or type a sheet name' : 'e.g. RUN'}
+                placeholder={sheetList ? t('Choose or type a sheet name') : 'e.g. RUN'}
                 list={sheetList ? sheetListId : undefined}
                 autoComplete="off"
                 {...field}
@@ -157,7 +159,9 @@ export function TemplateFields({
             <FormDescription>
               {sheetList
                 ? `Copied once per test run and renamed to the run code. Sheets in this workbook: ${sheetList.join(', ')}`
-                : 'Copied once per test run and renamed to the run code. Leave empty when the form has no per-run sheet.'}
+                : t(
+                    'Copied once per test run and renamed to the run code. Leave empty when the form has no per-run sheet.',
+                  )}
             </FormDescription>
             <FormMessage />
           </FormItem>

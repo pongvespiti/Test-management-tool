@@ -90,6 +90,9 @@ export class ProjectsService {
           ...(input.requireCaseReview !== undefined && {
             requireCaseReview: input.requireCaseReview,
           }),
+          ...(input.deviceTableSettings !== undefined && {
+            deviceTableSettings: input.deviceTableSettings,
+          }),
         },
       });
       await this.activity.log(tx, {

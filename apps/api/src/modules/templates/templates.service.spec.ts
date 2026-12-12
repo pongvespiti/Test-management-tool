@@ -205,7 +205,7 @@ describe('TemplatesService', () => {
   });
 
   it('exports a plan with the resolved template and a safe file name', async () => {
-    const exports = new PlanExportService(mock.prisma, unitConfig(), service);
+    const exports = new PlanExportService(mock.prisma, unitConfig(), service, {} as never);
     mock.db.testPlan.findFirst.mockResolvedValue(planRow({ title: 'Unit/operation: test' }));
     mock.db.testRun.findMany.mockResolvedValue([]);
     mock.db.reportTemplate.findFirst.mockResolvedValue(null);

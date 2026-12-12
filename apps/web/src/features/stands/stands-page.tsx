@@ -1,7 +1,8 @@
 'use client';
 
 import type { StandBookingDTO, StandDTO, StandZoneDTO } from '@tmt/shared';
-import { CalendarPlus, Plus, Wrench } from 'lucide-react';
+import { CalendarPlus, Plus, QrCode, Wrench } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { QueryState } from '@/components/common/error-alert';
 import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
@@ -9,7 +10,8 @@ import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useStandBoard } from '@/lib/api/stands';
+import { routes } from '@/lib/routes';
+import { useStandBoard } from '@/services/stands';
 import { LOCALE_LABELS, LOCALES, useLocale } from '@/lib/i18n';
 import { BookingTimeline } from './booking-timeline';
 import { StandBoard } from './stand-board';
@@ -82,9 +84,16 @@ export function StandsPage() {
         </>
       )}
       {canManage && (
-        <Button variant="outline" onClick={() => edit({ kind: 'zone', zone: null })}>
-          <Plus /> {t('New zone')}
-        </Button>
+        <>
+          <Button variant="outline" onClick={() => edit({ kind: 'zone', zone: null })}>
+            <Plus /> {t('New zone')}
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={routes.standStickers}>
+              <QrCode /> {t('QR stickers')}
+            </Link>
+          </Button>
+        </>
       )}
     </div>
   );
@@ -92,6 +101,7 @@ export function StandsPage() {
   return (
     <>
       <PageHeader
+        help="stands"
         eyebrow={t('Lab')}
         title={t('Test stands')}
         subtitle={t(

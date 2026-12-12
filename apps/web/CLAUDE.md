@@ -1,50 +1,116 @@
-# CLAUDE.md — apps/web (`@tmt/web`, Next.js App Router)
+# apps/web — Next.js 16 web app
 
-หน้าเว็บ, ฟอร์ม, การดึงข้อมูล และ layout ของ TMT ไม่มี business rule ที่ซ้ำกับฝั่ง API อ่าน `../../CLAUDE.md` ก่อน
+Follow the root `CLAUDE.md` and `docs/conventions.md` (Web section).
 
-## โครงสร้าง
+- Layout: `src/app` routes only (one feature component per page) · `src/features/<feature>` pages,
+  dialogs, tables, hooks, tests · `src/components/ui` shadcn primitives (change only for design
+  tokens) · `src/components/common` shared pieces · `src/services` **all API calls** (React Query
+  hooks, keys in `keys.ts`, only `services/client.ts` calls `fetch`; no axios) · `src/lib` routes,
+  forms, status colours · `src/providers` · `src/test` render helpers/mocks.
+- UI is **shadcn/ui everywhere** with Tailwind utilities. Plain `<table>`/`<button>`/`<input>` only
+  in the cases listed in `docs/conventions.md` (“shadcn first”); use `IconButton`, `ClearButton`
+  and `ExpandToggle` from `components/common` for icon actions, × and chevrons. Keep the approved look: grey
+  page with cards, palette in `src/app/globals.css`, status colours in `src/lib/status.ts`.
+- Data lists and limits come from the backend: `useOptions()` (`services/options.ts`). Never add a
+  constant list for backend-owned data. Forms: react-hook-form + shared Zod schema.
+- Build URLs with `routes`; URL state in search params (inside `<Suspense>`); permissions via
+  `useProject().can(...)`; feedback via `notifySuccess/notifyError`, `QueryState`, `EmptyState`.
+- Tests: `pnpm --filter @tmt/web test` (Jest + Testing Library). Use `renderWithProviders()`,
+  `mockApi` from `features/cases/test-utils.ts` (returns `testOptions()` for `GET /options`),
+  `findByRole` for things that load asynchronously. Import Jest globals from `@jest/globals`.
 
-```
-src/
-  app/                 route เท่านั้น: page.tsx render feature component เดียว + metadata
-                       (app)/ หน้าหลังล็อกอิน, (auth)/ หน้า sign-in, upload/ route handler ส่งไฟล์ใหญ่ไป API
-  proxy.ts             forward /api/* → API_URL (อ่านตอน runtime) ให้ cookie เป็น first-party
-  features/<feature>/  <feature>-page.tsx, dialog, table, hooks use-*.ts, เทสต์ *.test.tsx
-  components/ui/       shadcn/ui primitives (แก้เฉพาะ design token)
-  components/common/   ชิ้นส่วนที่ใช้ร่วม (status pill, page header, combobox, list controls …)
-  components/layout/   app shell (header, sidebar, project switcher, user menu)
-  lib/api/             REST client + React Query hooks ต่อ resource (query key `qk` ใน keys.ts)
-  lib/                 routes.ts, forms, format, status.ts (สี), i18n/, upload-*, env.ts
-  providers/           auth, project, React Query
-  test/                setup, render helpers, mocks (next-navigation)
-```
+## Theme (variant B)
 
-## กฎ
+Tokens in `src/app/globals.css` (page #eef2f8, primary #2457d6, radius 0.75rem, `--shadow-card`, `--shadow-bar`, `--shadow-primary`, sidebar gradient `--sidebar` to `--sidebar-end`). Fonts: Inter for English, then IBM Plex Sans Thai (`@fontsource`). Uppercase only for column headers (`ui/table.tsx`; `scope="row"` cells keep normal text). Selected menu item = white card, blue text, blue left bar. Approved mockup: `docs/mockups/theme-b/`. Known difference: the Dashboard topic table headings are uppercase, the mockup has normal case.
 
-- **ดีไซน์ต้องตาม mockup ที่อนุมัติ**: page header + card บนพื้นเทา, palette ใน `src/app/globals.css`,
-  สีสถานะจาก `src/lib/status.ts`, ไอคอน lucide (stroke 1.8 ใน navigation), shadcn/ui + Tailwind;
-  ห้าม inline style ยกเว้นสีแบบ dynamic
-- **ห้าม `fetch` ใน component** — ใช้ hooks ใน `src/lib/api/*`; mutation ต้อง invalidate `qk` ที่เกี่ยวข้อง
-- **ฟอร์ม**: `react-hook-form` + `formResolver(sharedSchema)` + `Form*` components; map error code จาก
-  server (เช่น `PROJECT_KEY_TAKEN`) เป็น field error ด้วย `form.setError`, อื่น ๆ ใช้ `notifyError`
-- **ลิงก์**: สร้าง URL ด้วย `routes` จาก `src/lib/routes.ts`; state ของ filter/รายการที่เลือกอยู่ใน search
-  params และ component ที่อ่านต้องอยู่ใต้ `<Suspense>`
-- **สิทธิ์**: ซ่อน/ปิดปุ่มด้วย `useProject().can('<permission>')` (API บังคับอีกชั้น)
-- **Feedback**: `notifySuccess`/`notifyError`, `confirmDelete`/`confirmAction`, `QueryState`, `EmptyState`
-- ของที่ใช้มากกว่าหนึ่ง feature ให้ย้ายออกจาก `features/`; feature import กันได้เฉพาะส่วนโดเมน
-  (เช่น runs ↔ defects, collab)
-- **ภาษา**: เมนู/ชื่อหน้าแปลไทยใน `src/lib/i18n/th.ts` (ข้อความที่ไม่มีในไฟล์จะแสดงตามเดิม);
-  หน้า Test stands ใช้ข้อความไทยจาก `features/stands/stand-i18n.ts`; notification render จาก message key
-- **บัญชีช่าง** เห็นเฉพาะหน้า Test stands
-- อัปโหลดไฟล์ใหญ่ (evidence สูงสุด 500 MB) ส่งผ่าน `/upload` (stream) ไม่ใช่ proxy `/api`
-- Config ผ่าน `src/lib/env.ts` (`API_URL`, ดู `.env.example`)
+## Test runs list
 
-## เทสต์
+`features/runs/project-runs-page.tsx` (route `/projects/<id>/runs`, menu "Test runs" in Testing; "Test plans" no longer highlights for run pages' list): filters in the URL (`q, plan, topic, suite, status, tester (id|me), build, from, to, page`, `use-project-runs-url-state.ts`), data from `useProjectRuns()` (`GET /projects/:id/runs`). A row opens the run; the plan link opens the owning plan. The plan page tab "Judgement & runs" (overview, overall judgement, runs by topic) has "View in Test runs" (`?plan=<id>`); the old paper sign-off card is gone, `signed-copy-note.tsx` only shows a scan attached before (download/remove). `new-run-dialog.tsx` asks for the plan (not completed ones) and then reuses `features/plans/new-run-form`. Run page breadcrumbs still go Test plans → plan → run.
 
-```bash
-pnpm --filter @tmt/web test     # Jest + jsdom + Testing Library
-```
+`features/topics/topic-suite-filter.tsx` (two pickers: Topic, then a Sub topic under it; `nextTopicSuite` drops a sub-topic of another topic) + `topic-choices.ts` (topics from the suites; a suite without a topic stands for itself) are used by Test runs (choices from `useSuites`) and by My work → "My topics" (URL `topic`, `suite`; the server filters `GET /topics` and returns `filterOptions` so the choices do not shrink). "Waiting for me" is not filtered.
 
-- Render ด้วย `renderWithProviders()` (`src/test/render.tsx`), stub `fetch` ด้วย `jsonResponse(...)`,
-  ขับ UI ด้วย `user` (user-event); `next/navigation` mock ใน `src/test/mocks/next-navigation.ts`
-- ทดสอบพฤติกรรม: ผู้ใช้เห็นอะไร และส่ง request อะไร — ทุกหน้าใหม่ต้องมีเทสต์
+## Test plan table
+
+`features/plans/test-plan-form.tsx`: a row marked “Not tested in this step” is one line on screen (chevron to open, per topic block state in `TopicRows`, always open in review mode). On screen only the Sub topic column is pinned while the table scrolls sideways (a collapsed grey row is not pinned), text is left-aligned except No./Topic/Sub No. and the "—" of empty columns, and `plan-columns-menu.tsx` (Columns menu, hidden columns kept per browser in localStorage) hides optional columns on screen only. Print (`test-plan-print.tsx`) and Excel also make it a short row without pictures (print: content clipped to about 3 lines; Excel: row height at most `NOT_TESTED_ROW_HEIGHT` in `test-plan-xlsx.ts`).
+
+## Device under test (the part most recently built)
+
+`features/case-sets/`: Case sets page (list + detail sheet), `AddToCaseSet` bulk action in the library, `CaseSetField` used by the new-run form and the add-cases dialog. Traceability filters live in `features/reports/traceability-format.ts` (state in URL params `tq`, `tsuite`, `tsource`, `tstate`).
+
+Files in `src/features/plans/`:
+
+- `device-table-view.tsx` (view A, variants `screen` / `formal`, double-click quick edit),
+  `device-table-views.tsx` (B cards, C grouped, D tree, F matrix, limits + Show all),
+  `device-table-format.tsx` (type dot, monospace pills for versions, spaced resolution, platform
+  hint), `device-table-footer.tsx` (from runs / edited by + Reset, summary, Collapse per row),
+  `device-view-bar.tsx` (view switch, matrix axes, Collapse all; per-user view saved on the server,
+  collapse flag in localStorage), `device-table-sheet.tsx` (Show all side panel).
+- Editor: `device-table-editor.tsx` (seamless grid, drag to reorder columns, dots: library =
+  indigo, own = grey, toolbar: Pick from library / Fill from test runs / Row / Column / Attach
+  picture), `device-suggest-input.tsx` (suggestions with parent + details, "Use … (typed)"),
+  `device-table-model.ts` (pure table edits), `pick-from-library-dialog.tsx`.
+- Print: `test-plan-print.tsx` + `print-setup-panel.tsx` (paper, orientation, margins, scale,
+  repeat header, signature boxes, page numbers, long rows, manual page breaks, device style) and
+  print CSS in `app/globals.css`. Known limit: a rowSpan topic cell is not repeated after a page
+  break.
+- Settings: `features/settings/device-table-settings-card.tsx` (project default view and limits).
+
+Colours (R5): `device-colors.ts` (`useDeviceColors()` reads the project's colours, `headerStyle`,
+`bodyFill`), settings card `features/settings/device-colors-card.tsx` (+ `color-field.tsx`),
+group name / header colour per type in `type-details-dialog.tsx`, colour per value in the Device
+library page. Presets and the contrast limit come from `GET /options` (`colors`).
+
+Known differences from the approved mockup (accepted by the owner): deep trees in D are a little denser, and the column header row of view C is a shade of the group colour (mockup #1B365D, here #20385D by default).
+
+Choice lists and limits that used to be constants here (suite field and label limits, token expiry
+choices, My work period lengths, step limits, token limit, notification/search sizes, poll
+interval) now come from `useOptions()`; the web keeps only display text. Paged lists send no
+`pageSize` and read it from the page the server returns.
+
+## Language (English / Thai) and page help
+
+- English text is the key. In a component: `const t = useT();` then `t('Save')` or
+  `t('Run {code} saved.', { code })`. Outside components (toasts, `confirmAction`, `confirmDelete`)
+  the helpers translate for you (`notifySuccess('…')`, `translateNow('…', values)`); `EmptyState`,
+  `ErrorAlert` and `PageHeader` translate their string props.
+- Write whole sentences as one key with `{placeholders}`; do not glue sentence pieces. Keep a
+  space next to inline elements with `{' '}` (the key is trimmed).
+- Thai wording: `src/lib/i18n/th/*.ts` (one file per area, merged in `th/index.ts`), texts that stay
+  English in `th/kept.ts`. `lib/i18n/th-coverage.test.ts` fails for a `t('…')` text, a
+  `PageHeader` title or a toast without Thai. Stands page: own `stand-i18n.ts` + test.
+- ⓘ help: `<PageHeader help="plans" …>`; content in `components/common/page-help-content.ts`
+  (English + Thai, about / steps / note); the manual link comes from `MANUAL_URL`.
+- Counted nouns: `pluralize(2, 'case')` gives `2 เคส` in Thai (noun list `th/nouns.ts`, one word for every
+  count). Sentences that hold a count are one key with `{cases}`-style values (`th/counts.ts`).
+  `pluralize()`, `translateNow()` and the label lists of `lib/labels.ts` read the language in use
+  (`lib/i18n/current.ts`, set before the re-render), so a component that calls them must also use
+  `useT()` (the coverage test checks). Import `*_LABELS` from `@/lib/labels`, not from `@tmt/shared`
+  (the shared package stays English for the API and exports); Thai for them is in `th/labels.ts`.
+  Verdict words of the controlled forms (PASS, NOT PASS, OK, NG …) stay English (`th/kept.ts`).
+- API error messages: `errorMessage()` (toasts, `ErrorAlert`) shows the fixed messages and the "<thing> not found" / "<name> is already used" ones in Thai (`lib/i18n/api-errors.ts`, wording in `th/api-errors.ts`); a new API message needs its Thai there, others stay English. Messages read straight from `err.message` in a few forms stay English.
+- Known limits: constants computed at import time from the
+  label lists (for example a filter list built outside a component) keep the English words; CSV
+  files use the words of the language in use.
+
+## Reports "By build" and run defects
+
+- `features/reports/build-matrix-tab.tsx` (+ `build-matrix-format.ts`): Reports tab `builds`. Builds are chosen in a `MultiSelect` (limit `options.limits.maxMatrixBuilds`), kept in the URL as `builds=3,5,8` (order = column order), optional `suite=`; data from `useBuildMatrix()` (`GET /reports/build-matrix`). Filters All / Changed / Regression / Fixed / Still failing, CSV export.
+- `features/runs/run-defects-card.tsx`: fold under the run summary; defects linked to any result of the run (`useDefects` with `runId`); the fold state is remembered in localStorage.
+
+## QR pages and stickers
+
+- `components/common/qr-code.tsx` (SVG drawn from the `qrcode` library, no image, no network),
+  `qr-sticker-sheet.tsx` (grid + Print button, chrome hidden with `no-print`),
+  `hooks/use-public-url.ts` (`options.publicUrl ?? window.location.origin`).
+- Stands: `/stands/code/<code>` = `features/stands/stand-mobile-page.tsx` (one column: request,
+  book, report a problem, open problems, requests with Accept/Done, recent changes; the code is
+  URL-encoded because stand codes contain `/`), `/stands/stickers` = `stand-stickers-page.tsx`
+  (one lab sticker to `/stands` + one per stand), problems in `stand-issues.tsx`.
+- Devices: `/projects/<id>/devices/<deviceId>` = `device-mobile-page.tsx` (Take / Return),
+  `/projects/<id>/devices/stickers` = `device-stickers-page.tsx`. Device pages are English only.
+
+## Pending here
+
+- Manuals and slides already mention "Other work" (B16 done). Stands: request kind `other` (free title, stand optional) is in `stand-forms.tsx`, `stand-requests.tsx`, `stand-history.tsx`.
+- For screenshots: `next build` then `next start -p 3000`, API on 4000; demo login `demo.lead`
+  (password printed by the seed or `SEED_USER_PASSWORD`). Chromium + Playwright work well.

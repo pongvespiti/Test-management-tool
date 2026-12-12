@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { PlanDTO, ProjectRole } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { apiError, mockApi, userRef, type ApiCall } from '@/features/cases/test-utils';
+import { apiError, mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
 import { mockRouter, setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
-import { MATRIX_GROUP_KEY } from './plan-matrix-card';
 import { PlanDetailPage } from './plan-detail-page';
-import { makeMatrix, makePlan, makeRun, makeTemplate } from './test-fixtures';
+import { makeSummary } from '@/features/reports/test-fixtures';
+import { counts, makeMatrix, makePlan, makeRun, makeTemplate } from './test-fixtures';
+
+const summaryRun = { id: 21, planId: 7, code: 'KR_01' };
 
 const completed = (overrides: Partial<PlanDTO> = {}) =>
   makePlan({
@@ -54,7 +56,8 @@ describe('PlanDetailPage', () => {
     expect(
       screen.getByText(/8 OK, 1 NG, 0 blocked, 1 untested across 1 run\./),
     ).toBeInTheDocument();
-    expect(screen.getByText(/After the plan is completed: export the report/)).toBeInTheDocument();
+    // Sign-off is done in the app now: no paper sign-off card on this tab.
+    expect(screen.queryByText(/After the plan is completed: export the report/)).toBeNull();
 
     const run = await screen.findByRole('link', { name: 'KR_01' });
     expect(run).toHaveAttribute('href', '/projects/3/runs/21');
@@ -63,10 +66,16 @@ describe('PlanDetailPage', () => {
     expect(row).toHaveTextContent('+1 more');
     expect(row).toHaveTextContent('88.9%');
 
-    const matrix = screen.getByRole('region', { name: 'Summary matrix' });
-    expect(await within(matrix).findByText('Pass')).toBeInTheDocument();
-    expect(within(matrix).getByText('NG')).toBeInTheDocument();
-    expect(within(matrix).getByRole('columnheader', { name: 'Timer' })).toBeInTheDocument();
+    // The summary lives in its own tab now.
+    expect(screen.queryByRole('region', { name: 'Summary matrix' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Test report' })).toHaveAttribute(
+      'href',
+      '/projects/3/plans/7/summary',
+    );
+    expect(screen.getByRole('link', { name: 'Judgement & runs' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
 
     expect(screen.getByRole('button', { name: 'Export report' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled();
@@ -81,7 +90,7 @@ describe('PlanDetailPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Complete & lock results' }));
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent('Complete the plan and lock its results?');
-    expect(confirm).toHaveTextContent('1 run case is still untested.');
+    expect(confirm).toHaveTextContent('1 run case still untested.');
     expect(confirm).toHaveTextContent('No overall judgement is set (suggested: NOT PASS).');
     expect(confirm).toHaveTextContent('— only a lead can reopen it');
     await user.click(within(confirm).getByRole('button', { name: 'Complete & lock' }));
@@ -131,7 +140,7 @@ describe('PlanDetailPage', () => {
     renderWithProviders(<PlanDetailPage />, as('viewer'));
     await screen.findByRole('heading', { level: 1, name: 'Unit operation test — ACU18' });
     expect(screen.getByRole('button', { name: 'Export report' })).toBeInTheDocument();
-    for (const name of ['Edit', 'Complete & lock results', 'More plan actions', 'New run'])
+    for (const name of ['Edit', 'Complete & lock results', 'More plan actions', 'New test run'])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit test overview' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Overall judgement' })).not.toBeInTheDocument();
@@ -206,7 +215,7 @@ describe('PlanDetailPage', () => {
     });
   });
 
-  it('attaches, downloads and removes the signed copy of a completed plan', async () => {
+  it('shows no paper sign-off card and keeps an earlier scanned copy reachable', async () => {
     const signedCopy = {
       id: 'abc',
       entityType: 'plan' as const,
@@ -218,26 +227,17 @@ describe('PlanDetailPage', () => {
       createdAt: '2026-10-07T10:00:00.000Z',
       url: '/api/v1/projects/3/attachments/abc/download',
     };
-    let plan = completed();
+    let plan = completed({ signedCopy });
     const api = mockApi({
       'GET /projects/3/plans/7': () => plan,
       'GET /projects/3/plans/7/runs': [makeRun({ planStatus: 'completed' })],
       'GET /projects/3/plans/7/matrix': makeMatrix(),
-      'PUT /projects/3/plans/7/signed-copy': () => {
-        plan = completed({ signedCopy });
-        return signedCopy;
-      },
       'DELETE /projects/3/plans/7/signed-copy': () => {
         plan = completed();
         return undefined;
       },
     });
     const { user } = renderWithProviders(<PlanDetailPage />, as('tester'));
-    await screen.findByRole('button', { name: 'Attach scanned signed report' });
-    const file = new File(['%PDF'], 'signed.pdf', { type: 'application/pdf' });
-    await user.upload(screen.getByLabelText('Signed copy file'), file);
-    await waitFor(() => expect(api.find('PUT', '/projects/3/plans/7/signed-copy')).toHaveLength(1));
-
     expect(await screen.findByRole('link', { name: 'signed.pdf' })).toHaveAttribute(
       'href',
       '/api/v1/projects/3/attachments/abc/download',
@@ -246,18 +246,18 @@ describe('PlanDetailPage', () => {
       'href',
       '/api/v1/projects/3/attachments/abc/download?download=1',
     );
-    expect(screen.getByText(/2\.0 KB · Alice Tester/)).toBeInTheDocument();
+    expect(screen.queryByText('Sign-off · hand-signed')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Attach scanned signed report' }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Remove signed.pdf' }));
     const confirm = await screen.findByRole('alertdialog');
-    expect(confirm).toHaveTextContent('signed.pdf is deleted from this plan.');
     await user.click(within(confirm).getByRole('button', { name: 'Remove' }));
     await waitFor(() =>
       expect(api.find('DELETE', '/projects/3/plans/7/signed-copy')).toHaveLength(1),
     );
-    expect(
-      await screen.findByRole('button', { name: 'Attach scanned signed report' }),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('signed.pdf')).not.toBeInTheDocument());
   });
 
   describe('export', () => {
@@ -295,7 +295,7 @@ describe('PlanDetailPage', () => {
       });
       const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
       await user.click(await screen.findByRole('button', { name: 'Export report' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Export test report' });
+      const dialog = await screen.findByRole('dialog', { name: 'Export' });
       expect(await within(dialog).findByRole('radio', { name: /Default form/ })).toBeChecked();
       expect(within(dialog).getByRole('link', { name: 'Manage templates' })).toHaveAttribute(
         'href',
@@ -304,13 +304,48 @@ describe('PlanDetailPage', () => {
       await user.click(within(dialog).getByRole('radio', { name: /Customer form/ }));
       await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
       await waitFor(() =>
-        expect(
-          screen.queryByRole('dialog', { name: 'Export test report' }),
-        ).not.toBeInTheDocument(),
+        expect(screen.queryByRole('dialog', { name: 'Export' })).not.toBeInTheDocument(),
       );
       const call = api.find('GET', '/projects/3/plans/7/export.xlsx')[0]!;
       expect(call.query.get('templateId')).toBe('6');
+      // Report mode "one report per test run": the first run is chosen.
+      expect(call.query.get('runId')).toBe('21');
       expect(URL.createObjectURL).toHaveBeenCalled();
+    });
+
+    it('exports one topic, or the test plan form with the built-in layout', async () => {
+      const api = stubPlan(makePlan({ reportMode: 'per_suite' }), {
+        'GET /projects/3/templates': templates,
+        'GET /projects/3/plans/7/export.xlsx': () => new Response('xlsx'),
+        'GET /projects/3/plans/7/test-plan.xlsx': () => new Response('xlsx'),
+      });
+      const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
+      await user.click(await screen.findByRole('button', { name: 'Export report' }));
+      let dialog = await screen.findByRole('dialog', { name: 'Export' });
+      await within(dialog).findByRole('radio', { name: /Default form/ });
+      // Report mode "one report per sub-topic": the first sub-topic is chosen.
+      await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
+      await waitFor(() =>
+        expect(api.find('GET', '/projects/3/plans/7/export.xlsx')).toHaveLength(1),
+      );
+      expect(api.find('GET', '/projects/3/plans/7/export.xlsx')[0]!.query.get('topic')).toBe(
+        'Unit operation test',
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Export report' }));
+      dialog = await screen.findByRole('dialog', { name: 'Export' });
+      await user.click(within(dialog).getByRole('combobox', { name: 'What to export' }));
+      await user.click(await screen.findByRole('option', { name: /Test plan form/ }));
+      expect(
+        within(dialog).getByRole('radio', { name: /Built-in test plan layout/ }),
+      ).toBeChecked();
+      await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
+      await waitFor(() =>
+        expect(api.find('GET', '/projects/3/plans/7/test-plan.xlsx')).toHaveLength(1),
+      );
+      expect(
+        api.find('GET', '/projects/3/plans/7/test-plan.xlsx')[0]!.query.get('templateId'),
+      ).toBe('0');
     });
 
     it('explains a failed export in the dialog', async () => {
@@ -324,7 +359,7 @@ describe('PlanDetailPage', () => {
       });
       const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
       await user.click(await screen.findByRole('button', { name: 'Export report' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Export test report' });
+      const dialog = await screen.findByRole('dialog', { name: 'Export' });
       await within(dialog).findByRole('radio', { name: /Default form/ });
       await user.click(within(dialog).getByRole('button', { name: 'Download .xlsx' }));
       expect(
@@ -334,18 +369,35 @@ describe('PlanDetailPage', () => {
     });
   });
 
-  it('groups the summary matrix and remembers the choice', async () => {
-    const api = stubPlan();
-    const { user } = renderWithProviders(<PlanDetailPage />, as('viewer'));
-    const matrix = await screen.findByRole('region', { name: 'Summary matrix' });
-    await within(matrix).findByText('Pass');
-    await user.click(within(matrix).getByRole('combobox', { name: 'Group results by' }));
-    await user.click(await screen.findByRole('option', { name: 'Section' }));
-    expect(await within(matrix).findByRole('columnheader', { name: 'Wi-Fi' })).toBeInTheDocument();
-    expect(
-      api.find('GET', '/projects/3/plans/7/matrix').map((c) => c.query.get('groupBy')),
-    ).toEqual(['summary', 'section']);
-    expect(window.localStorage.getItem(MATRIX_GROUP_KEY)).toBe('section');
+  it('shows the summary report tab as Test ID × function with the worst result', async () => {
+    openUrl('/projects/3/plans/7/summary');
+    const api = stubPlan(makePlan(), {
+      'GET /projects/3/plans': [makePlan()],
+      'GET /projects/3/reports/views': [],
+      'GET /projects/3/reports/summary': makeSummary({
+        rows: ['@run'],
+        cols: ['@function'],
+        rowValues: [['KR_01']],
+        colValues: [['Power'], ['Timer']],
+        cells: [
+          { row: ['KR_01'], col: ['Power'], counts: counts({ ok: 2 }), runs: [summaryRun] },
+          { row: ['KR_01'], col: ['Timer'], counts: counts({ ok: 1, ng: 1 }), runs: [summaryRun] },
+        ],
+      }),
+    });
+    renderWithProviders(<PlanDetailPage view="summary" />, as('viewer'));
+    expect(await screen.findByRole('link', { name: 'Test report' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await screen.findByRole('columnheader', { name: 'Timer' })).toBeInTheDocument();
+    expect(screen.getByText('NG')).toBeInTheDocument();
+    const q = api.find('GET', '/projects/3/reports/summary')[0]!.query;
+    expect(q.get('planId')).toBe('7');
+    expect(q.getAll('rows')).toEqual(['@run']);
+    expect(q.getAll('cols')).toEqual(['@function']);
+    // The plan page itself is not shown on this tab.
+    expect(screen.queryByRole('button', { name: 'New test run' })).not.toBeInTheDocument();
   });
 
   it('says when the plan does not exist', async () => {

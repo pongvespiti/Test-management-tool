@@ -6,11 +6,11 @@ import {
   ChartLine,
   Flag,
   GitCompareArrows,
+  Layers3,
   Grid3x3,
   Link2,
   RotateCcw,
   Target,
-  Users,
 } from 'lucide-react';
 import { Suspense, useMemo, type ReactNode } from 'react';
 import { Spinner } from '@/components/common/error-alert';
@@ -20,37 +20,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { usePlans } from '@/lib/api/plans';
+import { useT } from '@/lib/i18n';
+import { useOptions } from '@/services/options';
+import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
+import { BuildMatrixTab } from './build-matrix-tab';
 import { CompareTab } from './compare-tab';
 import { CoverageTab } from './coverage-tab';
 import { DefectsTab } from './defects-tab';
 import { ReleasesTab } from './releases-tab';
-import {
-  DEFAULT_DAYS,
-  parseDays,
-  parseTab,
-  REPORT_DAYS,
-  scopeNote,
-  TAB_SCOPE,
-  type ReportTab,
-} from './report-format';
+import { parseDays, parseTab, scopeNote, TAB_SCOPE, type ReportTab } from './report-format';
 import { ReopensTab } from './reopens-tab';
 import { ScheduleTab } from './schedule-tab';
-import { SummaryTab } from './summary-tab';
+import { SummaryReport } from './summary-report';
 import { TraceabilityTab } from './traceability-tab';
 import { TrendTab } from './trend-tab';
-import { WorkloadTab } from './workload-tab';
 
 const TAB_ITEMS: { value: ReportTab; label: string; icon: ReactNode }[] = [
   { value: 'trend', label: 'Trend', icon: <ChartLine /> },
-  { value: 'summary', label: 'Summary', icon: <Grid3x3 /> },
+  { value: 'summary', label: 'Summary report', icon: <Grid3x3 /> },
   { value: 'schedule', label: 'Schedule', icon: <CalendarRange /> },
-  { value: 'workload', label: 'Workload', icon: <Users /> },
   { value: 'defects', label: 'Defects', icon: <Bug /> },
   { value: 'reopens', label: 'Reopens', icon: <RotateCcw /> },
   { value: 'compare', label: 'Compare', icon: <GitCompareArrows /> },
+  { value: 'builds', label: 'By build', icon: <Layers3 /> },
   { value: 'releases', label: 'Releases', icon: <Flag /> },
   { value: 'coverage', label: 'Coverage', icon: <Target /> },
   { value: 'traceability', label: 'Traceability', icon: <Link2 /> },
@@ -62,7 +56,7 @@ const TAB_LIST =
 const TAB_TRIGGER =
   'h-10 flex-none rounded-none border-0 border-b-2 border-transparent px-3 text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none';
 
-/** Execution trend, workload, defects, release comparison and coverage for a release / plan scope. */
+/** Execution trend, defects, release comparison and coverage for a release / plan scope. */
 export function ReportsPage() {
   return (
     <Suspense
@@ -78,12 +72,14 @@ export function ReportsPage() {
 }
 
 function Reports() {
+  const t = useT();
   const { project, projectId } = useProject();
   const [params, setParams] = useUrlSearchParams();
   const tab = parseTab(params.get('tab'));
   const releaseId = toId(params.get('release'));
   const requestedPlan = toId(params.get('plan'));
-  const days = parseDays(params.get('days'));
+  const periods = useOptions().data?.reportPeriods;
+  const days = periods ? parseDays(params.get('days'), periods) : null;
   const plans = usePlans(projectId, releaseId);
   const uses = TAB_SCOPE[tab];
 
@@ -108,8 +104,9 @@ function Reports() {
   return (
     <>
       <PageHeader
+        help="reports"
         title="Reports"
-        subtitle={`${project.name} · trend, summary by environment, workload, defects, releases, coverage and traceability`}
+        subtitle={`${project.name} · trend, summary report, defects, releases, coverage and traceability`}
       />
       <Tabs
         value={tab}
@@ -117,34 +114,34 @@ function Reports() {
         className="gap-0"
       >
         <TabsList className={TAB_LIST}>
-          {TAB_ITEMS.map((t) => (
-            <TabsTrigger key={t.value} value={t.value} className={TAB_TRIGGER}>
-              {t.icon}
-              {t.label}
+          {TAB_ITEMS.map((item) => (
+            <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER}>
+              {item.icon}
+              {item.label}
             </TabsTrigger>
           ))}
         </TabsList>
 
         <div
           role="group"
-          aria-label="Report scope"
+          aria-label={t('Report scope')}
           className="my-5 flex flex-wrap items-center gap-3"
         >
           <div className="w-[220px]">
             <label htmlFor="reports-release" className="sr-only">
-              Release
+              {t('Release')}
             </label>
             <ReleaseSelect
               id="reports-release"
               projectId={projectId}
-              placeholder="All releases"
+              placeholder={t('All releases')}
               value={releaseId}
               onChange={(id) => update({ release: id ? String(id) : null, plan: null })}
               disabled={!uses.release}
             />
           </div>
           <ComboboxSelect
-            aria-label="Test plan"
+            aria-label={t('Test plan')}
             className="w-[320px] max-w-full"
             options={planList.map((p) => ({
               value: String(p.id),
@@ -152,42 +149,42 @@ function Reports() {
             }))}
             value={planId === null ? null : String(planId)}
             onChange={(v) => update({ plan: v })}
-            placeholder={releaseId ? 'All plans of the release' : 'All plans'}
-            clearLabel={releaseId ? 'All plans of the release' : 'All plans'}
-            emptyText="No plans"
+            placeholder={releaseId ? t('All plans of the release') : t('All plans')}
+            clearLabel={releaseId ? t('All plans of the release') : t('All plans')}
+            emptyText={t('No plans')}
             disabled={!uses.plan}
           />
-          {uses.days && (
+          {uses.days && periods && (
             <SegmentedControl
-              aria-label="Period"
+              aria-label={t('Period')}
               value={String(days)}
-              onChange={(v) => update({ days: Number(v) === DEFAULT_DAYS ? null : v })}
-              options={REPORT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))}
+              onChange={(v) => update({ days: Number(v) === periods.defaultDays ? null : v })}
+              options={periods.days.map((d) => ({ value: String(d), label: `${d} days` }))}
             />
           )}
           {note && <p className="text-sm text-muted-foreground">{note}</p>}
         </div>
 
         <TabsContent value="trend">
-          <TrendTab projectId={projectId} scope={scope} days={days} />
+          {days !== null && <TrendTab projectId={projectId} scope={scope} days={days} />}
         </TabsContent>
         <TabsContent value="summary">
-          <SummaryTab projectId={projectId} releaseId={releaseId} planId={planId} />
+          <SummaryReport projectId={projectId} releaseId={releaseId} planId={planId} />
         </TabsContent>
         <TabsContent value="schedule">
           <ScheduleTab projectId={projectId} releaseId={releaseId} />
         </TabsContent>
-        <TabsContent value="workload">
-          <WorkloadTab projectId={projectId} scope={scope} />
-        </TabsContent>
         <TabsContent value="defects">
-          <DefectsTab projectId={projectId} releaseId={releaseId} days={days} />
+          {days !== null && <DefectsTab projectId={projectId} releaseId={releaseId} days={days} />}
         </TabsContent>
         <TabsContent value="reopens">
           <ReopensTab projectId={projectId} releaseId={releaseId} />
         </TabsContent>
         <TabsContent value="compare">
           <CompareTab projectId={projectId} />
+        </TabsContent>
+        <TabsContent value="builds">
+          <BuildMatrixTab projectId={projectId} releaseId={releaseId} />
         </TabsContent>
         <TabsContent value="releases">
           <ReleasesTab />

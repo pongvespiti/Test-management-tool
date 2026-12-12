@@ -2,11 +2,11 @@
 
 import {
   EXECUTED_STATUSES,
-  RESULT_LABELS,
   RESULT_SHORTCUTS,
   type ExecutedStatus,
   type RunCaseDTO,
 } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
 import { ChevronDown, Trash2, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
@@ -19,10 +19,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useAssignRunCases, useRemoveRunCases } from '@/lib/api/automation';
-import { ApiError } from '@/lib/api/client';
-import { useMembers } from '@/lib/api/projects';
-import { useBulkResults } from '@/lib/api/runs';
+import { translateNow, useT } from '@/lib/i18n';
+import { useAssignRunCases, useRemoveRunCases } from '@/services/automation';
+import { ApiError } from '@/services/client';
+import { useMembers } from '@/services/projects';
+import { useBulkResults } from '@/services/runs';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { RESULT_TONES } from '@/lib/status';
@@ -47,6 +48,7 @@ export function RunBulkBar({
   canWrite: boolean;
   onDone: () => void;
 }) {
+  const t = useT();
   const { projectId, role } = useProject();
   const bulk = useBulkResults(projectId);
   const assign = useAssignRunCases(projectId);
@@ -69,7 +71,12 @@ export function RunBulkBar({
   const setResult = async (status: ExecutedStatus) => {
     try {
       const res = await bulk.mutateAsync({ runId, runCaseIds: ids, status });
-      notifySuccess(`${pluralize(res.affected, 'case')} set to ${RESULT_LABELS[status]}.`);
+      notifySuccess(
+        translateNow('{cases} set to {status}.', {
+          cases: pluralize(res.affected, 'case'),
+          status: translateNow(RESULT_LABELS[status]),
+        }),
+      );
       onDone();
     } catch (err) {
       notifyError(err, 'Could not set the results');
@@ -84,8 +91,13 @@ export function RunBulkBar({
       const who = assigneeOptions.find((o) => o.value === assignee)?.label ?? '';
       notifySuccess(
         assigneeId === null
-          ? `${pluralize(res.affected, 'case')} now follow the run tester.`
-          : `${pluralize(res.affected, 'case')} assigned to ${who}.`,
+          ? translateNow('{cases} now follow the run tester.', {
+              cases: pluralize(res.affected, 'case'),
+            })
+          : translateNow('{cases} assigned to {who}.', {
+              cases: pluralize(res.affected, 'case'),
+              who,
+            }),
       );
       setAssignOpen(false);
       setAssignee(null);
@@ -98,7 +110,9 @@ export function RunBulkBar({
   const doRemove = async () => {
     try {
       const res = await remove.mutateAsync({ runId, runCaseIds: ids });
-      notifySuccess(`${pluralize(res.removed, 'case')} removed from the run.`);
+      notifySuccess(
+        translateNow('{cases} removed from the run.', { cases: pluralize(res.removed, 'case') }),
+      );
       onDone();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'EXECUTED_RUN_CASES')
@@ -109,16 +123,25 @@ export function RunBulkBar({
 
   const removeMessage =
     executed.length > 0
-      ? `${pluralize(executed.length, 'case')} already ${executed.length === 1 ? 'has a result' : 'have results'}, which will be deleted with ${executed.length === 1 ? 'it' : 'them'}${role === 'lead' ? '' : ' — only a lead can remove executed cases'}. The library cases are not changed.`
+      ? [
+          translateNow(
+            executed.length === 1
+              ? '{cases} already has a result, which will be deleted with it'
+              : '{cases} already have results, which will be deleted with them',
+            { cases: pluralize(executed.length, 'case') },
+          ),
+          role === 'lead' ? '' : ` ${translateNow('— only a lead can remove executed cases')}`,
+          `. ${translateNow('The library cases are not changed.')}`,
+        ].join('')
       : 'The cases are removed from this run only; the library cases are not changed.';
 
   return (
-    <SelectionBar label={`${count} selected`}>
+    <SelectionBar label={translateNow('{count} selected', { count })}>
       {canExecute && (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="outline" loading={bulk.isPending}>
-              Set result
+              {t('Set result')}
               <ChevronDown />
             </Button>
           </DropdownMenuTrigger>
@@ -144,22 +167,23 @@ export function RunBulkBar({
           <PopoverTrigger asChild>
             <Button size="sm" variant="outline">
               <UserPlus />
-              Assign
+
+              {t('Assign')}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[300px]">
             <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium">Assign to</p>
+              <p className="text-sm font-medium">{t('Assign to')}</p>
               <ComboboxSelect
-                aria-label="Assign to"
-                placeholder="Choose a tester"
+                aria-label={t('Assign to')}
+                placeholder={t('Choose a tester')}
                 options={assigneeOptions}
                 value={assignee}
                 onChange={setAssignee}
               />
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="outline" onClick={() => setAssignOpen(false)}>
-                  Cancel
+                  {t('Cancel')}
                 </Button>
                 <Button
                   size="sm"
@@ -167,7 +191,7 @@ export function RunBulkBar({
                   loading={assign.isPending}
                   onClick={() => void doAssign()}
                 >
-                  Assign {count}
+                  {t('Assign {count}', { count })}
                 </Button>
               </div>
             </div>
@@ -182,7 +206,7 @@ export function RunBulkBar({
           loading={remove.isPending}
           onClick={() =>
             confirmAction({
-              title: `Remove ${count} from this run?`,
+              title: translateNow('Remove {count} from this run?', { count }),
               message: removeMessage,
               confirmLabel: 'Remove',
               danger: true,
@@ -191,12 +215,13 @@ export function RunBulkBar({
           }
         >
           {!remove.isPending && <Trash2 />}
-          Remove
+          {t('Remove')}
         </Button>
       )}
       <Button size="sm" variant="ghost" onClick={onDone}>
         <X />
-        Clear
+
+        {t('Clear')}
       </Button>
     </SelectionBar>
   );

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_CASE_STEPS, MAX_ENV_ROWS, MAX_SHARED_STEPS, MAX_SUITE_FIELDS } from '../constants';
 import {
   CASE_PRIORITIES,
   CASE_STATUSES,
@@ -38,14 +39,14 @@ export const suitePrefixSchema = z
 
 const fieldDefsSchema = z
   .array(fieldDefSchema)
-  .max(40)
+  .max(MAX_SUITE_FIELDS)
   .refine((defs) => new Set(defs.map((d) => d.key)).size === defs.length, {
     message: 'Field keys must be unique',
   });
 
 const envTemplateSchema = z
   .array(requiredLine(100))
-  .max(80)
+  .max(MAX_ENV_ROWS)
   .refine((labels) => new Set(labels.map((l) => l.toLowerCase())).size === labels.length, {
     message: 'Environment labels must be unique',
   });
@@ -134,7 +135,7 @@ const caseFields = {
   precondition: optionalText(20000),
   procedure: optionalText(20000),
   expected: optionalText(20000),
-  steps: z.array(caseStepSchema).max(200).default([]),
+  steps: z.array(caseStepSchema).max(MAX_CASE_STEPS).default([]),
   remark: optionalText(20000),
   summaryGroup: optionalLine(200),
   custom: z.record(z.string(), z.string().max(20000)).default({}),
@@ -157,7 +158,7 @@ export const updateCaseSchema = z.object({
   precondition: caseFields.precondition,
   procedure: caseFields.procedure,
   expected: caseFields.expected,
-  steps: z.array(caseStepSchema).max(200).optional(),
+  steps: z.array(caseStepSchema).max(MAX_CASE_STEPS).optional(),
   remark: caseFields.remark,
   summaryGroup: caseFields.summaryGroup,
   custom: z.record(z.string(), z.string().max(20000)).optional(),
@@ -257,14 +258,14 @@ export const listReviewsQuerySchema = z.object({
 export const createSharedStepSchema = z.object({
   name: requiredLine(200),
   description: optionalText(4000),
-  steps: z.array(plainStepSchema).min(1).max(100),
+  steps: z.array(plainStepSchema).min(1).max(MAX_SHARED_STEPS),
 });
 export type CreateSharedStepInput = z.infer<typeof createSharedStepSchema>;
 
 export const updateSharedStepSchema = z.object({
   name: requiredLine(200).optional(),
   description: optionalText(4000),
-  steps: z.array(plainStepSchema).min(1).max(100).optional(),
+  steps: z.array(plainStepSchema).min(1).max(MAX_SHARED_STEPS).optional(),
   version: z.number().int().positive().optional(),
 });
 export type UpdateSharedStepInput = z.infer<typeof updateSharedStepSchema>;

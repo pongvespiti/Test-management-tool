@@ -1,8 +1,9 @@
 'use client';
 
-import { createPlanSchema, type PlanDTO } from '@tmt/shared';
+import { createPlanSchema, REPORT_MODES, type PlanDTO, type ReportMode } from '@tmt/shared';
+import { REPORT_MODE_LABELS } from '@/lib/labels';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { ReleaseSelect } from '@/components/common/release-select';
 import { Button } from '@/components/ui/button';
@@ -32,10 +33,11 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { flatResolver, schemaErrors } from '@/lib/form-errors';
-import { ApiError } from '@/lib/api/client';
-import { useCreatePlan, useDocNoSuggestion, useUpdatePlan } from '@/lib/api/plans';
-import { useReleases } from '@/lib/api/projects';
-import { useTemplates } from '@/lib/api/templates';
+import { translateNow, useT } from '@/lib/i18n';
+import { ApiError } from '@/services/client';
+import { useCreatePlan, useUpdatePlan } from '@/services/plans';
+import { useReleases } from '@/services/projects';
+import { useTemplates } from '@/services/templates';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
@@ -53,6 +55,7 @@ export interface PlanFormValues {
   testMethod: string;
   judgementCriteria: string;
   rawDataPath: string;
+  reportMode: ReportMode;
   startDate: string | null;
   dueDate: string | null;
 }
@@ -70,6 +73,7 @@ export function planFormValues(
     testMethod: plan?.testMethod ?? '',
     judgementCriteria: plan?.judgementCriteria ?? '',
     rawDataPath: plan?.rawDataPath ?? '',
+    reportMode: plan?.reportMode ?? 'per_run',
     startDate: plan?.startDate ?? null,
     dueDate: plan?.dueDate ?? null,
   };
@@ -86,6 +90,7 @@ export function planBody(v: PlanFormValues) {
     testMethod: v.testMethod,
     judgementCriteria: v.judgementCriteria,
     rawDataPath: v.rawDataPath,
+    reportMode: v.reportMode,
     startDate: v.startDate ?? '',
     dueDate: v.dueDate ?? '',
   };
@@ -104,22 +109,14 @@ interface PlanFormProps {
 
 /** Create or edit a test plan (header fields of the controlled test report). */
 export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: PlanFormProps) {
+  const t = useT();
   const create = useCreatePlan(projectId);
   const update = useUpdatePlan(projectId);
   const templates = useTemplates(projectId);
-  const suggestion = useDocNoSuggestion(projectId, plan === null);
   const form = useForm<PlanFormValues>({
     defaultValues: planFormValues(plan, defaultReleaseId),
     resolver,
   });
-
-  // Prefill the suggested Doc No. once it arrives, unless the user already typed one.
-  const suggested = suggestion.data?.docNo;
-  const { getValues, getFieldState, setValue } = form;
-  useEffect(() => {
-    if (suggested && getValues('docNo') === '' && !getFieldState('docNo').isDirty)
-      setValue('docNo', suggested);
-  }, [suggested, getValues, getFieldState, setValue]);
 
   const options = useMemo(
     () => templateOptions(templates.data ?? [], plan?.templateId ?? null),
@@ -132,7 +129,11 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
       const saved = plan
         ? await update.mutateAsync({ planId: plan.id, ...body })
         : await create.mutateAsync(body);
-      notifySuccess(plan ? `${saved.docNo} saved.` : `Test plan ${saved.docNo} created.`);
+      notifySuccess(
+        plan
+          ? translateNow('{docNo} saved.', { docNo: saved.docNo })
+          : translateNow('Test plan {docNo} created.', { docNo: saved.docNo }),
+      );
       onDone(saved);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'DOC_NO_TAKEN')
@@ -152,12 +153,17 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="docNo"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Doc No.</FormLabel>
+                <FormLabel>{t('Doc No.')}</FormLabel>
                 <FormControl>
-                  <Input className="font-mono" required {...field} />
+                  <Input
+                    className="font-mono"
+                    required
+                    placeholder="e.g. 26TR-TEAM-11-01"
+                    {...field}
+                  />
                 </FormControl>
                 <FormDescription>
-                  Suggested from the project pattern — use the number from document control
+                  {t('The number from the company document system')}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -168,31 +174,33 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="releaseId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Release</FormLabel>
+                <FormLabel>{t('Release')}</FormLabel>
                 <FormControl>
                   <ReleaseSelect
                     projectId={projectId}
-                    placeholder="No release"
+                    placeholder={t('No release')}
                     value={field.value}
                     onChange={field.onChange}
                   />
                 </FormControl>
-                <FormDescription>Groups plans on the dashboard and in reports</FormDescription>
+                <FormDescription>
+                  {t('Groups plans on the dashboard and in reports')}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <DateField control={form.control} name="startDate" label="Start date" />
-          <DateField control={form.control} name="dueDate" label="Due date" />
+          <DateField control={form.control} name="startDate" label={t('Start date')} />
+          <DateField control={form.control} name="dueDate" label={t('Due date')} />
         </div>
         <FormField
           control={form.control}
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel>{t('Title')}</FormLabel>
               <FormControl>
                 <Input
                   placeholder="e.g. Unit operation test — ACU18BV1S"
@@ -210,9 +218,9 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
           name="purpose"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Purpose</FormLabel>
+              <FormLabel>{t('Purpose')}</FormLabel>
               <FormControl>
-                <Textarea placeholder="To confirm …" rows={2} {...field} />
+                <Textarea placeholder={t('To confirm …')} rows={2} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -223,7 +231,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
           name="testMethod"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Test method</FormLabel>
+              <FormLabel>{t('Test method')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} />
               </FormControl>
@@ -236,7 +244,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
           name="judgementCriteria"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Judgement criteria</FormLabel>
+              <FormLabel>{t('Judgement criteria')}</FormLabel>
               <FormControl>
                 <Textarea rows={2} {...field} />
               </FormControl>
@@ -250,11 +258,11 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="rawDataPath"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Raw data path</FormLabel>
+                <FormLabel>{t('Raw data path')}</FormLabel>
                 <FormControl>
                   <Input className="font-mono" placeholder="\\server\share\raw-data" {...field} />
                 </FormControl>
-                <FormDescription>Folder with logs, screenshots and videos</FormDescription>
+                <FormDescription>{t('Folder with logs, screenshots and videos')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -264,7 +272,7 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
             name="templateId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Report template</FormLabel>
+                <FormLabel>{t('Report template')}</FormLabel>
                 <Select
                   value={field.value}
                   onValueChange={field.onChange}
@@ -284,19 +292,46 @@ export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: P
                   </SelectContent>
                 </Select>
                 <FormDescription>
-                  Excel form filled when the test report is exported
+                  {t('Excel form filled when the test report is exported')}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
+        <FormField
+          control={form.control}
+          name="reportMode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Test reports')}</FormLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <FormControl>
+                  <SelectTrigger className="w-full" aria-label={t('Test reports')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {REPORT_MODES.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {REPORT_MODE_LABELS[m]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                {t('How the test reports of this plan are cut when exported')}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={() => onDone()}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" loading={create.isPending || update.isPending}>
-            {plan ? 'Save' : 'Create test plan'}
+            {plan ? t('Save') : t('Create test plan')}
           </Button>
         </DialogFooter>
       </form>
@@ -321,6 +356,7 @@ export function PlanFormDialog({
   onClose: () => void;
   onSaved?: (plan: PlanDTO) => void;
 }) {
+  const t = useT();
   const { projectId } = useProject();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -330,7 +366,7 @@ export function PlanFormDialog({
         onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{plan ? `Edit ${plan.docNo}` : 'New test plan'}</DialogTitle>
+          <DialogTitle>{plan ? `Edit ${plan.docNo}` : t('New test plan')}</DialogTitle>
         </DialogHeader>
         <PlanForm
           key={formKey}

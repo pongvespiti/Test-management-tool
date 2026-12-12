@@ -1,5 +1,6 @@
 /** Every table, in an order safe for `TRUNCATE … CASCADE` (used by integration tests). */
 export const ALL_TABLES = [
+  'stand_issues',
   'stand_events',
   'stand_requests',
   'stand_bookings',
@@ -16,6 +17,10 @@ export const ALL_TABLES = [
   'requirement_cases',
   'requirements',
   'saved_views',
+  'topic_report_notes',
+  'report_reviews',
+  'test_plan_rows',
+  'test_plan_topics',
   'defect_links',
   'defects',
   'run_case_results',
@@ -25,6 +30,8 @@ export const ALL_TABLES = [
   'test_plans',
   'report_templates',
   'attachments',
+  'case_set_items',
+  'case_sets',
   'test_case_versions',
   'test_cases',
   'shared_steps',

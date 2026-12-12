@@ -14,7 +14,7 @@ import { AppException, conflict, unprocessable } from '../../common/errors/app.e
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { dateOnly, parseDateOnly } from '../../common/users/user-refs.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -27,6 +27,33 @@ import {
   getPlanInProject,
   lockEditablePlan,
 } from './execution.queries.js';
+import { markReviewsChanged } from './review-changes.js';
+
+/** Pictures of the plan's test plan table (attachments have no foreign key to its rows). */
+async function purgeTestPlanPictures(tx: Db, planId: number): Promise<string[]> {
+  const rows = await tx.testPlanRow.findMany({ where: { planId }, select: { id: true } });
+  if (rows.length === 0) return [];
+  const where = {
+    entityType: { in: ['plan_row_env' as const, 'plan_row_device' as const] },
+    entityId: { in: rows.map((r) => r.id) },
+  };
+  const files = await tx.attachment.findMany({ where, select: { storageKey: true } });
+  await tx.attachment.deleteMany({ where });
+  return files.map((f) => f.storageKey);
+}
+
+/** Plan fields shown on the printed test plan / reports. */
+const PRINTED_PLAN_FIELDS = [
+  'releaseId',
+  'docNo',
+  'title',
+  'purpose',
+  'testMethod',
+  'judgementCriteria',
+  'rawDataPath',
+  'overallJudgement',
+  'judgementNote',
+] as const satisfies readonly (keyof UpdatePlanInput)[];
 import { buildPlanMatrix } from './matrix.js';
 import { assertMultipart } from './http-files.js';
 
@@ -110,6 +137,7 @@ export class PlansService {
             testMethod: input.testMethod ?? null,
             judgementCriteria: input.judgementCriteria ?? null,
             rawDataPath: input.rawDataPath ?? null,
+            reportMode: input.reportMode ?? 'per_run',
             startDate: parseDateOnly(input.startDate) ?? null,
             dueDate: parseDateOnly(input.dueDate) ?? null,
             templateId: templateId ?? null,
@@ -179,6 +207,7 @@ export class PlansService {
               judgementCriteria: input.judgementCriteria,
             }),
             ...(input.rawDataPath !== undefined && { rawDataPath: input.rawDataPath }),
+            ...(input.reportMode !== undefined && { reportMode: input.reportMode }),
             ...(input.startDate !== undefined && { startDate: parseDateOnly(input.startDate) }),
             ...(input.dueDate !== undefined && { dueDate: parseDateOnly(input.dueDate) }),
             ...(templateId !== undefined && { templateId }),
@@ -197,6 +226,15 @@ export class PlansService {
           summary: `Updated test plan ${input.docNo ?? plan.docNo}`,
           data: input,
         });
+        // Dates, template and report mode are not printed on the test plan: no new review.
+        if (PRINTED_PLAN_FIELDS.some((k) => input[k] !== undefined)) {
+          await markReviewsChanged(tx, {
+            projectId: ctx.id,
+            planId: plan.id,
+            actorId: me.id,
+            note: 'Test plan details edited',
+          });
+        }
       });
     } catch (e) {
       if (isUniqueViolation(e, DOC_NO_KEY)) throw docNoTaken(input.docNo);
@@ -224,6 +262,14 @@ export class PlansService {
           runCases.map((r) => r.id),
         )),
         ...(await purgeCollab(tx, 'plan', [plan.id])),
+        ...(await purgeTestPlanPictures(tx, plan.id)),
+        ...(await purgeCollab(
+          tx,
+          'topic_report',
+          (
+            await tx.reportReview.findMany({ where: { planId: plan.id }, select: { id: true } })
+          ).map((r) => r.id),
+        )),
       ];
       await tx.testPlan.delete({ where: { id: plan.id } });
       await this.activity.log(tx, {

@@ -4,7 +4,7 @@ import type { ProjectDTO } from '@tmt/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { FullPageSpinner } from '@/components/common/full-page';
-import { useProjects } from '@/lib/api/projects';
+import { useProjects } from '@/services/projects';
 import { routes } from '@/lib/routes';
 import { getLastProjectId } from '@/lib/storage';
 

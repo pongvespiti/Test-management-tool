@@ -110,7 +110,7 @@ describe('PlansPage', () => {
     expect(screen.getAllByRole('button', { name: 'New test plan' })).toHaveLength(2);
   });
 
-  it('creates a plan with the suggested doc no. and opens it', async () => {
+  it('creates a plan with the Doc No. typed by hand and opens it', async () => {
     const api = stubApi({
       'POST /projects/3/plans': (c: ApiCall) =>
         (c.body as { docNo: string }).docNo === '26TR-TAKEN'
@@ -122,7 +122,8 @@ describe('PlansPage', () => {
     await user.click(screen.getByRole('button', { name: 'New test plan' }));
     const dialog = await screen.findByRole('dialog', { name: 'New test plan' });
     const docNo = within(dialog).getByRole('textbox', { name: 'Doc No.' });
-    await waitFor(() => expect(docNo).toHaveValue('26TR-TEAM-11-003'));
+    // No number is filled in: it comes from the company document system.
+    expect(docNo).toHaveValue('');
     // The active release is preselected.
     await waitFor(() =>
       expect(within(dialog).getByRole('combobox', { name: 'Release' })).toHaveTextContent(
@@ -131,7 +132,7 @@ describe('PlansPage', () => {
     );
 
     await user.click(within(dialog).getByRole('button', { name: 'Create test plan' }));
-    expect(await within(dialog).findByText('Required')).toBeInTheDocument();
+    expect((await within(dialog).findAllByText('Required')).length).toBeGreaterThan(0);
     expect(api.find('POST', '/projects/3/plans')).toHaveLength(0);
 
     await user.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Timer test');
@@ -145,6 +146,12 @@ describe('PlansPage', () => {
     await user.clear(docNo);
     await user.type(docNo, '26TR-TEAM-11-003');
     await user.type(within(dialog).getByRole('textbox', { name: 'Purpose' }), 'To confirm');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Test reports' }));
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'One report per sub-topic (a sheet per test run)',
+      }),
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Create test plan' }));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/plans/9'));
     expect(api.find('POST', '/projects/3/plans')[1]!.body).toEqual({
@@ -156,6 +163,7 @@ describe('PlansPage', () => {
       testMethod: '',
       judgementCriteria: '',
       rawDataPath: '',
+      reportMode: 'per_suite',
       startDate: '',
       dueDate: '',
     });

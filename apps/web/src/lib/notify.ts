@@ -1,21 +1,31 @@
 import { toast } from 'sonner';
-import { ApiError } from '@/lib/api/client';
+import { translateNow } from '@/lib/i18n';
+import { translateApiMessage } from '@/lib/i18n/api-errors';
+import { getCurrentLocale } from '@/lib/i18n/current';
+import { ApiError } from '@/services/client';
 
 /** Human message for any thrown error (API envelope message when available). */
 export function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.message;
-  if (err instanceof Error) return err.message;
-  return 'Something went wrong.';
+  const message = err instanceof Error ? err.message : 'Something went wrong.';
+  // The API words its errors in English; known ones are shown in Thai when the language is Thai.
+  return err instanceof ApiError ? translateApiMessage(getCurrentLocale(), message) : message;
 }
 
+/** Titles and messages written in the source are English; shown in the chosen language when a Thai text exists. */
 export function notifyError(err: unknown, title = 'Something went wrong'): void {
-  toast.error(title, { description: errorMessage(err), duration: 8000 });
+  toast.error(translateNow(title), { description: errorMessage(err), duration: 8000 });
 }
 
 export function notifyInfo(message: string, description?: string): void {
-  toast.info(message, { description, duration: 2500 });
+  toast.info(translateNow(message), {
+    description: description && translateNow(description),
+    duration: 2500,
+  });
 }
 
 export function notifySuccess(message: string, description?: string): void {
-  toast.success(message, { description, duration: 3500 });
+  toast.success(translateNow(message), {
+    description: description && translateNow(description),
+    duration: 3500,
+  });
 }

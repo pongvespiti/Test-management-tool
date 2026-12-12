@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ENV_ROWS, MAX_LIBRARY_NOTE } from '../constants';
 import {
   CASE_PRIORITIES,
   COMMENT_ENTITY_TYPES,
@@ -7,11 +8,14 @@ import {
   DEFECT_STATUSES,
   EXECUTED_STATUSES,
   JUDGEMENTS,
+  REPORT_MODES,
   JUNIT_MATCH_MODES,
   JUNIT_SKIPPED_AS,
   MATRIX_GROUP_BY,
+  PLAN_STATUSES,
   RERUN_STATUSES,
   RESULT_STATUSES,
+  RUN_CASE_STATUSES,
 } from '../enums';
 import {
   csvList,
@@ -24,6 +28,8 @@ import {
   requiredLine,
 } from './common';
 import { envKey } from '../logic/env-dimensions';
+import { HEX_COLOR } from '../logic/colors';
+import { libraryProblems } from '../logic/device-library';
 import { tagSchema } from './library';
 
 export const envEntrySchema = z.object({
@@ -40,6 +46,8 @@ export const createPlanSchema = z.object({
   testMethod: optionalText(8000),
   judgementCriteria: optionalText(8000),
   rawDataPath: optionalText(1000),
+  /** How the test reports are cut (default: one per run). */
+  reportMode: z.enum(REPORT_MODES).optional(),
   /** Planned first and last day of testing; start must not be after due (422 BAD_DATES). */
   startDate: optionalDate,
   dueDate: optionalDate,
@@ -57,6 +65,30 @@ export const listPlansQuerySchema = z.object({
   releaseId: idSchema.optional(),
 });
 
+/**
+ * `GET …/runs`: the runs of every plan of the project (newest activity first, paged). All given
+ * filters are ANDed. `from`/`to` (inclusive) match a run whose tested date or due date is inside.
+ */
+export const listProjectRunsQuerySchema = paginationSchema
+  .extend({
+    q: z.string().trim().max(200).optional(),
+    planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
+    planId: idSchema.optional(),
+    /** The suite's topic (a suite without one stands for itself, as in the test plan). */
+    topic: z.string().trim().min(1).max(200).optional(),
+    /** One sub-topic = one suite. */
+    suiteId: idSchema.optional(),
+    testerId: idSchema.optional(),
+    buildId: idSchema.optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    message: '`from` must not be after `to`',
+    path: ['to'],
+  });
+export type ListProjectRunsQuery = z.infer<typeof listProjectRunsQuerySchema>;
+
 export const runCodeSchema = requiredLine(60);
 
 /**
@@ -66,6 +98,8 @@ export const runCodeSchema = requiredLine(60);
 export const runCaseFilterFields = {
   /** Restrict to these sections (and their sub-sections). */
   sectionIds: z.array(idSchema).max(2000).optional(),
+  /** Only the live cases of this case set (it must belong to the run's suite → 422 BAD_CASE_SET). */
+  caseSetId: idSchema.optional(),
   /** Explicit case selection (cases must belong to the suite → 422 BAD_CASE). */
   caseIds: z.array(idSchema).max(5000).optional(),
   /** Only cases with one of these priorities. */
@@ -73,22 +107,21 @@ export const runCaseFilterFields = {
   /** Only cases having at least one of these tags (case-insensitive). */
   tags: z.array(tagSchema).max(30).optional(),
   /** Only cases with these review statuses (default: ready). */
-  caseStatuses: z
-    .array(z.enum(['draft', 'in_review', 'ready']))
-    .min(1)
-    .default(['ready']),
+  caseStatuses: z.array(z.enum(RUN_CASE_STATUSES)).min(1).default(['ready']),
 };
 
 export const createRunSchema = z.object({
   suiteId: idSchema,
   code: runCodeSchema,
   scenario: optionalLine(300),
-  environment: z.array(envEntrySchema).max(80).default([]),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).default([]),
   testerId: idSchema.nullable().optional(),
   /** Build under test; must belong to the plan's release (422 BAD_BUILD). */
   buildId: idSchema.nullable().optional(),
   testedDate: optionalDate,
   dueDate: optionalDate,
+  /** Document number of the run's test report (from the company system; may be shared). */
+  reportDocNo: optionalLine(60),
   ...runCaseFilterFields,
 });
 export type CreateRunInput = z.infer<typeof createRunSchema>;
@@ -112,7 +145,7 @@ export const rerunSchema = z.object({
   runCaseIds: z.array(idSchema).min(1).max(2000).optional(),
   /** Copy the source run's environment (ignored when `environment` is given). */
   copyEnvironment: z.boolean().default(true),
-  environment: z.array(envEntrySchema).max(80).optional(),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).optional(),
   testerId: idSchema.nullable().optional(),
   /** Build of the new run; omitted = the source run's build. */
   buildId: idSchema.nullable().optional(),
@@ -137,7 +170,7 @@ export type AssignRunCasesInput = z.infer<typeof assignRunCasesSchema>;
 export const updateRunSchema = z.object({
   code: runCodeSchema.optional(),
   scenario: optionalLine(300),
-  environment: z.array(envEntrySchema).max(80).optional(),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).optional(),
   testerId: idSchema.nullable().optional(),
   buildId: idSchema.nullable().optional(),
   testedDate: optionalDate,
@@ -145,6 +178,7 @@ export const updateRunSchema = z.object({
   judgement: z.enum(JUDGEMENTS).nullable().optional(),
   judgementNote: optionalText(8000),
   remark: optionalText(8000),
+  reportDocNo: optionalLine(60),
   sortOrder: z.number().int().optional(),
 });
 export type UpdateRunInput = z.infer<typeof updateRunSchema>;
@@ -152,10 +186,11 @@ export type UpdateRunInput = z.infer<typeof updateRunSchema>;
 export const duplicateRunSchema = z.object({
   code: runCodeSchema,
   scenario: optionalLine(300),
-  environment: z.array(envEntrySchema).max(80).optional(),
+  environment: z.array(envEntrySchema).max(MAX_ENV_ROWS).optional(),
   testerId: idSchema.nullable().optional(),
   /** Omitted = the source run's build. */
   buildId: idSchema.nullable().optional(),
+  reportDocNo: optionalLine(60),
 });
 export type DuplicateRunInput = z.infer<typeof duplicateRunSchema>;
 
@@ -246,6 +281,14 @@ export const createCommentSchema = z.object({
   entityType: z.enum(COMMENT_ENTITY_TYPES),
   entityId: idSchema,
   body: requiredLine(5000),
+  /** Reply to this top-level comment (test report comments only). */
+  parentId: idSchema.optional(),
+  /** Cell of the test plan table (test report comments only). */
+  anchor: z
+    .string()
+    .regex(/^(row:\d+:[a-zA-Z]+|topic:\d+)$/)
+    .max(100)
+    .optional(),
 });
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
@@ -281,6 +324,10 @@ export type MyWorkQuery = z.infer<typeof myWorkQuerySchema>;
 export const topicsQuerySchema = z.object({
   releaseId: idSchema.optional(),
   userId: idSchema.optional(),
+  /** Show one topic only (the suite's topic, or the suite name when it has none). */
+  topic: z.string().trim().min(1).max(200).optional(),
+  /** Show one sub-topic (suite) only. */
+  suiteId: idSchema.optional(),
 });
 export type TopicsQuery = z.infer<typeof topicsQuerySchema>;
 
@@ -376,3 +423,78 @@ export const envDimensionsSchema = z
     });
   });
 export type EnvDimensionsInput = z.infer<typeof envDimensionsSchema>;
+
+/**
+ * `POST …/env-dimensions/rename` — renames a list (its label) or one value of a list in the lists,
+ * in every run environment, in suite environment templates and in saved summary views.
+ */
+export const renameEnvSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('list'), from: requiredLine(100), to: requiredLine(100) }),
+  z.object({
+    kind: z.literal('value'),
+    list: requiredLine(100),
+    from: requiredLine(200),
+    to: requiredLine(200),
+  }),
+]);
+export type RenameEnvInput = z.infer<typeof renameEnvSchema>;
+
+/** `GET …/device-library/rename-preview` — what a rename of this type or value would touch. */
+export const renamePreviewQuerySchema = z
+  .object({
+    kind: z.enum(['list', 'value']),
+    /** The type of the value (kind `value` only). */
+    list: requiredLine(100).optional(),
+    from: requiredLine(200),
+  })
+  .refine((q) => q.kind === 'list' || q.list !== undefined, { path: ['list'] });
+export type RenamePreviewQuery = z.infer<typeof renamePreviewQuerySchema>;
+
+const libraryId = z.string().trim().min(1).max(40);
+
+/** `PUT …/device-library` — the whole library of the project (types and items). */
+export const deviceLibrarySchema = z
+  .object({
+    types: z
+      .array(
+        z.object({
+          id: libraryId,
+          label: requiredLine(100),
+          color: z.string().regex(HEX_COLOR).nullable().default(null),
+          group: z.string().trim().max(60).default(''),
+          headerColor: z.string().regex(HEX_COLOR).nullable().default(null),
+        }),
+      )
+      .max(200),
+    items: z
+      .array(
+        z.object({
+          id: libraryId,
+          typeId: libraryId,
+          value: z.string().trim().max(200),
+          parentId: libraryId.nullable().default(null),
+          note: z.string().trim().max(MAX_LIBRARY_NOTE).default(''),
+          color: z.string().regex(HEX_COLOR).nullable().default(null),
+          retired: z.boolean().optional(),
+        }),
+      )
+      .max(15000),
+    revision: z.number().int().min(0).optional(),
+  })
+  .superRefine((lib, ctx) => {
+    for (const p of libraryProblems(lib)) {
+      ctx.addIssue({ code: 'custom', path: [p.code, p.id], message: p.code });
+    }
+  });
+/** What the API receives after validation (colour and group fields filled with defaults). */
+export type DeviceLibraryInput = z.infer<typeof deviceLibrarySchema>;
+/** What a client may send: the colour and group fields can be left out. */
+export type DeviceLibraryBody = z.input<typeof deviceLibrarySchema>;
+
+/** `POST …/device-library/map` — respell a value typed outside the library to a listed one. */
+export const mapUnlistedSchema = z.object({
+  label: requiredLine(100),
+  from: requiredLine(200),
+  to: requiredLine(200),
+});
+export type MapUnlistedInput = z.infer<typeof mapUnlistedSchema>;

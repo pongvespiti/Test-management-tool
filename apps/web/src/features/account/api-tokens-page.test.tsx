@@ -2,8 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 import type { ApiTokenDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '@/test/render';
-import { apiError, mockApi } from '../cases/test-utils';
-import { ApiTokensPage, expirySoon, isExpired, MAX_ACTIVE } from './api-tokens-page';
+import { apiError, mockApi, testOptions } from '../cases/test-utils';
+import { ApiTokensPage, expirySoon, isExpired } from './api-tokens-page';
 import { junitUploadCommand, whoAmICommand } from './token-examples';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -93,6 +93,25 @@ describe('ApiTokensPage', () => {
     });
   });
 
+  it('offers the expiry choices of the server and preselects its default', async () => {
+    const { user, api } = renderPage([], {
+      'GET /options': { ...testOptions(), tokenExpiry: { days: [14, 730], defaultDays: 730 } },
+      'POST /auth/tokens': { ...token(), token: 'tmt_x' },
+    });
+    await user.click((await screen.findAllByRole('button', { name: 'New token' }))[0]!);
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('radio', { name: '14 days' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: '2 years' })).toBeChecked();
+    expect(within(dialog).queryByRole('radio', { name: '30 days' })).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Name'), 'Script');
+    await user.click(within(dialog).getByRole('button', { name: 'Create token' }));
+    await waitFor(() => expect(api.find('POST', '/auth/tokens')).toHaveLength(1));
+    expect(api.find('POST', '/auth/tokens')[0]!.body).toEqual({
+      name: 'Script',
+      expiresInDays: 730,
+    });
+  });
+
   it('revokes a token after a confirmation (already revoked is fine)', async () => {
     const { user, api } = renderPage([token()], {
       'DELETE /auth/tokens/1': apiError(404, 'TOKEN_NOT_FOUND'),
@@ -105,8 +124,12 @@ describe('ApiTokensPage', () => {
   });
 
   it('blocks new tokens at the limit', async () => {
-    renderPage(Array.from({ length: MAX_ACTIVE }, (_, i) => token({ id: i + 1, name: `T${i}` })));
+    const limit = testOptions().limits.maxActiveTokens;
+    renderPage(Array.from({ length: limit }, (_, i) => token({ id: i + 1, name: `T${i}` })));
     expect(await screen.findByText('T0')).toBeInTheDocument();
+    expect(
+      await screen.findByText(new RegExp(`${limit} of ${limit} active tokens`)),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New token' })).toBeDisabled();
   });
 });
