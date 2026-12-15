@@ -89,15 +89,16 @@ describe('stuck defects', () => {
     await lead.patch(P, { defectStuckDays: 3 });
   });
 
-  it('counts stuck defects; the status pills keep their numbers while Stuck is on', async () => {
+  it('counts stuck defects; the status pills and holders keep their numbers while Stuck is on', async () => {
     const all = await facets('');
     expect(all.stuck).toBe(3);
     const pressed = await facets('stuck=1');
     expect(pressed.stuck).toBe(3);
     expect(pressed.status).toEqual(all.status);
     expect(pressed.status).toMatchObject({ assigned: 2, open: 1, closed: 1, rejected: 1 });
-    // The holders strip counts only the stuck ones while Stuck is on.
-    expect(pressed.assignee).toEqual({ [devId]: 2, none: 1 });
+    // The holders strip keeps showing who holds all of them while Stuck is on.
+    expect(pressed.assignee).toEqual(all.assignee);
+    expect(pressed.assignee).toEqual({ [devId]: 4, none: 2 });
     // The Stuck count follows the other filters but not the status pills.
     expect((await facets(`status=closed&assigneeId=${devId}`)).stuck).toBe(2);
   });

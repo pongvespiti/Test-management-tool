@@ -36,8 +36,8 @@ describe('team facet', () => {
 });
 
 describe('stuck and the status pills', () => {
-  it('lets the status pills ignore the Stuck view', () => {
+  it('lets the status pills and the holders strip ignore the Stuck view', () => {
     expect(DEFECT_FACET_LEFT_OUT.status).toEqual(['status', 'stuck']);
-    expect(DEFECT_FACET_LEFT_OUT.assignee).toEqual(['assigneeId']);
+    expect(DEFECT_FACET_LEFT_OUT.assignee).toEqual(['assigneeId', 'stuck']);
   });
 });

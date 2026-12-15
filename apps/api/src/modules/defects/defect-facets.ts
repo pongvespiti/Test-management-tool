@@ -22,8 +22,9 @@ export type DefectFacetField = Exclude<keyof DefectFacetsDTO, 'stuck'>;
 type Field = DefectFacetField;
 
 /**
- * The filters each count leaves out. The status pills also ignore the Stuck view, so they keep
- * their numbers while it is pressed; the Stuck count ignores the status pills.
+ * The filters each count leaves out. The status pills and the assignee counts (the "Who holds
+ * them" strip) also ignore the Stuck view, so they keep their numbers while it is pressed; the
+ * Stuck count ignores the status pills.
  */
 export const DEFECT_FACET_LEFT_OUT: Record<Field, readonly (keyof DefectFacetsQuery)[]> = {
   status: ['status', 'stuck'],
@@ -31,7 +32,7 @@ export const DEFECT_FACET_LEFT_OUT: Record<Field, readonly (keyof DefectFacetsQu
   priority: ['priority'],
   release: ['releaseId'],
   build: ['buildId'],
-  assignee: ['assigneeId'],
+  assignee: ['assigneeId', 'stuck'],
   team: ['fixingTeamId'],
 };
 export const DEFECT_STUCK_LEFT_OUT: readonly (keyof DefectFacetsQuery)[] = ['status'];
