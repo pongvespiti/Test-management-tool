@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import { DefectStatusBadge } from '@/components/common/badges';
+import { BuildSelect } from '@/components/common/build-select';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -30,22 +31,28 @@ import {
   workflowIndex,
 } from './defect-model';
 
-function WorkflowPath({ status }: { status: DefectStatus }) {
+/** `compact`: only the current step shows its name (the others keep it for screen readers and on hover). */
+function WorkflowPath({ status, compact }: { status: DefectStatus; compact: boolean }) {
   const t = useT();
   const current = workflowIndex(status);
   return (
     <ol
       aria-label={t('Workflow')}
-      className="m-0 flex list-none flex-wrap items-center gap-x-1 gap-y-1.5 p-0"
+      className={cn(
+        'm-0 flex list-none items-center gap-x-1 gap-y-1.5 p-0',
+        compact ? 'flex-nowrap' : 'flex-wrap',
+      )}
     >
       {WORKFLOW_PATH.map((s, i) => {
         const done = current >= 0 && i < current;
         const isCurrent = i === current;
         const label = isCurrent && status === 'reopened' ? 'Reopened' : DEFECT_STATUS_LABELS[s];
+        const hideLabel = compact && !isCurrent;
         return (
           <li
             key={s}
             aria-current={isCurrent ? 'step' : undefined}
+            title={hideLabel ? label : undefined}
             className="inline-flex items-center gap-1"
           >
             <span
@@ -61,7 +68,8 @@ function WorkflowPath({ status }: { status: DefectStatus }) {
             </span>
             <span
               className={cn(
-                'text-xs',
+                hideLabel && 'sr-only',
+                'text-xs whitespace-nowrap',
                 isCurrent
                   ? 'font-bold text-[#1864ab]'
                   : done
@@ -88,23 +96,41 @@ function WorkflowPath({ status }: { status: DefectStatus }) {
   );
 }
 
-/** Current status, workflow path and the allowed transitions (each with an optional comment). */
-export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit: boolean }) {
+/**
+ * Current status, workflow path and the allowed transitions (each with an optional comment).
+ * `hideStatus`: the caller already shows the status (the console pane's header).
+ */
+export function DefectWorkflow({
+  defect,
+  canEdit,
+  hideStatus = false,
+  compact = false,
+}: {
+  defect: DefectDTO;
+  canEdit: boolean;
+  hideStatus?: boolean;
+  /** Narrow places (the console pane): the step line keeps one line. */
+  compact?: boolean;
+}) {
   const t = useT();
   const qc = useQueryClient();
   const id = useId();
   const transition = useTransitionDefect(defect.projectId);
   const [target, setTarget] = useState<DefectStatus | null>(null);
   const [comment, setComment] = useState('');
+  const [fixBuild, setFixBuild] = useState<number | null>(null);
   const from = defect.status;
+  // Ready for Verification needs the build with the fix: asked here when the defect has none yet.
+  const needsBuild = target === 'ready_for_verification' && defect.fixedInBuild === null;
 
   const confirm = async () => {
-    if (!target) return;
+    if (!target || (needsBuild && fixBuild === null)) return;
     try {
       const updated = await transition.mutateAsync({
         defectId: defect.id,
         to: target,
         comment: comment.trim() || null,
+        ...(needsBuild ? { fixedInBuildId: fixBuild } : {}),
       });
       notifySuccess(`${updated.key} is now ${DEFECT_STATUS_LABELS[updated.status]}.`);
       setTarget(null);
@@ -122,16 +148,18 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">{t('Status')}</span>
-        <DefectStatusBadge status={from} />
-      </div>
+      {!hideStatus && (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">{t('Status')}</span>
+          <DefectStatusBadge status={from} />
+        </div>
+      )}
       {from === 'rejected' ? (
         <p className="text-xs text-muted-foreground">
           {t('Rejected — not a defect or will not be fixed.')}
         </p>
       ) : (
-        <WorkflowPath status={from} />
+        <WorkflowPath status={from} compact={compact} />
       )}
       {canEdit && ordered.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -148,10 +176,11 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
                 )}
                 onClick={() => {
                   setComment('');
+                  setFixBuild(null);
                   setTarget(to);
                 }}
               >
-                {transitionLabel(from, to)}
+                {t(transitionLabel(from, to))}
               </Button>
             );
           })}
@@ -163,10 +192,26 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
           <DialogHeader>
             <DialogTitle>
               {target
-                ? `${transitionLabel(from, target)} — ${defect.key} → ${DEFECT_STATUS_LABELS[target]}`
+                ? `${t(transitionLabel(from, target))} — ${defect.key} → ${DEFECT_STATUS_LABELS[target]}`
                 : t('Change status')}
             </DialogTitle>
           </DialogHeader>
+          {needsBuild && (
+            <div className="grid gap-2">
+              <Label htmlFor={`${id}-build`}>{t('Build with the fix')}</Label>
+              <BuildSelect
+                id={`${id}-build`}
+                projectId={defect.projectId}
+                releaseId={defect.release?.id ?? null}
+                value={fixBuild}
+                onChange={setFixBuild}
+                placeholder={t('Choose a build')}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t('Testers retest the failed cases on this build.')}
+              </p>
+            </div>
+          )}
           <div className="grid gap-2">
             <Label htmlFor={`${id}-comment`}>{t('Comment (optional)')}</Label>
             <Textarea
@@ -189,9 +234,10 @@ export function DefectWorkflow({ defect, canEdit }: { defect: DefectDTO; canEdit
             <Button
               variant={target === 'rejected' ? 'destructive' : 'default'}
               loading={transition.isPending}
+              disabled={needsBuild && fixBuild === null}
               onClick={() => void confirm()}
             >
-              {target ? transitionLabel(from, target) : t('Confirm')}
+              {target ? t(transitionLabel(from, target)) : t('Confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

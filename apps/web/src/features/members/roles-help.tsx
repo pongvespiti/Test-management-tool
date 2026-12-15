@@ -10,6 +10,10 @@ const ROWS: { role: ProjectRole; text: string }[] = [
     text: 'Reads everything like a viewer, and also sees the Team page and assigns test topics to people and sets due dates. Does not record results or edit test cases.',
   },
   {
+    role: 'developer',
+    text: 'Reads everything like a viewer, and also works the defects: reports, edits, assigns and moves them, and comments on them. Does not record results, edit test cases or edit plans.',
+  },
+  {
     role: 'tester',
     text: 'Also write test cases and shared steps, import from Excel or JUnit, create plans and runs, record results, report defects, use Jira and comment.',
   },

@@ -33,6 +33,7 @@ export function makeRunSummary(overrides: Partial<RunSummaryDTO> = {}): RunSumma
     counts: counts({ ok: 8, ng: 1, untested: 1 }),
     judgement: null,
     sourceRun: null,
+    time: { elapsedSec: 0, waitingSec: 0, loggedSec: 0 },
     ...overrides,
   };
 }
@@ -61,6 +62,7 @@ export function makePlan(overrides: Partial<PlanDTO> = {}): PlanDTO {
     signedCopy: null,
     counts: counts({ ok: 8, ng: 1, untested: 1 }),
     runs: [makeRunSummary()],
+    time: { elapsedSec: 0, waitingSec: 0, loggedSec: 0 },
     createdBy: userRef(1, 'Alice Tester'),
     createdAt: T0,
     updatedAt: T0,
@@ -117,6 +119,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     counts: counts({ ok: 8, ng: 1, untested: 1 }),
     suggestedJudgement: 'not_pass',
     sourceRun: null,
+    time: { elapsedSec: 0, waitingSec: 0, loggedSec: 0 },
     build: null,
     estimate: { totalMinutes: 60, remainingMinutes: 10 },
     createdAt: T0,

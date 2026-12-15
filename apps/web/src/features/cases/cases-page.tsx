@@ -12,11 +12,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useT } from '@/lib/i18n';
 import {
   downloadSuiteExport,
   useCase,
+  useCaseFacets,
   useCases,
   useSectionTree,
   useSuites,
@@ -28,10 +30,18 @@ import { useProject } from '@/providers/project-provider';
 import { CaseDetail } from './case-detail';
 import { CaseFormDialog } from './case-form';
 import { CaseListPanel } from './case-list-panel';
+import { SectionsToggle } from './sections-toggle';
 import { SuitePanel } from './suite-panel';
+import { pageSizeOf } from '@/components/common/paging-footer';
+import { useAuth } from '@/providers/auth-provider';
+import { useOptions } from '@/services/options';
 import { useCasesUrlState } from './use-cases-url-state';
 
 const NO_IDS: ReadonlySet<number> = new Set();
+
+/** The suite and section panel, folded or not (owner's choice 3B), remembered per browser. */
+const SECTIONS_PANEL_KEY = 'tmt:casesSectionsPanel';
+const PANEL_STATES = ['open', 'closed'] as const;
 
 /** Test case library: suite + section tree, searchable case table, detail panel and editor. */
 export function CasesPage() {
@@ -57,19 +67,35 @@ function CaseLibrary() {
   const suiteList = useMemo(() => suites.data ?? [], [suites.data]);
   const suite = suiteList.find((s) => s.id === url.suiteId) ?? suiteList[0] ?? null;
   const tree = useSectionTree(projectId, suite?.id ?? null);
-  const cases = useCases(projectId, suite?.id ?? null, {
+  const { user } = useAuth();
+  const options = useOptions();
+  const ownerIds = url.owners.flatMap((p) => (p === 'me' ? (user ? [user.id] : []) : [p]));
+  const listFilters = {
     sectionId: url.unsectioned ? undefined : (url.sectionId ?? undefined),
     unsectioned: url.unsectioned || undefined,
     q: url.q || undefined,
-    caseType: url.caseType ?? undefined,
-    status: url.status ?? undefined,
+    caseType: url.types.length > 0 ? url.types : undefined,
+    status: url.statuses.length > 0 ? url.statuses : undefined,
     priority: url.priority.length > 0 ? url.priority : undefined,
+    ownerId: ownerIds.length > 0 ? ownerIds : undefined,
     tag: url.tag || undefined,
+  };
+  const sizes = options.data?.paging.listPageSizes ?? [];
+  const pageSize = pageSizeOf(url.size, sizes, options.data?.paging.listDefaultPageSize ?? 0);
+  // The lists wait for the options: the server's page size comes from there.
+  const cases = useCases(projectId, pageSize > 0 ? (suite?.id ?? null) : null, {
+    ...listFilters,
+    sort: url.sort ?? undefined,
+    dir: url.sort ? url.dir : undefined,
     page: url.page,
+    pageSize,
   });
+  const facets = useCaseFacets(projectId, suite?.id ?? null, listFilters);
   const openCase = useCase(projectId, url.caseId);
   const editor = useModalTarget<{ testCase: TestCaseDTO | null }>();
   const wide = useMediaQuery('(min-width: 100em)');
+  const [panel, setPanel] = useStoredChoice(SECTIONS_PANEL_KEY, PANEL_STATES, 'open');
+  const panelOpen = panel === 'open';
 
   // A case linked from elsewhere may belong to another suite: switch to it.
   const linkedSuiteId = openCase.data?.suiteId;
@@ -89,9 +115,10 @@ function CaseLibrary() {
     url.sectionId,
     url.unsectioned,
     url.q,
-    url.caseType,
-    url.status,
+    url.types.join(','),
+    url.statuses.join(','),
     url.priority.join(','),
+    url.owners.join(','),
     url.tag,
   ].join('|');
   const [selection, setSelection] = useState({ scope, ids: NO_IDS });
@@ -206,28 +233,56 @@ function CaseLibrary() {
       <div
         className={cn(
           'grid items-start gap-4',
-          inlineDetail
-            ? 'min-[62em]:grid-cols-[260px_minmax(0,1fr)_minmax(380px,460px)]'
-            : 'min-[62em]:grid-cols-[280px_minmax(0,1fr)]',
+          panelOpen
+            ? inlineDetail
+              ? 'min-[62em]:grid-cols-[260px_minmax(0,1fr)_minmax(380px,460px)]'
+              : 'min-[62em]:grid-cols-[280px_minmax(0,1fr)]'
+            : inlineDetail && 'grid-cols-[minmax(0,1fr)_minmax(380px,460px)]',
         )}
       >
-        <SuitePanel
-          suites={suiteList}
-          suite={suite}
-          tree={tree}
-          sectionId={url.sectionId}
-          unsectioned={url.unsectioned}
-          onSuiteChange={(id) =>
-            update({ suiteId: id, sectionId: null, unsectioned: false, caseId: null })
-          }
-          onSectionChange={(id) => update({ sectionId: id, unsectioned: false })}
-          onUnsectionedSelect={() => update({ unsectioned: true })}
-        />
+        {panelOpen && (
+          <SuitePanel
+            suites={suiteList}
+            suite={suite}
+            tree={tree}
+            sectionId={url.sectionId}
+            unsectioned={url.unsectioned}
+            onSuiteChange={(id) =>
+              update({ suiteId: id, sectionId: null, unsectioned: false, caseId: null })
+            }
+            onSectionChange={(id) => update({ sectionId: id, unsectioned: false })}
+            onUnsectionedSelect={() => update({ unsectioned: true })}
+          />
+        )}
         <CaseListPanel
+          leading={
+            <SectionsToggle
+              open={panelOpen}
+              onToggle={() => setPanel(panelOpen ? 'closed' : 'open')}
+              suites={suiteList}
+              suite={suite}
+              onSuiteChange={(id) =>
+                update({ suiteId: id, sectionId: null, unsectioned: false, caseId: null })
+              }
+              sectionName={
+                url.unsectioned
+                  ? t('Unsectioned')
+                  : url.sectionId
+                    ? sectionName(url.sectionId)
+                    : null
+              }
+              onClearSection={() => update({ sectionId: null, unsectioned: false })}
+            />
+          }
           suite={suite}
           tree={tree.data}
           url={url}
           onFilter={update}
+          onClearAll={() =>
+            update({ q: '', types: [], statuses: [], priority: [], owners: [], tag: '' })
+          }
+          counts={facets.data}
+          sizes={sizes}
           cases={cases}
           showSection={!selectedNode || selectedNode.children.length > 0}
           onOpen={(tc) => openCaseId(tc.id)}

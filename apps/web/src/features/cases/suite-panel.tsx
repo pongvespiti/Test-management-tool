@@ -126,14 +126,7 @@ export function SuitePanel({
     <Card className="min-w-0 gap-3 px-3 py-3">
       <div className="grid gap-2">
         <Label htmlFor={suiteSelectId}>{t('Suite')}</Label>
-        <ComboboxSelect
-          id={suiteSelectId}
-          options={suites.map((s) => ({ value: String(s.id), label: `${s.name} (${s.prefix})` }))}
-          value={String(suite.id)}
-          onChange={(v) => v && onSuiteChange(Number(v))}
-          searchable={suites.length > 8}
-          searchPlaceholder={t('Search suites…')}
-        />
+        <SuitePicker id={suiteSelectId} suites={suites} suite={suite} onChange={onSuiteChange} />
       </div>
       <div>
         <FieldCaption>{t('Sections')}</FieldCaption>
@@ -187,5 +180,36 @@ export function SuitePanel({
         />
       )}
     </Card>
+  );
+}
+
+/** The suite picker of the library ("Unit operation test (UO)"), in the panel or the filter bar. */
+export function SuitePicker({
+  suites,
+  suite,
+  onChange,
+  id,
+  className,
+  'aria-label': ariaLabel,
+}: {
+  suites: SuiteDTO[];
+  suite: SuiteDTO;
+  onChange: (suiteId: number) => void;
+  id?: string;
+  className?: string;
+  'aria-label'?: string;
+}) {
+  const t = useT();
+  return (
+    <ComboboxSelect
+      id={id}
+      aria-label={ariaLabel}
+      className={className}
+      options={suites.map((s) => ({ value: String(s.id), label: `${s.name} (${s.prefix})` }))}
+      value={String(suite.id)}
+      onChange={(v) => v && onChange(Number(v))}
+      searchable={suites.length > 8}
+      searchPlaceholder={t('Search suites…')}
+    />
   );
 }

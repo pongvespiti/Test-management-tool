@@ -2,23 +2,17 @@
 
 import type { CaseSetDTO } from '@tmt/shared';
 import { ListPlus, Plus } from 'lucide-react';
-import { Suspense, useCallback, useMemo } from 'react';
-import { ComboboxSelect } from '@/components/common/combobox-select';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState, Spinner } from '@/components/common/error-alert';
+import { SearchInput } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
+import { RowMenu } from '@/components/common/row-menu';
+import { SimpleListGroup, SimpleListRow } from '@/components/common/simple-list';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { formatDateTime, formatRelative } from '@/lib/format';
@@ -26,9 +20,10 @@ import { toId } from '@/lib/forms';
 import { useT } from '@/lib/i18n';
 import { useProject } from '@/providers/project-provider';
 import { useCaseSets } from '@/services/case-sets';
-import { useSuites } from '@/services/library';
 import { CaseSetDetail } from './case-set-detail';
 import { CaseSetForm } from './case-set-form';
+import { caseSetMatches, groupCaseSetsBySuite } from './case-set-model';
+import { useConfirmDeleteCaseSet } from './use-delete-case-set';
 
 /** Case sets: named lists of cases of one suite, reused when creating or filling runs. */
 export function CaseSetsPage() {
@@ -49,26 +44,31 @@ function CaseSets() {
   const t = useT();
   const { projectId, can } = useProject();
   const [params, setParams] = useUrlSearchParams();
-  const suiteId = toId(params.get('suite'));
   const selectedId = toId(params.get('set'));
-  const suites = useSuites(projectId);
-  const list = useCaseSets(projectId, suiteId);
+  const list = useCaseSets(projectId);
   const sets = useMemo(() => list.data ?? [], [list.data]);
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const found = useMemo(() => sets.filter((s) => caseSetMatches(s, needle)), [sets, needle]);
+  const groups = useMemo(() => groupCaseSetsBySuite(found), [found]);
   const editor = useModalTarget<{ caseSet: CaseSetDTO | null }>();
+  const canWrite = can('writeLibrary');
 
-  const set = useCallback(
-    (key: 'suite' | 'set', value: number | null) =>
+  const select = useCallback(
+    (id: number | null) =>
       setParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (value === null) next.delete(key);
-        else next.set(key, String(value));
-        if (key === 'suite') next.delete('set');
+        if (id === null) next.delete('set');
+        else next.set('set', String(id));
         return next;
       }),
     [setParams],
   );
+  const confirmDelete = useConfirmDeleteCaseSet((s) => {
+    if (s.id === selectedId) select(null);
+  });
 
-  const newButton = can('writeLibrary') && (
+  const newButton = canWrite && (
     <Button onClick={() => editor.open({ caseSet: null })}>
       <Plus />
       {t('New case set')}
@@ -85,86 +85,87 @@ function CaseSets() {
         )}
         actions={newButton}
       />
-      <Card className="gap-0 py-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
-          <ComboboxSelect
-            aria-label={t('Suite')}
-            className="w-[280px] max-w-full"
-            options={(suites.data ?? []).map((s) => ({ value: String(s.id), label: s.name }))}
-            value={suiteId === null ? null : String(suiteId)}
-            onChange={(v) => set('suite', toId(v))}
-            placeholder={t('All suites')}
-            clearLabel={t('All suites')}
-            emptyText={t('No suites')}
-          />
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {t('{count} sets', { count: sets.length })}
-          </p>
-        </div>
-        <div className="border-t">
-          <QueryState query={list}>
-            {sets.length === 0 ? (
-              <EmptyState
-                icon={<ListPlus className="size-6" strokeWidth={1.6} />}
-                title={t('No case sets yet')}
-                description={t(
-                  'In Test cases, select cases and choose Add to case set, or create an empty set here.',
-                )}
-              />
-            ) : (
-              <Table className="min-w-[620px]">
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>{t('Name')}</TableHead>
-                    <TableHead className="w-[200px]">{t('Suite')}</TableHead>
-                    <TableHead className="w-[90px] text-right">{t('Cases')}</TableHead>
-                    <TableHead className="w-[170px]">{t('Updated')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sets.map((s) => (
-                    <TableRow
-                      key={s.id}
-                      aria-label={s.name}
-                      tabIndex={0}
-                      className="cursor-pointer"
-                      onClick={() => set('set', s.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          set('set', s.id);
+      <Card className="gap-0 overflow-hidden py-0">
+        <QueryState query={list}>
+          {sets.length === 0 ? (
+            <EmptyState
+              icon={<ListPlus className="size-6" strokeWidth={1.6} />}
+              title={t('No case sets yet')}
+              description={t(
+                'In Test cases, select cases and choose Add to case set, or create an empty set here.',
+              )}
+            />
+          ) : (
+            <>
+              <div className="p-4">
+                <SearchInput
+                  aria-label={t('Search case sets')}
+                  placeholder={t('Search name, description or suite')}
+                  value={q}
+                  onValueChange={setQ}
+                  count={
+                    needle
+                      ? t('{shown} of {total}', { shown: found.length, total: sets.length })
+                      : t('{count} sets', { count: sets.length })
+                  }
+                />
+              </div>
+              {found.length === 0 ? (
+                <p className="border-t px-5 py-6 text-sm text-muted-foreground">
+                  {t('No case sets match the search.')}
+                </p>
+              ) : (
+                groups.map((g) => (
+                  <SimpleListGroup key={g.suiteId} name={g.suiteName} count={g.sets.length}>
+                    {g.sets.map((s) => (
+                      <SimpleListRow
+                        key={s.id}
+                        title={s.name}
+                        subtitle={s.description ?? undefined}
+                        active={s.id === selectedId}
+                        onOpen={() => select(s.id)}
+                        meta={
+                          <span
+                            title={
+                              s.updatedBy
+                                ? `${formatDateTime(s.updatedAt)} · ${s.updatedBy.displayName}`
+                                : formatDateTime(s.updatedAt)
+                            }
+                          >
+                            {t('{count} cases', { count: s.caseCount })} ·{' '}
+                            {formatRelative(s.updatedAt)}
+                          </span>
                         }
-                      }}
-                    >
-                      <TableCell className="max-w-0 whitespace-normal">
-                        <p className="truncate text-sm font-medium">{s.name}</p>
-                        {s.description && (
-                          <p className="truncate text-xs text-muted-foreground">{s.description}</p>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{s.suiteName}</TableCell>
-                      <TableCell className="text-right">{s.caseCount}</TableCell>
-                      <TableCell>
-                        <p
-                          className="text-sm text-muted-foreground"
-                          title={formatDateTime(s.updatedAt)}
-                        >
-                          {formatRelative(s.updatedAt)}
-                        </p>
-                        {s.updatedBy && (
-                          <p className="text-xs text-muted-foreground">{s.updatedBy.displayName}</p>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </QueryState>
-        </div>
+                        menu={
+                          <RowMenu
+                            name={s.name}
+                            items={[
+                              { label: 'Open|menu', onSelect: () => select(s.id) },
+                              {
+                                label: 'Edit',
+                                onSelect: () => editor.open({ caseSet: s }),
+                                visible: canWrite,
+                              },
+                              {
+                                label: 'Delete',
+                                onSelect: () => confirmDelete(s),
+                                destructive: true,
+                                visible: canWrite,
+                              },
+                            ]}
+                          />
+                        }
+                      />
+                    ))}
+                  </SimpleListGroup>
+                ))
+              )}
+            </>
+          )}
+        </QueryState>
       </Card>
 
-      <Sheet open={selectedId !== null} onOpenChange={(o) => !o && set('set', null)}>
+      <Sheet open={selectedId !== null} onOpenChange={(o) => !o && select(null)}>
         <SheetContent aria-describedby={undefined} className="w-full gap-0 sm:max-w-[640px]">
           <SheetHeader className="border-b px-6 py-4">
             <SheetTitle>{t('Case set')}</SheetTitle>
@@ -174,7 +175,7 @@ function CaseSets() {
               <CaseSetDetail
                 id={selectedId}
                 onEdit={(s) => editor.open({ caseSet: s })}
-                onDeleted={() => set('set', null)}
+                onDeleted={() => select(null)}
               />
             )}
           </div>
@@ -193,10 +194,10 @@ function CaseSets() {
               key={editor.key}
               projectId={projectId}
               caseSet={editor.target.caseSet}
-              defaultSuiteId={suiteId}
+              defaultSuiteId={null}
               onDone={(saved) => {
                 editor.close();
-                if (saved && !editor.target?.caseSet) set('set', saved.id);
+                if (saved && !editor.target?.caseSet) select(saved.id);
               }}
             />
           )}

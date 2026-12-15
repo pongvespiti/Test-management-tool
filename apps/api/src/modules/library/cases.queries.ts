@@ -6,9 +6,12 @@ import { Prisma, type Suite, type TestCase } from '@tmt/database';
 import {
   displayId,
   type CasePriority,
+  type CaseFacetsDTO,
   type CaseSearchResultDTO,
+  type CaseSort,
   type CaseStatus,
   type CaseType,
+  type SortDirection,
   type TestCaseDTO,
 } from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
@@ -23,9 +26,11 @@ export interface CaseFilter {
   sectionIds?: number[];
   /** Only cases outside any section. */
   unsectioned?: boolean;
-  caseType?: CaseType;
-  status?: CaseStatus;
+  caseType?: CaseType[];
+  status?: CaseStatus[];
   priority?: CasePriority[];
+  /** Cases of these owners. */
+  ownerIds?: number[];
   /** One tag, compared case-insensitively. */
   tag?: string;
   /** Free text searched in every text column, tags, steps and custom values (LIKE-escaped). */
@@ -43,8 +48,15 @@ export function caseFilterSql(suiteId: number, f: CaseFilter = {}): Prisma.Sql {
     );
   }
   if (f.unsectioned) conds.push(Prisma.sql`tc.section_id IS NULL`);
-  if (f.caseType) conds.push(Prisma.sql`tc.case_type::text = ${f.caseType}`);
-  if (f.status) conds.push(Prisma.sql`tc.status::text = ${f.status}`);
+  if (f.caseType && f.caseType.length > 0) {
+    conds.push(Prisma.sql`tc.case_type::text IN (${Prisma.join(f.caseType)})`);
+  }
+  if (f.status && f.status.length > 0) {
+    conds.push(Prisma.sql`tc.status::text IN (${Prisma.join(f.status)})`);
+  }
+  if (f.ownerIds && f.ownerIds.length > 0) {
+    conds.push(Prisma.sql`tc.owner_id IN (${Prisma.join(f.ownerIds)})`);
+  }
   if (f.priority && f.priority.length > 0) {
     conds.push(Prisma.sql`tc.priority::text IN (${Prisma.join(f.priority)})`);
   }
@@ -129,21 +141,92 @@ export async function countCases(db: Db, where: Prisma.Sql): Promise<number> {
   return row?.total ?? 0;
 }
 
+type CaseFacetField = keyof CaseFacetsDTO;
+
+/** Filters a menu leaves out when it counts its own values. */
+export const CASE_FACET_LEFT_OUT: Record<CaseFacetField, readonly (keyof CaseFilter)[]> = {
+  status: ['status'],
+  priority: ['priority'],
+  type: ['caseType'],
+  owner: ['ownerIds'],
+  tag: ['tag'],
+};
+
+/** What each menu groups by (alias `tc`); the tag menu counts every tag of a case once. */
+const FACET_SQL: Record<CaseFacetField, { from: Prisma.Sql; key: Prisma.Sql }> = {
+  status: { from: Prisma.sql`test_cases tc`, key: Prisma.sql`tc.status::text` },
+  priority: { from: Prisma.sql`test_cases tc`, key: Prisma.sql`tc.priority::text` },
+  type: { from: Prisma.sql`test_cases tc`, key: Prisma.sql`tc.case_type::text` },
+  owner: { from: Prisma.sql`test_cases tc`, key: Prisma.sql`tc.owner_id::text` },
+  tag: {
+    from: Prisma.sql`test_cases tc, LATERAL (SELECT DISTINCT lower(t) AS tag FROM unnest(tc.tags) AS t) tg`,
+    key: Prisma.sql`tg.tag`,
+  },
+};
+
 /**
- * Cases matching a {@link caseFilterSql} clause in library order: section tree order (unsectioned
- * first), then sort order and case number. One page, or every case when `page` is omitted.
+ * Value counts of the list filter menus: each menu counts the live cases that match every OTHER
+ * filter (`filterOf` gives the filter without that menu's own keys), so ticking a value never
+ * hides its siblings.
+ */
+export async function caseFacets(
+  db: Db,
+  suiteId: number,
+  filterOf: (leftOut: readonly (keyof CaseFilter)[]) => CaseFilter,
+): Promise<CaseFacetsDTO> {
+  const out = {} as CaseFacetsDTO;
+  for (const field of Object.keys(FACET_SQL) as CaseFacetField[]) {
+    const { from, key } = FACET_SQL[field];
+    const where = caseFilterSql(suiteId, filterOf(CASE_FACET_LEFT_OUT[field]));
+    const rows = await db.$queryRaw<{ key: string | null; n: number }[]>(
+      Prisma.sql`SELECT ${key} AS key, count(*)::int AS n FROM ${from} WHERE ${where} GROUP BY 1`,
+    );
+    out[field] = Object.fromEntries(rows.flatMap((r) => (r.key === null ? [] : [[r.key, r.n]])));
+  }
+  return out;
+}
+
+/** A column order of the case list (see `CASE_SORTS`). */
+export interface CaseOrder {
+  by: CaseSort;
+  dir: SortDirection;
+}
+
+/** ORDER BY of a column sort; ties fall back to the case number, empty owners last. */
+export function caseOrderSql(order: CaseOrder): Prisma.Sql {
+  const dir = order.dir === 'desc' ? Prisma.sql`DESC` : Prisma.sql`ASC`;
+  switch (order.by) {
+    case 'id':
+      return Prisma.sql`tc.seq ${dir}`;
+    case 'title':
+      return Prisma.sql`lower(tc.title) ${dir}, tc.seq`;
+    case 'owner':
+      return Prisma.sql`(SELECT lower(u.display_name) FROM users u WHERE u.id = tc.owner_id) ${dir} NULLS LAST, tc.seq`;
+    case 'updated':
+      return Prisma.sql`tc.updated_at ${dir}, tc.seq`;
+  }
+}
+
+/**
+ * Cases matching a {@link caseFilterSql} clause, by default in library order: section tree order
+ * (unsectioned first), then sort order and case number; or by a column when `order` is given.
+ * One page, or every case when `page` is omitted.
  */
 export async function orderedCases(
   db: Db,
   where: Prisma.Sql,
   tree: SectionTree,
   page?: { skip: number; take: number },
+  order?: CaseOrder,
 ): Promise<TestCase[]> {
   const limit = page ? Prisma.sql`LIMIT ${page.take} OFFSET ${page.skip}` : Prisma.empty;
+  const orderBy = order
+    ? caseOrderSql(order)
+    : Prisma.sql`array_position(string_to_array(${tree.ordered.join(',')}, ',')::int[], tc.section_id)
+        NULLS FIRST, tc.sort_order, tc.seq`;
   const ids = await db.$queryRaw<{ id: number }[]>(
     Prisma.sql`SELECT tc.id FROM test_cases tc WHERE ${where}
-      ORDER BY array_position(string_to_array(${tree.ordered.join(',')}, ',')::int[], tc.section_id)
-        NULLS FIRST, tc.sort_order, tc.seq
+      ORDER BY ${orderBy}
       ${limit}`,
   );
   if (ids.length === 0) return [];

@@ -13,7 +13,7 @@ describe('parseCasesUrl', () => {
   it('reads every parameter', () => {
     expect(
       parse(
-        'suite=2&section=11&case=9&q=fan&type=Abnormal&status=draft&priority=high, low,x&tag=wifi&page=3',
+        'suite=2&section=11&case=9&q=fan&type=Abnormal,Boundary&status=draft,ready&priority=high,low,x&owner=me,7,x&tag=wifi&sort=owner&dir=desc&page=3&size=50',
       ),
     ).toEqual({
       suiteId: 2,
@@ -21,27 +21,37 @@ describe('parseCasesUrl', () => {
       unsectioned: false,
       caseId: 9,
       q: 'fan',
-      caseType: 'Abnormal',
-      status: 'draft',
+      types: ['Abnormal', 'Boundary'],
+      statuses: ['draft', 'ready'],
       priority: ['high', 'low'],
+      owners: ['me', 7],
       tag: 'wifi',
+      sort: 'owner',
+      dir: 'desc',
       page: 3,
+      size: 50,
     });
   });
 
   it('ignores invalid values and reads `section=none`', () => {
-    expect(parse('suite=x&section=none&case=-1&type=Odd&status=done&page=0')).toEqual({
-      suiteId: null,
-      sectionId: null,
-      unsectioned: true,
-      caseId: null,
-      q: '',
-      caseType: null,
-      status: null,
-      priority: [],
-      tag: '',
-      page: 1,
-    });
+    expect(parse('suite=x&section=none&case=-1&type=Odd&status=done&sort=x&dir=up&page=0')).toEqual(
+      {
+        suiteId: null,
+        sectionId: null,
+        unsectioned: true,
+        caseId: null,
+        q: '',
+        types: [],
+        statuses: [],
+        priority: [],
+        owners: [],
+        tag: '',
+        sort: null,
+        dir: 'asc',
+        page: 1,
+        size: null,
+      },
+    );
   });
 });
 
@@ -53,19 +63,39 @@ describe('applyCasesPatch', () => {
       priority: 'critical,high',
     });
     expect(
-      patch('suite=1&q=fan&priority=low&tag=x&type=Normal', {
+      patch('suite=1&q=fan&priority=low&tag=x&type=Normal&status=draft&owner=me', {
         q: '',
         priority: [],
         tag: null,
-        caseType: undefined,
+        types: [],
+        statuses: [],
+        owners: [],
       }),
     ).toEqual({ suite: '1' });
+    expect(patch('suite=1', { types: ['Boundary'], owners: ['me', 7] })).toEqual({
+      suite: '1',
+      type: 'Boundary',
+      owner: 'me,7',
+    });
   });
 
   it('keeps the page when only the open case changes or the page is set', () => {
     expect(patch('suite=1&page=4', { caseId: 9 })).toEqual({ suite: '1', page: '4', case: '9' });
     expect(patch('suite=1&page=4', { page: 5 })).toEqual({ suite: '1', page: '5' });
     expect(patch('suite=1&page=4', { page: 1 })).toEqual({ suite: '1' });
+    expect(patch('suite=1&page=4', { size: 50 })).toEqual({ suite: '1', page: '4', size: '50' });
+  });
+
+  it('sets the column order, leaves out the default direction and resets the page', () => {
+    expect(patch('suite=1&page=3', { sort: 'title', dir: 'asc' })).toEqual({
+      suite: '1',
+      sort: 'title',
+    });
+    expect(patch('suite=1&sort=title', { sort: 'title', dir: 'desc' })).toEqual({
+      suite: '1',
+      sort: 'title',
+      dir: 'desc',
+    });
   });
 
   it('switches between a section and the unsectioned cases', () => {

@@ -2,11 +2,14 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } fr
 import { ApiTags } from '@nestjs/swagger';
 import {
   bulkCasesSchema,
+  caseFacetsQuerySchema,
   createCaseSchema,
   listCasesQuerySchema,
   searchCasesQuerySchema,
   updateCaseSchema,
   type BulkCasesInput,
+  type CaseFacetsDTO,
+  type CaseFacetsQuery,
   type CaseRunHistoryItem,
   type CaseSearchResultDTO,
   type CaseVersionDTO,
@@ -44,6 +47,18 @@ export class CasesController {
     return this.cases.list(ctx.id, suiteId, q);
   }
 
+  /** Value counts of the filter menus (each menu's own filter left out). */
+  @Get('suites/:suiteId/cases/facets')
+  @ProjectPermission('read')
+  @ApiErrorCodes('SUITE_NOT_FOUND', 'SECTION_NOT_FOUND')
+  facets(
+    @CurrentProject() ctx: ProjectContext,
+    @Param('suiteId', ID) suiteId: number,
+    @Query({ schema: caseFacetsQuerySchema }) q: CaseFacetsQuery,
+  ): Promise<CaseFacetsDTO> {
+    return this.cases.facets(ctx.id, suiteId, q);
+  }
+
   @Post('suites/:suiteId/cases')
   @ProjectPermission('writeLibrary')
   @ApiErrorCodes(
@@ -54,6 +69,7 @@ export class CasesController {
     'USE_REVIEW_ENDPOINT',
     'UNKNOWN_FIELD',
     'INVALID_OPTION',
+    'BAD_OWNER',
   )
   create(
     @CurrentProject() ctx: ProjectContext,
@@ -71,6 +87,7 @@ export class CasesController {
     'SUITE_NOT_FOUND',
     'BAD_SECTION',
     'BAD_REVIEWER',
+    'BAD_OWNER',
     'REVIEW_REQUIRED',
     'USE_REVIEW_ENDPOINT',
   )

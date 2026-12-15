@@ -50,6 +50,8 @@ import { useOptions } from '@/services/options';
 import { useTags } from '@/services/shared-steps';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
+import { useAuth } from '@/providers/auth-provider';
+import { UserSelect } from '@/components/common/user-select';
 import { useProject } from '@/providers/project-provider';
 import {
   changedKeys,
@@ -98,6 +100,7 @@ interface CaseFormProps {
 function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }: CaseFormProps) {
   const t = useT();
   const { project, can } = useProject();
+  const { user } = useAuth();
   const templates = useOptions().data?.caseTemplates;
   const templateOptions = useMemo(
     () =>
@@ -116,7 +119,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
   const [version, setVersion] = useState(testCase?.version);
   const [conflict, setConflict] = useState(false);
   const [initial, setInitial] = useState(() =>
-    toValues(testCase, defaultSectionId, reviewGated ? 'draft' : 'ready'),
+    toValues(testCase, defaultSectionId, reviewGated ? 'draft' : 'ready', user?.id ?? null),
   );
   const form = useForm<CaseFormValues>({ defaultValues: initial, resolver });
   const [offer, setOffer] = useState<'toSteps' | 'toText' | null>(null);
@@ -360,6 +363,22 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                       ))}
                     </SelectContent>
                   </Select>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="ownerId"
+              render={({ field }) => (
+                <FormItem className="w-[220px]">
+                  <FormLabel>{t('Owner')}</FormLabel>
+                  <UserSelect
+                    projectId={projectId}
+                    value={field.value}
+                    onChange={field.onChange}
+                    roles={['tester', 'lead']}
+                    aria-label={t('Owner')}
+                  />
                 </FormItem>
               )}
             />

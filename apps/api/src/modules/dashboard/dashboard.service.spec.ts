@@ -36,7 +36,7 @@ describe('dashboard', () => {
   it('scopes open defects to the release or its plans', () => {
     expect(openDefectsWhere(10, null)).toEqual({
       projectId: 10,
-      status: { in: ['new', 'open', 'in_progress', 'reopened'] },
+      status: { in: ['new', 'open', 'assigned', 'in_progress', 'reopened'] },
     });
     expect(openDefectsWhere(10, { id: 2 }).OR).toEqual([
       { releaseId: 2 },

@@ -28,6 +28,8 @@ interface PageHeaderProps {
   breadcrumbs?: Crumb[];
   /** Badges next to the eyebrow. */
   badges?: ReactNode;
+  /** Short muted text beside the title, e.g. "2 in progress". */
+  meta?: ReactNode;
   /** Adds the ⓘ with this page's help next to the title. */
   help?: HelpKey;
 }
@@ -39,6 +41,7 @@ export function PageHeader({
   actions,
   breadcrumbs,
   badges,
+  meta,
   help,
 }: PageHeaderProps) {
   const t = useT();
@@ -79,6 +82,7 @@ export function PageHeader({
               {typeof title === 'string' ? t(title) : title}
             </h1>
             {help && <PageHelp helpKey={help} />}
+            {meta && <span className="ml-1.5 text-sm text-muted-foreground">{meta}</span>}
           </div>
           {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
         </div>

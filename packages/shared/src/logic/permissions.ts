@@ -1,8 +1,9 @@
 import { ROLE_RANK, type ProjectRole } from '../enums';
 
 /**
- * True when `role` is at least `min`. Order: viewer < manager < tester < lead. A manager reads
- * everything but does not work on tests: actions of the testers are not open to managers.
+ * True when `role` is at least `min`. Order: viewer < manager = developer < tester < lead. A manager
+ * or developer reads everything but does not work on tests: actions of the testers are not open
+ * to them (what they may do is listed in `ROLE_SETS`).
  */
 export function roleAtLeast(role: ProjectRole | null | undefined, min: ProjectRole): boolean {
   if (!role) return false;
@@ -23,11 +24,11 @@ export const PERMISSIONS = {
   reopenPlan: 'lead',
   deletePlans: 'lead',
   execute: 'tester',
-  writeDefects: 'tester',
   deleteDefects: 'lead',
   manageReleases: 'lead',
   manageBuilds: 'tester',
   manageMembers: 'lead',
+  manageDefectTeams: 'lead',
   manageTemplates: 'lead',
   manageDimensions: 'lead',
   reviewCases: 'lead',
@@ -43,6 +44,10 @@ export const PERMISSIONS = {
 
 /** Actions open to a fixed set of roles (the team view: managers and leads, not testers). */
 export const ROLE_SETS = {
+  /** Report, edit, assign and move defects: developers work the defects but not the tests. */
+  writeDefects: ['developer', 'tester', 'lead'],
+  /** Comments and files on defects (other comments need `comment`). */
+  commentDefects: ['developer', 'tester', 'lead'],
   viewTeam: ['manager', 'lead'],
   assignTopics: ['manager', 'lead'],
   /** Report texts and test plan rows (not results). */

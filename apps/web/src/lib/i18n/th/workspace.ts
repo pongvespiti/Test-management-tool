@@ -27,6 +27,8 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Previous day': 'วันก่อน',
   'Next week': 'สัปดาห์ถัดไป',
   'Next day': 'วันถัดไป',
+  'Previous month': 'เดือนก่อน',
+  'Next month': 'เดือนถัดไป',
   Today: 'วันนี้',
   'Copy summary': 'คัดลอกสรุป',
   'Waiting for me': 'รอฉันอยู่',
@@ -34,18 +36,45 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
     'เคสที่มอบให้คุณ หรืออยู่ในรอบทดสอบของคุณและยังไม่มอบใคร ในแผนที่ยังไม่เสร็จ',
   'Cases show up here when a run is theirs or a case is assigned to them.':
     'เคสจะแสดงที่นี่เมื่อรอบทดสอบเป็นของคุณหรือเคสถูกมอบให้คุณ',
-  'Release · build': 'รุ่นที่ปล่อย · บิลด์',
+  'Release · build': 'รุ่นที่ปล่อย · Build',
   'Showing the first {count} of {total} cases (NG and blocked first).':
     'แสดง {count} จาก {total} เคสแรก (NG และถูกบล็อกก่อน)',
   'Cases tested': 'เคสที่ทดสอบ',
   'Time spent': 'เวลาที่ใช้',
-  'Results by release and build': 'ผลตามรุ่นที่ปล่อยและบิลด์',
+  'Results by release and build': 'ผลตามรุ่นที่ปล่อยและBuild',
   'No results recorded in this period': 'ไม่มีผลที่บันทึกในช่วงนี้',
   'Results recorded on a run appear here.': 'ผลที่บันทึกในรอบทดสอบจะแสดงที่นี่',
   'Each case is counted once, by its latest result in the period.':
     'แต่ละเคสนับครั้งเดียว ตามผลล่าสุดในช่วงเวลานั้น',
   'By day': 'รายวัน',
+  'Quick filters': 'ตัวกรองด่วน',
+  'Waiting for {name}': 'รอ {name} อยู่',
+  'Cases assigned to {name}, or in their runs and not assigned to anyone, in plans that are not completed.':
+    'เคสที่มอบให้ {name} หรืออยู่ในรอบทดสอบของเขาและยังไม่มอบใคร ในแผนที่ยังไม่เสร็จ',
+  'about {time} left': 'เหลือประมาณ {time}',
+  'Nothing is waiting for {name}': 'ไม่มีอะไรรอ {name} อยู่',
+  'Defects {name} reported': 'defect ที่ {name} แจ้ง',
+  'Topics of {name}': 'หัวข้อของ {name}',
+  'Search suite, run or person': 'ค้นหา suite รอบทดสอบ หรือคน',
+  'Show only the topics of this person': 'แสดงเฉพาะหัวข้อของคนนี้',
+  'Open the work of {name}': 'เปิดงานของ {name}',
+  "Open this person's waiting cases and day / week summary":
+    'เปิดเคสที่รออยู่และสรุปรายวัน / รายสัปดาห์ของคนนี้',
+  'Open work in the release. Click a person to filter the topics below.':
+    'งานที่ยังเปิดอยู่ในรุ่นที่ปล่อย คลิกชื่อคนเพื่อกรองหัวข้อด้านล่าง',
+  'Change or clear the filters to see the topics again.':
+    'เปลี่ยนหรือล้างตัวกรองเพื่อดูหัวข้ออีกครั้ง',
+  'Filter cases': 'กรองเคส',
+  'Filter cases…': 'กรองเคส…',
+  'No case matches': 'ไม่มีเคสที่ตรงกัน',
+  'Change or clear the text to see the waiting cases again.':
+    'แก้ไขหรือลบข้อความเพื่อดูเคสที่รออยู่อีกครั้ง',
+  'NG found': 'NG ที่พบ',
+  '{name}, {count} cases': '{name} {count} เคส',
+  'Open case': 'เปิดเคส',
   Day: 'วัน',
+  Week: 'สัปดาห์',
+  Month: 'เดือน',
   'Defects I reported': 'defect ที่ฉันแจ้ง',
   // Projects
   'New project': 'โปรเจกต์ใหม่',
@@ -64,13 +93,13 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Ask a project lead or an administrator to add you as a member.':
     'ขอให้หัวหน้าโปรเจกต์หรือผู้ดูแลระบบเพิ่มคุณเป็นสมาชิก',
   // Releases
-  'Build date': 'วันที่บิลด์',
-  'What changed in this build (e.g. bug fixes)': 'บิลด์นี้เปลี่ยนอะไร (เช่น แก้บั๊ก)',
-  'Add build': 'เพิ่มบิลด์',
-  'Edit build': 'แก้ไขบิลด์',
-  'New build': 'บิลด์ใหม่',
+  'Build date': 'วันที่Build',
+  'What changed in this build (e.g. bug fixes)': 'Buildนี้เปลี่ยนอะไร (เช่น แก้บั๊ก)',
+  'Add build': 'เพิ่มBuild',
+  'Edit build': 'แก้ไขBuild',
+  'New build': 'Buildใหม่',
   'No builds yet. Add the application builds you test, e.g. 1.1.7(1.0.0).':
-    'ยังไม่มีบิลด์ เพิ่มบิลด์ของแอปที่ทดสอบ เช่น 1.1.7(1.0.0)',
+    'ยังไม่มีBuild เพิ่มBuildของแอปที่ทดสอบ เช่น 1.1.7(1.0.0)',
   'End date': 'วันสิ้นสุด',
   'Create release': 'สร้างรุ่นที่ปล่อย',
   'Edit release': 'แก้ไขรุ่นที่ปล่อย',
@@ -84,11 +113,11 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Could not load the cases.': 'โหลดเคสไม่ได้',
   'Not assigned': 'ยังไม่มอบหมาย',
   // Team
-  'Hand out {name}': 'มอบหมาย {name}',
-  'No one (take the topic back)': 'ไม่มีใคร (เอาหัวข้อคืน)',
-  'Leave empty to keep the due dates the runs already have.':
-    'เว้นว่างไว้เพื่อคงกำหนดส่งเดิมของรอบทดสอบ',
-  'Hand out': 'มอบหมาย',
+  'Assign {code}': 'มอบหมาย {code}',
+  'Change|button': 'เปลี่ยน',
+  'Only this run changes. Results already recorded stay with it.':
+    'เปลี่ยนเฉพาะรอบทดสอบนี้ ผลที่บันทึกไว้แล้วยังอยู่กับรอบทดสอบนี้',
+  'No one (take the run back)': 'ไม่มีใคร (เอารอบทดสอบคืน)',
   'Take back': 'เอาคืน',
   'Only managers and leads can open this page':
     'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
@@ -97,19 +126,21 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Who holds which topic in a release, how far they are, and what still has no owner.':
     'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
   'Load per person': 'ภาระงานต่อคน',
+  'Topic › Suite': 'หัวข้อ › ชุดทดสอบ',
+  'Change release': 'เปลี่ยนรุ่นที่ปล่อย',
+  is: 'คือ',
   'Open work in the release.': 'งานที่ยังค้างในรุ่นที่ปล่อย',
   'No open work in this release.': 'ไม่มีงานค้างในรุ่นนี้',
   Topics: 'หัวข้อ',
-  'Topic → suite → run → section → case. Hand a suite to one person with its button.':
-    'หัวข้อ → ชุดทดสอบ → รอบทดสอบ → หมวด → เคส มอบชุดทดสอบให้คนหนึ่งด้วยปุ่มของชุดนั้น',
+  'Topic › suite › run. Open a run for its sections. Hand a run to one person with its button.':
+    'หัวข้อ › ชุดทดสอบ › รอบทดสอบ เปิดรอบทดสอบเพื่อดูหมวด มอบหมายรอบทดสอบให้คนหนึ่งด้วยปุ่มของรอบนั้น',
   'No runs in this release': 'ไม่มีรอบทดสอบในรุ่นนี้',
-  'Create runs under a plan of the release, then hand their suites out here.':
-    'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายชุดทดสอบที่นี่',
+  'Create runs under a plan of the release, then hand them out here.':
+    'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายที่นี่',
   'Not handed out yet': 'ยังไม่ได้มอบหมาย',
   'Runs without a tester, and suites that have no run in this release.':
-    'รอบทดสอบที่ยังไม่มีผู้ทดสอบ และชุดทดสอบที่ยังไม่มีรอบทดสอบในรุ่นนี้',
+    'รอบทดสอบที่ยังไม่มีTester และชุดทดสอบที่ยังไม่มีรอบทดสอบในรุ่นนี้',
   'Not handed out': 'ยังไม่ได้มอบหมาย',
   '{name} · no run yet': '{name} · ยังไม่มีรอบทดสอบ',
   Assign: 'มอบหมาย',
-  'QR stickers for devices': 'สติกเกอร์ QR ของอุปกรณ์',
 };

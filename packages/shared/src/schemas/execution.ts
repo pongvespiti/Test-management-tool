@@ -5,6 +5,7 @@ import {
   COMMENT_ENTITY_TYPES,
   DEFECT_PRIORITIES,
   DEFECT_SEVERITIES,
+  DEFECT_SORTS,
   DEFECT_STATUSES,
   EXECUTED_STATUSES,
   JUDGEMENTS,
@@ -19,6 +20,8 @@ import {
 } from '../enums';
 import {
   csvList,
+  idCsv,
+  teamCsv,
   idSchema,
   optionalDate,
   optionalLine,
@@ -73,13 +76,38 @@ export const listProjectRunsQuerySchema = paginationSchema
   .extend({
     q: z.string().trim().max(200).optional(),
     planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
-    planId: idSchema.optional(),
+    planId: idCsv.optional(),
     /** The suite's topic (a suite without one stands for itself, as in the test plan). */
     topic: z.string().trim().min(1).max(200).optional(),
     /** One sub-topic = one suite. */
-    suiteId: idSchema.optional(),
-    testerId: idSchema.optional(),
-    buildId: idSchema.optional(),
+    suiteId: idCsv.optional(),
+    testerId: idCsv.optional(),
+    buildId: idCsv.optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    /**
+     * `topic`: one list in the order of the groups (Topic, then Sub topic, then most recently
+     * changed), so a page can be cut anywhere and the groups of `GET …/runs/groups` say where each
+     * group starts. Omitted: most recently changed first.
+     */
+    group: z.enum(['topic']).optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    message: '`from` must not be after `to`',
+    path: ['to'],
+  });
+export type ListProjectRunsQuery = z.infer<typeof listProjectRunsQuerySchema>;
+
+/** Same filters as the run list, without paging: every matching run is counted into its group. */
+export const listRunGroupsQuerySchema = z
+  .object({
+    q: z.string().trim().max(200).optional(),
+    planStatus: csvList(z.enum(PLAN_STATUSES)).optional(),
+    planId: idCsv.optional(),
+    topic: z.string().trim().min(1).max(200).optional(),
+    suiteId: idCsv.optional(),
+    testerId: idCsv.optional(),
+    buildId: idCsv.optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
   })
@@ -87,7 +115,7 @@ export const listProjectRunsQuerySchema = paginationSchema
     message: '`from` must not be after `to`',
     path: ['to'],
   });
-export type ListProjectRunsQuery = z.infer<typeof listProjectRunsQuerySchema>;
+export type ListRunGroupsQuery = z.infer<typeof listRunGroupsQuerySchema>;
 
 export const runCodeSchema = requiredLine(60);
 
@@ -206,6 +234,8 @@ export const setResultSchema = z.object({
   actualResult: optionalText(20000),
   remark: optionalText(20000),
   elapsedSec: z.number().int().min(0).max(864000).nullable().optional(),
+  /** Time away from the keyboard the tester chose to count (kept apart from `elapsedSec`). */
+  waitingSec: z.number().int().min(0).max(864000).nullable().optional(),
   /**
    * Step results; length must equal the run case's step count (422 STEP_COUNT_MISMATCH).
    * Omitted = keep the current step results; null = clear them.
@@ -234,6 +264,8 @@ const defectFields = {
   severity: z.enum(DEFECT_SEVERITIES),
   priority: z.enum(DEFECT_PRIORITIES),
   assigneeId: idSchema.nullable().optional(),
+  /** Sending a defect to a team assigns the team's lead unless `assigneeId` is given. */
+  fixingTeamId: idSchema.nullable().optional(),
   releaseId: idSchema.nullable().optional(),
   foundIn: optionalLine(300),
   fixedIn: optionalLine(300),
@@ -259,21 +291,35 @@ export type UpdateDefectInput = z.infer<typeof updateDefectSchema>;
 export const transitionDefectSchema = z.object({
   to: z.enum(DEFECT_STATUSES),
   comment: optionalText(5000),
+  /** Build with the fix; required to reach Ready for Verification when the defect has none. */
+  fixedInBuildId: idSchema.nullish(),
 });
 export type TransitionDefectInput = z.infer<typeof transitionDefectSchema>;
 
 export const listDefectsQuerySchema = paginationSchema.extend({
   status: csvList(z.enum(DEFECT_STATUSES)).optional(),
   severity: csvList(z.enum(DEFECT_SEVERITIES)).optional(),
-  releaseId: idSchema.optional(),
+  priority: csvList(z.enum(DEFECT_PRIORITIES)).optional(),
+  releaseId: idCsv.optional(),
   /** Defects found in or fixed in this build. */
-  buildId: idSchema.optional(),
+  buildId: idCsv.optional(),
   planId: idSchema.optional(),
   runId: idSchema.optional(),
-  assigneeId: idSchema.optional(),
+  assigneeId: idCsv.optional(),
+  /** Fixing teams (ids and/or `none` for defects sent to no team). */
+  fixingTeamId: teamCsv.optional(),
   q: z.string().trim().max(200).optional(),
+  /** Order of the list; omitted = the first of `DEFECT_SORTS` (most recently updated). */
+  sort: z.enum(DEFECT_SORTS).optional(),
 });
 export type ListDefectsQuery = z.infer<typeof listDefectsQuerySchema>;
+/** Same filters as the defect list, without paging (value counts of the filter menus). */
+export const defectFacetsQuerySchema = listDefectsQuerySchema.omit({
+  page: true,
+  pageSize: true,
+  sort: true,
+});
+export type DefectFacetsQuery = z.infer<typeof defectFacetsQuerySchema>;
 
 export const linkDefectSchema = z.object({ runCaseId: idSchema });
 
@@ -301,8 +347,8 @@ export const dashboardQuerySchema = z.object({
   releaseId: idSchema.optional(),
 });
 
-/** "My work" (mine or of another member): the day or the Monday-to-Sunday week that contains `date` (default: today). */
-export const MY_WORK_RANGES = ['day', 'week'] as const;
+/** "My work" (mine or of another member): the day, the Monday-to-Sunday week or the calendar month that contains `date` (default: today). */
+export const MY_WORK_RANGES = ['day', 'week', 'month'] as const;
 export type MyWorkRange = (typeof MY_WORK_RANGES)[number];
 export const myWorkQuerySchema = z.object({
   range: z.enum(MY_WORK_RANGES).default('day'),
@@ -331,15 +377,14 @@ export const topicsQuerySchema = z.object({
 });
 export type TopicsQuery = z.infer<typeof topicsQuerySchema>;
 
-/** Give the runs of some suites of a release to one person (null = take them away). */
-export const assignSuitesSchema = z.object({
-  releaseId: idSchema,
-  suiteIds: z.array(idSchema).min(1).max(200),
+/** Give one run to a person (null = take it away); managers and leads, who cannot edit runs. */
+export const assignRunSchema = z.object({
+  runId: idSchema,
   testerId: idSchema.nullable(),
-  /** Omitted = keep the due dates; empty = clear them. */
+  /** Omitted = keep the due date; empty = clear it. */
   dueDate: optionalDate,
 });
-export type AssignSuitesInput = z.infer<typeof assignSuitesSchema>;
+export type AssignRunInput = z.infer<typeof assignRunSchema>;
 
 // ---------------------------------------------------------------- automation (JUnit XML)
 

@@ -19,9 +19,14 @@ export const MY_WORK_ITEM_LIMIT = 100;
 const ITEM_STATUS_ORDER = { ng: 0, blocked: 1, untested: 2 } as const;
 const PRIORITY_ORDER = new Map<string, number>(CASE_PRIORITIES.map((p, i) => [p, i]));
 
-/** First and last day (inclusive) of the day / Monday-to-Sunday week that contains `date`. */
+/** First and last day (inclusive) of the day / Monday-to-Sunday week / calendar month that contains `date`. */
 export function periodOf(range: MyWorkRange, date: string): { from: string; to: string } {
   if (range === 'day') return { from: date, to: date };
+  if (range === 'month') {
+    const from = `${date.slice(0, 8)}01`;
+    const next = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 1));
+    return { from, to: addDays(next.toISOString().slice(0, 10), -1) };
+  }
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay(); // 0 = Sunday
   const from = addDays(date, -((weekday + 6) % 7));
   return { from, to: addDays(from, 6) };
@@ -51,6 +56,7 @@ export interface MyResultRow {
   runCaseId: number;
   status: ResultStatus;
   elapsedSec: number | null;
+  waitingSec: number | null;
   day: string;
   releaseId: number | null;
   buildId: number | null;
@@ -68,6 +74,7 @@ export interface MyResultsSummary {
   executed: number;
   counts: StatusCounts;
   elapsedSec: number;
+  waitingSec: number;
   days: MyWorkDayDTO[];
   groups: MyGroupAggregate[];
 }
@@ -104,10 +111,12 @@ export function summarizeMyResults(rows: MyResultRow[], days: string[]): MyResul
   };
 
   let elapsedSec = 0;
+  let waitingSec = 0;
   for (const row of rows) {
     latest.set(row.runCaseId, row);
     const spent = row.elapsedSec ?? 0;
     elapsedSec += spent;
+    waitingSec += row.waitingSec ?? 0;
     groupOf(row).elapsedSec += spent;
     const day = perDay.get(row.day);
     if (day) {
@@ -128,6 +137,7 @@ export function summarizeMyResults(rows: MyResultRow[], days: string[]): MyResul
     executed: latest.size,
     counts,
     elapsedSec,
+    waitingSec,
     days: days.map((date) => {
       const d = perDay.get(date)!;
       return { date, executed: d.cases.size, elapsedSec: d.elapsedSec };

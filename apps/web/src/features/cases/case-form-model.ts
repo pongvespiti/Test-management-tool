@@ -111,6 +111,8 @@ export interface CaseFormValues {
   code: string;
   title: string;
   caseType: CaseType;
+  /** User id of the owner; null = nobody. */
+  ownerId: number | null;
   status: CaseStatus;
   priority: CasePriority;
   tags: string[];
@@ -131,12 +133,15 @@ export function toValues(
   tc: TestCaseDTO | null,
   sectionId: number | null,
   defaultStatus: CaseStatus,
+  /** Owner of a new case (the person creating it). */
+  defaultOwnerId: number | null = null,
 ): CaseFormValues {
   return {
     sectionId: String((tc ? tc.sectionId : sectionId) ?? ''),
     code: tc?.code ?? '',
     title: tc?.title ?? '',
     caseType: tc?.caseType ?? 'Normal',
+    ownerId: tc ? (tc.owner?.id ?? null) : defaultOwnerId,
     status: tc?.status ?? defaultStatus,
     priority: tc?.priority ?? 'medium',
     tags: [...(tc?.tags ?? [])],
@@ -161,6 +166,7 @@ export function toBody(v: CaseFormValues, { keepBlankSteps = false } = {}) {
     code: v.code,
     title: v.title,
     caseType: v.caseType,
+    ownerId: v.ownerId,
     status: v.status,
     priority: v.priority,
     tags: v.tags,

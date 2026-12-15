@@ -23,6 +23,7 @@ describe('nextResultValues', () => {
     actualResult: 'old',
     resultRemark: 'remark',
     elapsedSec: 10,
+    waitingSec: 20,
     stepResults: [{ status: 'ok', actual: '' }],
   });
 
@@ -31,6 +32,7 @@ describe('nextResultValues', () => {
       actualResult: 'old',
       remark: 'remark',
       elapsedSec: 10,
+      waitingSec: 20,
       stepResults: [{ status: 'ok', actual: '' }],
     });
   });
@@ -42,9 +44,17 @@ describe('nextResultValues', () => {
         actualResult: null,
         remark: 'Line 1  \r\n',
         elapsedSec: null,
+        waitingSec: null,
         stepResults: [],
       }),
-    ).toEqual({ actualResult: null, remark: 'Line 1', elapsedSec: null, stepResults: null });
+    ).toEqual({
+      actualResult: null,
+      remark: 'Line 1',
+      elapsedSec: null,
+      waitingSec: null,
+      stepResults: null,
+    });
+    expect(nextResultValues(current, { status: 'ok', waitingSec: 90 }).waitingSec).toBe(90);
     expect(
       nextResultValues(current, {
         status: 'ng',

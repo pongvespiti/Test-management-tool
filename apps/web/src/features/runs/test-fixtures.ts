@@ -60,6 +60,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
     sourceRun: null,
     build: null,
     estimate: { totalMinutes: 60, remainingMinutes: 30 },
+    time: { elapsedSec: 0, waitingSec: 0, loggedSec: 0 },
     createdAt: T0,
     updatedAt: T0,
     ...overrides,
@@ -96,6 +97,7 @@ export function makeRunCase(overrides: Partial<RunCaseDTO> = {}): RunCaseDTO {
     executedBy: null,
     executedAt: null,
     elapsedSec: null,
+    waitingSec: null,
     stepResults: null,
     defectCount: 0,
     attachmentCount: 0,
@@ -107,7 +109,16 @@ export function makeDetail(
   rc: RunCaseDTO,
   overrides: Partial<RunCaseDetailDTO> = {},
 ): RunCaseDetailDTO {
-  return { ...rc, history: [], attachments: [], defects: [], otherRuns: [], ...overrides };
+  return {
+    ...rc,
+    history: [],
+    attachments: [],
+    defects: [],
+    otherRuns: [],
+    caseCreatedBy: null,
+    caseOwner: null,
+    ...overrides,
+  };
 }
 
 export function makeDefectItem(overrides: Partial<DefectListItem> = {}): DefectListItem {
@@ -119,6 +130,7 @@ export function makeDefectItem(overrides: Partial<DefectListItem> = {}): DefectL
     priority: 'high',
     status: 'open',
     assignee: bob,
+    fixingTeam: null,
     release: { id: 4, name: 'FW 2.4.0' },
     foundInBuild: null,
     fixedInBuild: null,

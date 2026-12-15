@@ -116,8 +116,10 @@ export const CASE_STATUS_TONES: Record<CaseStatus, Tone> = {
 export const DEFECT_STATUS_TONES: Record<DefectStatus, Tone> = {
   new: GRAY,
   open: BLUE,
+  assigned: VIOLET,
   in_progress: ORANGE,
   resolved: GREEN,
+  ready_for_verification: TEAL,
   closed: GRAY,
   reopened: RED,
   rejected: { fg: '#868E96', bg: '#F8F9FA', border: '#DEE2E6' },
@@ -156,7 +158,13 @@ export const MATRIX_TONES: Record<MatrixCell, Tone> = {
   nt: GRAY,
 };
 
-export const ROLE_TONES = { lead: VIOLET, manager: TEAL, tester: BLUE, viewer: GRAY } as const;
+export const ROLE_TONES = {
+  lead: VIOLET,
+  manager: TEAL,
+  developer: ORANGE,
+  tester: BLUE,
+  viewer: GRAY,
+} as const;
 
 export const labels = {
   result: RESULT_LABELS,

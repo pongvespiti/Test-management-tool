@@ -3,6 +3,7 @@ import {
   Prisma,
   type RunCase,
   type RunCaseResult,
+  type RunTimeEntry,
   type Suite,
   type TestPlan,
   type TestRun,
@@ -20,11 +21,13 @@ import {
   type ResultStatus,
   type RunCaseDTO,
   type RunDTO,
+  type RunTimeDTO,
   type RunRef,
   type RunStepDTO,
   type RunSummaryDTO,
   type StatusCounts,
   type StepResultDTO,
+  type TimeEntryDTO,
   type UserRef,
 } from '@tmt/shared';
 import { dateOnly, iso, refOf } from '../../common/users/user-refs.js';
@@ -32,6 +35,18 @@ import { fieldDefsOf } from '../library/library.mapper.js';
 
 /** Sum of case estimates of a run; remaining = untested run cases only. */
 export type RunEstimate = RunDTO['estimate'];
+
+export function emptyRunTime(): RunTimeDTO {
+  return { elapsedSec: 0, waitingSec: 0, loggedSec: 0 };
+}
+
+export function addRunTime(a: RunTimeDTO, b: RunTimeDTO): RunTimeDTO {
+  return {
+    elapsedSec: a.elapsedSec + b.elapsedSec,
+    waitingSec: a.waitingSec + b.waitingSec,
+    loggedSec: a.loggedSec + b.loggedSec,
+  };
+}
 
 /** Suite fields shown in a RunDTO. */
 export type RunSuite = Pick<Suite, 'id' | 'name' | 'prefix' | 'fieldDefs' | 'topic' | 'sortOrder'>;
@@ -72,6 +87,7 @@ export function toRunDTO(
   sourceRun: RunRef | null = null,
   estimate: RunEstimate = { totalMinutes: 0, remainingMinutes: 0 },
   build: NamedRef | null = null,
+  time: RunTimeDTO = emptyRunTime(),
 ): RunDTO {
   return {
     id: run.id,
@@ -104,6 +120,7 @@ export function toRunDTO(
     sourceRun,
     build,
     estimate,
+    time,
     createdAt: run.createdAt.toISOString(),
     updatedAt: run.updatedAt.toISOString(),
   };
@@ -144,6 +161,7 @@ export function toRunCaseDTO(
     executedBy: refOf(users, rc.executedById),
     executedAt: iso(rc.executedAt),
     elapsedSec: rc.elapsedSec,
+    waitingSec: rc.waitingSec,
     stepResults: stepResultsOf(rc.stepResults),
     defectCount,
     attachmentCount,
@@ -160,6 +178,7 @@ export function toResultHistoryDTO(
     actualResult: h.actualResult,
     remark: h.remark,
     elapsedSec: h.elapsedSec,
+    waitingSec: h.waitingSec,
     stepResults: stepResultsOf(h.stepResults),
     source: h.source,
     executedBy: refOf(users, h.executedById),
@@ -173,6 +192,7 @@ export function toRunSummaryDTO(
   suiteName: string,
   counts: StatusCounts,
   sourceRun: RunRef | null,
+  time: RunTimeDTO = emptyRunTime(),
 ): RunSummaryDTO {
   return {
     id: run.id,
@@ -183,6 +203,7 @@ export function toRunSummaryDTO(
     counts,
     judgement: run.judgement,
     sourceRun,
+    time,
   };
 }
 
@@ -219,6 +240,7 @@ export function toPlanDTO(
     templateId: p.templateId,
     signedCopy: parts.signedCopy,
     counts: total,
+    time: parts.runs.reduce((sum, r) => addRunTime(sum, r.time), emptyRunTime()),
     runs: parts.runs,
     createdBy: refOf(parts.users, p.createdById),
     createdAt: p.createdAt.toISOString(),
@@ -256,5 +278,25 @@ export function toCaseRunHistoryItem(
     actualResult: r.actualResult,
     executedBy: refOf(users, r.executedById),
     executedAt: iso(r.executedAt),
+  };
+}
+
+/** A time entry row with its person; `users` is the batch-loaded refs. */
+export function toTimeEntryDTO(
+  row: Pick<
+    RunTimeEntry,
+    'id' | 'runId' | 'userId' | 'kind' | 'seconds' | 'note' | 'workedOn' | 'createdAt'
+  >,
+  users: Map<number, UserRef>,
+): TimeEntryDTO {
+  return {
+    id: row.id,
+    runId: row.runId,
+    user: refOf(users, row.userId),
+    kind: row.kind,
+    seconds: row.seconds,
+    note: row.note,
+    date: row.workedOn.toISOString().slice(0, 10),
+    createdAt: row.createdAt.toISOString(),
   };
 }

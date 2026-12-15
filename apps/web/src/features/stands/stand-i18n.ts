@@ -1,4 +1,4 @@
-import { format, formatDistanceToNow, isValid, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale/th';
 import { useCallback, useMemo } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
@@ -26,6 +26,14 @@ export const STANDS_TH: Readonly<Record<string, string>> = {
   'Find a model': 'ค้นหารุ่น',
   'Find a model, e.g. ACU-35': 'ค้นหารุ่น เช่น ACU-35',
   Language: 'ภาษา',
+  'Needs attention': 'ต้องดูแล',
+  '{n} open': 'เปิดอยู่ {n}',
+  Kind: 'ประเภท',
+  Problems: 'ปัญหา',
+  'Nothing needs attention.': 'ไม่มีอะไรต้องดูแล',
+  '{stand} · from {name}': '{stand} · จาก {name}',
+  '{stand} · from {name} · needed by {date}': '{stand} · จาก {name} · ต้องการภายใน {date}',
+  'Find a stand or unit': 'ค้นหาสแตนด์หรือยูนิต',
 
   // QR page, problems and stickers
   'Test stand': 'สแตนด์ทดสอบ',
@@ -255,11 +263,11 @@ export const STANDS_TH: Readonly<Record<string, string>> = {
   'Start time': 'เวลาเริ่ม',
   'End time': 'เวลาสิ้นสุด',
   To: 'ถึง',
-  'Who tests': 'ผู้ทดสอบ',
+  'Who tests': 'Tester',
   'Enter both times, or none': 'ใส่เวลาให้ครบทั้งสองช่อง',
   'The end time is before the start time': 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม',
   'Use HH:mm, e.g. 09:30': 'ใช้รูปแบบ ชม:นาที เช่น 09:30',
-  'Testing: {name}': 'ผู้ทดสอบ: {name}',
+  'Testing: {name}': 'Tester: {name}',
   History: 'ประวัติ',
   'Units on stands': 'แอร์ที่เคยติดตั้ง',
   'Technician work': 'งานของช่าง',
@@ -323,7 +331,7 @@ export function useStandsT(): StandsT {
   return useCallback((text, vars) => standsText(locale, text, vars), [locale]);
 }
 
-/** Dates in the page's language: `Nov 16, 2026` / `16 พ.ย. 2026`, and `3 hours ago` / `3 ชั่วโมงที่แล้ว`. */
+/** Dates in the page's language: `Nov 16, 2026` / `16 พ.ย. 2026`, and `3 days ago` / `3 วันที่แล้ว`. */
 export function useStandsDates() {
   const { locale } = useLocale();
   return useMemo(() => {
@@ -335,11 +343,7 @@ export function useStandsDates() {
         if (!d || !isValid(d)) return '—';
         return thai ? format(d, 'd MMM yyyy', { locale: th }) : formatDate(v);
       },
-      relative: (v: string | null | undefined) => {
-        const d = parse(v);
-        if (!d || !isValid(d)) return '—';
-        return thai ? formatDistanceToNow(d, { addSuffix: true, locale: th }) : formatRelative(v);
-      },
+      relative: (v: string | null | undefined) => formatRelative(v),
       /** `November 2026` / `พฤศจิกายน 2026`. */
       month: (year: number, month: number) =>
         format(new Date(year, month - 1, 1), 'LLLL yyyy', thai ? { locale: th } : undefined),

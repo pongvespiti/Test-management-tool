@@ -44,6 +44,7 @@ describe('builds on the releases page', () => {
         return jsonResponse([release(5, 'Step 1.1.7'), release(6, 'Step 1.1.8')]);
       }
       if (key === 'GET /api/v1/projects/3/builds') return jsonResponse(builds);
+      if (key === 'GET /api/v1/projects/3/plans') return jsonResponse([]);
       return jsonResponse({ error: { code: 'NOT_FOUND', message: key } }, 404);
     });
   };
@@ -72,6 +73,17 @@ describe('builds on the releases page', () => {
     expect(within(first).getByText('Builds (2)')).toBeInTheDocument();
     const second = screen.getByRole('region', { name: 'Builds of Step 1.1.8' });
     expect(within(second).getByText(/No builds yet/)).toBeInTheDocument();
+  });
+
+  it('folds the builds open from the release row', async () => {
+    respond();
+    const { user } = renderWithProviders(<ReleasesPage />, { project: makeProject() });
+    const row = await screen.findByRole('button', { name: 'Collapse Step 1.1.7' });
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    await user.click(row);
+    expect(screen.queryByRole('region', { name: 'Builds of Step 1.1.7' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Expand Step 1.1.7' }));
+    expect(screen.getByRole('region', { name: 'Builds of Step 1.1.7' })).toBeInTheDocument();
   });
 
   it('lets a tester add a build to a release', async () => {
@@ -107,7 +119,8 @@ describe('builds on the releases page', () => {
   it('edits a build', async () => {
     respond({ 'PATCH /api/v1/projects/3/builds/8': jsonResponse(build({ notes: 'x' })) });
     const { user } = renderWithProviders(<ReleasesPage />, { project: makeProject() });
-    await user.click(await screen.findByRole('button', { name: 'Edit build 1.1.7(2.0.0)' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions for build 1.1.7(2.0.0)' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit build' });
     expect(within(dialog).getByLabelText('Build')).toHaveValue('1.1.7(2.0.0)');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -122,7 +135,8 @@ describe('builds on the releases page', () => {
       ),
     });
     const { user } = renderWithProviders(<ReleasesPage />, { project: makeProject() });
-    await user.click(await screen.findByRole('button', { name: 'Delete build 1.1.7(2.0.0)' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions for build 1.1.7(2.0.0)' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent('Delete build “1.1.7(2.0.0)”?');
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
@@ -134,7 +148,6 @@ describe('builds on the releases page', () => {
     renderWithProviders(<ReleasesPage />, { project: makeProject({ myRole: 'viewer' }) });
     await screen.findByText('1.1.7(2.0.0)');
     expect(screen.queryByRole('button', { name: /Add build/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Edit build/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Delete build/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Actions for build/ })).not.toBeInTheDocument();
   });
 });

@@ -50,12 +50,14 @@ pnpm dev                             # API on :4000, web on :3000
 
 Open <http://localhost:3000> and sign in with a demo account:
 
-| Account        | Role in the demo project | Password                                             |
-| -------------- | ------------------------ | ---------------------------------------------------- |
-| `demo.lead`    | lead                     | `SEED_USER_PASSWORD`, or the one printed by the seed |
-| `demo.manager` | manager                  | same                                                 |
-| `demo.tester`  | tester                   | same                                                 |
-| `demo.viewer`  | viewer                   | same                                                 |
+| Account        | Role in the demo project          | Password                                             |
+| -------------- | --------------------------------- | ---------------------------------------------------- |
+| `demo.lead`    | lead                              | `SEED_USER_PASSWORD`, or the one printed by the seed |
+| `demo.manager` | manager                           | same                                                 |
+| `demo.tester`  | tester                            | same                                                 |
+| `demo.dev1`    | developer (lead of team App)      | same                                                 |
+| `demo.dev2`    | developer (lead of team Firmware) | same                                                 |
+| `demo.viewer`  | viewer                            | same                                                 |
 
 The seed needs no running server and can be repeated (an existing demo project is left alone).
 The administrator account (`admin`) is created at the first start: with an empty

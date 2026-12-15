@@ -71,6 +71,39 @@ describe('CasesService', () => {
     });
   });
 
+  describe('facets', () => {
+    it('counts every menu without its own filter', async () => {
+      mock.db.suite.findFirst.mockResolvedValue(suiteRow());
+      mock.db.$queryRaw.mockResolvedValue([
+        { key: 'ready', n: 4 },
+        { key: null, n: 1 },
+      ] as never);
+      const facets = await service.facets(10, 2, {
+        includeSubsections: true,
+        status: ['ready'],
+        ownerId: [5],
+      });
+      expect(Object.keys(facets)).toEqual(['status', 'priority', 'type', 'owner', 'tag']);
+      expect(facets.status).toEqual({ ready: 4 });
+      const sql = mock.db.$queryRaw.mock.calls.map(
+        ([q]) => (q as unknown as { text: string }).text,
+      );
+      // The status menu ignores the status filter; the others keep it.
+      expect(sql[0]).not.toContain('tc.status::text IN');
+      expect(sql[1]).toContain('tc.status::text IN');
+      // The owner menu ignores the owner filter; the status menu keeps it.
+      expect(sql[0]).toContain('tc.owner_id IN');
+      expect(sql[3]).not.toContain('tc.owner_id IN');
+    });
+
+    it('answers SECTION_NOT_FOUND for a section outside the suite', async () => {
+      mock.db.suite.findFirst.mockResolvedValue(suiteRow());
+      await expect(
+        service.facets(10, 2, { includeSubsections: true, sectionId: 9 }),
+      ).rejects.toMatchObject({ code: 'SECTION_NOT_FOUND' });
+    });
+  });
+
   describe('create', () => {
     it('stores ready as draft for a tester when review is required', async () => {
       mock.db.suite.findFirst.mockResolvedValue(suiteRow());
@@ -87,6 +120,34 @@ describe('CasesService', () => {
         action: 'created',
         summary: 'Created case Power ON',
       });
+    });
+
+    it('makes the creator the owner unless another one is given', async () => {
+      mock.db.suite.findFirst.mockResolvedValue(suiteRow());
+      mock.db.suite.update.mockResolvedValue({ nextSeq: 2 } as never);
+      mock.db.testCase.aggregate.mockResolvedValue({ _max: { sortOrder: null } } as never);
+      mock.db.testCase.create.mockImplementation((async (args: { data: object }) =>
+        caseRow({ ...(args.data as object), id: 101 })) as never);
+      await service.create(tester, me, 2, createInput);
+      expect(mock.db.testCase.create.mock.calls[0]![0].data).toMatchObject({ ownerId: 1 });
+      mock.db.user.findUnique.mockResolvedValue({
+        isAdmin: false,
+        isActive: true,
+        memberships: [{ role: 'lead' }],
+      } as never);
+      await service.create(tester, me, 2, { ...createInput, ownerId: 9 });
+      expect(mock.db.testCase.create.mock.calls[1]![0].data).toMatchObject({ ownerId: 9 });
+      await service.create(tester, me, 2, { ...createInput, ownerId: null });
+      expect(mock.db.testCase.create.mock.calls[2]![0].data).toMatchObject({ ownerId: null });
+    });
+
+    it('refuses an owner who cannot edit the library', async () => {
+      mock.db.suite.findFirst.mockResolvedValue(suiteRow());
+      mock.db.user.findUnique.mockResolvedValue(null);
+      await expect(
+        service.create(tester, me, 2, { ...createInput, ownerId: 9 }),
+      ).rejects.toMatchObject({ code: 'BAD_OWNER' });
+      expect(mock.db.testCase.create).not.toHaveBeenCalled();
     });
 
     it('validates the section and maps a duplicate code to CASE_CODE_TAKEN', async () => {
@@ -157,6 +218,21 @@ describe('CasesService', () => {
         action: 'updated',
         summary: 'Updated case x (v5) — back to draft for review',
         data: { statusReset: 'draft' },
+      });
+    });
+
+    it('changes the owner only after checking the new one', async () => {
+      mock.db.testCase.update.mockResolvedValue(caseRow({ version: 5, ownerId: 9 }));
+      mock.db.user.findUnique.mockResolvedValue({
+        isAdmin: false,
+        isActive: true,
+        memberships: [{ role: 'tester' }],
+      } as never);
+      await service.update(tester, me, 100, { ownerId: 9 });
+      expect(mock.db.testCase.update.mock.calls[0]![0].data).toMatchObject({ ownerId: 9 });
+      mock.db.user.findUnique.mockResolvedValue(null);
+      await expect(service.update(tester, me, 100, { ownerId: 12 })).rejects.toMatchObject({
+        code: 'BAD_OWNER',
       });
     });
 

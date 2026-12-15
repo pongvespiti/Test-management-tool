@@ -5,7 +5,6 @@ import { Pencil, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { CaseStatusBadge } from '@/components/common/badges';
-import { confirmAction } from '@/components/common/confirm-host';
 import { QueryState } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +15,8 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
-import { useCaseSet, useChangeCaseSetCases, useDeleteCaseSet } from '@/services/case-sets';
+import { useCaseSet, useChangeCaseSetCases } from '@/services/case-sets';
+import { useConfirmDeleteCaseSet } from './use-delete-case-set';
 
 /** One case set: its cases in library order, remove selected cases, rename, delete. */
 export function CaseSetDetail({
@@ -32,7 +32,6 @@ export function CaseSetDetail({
   const { projectId, can } = useProject();
   const query = useCaseSet(projectId, id);
   const change = useChangeCaseSetCases(projectId);
-  const remove = useDeleteCaseSet(projectId);
   const [picked, setPicked] = useState<number[]>([]);
   const canWrite = can('writeLibrary');
   const data = query.data;
@@ -47,22 +46,7 @@ export function CaseSetDetail({
     }
   };
 
-  const confirmDelete = (s: CaseSetDTO) =>
-    confirmAction({
-      title: translateNow('Delete case set “{name}”?', { name: s.name }),
-      message: 'The cases stay in the library and in existing runs.',
-      confirmLabel: 'Delete',
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await remove.mutateAsync(s.id);
-          notifySuccess(translateNow('“{name}” deleted.', { name: s.name }));
-          onDeleted();
-        } catch (err) {
-          notifyError(err, 'Could not delete the case set');
-        }
-      },
-    });
+  const confirmDelete = useConfirmDeleteCaseSet(onDeleted);
 
   return (
     <QueryState query={query}>

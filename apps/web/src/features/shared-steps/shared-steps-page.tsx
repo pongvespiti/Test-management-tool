@@ -7,17 +7,11 @@ import { confirmAction } from '@/components/common/confirm-host';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
+import { RowMenu } from '@/components/common/row-menu';
+import { SimpleList, SimpleListRow } from '@/components/common/simple-list';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { translateNow, useT } from '@/lib/i18n';
@@ -176,61 +170,49 @@ function SharedStepLibrary() {
     );
   } else {
     body = (
-      <Table className="min-w-[620px]">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>{t('Name')}</TableHead>
-            <TableHead className="w-20 text-right">{t('Steps')}</TableHead>
-            <TableHead className="w-[100px] text-right">{t('Used by')}</TableHead>
-            <TableHead className="w-[170px]">{t('Updated')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((s) => {
-            const active = s.id === selectedId;
-            return (
-              <TableRow
-                key={s.id}
-                data-state={active ? 'selected' : undefined}
-                aria-selected={active}
-                aria-label={s.name}
-                tabIndex={0}
-                className="cursor-pointer focus-visible:bg-muted focus-visible:outline-none"
-                onClick={() => select(s.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    select(s.id);
-                  }
-                }}
+      <SimpleList label={t('Shared steps')}>
+        {items.map((s) => (
+          <SimpleListRow
+            key={s.id}
+            title={s.name}
+            subtitle={s.description ?? undefined}
+            active={s.id === selectedId}
+            onOpen={() => select(s.id)}
+            meta={
+              <span
+                title={
+                  s.updatedBy
+                    ? `${formatDateTime(s.updatedAt)} · ${s.updatedBy.displayName}`
+                    : formatDateTime(s.updatedAt)
+                }
               >
-                <TableCell className="max-w-0 whitespace-normal">
-                  <p className="truncate text-sm font-medium">{s.name}</p>
-                  {s.description && (
-                    <p className="truncate text-xs text-muted-foreground">{s.description}</p>
-                  )}
-                </TableCell>
-                <TableCell className="text-right">{s.steps.length}</TableCell>
-                <TableCell className="text-right">
-                  {s.usageCount > 0 ? (
-                    pluralize(s.usageCount, 'case')
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <p className="text-sm text-muted-foreground" title={formatDateTime(s.updatedAt)}>
-                    {formatRelative(s.updatedAt)}
-                  </p>
-                  {s.updatedBy && (
-                    <p className="text-xs text-muted-foreground">{s.updatedBy.displayName}</p>
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                {pluralize(s.steps.length, 'step')} ·{' '}
+                {s.usageCount > 0 ? pluralize(s.usageCount, 'case') : t('not used')} ·{' '}
+                {formatRelative(s.updatedAt)}
+              </span>
+            }
+            menu={
+              <RowMenu
+                name={s.name}
+                items={[
+                  { label: 'Open|menu', onSelect: () => select(s.id) },
+                  {
+                    label: 'Edit',
+                    onSelect: () => editor.open({ sharedStep: s }),
+                    visible: can('writeSharedSteps'),
+                  },
+                  {
+                    label: 'Delete',
+                    onSelect: () => onDelete(s),
+                    destructive: true,
+                    visible: can('deleteLibrary'),
+                  },
+                ]}
+              />
+            }
+          />
+        ))}
+      </SimpleList>
     );
   }
 
@@ -263,22 +245,21 @@ function SharedStepLibrary() {
       >
         <Card className="min-w-0 gap-0 py-0">
           {all.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
+            <div className="p-4">
               <SearchInput
                 placeholder={t('Search names and step text')}
                 aria-label={t('Search shared steps')}
-                className="max-w-[380px] flex-[1_1_240px]"
                 value={q}
                 onValueChange={setQ}
+                count={
+                  q.trim()
+                    ? t('{shown} of {total}', { shown: items.length, total: all.length })
+                    : pluralize(all.length, 'set')
+                }
               />
-              <p className="text-sm text-muted-foreground" aria-live="polite">
-                {q.trim()
-                  ? t('{shown} of {total}', { shown: items.length, total: all.length })
-                  : pluralize(all.length, 'set')}
-              </p>
             </div>
           )}
-          <div className={cn('relative', all.length > 0 && 'border-t')}>
+          <div className="relative">
             <LoadingOverlay visible={list.isFetching && !list.isPending} />
             {body}
           </div>

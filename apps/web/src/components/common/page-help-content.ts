@@ -34,6 +34,7 @@ export const HELP_KEYS = [
   'settings',
   'templates',
   'integrations',
+  'defect-teams',
   'devices',
   'device-stickers',
   'stands',
@@ -90,8 +91,9 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Your own list: topics handed to you, cases waiting for you and what you tested lately.',
       steps: [
         'Open a topic to continue the run it belongs to.',
-        'Switch the range (a day, a week …) to see what you tested in that time.',
+        'Switch the range (day, week or month) to see what you tested in that time.',
         'Due dates set by a manager show here and in your notifications.',
+        'Time spent adds hands-on, waiting and logged time. Use Log time for set-up or other work outside the cases.',
       ],
     },
     th: {
@@ -99,8 +101,9 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'รายการของคุณเอง ได้แก่ หัวข้อที่ได้รับมอบหมาย เทสต์เคสที่รอคุณ และสิ่งที่คุณทดสอบไปแล้วเมื่อเร็วๆ นี้',
       steps: [
         'เปิดหัวข้อเพื่อทำรอบทดสอบที่เกี่ยวข้องต่อ',
-        'เปลี่ยนช่วงเวลา (หนึ่งวัน หนึ่งสัปดาห์ …) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
+        'เปลี่ยนช่วงเวลา (วัน สัปดาห์ หรือเดือน) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
         'กำหนดส่งที่ผู้จัดการตั้งไว้จะแสดงที่นี่และในการแจ้งเตือน',
+        'เวลาที่ใช้รวมเวลาลงมือทดสอบ เวลารอ และเวลาที่บันทึกเอง ใช้ "บันทึกเวลา" สำหรับงานเตรียมการหรืองานอื่นนอกเคส',
       ],
     },
   },
@@ -158,7 +161,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     th: {
       about: 'รอบทดสอบ (run) ทั้งหมดของโปรเจกต์ ไม่ว่าจะอยู่ใต้แผนไหน พร้อมผลและอัตราผ่าน',
       steps: [
-        'ค้นหา หรือกรองตามสถานะแผน ผู้ทดสอบ บิลด์ และวันที่',
+        'ค้นหา หรือกรองตามสถานะแผน Tester Build และวันที่',
         'เปิดรอบทดสอบเพื่อบันทึกผล หรือเปิดแผนเพื่อรีวิวและส่งออกรายงาน',
         'รอบทดสอบใหม่ต้องสร้างใต้แผนเสมอ จึงต้องเลือกแผนก่อน',
       ],
@@ -171,6 +174,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'Set the result of each case (Pass, Fail, Blocked …) and add a remark or a picture.',
         'Use Fail to report a defect straight from the case.',
+        'Opening a case without a result starts its timer. Pause all timers stops them; after idle time you are asked whether the time away counts as waiting time.',
+        'Use Log time for set-up or other work outside the cases.',
         'Finish the run when every case has a result.',
       ],
     },
@@ -179,6 +184,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'ตั้งผลของแต่ละเคส (ผ่าน ไม่ผ่าน ถูกบล็อก …) และเพิ่มหมายเหตุหรือรูป',
         'กด Fail เพื่อแจ้ง defect ได้จากเคสนั้นเลย',
+        'เปิดเคสที่ยังไม่มีผลแล้วตัวจับเวลาจะเริ่มเอง ปุ่มหยุดจับเวลาทั้งหมดจะหยุดทุกตัว และเมื่อไม่ได้ใช้งานนานระบบจะถามว่านับเวลาที่หายไปเป็นเวลารอหรือไม่',
+        'ใช้ "บันทึกเวลา" สำหรับงานเตรียมการหรืองานอื่นนอกเคส',
         'จบรอบเมื่อทุกเคสมีผลแล้ว',
       ],
     },
@@ -215,7 +222,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'กรองตามสถานะ ความรุนแรง หรือผู้รับผิดชอบ',
         'เปิด defect เพื่อแสดงความเห็น เปลี่ยนสถานะ หรือเชื่อมกับตัวติดตามงาน',
-        'defect ที่แก้แล้วจะแจ้งเตือนผู้ทดสอบให้ทดสอบซ้ำ',
+        'defect ที่แก้แล้วจะแจ้งเตือนTesterให้ทดสอบซ้ำ',
       ],
     },
   },
@@ -419,10 +426,10 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     },
     th: {
       about:
-        'รุ่นที่ปล่อยของผลิตภัณฑ์ หนึ่งรุ่นคือหนึ่งขั้น ให้ใส่รายการบิลด์ของแอปที่ทดสอบในรุ่นนั้น',
+        'รุ่นที่ปล่อยของผลิตภัณฑ์ หนึ่งรุ่นคือหนึ่งขั้น ให้ใส่รายการBuildของแอปที่ทดสอบในรุ่นนั้น',
       steps: [
         'สร้างรุ่นที่ปล่อยและกำหนดวันที่',
-        'เพิ่มบิลด์ (เวอร์ชันแอป) ที่ทดสอบในรุ่นนั้น',
+        'เพิ่มBuild (เวอร์ชันแอป) ที่ทดสอบในรุ่นนั้น',
         'แผนจะถูกจัดกลุ่มตามรุ่นที่ปล่อยบนแดชบอร์ด',
       ],
     },
@@ -431,7 +438,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     en: {
       about: 'Who holds which topic in a release, how far they are and what still has no owner.',
       steps: [
-        'Pick a release.',
+        'Pick a release; click a person in the load table to see only their topics.',
         'Give an unowned topic to someone, or move it to another person.',
         'Set a due date to remind the owner.',
       ],
@@ -440,7 +447,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     th: {
       about: 'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
       steps: [
-        'เลือกรุ่นที่ปล่อย',
+        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางโหลดงานเพื่อดูเฉพาะหัวข้อของคนนั้น',
         'มอบหัวข้อที่ยังไม่มีเจ้าของให้ใครสักคน หรือย้ายไปให้คนอื่น',
         'ตั้งกำหนดส่งเพื่อเตือนเจ้าของงาน',
       ],
@@ -516,6 +523,26 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'อัปโหลดฟอร์มหนึ่งครั้ง',
         'เลือกว่ารายงานแต่ละชนิดใช้เทมเพลตไหน',
         'ส่งออกรายงานเพื่อตรวจว่าตรงกับฟอร์มกระดาษ',
+      ],
+    },
+  },
+  'defect-teams': {
+    en: {
+      about:
+        'The teams that fix defects (App, Firmware …). Each has a lead and members; a defect assigned to the team goes to its lead first.',
+      steps: [
+        'Add a team, choose its lead and its members (developers, testers or leads of this project).',
+        'On a defect press Assign…: pick the Fixing team (its lead becomes the assignee) or leave it empty.',
+        'The lead hands the defect to a colleague in Assign…; the team members are listed first and the team stays on the defect.',
+      ],
+    },
+    th: {
+      about:
+        'ทีมที่แก้ defect (App, Firmware …) แต่ละทีมมีหัวหน้าและสมาชิก defect ที่มอบหมายให้ทีมจะไปที่หัวหน้าก่อน',
+      steps: [
+        'เพิ่มทีม เลือกหัวหน้าและสมาชิก (developer, tester หรือ lead ของโปรเจกต์นี้)',
+        'ที่ defect กด Assign… เลือกทีมที่แก้ (หัวหน้าทีมจะเป็นผู้รับผิดชอบให้เอง) หรือไม่เลือกทีมก็ได้',
+        'หัวหน้าส่งต่อให้เพื่อนร่วมทีมใน Assign… ได้ สมาชิกทีมอยู่ต้นรายการ และทีมยังอยู่ที่ defect',
       ],
     },
   },

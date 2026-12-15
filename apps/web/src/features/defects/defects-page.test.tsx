@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import { mockRouter } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
@@ -22,6 +22,21 @@ const jiraDefect = makeDefectItem({
 function handlers(overrides: Record<string, unknown> = {}) {
   return {
     'GET /projects/3/defects': paged([makeDefectItem(), jiraDefect]),
+    'GET /projects/3/defects/facets': {
+      status: { new: 1, open: 1 },
+      severity: { critical: 1, major: 1 },
+      priority: {},
+      release: {},
+      build: { 8: 1 },
+      assignee: { 2: 1 },
+      team: {},
+    },
+    'GET /projects/3/defects/12': makeDefect({ id: 12, key: 'BUG-12' }),
+    'GET /projects/3/defects/13': makeDefect({
+      ...jiraDefect,
+      id: 13,
+      allowedTransitions: ['open'],
+    }),
     'GET /projects/3/integrations': {
       jira: { enabled: true, baseUrl: 'https://jira.example.com', projectKey: 'TEAM' },
     },
@@ -54,57 +69,242 @@ function renderPage(role: 'lead' | 'tester' | 'viewer' = 'tester', overrides = {
   return { ...utils, api, sync };
 }
 
+/** A row of the queue (the inspector repeats the title of the selected defect). */
+const queueRow = async (text: string) => {
+  await screen.findAllByRole('listitem');
+  return screen.getAllByRole('listitem').find((el) => el.textContent?.includes(text))!;
+};
+
 const listCalls = (api: ReturnType<typeof mockApi>) =>
-  api.find('GET', '/projects/3/defects').filter((c) => !c.query.has('pageSize'));
+  api.find('GET', '/projects/3/defects').filter((c) => c.query.get('pageSize') !== '1');
+
+type User = ReturnType<typeof renderPage>['user'];
+/** "+ Filter" → pick what to filter by. */
+const addFilter = async (user: User, name: string) => {
+  await user.click(screen.getByRole('button', { name: 'Filter' }));
+  await user.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }));
+};
 
 describe('DefectsPage', () => {
-  beforeEach(() => openUrl('/projects/3/defects'));
+  beforeEach(() => {
+    openUrl('/projects/3/defects');
+    window.localStorage.clear();
+  });
 
-  it('filters the defects by build', async () => {
+  it('filters the defects by build, with the count of each build', async () => {
     const { user } = renderPage();
-    await screen.findByRole('row', { name: /BUG-12/ });
-    await user.click(screen.getByRole('combobox', { name: 'Filter by build' }));
-    await user.click(await screen.findByRole('option', { name: '1.1.7(2.0.0)' }));
+    await queueRow('BUG-12');
+    await addFilter(user, 'Build');
+    const build = screen.getByRole('checkbox', { name: /1.1.7\(2.0.0\)/ });
+    expect(build.closest('label')).toHaveTextContent('1');
+    await user.click(build);
     expect(urlParams().build).toBe('8');
   });
 
   it('sends the build of the URL with the list request and offers to clear the filters', async () => {
     openUrl('/projects/3/defects?build=8');
     const { api } = renderPage();
-    await screen.findByRole('row', { name: /BUG-12/ });
+    await queueRow('BUG-12');
     expect(listCalls(api)[0]!.query.get('buildId')).toBe('8');
-    expect(screen.getByRole('combobox', { name: 'Filter by build' })).toHaveTextContent(
+    expect(await screen.findByRole('button', { name: 'Change filter Build' })).toHaveTextContent(
       '1.1.7(2.0.0)',
     );
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
   });
 
-  it('lists the defects with Jira keys, the open count and links to the detail', async () => {
-    const { user, api } = renderPage();
-    const row = await screen.findByRole('row', { name: /BUG-12/ });
+  it('lists the defects grouped by status with the open count', async () => {
+    const { api } = renderPage();
+    const row = await queueRow('BUG-12');
     expect(row).toHaveTextContent('Fan does not start');
     expect(row).toHaveTextContent('UOT-001 in KR_01');
-    expect(row).toHaveTextContent('Bob Lead');
-    expect(screen.getByRole('link', { name: 'BUG-12' })).toHaveAttribute(
-      'href',
-      '/projects/3/defects/12',
-    );
-    expect(screen.getByRole('link', { name: 'TEAM-7 (opens Jira in a new tab)' })).toHaveAttribute(
-      'href',
-      'https://jira.example.com/browse/TEAM-7',
-    );
-    expect(screen.getByText('To Do')).toBeInTheDocument();
+    expect(await queueRow('BUG-13')).toHaveTextContent('TEAM-7');
+    // Groups follow the status order of the server: New (BUG-13) before Open (BUG-12).
+    expect(screen.getByRole('heading', { name: /^New\s*1$/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Open\s*1$/ })).toBeInTheDocument();
     expect(screen.getByText('2 defects')).toBeInTheDocument();
     expect(screen.getByText(/ACS Smart control · 2 open/)).toBeInTheDocument();
-    expect(Object.fromEntries(listCalls(api)[0]!.query)).toEqual({ page: '1' });
+    expect(Object.fromEntries(listCalls(api)[0]!.query)).toEqual({ page: '1', pageSize: '25' });
     const open = api
       .find('GET', '/projects/3/defects')
       .find((c) => c.query.get('pageSize') === '1')!;
-    expect(open.query.get('status')).toBe('new,open,in_progress,reopened');
-    await user.click(
-      within(screen.getByRole('row', { name: /BUG-13/ })).getByText('App crashes on pairing'),
+    expect(open.query.get('status')).toBe('new,open,assigned,in_progress,reopened');
+  });
+
+  it('shows the first defect in the pane and the picked one after a click on a wide screen', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const { user, sync } = renderPage();
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    // The first row of the first group (New) is selected.
+    expect(
+      await within(pane).findByRole('heading', { name: 'App crashes on pairing' }),
+    ).toBeVisible();
+    expect(within(pane).getByText('TEAM-7')).toBeInTheDocument();
+    await user.click(await queueRow('BUG-12'));
+    // The pick is kept in the URL, so a reload or a shared link shows the same defect.
+    expect(urlParams().open).toBe('12');
+    sync();
+    expect(await within(pane).findByRole('heading', { name: 'Fan does not start' })).toBeVisible();
+    expect(within(pane).getByText('Nothing happens')).toBeInTheDocument();
+    expect(within(pane).getByRole('link', { name: 'Open full page' })).toHaveAttribute(
+      'href',
+      '/projects/3/defects/12',
     );
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    wide.mockRestore();
+  });
+
+  it('keeps the workflow line of the pane on one line: only the current step is named', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    renderPage();
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    await within(pane).findByRole('heading', { name: 'App crashes on pairing' });
+    const path = within(pane).getByRole('list', { name: 'Workflow' });
+    expect(path).toHaveClass('flex-nowrap');
+    const current = within(path).getByText('New');
+    expect(current).not.toHaveClass('sr-only');
+    // The other steps keep their names for screen readers and as a tooltip.
+    const later = within(path).getByText('Closed');
+    expect(later).toHaveClass('sr-only');
+    expect(later.closest('li')).toHaveAttribute('title', 'Closed');
+    wide.mockRestore();
+  });
+
+  it('opens the defect page when a row is picked on a narrow screen', async () => {
+    const { user } = renderPage();
+    await user.click(await queueRow('BUG-13'));
     expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/defects/13');
+  });
+
+  it('assigns the selected defect from the pane: team first, then a person', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const { user, api } = renderPage('tester', {
+      'GET /projects/3/defect-teams': [
+        {
+          id: 7,
+          name: 'App',
+          lead: { id: 2, username: 'bob.lead', displayName: 'Bob Lead' },
+          members: [{ id: 2, username: 'bob.lead', displayName: 'Bob Lead' }],
+          openDefects: 0,
+        },
+      ],
+      'PATCH /projects/3/defects/13': makeDefect({ id: 13, key: 'BUG-13' }),
+    });
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    await user.click(await within(pane).findByRole('button', { name: 'Assign…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Assign BUG-13' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Fixing team' }));
+    await user.click(await screen.findByRole('option', { name: 'App' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3/defects/13')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3/defects/13')[0]!.body).toEqual({
+      fixingTeamId: 7,
+      assigneeId: 2,
+    });
+    wide.mockRestore();
+  });
+
+  it('hides Assign… from viewers', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    renderPage('viewer');
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    await within(pane).findByRole('heading', { name: 'App crashes on pairing' });
+    expect(within(pane).queryByRole('button', { name: 'Assign…' })).not.toBeInTheDocument();
+    wide.mockRestore();
+  });
+
+  it('filters by fixing team with the count of each team and "No team"', async () => {
+    const { user, sync } = renderPage('tester', {
+      'GET /projects/3/defect-teams': [
+        { id: 7, name: 'App', lead: null, members: [], openDefects: 0 },
+      ],
+      'GET /projects/3/defects/facets': {
+        status: {},
+        severity: {},
+        priority: {},
+        release: {},
+        build: {},
+        assignee: {},
+        team: { 7: 4, none: 9 },
+      },
+    });
+    await queueRow('BUG-12');
+    await addFilter(user, 'Fixing team');
+    const team = await screen.findByRole('checkbox', { name: /App/ });
+    expect(team.closest('label')).toHaveTextContent('4');
+    expect(screen.getByRole('checkbox', { name: /No team/ }).closest('label')).toHaveTextContent(
+      '9',
+    );
+    await user.click(team);
+    expect(urlParams().team).toBe('7');
+    sync();
+    await user.click(await screen.findByRole('checkbox', { name: /No team/ }));
+    expect(urlParams().team).toBe('7,none');
+  });
+
+  it('sends the teams of the URL with the list request', async () => {
+    openUrl('/projects/3/defects?team=none,7');
+    const { api } = renderPage();
+    await queueRow('BUG-12');
+    expect(listCalls(api)[0]!.query.get('fixingTeamId')).toBe('none,7');
+    expect(
+      await screen.findByRole('button', { name: 'Change filter Fixing team' }),
+    ).toBeInTheDocument();
+  });
+
+  it('sorts the list from the menu: the choice goes to the URL and the request', async () => {
+    const { user, api, sync } = renderPage();
+    await queueRow('BUG-12');
+    await user.click(screen.getByRole('button', { name: 'Sort by Updated' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Severity' }));
+    expect(urlParams().sort).toBe('severity');
+    sync();
+    await waitFor(() => expect(listCalls(api).at(-1)!.query.get('sort')).toBe('severity'));
+    // The default sort is not written into the URL.
+    await user.click(await screen.findByRole('button', { name: 'Sort by Severity' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Updated' }));
+    expect(urlParams().sort).toBeUndefined();
+  });
+
+  it('says in the row that a defect ready for verification waits for a retest', async () => {
+    renderPage('tester', {
+      'GET /projects/3/defects': paged([
+        makeDefectItem({
+          id: 14,
+          key: 'BUG-14',
+          status: 'ready_for_verification',
+          fixedInBuild: { id: 9, name: '1.0.0(2.0.0)' },
+        }),
+        makeDefectItem({ id: 15, key: 'BUG-15', status: 'resolved', fixedInBuild: null }),
+      ]),
+    });
+    expect(await queueRow('BUG-14')).toHaveTextContent('Fixed in 1.0.0(2.0.0), waiting for retest');
+    expect(await queueRow('BUG-15')).toHaveTextContent('Fixed, waiting for a build to retest');
+  });
+
+  it('resizes the details pane with the keyboard and remembers the width', async () => {
+    const wide = jest
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const { user } = renderPage();
+    const pane = await screen.findByRole('complementary', { name: 'Defect details' });
+    const handle = screen.getByRole('separator', { name: 'Resize the details pane' });
+    expect(handle).toHaveAttribute('aria-valuenow', '420');
+    handle.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(handle).toHaveAttribute('aria-valuenow', '436');
+    expect(pane).toHaveStyle({ width: '436px' });
+    expect(window.localStorage.getItem('tmt:defectsPaneWidth')).toBe('436');
+    await user.keyboard('{End}');
+    expect(handle).toHaveAttribute('aria-valuenow', '360');
+    wide.mockRestore();
   });
 
   it('sends the URL filters to the API and pages', async () => {
@@ -112,7 +312,7 @@ describe('DefectsPage', () => {
     const { user, api, sync } = renderPage('tester', {
       'GET /projects/3/defects': paged([makeDefectItem()], 120),
     });
-    await screen.findByRole('row', { name: /BUG-12/ });
+    await queueRow('BUG-12');
     expect(Object.fromEntries(listCalls(api)[0]!.query)).toEqual({
       status: 'open',
       severity: 'major',
@@ -120,12 +320,17 @@ describe('DefectsPage', () => {
       assigneeId: '1',
       q: 'fan',
       page: '2',
+      pageSize: '25',
     });
     expect(screen.getByLabelText('Search defects')).toHaveValue('fan');
-    await user.click(screen.getByRole('button', { name: 'Page 3' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
     expect(urlParams().page).toBe('3');
     sync();
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    // Four filters are in use: two chips and "+2 more".
+    expect(
+      screen.getByRole('button', { name: '2 more filters: Release, Assignee' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(urlParams()).toEqual({});
     sync();
     expect(screen.getByLabelText('Search defects')).toHaveValue('');
@@ -133,31 +338,85 @@ describe('DefectsPage', () => {
 
   it('updates the URL from the search box and the filters', async () => {
     const { user, sync } = renderPage();
-    await screen.findByRole('row', { name: /BUG-12/ });
+    await queueRow('BUG-12');
     await user.type(screen.getByLabelText('Search defects'), 'pairing{Enter}');
     expect(urlParams().q).toBe('pairing');
     sync();
-    await user.click(screen.getByRole('button', { name: 'Open defects only' }));
-    expect(urlParams().status).toBe('new,open,in_progress,reopened');
-    sync();
-    expect(screen.getByRole('button', { name: 'Open defects only' })).toHaveAttribute(
+    // Quick views come from the server with their counts (new 1 + open 1 = Open 2).
+    const quick = await screen.findByRole('group', { name: 'Quick views' });
+    expect(within(quick).getByRole('button', { name: 'All 2' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await user.click(screen.getByRole('button', { name: 'Open defects only' }));
+    await user.click(within(quick).getByRole('button', { name: 'Open 2' }));
+    expect(urlParams().status).toBe('new,open,assigned,reopened');
+    sync();
+    // Five pills: All, Open, In progress, To verify, Closed.
+    expect(
+      within(quick)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['All2', 'Open2', 'In progress0', 'To verify0', 'Closed0']);
+    expect(within(quick).getByRole('button', { name: 'Open 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // The view shows as the pressed pill, not as a Status chip.
+    expect(screen.queryByRole('button', { name: 'Change filter Status' })).not.toBeInTheDocument();
+    await user.click(within(quick).getByRole('button', { name: 'Closed 0' }));
+    expect(urlParams().status).toBe('closed,rejected');
+    sync();
+    await user.click(within(quick).getByRole('button', { name: 'All 2' }));
     expect(urlParams().status).toBeUndefined();
     sync();
-    await user.click(screen.getByRole('combobox', { name: 'Filter by severity' }));
-    await user.click(await screen.findByRole('option', { name: 'Critical' }));
+    await addFilter(user, 'Severity');
+    await user.click(await screen.findByRole('checkbox', { name: /Critical/ }));
     await user.keyboard('{Escape}');
     expect(urlParams().severity).toBe('critical');
     sync();
-    await user.click(screen.getByRole('combobox', { name: 'Filter by assignee' }));
-    await user.click(await screen.findByRole('option', { name: 'Bob Lead' }));
+    await addFilter(user, 'Priority');
+    await user.click(await screen.findByRole('checkbox', { name: /High/ }));
+    await user.keyboard('{Escape}');
+    expect(urlParams().priority).toBe('high');
+    sync();
+    await addFilter(user, 'Assignee');
+    await user.click(await screen.findByRole('checkbox', { name: /Bob Lead/ }));
     expect(urlParams().assignee).toBe('2');
     sync();
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(urlParams().q).toBeUndefined();
+  });
+
+  it('puts the team lead in Assignee when a team is picked in the form', async () => {
+    const { user, api } = renderPage('tester', {
+      'GET /projects/3/integrations': { jira: null },
+      'GET /projects/3/defect-teams': [
+        {
+          id: 7,
+          name: 'App',
+          lead: { id: 2, username: 'bob.lead', displayName: 'Bob Lead' },
+          openDefects: 0,
+        },
+        { id: 9, name: 'Cloud', lead: null, openDefects: 0 },
+      ],
+      'POST /projects/3/defects': makeDefect({ id: 31, key: 'BUG-31' }),
+    });
+    await queueRow('BUG-12');
+    await user.click(screen.getByRole('button', { name: 'New defect' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New defect' });
+    await user.type(within(dialog).getByLabelText('Title'), 'Pairing fails');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Fixing team' }));
+    await user.click(await screen.findByRole('option', { name: 'App' }));
+    expect(within(dialog).getByRole('combobox', { name: 'Assignee' })).toHaveTextContent(
+      'Bob Lead',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Create defect' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/defects')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/defects')[0]!.body).toMatchObject({
+      fixingTeamId: 7,
+      assigneeId: 2,
+    });
   });
 
   it('creates a defect and opens it', async () => {
@@ -165,7 +424,7 @@ describe('DefectsPage', () => {
       'GET /projects/3/integrations': { jira: null },
       'POST /projects/3/defects': makeDefect({ id: 30, key: 'BUG-30' }),
     });
-    await screen.findByRole('row', { name: /BUG-12/ });
+    await queueRow('BUG-12');
     await user.click(screen.getByRole('button', { name: 'New defect' }));
     const dialog = await screen.findByRole('dialog', { name: 'New defect' });
     await user.click(within(dialog).getByRole('button', { name: 'Create defect' }));
@@ -190,6 +449,7 @@ describe('DefectsPage', () => {
       fixedIn: null,
       foundInBuildId: null,
       fixedInBuildId: null,
+      fixingTeamId: null,
       environment: null,
       externalKey: 'TEAM-9',
     });
@@ -205,5 +465,50 @@ describe('DefectsPage', () => {
     openUrl('/projects/3/defects?q=zzz');
     renderPage('tester', { 'GET /projects/3/defects': paged([]) });
     expect(await screen.findByText('No defects match')).toBeInTheDocument();
+  });
+
+  it('shows a chip for each filter in use and removes one with its ×', async () => {
+    openUrl('/projects/3/defects?severity=major&assignee=2');
+    const { user, sync } = renderPage();
+    await queueRow('BUG-12');
+    expect(screen.getByRole('button', { name: 'Change filter Severity' })).toHaveTextContent(
+      'Major',
+    );
+    expect(await screen.findByRole('button', { name: 'Change filter Assignee' })).toHaveTextContent(
+      'Bob Lead',
+    );
+    await user.click(screen.getByRole('button', { name: 'Remove filter Severity' }));
+    expect(urlParams().severity).toBeUndefined();
+    expect(urlParams().assignee).toBe('2');
+    sync();
+    expect(
+      screen.queryByRole('button', { name: 'Change filter Severity' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a status mix that is no quick view as a chip, with no pill pressed', async () => {
+    openUrl('/projects/3/defects?status=new,resolved');
+    renderPage();
+    await queueRow('BUG-12');
+    expect(screen.getByRole('button', { name: 'Change filter Status' })).toHaveTextContent(
+      'New, +1',
+    );
+    const quick = await screen.findByRole('group', { name: 'Quick views' });
+    for (const pill of within(quick).getAllByRole('button')) {
+      expect(pill).toHaveAttribute('aria-pressed', 'false');
+    }
+  });
+
+  it('groups by status or not, and remembers the choice', async () => {
+    const { user, unmount } = renderPage();
+    await queueRow('BUG-12');
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
+    await user.click(screen.getByRole('radio', { name: 'None' }));
+    expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
+    expect(window.localStorage.getItem('tmt:defectsGroupBy')).toBe('none');
+    unmount();
+    renderPage();
+    await queueRow('BUG-12');
+    await waitFor(() => expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0));
   });
 });

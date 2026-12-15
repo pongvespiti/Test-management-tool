@@ -1,14 +1,14 @@
 import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
-  assignSuitesSchema,
+  assignRunSchema,
   topicsQuerySchema,
-  type AssignSuitesInput,
-  type AssignSuitesResultDTO,
+  type AssignRunInput,
+  type AssignRunResultDTO,
   type TopicsDTO,
   type TopicsQuery,
 } from '@tmt/shared';
-import { ProjectPermission } from '../../common/decorators/auth.decorators.js';
+import { ApiErrorCodes, ProjectPermission } from '../../common/decorators/auth.decorators.js';
 import { CurrentProject, CurrentUser } from '../../common/decorators/request.decorators.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { TopicsService } from './topics.service.js';
@@ -29,15 +29,16 @@ export class TopicsController {
     return this.topics.get(ctx, user, q);
   }
 
-  /** Gives the runs of some suites in a release to a person, with an optional due date. */
-  @Post('assign')
+  /** Gives one run to a person (null = back to nobody), with an optional due date. */
+  @Post('assign-run')
   @HttpCode(200)
   @ProjectPermission('assignTopics')
-  assign(
+  @ApiErrorCodes('RUN_NOT_FOUND', 'PLAN_LOCKED', 'UNKNOWN_USER')
+  assignRun(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() user: AuthUser,
-    @Body({ schema: assignSuitesSchema }) body: AssignSuitesInput,
-  ): Promise<AssignSuitesResultDTO> {
-    return this.topics.assign(ctx, user, body);
+    @Body({ schema: assignRunSchema }) body: AssignRunInput,
+  ): Promise<AssignRunResultDTO> {
+    return this.topics.assignRun(ctx, user, body);
   }
 }

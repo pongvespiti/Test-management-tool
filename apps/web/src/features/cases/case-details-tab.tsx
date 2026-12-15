@@ -41,6 +41,9 @@ export function CaseDetailsTab({
             <CasePriorityLabel priority={tc.priority} />
           </div>
         </Field>
+        <Field label={t('Owner')}>
+          <p className="text-sm">{tc.owner?.displayName ?? '—'}</p>
+        </Field>
         <Field label={t('Estimate')}>
           <p className="text-sm">{formatMinutes(tc.estimateMinutes) || '—'}</p>
         </Field>

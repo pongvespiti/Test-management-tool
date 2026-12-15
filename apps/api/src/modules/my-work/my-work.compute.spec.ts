@@ -11,6 +11,7 @@ const row = (over: Partial<MyResultRow> = {}): MyResultRow => ({
   runCaseId: 1,
   status: 'ok',
   elapsedSec: 60,
+  waitingSec: null,
   day: '2026-10-21',
   releaseId: 5,
   buildId: 8,
@@ -27,6 +28,14 @@ describe('periodOf', () => {
     for (const date of ['2026-10-19', '2026-10-22', '2026-10-25']) {
       expect(periodOf('week', date)).toEqual({ from: '2026-10-19', to: '2026-10-25' });
     }
+  });
+
+  it('is the whole calendar month for a month, from any day of it', () => {
+    for (const date of ['2026-02-01', '2026-02-14', '2026-02-28']) {
+      expect(periodOf('month', date)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    }
+    expect(periodOf('month', '2028-02-10')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(periodOf('month', '2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
   });
 
   it('crosses a month and a year boundary', () => {
@@ -66,6 +75,7 @@ describe('summarizeMyResults', () => {
     const s = summarizeMyResults([], days);
     expect(s.executed).toBe(0);
     expect(s.elapsedSec).toBe(0);
+    expect(s.waitingSec).toBe(0);
     expect(s.groups).toEqual([]);
     expect(s.days).toEqual([
       { date: '2026-10-21', executed: 0, elapsedSec: 0 },
@@ -89,6 +99,19 @@ describe('summarizeMyResults', () => {
       { date: '2026-10-21', executed: 2, elapsedSec: 30 },
       { date: '2026-10-22', executed: 1, elapsedSec: 45 },
     ]);
+  });
+
+  it('adds up the waiting time of every result apart from the hands-on time', () => {
+    const s = summarizeMyResults(
+      [
+        row({ runCaseId: 1, elapsedSec: 30, waitingSec: 120 }),
+        row({ runCaseId: 1, elapsedSec: 45, waitingSec: 60 }),
+        row({ runCaseId: 2, elapsedSec: 10, waitingSec: null }),
+      ],
+      days,
+    );
+    expect(s.waitingSec).toBe(180);
+    expect(s.elapsedSec).toBe(85);
   });
 
   it('ignores results outside the listed days in the per-day table only', () => {

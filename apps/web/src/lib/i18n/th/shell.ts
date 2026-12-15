@@ -42,6 +42,7 @@ export const TH_SHELL: Readonly<Record<string, string>> = {
   'Lab devices': 'เครื่องในแล็บ',
   'Report templates': 'เทมเพลตรายงาน',
   Integrations: 'การเชื่อมต่อ',
+  'Fixing teams': 'ทีมที่แก้',
   Settings: 'ตั้งค่า',
   'Project settings': 'ตั้งค่าโปรเจกต์',
   Projects: 'โปรเจกต์',

@@ -103,6 +103,7 @@ export const routes = {
   settingsEnvLists: (projectId: Id) => `${project(projectId)}/settings/environment`,
   settingsTemplates: (projectId: Id) => `${project(projectId)}/settings/templates`,
   settingsIntegrations: (projectId: Id) => `${project(projectId)}/settings/integrations`,
+  settingsTeams: (projectId: Id) => `${project(projectId)}/settings/teams`,
 } as const;
 
 /** Paths reachable without a session (also used by `src/proxy.ts`). */

@@ -2,6 +2,7 @@ import type {
   CasePriority,
   CaseStatus,
   DefectPriority,
+  DefectSort,
   DefectSeverity,
   DefectStatus,
   DeviceKind,
@@ -111,8 +112,10 @@ export const REQUIREMENT_SOURCE_LABELS: Record<RequirementSource, string> = {
 export const DEFECT_STATUS_LABELS: Record<DefectStatus, string> = {
   new: 'New',
   open: 'Open',
+  assigned: 'Assigned',
   in_progress: 'In progress',
   resolved: 'Resolved',
+  ready_for_verification: 'Ready for Verification',
   closed: 'Closed',
   reopened: 'Reopened',
   rejected: 'Rejected',
@@ -131,9 +134,17 @@ export const DEFECT_PRIORITY_LABELS: Record<DefectPriority, string> = {
   low: 'Low',
 };
 
+export const DEFECT_SORT_LABELS: Record<DefectSort, string> = {
+  updated: 'Updated',
+  created: 'Created',
+  severity: 'Severity',
+  priority: 'Priority',
+};
+
 export const ROLE_LABELS: Record<ProjectRole, string> = {
   viewer: 'Viewer',
   manager: 'Manager',
+  developer: 'Developer',
   tester: 'Tester',
   lead: 'Lead',
 };

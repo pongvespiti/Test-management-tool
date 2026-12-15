@@ -1,6 +1,6 @@
 'use client';
 
-import type { TopicSuiteDTO } from '@tmt/shared';
+import type { TopicRunDTO } from '@tmt/shared';
 import { useState } from 'react';
 import { DateInput } from '@/components/common/date-input';
 import { UserSelect } from '@/components/common/user-select';
@@ -13,50 +13,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useT, translateNow } from '@/lib/i18n';
-import { useAssignSuites } from '@/services/topics';
-import { pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
+import { useAssignRun } from '@/services/topics';
 
-/** Gives every run of a suite in the release to one person, with an optional due date. */
-export function AssignSuiteDialog({
+/** Gives one run to a person (or takes it back), with an optional new due date. */
+export function AssignRunDialog({
   projectId,
-  releaseId,
-  topic,
-  suite,
+  run,
   onClose,
 }: {
   projectId: number;
-  releaseId: number;
-  topic: string;
-  suite: TopicSuiteDTO;
+  run: TopicRunDTO;
   onClose: () => void;
 }) {
   const t = useT();
-  const assign = useAssignSuites(projectId);
-  const current = suite.runs.find((r) => r.tester)?.tester ?? null;
-  const [testerId, setTesterId] = useState<number | null>(current?.id ?? null);
-  const [dueDate, setDueDate] = useState('');
+  const assign = useAssignRun(projectId);
+  const [testerId, setTesterId] = useState<number | null>(run.tester?.id ?? null);
+  const [dueDate, setDueDate] = useState(run.dueDate ?? '');
 
   const submit = async () => {
     try {
-      const result = await assign.mutateAsync({
-        releaseId,
-        suiteIds: [suite.suite.id],
+      await assign.mutateAsync({
+        runId: run.id,
         testerId,
-        // Untouched = keep the due dates of the runs.
-        dueDate: dueDate || undefined,
+        // Untouched = keep the due date of the run.
+        ...(dueDate !== (run.dueDate ?? '') && { dueDate }),
       });
-      const locked = result.lockedRuns
-        ? ` ${translateNow('{runs} in completed plans left as they were.', { runs: pluralize(result.lockedRuns, 'run') })}`
-        : '';
-      notifySuccess(
-        testerId ? 'Topic handed out' : 'Topic released',
-        `${translateNow('{runs} updated.', { runs: pluralize(result.updatedRuns, 'run') })}${locked}`,
-      );
+      notifySuccess(testerId ? 'Run handed out' : 'Run taken back');
       onClose();
     } catch (error) {
-      notifyError(error, 'Could not hand out the topic');
+      notifyError(error, 'Could not hand out the run');
     }
   };
 
@@ -64,12 +51,9 @@ export function AssignSuiteDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('Hand out {name}', { name: suite.suite.name })}</DialogTitle>
+          <DialogTitle>{t('Assign {code}', { code: run.code })}</DialogTitle>
           <DialogDescription>
-            {topic} {t('— all')} {pluralize(suite.runs.length, 'run')}{' '}
-            {t(
-              'of this suite in the release go to the person you pick. A run can still be changed one by one.',
-            )}
+            {t('Only this run changes. Results already recorded stay with it.')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
@@ -83,7 +67,7 @@ export function AssignSuiteDialog({
               value={testerId}
               onChange={setTesterId}
               roles={['tester', 'lead']}
-              placeholder={t('No one (take the topic back)')}
+              placeholder="No one (take the run back)"
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -91,9 +75,6 @@ export function AssignSuiteDialog({
               {t('Due date')}
             </label>
             <DateInput id="assign-due" value={dueDate} onChange={(v) => setDueDate(v ?? '')} />
-            <p className="text-xs text-muted-foreground">
-              {t('Leave empty to keep the due dates the runs already have.')}
-            </p>
           </div>
         </div>
         <DialogFooter>
@@ -101,7 +82,7 @@ export function AssignSuiteDialog({
             {t('Cancel')}
           </Button>
           <Button onClick={submit} disabled={assign.isPending}>
-            {testerId ? t('Hand out') : t('Take back')}
+            {testerId ? t('Assign') : t('Take back')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -84,6 +84,20 @@ describe('PlanDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'More plan actions' })).not.toBeInTheDocument();
   });
 
+  it('shows the time of the plan: hands-on, waiting and logged, or says none was recorded', async () => {
+    stubPlan(makePlan({ time: { elapsedSec: 3600, waitingSec: 600, loggedSec: 1800 } }));
+    const first = renderWithProviders(<PlanDetailPage />, as('tester'));
+    const card = await screen.findByRole('region', { name: 'Time of this plan' });
+    expect(card).toHaveTextContent('1h 40m');
+    expect(card).toHaveTextContent('Hands-on 1h');
+    expect(card).toHaveTextContent('Waiting 10m');
+    expect(card).toHaveTextContent('Logged 30m');
+    first.unmount();
+    stubPlan();
+    renderWithProviders(<PlanDetailPage />, as('tester'));
+    expect(await screen.findByText('No time recorded yet')).toBeInTheDocument();
+  });
+
   it('completes the plan after a confirmation that names what is missing', async () => {
     const api = stubPlan(makePlan(), { 'POST /projects/3/plans/7/complete': completed() });
     const { user } = renderWithProviders(<PlanDetailPage />, as('tester'));

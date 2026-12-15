@@ -5,7 +5,7 @@ import { makeProject, renderWithProviders } from '@/test/render';
 import { SettingsTabs } from './settings-tabs';
 
 describe('SettingsTabs', () => {
-  it('links General, Report templates and Integrations and marks the current one', () => {
+  it('links General, Report templates, Fixing teams and Integrations and marks the current one', () => {
     setNavigation({ pathname: '/projects/3/settings/templates' });
     renderWithProviders(<SettingsTabs />, { project: makeProject() });
     const nav = screen.getByRole('navigation', { name: 'Settings' });
@@ -19,6 +19,10 @@ describe('SettingsTabs', () => {
       'page',
     );
     expect(screen.getByRole('link', { name: 'Integrations' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Fixing teams' })).toHaveAttribute(
+      'href',
+      '/projects/3/settings/teams',
+    );
   });
 
   it('is not shown on the suites page', () => {

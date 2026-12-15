@@ -58,8 +58,7 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Test case review': 'การรีวิวเทสต์เคส',
   'Require review before cases are Ready': 'ต้องรีวิวก่อนที่เคสจะเป็น Ready',
   'On — only leads make cases Ready.': 'เปิด — เฉพาะหัวหน้าทีมเท่านั้นที่ทำให้เคสเป็น Ready',
-  'Off — testers can mark cases Ready themselves.':
-    'ปิด — ผู้ทดสอบทำเครื่องหมายเคสเป็น Ready ได้เอง',
+  'Off — testers can mark cases Ready themselves.': 'ปิด — Testerทำเครื่องหมายเคสเป็น Ready ได้เอง',
   'When review is required': 'เมื่อต้องรีวิว',
   'Save settings': 'บันทึกการตั้งค่า',
   'Archive project': 'เก็บโปรเจกต์ถาวร',
@@ -95,7 +94,7 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Could not load the Jira settings': 'โหลดการตั้งค่า Jira ไม่ได้',
   'Could not load the Jira status': 'โหลดสถานะ Jira ไม่ได้',
   'Testers can create Jira issues from defects, link existing issues and sync their status.':
-    'ผู้ทดสอบสร้างรายการ Jira จาก defect เชื่อมรายการที่มีอยู่ และซิงก์สถานะได้',
+    'Testerสร้างรายการ Jira จาก defect เชื่อมรายการที่มีอยู่ และซิงก์สถานะได้',
   'Jira URL': 'URL ของ Jira',
   'Address of your Jira site, without /browse/… or /rest/…':
     'ที่อยู่ของไซต์ Jira โดยไม่ต้องมี /browse/… หรือ /rest/…',
@@ -175,4 +174,33 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Add…': 'เพิ่ม…',
   'Same as…': 'เหมือนกับ…',
   'Add item': 'เพิ่มรายการ',
+  // Fixing teams (R4c)
+  team: 'ทีม',
+  'Team name': 'ชื่อทีม',
+  'Team lead': 'หัวหน้าทีม',
+  'Add team': 'เพิ่มทีม',
+  'Edit team': 'แก้ไขทีม',
+  'No lead yet': 'ยังไม่มีหัวหน้าทีม',
+  'No fixing teams yet': 'ยังไม่มีทีมที่แก้',
+  'Add a team such as App or Firmware and choose its people. A tester then assigns a defect to the team or to one of its people.':
+    'เพิ่มทีม เช่น App หรือ Firmware แล้วเลือกคนในทีม จากนั้นTesterมอบหมาย defect ให้ทีมหรือให้คนในทีมได้',
+  'No members yet': 'ยังไม่มีสมาชิก',
+  'Choose the people of this team': 'เลือกคนในทีมนี้',
+  'Members are listed first when a defect is assigned to this team.':
+    'สมาชิกจะอยู่ต้นรายการเมื่อมอบหมาย defect ให้ทีมนี้',
+  'Its defects stay as they are, without a team.': 'defect ของทีมนี้ยังอยู่ แต่จะไม่มีทีม',
+  'teams that fix defects, each with a lead and its members':
+    'ทีมที่แก้ defect แต่ละทีมมีหัวหน้าและสมาชิก',
+  'read only — leads can change the teams': 'อ่านอย่างเดียว — หัวหน้าโปรเจกต์แก้ทีมได้',
+  'Team “{name}” saved.': 'บันทึกทีม “{name}” แล้ว',
+  'Team “{name}” removed.': 'ลบทีม “{name}” แล้ว',
+  'A team with this name already exists': 'มีทีมชื่อนี้อยู่แล้ว',
+  'e.g. App, Firmware, Cloud': 'เช่น App, Firmware, Cloud',
+  'Defects sent to this team are assigned to the lead, who can hand them on.':
+    'defect ที่ส่งให้ทีมนี้จะมอบหมายให้หัวหน้าทีม ซึ่งส่งต่อให้คนอื่นได้',
+  'Could not save the team': 'บันทึกทีมไม่สำเร็จ',
+  'Could not remove the team': 'ลบทีมไม่สำเร็จ',
+  'developers, testers and leads of the project': 'นักพัฒนา Tester และหัวหน้าของโปรเจกต์',
+  'Reads everything like a viewer, and also works the defects: reports, edits, assigns and moves them, and comments on them. Does not record results, edit test cases or edit plans.':
+    'ดูได้ทุกอย่างเหมือนผู้ดู และทำงานกับ defect: แจ้ง แก้ มอบหมาย เปลี่ยนสถานะ และคอมเมนต์ ไม่บันทึกผลทดสอบ ไม่แก้เทสต์เคสหรือแผน',
 };

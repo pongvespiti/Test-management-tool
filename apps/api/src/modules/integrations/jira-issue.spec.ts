@@ -11,6 +11,7 @@ const defect = (over: Partial<DefectDTO> = {}): DefectDTO => ({
   priority: 'low',
   status: 'new',
   assignee: null,
+  fixingTeam: null,
   release: null,
   foundInBuild: null,
   fixedInBuild: null,

@@ -1,16 +1,17 @@
 'use client';
 
-import type { Paged, SectionTreeDTO, SuiteDTO, TestCaseDTO } from '@tmt/shared';
+import type { CaseFacetsDTO, Paged, SectionTreeDTO, SuiteDTO, TestCaseDTO } from '@tmt/shared';
 import { TextSearch } from 'lucide-react';
 import { useMemo } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { Card } from '@/components/ui/card';
-import { formatNumber, pluralize } from '@/lib/format';
+import { pluralize } from '@/lib/format';
 import { BulkActionsBar } from './bulk-actions-bar';
 import { CaseTable, type TableSelection } from './case-table';
 import { CaseToolbar } from './case-toolbar';
-import { LoadingOverlay, PagePagination } from '@/components/common/list-controls';
+import { LoadingOverlay } from '@/components/common/list-controls';
+import { PagingFooter } from '@/components/common/paging-footer';
 import { useT } from '@/lib/i18n';
 import type { CasesUrlPatch, CasesUrlState } from './use-cases-url-state';
 
@@ -19,6 +20,12 @@ interface CaseListPanelProps {
   tree: SectionTreeDTO | undefined;
   url: CasesUrlState;
   onFilter: (patch: CasesUrlPatch) => void;
+  /** Clears search and filters (keeps the page size). */
+  onClearAll: () => void;
+  /** Value counts of the filter menus. */
+  counts: CaseFacetsDTO | undefined;
+  /** "Rows per page" choices from the server. */
+  sizes: readonly number[];
   cases: {
     data?: Paged<TestCaseDTO>;
     isPending: boolean;
@@ -30,6 +37,8 @@ interface CaseListPanelProps {
   onOpen: (tc: TestCaseDTO) => void;
   /** Present when bulk actions are allowed. */
   selection?: { ids: ReadonlySet<number>; set: (ids: ReadonlySet<number>) => void };
+  /** Controls in front of the search box. */
+  leading?: React.ReactNode;
 }
 
 /** Toolbar, bulk actions, case table and paging of the library. */
@@ -38,24 +47,29 @@ export function CaseListPanel({
   tree,
   url,
   onFilter,
+  onClearAll,
+  counts,
+  sizes,
   cases,
   showSection,
   onOpen,
   selection,
+  leading,
 }: CaseListPanelProps) {
   const t = useT();
   const page = cases.data;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
   // The server decides the page size and reports it with every page.
-  const pageSize = page?.pageSize ?? 1;
-  const pages = Math.max(1, Math.ceil(total / pageSize));
   const columns = useMemo(() => suite.fieldDefs.filter((f) => f.showInTable), [suite.fieldDefs]);
   const filtered = Boolean(
-    url.q || url.caseType || url.status || url.priority.length > 0 || url.tag,
+    url.q ||
+    url.types.length > 0 ||
+    url.statuses.length > 0 ||
+    url.priority.length > 0 ||
+    url.owners.length > 0 ||
+    url.tag,
   );
-  const from = total === 0 ? 0 : (url.page - 1) * pageSize + 1;
-  const to = Math.min(total, url.page * pageSize);
 
   const tableSelection: TableSelection | undefined = selection && {
     ids: selection.ids,
@@ -74,33 +88,28 @@ export function CaseListPanel({
 
   return (
     <Card className="min-w-0 gap-0 py-0">
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CaseToolbar
-            q={url.q}
-            caseType={url.caseType}
-            status={url.status}
-            priority={url.priority}
-            tag={url.tag}
-            onChange={onFilter}
-          />
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {page
-              ? total > pageSize
-                ? `${from}–${to} of ${formatNumber(total)}`
-                : pluralize(total, 'case')
-              : ''}
-          </p>
-        </div>
-        {selection && selection.ids.size > 0 && (
-          <BulkActionsBar
-            suiteId={suite.id}
-            tree={tree}
-            ids={[...selection.ids]}
-            onDone={() => selection.set(new Set())}
-          />
-        )}
-      </div>
+      <CaseToolbar
+        leading={leading}
+        url={url}
+        counts={counts}
+        onChange={onFilter}
+        onClearAll={onClearAll}
+        below={
+          <>
+            <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
+              {page ? pluralize(total, 'case') : ''}
+            </p>
+            {selection && selection.ids.size > 0 && (
+              <BulkActionsBar
+                suiteId={suite.id}
+                tree={tree}
+                ids={[...selection.ids]}
+                onDone={() => selection.set(new Set())}
+              />
+            )}
+          </>
+        }
+      />
       <div className="relative border-t">
         <LoadingOverlay visible={cases.isFetching && !cases.isPending} />
         {cases.isPending ? (
@@ -128,17 +137,21 @@ export function CaseListPanel({
             activeId={url.caseId}
             onOpen={onOpen}
             selection={tableSelection}
+            sort={url.sort ? { by: url.sort, dir: url.dir } : null}
+            onSort={(next) => onFilter({ sort: next.by, dir: next.dir })}
           />
         )}
       </div>
-      {pages > 1 && (
-        <div className="border-t p-3">
-          <PagePagination
-            page={Math.min(url.page, pages)}
-            pages={pages}
-            onChange={(p) => onFilter({ page: p })}
-          />
-        </div>
+      {page && total > 0 && (
+        <PagingFooter
+          page={url.page}
+          pageSize={page.pageSize}
+          total={total}
+          noun="case"
+          sizes={sizes}
+          onPage={(p) => onFilter({ page: p })}
+          onPageSize={(size) => onFilter({ size })}
+        />
       )}
     </Card>
   );

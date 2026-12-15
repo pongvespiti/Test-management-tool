@@ -56,7 +56,7 @@ export const MESSAGES = T({
   },
   device_held_body: { en: 'Return it if you are done', th: 'คืนอุปกรณ์ถ้าใช้งานเสร็จแล้ว' },
   defect_retest: {
-    en: '{key} is resolved — ready for retest',
+    en: '{key} is ready for verification — retest it',
     th: '{key} แก้ไขแล้ว พร้อมให้ทดสอบซ้ำ',
   },
   requirement_changed: {

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AssignSuitesInput, AssignSuitesResultDTO, TopicsDTO } from '@tmt/shared';
+import type { AssignRunInput, AssignRunResultDTO, TopicsDTO } from '@tmt/shared';
 import { api } from './client';
 import { qk } from './keys';
 
@@ -31,17 +31,18 @@ export function useTopics(
   });
 }
 
-/** Gives the runs of some suites of a release to a person (managers and leads). */
-export function useAssignSuites(projectId: number) {
+/** Gives one run to a person (or takes it back) and may move its due date (managers and leads). */
+export function useAssignRun(projectId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: AssignSuitesInput) =>
-      api.post<AssignSuitesResultDTO>(`/projects/${projectId}/topics/assign`, body),
-    onSuccess: async () => {
+    mutationFn: (body: AssignRunInput) =>
+      api.post<AssignRunResultDTO>(`/projects/${projectId}/topics/assign-run`, body),
+    onSuccess: async (result) => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['topics', projectId] }),
         qc.invalidateQueries({ queryKey: ['dashboard', projectId] }),
         qc.invalidateQueries({ queryKey: ['my-work', projectId] }),
+        qc.invalidateQueries({ queryKey: qk.run(projectId, result.runId) }),
         qc.invalidateQueries({ queryKey: qk.plans(projectId) }),
         qc.invalidateQueries({ queryKey: qk.runs(projectId) }),
         qc.invalidateQueries({ queryKey: qk.reports(projectId) }),

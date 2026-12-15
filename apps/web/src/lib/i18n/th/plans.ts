@@ -113,8 +113,15 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
     'หัวข้อและหัวข้อย่อย (ชุดทดสอบ) ของแผน แต่ละรอบทดสอบรันชุดทดสอบหนึ่งชุดบนชุดการตั้งค่าหนึ่ง — คือ Test ID ของมัน',
   'Add a run for each configuration you test: pick a suite, filter its cases and record the test environment.':
     'เพิ่มรอบทดสอบสำหรับแต่ละชุดการตั้งค่าที่ทดสอบ: เลือกชุดทดสอบ กรองเคส และบันทึกสภาพแวดล้อมการทดสอบ',
-  'Tester · date': 'ผู้ทดสอบ · วันที่',
+  'Tester · date': 'Tester · วันที่',
   'Duplicate test run': 'ทำสำเนารอบทดสอบ',
+  'Duplicate test run {code}': 'ทำสำเนารอบทดสอบ {code}',
+  'Edit test run {code}': 'แก้ไขรอบทดสอบ {code}',
+  'New test run · {docNo}': 'รอบทดสอบใหม่ · {docNo}',
+  'Re-run {code}': 'ทดสอบซ้ำ {code}',
+  'Open the source run {code}': 'เปิดรอบทดสอบต้นทาง {code}',
+  'Its {cases} and {results} are deleted with it.': '{cases} และ {results} จะถูกลบไปพร้อมกัน',
+  'Pick a date': 'เลือกวันที่',
   'Re-run': 'ทดสอบซ้ำ',
   'Not recorded': 'ไม่ได้บันทึก',
   'No date': 'ไม่มีวันที่',
@@ -135,7 +142,7 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'Re-run not created': 'สร้างรอบทดสอบซ้ำไม่สำเร็จ',
   'Include cases with result': 'รวมเคสที่มีผล',
   'No case currently has these results.': 'ตอนนี้ไม่มีเคสที่มีผลเหล่านี้',
-  'Build to re-test': 'บิลด์ที่จะทดสอบซ้ำ',
+  'Build to re-test': 'Buildที่จะทดสอบซ้ำ',
   "Keep each case's assignee": 'คงผู้รับผิดชอบของแต่ละเคส',
   'Refresh cases from the library': 'อัปเดตเคสจากคลัง',
   'Off: re-test with the same steps the failure was found with. On: use the current library version.':
@@ -148,11 +155,10 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
     'แผนการทดสอบมีเลขที่เอกสาร วัตถุประสงค์ วิธีการทดสอบ และเกณฑ์การตัดสินของรายงานหนึ่งฉบับ เพิ่มรอบทดสอบสำหรับแต่ละชุดการตั้งค่าที่ทดสอบ',
   'No test plans match your filters': 'ไม่มีแผนการทดสอบที่ตรงกับตัวกรอง',
   'No test plans': 'ไม่มีแผนการทดสอบ',
-  'This release has no test plans yet.': 'รุ่นนี้ยังไม่มีแผนการทดสอบ',
   '{open} open': 'เปิดอยู่ {open}',
   // Review and sign-off
   'Review notes for the tester. Name the part (e.g. “Purpose” or a Test ID); paste a screenshot to point at it.':
-    'บันทึกรีวิวถึงผู้ทดสอบ ระบุส่วนที่เกี่ยวข้อง (เช่น “Purpose” หรือ Test ID) วางภาพหน้าจอเพื่อชี้จุด',
+    'บันทึกรีวิวถึงTester ระบุส่วนที่เกี่ยวข้อง (เช่น “Purpose” หรือ Test ID) วางภาพหน้าจอเพื่อชี้จุด',
   'Comment threads': 'เธรดความเห็น',
   Reopen: 'เปิดอีกครั้ง',
   'Mark fixed': 'ทำเครื่องหมายว่าแก้แล้ว',
@@ -258,4 +264,12 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'Show all columns': 'แสดงทุกคอลัมน์',
   'Judgement & runs': 'ผลและการตัดสิน',
   'View in Test runs': 'ดูในเมนูรอบการทดสอบ',
+  'signed copy attached': 'แนบสำเนาที่ลงนามแล้ว',
+  'Duplicate {docNo}': 'ทำสำเนา {docNo}',
+  'A new plan with the same release, template and texts. Runs and results are not copied.':
+    'แผนใหม่ที่ใช้รุ่นที่ปล่อย แม่แบบ และข้อความเดียวกัน ไม่คัดลอกรอบการทดสอบและผล',
+  'Export Excel…': 'ส่งออก Excel…',
+  Print: 'พิมพ์',
+  'Duplicate…': 'ทำสำเนา…',
+  '{count} in progress': 'กำลังทำ {count}',
 };

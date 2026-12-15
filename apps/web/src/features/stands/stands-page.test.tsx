@@ -291,7 +291,7 @@ describe('Test stands page', () => {
       'POST /stands/requests/6/done': request({ id: 6, status: 'done' }),
     });
     const { user } = renderWithProviders(<StandsPage />, technician);
-    const list = await screen.findByRole('list', { name: 'Stand requests' });
+    const list = await screen.findByRole('group', { name: 'Stand requests' });
     const items = within(list).getAllByRole('listitem');
     expect(items[0]).toHaveAttribute('aria-current', 'true');
     expect(screen.queryByRole('button', { name: /Book a stand/ })).not.toBeInTheDocument();
@@ -536,5 +536,91 @@ describe('Test stands page', () => {
     expect(screen.getByText('Install ACU-35')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Export CSV/ }));
     expect(create).toHaveBeenCalled();
+  });
+
+  it('lists problems first, then open requests, under Needs attention', async () => {
+    const api = mockApi({
+      'GET /stands': board(),
+      'GET /stands/issues': [
+        {
+          id: 7,
+          standId: 2,
+          standCode: 'L1/A-2',
+          text: 'Power meter shows no reading',
+          reportedBy: userRef(1, 'Alice Tester'),
+          createdAt: new Date().toISOString(),
+          resolvedBy: null,
+          resolvedAt: null,
+          resolutionNote: null,
+        },
+      ],
+      'GET /stands/requests': [request()],
+    });
+    const { user } = renderWithProviders(<StandsPage />, tester);
+    const panel = await screen.findByRole('region', { name: 'Needs attention' });
+    expect(await within(panel).findByText('2 open')).toBeInTheDocument();
+    const headings = within(panel).getAllByRole('heading', { level: 3 });
+    expect(headings.map((h) => h.textContent)).toEqual(['Problems1', 'Technician requests1']);
+    expect(within(panel).getByText('L1/A-2 · from Alice Tester')).toBeInTheDocument();
+    expect(api.find('GET', '/stands/requests')[0]!.query.get('scope')).toBe('all');
+    expect(api.find('GET', '/stands/requests')[0]!.query.get('status')).toBe('open');
+
+    await user.click(within(panel).getByRole('radio', { name: 'Requests' }));
+    expect(within(panel).queryByText('Power meter shows no reading')).not.toBeInTheDocument();
+    await user.click(within(panel).getByText('Install ACU-35'));
+    expect(urlParams()).toEqual({ tab: 'requests', request: '4' });
+
+    await user.click(within(panel).getByRole('radio', { name: 'Problems' }));
+    await user.click(within(panel).getByText('Power meter shows no reading'));
+    expect(urlParams().stand).toBe('2');
+  });
+
+  it('says when nothing needs attention', async () => {
+    mockApi({ 'GET /stands': board(), 'GET /stands/issues': [], 'GET /stands/requests': [] });
+    renderWithProviders(<StandsPage />, tester);
+    const panel = await screen.findByRole('region', { name: 'Needs attention' });
+    expect(await within(panel).findByText('Nothing needs attention.')).toBeInTheDocument();
+  });
+
+  it('groups the requests by state and finds one by stand or unit', async () => {
+    openUrl('/stands?tab=requests');
+    mockApi({
+      'GET /stands': board(),
+      'GET /stands/requests': [
+        request(),
+        request({ id: 6, status: 'accepted', standCode: 'L2/A-1', model: 'ACU-50' }),
+      ],
+    });
+    const { user } = renderWithProviders(<StandsPage />, tester);
+    const all = await screen.findByRole('group', { name: 'Stand requests' });
+    expect(
+      within(all)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(['Requested1', 'Accepted1']);
+    // The state heading says it; the rows do not repeat it in a pill.
+    expect(within(all).getAllByText('Requested')).toHaveLength(1);
+    expect(within(all).getAllByText('Accepted')).toHaveLength(1);
+    await user.type(screen.getByLabelText('Find a stand or unit'), 'acu-50');
+    expect(within(all).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(all).getByRole('list', { name: 'Accepted' })).toHaveTextContent('ACU-50');
+  });
+  it('opens a stand as a sheet from the bottom on a phone and as a dialog otherwise', async () => {
+    const phone = jest.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('max-width'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    openUrl('/stands?stand=1');
+    mockApi({ 'GET /stands': board(), 'GET /stands/bookings': [], 'GET /stands/requests': [] });
+    renderWithProviders(<StandsPage />, tester);
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet).toHaveAttribute('data-slot', 'sheet-content');
+    expect(within(sheet).getByRole('button', { name: 'Report a problem' })).toBeInTheDocument();
+    phone.mockRestore();
   });
 });

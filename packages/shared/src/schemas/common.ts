@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../constants';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, NO_FIXING_TEAM } from '../constants';
 
 /** Positive integer id from a path param or JSON body. */
 export const idSchema = z.coerce.number().int().positive();
@@ -44,6 +44,19 @@ export const queryBool = z
   .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
   .transform((v) => v === true || v === 'true' || v === '1');
 
+/** Comma separated ids in a query string (`?planId=3,8`); one id is a list of one. */
+export const idCsv = z
+  .string()
+  .transform((s) =>
+    s
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z.array(z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive())).min(1),
+  );
+
 /** Comma separated list in a query string (`?status=new,open`). */
 export const csvList = <T extends z.ZodType<unknown, string>>(item: T) =>
   z
@@ -55,3 +68,11 @@ export const csvList = <T extends z.ZodType<unknown, string>>(item: T) =>
         .filter(Boolean),
     )
     .pipe(z.array(item));
+
+/** Fixing teams in a query string: team ids and/or `none` (`?fixingTeamId=none,3`). */
+export const teamCsv = csvList(
+  z.union([
+    z.literal(NO_FIXING_TEAM),
+    z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),
+  ]),
+).pipe(z.array(z.union([z.literal(NO_FIXING_TEAM), z.number()])).min(1));

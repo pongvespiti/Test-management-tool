@@ -29,6 +29,8 @@ export const DEMO_USERS: readonly DemoUser[] = [
   { username: 'demo.lead', displayName: 'Demo Lead', role: 'lead' },
   { username: 'demo.manager', displayName: 'Demo Manager', role: 'manager' },
   { username: 'demo.tester', displayName: 'Demo Tester', role: 'tester' },
+  { username: 'demo.dev1', displayName: 'Demo Developer One', role: 'developer' },
+  { username: 'demo.dev2', displayName: 'Demo Developer Two', role: 'developer' },
   { username: 'demo.viewer', displayName: 'Demo Viewer', role: 'viewer' },
 ];
 
@@ -136,6 +138,7 @@ export const DEMO_SUITES: readonly DemoSuite[] = [
       'Write setpoint': [
         ['Write setpoint 25 °C', 'Normal', 'high'],
         ['Write setpoint out of range', 'Abnormal', 'medium'],
+        ['Setpoint upper limit is 30 °C', 'Boundary', 'high'],
       ],
       'Error handling': [['Timeout when the unit is off', 'Abnormal', 'high']],
     },
@@ -395,8 +398,16 @@ export const DEMO_RESULT_PATTERN: readonly ResultStatus[] = [
   'ok',
 ];
 
+/** Fixing teams of the demo project; the lead gets the defects sent to the team. */
+export const DEMO_TEAMS: readonly { name: string; lead: string; members: readonly string[] }[] = [
+  { name: 'App', lead: 'demo.dev1', members: ['demo.dev2'] },
+  { name: 'Firmware', lead: 'demo.dev2', members: [] },
+];
+
 export interface DemoDefect {
   title: string;
+  /** Name of a team in DEMO_TEAMS the defect is sent to (its lead becomes the assignee). */
+  fixingTeam?: string;
   severity: DefectSeverity;
   priority: 'high' | 'medium' | 'low';
   steps?: string;
@@ -417,6 +428,7 @@ export interface DemoDefect {
 export const DEMO_DEFECTS: readonly DemoDefect[] = [
   {
     title: 'Mode switch to Dry ignored while defrost is running',
+    fixingTeam: 'Firmware',
     severity: 'major',
     priority: 'high',
     steps: '1. Run Heat until defrost starts\n2. Press MODE to select Dry',
@@ -431,6 +443,7 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
   },
   {
     title: 'App shows offline for 10 s after a router reboot',
+    fixingTeam: 'App',
     severity: 'minor',
     priority: 'medium',
     foundInBuild: '1.0.0(2.0.0)',

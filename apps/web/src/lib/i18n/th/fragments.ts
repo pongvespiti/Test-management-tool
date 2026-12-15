@@ -130,7 +130,6 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'Page break': 'ขึ้นหน้าใหม่',
   'Export Excel': 'ส่งออก Excel',
   'Copied from': 'คัดลอกจาก',
-  'Builds (': 'บิลด์ (',
   'cases in at least one run': 'เคสที่อยู่ในรอบทดสอบอย่างน้อยหนึ่งรอบ',
   'of the cases in scope have a result': 'ของเคสในขอบเขตมีผลแล้ว',
   defects: 'defect',
@@ -173,7 +172,7 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'Evidence (': 'หลักฐาน (',
   'Linked defects (': 'defect ที่เชื่อม (',
   'Other runs': 'รอบทดสอบอื่น',
-  '· Tester': '· ผู้ทดสอบ',
+  '· Tester': '· Tester',
   'is completed, so results of this run cannot be changed. A lead can reopen the plan.':
     'เสร็จสิ้นแล้ว จึงเปลี่ยนผลของรอบทดสอบนี้ไม่ได้ หัวหน้าทีมเปิดแผนซ้ำได้',
   'Download Excel': 'ดาวน์โหลด Excel',
@@ -183,7 +182,6 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'Not started.': 'ยังไม่เริ่ม',
   'Report a new defect on the': 'แจ้ง defect ใหม่ในหน้า',
   ', then link it here.': ', แล้วเชื่อมที่นี่',
-  box: 'กล่อง',
   'Used by views A and C, by the "as on screen" print styles and by Excel styles A and C. The formal style stays black and white. Colours of single types and values are set in the Device library.':
     'ใช้กับมุมมอง A และ C รูปแบบพิมพ์ "as on screen" และรูปแบบ Excel A และ C รูปแบบทางการยังเป็นขาวดำ สีของแต่ละชนิดและค่าตั้งในคลังอุปกรณ์',
   'is hard to read on its background': 'อ่านยากบนพื้นหลังของมัน',
@@ -195,14 +193,14 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
     'มุมมองที่ทุกคนเห็นจนกว่าจะเลือกเอง และจำนวนที่แต่ละมุมมองแสดงในแผนการทดสอบก่อน "Show all"',
   'For a plan created in': 'สำหรับแผนที่สร้างใน',
   '. Testers can still type another number — the official one comes from document control.':
-    '. ผู้ทดสอบยังพิมพ์เลขอื่นได้ — เลขทางการมาจากฝ่ายควบคุมเอกสาร',
+    '. Testerยังพิมพ์เลขอื่นได้ — เลขทางการมาจากฝ่ายควบคุมเอกสาร',
   'as text.': 'เป็นข้อความ',
   "New test plans get a suggested document number from this pattern, e.g. the team's":
     'แผนการทดสอบใหม่จะได้เลขที่เอกสารที่แนะนำจากรูปแบบนี้ เช่น ของทีม',
   "Decide whether test cases need a lead's approval before they can be used as Ready.":
     'กำหนดว่าเทสต์เคสต้องให้หัวหน้าทีมอนุมัติก่อนจึงใช้เป็น Ready ได้หรือไม่',
   'Testers submit cases for review; leads approve them or request changes on the':
-    'ผู้ทดสอบส่งเคสรีวิว หัวหน้าทีมอนุมัติหรือขอให้แก้ไขในหน้า',
+    'Testerส่งเคสรีวิว หัวหน้าทีมอนุมัติหรือขอให้แก้ไขในหน้า',
   'page.': 'เหล่านี้',
   'Go to': 'ไปที่',
   '→ Security → Create and manage API tokens.': '→ Security → Create and manage API tokens',

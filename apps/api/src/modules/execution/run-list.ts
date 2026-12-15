@@ -1,24 +1,24 @@
 /**
  * Pure rule of the project-wide run list: the Prisma filter of `GET …/runs`
- * (`listProjectRunsQuerySchema`), always scoped to the project (no database access — unit tested
+ * (`listProjectRunsQuerySchema`; the paging fields are not read, so `listRunGroupsQuerySchema` fits too), always scoped to the project (no database access — unit tested
  * in run-list.spec.ts).
  */
 import type { Prisma } from '@tmt/database';
-import type { ListProjectRunsQuery } from '@tmt/shared';
+import type { ListRunGroupsQuery } from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
 import { parseDateOnly } from '../../common/users/user-refs.js';
 
 export function projectRunsWhere(
   projectId: number,
-  q: ListProjectRunsQuery,
+  q: ListRunGroupsQuery,
 ): Prisma.TestRunWhereInput {
   const plan: Prisma.TestPlanWhereInput = { projectId };
   if (q.planStatus?.length) plan.status = { in: q.planStatus };
   const where: Prisma.TestRunWhereInput = { plan };
-  if (q.planId !== undefined) where.planId = q.planId;
-  if (q.suiteId !== undefined) where.suiteId = q.suiteId;
-  if (q.testerId !== undefined) where.testerId = q.testerId;
-  if (q.buildId !== undefined) where.buildId = q.buildId;
+  if (q.planId?.length) where.planId = { in: q.planId };
+  if (q.suiteId?.length) where.suiteId = { in: q.suiteId };
+  if (q.testerId?.length) where.testerId = { in: q.testerId };
+  if (q.buildId?.length) where.buildId = { in: q.buildId };
   const and: Prisma.TestRunWhereInput[] = [];
   if (q.topic) {
     // A suite without a topic stands for its own name (the heading of the test plan).

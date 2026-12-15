@@ -21,7 +21,7 @@ export function TopicStatePill({
   const t = useT();
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <StatusPill tone={TONES[state]}>{LABELS[state]}</StatusPill>
+      <StatusPill tone={TONES[state]}>{t(LABELS[state])}</StatusPill>
       {overdue && <StatusPill tone={RED}>{t('Overdue')}</StatusPill>}
     </span>
   );

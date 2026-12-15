@@ -14,6 +14,7 @@ import { routes } from '@/lib/routes';
 import { useStandBoard } from '@/services/stands';
 import { LOCALE_LABELS, LOCALES, useLocale } from '@/lib/i18n';
 import { BookingTimeline } from './booking-timeline';
+import { StandAttention } from './stand-attention';
 import { StandBoard } from './stand-board';
 import { StandDetail } from './stand-detail';
 import { BookingForm, RequestForm, StandForm, ZoneForm } from './stand-forms';
@@ -146,18 +147,27 @@ export function StandsPage() {
       </div>
 
       {tab === 'board' && (
-        <QueryState query={filtered}>
-          {filtered.data && (
-            <StandBoard
-              board={filtered.data}
-              search={search}
-              onOpen={(s) => set({ stand: String(s.id) })}
-              onAddStand={(z) => edit({ kind: 'stand', stand: null, zoneId: z.id })}
-              onEditZone={(z) => edit({ kind: 'zone', zone: z })}
-              onAddZone={() => edit({ kind: 'zone', zone: null })}
-            />
-          )}
-        </QueryState>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="min-w-0 flex-[999_1_520px]">
+            <QueryState query={filtered}>
+              {filtered.data && (
+                <StandBoard
+                  board={filtered.data}
+                  search={search}
+                  onOpen={(s) => set({ stand: String(s.id) })}
+                  onAddStand={(z) => edit({ kind: 'stand', stand: null, zoneId: z.id })}
+                  onEditZone={(z) => edit({ kind: 'zone', zone: z })}
+                  onAddZone={() => edit({ kind: 'zone', zone: null })}
+                />
+              )}
+            </QueryState>
+          </div>
+          <StandAttention
+            className="max-w-[460px] min-w-0 flex-[1_1_380px]"
+            onOpenStand={(id) => set({ stand: String(id) })}
+            onOpenRequest={(r) => set({ tab: 'requests', request: String(r.id) })}
+          />
+        </div>
       )}
       {tab === 'bookings' && (
         <QueryState query={all}>

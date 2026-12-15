@@ -12,7 +12,7 @@ import {
 } from '@tmt/shared';
 import { unprocessable } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
-import { loadUserRefs } from '../../common/users/user-refs.js';
+import { loadUserRefs, refOf } from '../../common/users/user-refs.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { toAttachmentDTO } from '../collab/attachments.mapper.js';
@@ -44,6 +44,7 @@ export interface ResultValues {
   actualResult: string | null;
   remark: string | null;
   elapsedSec: number | null;
+  waitingSec: number | null;
   stepResults: StepResultDTO[] | null;
 }
 
@@ -52,7 +53,10 @@ export interface ResultValues {
  * them; an empty step result list clears the step results.
  */
 export function nextResultValues(
-  current: Pick<RunCase, 'actualResult' | 'resultRemark' | 'elapsedSec' | 'stepResults'>,
+  current: Pick<
+    RunCase,
+    'actualResult' | 'resultRemark' | 'elapsedSec' | 'waitingSec' | 'stepResults'
+  >,
   input: SetResultInput,
 ): ResultValues {
   return {
@@ -60,6 +64,7 @@ export function nextResultValues(
       input.actualResult === undefined ? current.actualResult : normalizeText(input.actualResult),
     remark: input.remark === undefined ? current.resultRemark : normalizeText(input.remark),
     elapsedSec: input.elapsedSec === undefined ? current.elapsedSec : input.elapsedSec,
+    waitingSec: input.waitingSec === undefined ? current.waitingSec : input.waitingSec,
     stepResults:
       input.stepResults === undefined
         ? stepResultsOf(current.stepResults)
@@ -95,9 +100,18 @@ export class ResultsService {
       orderBy: [{ executedAt: 'desc' }, { id: 'desc' }],
     });
     const files = await attachmentsOf(db, projectId, 'run_case', [rc.id]);
+    const libraryCase =
+      rc.testCaseId !== null
+        ? await db.testCase.findUnique({
+            where: { id: rc.testCaseId },
+            select: { createdById: true, ownerId: true },
+          })
+        : null;
     const users = await loadUserRefs(db, [
       ...history.map((h) => h.executedById),
       ...files.map((f) => f.createdById),
+      libraryCase?.createdById ?? null,
+      libraryCase?.ownerId ?? null,
     ]);
     const defects = await defectRefsByRunCase(db, [rc.id]);
     const otherRuns =
@@ -110,6 +124,8 @@ export class ResultsService {
       attachments: files.map((f) => toAttachmentDTO(f, users)),
       defects: defects.get(rc.id) ?? [],
       otherRuns,
+      caseCreatedBy: refOf(users, libraryCase?.createdById),
+      caseOwner: refOf(users, libraryCase?.ownerId),
     };
   }
 
@@ -147,6 +163,7 @@ export class ResultsService {
           actualResult: next.actualResult,
           resultRemark: next.remark,
           elapsedSec: next.elapsedSec,
+          waitingSec: next.waitingSec,
           stepResults: stepResultsInput(next.stepResults),
           executedById: executed ? me.id : null,
           executedAt: executed ? now : null,
@@ -163,6 +180,7 @@ export class ResultsService {
           executedById: me.id,
           executedAt: now,
           elapsedSec: next.elapsedSec,
+          waitingSec: next.waitingSec,
         },
       });
       if (executed) await markPlanInProgress(tx, plan.id);
@@ -208,6 +226,7 @@ export class ResultsService {
           actualResult: true,
           resultRemark: true,
           elapsedSec: true,
+          waitingSec: true,
           stepResults: true,
         },
       });
@@ -224,6 +243,7 @@ export class ResultsService {
             executedById: me.id,
             executedAt: now,
             elapsedSec: u.elapsedSec,
+            waitingSec: u.waitingSec,
           })),
         });
       }

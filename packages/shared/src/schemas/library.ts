@@ -2,14 +2,17 @@ import { z } from 'zod';
 import { MAX_CASE_STEPS, MAX_ENV_ROWS, MAX_SHARED_STEPS, MAX_SUITE_FIELDS } from '../constants';
 import {
   CASE_PRIORITIES,
+  CASE_SORTS,
   CASE_STATUSES,
   CASE_TEMPLATES,
   CASE_TYPES,
   FIELD_TYPES,
   REVIEW_DECISIONS,
+  SORT_DIRECTIONS,
 } from '../enums';
 import {
   csvList,
+  idCsv,
   idSchema,
   optionalLine,
   optionalText,
@@ -125,6 +128,8 @@ const caseFields = {
   code: optionalLine(100),
   title: requiredLine(500),
   caseType: z.enum(CASE_TYPES).default('Normal'),
+  /** Who answers for the case; omitted on create = the creator, null = nobody. */
+  ownerId: idSchema.nullable().optional(),
   status: z.enum(CASE_STATUSES).default('ready'),
   priority: z.enum(CASE_PRIORITIES).default('medium'),
   tags: tagsSchema.default([]),
@@ -149,6 +154,7 @@ export const updateCaseSchema = z.object({
   code: caseFields.code,
   title: requiredLine(500).optional(),
   caseType: z.enum(CASE_TYPES).optional(),
+  ownerId: caseFields.ownerId,
   status: z.enum(CASE_STATUSES).optional(),
   priority: z.enum(CASE_PRIORITIES).optional(),
   tags: tagsSchema.optional(),
@@ -171,14 +177,28 @@ export const listCasesQuerySchema = paginationSchema.extend({
   sectionId: idSchema.optional(),
   includeSubsections: queryBool.default(true),
   q: z.string().trim().max(200).optional(),
-  caseType: z.enum(CASE_TYPES).optional(),
-  status: z.enum(CASE_STATUSES).optional(),
+  caseType: csvList(z.enum(CASE_TYPES)).optional(),
+  status: csvList(z.enum(CASE_STATUSES)).optional(),
   priority: csvList(z.enum(CASE_PRIORITIES)).optional(),
+  /** Cases of these owners. */
+  ownerId: idCsv.optional(),
   tag: z.string().trim().max(50).optional(),
   /** Only cases that are not in any section. */
   unsectioned: queryBool.optional(),
+  /** Column order; omitted = library order (section tree, then the cases' own order). */
+  sort: z.enum(CASE_SORTS).optional(),
+  /** Direction of `sort`; omitted = ascending. */
+  dir: z.enum(SORT_DIRECTIONS).optional(),
 });
 export type ListCasesQuery = z.infer<typeof listCasesQuerySchema>;
+/** Same filters as the case list, without paging (value counts of the filter menus). */
+export const caseFacetsQuerySchema = listCasesQuerySchema.omit({
+  page: true,
+  pageSize: true,
+  sort: true,
+  dir: true,
+});
+export type CaseFacetsQuery = z.infer<typeof caseFacetsQuerySchema>;
 
 /** Shortest text the project-wide case search accepts. */
 export const CASE_SEARCH_MIN_LENGTH = 2;
@@ -210,6 +230,12 @@ export const bulkCasesSchema = z.discriminatedUnion('action', [
     action: z.literal('setPriority'),
     ids: z.array(idSchema).min(1).max(1000),
     priority: z.enum(CASE_PRIORITIES),
+  }),
+  /** Hand the cases to an owner (null = nobody). */
+  z.object({
+    action: z.literal('setOwner'),
+    ids: z.array(idSchema).min(1).max(1000),
+    ownerId: idSchema.nullable(),
   }),
   z.object({
     action: z.literal('addTags'),

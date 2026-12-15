@@ -230,6 +230,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
                   <span className="text-muted-foreground">{t('Unassigned')}</span>
                 )}
               </Property>
+              <Property label={t('Fixing team')}>{d.fixingTeam?.name ?? '—'}</Property>
               <Property label={t('Reporter')}>{d.reporter?.displayName ?? '—'}</Property>
               <Property label={t('Release')}>{d.release?.name ?? '—'}</Property>
               <Property label={t('Found in build')}>{d.foundInBuild?.name ?? '—'}</Property>

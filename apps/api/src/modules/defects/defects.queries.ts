@@ -122,6 +122,16 @@ export function linkSummaryOf(links: readonly DefectLinkDTO[]): string | null {
   return links.length > 1 ? `${head} (+${links.length - 1})` : head;
 }
 
+async function teamRefs(db: Db, ids: (number | null)[]): Promise<Map<number, NamedRef>> {
+  const unique = [...new Set(ids.filter((v): v is number => v !== null))];
+  if (unique.length === 0) return new Map();
+  const rows = await db.defectTeam.findMany({
+    where: { id: { in: unique } },
+    select: { id: true, name: true },
+  });
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
 async function releaseRefs(db: Db, ids: (number | null)[]): Promise<Map<number, NamedRef>> {
   const unique = [...new Set(ids.filter((v): v is number => v !== null))];
   if (unique.length === 0) return new Map();
@@ -151,6 +161,7 @@ function toListItem(
   users: Map<number, UserRef>,
   releases: Map<number, NamedRef>,
   builds: Map<number, NamedRef>,
+  teams: Map<number, NamedRef>,
   links: DefectLinkDTO[],
 ): DefectListItem {
   return {
@@ -161,6 +172,7 @@ function toListItem(
     priority: d.priority,
     status: d.status,
     assignee: refOf(users, d.assigneeId),
+    fixingTeam: d.fixingTeamId !== null ? (teams.get(d.fixingTeamId) ?? null) : null,
     release: d.releaseId !== null ? (releases.get(d.releaseId) ?? null) : null,
     foundInBuild: d.foundInBuildId !== null ? (builds.get(d.foundInBuildId) ?? null) : null,
     fixedInBuild: d.fixedInBuildId !== null ? (builds.get(d.fixedInBuildId) ?? null) : null,
@@ -187,11 +199,15 @@ export async function buildDefectListItems(db: Db, rows: Defect[]): Promise<Defe
     db,
     rows.flatMap((r) => [r.foundInBuildId, r.fixedInBuildId]),
   );
+  const teams = await teamRefs(
+    db,
+    rows.map((r) => r.fixingTeamId),
+  );
   const links = await loadDefectLinks(
     db,
     rows.map((r) => r.id),
   );
-  return rows.map((r) => toListItem(r, users, releases, builds, links.get(r.id) ?? []));
+  return rows.map((r) => toListItem(r, users, releases, builds, teams, links.get(r.id) ?? []));
 }
 
 /** Full defect with links, attachments and the workflow transitions allowed from its status. */
@@ -208,8 +224,9 @@ export async function buildDefectDTO(db: Db, d: Defect): Promise<DefectDTO> {
   ]);
   const releases = await releaseRefs(db, [d.releaseId]);
   const builds = await buildRefs(db, [d.foundInBuildId, d.fixedInBuildId]);
+  const teams = await teamRefs(db, [d.fixingTeamId]);
   return {
-    ...toListItem(d, users, releases, builds, links),
+    ...toListItem(d, users, releases, builds, teams, links),
     projectId: d.projectId,
     description: d.description,
     steps: d.steps,

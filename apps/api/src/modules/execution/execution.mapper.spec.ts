@@ -16,6 +16,7 @@ import {
   toRunCaseDTO,
   toRunDTO,
   toRunSummaryDTO,
+  toTimeEntryDTO,
 } from './execution.mapper.js';
 
 const users = new Map([[5, { id: 5, username: 'tom', displayName: 'Tom' }]]);
@@ -84,6 +85,7 @@ describe('execution mapper', () => {
       counts: emptyCounts(),
       judgement: null,
       sourceRun: { id: 1, code: 'S' },
+      time: { elapsedSec: 0, waitingSec: 0, loggedSec: 0 },
     });
   });
 
@@ -104,6 +106,45 @@ describe('execution mapper', () => {
     const empty = toPlanDTO(planRow(), { release: null, signedCopy: null, runs: [], users });
     expect(empty.counts).toEqual(emptyCounts());
     expect(empty.suggestedJudgement).toBeNull();
+  });
+
+  it('maps a time entry with its person and day, and survives a deleted person', () => {
+    const row = {
+      id: 8,
+      runId: 3,
+      userId: 5,
+      kind: 'setup' as const,
+      seconds: 1800,
+      note: 'Flash units',
+      workedOn: new Date('2026-12-07T00:00:00Z'),
+      createdAt: new Date('2026-12-07T03:00:00Z'),
+    };
+    expect(toTimeEntryDTO(row, users)).toEqual({
+      id: 8,
+      runId: 3,
+      user: { id: 5, username: 'tom', displayName: 'Tom' },
+      kind: 'setup',
+      seconds: 1800,
+      note: 'Flash units',
+      date: '2026-12-07',
+      createdAt: '2026-12-07T03:00:00.000Z',
+    });
+    expect(toTimeEntryDTO({ ...row, userId: null }, users).user).toBeNull();
+  });
+
+  it('sums the time of the runs into the plan', () => {
+    const run = (id: number, time: { elapsedSec: number; waitingSec: number; loggedSec: number }) =>
+      toRunSummaryDTO(runRow({ id }), 'S', emptyCounts(), null, time);
+    const dto = toPlanDTO(planRow(), {
+      release: null,
+      signedCopy: null,
+      runs: [
+        run(3, { elapsedSec: 60, waitingSec: 10, loggedSec: 0 }),
+        run(4, { elapsedSec: 40, waitingSec: 0, loggedSec: 300 }),
+      ],
+      users,
+    });
+    expect(dto.time).toEqual({ elapsedSec: 100, waitingSec: 10, loggedSec: 300 });
   });
 
   it('converts JSON inputs', () => {

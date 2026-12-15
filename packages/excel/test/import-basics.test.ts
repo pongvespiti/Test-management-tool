@@ -172,6 +172,16 @@ describe('parseGrid row rules', () => {
     { col: 6, target: 'expected' },
   ];
 
+  it('reads Boundary as a case type', () => {
+    const g = Grid.fromRows([
+      ['Section', 'ID', 'Title', 'Type', 'Steps', 'Expected'],
+      ['Setpoint', 'TC-9', 'Upper limit', 'boundary', 'x', 'y'],
+    ]);
+    const p = parseGrid(g, opts(cols));
+    expect(p.cases[0]).toMatchObject({ caseType: 'Boundary' });
+    expect(p.warnings.map((w) => w.kind)).not.toContain('unknown_type');
+  });
+
   it('appends continuation rows, uses codes as missing titles, warns on unknown types', () => {
     const g = Grid.fromRows([
       ['Section', 'ID', 'Title', 'Type', 'Steps', 'Expected'],

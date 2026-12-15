@@ -108,8 +108,10 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         }
       },
       <span className="mt-2 block">
-        {t('Its')} {pluralize(totalOf(run.counts), 'case')} {t('and')}{' '}
-        {pluralize(executedOf(run.counts), 'recorded result')} {t('are deleted with it.')}
+        {translateNow('Its {cases} and {results} are deleted with it.', {
+          cases: pluralize(totalOf(run.counts), 'case'),
+          results: pluralize(executedOf(run.counts), 'recorded result'),
+        })}
       </span>,
     );
 
@@ -242,7 +244,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       <RunDialog
         open={creator.opened}
         onClose={creator.close}
-        title={`New test run · ${plan.docNo}`}
+        title={t('New test run · {docNo}', { docNo: plan.docNo })}
       >
         <NewRunForm
           key={creator.key}
@@ -256,7 +258,11 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       <RunDialog
         open={editor.opened}
         onClose={editor.close}
-        title={editor.target ? `Edit test run ${editor.target.code}` : t('Edit test run')}
+        title={
+          editor.target
+            ? t('Edit test run {code}', { code: editor.target.code })
+            : t('Edit test run')
+        }
       >
         {editor.target && (
           <EditRunForm
@@ -272,7 +278,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         onClose={duplicator.close}
         title={
           duplicator.target
-            ? `Duplicate test run ${duplicator.target.code}`
+            ? t('Duplicate test run {code}', { code: duplicator.target.code })
             : t('Duplicate test run')
         }
       >
@@ -289,7 +295,7 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
       <RunDialog
         open={rerunner.opened}
         onClose={rerunner.close}
-        title={rerunner.target ? `Re-run ${rerunner.target.code}` : t('Re-run')}
+        title={rerunner.target ? t('Re-run {code}', { code: rerunner.target.code }) : t('Re-run')}
         narrow
       >
         {rerunner.target && (
@@ -391,7 +397,7 @@ function RunRow({
         {run.sourceRun && (
           <Link
             href={routes.run(projectId, run.sourceRun.id)}
-            title={`Open the source run ${run.sourceRun.code}`}
+            title={t('Open the source run {code}', { code: run.sourceRun.code })}
             className="mt-1.5 inline-flex items-center gap-1 rounded-sm bg-[#f3f0ff] px-1.5 py-0.5 text-xs font-semibold [overflow-wrap:anywhere] text-[#5f3dc4] hover:underline"
           >
             <Repeat aria-hidden className="size-3 shrink-0" strokeWidth={2} />

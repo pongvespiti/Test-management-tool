@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyCounts, type MyWorkDTO } from '@tmt/shared';
-import { periodTitle, shiftDate, stepOf, summaryText } from './my-work-format';
+import { setCurrentLocale } from '@/lib/i18n/current';
+import { periodTitle, shiftDate, shiftPeriod, summaryText } from './my-work-format';
 
 const base = (over: Partial<MyWorkDTO> = {}): MyWorkDTO => ({
   user: { id: 5, username: 'tom', displayName: 'Tom' },
@@ -21,6 +22,8 @@ const base = (over: Partial<MyWorkDTO> = {}): MyWorkDTO => ({
     executed: 12,
     counts: { ...emptyCounts(), ok: 9, ng: 2, ok_cond: 1 },
     elapsedSec: 12_000,
+    waitingSec: 0,
+    loggedSec: 0,
     days: [],
     groups: [
       {
@@ -43,15 +46,31 @@ describe('period helpers', () => {
     expect(shiftDate('2026-10-19', -7)).toBe('2026-10-12');
   });
 
-  it('steps one day or one week', () => {
-    expect(stepOf('day')).toBe(1);
-    expect(stepOf('week')).toBe(7);
+  it('moves to the period before or after: a day, a week or a calendar month', () => {
+    expect(shiftPeriod('day', '2026-10-22', -1)).toBe('2026-10-21');
+    expect(shiftPeriod('week', '2026-10-19', 1)).toBe('2026-10-26');
+    expect(shiftPeriod('month', '2026-10-01', 1)).toBe('2026-11-01');
+    expect(shiftPeriod('month', '2026-01-01', -1)).toBe('2025-12-01');
   });
 
   it('titles a day and a week, also across years', () => {
     expect(periodTitle('day', '2026-10-22', '2026-10-22')).toBe('Thu, Oct 22, 2026');
     expect(periodTitle('week', '2026-10-19', '2026-10-25')).toBe('Oct 19 – Oct 25, 2026');
     expect(periodTitle('week', '2026-12-28', '2027-01-03')).toBe('Dec 28, 2026 – Jan 3, 2027');
+    expect(periodTitle('month', '2026-12-01', '2026-12-31')).toBe('December 2026');
+  });
+
+  it('titles the period in Thai with Thai month names and the A.D. year', () => {
+    setCurrentLocale('th');
+    try {
+      expect(periodTitle('day', '2026-12-16', '2026-12-16')).toBe('พ. 16 ธ.ค. 2026');
+      expect(periodTitle('week', '2026-12-14', '2026-12-20')).toBe('14 ธ.ค. – 20 ธ.ค. 2026');
+      expect(periodTitle('month', '2026-12-01', '2026-12-31')).toBe('ธันวาคม 2026');
+      // The period in the copied work summary stays English like the rest of its sentences.
+      expect(summaryText(base(), 'ACS project')).toContain('Work summary — Oct 19 – Oct 25, 2026');
+    } finally {
+      setCurrentLocale('en');
+    }
   });
 });
 
@@ -85,6 +104,8 @@ describe('summaryText', () => {
           executed: 0,
           counts: emptyCounts(),
           elapsedSec: 0,
+          waitingSec: 0,
+          loggedSec: 0,
           days: [],
           groups: [],
           defects: [],
@@ -96,6 +117,34 @@ describe('summaryText', () => {
     expect(text).not.toContain('By release / build');
     expect(text).not.toContain('Defects reported');
     expect(text).toContain('Work summary — Thu, Oct 22, 2026 — Tom');
+  });
+
+  it('adds waiting and logged time to the time spent and shows the split', () => {
+    const b = base();
+    const text = summaryText(
+      base({ summary: { ...b.summary, elapsedSec: 3600, waitingSec: 600, loggedSec: 1800 } }),
+      'ACS project',
+    );
+    expect(text).toContain('Time spent: 1h 40m');
+    expect(text).toContain('Hands-on 1h, waiting 10m, logged 30m');
+  });
+
+  it('still reports time logged by hand when no result was recorded', () => {
+    const b = base();
+    const text = summaryText(
+      base({
+        summary: {
+          ...b.summary,
+          executed: 0,
+          counts: emptyCounts(),
+          elapsedSec: 0,
+          loggedSec: 900,
+        },
+      }),
+      'ACS project',
+    );
+    expect(text).toContain('No test results recorded in this period.');
+    expect(text).toContain('Time logged: 15m');
   });
 
   it('names runs without a release or build', () => {

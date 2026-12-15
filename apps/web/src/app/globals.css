@@ -2,57 +2,59 @@
 @import 'tw-animate-css';
 
 /*
- * TMT design tokens — palette of the approved mockup (WCAG AA text contrast):
- * page #EEF2F8, card #FFFFFF, border #E3E8F1, text #101828, muted text #5B6577, primary #2457D6
- * (theme variant B, mockup in docs/mockups/theme-b: radius 0.75rem, Inter + IBM Plex Sans Thai, soft card shadow, white selected-menu card).
+ * TMT design tokens — palette of the approved "New (full redesign)" canvas (2026-12-03, replaces
+ * theme B's colours; WCAG AA text contrast): page #F4F5F7, card #FFFFFF, border #E6E8ED, input
+ * #D5D9E0, text #1B1F2A, muted text #5B6272, primary #2552D9, chips #EEF2FF / #243B9E, thin card
+ * shadow, flat primary button. Radius 0.75rem, Inter + IBM Plex Sans Thai and the white
+ * selected-menu card stay from theme B.
  * shadcn/ui components read these CSS variables; status colours live in src/lib/status.ts.
  */
 :root {
   --radius: 0.75rem;
-  --background: #eef2f8;
-  --foreground: #101828;
+  --background: #f4f5f7;
+  --foreground: #1b1f2a;
   --card: #ffffff;
-  --card-foreground: #101828;
+  --card-foreground: #1b1f2a;
   --popover: #ffffff;
-  --popover-foreground: #212529;
-  --primary: #2457d6;
+  --popover-foreground: #1b1f2a;
+  --primary: #2552d9;
   --primary-foreground: #ffffff;
-  --secondary: #f1f3f5;
-  --secondary-foreground: #212529;
-  --muted: #f5f7fb;
-  --muted-foreground: #5b6577;
-  --accent: #e8efff;
-  --accent-foreground: #1e40af;
+  --secondary: #eef0f4;
+  --secondary-foreground: #1b1f2a;
+  --muted: #f7f8fa;
+  --muted-foreground: #5b6272;
+  --accent: #eef2ff;
+  --accent-foreground: #243b9e;
   --destructive: #c92a2a;
   --destructive-foreground: #ffffff;
   --success: #237032;
   --warning: #b45309;
-  --border: #e3e8f1;
-  --input: #d0d7e3;
-  --divider: #edf1f7;
-  --ring: #2457d6;
-  --chart-1: #2457d6;
+  --border: #e6e8ed;
+  --input: #d5d9e0;
+  --divider: #eef0f3;
+  --ring: #2552d9;
+  --chart-1: #2552d9;
   --chart-2: #40c057;
   --chart-3: #c92a2a;
   --chart-4: #f08c00;
   --chart-5: #0c8599;
-  --sidebar: #f8faff;
-  --sidebar-end: #f2f5fc;
-  --sidebar-foreground: #212529;
-  --sidebar-primary: #2457d6;
+  --sidebar: #fbfbfc;
+  --sidebar-end: #f4f5f7;
+  --sidebar-foreground: #1b1f2a;
+  --sidebar-primary: #2552d9;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ffffff;
-  --sidebar-accent-foreground: #1d4ed8;
-  --sidebar-border: #e3e8f1;
-  --sidebar-ring: #2457d6;
+  --sidebar-accent-foreground: #2552d9;
+  --sidebar-border: #e6e8ed;
+  --sidebar-ring: #2552d9;
 }
 
 @theme inline {
   /* Inter has no Thai glyphs, so Thai text falls through to IBM Plex Sans Thai. */
   --font-sans: 'Inter Variable', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -12px rgb(16 24 40 / 0.12);
+  --shadow-card: 0 1px 2px rgb(20 24 40 / 0.08);
   --shadow-bar: 0 1px 0 var(--border), 0 6px 16px -10px rgb(16 24 40 / 0.18);
-  --shadow-primary: 0 1px 2px rgb(16 24 40 / 0.08), 0 4px 10px -4px rgb(36 87 214 / 0.55);
+  --shadow-primary: none;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

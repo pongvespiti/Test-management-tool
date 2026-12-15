@@ -349,7 +349,14 @@ describe('GET reports/workload', () => {
 describe('GET reports/defects', () => {
   it('summarises status, severity, open trend, assignees and top cases', async () => {
     const r = expectBody<DefectReportDTO>(await viewer.get(`${P}/reports/defects?days=5`), 200);
-    expect(r.byStatus).toMatchObject({ new: 1, open: 1, resolved: 1, rejected: 1, closed: 0 });
+    expect(r.byStatus).toMatchObject({
+      new: 0,
+      assigned: 1,
+      open: 1,
+      resolved: 1,
+      rejected: 1,
+      closed: 0,
+    });
     expect(r.bySeverity).toEqual({ critical: 1, major: 1, minor: 1, trivial: 1 });
     expect(r.openBySeverity).toEqual({ critical: 1, major: 0, minor: 0, trivial: 1 });
     expect(r.trend).toEqual([
@@ -373,7 +380,7 @@ describe('GET reports/defects', () => {
       await viewer.get(`${P}/reports/defects?days=5&releaseId=${rel.A.id}`),
       200,
     );
-    expect(r.byStatus).toMatchObject({ new: 1, resolved: 1, open: 0, rejected: 0 });
+    expect(r.byStatus).toMatchObject({ new: 0, assigned: 1, resolved: 1, open: 0, rejected: 0 });
     expect(r.trend.map((p) => p.open)).toEqual([1, 2, 2, 1, 1]);
     expect(r.topCases.map((c) => [c.title, c.defectCount])).toEqual([['a3', 2]]);
     expect(

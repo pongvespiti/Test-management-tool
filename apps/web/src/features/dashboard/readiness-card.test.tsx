@@ -71,7 +71,7 @@ describe('ReadinessCard', () => {
     expect(href.pathname).toBe('/projects/3/defects');
     expect(Object.fromEntries(href.searchParams)).toEqual({
       release: '5',
-      status: 'new,open,in_progress,reopened',
+      status: 'new,open,assigned,in_progress,reopened',
       severity: 'critical,major',
     });
     expect(card).toHaveTextContent('fixes waiting for a retest');

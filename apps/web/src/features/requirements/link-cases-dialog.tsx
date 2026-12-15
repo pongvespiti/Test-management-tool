@@ -14,9 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { pluralize } from '@/lib/format';
 import { translateNow, useT } from '@/lib/i18n';
 import { useCaseSearch } from '@/services/library';
-import { useSetRequirementCases } from '@/services/requirements';
+import { useAddCasesToRequirements, useSetRequirementCases } from '@/services/requirements';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
@@ -28,29 +29,32 @@ interface Picked {
   title: string;
 }
 
-/**
- * Choose the cases linked to a requirement. Cases that only cite the key in their References stay
- * as they are and are not listed here.
- */
-export function LinkCasesDialog({
-  requirement,
+/** Dialog that picks library cases (search by title or code) and hands their ids to `onSubmit`. */
+function CasePickerDialog({
+  title,
+  description,
+  initial,
+  saving,
+  submitLabel,
+  emptyText,
+  onSubmit,
   onClose,
 }: {
-  requirement: RequirementDTO;
+  title: string;
+  description: string;
+  initial: Picked[];
+  saving: boolean;
+  submitLabel: string;
+  emptyText: string;
+  onSubmit: (caseIds: number[]) => void;
   onClose: () => void;
 }) {
   const t = useT();
   const { projectId } = useProject();
-  const save = useSetRequirementCases(projectId);
   const [text, setText] = useState('');
   const search = useCaseSearch(projectId, useDebouncedValue(text, 250), 'link');
   const [picked, setPicked] = useState<Map<number, Picked>>(
-    () =>
-      new Map(
-        requirement.cases
-          .filter((c) => c.via !== 'refs')
-          .map((c) => [c.id, { id: c.id, displayId: c.displayId, title: c.title }]),
-      ),
+    () => new Map(initial.map((c) => [c.id, c])),
   );
 
   const toggle = (c: Picked, on: boolean) =>
@@ -61,16 +65,6 @@ export function LinkCasesDialog({
       return next;
     });
 
-  const submit = async () => {
-    try {
-      await save.mutateAsync({ requirementId: requirement.id, caseIds: [...picked.keys()] });
-      notifySuccess(translateNow('Cases of {key} saved.', { key: requirement.key }));
-      onClose();
-    } catch (err) {
-      notifyError(err, 'Could not link the cases');
-    }
-  };
-
   const hits = search.data?.items ?? [];
   const searched = text.trim().length >= CASE_SEARCH_MIN_LENGTH;
 
@@ -78,12 +72,8 @@ export function LinkCasesDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('Link cases to {key}', { key: requirement.key })}</DialogTitle>
-          <DialogDescription>
-            {t(
-              'Search the library by title or code and tick the cases that test this requirement.',
-            )}
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <SearchInput
@@ -128,7 +118,7 @@ export function LinkCasesDialog({
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">{t('Linked ({size})', { size: picked.size })}</h3>
             {picked.size === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('No cases linked.')}</p>
+              <p className="text-sm text-muted-foreground">{emptyText}</p>
             ) : (
               <ul aria-label={t('Linked cases')} className="flex flex-wrap gap-2">
                 {[...picked.values()].map((c) => (
@@ -153,11 +143,101 @@ export function LinkCasesDialog({
           <Button variant="outline" onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Button onClick={() => void submit()} loading={save.isPending}>
-            {t('Save links')}
+          <Button onClick={() => onSubmit([...picked.keys()])} loading={saving}>
+            {submitLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Choose the cases linked to a requirement. Cases that only cite the key in their References stay
+ * as they are and are not listed here.
+ */
+export function LinkCasesDialog({
+  requirement,
+  onClose,
+}: {
+  requirement: RequirementDTO;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const { projectId } = useProject();
+  const save = useSetRequirementCases(projectId);
+
+  const submit = async (caseIds: number[]) => {
+    try {
+      await save.mutateAsync({ requirementId: requirement.id, caseIds });
+      notifySuccess(translateNow('Cases of {key} saved.', { key: requirement.key }));
+      onClose();
+    } catch (err) {
+      notifyError(err, 'Could not link the cases');
+    }
+  };
+
+  return (
+    <CasePickerDialog
+      title={t('Link cases to {key}', { key: requirement.key })}
+      description={t(
+        'Search the library by title or code and tick the cases that test this requirement.',
+      )}
+      initial={requirement.cases
+        .filter((c) => c.via !== 'refs')
+        .map((c) => ({ id: c.id, displayId: c.displayId, title: c.title }))}
+      saving={save.isPending}
+      submitLabel={t('Save links')}
+      emptyText={t('No cases linked.')}
+      onSubmit={(ids) => void submit(ids)}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Link the picked cases to every selected requirement (the cases already linked stay). */
+export function BulkLinkCasesDialog({
+  requirementIds,
+  onClose,
+  onDone,
+}: {
+  requirementIds: number[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const { projectId } = useProject();
+  const save = useAddCasesToRequirements(projectId);
+
+  const submit = async (caseIds: number[]) => {
+    try {
+      await save.mutateAsync({ requirementIds, caseIds });
+      notifySuccess(
+        translateNow('{cases} linked to {requirements}.', {
+          cases: pluralize(caseIds.length, 'case'),
+          requirements: pluralize(requirementIds.length, 'requirement'),
+        }),
+      );
+      onDone();
+    } catch (err) {
+      notifyError(err, 'Could not link the cases');
+    }
+  };
+
+  return (
+    <CasePickerDialog
+      title={t('Link cases to {requirements}', {
+        requirements: pluralize(requirementIds.length, 'requirement'),
+      })}
+      description={t(
+        'Tick the cases that test every selected requirement. Cases already linked to them stay linked.',
+      )}
+      initial={[]}
+      saving={save.isPending}
+      submitLabel={t('Link cases')}
+      emptyText={t('No cases picked.')}
+      onSubmit={(ids) => void submit(ids)}
+      onClose={onClose}
+    />
   );
 }

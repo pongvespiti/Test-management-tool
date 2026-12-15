@@ -1,15 +1,14 @@
 'use client';
 
-import { type MyWorkDTO, type MyWorkItemDTO, type MyWorkRange } from '@tmt/shared';
-import { ChevronLeft, ChevronRight, ClipboardCopy, ListTodo } from 'lucide-react';
+import { type MyWorkDTO, type MyWorkRange } from '@tmt/shared';
+import { ChevronLeft, ChevronRight, ClipboardCopy, Clock, ListTodo, Search } from 'lucide-react';
 import Link from 'next/link';
-import { Suspense } from 'react';
-import { ResultBadge } from '@/components/common/badges';
-import { CasePriorityLabel } from '@/components/common/case-priority-label';
+import { Suspense, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState, Spinner } from '@/components/common/error-alert';
-import { SegmentedControl } from '@/components/common/list-controls';
+import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
 import { MonoId } from '@/components/common/mono-id';
+import { ViewOptionsMenu } from '@/components/common/view-options-menu';
 import { PageHeader } from '@/components/common/page-header';
 import { UserSelect } from '@/components/common/user-select';
 import { StackedProgress } from '@/components/common/stacked-progress';
@@ -23,7 +22,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDuration } from '@/features/runs/time';
-import { Refreshing, SectionCard, StatTile } from '@/features/reports/report-ui';
+import { Refreshing, SectionCard } from '@/features/reports/report-ui';
+import { useHiddenColumns } from '@/hooks/use-hidden-columns';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { useT } from '@/lib/i18n';
 import { useMyWork } from '@/services/my-work';
@@ -31,14 +31,29 @@ import { copyText } from '@/lib/clipboard';
 import { formatDate, pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
+import { ActivityStats } from './activity-stats';
+import { LogTimeDialog } from '@/features/time/log-time-dialog';
+import { TimeTotals, totalSeconds } from '@/features/time/time-totals';
 import { useProject } from '@/providers/project-provider';
 import { useOptions } from '@/services/options';
 import type { TopicSuiteValue } from '@/features/topics/topic-suite-filter';
 import { MyTopics } from './my-topics';
-import { periodTitle, shiftDate, stepOf, summaryText } from './my-work-format';
+import { periodTitle, shiftPeriod, summaryText } from './my-work-format';
+import { groupWaiting } from './waiting-model';
+import { WAITING_COLUMNS, WaitingTable } from './waiting-table';
 
 /** Display text of the period lengths the backend offers (`OptionsDTO.myWorkRanges`). */
-const RANGE_LABELS: Record<MyWorkRange, string> = { day: 'Day', week: 'Week' };
+const RANGE_LABELS: Record<MyWorkRange, string> = { day: 'Day', week: 'Week', month: 'Month' };
+const PREVIOUS_LABELS: Record<MyWorkRange, string> = {
+  day: 'Previous day',
+  week: 'Previous week',
+  month: 'Previous month',
+};
+const NEXT_LABELS: Record<MyWorkRange, string> = {
+  day: 'Next day',
+  week: 'Next week',
+  month: 'Next month',
+};
 const DEFAULT_RANGE: MyWorkRange = 'day';
 const DATE_PARAM = /^\d{4}-\d{2}-\d{2}$/;
 const TH = 'h-9 bg-muted text-xs font-semibold text-muted-foreground';
@@ -165,47 +180,51 @@ function MyWork() {
                 onTopicSuite={pickTopicSuite}
                 own={userId === null}
               />
+              <SectionCard
+                title={t('Activity')}
+                subtitle={periodTitle(data.range, data.from, data.to)}
+                actions={
+                  <>
+                    {ranges && (
+                      <SegmentedControl
+                        aria-label={t('Period length')}
+                        value={range}
+                        options={ranges.map((r) => ({ value: r, label: t(RANGE_LABELS[r]) }))}
+                        onChange={(next) => go({ range: next, date: data.from })}
+                      />
+                    )}
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label={t(PREVIOUS_LABELS[range])}
+                        onClick={() => go({ date: shiftPeriod(range, data.from, -1) })}
+                      >
+                        <ChevronLeft />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label={t(NEXT_LABELS[range])}
+                        onClick={() => go({ date: shiftPeriod(range, data.from, 1) })}
+                      >
+                        <ChevronRight />
+                      </Button>
+                      <Button variant="outline" onClick={() => go({ date: null })}>
+                        {t('Today')}
+                      </Button>
+                    </div>
+                    <Button variant="outline" onClick={() => void copy()}>
+                      <ClipboardCopy /> {t('Copy summary')}
+                    </Button>
+                  </>
+                }
+              >
+                <Refreshing active={query.isFetching}>
+                  <Done data={data} other={userId !== null} />
+                </Refreshing>
+              </SectionCard>
               <Waiting data={data} projectId={projectId} other={userId !== null} />
-              <section aria-label={t('Period')} className="flex flex-wrap items-center gap-3">
-                {ranges && (
-                  <SegmentedControl
-                    aria-label={t('Period length')}
-                    value={range}
-                    options={ranges.map((r) => ({ value: r, label: RANGE_LABELS[r] }))}
-                    onChange={(next) => go({ range: next, date: data.from })}
-                  />
-                )}
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={range === 'week' ? t('Previous week') : t('Previous day')}
-                    onClick={() => go({ date: shiftDate(data.from, -stepOf(range)) })}
-                  >
-                    <ChevronLeft />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={range === 'week' ? t('Next week') : t('Next day')}
-                    onClick={() => go({ date: shiftDate(data.from, stepOf(range)) })}
-                  >
-                    <ChevronRight />
-                  </Button>
-                  <Button variant="outline" onClick={() => go({ date: null })}>
-                    {t('Today')}
-                  </Button>
-                </div>
-                <p className="text-sm font-semibold">
-                  {periodTitle(data.range, data.from, data.to)}
-                </p>
-                <Button className="ml-auto" variant="outline" onClick={() => void copy()}>
-                  <ClipboardCopy /> {t('Copy summary')}
-                </Button>
-              </section>
-              <Refreshing active={query.isFetching}>
-                <Done data={data} other={userId !== null} />
-              </Refreshing>
             </>
           )}
         </QueryState>
@@ -214,6 +233,7 @@ function MyWork() {
   );
 }
 
+/** Cases waiting for the person: grouped by result, searchable, columns chosen in View options. */
 function Waiting({
   data,
   projectId,
@@ -225,55 +245,92 @@ function Waiting({
 }) {
   const t = useT();
   const { assigned } = data;
+  const { can } = useProject();
   const name = data.user.displayName;
+  const [text, setText] = useState('');
+  const [logging, setLogging] = useState(false);
+  const columns = useHiddenColumns('tmt:myWorkHiddenColumns');
+  const groups = groupWaiting(assigned.items, text);
+  const shown = groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <SectionCard
-      title={other ? `Waiting for ${name}` : t('Waiting for me')}
+      title={other ? t('Waiting for {name}', { name }) : t('Waiting for me')}
       subtitle={
         other
-          ? `Cases assigned to ${name}, or in their runs and not assigned to anyone, in plans that are not completed.`
+          ? t(
+              'Cases assigned to {name}, or in their runs and not assigned to anyone, in plans that are not completed.',
+              { name },
+            )
           : t(
               'Cases assigned to you, or in your runs and not assigned to anyone, in plans that are not completed.',
             )
       }
       flush
       actions={
-        assigned.total > 0 && (
-          <span className="text-sm text-muted-foreground">
-            {assigned.ng} {t('NG ·')} {assigned.blocked} {t('blocked ·')} {assigned.untested}{' '}
-            {t('untested')}
-            {assigned.remainingEstimateMinutes > 0 &&
-              ` · about ${formatDuration(assigned.remainingEstimateMinutes * 60)} left`}
-          </span>
-        )
+        <>
+          {assigned.total > 0 && (
+            <span className="text-sm text-muted-foreground">
+              {assigned.ng} {t('NG ·')} {assigned.blocked} {t('blocked ·')} {assigned.untested}{' '}
+              {t('untested')}
+              {assigned.remainingEstimateMinutes > 0 &&
+                ` · ${t('about {time} left', {
+                  time: formatDuration(assigned.remainingEstimateMinutes * 60),
+                })}`}
+            </span>
+          )}
+          {!other && can('execute') && (
+            <Button onClick={() => setLogging(true)}>
+              <Clock /> {t('Log time')}
+            </Button>
+          )}
+        </>
       }
     >
+      <LogTimeDialog open={logging} onClose={() => setLogging(false)} />
       {assigned.total === 0 ? (
         <EmptyState
           compact
           icon={<ListTodo className="size-6" strokeWidth={1.6} />}
-          title={other ? `Nothing is waiting for ${name}` : t('Nothing is waiting for you')}
+          title={
+            other ? t('Nothing is waiting for {name}', { name }) : t('Nothing is waiting for you')
+          }
           description={t('Cases show up here when a run is theirs or a case is assigned to them.')}
         />
       ) : (
         <>
-          <Table className="min-w-[760px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead className={`${TH} w-[110px]`}>{t('Case')}</TableHead>
-                <TableHead className={TH}>{t('Title')}</TableHead>
-                <TableHead className={`${TH} w-[100px]`}>{t('Status')}</TableHead>
-                <TableHead className={`${TH} w-[100px]`}>{t('Priority')}</TableHead>
-                <TableHead className={`${TH} w-[190px]`}>{t('Run')}</TableHead>
-                <TableHead className={`${TH} w-[200px]`}>{t('Release · build')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {assigned.items.map((item) => (
-                <WaitingRow key={item.runCaseId} item={item} projectId={projectId} />
-              ))}
-            </TableBody>
-          </Table>
+          <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
+            <SearchInput
+              className="min-w-[260px] flex-1"
+              aria-label={t('Filter cases')}
+              placeholder={t('Filter cases…')}
+              value={text}
+              onValueChange={setText}
+              onClear={() => setText('')}
+            />
+            <span className="text-sm whitespace-nowrap text-muted-foreground">
+              {t('{count} cases', { count: shown })}
+            </span>
+            <ViewOptionsMenu
+              columns={WAITING_COLUMNS}
+              hidden={columns.hidden}
+              onToggle={columns.toggle}
+              onReset={columns.showAll}
+            />
+          </div>
+          {groups.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<Search className="size-6" strokeWidth={1.6} />}
+              title={t('No case matches')}
+              description={t('Change or clear the text to see the waiting cases again.')}
+            />
+          ) : (
+            <WaitingTable
+              groups={groups}
+              projectId={projectId}
+              show={(id) => !columns.hidden.has(id)}
+            />
+          )}
           {assigned.truncated && (
             <p className="px-5 py-3 text-sm text-muted-foreground">
               {t('Showing the first {count} of {total} cases (NG and blocked first).', {
@@ -288,50 +345,37 @@ function Waiting({
   );
 }
 
-function WaitingRow({ item, projectId }: { item: MyWorkItemDTO; projectId: number }) {
-  return (
-    <TableRow>
-      <TableCell>
-        <MonoId>{item.displayId}</MonoId>
-      </TableCell>
-      <TableCell>
-        <Link
-          href={routes.run(projectId, item.runId, { case: item.runCaseId })}
-          className="font-medium text-primary hover:underline"
-        >
-          {item.title}
-        </Link>
-      </TableCell>
-      <TableCell>
-        <ResultBadge status={item.status} size="sm" />
-      </TableCell>
-      <TableCell>
-        <CasePriorityLabel priority={item.priority} />
-      </TableCell>
-      <TableCell>
-        <span className="font-mono text-[13px]">{item.runCode}</span>
-        <span className="block text-xs text-muted-foreground">{item.planDocNo}</span>
-      </TableCell>
-      <TableCell className="text-sm">
-        {item.release?.name ?? <span className="text-muted-foreground">—</span>}
-        {item.build && <span className="block font-mono text-xs">{item.build.name}</span>}
-      </TableCell>
-    </TableRow>
-  );
-}
-
 function Done({ data, other }: { data: MyWorkDTO; other: boolean }) {
   const t = useT();
   const { summary } = data;
   const { counts } = summary;
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label={t('Cases tested')} value={summary.executed} />
-        <StatTile label={t('OK')} value={counts.ok + counts.ok_cond} />
-        <StatTile label={t('NG')} value={counts.ng} />
-        <StatTile label={t('Time spent')} value={formatDuration(summary.elapsedSec)} />
-      </div>
+      <ActivityStats
+        stats={[
+          { label: t('Cases tested'), value: summary.executed },
+          {
+            label: t('Time spent'),
+            value: formatDuration(
+              totalSeconds({
+                elapsedSec: summary.elapsedSec,
+                waitingSec: summary.waitingSec,
+                loggedSec: summary.loggedSec,
+              }),
+            ),
+            detail: (
+              <TimeTotals
+                time={{
+                  elapsedSec: summary.elapsedSec,
+                  waitingSec: summary.waitingSec,
+                  loggedSec: summary.loggedSec,
+                }}
+              />
+            ),
+          },
+          { label: t('NG found'), value: counts.ng },
+        ]}
+      />
       {summary.executed === 0 ? (
         <SectionCard title={t('Results by release and build')} flush>
           <EmptyState
@@ -402,7 +446,11 @@ function Done({ data, other }: { data: MyWorkDTO; other: boolean }) {
       )}
       {summary.defects.length > 0 && (
         <SectionCard
-          title={other ? `Defects ${data.user.displayName} reported` : t('Defects I reported')}
+          title={
+            other
+              ? t('Defects {name} reported', { name: data.user.displayName })
+              : t('Defects I reported')
+          }
           subtitle={pluralize(summary.defects.length, 'defect')}
           flush
         >
