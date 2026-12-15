@@ -69,7 +69,10 @@ describe('releaseSummaryWorkbook', () => {
     ]);
     expect(perBuild[1]).toEqual(['B1', '2026-11-03', 0, 1, 0, 0, 1, 0, 1, '0%', '75%']);
     expect(perBuild[2]?.slice(0, 1)).toEqual(['Total']);
-    expect(perBuild.at(-1)).toEqual(['Defects not found in a build of this release (not in the rows)', 1]);
+    expect(perBuild.at(-1)).toEqual([
+      'Defects not found in a build of this release (not in the rows)',
+      1,
+    ]);
 
     const source = rowsOf(wb.getWorksheet('By suite › section')!);
     expect(source[1]).toEqual(['Unit', 'Mode', 0, 1, 1]);

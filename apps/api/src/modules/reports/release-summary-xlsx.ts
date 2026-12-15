@@ -139,7 +139,10 @@ function fillPerBuild(ws: Worksheet, r: ReleaseSummaryDTO): void {
   boxed(total);
   if (r.defects.noBuild > 0) {
     ws.addRow([]);
-    ws.addRow(['Defects not found in a build of this release (not in the rows)', r.defects.noBuild]);
+    ws.addRow([
+      'Defects not found in a build of this release (not in the rows)',
+      r.defects.noBuild,
+    ]);
   }
 }
 
