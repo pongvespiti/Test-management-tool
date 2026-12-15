@@ -93,6 +93,7 @@ export class ProjectsService {
           ...(input.deviceTableSettings !== undefined && {
             deviceTableSettings: input.deviceTableSettings,
           }),
+          ...(input.defectStuckDays !== undefined && { defectStuckDays: input.defectStuckDays }),
         },
       });
       await this.activity.log(tx, {

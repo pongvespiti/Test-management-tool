@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { DefectSettingsCard } from './defect-settings-card';
 import { DeviceColorsCard } from './device-colors-card';
 import { DeviceTableSettingsCard } from './device-table-settings-card';
 import { translateNow, useT } from '@/lib/i18n';
@@ -40,6 +41,7 @@ interface Values {
   description: string;
   docNoPattern: string;
   requireCaseReview: boolean;
+  defectStuckDays: number;
 }
 
 const toValues = (p: ProjectDTO): Values => ({
@@ -47,6 +49,7 @@ const toValues = (p: ProjectDTO): Values => ({
   description: p.description ?? '',
   docNoPattern: p.docNoPattern,
   requireCaseReview: p.requireCaseReview,
+  defectStuckDays: p.defectStuckDays,
 });
 
 const REVIEW_RULES = [
@@ -282,6 +285,8 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
               </AlertDescription>
             </Alert>
           </Card>
+
+          <DefectSettingsCard control={form.control} readOnly={readOnly} />
 
           {!readOnly && (
             <Card

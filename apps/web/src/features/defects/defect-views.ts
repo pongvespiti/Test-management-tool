@@ -27,8 +27,30 @@ export function defectQuickViews(views: DefectViews, statusCounts?: FacetCounts)
   ];
 }
 
-/** The view the status filter matches: "all" when none is set, `null` for any other mix. */
-export function activeDefectView(views: DefectViews, status: readonly DefectStatus[]) {
+/** Id of the "Stuck > N days" pill (a filter of its own, not a status set). */
+export const STUCK_VIEW = 'stuck';
+
+/** The orange "Stuck > N days" pill: N from the project, the count from the facets. */
+export function stuckQuickView(days: number, count?: number): QuickView {
+  return {
+    id: STUCK_VIEW,
+    label: 'Stuck > {n} days',
+    labelValues: { n: days },
+    count,
+    tone: 'warning',
+  };
+}
+
+/**
+ * The pressed pill: "stuck" while the Stuck view is on, else the view the status filter matches
+ * ("all" when none is set, `null` for any other mix).
+ */
+export function activeDefectView(
+  views: DefectViews,
+  status: readonly DefectStatus[],
+  stuck = false,
+) {
+  if (stuck) return STUCK_VIEW;
   if (status.length === 0) return 'all';
   return views.find((v) => sameSet(v.statuses, status))?.id ?? null;
 }

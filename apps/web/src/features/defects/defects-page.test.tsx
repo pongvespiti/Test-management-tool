@@ -28,8 +28,9 @@ function handlers(overrides: Record<string, unknown> = {}) {
       priority: {},
       release: {},
       build: { 8: 1 },
-      assignee: { 2: 1 },
+      assignee: { 2: 1, none: 1 },
       team: {},
+      stuck: 1,
     },
     'GET /projects/3/defects/12': makeDefect({ id: 12, key: 'BUG-12' }),
     'GET /projects/3/defects/13': makeDefect({
@@ -262,13 +263,13 @@ describe('DefectsPage', () => {
   it('sorts the list from the menu: the choice goes to the URL and the request', async () => {
     const { user, api, sync } = renderPage();
     await queueRow('BUG-12');
-    await user.click(screen.getByRole('button', { name: 'Sort by Updated' }));
+    await user.click(screen.getByRole('button', { name: 'Sort: Updated' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Severity' }));
     expect(urlParams().sort).toBe('severity');
     sync();
     await waitFor(() => expect(listCalls(api).at(-1)!.query.get('sort')).toBe('severity'));
     // The default sort is not written into the URL.
-    await user.click(await screen.findByRole('button', { name: 'Sort by Severity' }));
+    await user.click(await screen.findByRole('button', { name: 'Sort: Severity' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Updated' }));
     expect(urlParams().sort).toBeUndefined();
   });
@@ -356,7 +357,7 @@ describe('DefectsPage', () => {
       within(quick)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['All2', 'Open2', 'In progress0', 'To verify0', 'Closed0']);
+    ).toEqual(['All2', 'Open2', 'In progress0', 'To verify0', 'Closed0', 'Stuck > 3 days1']);
     expect(within(quick).getByRole('button', { name: 'Open 2' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -497,6 +498,90 @@ describe('DefectsPage', () => {
     for (const pill of within(quick).getAllByRole('button')) {
       expect(pill).toHaveAttribute('aria-pressed', 'false');
     }
+  });
+
+  it('turns on the Stuck view: request, count line, footnote; the status pills keep their counts', async () => {
+    const { user, api, sync } = renderPage();
+    await queueRow('BUG-12');
+    const quick = await screen.findByRole('group', { name: 'Quick views' });
+    await user.click(within(quick).getByRole('button', { name: 'Stuck > 3 days 1' }));
+    expect(urlParams().stuck).toBe('1');
+    expect(urlParams().status).toBeUndefined();
+    sync();
+    await waitFor(() => expect(listCalls(api).at(-1)!.query.get('stuck')).toBe('true'));
+    expect(api.find('GET', '/projects/3/defects/facets').at(-1)!.query.get('stuck')).toBe('true');
+    expect(within(quick).getByRole('button', { name: 'Stuck > 3 days 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(quick).getByRole('button', { name: 'Open 2' })).toBeInTheDocument();
+    expect(await screen.findByText('2 defects stuck more than 3 days')).toBeInTheDocument();
+    expect(screen.getByText(/keeps only defects open longer than 3 days/)).toBeInTheDocument();
+    // Another pill turns the Stuck view off.
+    await user.click(within(quick).getByRole('button', { name: 'Open 2' }));
+    expect(urlParams().stuck).toBeUndefined();
+    expect(urlParams().status).toBe('new,open,assigned,reopened');
+  });
+
+  it('shows who holds the defects; a name filters by that person, Unassigned by none', async () => {
+    const { user, api, sync } = renderPage();
+    await queueRow('BUG-12');
+    const strip = await screen.findByRole('group', { name: 'Who holds them' });
+    await user.click(within(strip).getByRole('button', { name: /Unassigned 1/ }));
+    expect(urlParams().assignee).toBe('none');
+    sync();
+    await waitFor(() => expect(listCalls(api).at(-1)!.query.get('assigneeId')).toBe('none'));
+    expect(within(strip).getByRole('button', { name: /Unassigned 1/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Change filter Assignee' })).toHaveTextContent(
+      'Unassigned',
+    );
+    await user.click(within(strip).getByRole('button', { name: /Bob Lead 1/ }));
+    expect(urlParams().assignee).toBe('2');
+    sync();
+    await user.click(within(strip).getByRole('button', { name: /Bob Lead 1/ }));
+    expect(urlParams().assignee).toBeUndefined();
+  });
+
+  it('shows how long each defect has been open, orange when stuck', async () => {
+    const day = 86_400_000;
+    renderPage('tester', {
+      'GET /projects/3/defects': paged([
+        makeDefectItem({
+          id: 21,
+          key: 'BUG-21',
+          createdAt: new Date(Date.now() - 6 * day).toISOString(),
+          updatedAt: new Date(Date.now() - day - 60_000).toISOString(),
+        }),
+        makeDefectItem({
+          id: 22,
+          key: 'BUG-22',
+          createdAt: new Date(Date.now() - 2 * day).toISOString(),
+        }),
+      ]),
+    });
+    const old = within(await queueRow('BUG-21'));
+    expect(old.getByText('open 6 d')).toHaveAttribute('data-stuck', 'true');
+    expect(old.getByText('changed 1 day ago')).toBeInTheDocument();
+    expect(within(await queueRow('BUG-22')).getByText('open 2 d')).toHaveAttribute(
+      'data-stuck',
+      'false',
+    );
+  });
+
+  it('groups by assignee with unassigned last', async () => {
+    const { user } = renderPage();
+    await queueRow('BUG-12');
+    await user.click(screen.getByRole('radio', { name: 'Assignee' }));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Bob Lead1',
+      'Unassigned1',
+    ]);
+    expect(window.localStorage.getItem('tmt:defectsGroupBy')).toBe('assignee');
+    // Grouped by person, the second line names the status.
+    expect(await queueRow('BUG-13')).toHaveTextContent('BUG-13 · Critical · New');
   });
 
   it('groups by status or not, and remembers the choice', async () => {

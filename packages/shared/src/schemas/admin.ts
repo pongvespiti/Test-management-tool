@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_DEFECT_STUCK_DAYS, MIN_DEFECT_STUCK_DAYS } from '../constants';
 import { PROJECT_ROLES, RELEASE_STATUSES } from '../enums';
 import { idSchema, optionalDate, optionalLine, optionalText, requiredLine } from './common';
 import { deviceTableSettingsSchema } from './test-plan';
@@ -81,6 +82,13 @@ export const updateProjectSchema = z.object({
   requireCaseReview: z.boolean().optional(),
   /** Default view and row limits of the Device under test tables. */
   deviceTableSettings: deviceTableSettingsSchema.optional(),
+  /** A defect open longer than this many days counts as "stuck" on the defects list. */
+  defectStuckDays: z
+    .number()
+    .int()
+    .min(MIN_DEFECT_STUCK_DAYS)
+    .max(MAX_DEFECT_STUCK_DAYS)
+    .optional(),
 });
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 

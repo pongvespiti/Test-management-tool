@@ -236,6 +236,7 @@ describe('defects URL state', () => {
       buildIds: [],
       assignees: [],
       teamIds: [],
+      stuck: false,
       page: 1,
       size: null,
       sort: null,
@@ -243,7 +244,7 @@ describe('defects URL state', () => {
     });
     expect(
       parse(
-        'q=fan&status=open,x,new&severity=minor&priority=high&release=4,5&assignee=me&team=none,3&page=3&size=50&sort=severity&open=12',
+        'q=fan&status=open,x,new&severity=minor&priority=high&release=4,5&assignee=me&team=none,3&stuck=1&page=3&size=50&sort=severity&open=12',
       ),
     ).toEqual({
       q: 'fan',
@@ -254,6 +255,7 @@ describe('defects URL state', () => {
       buildIds: [],
       assignees: ['me'],
       teamIds: ['none', 3],
+      stuck: true,
       page: 3,
       size: 50,
       sort: 'severity',
@@ -261,6 +263,8 @@ describe('defects URL state', () => {
     });
     expect(parse('assignee=7,me&page=0').assignees).toEqual(['me', 7]);
     expect(parse('team=x,5,5').teamIds).toEqual([5]);
+    expect(parse('assignee=none,7').assignees).toEqual(['none', 7]);
+    expect(parse('stuck=yes').stuck).toBe(false);
     expect(parse('page=-2').page).toBe(1);
     expect(parse('sort=bogus').sort).toBeNull();
   });
@@ -286,6 +290,11 @@ describe('defects URL state', () => {
     ).toEqual({});
     expect(patch('page=2', { teamIds: ['none', 3] })).toEqual({ team: 'none,3' });
     expect(patch('team=3&page=2', { teamIds: [] })).toEqual({});
+    expect(patch('page=2', { stuck: true, assignees: ['none'] })).toEqual({
+      stuck: '1',
+      assignee: 'none',
+    });
+    expect(patch('stuck=1', { stuck: false })).toEqual({});
     expect(patch('q=a', { page: 4 })).toEqual({ q: 'a', page: '4' });
     expect(patch('q=a&page=4', { page: 1 })).toEqual({ q: 'a' });
     expect(patch('q=a', { size: 100 })).toEqual({ q: 'a', size: '100' });

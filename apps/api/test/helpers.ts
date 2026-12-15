@@ -325,6 +325,9 @@ export async function createDefect(
     releaseId?: number | null;
     runCaseId?: number;
     externalKey?: string;
+    assigneeId?: number | null;
+    /** Backdate the report (e.g. to make it "stuck"). */
+    createdAt?: Date;
   },
 ) {
   const db = t.prisma.db;
@@ -342,6 +345,8 @@ export async function createDefect(
       status: input.status ?? 'new',
       releaseId: input.releaseId ?? null,
       externalKey: input.externalKey ?? null,
+      assigneeId: input.assigneeId ?? null,
+      ...(input.createdAt && { createdAt: input.createdAt }),
     },
   });
   if (input.runCaseId !== undefined) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { countDefectFacet, type FacetDefect } from './defect-facets.js';
+import { countDefectFacet, DEFECT_FACET_LEFT_OUT, type FacetDefect } from './defect-facets.js';
 
 const d = (over: Partial<FacetDefect> = {}): FacetDefect => ({
   status: 'open',
@@ -19,8 +19,8 @@ describe('countDefectFacet', () => {
     expect(countDefectFacet('build', rows)).toEqual({ 7: 2, 8: 2 });
   });
 
-  it('skips defects without assignee', () => {
-    expect(countDefectFacet('assignee', [d(), d({ assigneeId: 4 })])).toEqual({ 4: 1 });
+  it('counts defects without assignee under none', () => {
+    expect(countDefectFacet('assignee', [d(), d({ assigneeId: 4 })])).toEqual({ none: 1, 4: 1 });
     expect(countDefectFacet('priority', [d(), d({ priority: 'low' })])).toEqual({
       high: 1,
       low: 1,
@@ -32,5 +32,12 @@ describe('team facet', () => {
   it('counts the defects sent to no team under none', () => {
     const rows = [d(), d({ fixingTeamId: 3 }), d({ fixingTeamId: 3 }), d({ fixingTeamId: 5 })];
     expect(countDefectFacet('team', rows)).toEqual({ none: 1, 3: 2, 5: 1 });
+  });
+});
+
+describe('stuck and the status pills', () => {
+  it('lets the status pills and the holders strip ignore the Stuck view', () => {
+    expect(DEFECT_FACET_LEFT_OUT.status).toEqual(['status', 'stuck']);
+    expect(DEFECT_FACET_LEFT_OUT.assignee).toEqual(['assigneeId', 'stuck']);
   });
 });

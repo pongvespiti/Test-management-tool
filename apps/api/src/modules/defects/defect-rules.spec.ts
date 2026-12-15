@@ -47,8 +47,8 @@ describe('defectListWhere', () => {
       status: { in: ['new', 'open'] },
       severity: { in: ['critical'] },
       releaseId: { in: [3] },
-      assigneeId: { in: [4] },
       AND: [
+        { OR: [{ assigneeId: { in: [4] } }] },
         { links: { some: { runCase: { runId: 5 } } } },
         { links: { some: { runCase: { run: { planId: 6 } } } } },
       ],
@@ -67,6 +67,29 @@ describe('defectListWhere', () => {
     expect(defectListWhere(10, query({ fixingTeamId: ['none', 3] }))).toEqual({
       projectId: 10,
       AND: [{ OR: [{ fixingTeamId: { in: [3] } }, { fixingTeamId: null }] }],
+    });
+  });
+
+  it('filters by no assignee', () => {
+    expect(defectListWhere(10, query({ assigneeId: ['none', 4] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ assigneeId: { in: [4] } }, { assigneeId: null }] }],
+    });
+  });
+
+  it('keeps defects open longer than the stuck days, counted back from now', () => {
+    const now = new Date('2026-12-15T12:00:00Z');
+    expect(defectListWhere(10, query({ stuck: true }), { stuckDays: 5, now })).toEqual({
+      projectId: 10,
+      AND: [
+        {
+          status: { notIn: ['closed', 'rejected'] },
+          createdAt: { lt: new Date('2026-12-10T12:00:00Z') },
+        },
+      ],
+    });
+    expect(defectListWhere(10, query({ stuck: false }), { stuckDays: 5, now })).toEqual({
+      projectId: 10,
     });
   });
 
@@ -100,6 +123,10 @@ describe('defectOrderBy', () => {
     expect(defectOrderBy('severity')[0]).toEqual({ severity: 'asc' });
     expect(defectOrderBy('priority')[0]).toEqual({ priority: 'asc' });
     expect(defectOrderBy('severity')).toHaveLength(3);
+  });
+
+  it('lists the longest open first for oldest', () => {
+    expect(defectOrderBy('oldest')).toEqual([{ createdAt: 'asc' }, { id: 'asc' }]);
   });
 });
 

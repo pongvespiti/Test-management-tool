@@ -139,6 +139,7 @@ export const DEFECT_SORT_LABELS: Record<DefectSort, string> = {
   created: 'Created',
   severity: 'Severity',
   priority: 'Priority',
+  oldest: 'Oldest first',
 };
 
 export const ROLE_LABELS: Record<ProjectRole, string> = {

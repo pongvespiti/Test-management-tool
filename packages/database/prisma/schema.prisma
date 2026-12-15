@@ -403,6 +403,8 @@ model Project {
   deviceLibrary       Json?    @map("device_library")
   /// Device under test view settings `{ defaultView, limits }` (see @tmt/shared); null = defaults.
   deviceTableSettings Json?    @map("device_table_settings")
+  /// A defect open longer than this many days counts as "stuck" on the defects list.
+  defectStuckDays     Int      @default(3) @map("defect_stuck_days")
   createdById         Int?     @map("created_by_id")
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

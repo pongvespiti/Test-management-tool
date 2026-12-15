@@ -5,6 +5,7 @@ import {
   defectRow,
   planRow,
   projectCtx,
+  projectRow,
   runCaseRow,
   runRow,
 } from '../../../test/unit/fixtures.js';
@@ -40,6 +41,7 @@ describe('DefectsService', () => {
     mock.db.defectTeam.findMany.mockResolvedValue([]);
     mock.db.user.count.mockResolvedValue(1);
     mock.db.release.count.mockResolvedValue(1);
+    mock.db.project.findUnique.mockResolvedValue(projectRow({ defectStuckDays: 4 }) as never);
   });
 
   it('lists one page, most recently changed first, with the total', async () => {
@@ -53,6 +55,37 @@ describe('DefectsService', () => {
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       skip: 2,
       take: 2,
+    });
+  });
+
+  it('filters stuck defects with the project setting', async () => {
+    mock.db.defect.count.mockResolvedValue(0);
+    mock.db.defect.findMany.mockResolvedValue([]);
+    const before = Date.now();
+    await service.list(10, { page: 1, pageSize: 25, stuck: true });
+    const where = mock.db.defect.count.mock.calls[0]![0]!.where as {
+      AND: { createdAt: { lt: Date } }[];
+    };
+    const cutoff = where.AND[0]!.createdAt.lt.getTime();
+    expect(cutoff).toBeGreaterThanOrEqual(before - 4 * 86_400_000);
+    expect(cutoff).toBeLessThanOrEqual(Date.now() - 4 * 86_400_000);
+  });
+
+  it('counts the facets and the stuck defects with the status pills left out', async () => {
+    mock.db.defect.count.mockResolvedValue(2);
+    mock.db.defect.findMany.mockResolvedValue([]);
+    const counts = await service.facets(10, { status: ['open'], stuck: true });
+    expect(counts.stuck).toBe(2);
+    expect(counts.assignee).toEqual({});
+    const stuckWhere = mock.db.defect.count.mock.calls[0]![0]!.where as Record<string, unknown>;
+    expect(stuckWhere.status).toBeUndefined();
+    expect(stuckWhere.AND).toHaveLength(1);
+  });
+
+  it('answers 404 when the project is gone', async () => {
+    mock.db.project.findUnique.mockResolvedValue(null as never);
+    await expect(service.list(10, { page: 1, pageSize: 25 })).rejects.toMatchObject({
+      code: 'PROJECT_NOT_FOUND',
     });
   });
 

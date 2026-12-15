@@ -34,6 +34,8 @@ import {
   MAX_SUITE_FIELDS,
   MAX_TIME_ENTRY_MINUTES,
   MAX_TIME_ENTRY_NOTE,
+  MAX_DEFECT_STUCK_DAYS,
+  MIN_DEFECT_STUCK_DAYS,
   MY_WORK_RANGES,
   MIN_CONTRAST,
   RUN_CASE_STATUSES,
@@ -92,6 +94,8 @@ export class OptionsService {
         maxDefectTeamMembers: MAX_DEFECT_TEAM_MEMBERS,
         maxTimeEntryMinutes: MAX_TIME_ENTRY_MINUTES,
         maxTimeEntryNote: MAX_TIME_ENTRY_NOTE,
+        minDefectStuckDays: MIN_DEFECT_STUCK_DAYS,
+        maxDefectStuckDays: MAX_DEFECT_STUCK_DAYS,
       },
       colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
       values: {

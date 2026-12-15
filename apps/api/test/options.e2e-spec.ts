@@ -78,6 +78,8 @@ describe('GET /options', () => {
         maxMatrixBuilds: 8,
         maxTimeEntryMinutes: 1440,
         maxTimeEntryNote: 500,
+        minDefectStuckDays: 1,
+        maxDefectStuckDays: 365,
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
       values: {
@@ -99,7 +101,7 @@ describe('GET /options', () => {
         ],
         defectSeverities: ['critical', 'major', 'minor', 'trivial'],
         defectPriorities: ['high', 'medium', 'low'],
-        defectSorts: ['updated', 'created', 'severity', 'priority'],
+        defectSorts: ['updated', 'created', 'severity', 'priority', 'oldest'],
         caseSorts: ['id', 'title', 'owner', 'updated'],
         deviceKinds: ['unit', 'phone', 'router', 'other'],
         deviceStatuses: ['available', 'in_use', 'repair'],

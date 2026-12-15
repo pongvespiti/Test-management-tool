@@ -110,6 +110,8 @@ export interface ProjectDTO {
   requireCaseReview: boolean;
   /** Default view and row limits of the Device under test tables (defaults filled in). */
   deviceTableSettings: DeviceTableSettings;
+  /** A defect open longer than this many days counts as "stuck" on the defects list. */
+  defectStuckDays: number;
   /** Effective role of the caller (admins act as lead). */
   myRole: ProjectRole;
   createdAt: string;
@@ -2151,9 +2153,12 @@ export interface DefectFacetsDTO {
   priority: FacetCounts;
   release: FacetCounts;
   build: FacetCounts;
+  /** By assignee id; defects with no assignee count under `none`. */
   assignee: FacetCounts;
   /** By fixing team id; defects sent to no team count under `none`. */
   team: FacetCounts;
+  /** How many match the other filters and are stuck (the status pills left out). */
+  stuck: number;
 }
 
 /** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
@@ -2200,6 +2205,9 @@ export interface OptionsDTO {
     maxDefectTeamMembers: number;
     maxTimeEntryMinutes: number;
     maxTimeEntryNote: number;
+    /** Range of the project's "stuck after N days" setting of the defects list. */
+    minDefectStuckDays: number;
+    maxDefectStuckDays: number;
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };

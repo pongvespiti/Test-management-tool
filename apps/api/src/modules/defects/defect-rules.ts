@@ -4,7 +4,14 @@
  */
 import type { Prisma, RunCase, TestPlan, TestRun } from '@tmt/database';
 import type { CreateDefectInput, DefectFacetsQuery, DefectSort, DefectStatus } from '@tmt/shared';
-import { DEFECT_SORTS, NO_FIXING_TEAM } from '@tmt/shared';
+import {
+  DEFAULT_DEFECT_STUCK_DAYS,
+  DEFECT_SORTS,
+  NO_ASSIGNEE,
+  NO_FIXING_TEAM,
+  NOT_STUCK_DEFECT_STATUSES,
+  stuckCutoff,
+} from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
 import { envOf } from '../execution/execution.queries.js';
 
@@ -12,8 +19,9 @@ import { envOf } from '../execution/execution.queries.js';
 const KEY_SEARCH = /^(?:bug-?)?(\d{1,9})$/i;
 
 /**
- * Order of `GET …/defects`: by last change (default), by creation, or the most urgent first
- * (the enums are declared most urgent first, so ascending is right), then the last change.
+ * Order of `GET …/defects`: by last change (default), by creation (newest or oldest first), or the
+ * most urgent first (the enums are declared most urgent first, so ascending is right), then the
+ * last change.
  */
 export function defectOrderBy(
   sort: DefectSort = DEFECT_SORTS[0],
@@ -22,6 +30,8 @@ export function defectOrderBy(
   switch (sort) {
     case 'created':
       return [{ createdAt: 'desc' }, { id: 'desc' }];
+    case 'oldest':
+      return [{ createdAt: 'asc' }, { id: 'asc' }];
     case 'severity':
       return [{ severity: 'asc' }, ...recent];
     case 'priority':
@@ -31,8 +41,36 @@ export function defectOrderBy(
   }
 }
 
-/** Prisma filter of `GET …/defects` (`listDefectsQuerySchema`), always scoped to the project. */
-export function defectListWhere(projectId: number, q: DefectFacetsQuery): Prisma.DefectWhereInput {
+/** How "stuck" is decided: days open, counted back from `now` (injected so tests can fix it). */
+export interface StuckRule {
+  stuckDays: number;
+  now: Date;
+}
+
+/** `field IN ids` and/or `field IS NULL` when the "nobody" word is picked. */
+function idsOrNone<N extends string>(
+  field: 'assigneeId' | 'fixingTeamId',
+  values: readonly (number | N)[],
+  none: N,
+): Prisma.DefectWhereInput {
+  const ids = values.filter((v): v is number => v !== none);
+  return {
+    OR: [
+      ...(ids.length ? [{ [field]: { in: ids } }] : []),
+      ...(values.includes(none) ? [{ [field]: null }] : []),
+    ],
+  };
+}
+
+/**
+ * Prisma filter of `GET …/defects` (`listDefectsQuerySchema`), always scoped to the project.
+ * `stuck` keeps the defects open longer than `rule.stuckDays` (Closed and Rejected never count).
+ */
+export function defectListWhere(
+  projectId: number,
+  q: DefectFacetsQuery,
+  rule: StuckRule = { stuckDays: DEFAULT_DEFECT_STUCK_DAYS, now: new Date() },
+): Prisma.DefectWhereInput {
   const where: Prisma.DefectWhereInput = { projectId };
   if (q.status?.length) where.status = { in: q.status };
   if (q.severity?.length) where.severity = { in: q.severity };
@@ -41,16 +79,13 @@ export function defectListWhere(projectId: number, q: DefectFacetsQuery): Prisma
   if (q.buildId?.length) {
     where.OR = [{ foundInBuildId: { in: q.buildId } }, { fixedInBuildId: { in: q.buildId } }];
   }
-  if (q.assigneeId?.length) where.assigneeId = { in: q.assigneeId };
   const and: Prisma.DefectWhereInput[] = [];
-  if (q.fixingTeamId?.length) {
-    const ids = q.fixingTeamId.filter((v): v is number => v !== NO_FIXING_TEAM);
-    const none = q.fixingTeamId.includes(NO_FIXING_TEAM);
+  if (q.assigneeId?.length) and.push(idsOrNone('assigneeId', q.assigneeId, NO_ASSIGNEE));
+  if (q.fixingTeamId?.length) and.push(idsOrNone('fixingTeamId', q.fixingTeamId, NO_FIXING_TEAM));
+  if (q.stuck) {
     and.push({
-      OR: [
-        ...(ids.length ? [{ fixingTeamId: { in: ids } }] : []),
-        ...(none ? [{ fixingTeamId: null }] : []),
-      ],
+      status: { notIn: [...NOT_STUCK_DEFECT_STATUSES] },
+      createdAt: { lt: stuckCutoff(rule.stuckDays, rule.now) },
     });
   }
   if (q.runId !== undefined) and.push({ links: { some: { runCase: { runId: q.runId } } } });

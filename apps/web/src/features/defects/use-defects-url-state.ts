@@ -13,12 +13,12 @@ import {
 import { useCallback, useMemo } from 'react';
 import { toId } from '@/lib/forms';
 import {
+  assigneesOf,
   enumsOf,
   idsOf,
   listParam,
-  peopleOf,
   teamsOf,
-  type PersonPick,
+  type AssigneePick,
   type TeamPick,
 } from '@/lib/url-lists';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
@@ -30,10 +30,12 @@ export interface DefectsUrlState {
   priority: DefectPriority[];
   releaseIds: number[];
   buildIds: number[];
-  /** User ids and/or `'me'` (resolved by the page); empty = anyone. */
-  assignees: PersonPick[];
+  /** User ids, `'me'` (resolved by the page) and/or `'none'` (unassigned); empty = anyone. */
+  assignees: AssigneePick[];
   /** Fixing team ids and/or `'none'`; empty = any team. */
   teamIds: TeamPick[];
+  /** Only defects open longer than the project's stuck days (the "Stuck" quick view). */
+  stuck: boolean;
   page: number;
   /** Rows per page chosen in the footer, or null = the server's default. */
   size: number | null;
@@ -45,7 +47,7 @@ export interface DefectsUrlState {
 
 export type DefectsUrlPatch = Partial<DefectsUrlState>;
 
-/** Filters of `?status=new,open&severity=major&priority=high&release=3&build=8&assignee=me&team=none,3&q=&page=&size=&sort=&open=`. */
+/** Filters of `?status=new,open&severity=major&priority=high&release=3&build=8&assignee=me,none&team=none,3&stuck=1&q=&page=&size=&sort=&open=`. */
 export function parseDefectsUrl(params: URLSearchParams): DefectsUrlState {
   return {
     q: params.get('q') ?? '',
@@ -54,8 +56,9 @@ export function parseDefectsUrl(params: URLSearchParams): DefectsUrlState {
     priority: enumsOf(DEFECT_PRIORITIES, params.get('priority')),
     releaseIds: idsOf(params.get('release')),
     buildIds: idsOf(params.get('build')),
-    assignees: peopleOf(params.get('assignee')),
+    assignees: assigneesOf(params.get('assignee')),
     teamIds: teamsOf(params.get('team')),
+    stuck: params.get('stuck') === '1',
     page: Math.max(1, toId(params.get('page')) ?? 1),
     size: toId(params.get('size')),
     sort: DEFECT_SORTS.find((s) => s === params.get('sort')) ?? null,
@@ -78,6 +81,7 @@ export function applyDefectsPatch(prev: URLSearchParams, patch: DefectsUrlPatch)
   if ('buildIds' in patch) set('build', listParam(patch.buildIds));
   if ('assignees' in patch) set('assignee', listParam(patch.assignees));
   if ('teamIds' in patch) set('team', listParam(patch.teamIds));
+  if ('stuck' in patch) set('stuck', patch.stuck ? '1' : null);
   if ('size' in patch) set('size', patch.size ? String(patch.size) : null);
   if ('sort' in patch) set('sort', patch.sort);
   if ('selected' in patch) set('open', patch.selected ? String(patch.selected) : null);

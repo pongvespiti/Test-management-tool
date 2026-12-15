@@ -67,6 +67,22 @@ describe('projects, members and releases', () => {
     expect(ok.body.name).toBe('ACS project');
   });
 
+  it('lets the lead set the stuck days of the defects list, within the limits', async () => {
+    const before = await lead.get(`/projects/${projectId}`);
+    expect(before.body.defectStuckDays).toBe(3);
+    const ok = await lead.patch(`/projects/${projectId}`, { defectStuckDays: 7 });
+    expect(ok.status).toBe(200);
+    expect(ok.body.defectStuckDays).toBe(7);
+    for (const bad of [0, 366, 2.5]) {
+      expect((await lead.patch(`/projects/${projectId}`, { defectStuckDays: bad })).status).toBe(
+        400,
+      );
+    }
+    const denied = await tester.patch(`/projects/${projectId}`, { defectStuckDays: 5 });
+    expect(denied.status).toBe(403);
+    expect((await lead.patch(`/projects/${projectId}`, { defectStuckDays: 3 })).status).toBe(200);
+  });
+
   it('replaces members and keeps at least one lead', async () => {
     const lena = await t.prisma.db.user.findUniqueOrThrow({ where: { username: 'lena' } });
     const noLead = await lead.put(`/projects/${projectId}/members`, {

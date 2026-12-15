@@ -41,4 +41,25 @@ describe('QuickViews', () => {
     );
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
   });
+
+  it('fills the label values and colours a warning view while it is not pressed', () => {
+    render(
+      <QuickViews
+        label="Quick views"
+        views={[
+          { id: 'all', label: 'All' },
+          {
+            id: 'stuck',
+            label: 'Stuck > {n} days',
+            labelValues: { n: 3 },
+            count: 2,
+            tone: 'warning',
+          },
+        ]}
+        active="all"
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Stuck > 3 days 2' })).toHaveClass('text-warning');
+  });
 });

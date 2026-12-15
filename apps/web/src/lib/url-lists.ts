@@ -1,4 +1,4 @@
-import { NO_FIXING_TEAM } from '@tmt/shared';
+import { NO_ASSIGNEE, NO_FIXING_TEAM } from '@tmt/shared';
 import { toId } from './forms';
 
 /** A person picked in a filter menu: a user id, or `'me'` (resolved by the page). */
@@ -17,6 +17,17 @@ export function peopleOf(value: string | null): PersonPick[] {
   if (!value) return [];
   const me: PersonPick[] = value.split(',').includes('me') ? ['me'] : [];
   return [...me, ...idsOf(value)];
+}
+
+/** An assignee picked in a filter menu: a person, or `'none'` (defects with no assignee). */
+export type AssigneePick = PersonPick | typeof NO_ASSIGNEE;
+
+/** `me,none,3` → ['me', 'none', 3]. */
+export function assigneesOf(value: string | null): AssigneePick[] {
+  if (!value) return [];
+  const none: AssigneePick[] = value.split(',').includes(NO_ASSIGNEE) ? [NO_ASSIGNEE] : [];
+  const [first, ...rest] = peopleOf(value);
+  return first === 'me' ? [first, ...none, ...rest] : [...none, ...peopleOf(value)];
 }
 
 /** A fixing team picked in a filter menu: a team id, or `'none'` (defects sent to no team). */

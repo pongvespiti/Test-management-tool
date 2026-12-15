@@ -36,7 +36,7 @@ import {
   type SessionSort,
 } from './session-list-model';
 import { SessionListTable } from './session-list-table';
-import { useNow } from './use-now';
+import { useNow } from '@/hooks/use-now';
 
 const GROUP_BY_KEY = 'tmt:sessionsGroupBy';
 

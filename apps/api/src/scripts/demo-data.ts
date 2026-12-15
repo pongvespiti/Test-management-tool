@@ -423,6 +423,8 @@ export interface DemoDefect {
   /** Moved to Resolved (needs `fixedInBuild`): its failed case waits for a retest on that build. */
   resolved?: boolean;
   comment?: string;
+  /** Days since it was reported (the seed backdates it, so the Stuck view of Defects has data). */
+  ageDays?: number;
 }
 
 export const DEMO_DEFECTS: readonly DemoDefect[] = [
@@ -440,6 +442,7 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     resolved: true,
     reopens: 1,
     comment: 'Reproduced on bench unit A with firmware 1.0.0-rc1.',
+    ageDays: 2,
   },
   {
     title: 'App shows offline for 10 s after a router reboot',
@@ -447,6 +450,7 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     severity: 'minor',
     priority: 'medium',
     foundInBuild: '1.0.0(2.0.0)',
+    ageDays: 4,
   },
   {
     title: 'Setpoint 16 °C is rejected by the Modbus master',
@@ -457,6 +461,21 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     resolved: true,
     reopens: 2,
     comment: 'Fixed twice and still reproduced with the register map of Model B.',
+    ageDays: 1,
+  },
+  {
+    title: 'Schedule timer skips the first run after a power cut',
+    fixingTeam: 'App',
+    severity: 'major',
+    priority: 'high',
+    foundInBuild: '1.0.0(1.0.0)',
+    ageDays: 6,
+  },
+  {
+    title: 'Fan speed Low shows as Medium on the wall controller',
+    severity: 'minor',
+    priority: 'low',
+    foundInBuild: '1.0.0(2.0.0)',
   },
 ];
 

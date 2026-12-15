@@ -46,7 +46,7 @@ import { NoteKindBadge, SessionStatusBadge } from './session-badges';
 import { formatMinutes, timeBox } from './session-format';
 import { SessionForm } from './session-form';
 import { nextSessionAction, SESSION_ACTION_TEXT, useSessionRunner } from './session-actions';
-import { useNow } from './use-now';
+import { useNow } from '@/hooks/use-now';
 
 /** Route `/projects/[projectId]/sessions/[sessionId]`. */
 export function SessionDetailPage() {
