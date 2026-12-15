@@ -58,6 +58,7 @@ describe('GeneralSettingsPage', () => {
       description: null,
       docNoPattern: 'TR-{SEQ}',
       requireCaseReview: false,
+      defectStuckDays: 3,
     });
     await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(name).toHaveValue('ACS Smart control');
@@ -73,6 +74,25 @@ describe('GeneralSettingsPage', () => {
     await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
     expect(api.find('PATCH', '/projects/3')[0]!.body).toMatchObject({ requireCaseReview: true });
     expect(await screen.findByText(/All changes saved/)).toBeInTheDocument();
+  });
+
+  it('saves the days after which an open defect counts as stuck, within the server limits', async () => {
+    const { user, api } = renderPage();
+    const days = await screen.findByLabelText('Stuck after (days)');
+    await waitFor(() => expect(days).toBeEnabled());
+    expect(days).toHaveValue(3);
+    expect(days).toHaveAttribute('min', '1');
+    expect(days).toHaveAttribute('max', '365');
+    expect(screen.getByText(/1–365 days/)).toBeInTheDocument();
+    await user.clear(days);
+    await user.type(days, '400');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(api.find('PATCH', '/projects/3')).toHaveLength(0);
+    await user.clear(days);
+    await user.type(days, '5');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3')[0]!.body).toMatchObject({ defectStuckDays: 5 });
   });
 
   it('archives after a confirmation and restores directly', async () => {
@@ -102,6 +122,7 @@ describe('GeneralSettingsPage', () => {
     expect(screen.getByLabelText('Name')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Document number pattern')).toHaveAttribute('readonly');
     expect(screen.getByRole('switch')).toBeDisabled();
+    expect(screen.getByLabelText('Stuck after (days)')).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Insert/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Archive project' })).not.toBeInTheDocument();

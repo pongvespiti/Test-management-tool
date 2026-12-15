@@ -203,4 +203,10 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'developers, testers and leads of the project': 'นักพัฒนา Tester และหัวหน้าของโปรเจกต์',
   'Reads everything like a viewer, and also works the defects: reports, edits, assigns and moves them, and comments on them. Does not record results, edit test cases or edit plans.':
     'ดูได้ทุกอย่างเหมือนผู้ดู และทำงานกับ defect: แจ้ง แก้ มอบหมาย เปลี่ยนสถานะ และคอมเมนต์ ไม่บันทึกผลทดสอบ ไม่แก้เทสต์เคสหรือแผน',
+  // Defects card (stuck defects, queue item 6)
+  'When an open defect shows in the “Stuck” view of the Defects page.':
+    'กำหนดว่า defect ที่เปิดอยู่จะขึ้นในมุมมอง “ค้าง” ของหน้าข้อบกพร่องเมื่อใด',
+  'Stuck after (days)': 'ถือว่าค้างเมื่อเกิน (วัน)',
+  'Counted from the day the defect was reported; Closed and Rejected never count. {min}–{max} days.':
+    'นับจากวันที่แจ้ง defect ไม่นับที่ปิดแล้วหรือปฏิเสธแล้ว ตั้งได้ {min}–{max} วัน',
 };
