@@ -99,7 +99,7 @@ export function ReleaseBuildTable({ data }: { data: ReleaseSummaryDTO }) {
       </Table>
       {defects.noBuild > 0 && (
         <p className="px-5 py-3 text-sm text-muted-foreground">
-          {t('Not in the rows (no “found in” build): {defects}', {
+          {t('Not in the rows (not found in a build of this release): {defects}', {
             defects: pluralize(defects.noBuild, 'defect'),
           })}
         </p>

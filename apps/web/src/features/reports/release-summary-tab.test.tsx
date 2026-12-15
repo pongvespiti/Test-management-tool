@@ -76,11 +76,48 @@ describe('Reports › Release summary', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[1]).toHaveTextContent('B1Nov 311002020%50%');
     expect(rows.at(-1)).toHaveTextContent('Total111031233%');
-    expect(table).toHaveTextContent('Not in the rows (no “found in” build): 1 defect');
+    expect(table).toHaveTextContent(
+      'Not in the rows (not found in a build of this release): 1 defect',
+    );
 
     const chart = screen.getByRole('region', { name: 'Defects per build' });
     await user.click(within(chart).getByRole('radio', { name: 'Table' }));
     expect(within(chart).getAllByRole('row')[2]).toHaveTextContent('B200102');
+  });
+
+  it('rounds the closure rate tile like the per-build table', async () => {
+    const base = makeReleaseSummary();
+    stub({
+      'GET /projects/3/reports/release-summary': makeReleaseSummary({
+        defects: { ...base.defects, found: 9, closed: 5, closureRate: 5 / 9 },
+        totals: { ...base.totals, closureRate: 5 / 9 },
+      }),
+    });
+    renderWithProviders(<ReportsPage />, as());
+    expect(await screen.findByText('5 of 9 closed')).toBeInTheDocument();
+    expect(tile('Closure rate')).toHaveTextContent('56%');
+    const rows = within(screen.getByRole('region', { name: 'Per build' })).getAllByRole('row');
+    expect(rows.at(-1)).toHaveTextContent('56%');
+  });
+
+  it('draws each source bar against the largest group on a grey track', async () => {
+    stub({
+      'GET /projects/3/reports/release-summary': makeReleaseSummary({
+        bySource: [
+          { suite: 'Unit', section: 'Mode', closed: 3, open: 1 },
+          { suite: 'Unit', section: 'Timer', closed: 0, open: 1 },
+        ],
+      }),
+    });
+    renderWithProviders(<ReportsPage />, as());
+    const list = await screen.findByRole('list', { name: 'Where defects come from' });
+    const tracks = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('[aria-hidden]')!);
+    const widths = (el: Element) => [...el.children].map((c) => (c as HTMLElement).style.width);
+    expect(widths(tracks[0]!)).toEqual(['75%', '25%']);
+    expect(widths(tracks[1]!)).toEqual(['0%', '25%']);
+    expect(tracks[1]).toHaveClass('bg-secondary');
   });
 
   it('hides the criteria link from non-leads and the Excel button from nobody who may export', async () => {

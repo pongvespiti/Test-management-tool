@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { toId } from '@/lib/forms';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, formatPercent } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { RESULT_LABELS } from '@/lib/labels';
 import { notifyError } from '@/lib/notify';
@@ -163,7 +163,7 @@ function SummaryContent({
           label={t('Closure rate')}
           value={
             <span className={cn(defects.closureRate === 1 && GOOD)}>
-              {wholePercent(defects.closureRate)}
+              {formatPercent(defects.closureRate)}
             </span>
           }
         >
