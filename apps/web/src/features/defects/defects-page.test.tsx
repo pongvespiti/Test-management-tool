@@ -580,6 +580,8 @@ describe('DefectsPage', () => {
       'Unassigned1',
     ]);
     expect(window.localStorage.getItem('tmt:defectsGroupBy')).toBe('assignee');
+    // Grouped by person, the second line names the status.
+    expect(await queueRow('BUG-13')).toHaveTextContent('BUG-13 · Critical · New');
   });
 
   it('groups by status or not, and remembers the choice', async () => {

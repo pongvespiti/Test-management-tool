@@ -40,22 +40,26 @@ function AgeBadge({ defect, clock }: { defect: DefectListItem; clock: QueueClock
   );
 }
 
-/** One defect of the queue: severity dot, title, "KEY · severity · link", age, time since the change. */
+/** One defect of the queue: severity dot, title, "KEY · severity · status · link", age, time since the change. */
 function QueueRow({
   defect,
   current,
   clock,
+  showStatus,
   onPick,
 }: {
   defect: DefectListItem;
   current: boolean;
   clock: QueueClock;
+  /** Name the status in the second line (when the groups do not already say it). */
+  showStatus: boolean;
   onPick: (defect: DefectListItem) => void;
 }) {
   const t = useT();
   const sub = [
     defect.key,
     DEFECT_SEVERITY_LABELS[defect.severity],
+    showStatus && DEFECT_STATUS_LABELS[defect.status],
     defect.linkSummary,
     defect.externalKey,
     retestNote(defect),
@@ -135,6 +139,7 @@ export function DefectQueue({
                   defect={d}
                   current={d.id === selectedId}
                   clock={clock}
+                  showStatus={g.heading?.kind !== 'status'}
                   onPick={onPick}
                 />
               ))}
