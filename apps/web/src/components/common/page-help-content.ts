@@ -398,16 +398,22 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   },
   reports: {
     en: {
-      about: 'Trend, summary report, defects, releases, coverage and traceability for the project.',
+      about:
+        'Release summary (first tab), trend, summary report, defects, releases, coverage and traceability for the project.',
       steps: [
+        'Release summary: pick the release, the builds and the defect statuses not counted (Rejected by default). The quality gate compares open Critical and Major defects, cases executed and pass rate with the criteria a lead sets in Settings › General.',
+        'Pass rate = (OK + OK w/ cond.) ÷ (OK + OK w/ cond. + NG + Blocked) over the current results of the release; per build, over the latest result of each case in that build. Still open = defects found up to the build less those closed up to it; closure rate = closed ÷ found so far.',
         'Choose a report and the period.',
         'Open a result to see the plans or defects behind it.',
         'Export the summary report into the controlled form.',
       ],
     },
     th: {
-      about: 'แนวโน้ม รายงานสรุปผล defect รุ่นที่ปล่อย ความครอบคลุม และ traceability ของโปรเจกต์',
+      about:
+        'สรุป release (แท็บแรก) แนวโน้ม รายงานสรุปผล defect รุ่นที่ปล่อย ความครอบคลุม และ traceability ของโปรเจกต์',
       steps: [
+        'สรุป release: เลือก release, Build และสถานะ defect ที่ไม่นับ (ค่าเริ่มต้นคือ ปฏิเสธ) เกณฑ์ปล่อยเวอร์ชันเทียบ defect Critical และร้ายแรงที่ยังเปิด เคสที่ทดสอบแล้ว และอัตราผ่าน กับเกณฑ์ที่หัวหน้าทีมตั้งใน ตั้งค่า › ทั่วไป',
+        'อัตราผ่าน = (OK + OK มีเงื่อนไข) ÷ (OK + OK มีเงื่อนไข + NG + Blocked) จากผลปัจจุบันของ release ส่วนต่อ Build ใช้ผลล่าสุดของแต่ละเคสใน Build นั้น ยังเปิด = defect ที่พบถึง Build นั้นลบที่ปิดแล้วถึง Build นั้น อัตราปิด = ปิดแล้ว ÷ พบทั้งหมดถึงตอนนั้น',
         'เลือกรายงานและช่วงเวลา',
         'เปิดผลลัพธ์เพื่อดูแผนหรือ defect ที่อยู่เบื้องหลัง',
         'ส่งออกรายงานสรุปผลลงฟอร์มควบคุม',

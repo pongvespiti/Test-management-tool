@@ -22,6 +22,7 @@ import {
   makeTraceability,
   makeDefectReport,
   makeReleaseRows,
+  makeReleaseSummary,
   makeTrend,
   makeWorkload,
   stubChartSize,
@@ -45,6 +46,7 @@ function stubReports(extra: Record<string, unknown> = {}) {
     'GET /projects/3/reports/traceability': makeTraceability(),
     'GET /projects/3/reports/reopens': makeReopens(),
     'GET /projects/3/reports/schedule': makeSchedule(),
+    'GET /projects/3/reports/release-summary': makeReleaseSummary(),
     ...extra,
   });
 }
@@ -61,7 +63,7 @@ describe('ReportsPage', () => {
   });
 
   beforeEach(() => {
-    openUrl('/projects/3/reports');
+    openUrl('/projects/3/reports?tab=trend');
     stubChartSize();
   });
 
@@ -76,7 +78,7 @@ describe('ReportsPage', () => {
     await user.click(screen.getByRole('radio', { name: '7 days' }));
     followUrl();
     rerender(<ReportsPage />);
-    expect(urlParams()).toMatchObject({ days: '7' });
+    expect(urlParams()).toMatchObject({ tab: 'trend', days: '7' });
     await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=7'));
   });
 
@@ -89,7 +91,7 @@ describe('ReportsPage', () => {
     expect(screen.queryByRole('radio', { name: '30 days' })).not.toBeInTheDocument();
   });
 
-  it('shows the execution trend of the whole project by default', async () => {
+  it('shows the execution trend of the whole project', async () => {
     const api = stubReports();
     const { user } = renderWithProviders(<ReportsPage />, as());
     expect(await screen.findByText('Run cases in scope')).toBeInTheDocument();
@@ -119,7 +121,7 @@ describe('ReportsPage', () => {
   });
 
   it('keeps the tab and the scope in the URL', async () => {
-    openUrl('/projects/3/reports?release=5&plan=7&days=7');
+    openUrl('/projects/3/reports?tab=trend&release=5&plan=7&days=7');
     const api = stubReports();
     const { user, rerender } = renderWithProviders(<ReportsPage />, as());
     await screen.findByText('Run cases in scope');
@@ -153,7 +155,7 @@ describe('ReportsPage', () => {
   });
 
   it('ignores a plan that is not in the chosen release', async () => {
-    openUrl('/projects/3/reports?release=5&plan=8');
+    openUrl('/projects/3/reports?tab=trend&release=5&plan=8');
     const api = stubReports();
     renderWithProviders(<ReportsPage />, as());
     await waitFor(() => expect(lastQuery(api, 'trend')).toBe('releaseId=5&days=30'));
@@ -162,13 +164,16 @@ describe('ReportsPage', () => {
     );
   });
 
-  it('has no Workload tab; an old workload link opens the trend', async () => {
+  it('has no Workload tab; an old workload link opens the release summary', async () => {
     openUrl('/projects/3/reports?tab=workload');
     const api = stubReports();
     renderWithProviders(<ReportsPage />, as());
-    await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=30'));
+    await waitFor(() => expect(lastQuery(api, 'release-summary')).toBe('releaseId=5'));
     expect(screen.queryByRole('tab', { name: 'Workload' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Trend' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Release summary/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('shows the defect flow and breakdowns', async () => {

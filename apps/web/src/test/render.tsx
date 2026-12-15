@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   DEFAULT_DEVICE_TABLE_SETTINGS,
+  DEFAULT_RELEASE_GATE,
   type MeDTO,
   type ProjectDTO,
   type ProjectRole,
@@ -41,6 +42,7 @@ export function makeProject(overrides: Partial<ProjectDTO> = {}): ProjectDTO {
     isArchived: false,
     requireCaseReview: false,
     deviceTableSettings: DEFAULT_DEVICE_TABLE_SETTINGS,
+    releaseGate: DEFAULT_RELEASE_GATE,
     myRole: 'lead',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',

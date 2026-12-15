@@ -1,5 +1,44 @@
 /** Thai wording of the Reports pages (trend, compare, coverage, defects, releases, traceability, schedule, summary). */
 export const TH_REPORTS: Readonly<Record<string, string>> = {
+  // Release summary
+  'Release summary': 'สรุป release',
+  'Builds: All {count}': 'Build: ทั้งหมด {count}',
+  'Builds: {shown} of {count}': 'Build: {shown} จาก {count}',
+  'Not counted': 'ไม่นับ',
+  'Not counted: none': 'ไม่นับ: ไม่มี',
+  'Release {name}': 'Release {name}',
+  'Quality gate · release {name}': 'เกณฑ์ปล่อยเวอร์ชัน · release {name}',
+  'READY to release': 'พร้อมปล่อย',
+  'NOT READY': 'ยังไม่พร้อมปล่อย',
+  '{met} of {total} criteria met': 'ผ่าน {met} จาก {total} เกณฑ์',
+  'last build {name}': 'Build ล่าสุด {name}',
+  'Set the criteria': 'ตั้งเกณฑ์',
+  'Open Critical': 'Critical ที่ยังเปิด',
+  'Open Major': 'ร้ายแรงที่ยังเปิด',
+  'Cases executed': 'เคสที่ทดสอบแล้ว',
+  passed: 'ผ่าน',
+  failed: 'ไม่ผ่าน',
+  'Test progress': 'ความคืบหน้าการทดสอบ',
+  'in {count} builds': 'ใน {count} Build',
+  '{count} not counted': 'ไม่นับ {count}',
+  'Open Critical / Major': 'Critical / ร้ายแรง ที่ยังเปิด',
+  'gate: at most {critical} / {major}': 'เกณฑ์: ไม่เกิน {critical} / {major}',
+  'Closure rate': 'อัตราปิด',
+  '{closed} of {found} closed': 'ปิดแล้ว {closed} จาก {found}',
+  'Defects per build': 'defect ต่อ Build',
+  'New defects of each build by severity; the line is what was still open after it':
+    'defect ใหม่ของแต่ละ Build แยกตามความรุนแรง · เส้นคือที่ยังเปิดอยู่หลัง Build นั้น',
+  'Still open after the build': 'ยังเปิดอยู่หลัง Build นั้น',
+  'This release has no builds yet.': 'release นี้ยังไม่มี Build',
+  'Still open': 'ยังเปิด',
+  'Where defects come from': 'defect มาจากส่วนไหน',
+  'By suite › section of the linked case, most first':
+    'ตามชุดทดสอบ › หมวดของเคสที่ผูก เรียงจากมากไปน้อย',
+  'Suite › section': 'ชุดทดสอบ › หมวด',
+  'Per build': 'ต่อ Build',
+  'Tested from': 'เริ่มทดสอบ',
+  'Create a release with its builds to see its summary here.':
+    'สร้าง release พร้อม Build เพื่อดูสรุปที่นี่',
   // Compare
   'Choose what to compare': 'เลือกสิ่งที่จะเปรียบเทียบ',
   'A run, or a build (the latest result of each case over its runs). Cases are matched by test case.':

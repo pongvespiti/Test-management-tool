@@ -62,6 +62,8 @@ export function useUpdateProject(projectId: number) {
       // Memberships carry the project name; the doc-no suggestion follows the pattern.
       void qc.invalidateQueries({ queryKey: qk.me });
       void qc.invalidateQueries({ queryKey: qk.docNoSuggestion(projectId) });
+      // The release summary checks the quality gate of the project settings.
+      void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
     },
   });
 }

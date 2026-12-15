@@ -1,6 +1,9 @@
 /** Thai wording of the toasts and short notices the pages raise after an action. */
 export const TH_TOASTS: Readonly<Record<string, string>> = {
   'Something went wrong': 'เกิดข้อผิดพลาด',
+  'Quality gate saved.': 'บันทึกเกณฑ์ปล่อยเวอร์ชันแล้ว',
+  'Could not save the quality gate': 'บันทึกเกณฑ์ปล่อยเวอร์ชันไม่ได้',
+  'Could not download the workbook': 'ดาวน์โหลดไฟล์ Excel ไม่ได้',
   // Saved / done
   'Debrief saved.': 'บันทึกสรุปหลังทดสอบแล้ว',
   'Device under test settings saved.': 'บันทึกการตั้งค่าอุปกรณ์ที่ทดสอบแล้ว',

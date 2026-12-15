@@ -142,8 +142,9 @@ describe('Thai wording', () => {
     expect(twice).toEqual([]);
     const used = textsInSources();
     const labels = labelTexts();
+    const given = textsGivenToHelpers();
     const stale = Object.keys(TH).filter(
-      (en) => !used.has(en) && !labels.has(en) && !en.includes('{'),
+      (en) => !used.has(en) && !labels.has(en) && !given.has(en) && !en.includes('{'),
     );
     // Words of the menu and labels are also looked up by their value (`t(label)`), so only report
     // texts that look like page copy; the list stays small.

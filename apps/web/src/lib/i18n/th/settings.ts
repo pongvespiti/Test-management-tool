@@ -1,5 +1,15 @@
 /** Thai wording of the Settings pages (colours, device library, project, Jira, report templates). */
 export const TH_SETTINGS: Readonly<Record<string, string>> = {
+  'Release quality gate': 'เกณฑ์ปล่อยเวอร์ชัน',
+  'Reports › Release summary shows READY to release when the release meets all four criteria.':
+    'รายงาน › สรุป release จะแสดง พร้อมปล่อย เมื่อ release ผ่านครบทั้ง 4 เกณฑ์',
+  'Most open Critical defects': 'defect Critical ที่ยังเปิดได้มากสุด',
+  'Most open Major defects': 'defect ร้ายแรงที่ยังเปิดได้มากสุด',
+  'Least cases executed (%)': 'เคสที่ทดสอบแล้วอย่างน้อย (%)',
+  'Least pass rate (%)': 'อัตราผ่านอย่างน้อย (%)',
+  'Use whole numbers: defects from 0 to {max}, percentages from 0 to 100.':
+    'ใช้จำนวนเต็ม: defect ตั้งแต่ 0 ถึง {max} เปอร์เซ็นต์ตั้งแต่ 0 ถึง 100',
+  'Save quality gate': 'บันทึกเกณฑ์',
   // Device colours
   'Copy failed — select and copy manually': 'คัดลอกไม่สำเร็จ — เลือกข้อความแล้วคัดลอกเอง',
   'Colour preview': 'ตัวอย่างสี',
