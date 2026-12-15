@@ -4,6 +4,7 @@
  */
 import { jest } from '@jest/globals';
 import type {
+  ReleaseSummaryDTO,
   BuildMatrixDTO,
   CompareDTO,
   CoverageRowDTO,
@@ -654,6 +655,83 @@ export function makeBuildMatrix(overrides: Partial<BuildMatrixDTO> = {}): BuildM
       only_target: 0,
       unchanged: 1,
     },
+    ...overrides,
+  };
+}
+
+/** Defects by severity, in DEFECT_SEVERITIES order. */
+const sev = (critical: number, major: number, minor: number, trivial: number) => ({
+  critical,
+  major,
+  minor,
+  trivial,
+});
+
+/** Release summary of release 5: two builds, one open Major, gate not met on pass rate. */
+export function makeReleaseSummary(overrides: Partial<ReleaseSummaryDTO> = {}): ReleaseSummaryDTO {
+  return {
+    release: { id: 5, name: 'FW 2.4.0' },
+    builds: [
+      { id: 1, name: 'B1', builtDate: '2026-11-03' },
+      { id: 2, name: 'B2', builtDate: '2026-11-17' },
+    ],
+    selectedBuildIds: [],
+    lastBuild: { id: 2, name: 'B2', builtDate: '2026-11-17' },
+    notCounted: ['rejected'],
+    gate: {
+      criteria: [
+        { key: 'openCritical', kind: 'max', threshold: 0, actual: 0, passed: true },
+        { key: 'openMajor', kind: 'max', threshold: 2, actual: 1, passed: true },
+        { key: 'executedPct', kind: 'min', threshold: 95, actual: 100, passed: true },
+        { key: 'passRatePct', kind: 'min', threshold: 95, actual: 75, passed: false },
+      ],
+      met: 3,
+      ready: false,
+      settings: { maxOpenCritical: 0, maxOpenMajor: 2, minExecutedPct: 95, minPassRatePct: 95 },
+    },
+    progress: {
+      total: 4,
+      executed: 4,
+      counts: { untested: 0, ok: 3, ng: 1, ok_cond: 0, blocked: 0, nt: 0, na: 0 },
+      passRate: 0.75,
+    },
+    defects: {
+      found: 4,
+      buildsWithDefects: 2,
+      openCritical: 0,
+      openMajor: 1,
+      closed: 1,
+      closureRate: 0.25,
+      notLinked: 2,
+      noBuild: 1,
+      excluded: 1,
+    },
+    perBuild: [
+      {
+        id: 1,
+        name: 'B1',
+        builtDate: '2026-11-03',
+        bySeverity: sev(1, 1, 0, 0),
+        found: 2,
+        closed: 0,
+        stillOpen: 2,
+        closureRate: 0,
+        passRate: 0.5,
+      },
+      {
+        id: 2,
+        name: 'B2',
+        builtDate: '2026-11-17',
+        bySeverity: sev(0, 0, 1, 0),
+        found: 1,
+        closed: 1,
+        stillOpen: 2,
+        closureRate: 1 / 3,
+        passRate: 1,
+      },
+    ],
+    totals: { bySeverity: sev(1, 1, 1, 0), found: 3, closed: 1, stillOpen: 2, closureRate: 1 / 3 },
+    bySource: [{ suite: 'Unit operation', section: 'Mode', closed: 1, open: 1 }],
     ...overrides,
   };
 }

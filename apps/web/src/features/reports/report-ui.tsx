@@ -49,8 +49,14 @@ export function SectionCard({
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <div className="min-w-0">
+      {/* The title grows from 12rem so a long subtitle wraps beside the actions, not under them. */}
+      <div
+        className={cn(
+          'flex flex-wrap justify-between gap-3 px-5 py-4',
+          subtitle ? 'items-start' : 'items-center',
+        )}
+      >
+        <div className="min-w-0 flex-1 basis-48">
           <h2 id={headingId} className="text-base leading-6 font-semibold">
             {title}
           </h2>

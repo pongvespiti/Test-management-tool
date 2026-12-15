@@ -255,6 +255,7 @@ export function releasePassRateRows(rows: readonly ReleaseComparisonRowDTO[]) {
 // ------------------------------------------------------------------ reports page state
 
 export const REPORT_TABS = [
+  'release',
   'trend',
   'summary',
   'schedule',
@@ -268,8 +269,9 @@ export const REPORT_TABS = [
 ] as const;
 export type ReportTab = (typeof REPORT_TABS)[number];
 
-/** Which scope filters a tab honours (api.md § Reports). */
+/** Which scope filters a tab honours (api.md § Reports). Release summary draws its own toolbar. */
 export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; days: boolean }> = {
+  release: { release: true, plan: false, days: false },
   trend: { release: true, plan: true, days: true },
   summary: { release: true, plan: true, days: false },
   schedule: { release: true, plan: false, days: false },
@@ -283,7 +285,9 @@ export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; day
 };
 
 export function parseTab(value: string | null): ReportTab {
-  return (REPORT_TABS as readonly string[]).includes(value ?? '') ? (value as ReportTab) : 'trend';
+  return (REPORT_TABS as readonly string[]).includes(value ?? '')
+    ? (value as ReportTab)
+    : 'release';
 }
 
 /** Period of the address bar when it is one of the choices (GET /options), else the default. */

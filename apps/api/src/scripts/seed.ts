@@ -357,6 +357,7 @@ async function seedProjectContent(
   await call('PUT', `${projectPath}/device-library`, DEMO_DEVICE_LIBRARY);
 
   let firstNg: number | null = null;
+  const ngRunCases: number[] = [];
   const runIdsBySuite = new Map<number, number[]>();
   for (const [index, demo] of DEMO_RUNS.entries()) {
     const suite = suites[demo.suite]!;
@@ -380,6 +381,7 @@ async function seedProjectContent(
         status,
       });
       if (status === 'ng' && firstNg === null) firstNg = runCase.id;
+      if (status === 'ng') ngRunCases.push(runCase.id);
     }
   }
   // Every run of a suite held by the lead goes to the lead, due when the suite's first run is.
@@ -412,6 +414,8 @@ async function seedProjectContent(
   for (const {
     fixingTeam,
     linkToFirstNg,
+    linkToNg,
+    closed,
     reopens = 0,
     comment,
     foundInBuild,
@@ -427,8 +431,11 @@ async function seedProjectContent(
       foundInBuildId: buildId(foundInBuild),
       fixedInBuildId: buildId(fixedInBuild),
       ...(linkToFirstNg && firstNg !== null ? { runCaseId: firstNg } : {}),
+      ...(linkToNg !== undefined && ngRunCases[linkToNg] !== undefined
+        ? { runCaseId: ngRunCases[linkToNg] }
+        : {}),
     });
-    if (resolved) {
+    if (resolved || closed) {
       for (const to of ['open', 'resolved', 'ready_for_verification']) {
         await call('POST', `${projectPath}/defects/${defect.id}/transition`, { to });
       }
@@ -436,6 +443,9 @@ async function seedProjectContent(
         for (const to of ['reopened', 'resolved', 'ready_for_verification']) {
           await call('POST', `${projectPath}/defects/${defect.id}/transition`, { to });
         }
+      }
+      if (closed) {
+        await call('POST', `${projectPath}/defects/${defect.id}/transition`, { to: 'closed' });
       }
     }
     defectIds.push(defect.id);

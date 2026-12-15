@@ -156,6 +156,33 @@ describe('unknownTokens', () => {
     });
   });
 
+  it('saves the release quality gate and refuses numbers out of range', async () => {
+    const { user, api } = renderPage();
+    const card = within(await screen.findByRole('generic', { name: 'Release quality gate' }));
+    const passRate = card.getByLabelText('Least pass rate (%)');
+    expect(passRate).toHaveValue(95);
+    await user.clear(passRate);
+    await user.type(passRate, '101');
+    await user.click(card.getByRole('button', { name: 'Save quality gate' }));
+    expect(card.getByRole('alert')).toHaveTextContent('Use whole numbers');
+    expect(api.find('PATCH', '/projects/3')).toHaveLength(0);
+    await user.clear(passRate);
+    await user.type(passRate, '90');
+    await user.clear(card.getByLabelText('Most open Major defects'));
+    await user.type(card.getByLabelText('Most open Major defects'), '5');
+    await user.click(card.getByRole('button', { name: 'Save quality gate' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3')[0]!.body).toEqual({
+      releaseGate: { maxOpenCritical: 0, maxOpenMajor: 5, minExecutedPct: 95, minPassRatePct: 90 },
+    });
+  });
+
+  it('shows the release quality gate read-only to non-leads', async () => {
+    renderPage(makeProject({ myRole: 'tester' }));
+    expect(await screen.findByLabelText('Least pass rate (%)')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save quality gate' })).not.toBeInTheDocument();
+  });
+
   it('saves the table colours with the stored view settings and warns about low contrast', async () => {
     const { user, api } = renderPage();
     const card = within(await screen.findByRole('generic', { name: 'Device under test colours' }));

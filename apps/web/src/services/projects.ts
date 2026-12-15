@@ -65,6 +65,8 @@ export function useUpdateProject(projectId: number) {
       // The Stuck view, its count and the row badges follow the project's stuck days.
       if (body.defectStuckDays !== undefined)
         void qc.invalidateQueries({ queryKey: qk.defects(projectId) });
+      // The release summary checks the quality gate of the project settings.
+      void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
     },
   });
 }

@@ -1,6 +1,7 @@
 import type { Build, Project, Release } from '@tmt/database';
 import {
   resolveDeviceTableSettings,
+  resolveReleaseGate,
   type BuildDTO,
   type ProjectDTO,
   type ProjectRole,
@@ -19,6 +20,7 @@ export function toProjectDTO(p: Project, role: ProjectRole): ProjectDTO {
     requireCaseReview: p.requireCaseReview,
     deviceTableSettings: resolveDeviceTableSettings(p.deviceTableSettings),
     defectStuckDays: p.defectStuckDays,
+    releaseGate: resolveReleaseGate(p.releaseGate),
     myRole: role,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),

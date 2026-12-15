@@ -176,9 +176,10 @@ describe('report formatting', () => {
 
   it('reads the reports page state from the URL', () => {
     expect(parseTab('coverage')).toBe('coverage');
-    expect(parseTab('nope')).toBe('trend');
-    expect(parseTab('workload')).toBe('trend');
-    expect(parseTab(null)).toBe('trend');
+    expect(parseTab('trend')).toBe('trend');
+    expect(parseTab('nope')).toBe('release');
+    expect(parseTab('workload')).toBe('release');
+    expect(parseTab(null)).toBe('release');
     const periods = { days: [7, 60], defaultDays: 60 };
     expect(parseDays('7', periods)).toBe(7);
     expect(parseDays('30', periods)).toBe(60);

@@ -131,7 +131,7 @@ MCP server, manual hour logging, SSO/LDAP (for now).
   still returns 403, so new work leaves the same way).
 - On deploy run `pnpm db:deploy`. Migrations added recently: `20261130000000_device_library`,
   `20261201000000_device_library_link`, `20261202000000_device_table`,
-  `20261203000000_device_table_views`, `20261204000000_print_setup`, `20261205000000_stand_issues`, `20261206000000_case_sets`, `20261207000000_time_reminders`, `20261208000000_other_work`, `20261209000000_case_owner_boundary`, `20261210000000_defect_statuses`, `20261210000001_defect_statuses_backfill`, `20261211000000_developer_role`, `20261211000001_defect_teams`, `20261212000000_time_tracking`, `20261213000000_defect_team_members`, `20261215000000_defect_stuck_days`.
+  `20261203000000_device_table_views`, `20261204000000_print_setup`, `20261205000000_stand_issues`, `20261206000000_case_sets`, `20261207000000_time_reminders`, `20261208000000_other_work`, `20261209000000_case_owner_boundary`, `20261210000000_defect_statuses`, `20261210000001_defect_statuses_backfill`, `20261211000000_developer_role`, `20261211000001_defect_teams`, `20261212000000_time_tracking`, `20261213000000_defect_team_members`, `20261215000000_defect_stuck_days`, `20261215000001_release_gate`.
 - QR stickers point at `PUBLIC_URL` (set it to the address phones can reach; without it the address of the page that printed them is used).
 - Optional env: `REPORT_PERIOD_DAYS` (default `7,14,30,90`), `REPORT_DEFAULT_DAYS` (default 30,
   must be in the list; the API refuses to start otherwise), `TOKEN_EXPIRY_DAYS` (default `30,90,365`,

@@ -81,6 +81,7 @@ export function projectRow(overrides: Partial<Project> = {}): Project {
     deviceLibrary: null,
     deviceTableSettings: null,
     defectStuckDays: 3,
+    releaseGate: null,
     createdById: 1,
     createdAt: T0,
     updatedAt: T0,

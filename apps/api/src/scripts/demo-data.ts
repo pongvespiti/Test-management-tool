@@ -61,6 +61,12 @@ export const DEMO_BUILDS = [
     notes: 'Bug fixes found in 1.0.0(1.0.0)',
     builtDate: '2026-11-09',
   },
+  {
+    release: 0,
+    name: '1.0.0(3.0.0)',
+    notes: 'Release candidate',
+    builtDate: '2026-11-16',
+  },
   { release: 1, name: '1.1.0(1.0.0)', notes: 'First build of the next step', builtDate: null },
 ] as const;
 
@@ -363,7 +369,7 @@ export const DEMO_RUNS: readonly DemoRun[] = [
       ...APP,
       ...ADAPTER_UNIT_B,
     },
-    build: '1.0.0(2.0.0)',
+    build: '1.0.0(3.0.0)',
     holder: 'lead',
     dueInDays: 14,
   },
@@ -377,7 +383,7 @@ export const DEMO_RUNS: readonly DemoRun[] = [
       ...APP,
       ...ADAPTER_UNIT_B,
     },
-    build: '1.0.0(2.0.0)',
+    build: '1.0.0(3.0.0)',
     holder: 'lead',
     dueInDays: 14,
   },
@@ -418,6 +424,10 @@ export interface DemoDefect {
   fixedInBuild?: string;
   /** Linked to the first NG result of the demo runs. */
   linkToFirstNg?: boolean;
+  /** Linked to the NG result with this index (in run order), for the release summary sources. */
+  linkToNg?: number;
+  /** Closed after the retest (needs `fixedInBuild`). */
+  closed?: boolean;
   /** Times the defect is reopened after it was resolved (needs `resolved`); the last move is Resolved again. */
   reopens?: number;
   /** Moved to Resolved (needs `fixedInBuild`): its failed case waits for a retest on that build. */
@@ -476,6 +486,62 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     severity: 'minor',
     priority: 'low',
     foundInBuild: '1.0.0(2.0.0)',
+  },
+  {
+    title: 'Room temperature reads 2 °C high after power on',
+    fixingTeam: 'Firmware',
+    severity: 'critical',
+    priority: 'high',
+    foundInBuild: '1.0.0(1.0.0)',
+    fixedInBuild: '1.0.0(2.0.0)',
+    linkToNg: 1,
+    closed: true,
+  },
+  {
+    title: 'Timer off is lost after a power cut',
+    severity: 'major',
+    priority: 'medium',
+    foundInBuild: '1.0.0(1.0.0)',
+    fixedInBuild: '1.0.0(3.0.0)',
+    // Same case as the room temperature defect, so "Where defects come from" has groups of different sizes.
+    linkToNg: 1,
+    closed: true,
+  },
+  {
+    title: 'Fan speed register returns the old value once',
+    severity: 'minor',
+    priority: 'low',
+    foundInBuild: '1.0.0(1.0.0)',
+    fixedInBuild: '1.0.0(2.0.0)',
+    linkToNg: 1,
+    closed: true,
+  },
+  {
+    title: 'Pairing screen keeps spinning after a wrong password',
+    fixingTeam: 'App',
+    severity: 'minor',
+    priority: 'medium',
+    foundInBuild: '1.0.0(2.0.0)',
+    fixedInBuild: '1.0.0(3.0.0)',
+    linkToNg: 4,
+    closed: true,
+  },
+  {
+    title: 'Button label cut off on small phones',
+    fixingTeam: 'App',
+    severity: 'trivial',
+    priority: 'low',
+    foundInBuild: '1.0.0(2.0.0)',
+    fixedInBuild: '1.0.0(3.0.0)',
+    linkToNg: 4,
+    closed: true,
+  },
+  {
+    title: 'Swing setting not kept after mode change',
+    severity: 'minor',
+    priority: 'low',
+    foundInBuild: '1.0.0(3.0.0)',
+    linkToNg: 5,
   },
 ];
 
