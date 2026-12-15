@@ -1,14 +1,17 @@
 'use client';
 
 import { formatNumber } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useT, type TextValues } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** One quick view: a ready-made filter of the list (e.g. "Open" defects). */
 export interface QuickView {
   id: string;
-  /** English text (translated here). */
+  /** English text (translated here, with `labelValues` filled in). */
   label: string;
+  labelValues?: TextValues;
+  /** `warning` = an orange pill that asks for attention (e.g. stuck defects). */
+  tone?: 'warning';
   /** Rows the view shows; left out while the counts load. */
   count?: number;
 }
@@ -46,14 +49,19 @@ export function QuickViews({
               on
                 ? 'border-transparent bg-accent font-semibold text-accent-foreground'
                 : 'border-input bg-background hover:bg-muted',
+              !on && v.tone === 'warning' && 'border-warning/40 font-medium text-warning',
             )}
           >
-            {t(v.label)}
+            {t(v.label, v.labelValues)}
             {v.count !== undefined && (
               <span
                 className={cn(
                   'text-xs tabular-nums',
-                  on ? 'text-accent-foreground' : 'text-muted-foreground',
+                  on
+                    ? 'text-accent-foreground'
+                    : v.tone === 'warning'
+                      ? 'text-warning'
+                      : 'text-muted-foreground',
                 )}
               >
                 {formatNumber(v.count)}

@@ -35,7 +35,7 @@ export function DefectSortMenu({
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 text-xs">
           <ArrowDownUp />
-          {t('Sort by {name}', { name: DEFECT_SORT_LABELS[current] })}
+          {t('Sort: {name}', { name: DEFECT_SORT_LABELS[current] })}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

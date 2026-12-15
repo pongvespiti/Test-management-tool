@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { activeDefectView, defectQuickViews, statusesOfView } from './defect-views';
+import { activeDefectView, defectQuickViews, statusesOfView, stuckQuickView } from './defect-views';
 
 const VIEWS = [
   { id: 'open' as const, statuses: ['new', 'open', 'reopened'] as const },
@@ -35,5 +35,23 @@ describe('defect quick views', () => {
   it('gives the statuses of a view, none for "All"', () => {
     expect(statusesOfView(VIEWS, 'closed')).toEqual(['closed', 'rejected']);
     expect(statusesOfView(VIEWS, 'all')).toEqual([]);
+  });
+});
+
+describe('stuck view', () => {
+  it('is an orange pill with the project days and the count', () => {
+    expect(stuckQuickView(3, 2)).toEqual({
+      id: 'stuck',
+      label: 'Stuck > {n} days',
+      labelValues: { n: 3 },
+      count: 2,
+      tone: 'warning',
+    });
+  });
+
+  it('is the pressed pill while the Stuck view is on', () => {
+    expect(activeDefectView(VIEWS, [], true)).toBe('stuck');
+    expect(activeDefectView(VIEWS, ['new'], true)).toBe('stuck');
+    expect(activeDefectView(VIEWS, [], false)).toBe('all');
   });
 });

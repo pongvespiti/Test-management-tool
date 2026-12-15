@@ -151,4 +151,18 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   Link: 'เชื่อม',
   'Choose its type and what it belongs under.': 'เลือกชนิดและรายการที่ต้องอยู่ใต้',
   'Add and link': 'เพิ่มและเชื่อม',
+  // Stuck view (queue item 6)
+  'Stuck > {n} days': 'ค้างเกิน {n} วัน',
+  'Who holds them': 'ใครถืออยู่',
+  'Who holds them:': 'ใครถืออยู่:',
+  'Unassigned|holder': 'ยังไม่มีผู้รับ',
+  'click a name to filter': 'กดชื่อเพื่อกรอง',
+  '1 defect stuck more than {days} days': '1 defect ค้างเกิน {days} วัน',
+  '{n} defects stuck more than {days} days': '{n} defect ค้างเกิน {days} วัน',
+  'Sort: {name}': 'เรียง: {name}',
+  'Oldest first': 'ค้างนานสุดก่อน',
+  'open {n} d': 'เปิดมา {n} วัน',
+  'changed {when}': 'แก้ {when}',
+  'The quick view “Stuck > {n} days” keeps only defects open longer than {n} days (days set in project settings); Closed and Rejected never count.':
+    'มุมมอง “ค้างเกิน {n} วัน” แสดงเฉพาะ defect ที่เปิดอยู่นานกว่า {n} วัน (จำนวนวันตั้งในตั้งค่าโปรเจกต์) ไม่นับที่ปิดแล้วหรือปฏิเสธแล้ว',
 };

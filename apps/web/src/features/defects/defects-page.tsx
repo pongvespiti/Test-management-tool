@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  NO_ASSIGNEE,
   NO_FIXING_TEAM,
   OPEN_DEFECT_STATUSES,
   type DefectListItem,
@@ -22,7 +23,8 @@ import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { PagingFooter, pageSizeOf } from '@/components/common/paging-footer';
 import { QuickViews } from '@/components/common/quick-views';
 import { chipText, ValueMenu } from '@/components/common/value-menu';
-import type { TeamPick } from '@/lib/url-lists';
+import type { AssigneePick, TeamPick } from '@/lib/url-lists';
+import { useNow } from '@/hooks/use-now';
 import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useBuilds } from '@/services/builds';
@@ -41,7 +43,16 @@ import { useProject } from '@/providers/project-provider';
 import { LoadingOverlay, SearchInput } from '@/components/common/list-controls';
 import { WIDE_DIALOG } from '../runs/run-case-defects';
 import { DefectForm } from './defect-form';
-import { activeDefectView, defectQuickViews, statusesOfView } from './defect-views';
+import {
+  activeDefectView,
+  defectQuickViews,
+  statusesOfView,
+  STUCK_VIEW,
+  stuckQuickView,
+} from './defect-views';
+import { DefectHolders } from './defect-holders';
+import { holderChips } from './defect-holders-model';
+import { StuckCountLine, StuckFootnote } from './stuck-texts';
 import { DefectInspector } from './defect-inspector';
 import { DefectQueue } from './defect-queue';
 import { PaneResizer } from '@/components/common/pane-resizer';
@@ -56,7 +67,11 @@ const OPEN_SET = [...OPEN_DEFECT_STATUSES] as DefectStatus[];
 const PANE_KEY = 'tmt:defectsPaneWidth';
 const PANE_LIMITS: PaneLimits = { min: 360, max: 560, initial: 420, step: 16 };
 const GROUP_BY_KEY = 'tmt:defectsGroupBy';
-const GROUP_BY_VALUES = ['status', 'none'] as const;
+const GROUP_BY_VALUES = ['status', 'assignee', 'none'] as const;
+const isGroupBy = (v: string): v is QueueGroupBy =>
+  (GROUP_BY_VALUES as readonly string[]).includes(v);
+/** The "open N d" badges move on once a minute. */
+const CLOCK_MS = 60_000;
 
 /** Route `/projects/[projectId]/defects`. */
 export function DefectsPage() {
@@ -94,6 +109,8 @@ function DefectsList() {
   );
   const creator = useModalTarget<'new'>();
   const [paneWidth, setPaneWidth] = usePaneWidth(PANE_KEY, PANE_LIMITS);
+  const now = useNow(CLOCK_MS);
+  const stuckDays = project.defectStuckDays;
 
   const assigneeIds = url.assignees.flatMap((p) => (p === 'me' ? (user ? [user.id] : []) : [p]));
   const listFilters = {
@@ -105,6 +122,7 @@ function DefectsList() {
     buildId: url.buildIds.length ? url.buildIds : undefined,
     assigneeId: assigneeIds.length ? assigneeIds : undefined,
     fixingTeamId: url.teamIds.length ? url.teamIds : undefined,
+    stuck: url.stuck || undefined,
   };
   const sizes = options.data?.paging.listPageSizes ?? [];
   const pageSize = pageSizeOf(url.size, sizes, options.data?.paging.listDefaultPageSize ?? 0);
@@ -128,6 +146,8 @@ function DefectsList() {
 
   const memberName = (userId: number) =>
     (members.data ?? []).find((m) => m.user.id === userId)?.user.displayName ?? String(userId);
+  const assigneeLabel = (p: AssigneePick) =>
+    p === 'me' ? t('Me') : p === NO_ASSIGNEE ? t('Unassigned') : memberName(p);
   const assigneeOptions = [
     { value: 'me', label: t('Me'), count: user ? (counts?.assignee[user.id] ?? 0) : undefined },
     ...(members.data ?? [])
@@ -137,7 +157,14 @@ function DefectsList() {
         count: counts?.assignee[m.user.id] ?? 0,
       }))
       .toSorted((a, b) => a.label.localeCompare(b.label)),
+    { value: NO_ASSIGNEE, label: t('Unassigned'), count: counts?.assignee[NO_ASSIGNEE] ?? 0 },
   ];
+  const holders = holderChips(
+    counts?.assignee,
+    (members.data ?? []).map((m) => m.user),
+  );
+  const pickedHolder =
+    url.assignees.length === 1 && url.assignees[0] !== 'me' ? url.assignees[0]! : null;
   const teamOptions = [
     ...(teams.data ?? []).map((team) => ({
       value: String(team.id),
@@ -175,11 +202,21 @@ function DefectsList() {
     url.releaseIds.length ||
     url.buildIds.length ||
     url.assignees.length ||
-    url.teamIds.length,
+    url.teamIds.length ||
+    url.stuck,
   );
   const values = options.data?.values;
   const defectViews = options.data?.defectViews ?? [];
-  const activeView = activeDefectView(defectViews, url.status);
+  const statusView = activeDefectView(defectViews, url.status);
+  const activeView = activeDefectView(defectViews, url.status, url.stuck);
+  const quickViews = [
+    ...defectQuickViews(defectViews, counts?.status),
+    stuckQuickView(stuckDays, counts?.stuck),
+  ];
+  const selectView = (id: string) =>
+    id === STUCK_VIEW
+      ? url.update({ stuck: true, status: [] })
+      : url.update({ stuck: false, status: statusesOfView(defectViews, id) });
   const nameOf = (opts: { value: string; label: string }[], v: number) =>
     opts.find((o) => o.value === String(v))?.label ?? String(v);
 
@@ -188,7 +225,10 @@ function DefectsList() {
       id: 'status',
       label: 'Status',
       // A status set that matches a quick view shows as the pressed pill, not as a chip.
-      chip: activeView === null ? chipText(url.status.map((v) => DEFECT_STATUS_LABELS[v])) : null,
+      chip:
+        url.stuck || statusView === null
+          ? chipText(url.status.map((v) => DEFECT_STATUS_LABELS[v]))
+          : null,
       onRemove: () => url.update({ status: [] }),
       menu: (
         <ValueMenu
@@ -270,14 +310,18 @@ function DefectsList() {
     {
       id: 'assignee',
       label: 'Assignee',
-      chip: chipText(url.assignees.map((p) => (p === 'me' ? t('Me') : memberName(p)))),
+      chip: chipText(url.assignees.map(assigneeLabel)),
       onRemove: () => url.update({ assignees: [] }),
       menu: (
         <ValueMenu
           name="Assignee"
           options={assigneeOptions}
           selected={url.assignees.map(String)}
-          onChange={(v) => url.update({ assignees: v.map((x) => (x === 'me' ? 'me' : Number(x))) })}
+          onChange={(v) =>
+            url.update({
+              assignees: v.map((x) => (x === 'me' || x === NO_ASSIGNEE ? x : Number(x))),
+            })
+          }
         />
       ),
     },
@@ -352,42 +396,58 @@ function DefectsList() {
               defectViews.length > 0 && (
                 <QuickViews
                   label="Quick views"
-                  views={defectQuickViews(defectViews, counts?.status)}
+                  views={quickViews}
                   active={activeView}
-                  onSelect={(id) => url.update({ status: statusesOfView(defectViews, id) })}
+                  onSelect={selectView}
                 />
               )
             }
             filters={filters}
             onClearAll={url.clear}
             below={
-              <div className="flex w-full flex-wrap items-center gap-3">
-                <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
-                  {page ? pluralize(total, 'defect') : ''}
-                </p>
-                <span className="flex-1" />
-                <DefectSortMenu
-                  choices={values?.defectSorts ?? []}
-                  value={url.sort}
-                  onChange={(sort) => url.update({ sort })}
+              <>
+                <DefectHolders
+                  chips={holders}
+                  picked={pickedHolder}
+                  onPick={(value) => url.update({ assignees: value === null ? [] : [value] })}
                 />
-                <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  value={groupBy}
-                  aria-label={t('Group by')}
-                  onValueChange={(v) => v && setGroupBy(v === 'none' ? 'none' : 'status')}
-                >
-                  <ToggleGroupItem value="status" className="min-w-fit flex-none px-3 text-xs">
-                    {t('Status')}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="none" className="min-w-fit flex-none px-3 text-xs">
-                    {t('None')}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </div>
+                <div className="flex w-full flex-wrap items-center gap-3">
+                  <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
+                    {!page ? (
+                      ''
+                    ) : url.stuck ? (
+                      <StuckCountLine count={total} days={stuckDays} />
+                    ) : (
+                      pluralize(total, 'defect')
+                    )}
+                  </p>
+                  <span className="flex-1" />
+                  <DefectSortMenu
+                    choices={values?.defectSorts ?? []}
+                    value={url.sort}
+                    onChange={(sort) => url.update({ sort })}
+                  />
+                  <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={groupBy}
+                    aria-label={t('Group by')}
+                    onValueChange={(v) => isGroupBy(v) && setGroupBy(v)}
+                  >
+                    <ToggleGroupItem value="status" className="min-w-fit flex-none px-3 text-xs">
+                      {t('Status')}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="assignee" className="min-w-fit flex-none px-3 text-xs">
+                      {t('Assignee')}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="none" className="min-w-fit flex-none px-3 text-xs">
+                      {t('None')}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </div>
+              </>
             }
           />
 
@@ -413,9 +473,15 @@ function DefectsList() {
                 action={!filtered ? newButton : undefined}
               />
             ) : (
-              <DefectQueue groups={groups} selectedId={selected?.id ?? null} onPick={pick} />
+              <DefectQueue
+                groups={groups}
+                selectedId={selected?.id ?? null}
+                clock={{ stuckDays, now }}
+                onPick={pick}
+              />
             )}
           </div>
+          {url.stuck && <StuckFootnote days={stuckDays} />}
           {page && total > 0 && (
             <PagingFooter
               page={url.page}

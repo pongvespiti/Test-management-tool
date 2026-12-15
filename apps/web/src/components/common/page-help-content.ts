@@ -213,6 +213,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about: 'Every defect found in testing, with its status, severity and the run it came from.',
       steps: [
         'Filter by status, severity or assignee.',
+        '“Stuck > N days” keeps the defects open longer than the days set in Settings › General (Closed and Rejected never count); each row shows how long it has been open.',
+        'Under the filters, “Who holds them” shows who has the defects of the list; click a name (or Unassigned) to see only theirs. Group by Assignee and Sort: Oldest first help to chase them.',
         'Open a defect to comment, change its status or link it to the tracker.',
         'A fixed defect shows up for retest in the tester’s notifications.',
       ],
@@ -221,6 +223,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about: 'defect ทั้งหมดที่พบระหว่างทดสอบ พร้อมสถานะ ความรุนแรง และรอบทดสอบที่พบ',
       steps: [
         'กรองตามสถานะ ความรุนแรง หรือผู้รับผิดชอบ',
+        '“ค้างเกิน N วัน” แสดง defect ที่เปิดอยู่นานกว่าจำนวนวันที่ตั้งใน ตั้งค่า › ทั่วไป (ไม่นับที่ปิดแล้วหรือปฏิเสธแล้ว) แต่ละแถวบอกว่าเปิดมากี่วัน',
+        'ใต้ตัวกรอง “ใครถืออยู่” บอกว่าใครถือ defect ในรายการ กดชื่อ (หรือ ยังไม่มีผู้รับ) เพื่อดูเฉพาะของคนนั้น จัดกลุ่มตามผู้รับผิดชอบและเรียงแบบค้างนานสุดก่อนช่วยให้ตามงานได้ง่าย',
         'เปิด defect เพื่อแสดงความเห็น เปลี่ยนสถานะ หรือเชื่อมกับตัวติดตามงาน',
         'defect ที่แก้แล้วจะแจ้งเตือนTesterให้ทดสอบซ้ำ',
       ],
