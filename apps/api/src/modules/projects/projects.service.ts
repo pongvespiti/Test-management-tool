@@ -93,6 +93,7 @@ export class ProjectsService {
           ...(input.deviceTableSettings !== undefined && {
             deviceTableSettings: input.deviceTableSettings,
           }),
+          ...(input.releaseGate !== undefined && { releaseGate: input.releaseGate }),
         },
       });
       await this.activity.log(tx, {

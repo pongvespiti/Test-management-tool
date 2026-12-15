@@ -1,10 +1,12 @@
-import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Query, Res, StreamableFile } from '@nestjs/common';
+import { ApiProduces, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import {
   reportCoverageQuerySchema,
   reportDefectsQuerySchema,
   reportBuildMatrixQuerySchema,
   reportCompareQuerySchema,
+  reportReleaseSummaryQuerySchema,
   reportScopeSchema,
   reportSummaryQuerySchema,
   reportTrendQuerySchema,
@@ -18,6 +20,8 @@ import {
   type ReopenReportDTO,
   type ScheduleDTO,
   type ReportCompareQuery,
+  type ReleaseSummaryDTO,
+  type ReportReleaseSummaryQuery,
   type ReportDefectsQuery,
   type ReportSummaryQuery,
   type ReportTrendDTO,
@@ -30,7 +34,9 @@ import type { z } from 'zod';
 import { ApiErrorCodes, ProjectPermission } from '../../common/decorators/auth.decorators.js';
 import { CurrentProject } from '../../common/decorators/request.decorators.js';
 import type { ProjectContext } from '../../common/types/auth.js';
+import { XLSX_MIME, xlsxDownload } from '../execution/http-files.js';
 import { CompareService } from './compare.service.js';
+import { ReleaseSummaryService } from './release-summary.service.js';
 import { ReportsService } from './reports.service.js';
 import { TraceabilityService } from './traceability.service.js';
 
@@ -42,7 +48,33 @@ export class ReportsController {
     private readonly reports: ReportsService,
     private readonly traces: TraceabilityService,
     private readonly comparison: CompareService,
+    private readonly releaseSummaries: ReleaseSummaryService,
   ) {}
+
+  /** Quality gate, KPIs, defects per build and by suite › section of one release. */
+  @Get('release-summary')
+  @ProjectPermission('viewReports')
+  @ApiErrorCodes('BAD_RELEASE', 'BUILD_NOT_FOUND')
+  releaseSummary(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: reportReleaseSummaryQuerySchema }) q: ReportReleaseSummaryQuery,
+  ): Promise<ReleaseSummaryDTO> {
+    return this.releaseSummaries.summary(ctx.id, q);
+  }
+
+  /** The release summary as an Excel workbook (tables only). */
+  @Get('release-summary.xlsx')
+  @ProjectPermission('export')
+  @ApiErrorCodes('BAD_RELEASE', 'BUILD_NOT_FOUND')
+  @ApiProduces(XLSX_MIME)
+  async releaseSummaryWorkbook(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: reportReleaseSummaryQuerySchema }) q: ReportReleaseSummaryQuery,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { fileName, buffer } = await this.releaseSummaries.workbook(ctx.id, q);
+    return xlsxDownload(res, fileName, buffer);
+  }
 
   /** Daily results, burndown and pass rate. */
   @Get('trend')

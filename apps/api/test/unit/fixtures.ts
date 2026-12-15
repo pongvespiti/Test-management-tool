@@ -80,6 +80,7 @@ export function projectRow(overrides: Partial<Project> = {}): Project {
     envDimensions: [],
     deviceLibrary: null,
     deviceTableSettings: null,
+    releaseGate: null,
     createdById: 1,
     createdAt: T0,
     updatedAt: T0,

@@ -22,7 +22,12 @@ export const DEFAULT_RELEASE_GATE: ReleaseGate = {
 export const MAX_RELEASE_GATE_COUNT = 999;
 
 /** The criteria in display order. */
-export const RELEASE_GATE_KEYS = ['openCritical', 'openMajor', 'executedPct', 'passRatePct'] as const;
+export const RELEASE_GATE_KEYS = [
+  'openCritical',
+  'openMajor',
+  'executedPct',
+  'passRatePct',
+] as const;
 export type ReleaseGateKey = (typeof RELEASE_GATE_KEYS)[number];
 
 /** What the release has now, compared with the gate. */
