@@ -484,7 +484,8 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     priority: 'medium',
     foundInBuild: '1.0.0(1.0.0)',
     fixedInBuild: '1.0.0(3.0.0)',
-    linkToNg: 2,
+    // Same case as the room temperature defect, so "Where defects come from" has groups of different sizes.
+    linkToNg: 1,
     closed: true,
   },
   {
@@ -493,7 +494,7 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     priority: 'low',
     foundInBuild: '1.0.0(1.0.0)',
     fixedInBuild: '1.0.0(2.0.0)',
-    linkToNg: 3,
+    linkToNg: 1,
     closed: true,
   },
   {
@@ -513,6 +514,7 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     priority: 'low',
     foundInBuild: '1.0.0(2.0.0)',
     fixedInBuild: '1.0.0(3.0.0)',
+    linkToNg: 4,
     closed: true,
   },
   {
