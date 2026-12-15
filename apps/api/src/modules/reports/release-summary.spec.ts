@@ -103,6 +103,37 @@ describe('releaseSummaryOf', () => {
     expect(r.perBuild[1]).toMatchObject({ found: 1, closed: 1, stillOpen: 0 });
   });
 
+  it('counts a defect fixed in a build of another release as closed where it was found', () => {
+    const r = releaseSummaryOf(
+      input({ defects: [defect({ status: 'closed', foundInBuildId: 2, fixedInBuildId: 99 })] }),
+    );
+    expect(r.perBuild.map((b) => [b.found, b.closed, b.stillOpen])).toEqual([
+      [0, 0, 0],
+      [1, 1, 0],
+      [0, 0, 0],
+    ]);
+    expect(r.totals).toMatchObject({ closed: 1, stillOpen: 0, closureRate: 1 });
+    expect(r.defects.closureRate).toBe(1);
+  });
+
+  it('never counts a defect as closed before the build it was found in', () => {
+    const r = releaseSummaryOf(
+      input({ defects: [defect({ status: 'closed', foundInBuildId: 3, fixedInBuildId: 1 })] }),
+    );
+    expect(r.perBuild.map((b) => [b.found, b.closed, b.stillOpen])).toEqual([
+      [0, 0, 0],
+      [0, 0, 0],
+      [1, 1, 0],
+    ]);
+  });
+
+  it('notes a defect found in a build of another release instead of dropping it silently', () => {
+    const r = releaseSummaryOf(input({ defects: [...defects, defect({ foundInBuildId: 99 })] }));
+    expect(r.defects).toMatchObject({ found: 5, noBuild: 1, buildsWithDefects: 2 });
+    expect(r.totals.found).toBe(4);
+    expect(r.totals.found + r.defects.noBuild).toBe(r.defects.found);
+  });
+
   it('with builds chosen, shows their rows and counts only defects found in them', () => {
     const r = releaseSummaryOf(input({ defects, selectedBuildIds: [2, 3] }));
     expect(r.perBuild.map((b) => b.id)).toEqual([2, 3]);

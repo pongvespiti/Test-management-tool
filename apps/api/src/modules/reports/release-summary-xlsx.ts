@@ -89,7 +89,7 @@ function fillSummary(ws: Worksheet, r: ReleaseSummaryDTO): void {
     ['Closed', d.closed],
     ['Closure rate', formatPercent(d.closureRate)],
     ['Not linked to a case', d.notLinked],
-    ['Without a found-in build', d.noBuild],
+    ['Not found in a build of this release', d.noBuild],
     ['Not counted', d.excluded],
   ] as const) {
     boxed(ws.addRow([label, value]));
@@ -139,7 +139,7 @@ function fillPerBuild(ws: Worksheet, r: ReleaseSummaryDTO): void {
   boxed(total);
   if (r.defects.noBuild > 0) {
     ws.addRow([]);
-    ws.addRow(['Defects without a "found in" build (not in the rows)', r.defects.noBuild]);
+    ws.addRow(['Defects not found in a build of this release (not in the rows)', r.defects.noBuild]);
   }
 }
 

@@ -1811,7 +1811,7 @@ export interface ReleaseSummaryDTO {
     closureRate: number | null;
     /** Counted defects not linked to any run case. */
     notLinked: number;
-    /** Counted defects with no "found in" build (only when every build is covered). */
+    /** Counted defects not found in a build of this release (none, or one of another release). */
     noBuild: number;
     /** Defects left out by the "not counted" statuses. */
     excluded: number;

@@ -50,38 +50,54 @@ function ratio(part: number, whole: number): number | null {
   return whole === 0 ? null : part / whole;
 }
 
-/** Build where a closed defect counts as closed: the fix build, else where it was found. */
-function closedIn(d: SummaryDefect): number | null {
-  return d.status === 'closed' ? (d.fixedInBuildId ?? d.foundInBuildId) : null;
+/** Where a defect sits in the release's build order: found at, and closed at (null = open). */
+interface Placed {
+  defect: SummaryDefect;
+  found: number;
+  closed: number | null;
 }
 
 /**
- * Rows of the chosen builds. New = found in the build; closed = closed with the fix in it; still
+ * Places the defects found in a build of this release. A closed defect counts as closed in its fix
+ * build; when that is empty, outside the release or before the found build, where it was found.
+ * Defects found in no build of the release are left out (they are the "no build" note).
+ */
+function placeDefects(builds: ReleaseSummaryBuildDTO[], defects: SummaryDefect[]): Placed[] {
+  const pos = new Map(builds.map((b, i) => [b.id, i]));
+  const at = (id: number | null) => (id === null ? undefined : pos.get(id));
+  return defects.flatMap((d) => {
+    const found = at(d.foundInBuildId);
+    if (found === undefined) return [];
+    const closed = d.status === 'closed' ? Math.max(found, at(d.fixedInBuildId) ?? found) : null;
+    return [{ defect: d, found, closed }];
+  });
+}
+
+/**
+ * Rows of the chosen builds. New = found in the build; closed = counted as closed in it; still
  * open and the closure rate are cumulative over the release's build order up to that build.
  */
 function perBuild(
   builds: ReleaseSummaryBuildDTO[],
   shown: ReleaseSummaryBuildDTO[],
-  allDefects: SummaryDefect[],
+  defects: SummaryDefect[],
   buildResults: ReadonlyMap<number, StatusCounts>,
 ): ReleaseSummaryRowDTO[] {
+  const placed = placeDefects(builds, defects);
   const pos = new Map(builds.map((b, i) => [b.id, i]));
-  // Defects without a "found in" build are a note line, not part of the build maths.
-  const defects = allDefects.filter((d) => d.foundInBuildId !== null);
-  const at = (id: number | null) => (id === null ? undefined : pos.get(id));
   return shown.map((b) => {
     const here = pos.get(b.id)!;
-    const found = defects.filter((d) => d.foundInBuildId === b.id);
+    const found = placed.filter((p) => p.found === here);
     const sev = bySeverity();
-    for (const d of found) sev[d.severity] += 1;
-    const cumFound = defects.filter((d) => (at(d.foundInBuildId) ?? Infinity) <= here).length;
-    const cumClosed = defects.filter((d) => (at(closedIn(d)) ?? Infinity) <= here).length;
+    for (const p of found) sev[p.defect.severity] += 1;
+    const cumFound = placed.filter((p) => p.found <= here).length;
+    const cumClosed = placed.filter((p) => p.closed !== null && p.closed <= here).length;
     const counts = buildResults.get(b.id);
     return {
       ...b,
       bySeverity: sev,
       found: found.length,
-      closed: defects.filter((d) => closedIn(d) === b.id).length,
+      closed: placed.filter((p) => p.closed === here).length,
       stillOpen: cumFound - cumClosed,
       closureRate: ratio(cumClosed, cumFound),
       passRate: counts ? passRateOf(counts) : null,
@@ -128,6 +144,8 @@ export function releaseSummaryOf(input: ReleaseSummaryInput): ReleaseSummaryDTO 
   const totalsBySeverity = bySeverity();
   for (const r of rows) for (const s of DEFECT_SEVERITIES) totalsBySeverity[s] += r.bySeverity[s];
   const last = rows.at(-1);
+  const releaseBuildIds = new Set(input.builds.map((b) => b.id));
+  const inRelease = (id: number | null): id is number => id !== null && releaseBuildIds.has(id);
   const facts = {
     openCritical: openOf('critical'),
     openMajor: openOf('major'),
@@ -149,14 +167,13 @@ export function releaseSummaryOf(input: ReleaseSummaryInput): ReleaseSummaryDTO 
     },
     defects: {
       found: defects.length,
-      buildsWithDefects: new Set(defects.map((d) => d.foundInBuildId).filter((id) => id !== null))
-        .size,
+      buildsWithDefects: new Set(defects.map((d) => d.foundInBuildId).filter(inRelease)).size,
       openCritical: facts.openCritical,
       openMajor: facts.openMajor,
       closed,
       closureRate: ratio(closed, defects.length),
       notLinked: defects.filter((d) => !d.source).length,
-      noBuild: defects.filter((d) => d.foundInBuildId === null).length,
+      noBuild: defects.filter((d) => !inRelease(d.foundInBuildId)).length,
       excluded: input.defects.length - counted.length,
     },
     perBuild: rows,
