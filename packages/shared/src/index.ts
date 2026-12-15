@@ -10,6 +10,8 @@ export * from './schemas/defect-teams';
 export * from './schemas/execution';
 export * from './schemas/time-entries';
 export * from './schemas/summary';
+export * from './schemas/release-summary';
+export * from './logic/release-gate';
 export * from './schemas/sessions';
 export * from './schemas/requirements';
 export * from './schemas/imports';

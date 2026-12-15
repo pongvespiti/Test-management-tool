@@ -403,6 +403,9 @@ model Project {
   deviceLibrary       Json?    @map("device_library")
   /// Device under test view settings `{ defaultView, limits }` (see @tmt/shared); null = defaults.
   deviceTableSettings Json?    @map("device_table_settings")
+  /// Release quality gate `{ maxOpenCritical, maxOpenMajor, minExecutedPct, minPassRatePct }`
+  /// (see @tmt/shared `releaseGateSchema`); null = defaults.
+  releaseGate         Json?    @map("release_gate")
   createdById         Int?     @map("created_by_id")
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

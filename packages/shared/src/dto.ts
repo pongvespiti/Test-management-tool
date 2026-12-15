@@ -8,6 +8,7 @@ import type { MyWorkRange } from './schemas/execution';
 import type { TimeEntryKind } from './schemas/time-entries';
 import type { PrintSetup } from './schemas/test-plan';
 import type { DeviceRun, DeviceTableSettings } from './logic/device-table-views';
+import type { ReleaseGate, ReleaseGateResult } from './logic/release-gate';
 import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
 import type {
@@ -110,6 +111,8 @@ export interface ProjectDTO {
   requireCaseReview: boolean;
   /** Default view and row limits of the Device under test tables (defaults filled in). */
   deviceTableSettings: DeviceTableSettings;
+  /** Criteria of the release quality gate (defaults filled in). */
+  releaseGate: ReleaseGate;
   /** Effective role of the caller (admins act as lead). */
   myRole: ProjectRole;
   createdAt: string;
@@ -1756,6 +1759,73 @@ export interface BuildMatrixRowDTO {
   results: (ResultStatus | null)[];
   /** First build with a verdict against the last build with one. */
   change: CompareChange;
+}
+
+/** A build of the release in the release summary. */
+export interface ReleaseSummaryBuildDTO {
+  id: number;
+  name: string;
+  /** YYYY-MM-DD; null when the build has no date. */
+  builtDate: string | null;
+}
+
+/** One build row of the release summary (cumulative values count every earlier build too). */
+export interface ReleaseSummaryRowDTO extends ReleaseSummaryBuildDTO {
+  /** New defects found in this build, by severity. */
+  bySeverity: Record<DefectSeverity, number>;
+  /** New defects found in this build. */
+  found: number;
+  /** Defects closed with the fix in this build. */
+  closed: number;
+  /** Defects found up to this build less those closed up to it. */
+  stillOpen: number;
+  /** Closed ÷ found up to this build, 0..1; null when nothing was found yet. */
+  closureRate: number | null;
+  /** passRateOf over the latest result of each library case in the runs of this build. */
+  passRate: number | null;
+}
+
+/** Release summary (Reports › Release summary): gate, KPIs, defects per build and by source. */
+export interface ReleaseSummaryDTO {
+  release: { id: number; name: string };
+  /** Every build of the release, oldest first (dated builds first). */
+  builds: ReleaseSummaryBuildDTO[];
+  /** Builds the summary covers; empty = all builds. */
+  selectedBuildIds: number[];
+  /** Newest build covered; null when the release has none. */
+  lastBuild: ReleaseSummaryBuildDTO | null;
+  /** Defect statuses left out. */
+  notCounted: DefectStatus[];
+  gate: ReleaseGateResult & { settings: ReleaseGate };
+  /** Current results of the run cases covered (release plans; runs of the chosen builds). */
+  progress: { total: number; executed: number; counts: StatusCounts; passRate: number | null };
+  defects: {
+    /** Defects counted. */
+    found: number;
+    /** Builds in which at least one counted defect was found. */
+    buildsWithDefects: number;
+    openCritical: number;
+    openMajor: number;
+    closed: number;
+    /** closed ÷ found, 0..1; null when nothing was found. */
+    closureRate: number | null;
+    /** Counted defects not linked to any run case. */
+    notLinked: number;
+    /** Counted defects with no "found in" build (only when every build is covered). */
+    noBuild: number;
+    /** Defects left out by the "not counted" statuses. */
+    excluded: number;
+  };
+  perBuild: ReleaseSummaryRowDTO[];
+  totals: {
+    bySeverity: Record<DefectSeverity, number>;
+    found: number;
+    closed: number;
+    stillOpen: number;
+    closureRate: number | null;
+  };
+  /** Suite › top section of the first linked run case, most defects first. */
+  bySource: { suite: string; section: string; closed: number; open: number }[];
 }
 
 export interface BuildMatrixDTO {
