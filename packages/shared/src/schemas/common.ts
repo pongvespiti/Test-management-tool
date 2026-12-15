@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, NO_FIXING_TEAM } from '../constants';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, NO_ASSIGNEE, NO_FIXING_TEAM } from '../constants';
 
 /** Positive integer id from a path param or JSON body. */
 export const idSchema = z.coerce.number().int().positive();
@@ -69,10 +69,17 @@ export const csvList = <T extends z.ZodType<unknown, string>>(item: T) =>
     )
     .pipe(z.array(item));
 
+/** Ids and/or one "nobody" word in a query string (`?fixingTeamId=none,3`). */
+const idOrNoneCsv = <N extends string>(none: N) =>
+  csvList(
+    z.union([
+      z.literal(none),
+      z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),
+    ]),
+  ).pipe(z.array(z.union([z.literal(none), z.number()])).min(1));
+
 /** Fixing teams in a query string: team ids and/or `none` (`?fixingTeamId=none,3`). */
-export const teamCsv = csvList(
-  z.union([
-    z.literal(NO_FIXING_TEAM),
-    z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),
-  ]),
-).pipe(z.array(z.union([z.literal(NO_FIXING_TEAM), z.number()])).min(1));
+export const teamCsv = idOrNoneCsv(NO_FIXING_TEAM);
+
+/** People in a query string: user ids and/or `none` for nobody (`?assigneeId=none,3`). */
+export const personCsv = idOrNoneCsv(NO_ASSIGNEE);

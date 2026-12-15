@@ -38,3 +38,4 @@ export * from './logic/device-table-views';
 export * from './schemas/review';
 export * from './logic/review';
 export * from './schemas/test-plan';
+export * from './logic/defect-age';

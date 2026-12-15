@@ -79,9 +79,10 @@ export type DefectStatus = (typeof DEFECT_STATUSES)[number];
 
 /**
  * Orders of the defects list ("Sort by"); the first is the default. `severity` and `priority`
- * list the most urgent first, then the most recently changed.
+ * list the most urgent first, then the most recently changed; `oldest` lists the longest open
+ * first (created earliest).
  */
-export const DEFECT_SORTS = ['updated', 'created', 'severity', 'priority'] as const;
+export const DEFECT_SORTS = ['updated', 'created', 'severity', 'priority', 'oldest'] as const;
 
 /** Columns the test case list can be sorted by (omitted = library order: sections, then order). */
 export const CASE_SORTS = ['id', 'title', 'owner', 'updated'] as const;
@@ -89,6 +90,15 @@ export type CaseSort = (typeof CASE_SORTS)[number];
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 export type DefectSort = (typeof DEFECT_SORTS)[number];
+
+/**
+ * Statuses that never count as "stuck" on the defects list (the Stuck view keeps the others that
+ * are open longer than the project's `defectStuckDays`).
+ */
+export const NOT_STUCK_DEFECT_STATUSES = [
+  'closed',
+  'rejected',
+] as const satisfies readonly DefectStatus[];
 
 /** Statuses that count as "open" on dashboards. */
 export const OPEN_DEFECT_STATUSES = ['new', 'open', 'assigned', 'in_progress', 'reopened'] as const;
