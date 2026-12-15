@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  COUNT_ALL_STATUSES,
   DEFAULT_RELEASE_GATE,
   evaluateReleaseGate,
   releaseGateSchema,
@@ -42,7 +43,11 @@ describe('reportReleaseSummaryQuerySchema', () => {
     expect(reportReleaseSummaryQuerySchema.safeParse({}).success).toBe(false);
   });
 
-  it('reads an empty exclude as "count everything" and refuses unknown statuses', () => {
+  it('reads "none" or an empty exclude as "count everything" and refuses unknown statuses', () => {
+    expect(
+      reportReleaseSummaryQuerySchema.parse({ releaseId: '1', exclude: COUNT_ALL_STATUSES })
+        .exclude,
+    ).toEqual([]);
     expect(reportReleaseSummaryQuerySchema.parse({ releaseId: '1', exclude: '' }).exclude).toEqual(
       [],
     );

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFECT_STATUSES } from '../enums';
+import { DEFECT_STATUSES, type DefectStatus } from '../enums';
 import {
   DEFAULT_RELEASE_GATE,
   MAX_RELEASE_GATE_COUNT,
@@ -27,13 +27,22 @@ export function resolveReleaseGate(raw: unknown): ReleaseGate {
 /** Defect statuses left out of the release summary when the request does not say. */
 export const DEFAULT_NOT_COUNTED_STATUSES = ['rejected'] as const;
 
+/** `exclude` value meaning "count every status" (an empty value is dropped by many clients). */
+export const COUNT_ALL_STATUSES = 'none';
+
 /**
  * Release summary: one release, optionally some of its builds (`builds=3,5`; omitted = all), and
- * the defect statuses not counted (`exclude=rejected`; omitted = the default, empty = none).
+ * the defect statuses not counted (`exclude=rejected`; omitted = the default; `none` or empty =
+ * count all).
  */
 export const reportReleaseSummaryQuerySchema = z.object({
   releaseId: idSchema,
   builds: idCsv.optional(),
-  exclude: csvList(z.enum(DEFECT_STATUSES)).optional(),
+  exclude: z
+    .union([
+      z.literal(COUNT_ALL_STATUSES).transform((): DefectStatus[] => []),
+      csvList(z.enum(DEFECT_STATUSES)),
+    ])
+    .optional(),
 });
 export type ReportReleaseSummaryQuery = z.infer<typeof reportReleaseSummaryQuerySchema>;

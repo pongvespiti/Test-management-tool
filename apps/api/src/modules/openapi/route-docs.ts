@@ -1175,7 +1175,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Reports',
     summary: 'Release summary: quality gate, key figures, defects per build and by suite › section',
     notes:
-      '`releaseId` is required. `builds` (comma-separated build ids of the release; omitted = all) limits the rows, the run cases and the defects to those builds. `exclude` lists defect statuses not counted (omitted = `rejected`; empty = count all). The gate criteria are the project setting `releaseGate` (PATCH project). Pass rate and executed share come from the current results of the release run cases; the per-build pass rate from the latest result of each case in the runs of that build. Still open and closure rate are cumulative in build order.',
+      '`releaseId` is required. `builds` (comma-separated build ids of the release; omitted = all) limits the rows, the run cases and the defects to those builds. `exclude` lists defect statuses not counted (omitted = `rejected`; `none` = count all). The gate criteria are the project setting `releaseGate` (PATCH project). Pass rate and executed share come from the current results of the release run cases; the per-build pass rate from the latest result of each case in the runs of that build. Still open and closure rate are cumulative in build order.',
     success: 200,
     response: 'ReleaseSummaryDTO',
   },

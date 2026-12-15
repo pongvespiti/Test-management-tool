@@ -190,7 +190,7 @@ describe('GET reports/release-summary', () => {
     const q = new URLSearchParams({
       releaseId: String(releaseId),
       builds: String(build.B2!.id),
-      exclude: '',
+      exclude: 'none',
     });
     const r = expectBody<ReleaseSummaryDTO>(
       await viewer.get(`${P}/reports/release-summary?${q}`),
