@@ -206,6 +206,7 @@ export function makeSuite(overrides: Partial<SuiteDTO> = {}): SuiteDTO {
     topic: null,
     fieldDefs: [],
     envTemplate: [],
+    defaultTemplate: 'text',
     caseCount: 2,
     sortOrder: 0,
     isArchived: false,

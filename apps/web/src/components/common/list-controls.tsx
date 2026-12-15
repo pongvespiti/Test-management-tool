@@ -49,6 +49,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   options,
   size = 'sm',
+  disabled,
   className,
   ...aria
 }: {
@@ -56,6 +57,7 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
   options: readonly { value: T; label: string }[];
   size?: 'sm' | 'default';
+  disabled?: boolean;
   className?: string;
   'aria-label'?: string;
   'aria-labelledby'?: string;
@@ -65,6 +67,7 @@ export function SegmentedControl<T extends string>({
       type="single"
       variant="outline"
       size={size}
+      disabled={disabled}
       value={value}
       // Clicking the active item would clear the value: a segmented control always has one.
       onValueChange={(v) => v && onChange(v as T)}

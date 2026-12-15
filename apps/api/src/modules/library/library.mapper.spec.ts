@@ -33,6 +33,7 @@ describe('suite mapping', () => {
       prefix: 'MBS',
       caseCount: 12,
       fieldDefs: defs,
+      defaultTemplate: 'text',
       createdAt: '2026-01-15T08:00:00.000Z',
     });
   });

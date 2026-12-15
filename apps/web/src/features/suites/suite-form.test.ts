@@ -46,6 +46,7 @@ describe('suite form model', () => {
       prefix: 'UOT',
       description: '',
       topic: '',
+      defaultTemplate: 'text',
       fieldDefs: [
         { key: 'test_id', label: 'Test ID', type: 'text', options: undefined, showInTable: true },
         {

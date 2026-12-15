@@ -141,6 +141,20 @@ describe('CasesService', () => {
       expect(mock.db.testCase.create.mock.calls[2]![0].data).toMatchObject({ ownerId: null });
     });
 
+    it("starts a case without a template on the suite's default, but keeps one that is sent", async () => {
+      mock.db.suite.findFirst.mockResolvedValue(suiteRow({ defaultTemplate: 'steps' }));
+      mock.db.suite.update.mockResolvedValue({ nextSeq: 2 } as never);
+      mock.db.testCase.aggregate.mockResolvedValue({ _max: { sortOrder: null } } as never);
+      mock.db.testCase.create.mockImplementation((async (args: { data: object }) =>
+        caseRow({ ...(args.data as object), id: 101 })) as never);
+      const { template: _sent, ...withoutTemplate } = createInput;
+      const dto = await service.create(tester, me, 2, withoutTemplate);
+      expect(dto.template).toBe('steps');
+      expect(mock.db.testCase.create.mock.calls[0]![0].data).toMatchObject({ template: 'steps' });
+      await service.create(tester, me, 2, { ...createInput, template: 'text' });
+      expect(mock.db.testCase.create.mock.calls[1]![0].data).toMatchObject({ template: 'text' });
+    });
+
     it('refuses an owner who cannot edit the library', async () => {
       mock.db.suite.findFirst.mockResolvedValue(suiteRow());
       mock.db.user.findUnique.mockResolvedValue(null);

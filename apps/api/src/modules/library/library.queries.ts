@@ -122,7 +122,8 @@ export async function insertCase(
       tags: input.tags,
       estimateMinutes: input.estimateMinutes ?? null,
       references: normalizeReferences(input.references),
-      template: input.template,
+      // Omitted = the suite's default; a template the client sends is always kept.
+      template: input.template ?? suite.defaultTemplate,
       steps: normalizeSteps(input.steps ?? []) as unknown as Prisma.InputJsonValue,
       precondition: normalizeText(input.precondition),
       procedure: normalizeText(input.procedure),

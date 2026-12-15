@@ -60,6 +60,7 @@ export class SuitesService {
             topic: input.topic ?? null,
             fieldDefs: input.fieldDefs as Prisma.InputJsonValue,
             envTemplate: input.envTemplate,
+            defaultTemplate: input.defaultTemplate,
             sortOrder: (agg._max.sortOrder ?? 0) + 1,
           },
         });
@@ -111,6 +112,7 @@ export class SuitesService {
               fieldDefs: input.fieldDefs as Prisma.InputJsonValue,
             }),
             ...(input.envTemplate !== undefined && { envTemplate: input.envTemplate }),
+            ...(input.defaultTemplate !== undefined && { defaultTemplate: input.defaultTemplate }),
             ...(input.isArchived !== undefined && { isArchived: input.isArchived }),
             ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
           },

@@ -40,3 +40,9 @@ export const SESSION_STATUS_LABELS = localised(shared.SESSION_STATUS_LABELS);
 export const STAND_REQUEST_KIND_LABELS = localised(shared.STAND_REQUEST_KIND_LABELS);
 export const STAND_REQUEST_STATUS_LABELS = localised(shared.STAND_REQUEST_STATUS_LABELS);
 export const TOPIC_JUDGEMENT_LABELS = localised(shared.TOPIC_JUDGEMENT_LABELS);
+
+/** How each case template reads (the web owns the words; the templates come from GET /options). */
+export const CASE_TEMPLATE_LABELS = localised({
+  text: 'Text|template',
+  steps: 'Steps|template',
+} satisfies Record<shared.CaseTemplate, string>);

@@ -62,6 +62,8 @@ export const createSuiteSchema = z.object({
   topic: optionalLine(200),
   fieldDefs: fieldDefsSchema.default([]),
   envTemplate: envTemplateSchema.default([]),
+  /** Template new cases of the suite start with; `text` keeps the Excel-style default. */
+  defaultTemplate: z.enum(CASE_TEMPLATES).default('text'),
 });
 export type CreateSuiteInput = z.infer<typeof createSuiteSchema>;
 
@@ -72,6 +74,7 @@ export const updateSuiteSchema = z.object({
   topic: optionalLine(200),
   fieldDefs: fieldDefsSchema.optional(),
   envTemplate: envTemplateSchema.optional(),
+  defaultTemplate: z.enum(CASE_TEMPLATES).optional(),
   isArchived: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
 });
@@ -136,7 +139,8 @@ const caseFields = {
   estimateMinutes: z.number().int().min(0).max(100000).nullable().optional(),
   /** Requirement ids / Jira keys / spec references, free text. */
   references: optionalLine(500),
-  template: z.enum(CASE_TEMPLATES).default('text'),
+  /** Omitted on create = the suite's default template (`SuiteDTO.defaultTemplate`). */
+  template: z.enum(CASE_TEMPLATES).optional(),
   precondition: optionalText(20000),
   procedure: optionalText(20000),
   expected: optionalText(20000),

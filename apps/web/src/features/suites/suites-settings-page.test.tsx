@@ -91,6 +91,51 @@ describe('SuitesSettingsPage', () => {
     });
   });
 
+  it('creates a suite with a default case template', async () => {
+    const api = mockApi(
+      handlers({ 'POST /projects/3/suites': makeSuite({ id: 9, defaultTemplate: 'steps' }) }),
+    );
+    const { user } = renderWithProviders(<SuitesSettingsPage />, lead);
+    await user.click(await screen.findByRole('button', { name: 'New suite' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New suite' });
+    const group = within(dialog).getByRole('radiogroup', { name: 'Default case template' });
+    expect(within(group).getByRole('radio', { name: 'Text' })).toBeChecked();
+    await user.type(within(dialog).getByLabelText('Name'), 'API smoke test');
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Steps' })).toBeEnabled());
+    await user.click(within(group).getByRole('radio', { name: 'Steps' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create suite' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/suites')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/suites')[0]!.body).toMatchObject({
+      defaultTemplate: 'steps',
+    });
+  });
+
+  it('changes the default case template of a suite (leads only)', async () => {
+    const api = mockApi(handlers({ 'PATCH /projects/3/suites/1': unit }));
+    const { user } = renderWithProviders(<SuitesSettingsPage />, lead);
+    const group = await screen.findByRole('radiogroup', { name: 'Default case template' });
+    expect(
+      screen.getByText(
+        'New cases in this suite start with this template. Each case can still change it.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(group).getByRole('radio', { name: 'Text' })).toBeChecked();
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Steps' })).toBeEnabled());
+    await user.click(within(group).getByRole('radio', { name: 'Steps' }));
+    await user.click(screen.getByRole('button', { name: 'Save suite' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3/suites/1')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3/suites/1')[0]!.body).toMatchObject({
+      defaultTemplate: 'steps',
+    });
+  });
+
+  it('shows the default case template read only to testers', async () => {
+    mockApi(handlers());
+    renderWithProviders(<SuitesSettingsPage />, { project: makeProject({ myRole: 'tester' }) });
+    const group = await screen.findByRole('radiogroup', { name: 'Default case template' });
+    expect(await within(group).findByRole('radio', { name: 'Steps' })).toBeDisabled();
+  });
+
   it('keeps an edited prefix and shows a taken prefix at the field', async () => {
     mockApi(handlers({ 'POST /projects/3/suites': () => apiError(409, 'SUITE_PREFIX_TAKEN') }));
     const { user } = renderWithProviders(<SuitesSettingsPage />, lead);
@@ -150,6 +195,7 @@ describe('SuitesSettingsPage', () => {
       prefix: 'UO',
       description: 'Unit operation workbook',
       topic: '',
+      defaultTemplate: 'text',
       fieldDefs: [
         {
           key: 'register_mb',

@@ -156,6 +156,12 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'Suites of one topic are listed together, e.g. one suite per unit model under “Adapter operation test”. Empty = the suite name.':
     'ชุดทดสอบของหัวข้อเดียวกันจะแสดงรวมกัน เช่น หนึ่งชุดต่อหนึ่งรุ่นยูนิตใต้ “Adapter operation test” ถ้าว่างจะใช้ชื่อชุดทดสอบ',
   'Environment template': 'แม่แบบสภาพแวดล้อม',
+  'Default case template': 'รูปแบบเคสเริ่มต้น',
+  'new|badge': 'ใหม่',
+  'Text|template': 'แบบข้อความ',
+  'Steps|template': 'แบบแยกขั้นตอน',
+  'New cases in this suite start with this template. Each case can still change it.':
+    'เคสใหม่ในชุดนี้จะเริ่มด้วยรูปแบบนี้ แต่ละเคสยังเปลี่ยนเองได้',
   'Labels a tester fills in for every test run of this suite (shown in the run header and the exported report).':
     'ป้ายที่Testerกรอกในทุกรอบทดสอบของชุดนี้ (แสดงในหัวของรอบทดสอบและในรายงานที่ส่งออก)',
   'All changes saved.': 'บันทึกการเปลี่ยนแปลงทั้งหมดแล้ว',

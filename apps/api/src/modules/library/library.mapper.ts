@@ -35,6 +35,7 @@ export function toSuiteDTO(s: Suite, caseCount: number): SuiteDTO {
     topic: s.topic,
     fieldDefs: fieldDefsOf(s),
     envTemplate: envTemplateOf(s),
+    defaultTemplate: s.defaultTemplate,
     caseCount,
     sortOrder: s.sortOrder,
     isArchived: s.isArchived,

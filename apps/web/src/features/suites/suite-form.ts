@@ -1,4 +1,10 @@
-import { updateSuiteSchema, type FieldDef, type FieldType, type SuiteDTO } from '@tmt/shared';
+import {
+  updateSuiteSchema,
+  type CaseTemplate,
+  type FieldDef,
+  type FieldType,
+  type SuiteDTO,
+} from '@tmt/shared';
 import { schemaErrors, type FlatErrors } from '@/lib/form-errors';
 import { slugKey } from '@/lib/slug';
 
@@ -25,6 +31,7 @@ export interface SuiteFormValues {
   prefix: string;
   description: string;
   topic: string;
+  defaultTemplate: CaseTemplate;
   fieldDefs: FieldRow[];
   envTemplate: EnvRow[];
 }
@@ -62,6 +69,7 @@ export function toFormValues(suite: SuiteDTO): SuiteFormValues {
     prefix: suite.prefix,
     description: suite.description ?? '',
     topic: suite.topic ?? '',
+    defaultTemplate: suite.defaultTemplate,
     fieldDefs: suite.fieldDefs.map((d) => fieldRow(d)),
     envTemplate: suite.envTemplate.map((label) => ({ label })),
   };
@@ -82,6 +90,7 @@ export function toSuiteBody(values: SuiteFormValues) {
     prefix: values.prefix,
     description: values.description,
     topic: values.topic,
+    defaultTemplate: values.defaultTemplate,
     fieldDefs: values.fieldDefs.map((r) => ({
       key: r.key,
       label: r.label,

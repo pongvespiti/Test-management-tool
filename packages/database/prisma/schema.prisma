@@ -501,24 +501,26 @@ model Build {
 
 /// A test suite (one Excel workbook type): custom field definitions and run environment template.
 model Suite {
-  id          Int      @id @default(autoincrement())
-  projectId   Int      @map("project_id")
-  name        String
+  id              Int          @id @default(autoincrement())
+  projectId       Int          @map("project_id")
+  name            String
   /// Prefix of case display ids (`MBS` → `MBS-036`).
-  prefix      String
-  description String?
+  prefix          String
+  description     String?
   /// Group of suites in the UI (e.g. "Adapter operation test" for one suite per unit model); null = the suite name.
-  topic       String?
+  topic           String?
   /// `FieldDef[]` — custom columns of the suite.
-  fieldDefs   Json     @default("[]") @map("field_defs")
+  fieldDefs       Json         @default("[]") @map("field_defs")
   /// `string[]` — environment labels a run fills in (device, firmware, …).
-  envTemplate Json     @default("[]") @map("env_template")
+  envTemplate     Json         @default("[]") @map("env_template")
+  /// Template new cases of the suite start with (each case can still change it).
+  defaultTemplate CaseTemplate @default(text) @map("default_template")
   /// Next case sequence number, incremented atomically.
-  nextSeq     Int      @default(1) @map("next_seq")
-  sortOrder   Int      @default(0) @map("sort_order")
-  isArchived  Boolean  @default(false) @map("is_archived")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  nextSeq         Int          @default(1) @map("next_seq")
+  sortOrder       Int          @default(0) @map("sort_order")
+  isArchived      Boolean      @default(false) @map("is_archived")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   sections        Section[]

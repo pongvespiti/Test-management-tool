@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import type { ProjectDTO, TestCaseDTO } from '@tmt/shared';
+import type { ProjectDTO, SuiteDTO, TestCaseDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { CaseFormDialog } from './case-form';
@@ -23,10 +23,12 @@ function renderForm({
   testCase = null,
   project = makeProject(),
   handlers = {},
+  inSuite = suite,
 }: {
   testCase?: TestCaseDTO | null;
   project?: ProjectDTO;
   handlers?: Record<string, unknown>;
+  inSuite?: SuiteDTO;
 } = {}) {
   const api = mockApi({
     'GET /projects/3/tags': [{ tag: 'smoke', count: 2 }],
@@ -39,7 +41,7 @@ function renderForm({
       open
       formKey={1}
       projectId={3}
-      suite={suite}
+      suite={inSuite}
       tree={makeTree()}
       testCase={testCase}
       defaultSectionId={11}
@@ -276,6 +278,32 @@ describe('CaseFormDialog', () => {
         { kind: 'step', action: 'Open settings', expected: '' },
       ],
     });
+  });
+
+  it("starts a new case with the suite's default template, which the case can still change", async () => {
+    const stepsSuite = makeSuite({ defaultTemplate: 'steps' });
+    const { user, api, dialog } = renderForm({
+      inSuite: stepsSuite,
+      handlers: { 'POST /projects/3/suites/1/cases': makeCase() },
+    });
+    expect(await within(dialog).findByRole('radio', { name: 'Steps' })).toBeChecked();
+    expect(within(dialog).getByLabelText('Step 1 action')).toHaveValue('');
+    await user.type(within(dialog).getByLabelText('Title'), 'Read notes');
+    await user.click(within(dialog).getByRole('radio', { name: 'Text' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create case' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/suites/1/cases')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/suites/1/cases')[0]!.body).toMatchObject({
+      template: 'text',
+      steps: [],
+    });
+  });
+
+  it("keeps an existing case's own template in a suite with another default", async () => {
+    const { dialog } = renderForm({
+      inSuite: makeSuite({ defaultTemplate: 'steps' }),
+      testCase: makeCase({ template: 'text' }),
+    });
+    expect(await within(dialog).findByRole('radio', { name: 'Text' })).toBeChecked();
   });
 
   it('keeps Ready for leads under review rules and warns before a ready case goes back', async () => {

@@ -125,6 +125,44 @@ describe('suites', () => {
     expect(after.custom).toEqual({ function_code: '03' });
   });
 
+  it("starts new cases with the suite's default template without changing existing cases", async () => {
+    const plain = await newSuite('PLAIN');
+    expect(plain.defaultTemplate).toBe('text');
+    const s = await newSuite('APIS', { defaultTemplate: 'steps' });
+    expect(s.defaultTemplate).toBe('steps');
+    expect(
+      (await lead.post(`${P}/suites`, { name: 'x', prefix: 'BADT', defaultTemplate: 'api' }))
+        .status,
+    ).toBe(400);
+
+    // Omitted = the suite's default; a template the client sends is always kept.
+    expect((await newCase(s.id, { title: 'Get token' })).template).toBe('steps');
+    expect((await newCase(s.id, { title: 'Notes', template: 'text' })).template).toBe('text');
+    expect((await newCase(plain.id, { title: 'Power on' })).template).toBe('text');
+
+    const before = await newCase(plain.id, { title: 'Kept' });
+    const changed = await expectStatus<SuiteDTO>(
+      lead.patch(`${P}/suites/${plain.id}`, { defaultTemplate: 'steps' }),
+      200,
+    );
+    expect(changed.defaultTemplate).toBe('steps');
+    expect((await lead.patch(`${P}/suites/${plain.id}`, { defaultTemplate: 'api' })).status).toBe(
+      400,
+    );
+    expect(
+      (await tester.patch(`${P}/suites/${plain.id}`, { defaultTemplate: 'text' })).status,
+    ).toBe(403);
+    const kept = await expectStatus<TestCaseDTO>(viewer.get(`${P}/cases/${before.id}`), 200);
+    expect(kept).toMatchObject({ template: 'text', version: before.version });
+    expect((await newCase(plain.id, { title: 'After' })).template).toBe('steps');
+
+    const log = await t.prisma.db.activityLog.findFirst({
+      where: { entityType: 'suite', entityId: plain.id, action: 'updated' },
+      orderBy: { id: 'desc' },
+    });
+    expect(log?.data).toEqual({ defaultTemplate: 'steps' });
+  });
+
   it('archives suites (hidden unless includeArchived) and deletes unused ones', async () => {
     const archived = await newSuite('ARCH');
     await expectStatus(lead.patch(`${P}/suites/${archived.id}`, { isArchived: true }), 200);

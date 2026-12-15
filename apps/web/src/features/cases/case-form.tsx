@@ -10,7 +10,7 @@ import {
   type SuiteDTO,
   type TestCaseDTO,
 } from '@tmt/shared';
-import { CASE_STATUS_LABELS } from '@/lib/labels';
+import { CASE_STATUS_LABELS, CASE_TEMPLATE_LABELS } from '@/lib/labels';
 import { Info, TriangleAlert, WandSparkles } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -79,8 +79,6 @@ import { TagsInput } from './tags-input';
 
 const resolver = flatResolver(validateCaseForm);
 const TYPE_OPTIONS = CASE_TYPES.map((t) => ({ value: t, label: t }));
-/** How each template reads; the templates themselves come from GET /options. */
-const TEMPLATE_LABELS: Record<CaseTemplate, string> = { text: 'Text', steps: 'Steps' };
 
 interface CaseFormProps {
   projectId: number;
@@ -104,7 +102,10 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
   const templates = useOptions().data?.caseTemplates;
   const templateOptions = useMemo(
     () =>
-      (templates ?? []).map((template) => ({ value: template, label: TEMPLATE_LABELS[template] })),
+      (templates ?? []).map((template) => ({
+        value: template,
+        label: CASE_TEMPLATE_LABELS[template],
+      })),
     [templates],
   );
   /** Under review rules only leads make cases ready (others submit them for review). */
@@ -119,7 +120,13 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
   const [version, setVersion] = useState(testCase?.version);
   const [conflict, setConflict] = useState(false);
   const [initial, setInitial] = useState(() =>
-    toValues(testCase, defaultSectionId, reviewGated ? 'draft' : 'ready', user?.id ?? null),
+    toValues(
+      testCase,
+      defaultSectionId,
+      reviewGated ? 'draft' : 'ready',
+      user?.id ?? null,
+      suite.defaultTemplate,
+    ),
   );
   const form = useForm<CaseFormValues>({ defaultValues: initial, resolver });
   const [offer, setOffer] = useState<'toSteps' | 'toText' | null>(null);

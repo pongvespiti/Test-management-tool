@@ -12,6 +12,7 @@ import {
   setResultSchema,
   updateBuildSchema,
   updateCaseSchema,
+  updateSuiteSchema,
 } from '../src';
 
 describe('schemas', () => {
@@ -72,6 +73,15 @@ describe('schemas', () => {
       ],
     });
     expect(dup.success).toBe(false);
+  });
+
+  it('defaults a new suite to the text case template and checks the value', () => {
+    expect(createSuiteSchema.parse({ name: 'x', prefix: 'X' }).defaultTemplate).toBe('text');
+    expect(
+      createSuiteSchema.parse({ name: 'x', prefix: 'X', defaultTemplate: 'steps' }).defaultTemplate,
+    ).toBe('steps');
+    expect(updateSuiteSchema.parse({}).defaultTemplate).toBeUndefined();
+    expect(updateSuiteSchema.safeParse({ defaultTemplate: 'api' }).success).toBe(false);
   });
 
   it('validates bulk actions by discriminator', () => {

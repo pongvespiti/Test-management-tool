@@ -96,6 +96,10 @@ choices, My work period lengths, step limits, token limit, notification/search s
 interval) now come from `useOptions()`; the web keeps only display text. Paged lists send no
 `pageSize` and read it from the page the server returns.
 
+## Suite default case template (A22)
+
+`features/suites/default-template-field.tsx` (Text | Steps `SegmentedControl`, "new" badge, choices from `options.caseTemplates`) is used by the suite editor (Settings › Suites) and the New suite dialog. The case form starts a new case with `suite.defaultTemplate` (`toValues(…, defaultTemplate)`; Steps opens with one empty step). Template words: `CASE_TEMPLATE_LABELS` in `lib/labels.ts` (`Text|template`, `Steps|template`).
+
 ## Language (English / Thai) and page help
 
 - English text is the key. In a component: `const t = useT();` then `t('Save')` or

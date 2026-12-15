@@ -176,6 +176,8 @@ export interface SuiteDTO {
   topic: string | null;
   fieldDefs: FieldDef[];
   envTemplate: string[];
+  /** Template new cases of the suite start with (each case can still change it). */
+  defaultTemplate: CaseTemplate;
   caseCount: number;
   sortOrder: number;
   isArchived: boolean;
