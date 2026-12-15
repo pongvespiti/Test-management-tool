@@ -238,6 +238,25 @@ describe('mergeEntries', () => {
   });
 });
 
+/**
+ * Coverage instrumentation (`pnpm test:cov`, used by CI) slows the code under test several times,
+ * so the time limits below are multiplied then. A normal run keeps the strict limits.
+ */
+const COVERAGE_SLOWDOWN = 5;
+const timeFactor = (globalThis as { __coverage__?: unknown }).__coverage__ ? COVERAGE_SLOWDOWN : 1;
+
+/** Median of `rounds` timings in ms: one slow round (garbage collection) does not decide. */
+function medianMs(rounds: number, run: () => void): number {
+  const times: number[] = [];
+  for (let i = 0; i < rounds; i++) {
+    const start = performance.now();
+    run();
+    times.push(performance.now() - start);
+  }
+  times.sort((a, b) => a - b);
+  return times[Math.floor(times.length / 2)] ?? 0;
+}
+
 describe('big libraries', () => {
   const big: DeviceLibrary = { types: [], items: [] };
   big.types.push(
@@ -267,10 +286,9 @@ describe('big libraries', () => {
   }
 
   it('suggests quickly from a library of thousands of items', () => {
-    const start = performance.now();
-    for (let i = 0; i < 10; i++) suggestValues(big, 'OS ver', [e('Mobile', 'Phone 1-299')]);
+    const median = medianMs(10, () => suggestValues(big, 'OS ver', [e('Mobile', 'Phone 1-299')]));
     expect(suggestValues(big, 'OS ver', [e('Mobile', 'Phone 1-299')])).toHaveLength(7);
-    expect((performance.now() - start) / 10).toBeLessThan(50);
+    expect(median).toBeLessThan(50 * timeFactor);
   });
 
   it('lists unlisted values of thousands of runs quickly', () => {
@@ -280,6 +298,6 @@ describe('big libraries', () => {
     ]);
     const start = performance.now();
     expect(unlistedValues(big, envs)).toEqual([{ label: 'OS ver', value: '99', runs: 3000 }]);
-    expect(performance.now() - start).toBeLessThan(150);
+    expect(performance.now() - start).toBeLessThan(150 * timeFactor);
   });
 });
