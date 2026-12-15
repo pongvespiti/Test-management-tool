@@ -1,68 +1,369 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Test runs — compact filter bar</title>
-<style>
-:root{--bg:#eef2f8;--fg:#101828;--muted:#5b6577;--border:#e3e8f1;--input:#d0d7e3;--primary:#2457d6;--accent:#e8efff;--accentfg:#1e40af}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 'Inter','IBM Plex Sans Thai',system-ui,sans-serif;letter-spacing:-.006em}
-.page{width:1180px;padding:28px 32px;position:relative}
-h1{font-size:22px;margin:0}.sub{color:var(--muted);margin:2px 0 16px}
-.head{display:flex;justify-content:space-between;align-items:flex-start}
-.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--input);border-radius:9px;background:#fff;font:inherit;color:var(--fg)}
-.btn.p{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 4px 12px -4px rgba(36,87,214,.5)}
-.card{background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.12);position:relative}
-.bar{padding:14px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.search{width:280px;height:34px;border:1px solid var(--input);border-radius:9px;padding:0 12px;display:flex;align-items:center;color:#8a94a6}
-.badge{background:var(--primary);color:#fff;border-radius:999px;font-size:11px;font-weight:600;padding:0 6px;line-height:18px}
-.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:999px;background:var(--accent);color:var(--accentfg);font-size:13px}
-.chip b{font-weight:600}.chip i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:12px}
-.chip.more{padding:0 10px;background:#f5f7fb;color:var(--muted);border:1px dashed var(--input)}
-.link{color:var(--muted);font-size:12px;padding:0 6px}
-.bar2{padding:0 16px 12px;display:flex;align-items:center;gap:8px}.bar{padding-bottom:10px}.sp{flex:1}.count{color:var(--muted);font-size:13px}
-table{width:100%;border-collapse:collapse;border-top:1px solid var(--border)}
-th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;background:#f5f7fb;font-weight:600}
-td{padding:12px;border-top:1px solid #edf1f7;vertical-align:top}td small{display:block;color:var(--muted);font-size:12px}
-.mono{font-family:ui-monospace,monospace;font-weight:600;color:var(--primary)}
-.prog{height:8px;border-radius:4px;background:linear-gradient(90deg,#16a34a 0 70%,#dc2626 70% 80%,#d0d7e3 80%);width:150px}
-.pill{border-radius:999px;padding:1px 8px;font-size:12px;background:#e6f6ec;color:#166534}
-.pop{position:absolute;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 40px -8px rgba(16,24,40,.25);padding:14px;z-index:5}
-.pop h4{margin:0 0 10px;font-size:13px}
-.f{margin-bottom:9px}.f label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
-.sel{height:32px;border:1px solid var(--input);border-radius:8px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;color:#8a94a6}
-.sel.on{color:var(--fg);border-color:var(--primary);background:#f7f9ff}
-.cb{display:flex;align-items:center;gap:8px;padding:5px 0}
-.box{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--input);display:grid;place-items:center;font-size:11px;color:#fff}
-.box.on{background:var(--primary);border-color:var(--primary)}.box.lock{background:#c4cbd8;border-color:#c4cbd8}
-.note{color:var(--muted);font-size:12px;margin-top:8px}
-.ann{position:absolute;font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:4px 8px}
-</style></head><body>
-<div class="page" id="pg"></div>
-<script>
-const q=new URLSearchParams(location.search),th=q.get('lang')==='th',st=q.get('state')||'bar';
-const T=th?{title:'รอบทดสอบ',new:'+ รอบทดสอบใหม่',search:'ค้นหารอบทดสอบ แผน หรือชุดทดสอบ',filters:'ตัวกรอง',view:'ตัวเลือกการแสดงผล',clear:'ล้างตัวกรอง',runs:'8 รอบทดสอบ',more:'+2',
-plan:'แผน',topic:'หัวข้อ',tester:'ผู้ทดสอบ',build:'บิลด์',status:'สถานะแผน',from:'ตั้งแต่',to:'ถึง',any:'ทั้งหมด',
-cols:['รหัสทดสอบ','แผน','ผู้ทดสอบ · วันที่','ผลลัพธ์','อัตราผ่าน','การตัดสิน'],colsT:'คอลัมน์',always:'แสดงเสมอ',reset:'คืนค่าเริ่มต้น',keep:'จำไว้ในเบราว์เซอร์นี้ ไม่กระทบรายงานที่พิมพ์หรือส่งออก',
-active:'ตัวกรองที่ใช้อยู่',p1:'TR-2026-014',t1:'ระบบเชื่อมต่อ',s1:'กำลังดำเนินการ',te:'ผู้ทดสอบ A',b1:'บิลด์ 1.4.2',pass:'ผ่าน',a1:'ชิปแสดงตัวกรองที่ใช้ กดเพื่อเปลี่ยน กด × เพื่อลบ',a2:'แสดง 3 ชิป ที่เหลือรวมเป็น +N กดเพื่อดูทั้งหมด'}
-:{title:'Test runs',new:'+ New test run',search:'Search run, scenario, plan or suite',filters:'Filters',view:'View options',clear:'Clear filters',runs:'8 test runs',more:'+2',
-plan:'Plan',topic:'Topic',tester:'Tester',build:'Build',status:'Plan status',from:'From',to:'To',any:'Any',
-cols:['Test ID','Plan','Tester · date','Results','Pass rate','Judgement'],colsT:'Columns',always:'Always shown',reset:'Reset to default',keep:'Kept in this browser. Printed and exported reports are not affected',
-active:'Active filters',p1:'TR-2026-014',t1:'System integration',s1:'In progress',te:'Tester A',b1:'Build 1.4.2',pass:'Pass',a1:'Chips show the active filters; click to change, × to remove',a2:'Three chips are shown, the rest is “+N” (click to see all)'};
-const chip=(k,v)=>`<span class="chip">${k} <b>${v}</b><i>×</i></span>`;
-const rows=[['TR-2026-014','Plan A','TEAM-01','Tester A','2026-11-28'],['TR-2026-013','Plan A','TEAM-02','Tester B','2026-11-27'],['TR-2026-009','Plan B','TEAM-01','Tester A','2026-11-20']];
-document.getElementById('pg').innerHTML=`
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Test runs — compact filter bar</title>
+    <style>
+      :root {
+        --bg: #eef2f8;
+        --fg: #101828;
+        --muted: #5b6577;
+        --border: #e3e8f1;
+        --input: #d0d7e3;
+        --primary: #2457d6;
+        --accent: #e8efff;
+        --accentfg: #1e40af;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.45 'Inter',
+          'IBM Plex Sans Thai',
+          system-ui,
+          sans-serif;
+        letter-spacing: -0.006em;
+      }
+      .page {
+        width: 1180px;
+        padding: 28px 32px;
+        position: relative;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 2px 0 16px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--input);
+        border-radius: 9px;
+        background: #fff;
+        font: inherit;
+        color: var(--fg);
+      }
+      .btn.p {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+        box-shadow: 0 4px 12px -4px rgba(36, 87, 214, 0.5);
+      }
+      .card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow:
+          0 1px 2px rgba(16, 24, 40, 0.05),
+          0 8px 24px -12px rgba(16, 24, 40, 0.12);
+        position: relative;
+      }
+      .bar {
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .search {
+        width: 280px;
+        height: 34px;
+        border: 1px solid var(--input);
+        border-radius: 9px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        color: #8a94a6;
+      }
+      .badge {
+        background: var(--primary);
+        color: #fff;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 0 6px;
+        line-height: 18px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 6px 0 10px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accentfg);
+        font-size: 13px;
+      }
+      .chip b {
+        font-weight: 600;
+      }
+      .chip i {
+        font-style: normal;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+      }
+      .chip.more {
+        padding: 0 10px;
+        background: #f5f7fb;
+        color: var(--muted);
+        border: 1px dashed var(--input);
+      }
+      .link {
+        color: var(--muted);
+        font-size: 12px;
+        padding: 0 6px;
+      }
+      .bar2 {
+        padding: 0 16px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .bar {
+        padding-bottom: 10px;
+      }
+      .sp {
+        flex: 1;
+      }
+      .count {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        border-top: 1px solid var(--border);
+      }
+      th {
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-align: left;
+        padding: 10px 12px;
+        background: #f5f7fb;
+        font-weight: 600;
+      }
+      td {
+        padding: 12px;
+        border-top: 1px solid #edf1f7;
+        vertical-align: top;
+      }
+      td small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .mono {
+        font-family: ui-monospace, monospace;
+        font-weight: 600;
+        color: var(--primary);
+      }
+      .prog {
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #16a34a 0 70%, #dc2626 70% 80%, #d0d7e3 80%);
+        width: 150px;
+      }
+      .pill {
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 12px;
+        background: #e6f6ec;
+        color: #166534;
+      }
+      .pop {
+        position: absolute;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 12px 40px -8px rgba(16, 24, 40, 0.25);
+        padding: 14px;
+        z-index: 5;
+      }
+      .pop h4 {
+        margin: 0 0 10px;
+        font-size: 13px;
+      }
+      .f {
+        margin-bottom: 9px;
+      }
+      .f label {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sel {
+        height: 32px;
+        border: 1px solid var(--input);
+        border-radius: 8px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #8a94a6;
+      }
+      .sel.on {
+        color: var(--fg);
+        border-color: var(--primary);
+        background: #f7f9ff;
+      }
+      .cb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 0;
+      }
+      .box {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1.5px solid var(--input);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        color: #fff;
+      }
+      .box.on {
+        background: var(--primary);
+        border-color: var(--primary);
+      }
+      .box.lock {
+        background: #c4cbd8;
+        border-color: #c4cbd8;
+      }
+      .note {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 8px;
+      }
+      .ann {
+        position: absolute;
+        font-size: 12px;
+        color: #b45309;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 8px;
+        padding: 4px 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="pg"></div>
+    <script>
+      const q = new URLSearchParams(location.search),
+        th = q.get('lang') === 'th',
+        st = q.get('state') || 'bar';
+      const T = th
+        ? {
+            title: 'รอบทดสอบ',
+            new: '+ รอบทดสอบใหม่',
+            search: 'ค้นหารอบทดสอบ แผน หรือชุดทดสอบ',
+            filters: 'ตัวกรอง',
+            view: 'ตัวเลือกการแสดงผล',
+            clear: 'ล้างตัวกรอง',
+            runs: '8 รอบทดสอบ',
+            more: '+2',
+            plan: 'แผน',
+            topic: 'หัวข้อ',
+            tester: 'ผู้ทดสอบ',
+            build: 'บิลด์',
+            status: 'สถานะแผน',
+            from: 'ตั้งแต่',
+            to: 'ถึง',
+            any: 'ทั้งหมด',
+            cols: ['รหัสทดสอบ', 'แผน', 'ผู้ทดสอบ · วันที่', 'ผลลัพธ์', 'อัตราผ่าน', 'การตัดสิน'],
+            colsT: 'คอลัมน์',
+            always: 'แสดงเสมอ',
+            reset: 'คืนค่าเริ่มต้น',
+            keep: 'จำไว้ในเบราว์เซอร์นี้ ไม่กระทบรายงานที่พิมพ์หรือส่งออก',
+            active: 'ตัวกรองที่ใช้อยู่',
+            p1: 'TR-2026-014',
+            t1: 'ระบบเชื่อมต่อ',
+            s1: 'กำลังดำเนินการ',
+            te: 'ผู้ทดสอบ A',
+            b1: 'บิลด์ 1.4.2',
+            pass: 'ผ่าน',
+            a1: 'ชิปแสดงตัวกรองที่ใช้ กดเพื่อเปลี่ยน กด × เพื่อลบ',
+            a2: 'แสดง 3 ชิป ที่เหลือรวมเป็น +N กดเพื่อดูทั้งหมด',
+          }
+        : {
+            title: 'Test runs',
+            new: '+ New test run',
+            search: 'Search run, scenario, plan or suite',
+            filters: 'Filters',
+            view: 'View options',
+            clear: 'Clear filters',
+            runs: '8 test runs',
+            more: '+2',
+            plan: 'Plan',
+            topic: 'Topic',
+            tester: 'Tester',
+            build: 'Build',
+            status: 'Plan status',
+            from: 'From',
+            to: 'To',
+            any: 'Any',
+            cols: ['Test ID', 'Plan', 'Tester · date', 'Results', 'Pass rate', 'Judgement'],
+            colsT: 'Columns',
+            always: 'Always shown',
+            reset: 'Reset to default',
+            keep: 'Kept in this browser. Printed and exported reports are not affected',
+            active: 'Active filters',
+            p1: 'TR-2026-014',
+            t1: 'System integration',
+            s1: 'In progress',
+            te: 'Tester A',
+            b1: 'Build 1.4.2',
+            pass: 'Pass',
+            a1: 'Chips show the active filters; click to change, × to remove',
+            a2: 'Three chips are shown, the rest is “+N” (click to see all)',
+          };
+      const chip = (k, v) => `<span class="chip">${k} <b>${v}</b><i>×</i></span>`;
+      const rows = [
+        ['TR-2026-014', 'Plan A', 'TEAM-01', 'Tester A', '2026-11-28'],
+        ['TR-2026-013', 'Plan A', 'TEAM-02', 'Tester B', '2026-11-27'],
+        ['TR-2026-009', 'Plan B', 'TEAM-01', 'Tester A', '2026-11-20'],
+      ];
+      document.getElementById('pg').innerHTML = `
 <div class="head"><div><h1>${T.title}</h1><div class="sub">Project TEAM</div></div><span class="btn p">${T.new}</span></div>
-<div class="card" style="min-height:${st==='bar'?0:520}px">
+<div class="card" style="min-height:${st === 'bar' ? 0 : 520}px">
  <div class="bar">
   <div class="search">⌕&nbsp; ${T.search}</div>
-  <span class="btn" ${st==='filters'?'style="border-color:#2457d6;background:#f7f9ff"':''}>${T.filters} <span class="badge">5</span></span>
+  <span class="btn" ${st === 'filters' ? 'style="border-color:#2457d6;background:#f7f9ff"' : ''}>${T.filters} <span class="badge">5</span></span>
   <span class="sp"></span>
-  <span class="btn" ${st==='view'?'style="border-color:#2457d6;background:#f7f9ff"':''}>☰ ${T.view}</span>
+  <span class="btn" ${st === 'view' ? 'style="border-color:#2457d6;background:#f7f9ff"' : ''}>☰ ${T.view}</span>
  </div>
  <div class="bar2">
-  ${chip(T.plan,'TR-PLAN-A')}${chip(T.topic,T.t1)}${chip(T.tester,T.te)}<span class="chip more">${T.more}</span>
+  ${chip(T.plan, 'TR-PLAN-A')}${chip(T.topic, T.t1)}${chip(T.tester, T.te)}<span class="chip more">${T.more}</span>
   <span class="link">${T.clear}</span><span class="sp"></span><span class="count">${T.runs}</span>
  </div>
- <table><thead><tr>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>
- ${rows.map(r=>`<tr><td><span class="mono">${r[0]}</span><small>Suite X · ${T.t1}</small></td><td><b>${r[1]}</b><small>${T.status==='Plan status'?'Plan':'แผน'} ${r[2]}</small></td><td>${r[3]}<small>${r[4]}</small></td><td><div class="prog"></div></td><td><b>70%</b></td><td><span class="pill">${T.pass}</span></td></tr>`).join('')}
+ <table><thead><tr>${T.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>
+ ${rows.map((r) => `<tr><td><span class="mono">${r[0]}</span><small>Suite X · ${T.t1}</small></td><td><b>${r[1]}</b><small>${T.status === 'Plan status' ? 'Plan' : 'แผน'} ${r[2]}</small></td><td>${r[3]}<small>${r[4]}</small></td><td><div class="prog"></div></td><td><b>70%</b></td><td><span class="pill">${T.pass}</span></td></tr>`).join('')}
  </tbody></table>
- ${st==='filters'?`<div class="pop" style="left:130px;top:64px;width:560px"><h4>${T.active} · 5</h4>
+ ${
+   st === 'filters'
+     ? `<div class="pop" style="left:130px;top:64px;width:560px"><h4>${T.active} · 5</h4>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px">
    <div class="f"><label>${T.plan}</label><div class="sel on">TR-PLAN-A <span>▾</span></div></div>
    <div class="f"><label>${T.topic}</label><div class="sel on">${T.t1} <span>▾</span></div></div>
@@ -70,10 +371,18 @@ document.getElementById('pg').innerHTML=`
    <div class="f"><label>${T.tester}</label><div class="sel on">${T.te} <span>▾</span></div></div>
    <div class="f"><label>${T.build}</label><div class="sel on">${T.b1} <span>▾</span></div></div>
    <div class="f"><label>${T.from} – ${T.to}</label><div style="display:flex;gap:6px"><div class="sel on" style="flex:1">2026-11-01</div><div class="sel" style="flex:1">—</div></div></div>
-  </div><div class="note">${T.a1}</div></div>`:''}
- ${st==='view'?`<div class="pop" style="right:14px;top:64px;width:280px"><h4>${T.colsT}</h4>
-  ${T.cols.map((c,i)=>`<div class="cb"><span class="box ${i===0?'lock':'on'}">✓</span>${c}${i===0?` <small style="color:#8a94a6">· ${T.always}</small>`:''}</div>`).join('')}
-  <div style="margin-top:8px"><span class="link" style="padding:0">${T.reset}</span></div><div class="note">${T.keep}</div></div>`:''}
+  </div><div class="note">${T.a1}</div></div>`
+     : ''
+ }
+ ${
+   st === 'view'
+     ? `<div class="pop" style="right:14px;top:64px;width:280px"><h4>${T.colsT}</h4>
+  ${T.cols.map((c, i) => `<div class="cb"><span class="box ${i === 0 ? 'lock' : 'on'}">✓</span>${c}${i === 0 ? ` <small style="color:#8a94a6">· ${T.always}</small>` : ''}</div>`).join('')}
+  <div style="margin-top:8px"><span class="link" style="padding:0">${T.reset}</span></div><div class="note">${T.keep}</div></div>`
+     : ''
+ }
 </div>
-${st==='bar'?`<div style="margin-top:12px;display:flex;gap:10px"><div class="ann" style="position:static">${T.a1}</div><div class="ann" style="position:static">${T.a2}</div></div>`:''}`;
-</script></body></html>
+${st === 'bar' ? `<div style="margin-top:12px;display:flex;gap:10px"><div class="ann" style="position:static">${T.a1}</div><div class="ann" style="position:static">${T.a2}</div></div>` : ''}`;
+    </script>
+  </body>
+</html>
