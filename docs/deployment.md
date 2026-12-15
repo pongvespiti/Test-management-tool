@@ -4,7 +4,8 @@ TMT is designed for one on-premise server (up to ~100 users). Two supported ways
 
 ## A. Docker Compose (recommended)
 
-Requirements: Docker Engine with the Compose plugin.
+Requirements: Docker Engine with the Compose plugin 2.24 or newer (`env_file` with `required: false`).
+Step-by-step pilot install in Thai, with backup cron and a smoke-test list: `docs/pilot-setup.md`.
 
 ```bash
 cp .env.example .env
@@ -15,8 +16,12 @@ cp .env.example .env
 #   COOKIE_SECURE=true    when served over HTTPS
 #   TRUST_PROXY=true      when behind a reverse proxy
 docker compose up -d --build
-docker compose logs api | grep -i "one-time\|password"   # first administrator password
+docker compose logs api | grep "one-time"   # first administrator password
 ```
+
+After changing `.env` later, run `docker compose up -d` so the containers are recreated with the new
+values; `docker compose restart` keeps the old ones (`env_file` and `${VAR}` are read only when a
+container is created).
 
 Services: `db` (PostgreSQL 16) → `migrate` (one-shot `prisma migrate deploy`) → `api` → `web`.
 Data lives in the volumes `db-data` (database) and `tmt-data` (uploads, templates, generated
@@ -71,8 +76,10 @@ deletes its own backups older than `KEEP_DAYS` (default 14; `0` keeps everything
 scripts/backup.sh /srv/tmt-backups          # run from the folder with docker-compose.yml and .env
 ```
 
-Schedule it every night, e.g. with cron (`30 1 * * * cd /opt/tmt && scripts/backup.sh /srv/tmt-backups`),
-and copy the folder to another machine: a backup on the same disk does not survive the disk.
+Schedule it every night, e.g. in root's crontab (`sudo crontab -e`, with `PATH=/usr/local/bin:/usr/bin:/bin`
+and `30 1 * * * cd /opt/tmt && scripts/backup.sh /srv/tmt-backups`). Run backup and restore as the same
+user every time (root, or `sudo` by hand) so the backup folder and log stay writable. Copy the folder
+to another machine: a backup on the same disk does not survive the disk.
 On a plain host (no Docker) set `BACKUP_MODE=host`, `DATABASE_URL` and `DATA_DIR`.
 
 Always back up the database **and** the data directory together — attachments and report templates
@@ -86,13 +93,18 @@ scripts/restore.sh --yes /srv/tmt-backups/tmt-db-20261112-013000.sql.gz /srv/tmt
 ```
 
 This **replaces** the current database and data files (Docker: the API and web containers are
-stopped during the restore and started again). Practise it once on a spare server before you need
+stopped during the restore and started again; starting them runs `migrate` first). Run it from the
+folder with `docker-compose.yml` while the stack is up: the script uses Docker only when the `db`
+service is running, otherwise it falls back to host mode and asks for `DATABASE_URL`. On a new
+server, start the stack once (`docker compose up -d`, same `.env` and `APP_SECRET`) and restore
+into it. Practise it once on a spare server before you need
 it. A backup made by an older version restores into a newer one; start the stack afterwards and the
 migrate step brings the schema up to date.
 
 ### Behind a corporate proxy
 
-The image build downloads packages from the npm registry and the Prisma schema engine from
+The image build pulls base images from Docker Hub, installs `openssl` from `deb.debian.org` (plain
+HTTP), downloads packages from `registry.npmjs.org` and the Prisma schema engine from
 `binaries.prisma.sh` (used by the `migrate` service). When the server reaches the internet only
 through a proxy, pass it to the build:
 
@@ -103,6 +115,23 @@ docker compose up -d
 
 If `migrate` exits with an error about the schema engine, the download was blocked: allow
 `binaries.prisma.sh` on the proxy, or ask IT for an exception for the build.
+
+A proxy that inspects HTTPS makes `pnpm install` fail with `self-signed certificate in certificate
+chain`. Ask IT for an exception for the hosts above, or build on a machine that can, then move the
+images. Move all five: the three TMT images, `postgres:16-alpine` (pulled by the first `up`) and
+`busybox` (pulled the first time `backup.sh` or `restore.sh` runs, not during the build):
+
+```bash
+docker compose build
+docker pull postgres:16-alpine
+docker pull busybox:latest
+docker save tmt-api tmt-web tmt-migrate postgres:16-alpine busybox:latest | gzip > tmt-images.tar.gz
+# on the server
+gunzip -c tmt-images.tar.gz | docker load
+docker compose up -d     # no --build
+```
+
+Anonymous pulls from Docker Hub are rate limited (`429 Too Many Requests`): wait, or `docker login`.
 
 ### Upgrade
 
