@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import { urlParams } from '../cases/test-utils';
 import { draftsKey } from './drafts';
@@ -7,8 +7,17 @@ import { alice, bob, makeDefectItem, makeDetail, makeRun } from './test-fixtures
 
 const caseRow = (id: string) => screen.getByRole('row', { name: new RegExp(id) });
 
+/**
+ * Stops the wall clock. A case without a result starts its timer on open, so on a slow machine a
+ * test could otherwise save `elapsedSec: 1` and fail on a request body that is not about time.
+ */
+const freezeClock = () => jest.spyOn(Date, 'now').mockReturnValue(Date.now());
+
 describe('RunPage', () => {
   beforeEach(() => wideScreen());
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   it('shows the run, its summary and the cases by section; opens the first untested case', async () => {
     const { sync } = renderRun('/projects/3/runs/7');
@@ -85,6 +94,7 @@ describe('RunPage', () => {
   });
 
   it('records a result with the keyboard and moves on to the next case', async () => {
+    freezeClock();
     const { user, api } = renderRun('/projects/3/runs/7?case=102', {
       handlers: { 'PUT /projects/3/run-cases/102/result': savedRow(rc2) },
     });
@@ -106,6 +116,7 @@ describe('RunPage', () => {
   });
 
   it('records step results, applies the suggested result and saves', async () => {
+    freezeClock();
     const { user, api } = renderRun('/projects/3/runs/7?case=104', {
       handlers: { 'PUT /projects/3/run-cases/104/result': savedRow(rc4) },
     });
