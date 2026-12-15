@@ -45,6 +45,28 @@ pnpm --filter @tmt/web test
 - Test counts when last green (2026-12-09): shared 188, API unit 715, API e2e 432, web 1238, database 19, excel 76;
   lint 0 errors.
 
+## Project skills (use them automatically)
+
+Project skills live in `.claude/skills/`. Before starting work of these kinds, invoke the matching
+skill and follow it (they point to the docs instead of repeating them):
+
+| Work                                                         | Skill                       |
+| ------------------------------------------------------------ | --------------------------- |
+| New request or feature idea (before any design)              | `tmt-requirements-analysis` |
+| Package boundaries, new module, ADR-level decision           | `tmt-system-architecture`   |
+| Prisma schema, migration, seed, fixtures                     | `tmt-database-engineering`  |
+| NestJS code in `apps/api`                                    | `tmt-backend-engineering`   |
+| Screens and services in `apps/web`                           | `tmt-frontend-engineering`  |
+| Auth, sessions, tokens, roles, permissions, guards, sign-off | `tmt-rbac-security`         |
+| Plans, runs, cases, defects, report export behaviour         | `tmt-test-management-qa`    |
+| Writing or fixing tests, test strategy                       | `tmt-automation-testing`    |
+| Reports, dashboards, metrics, traceability                   | `tmt-kpi-analytics`         |
+| CI, Docker, env vars, deploy, backup                         | `tmt-release-devops`        |
+
+Plugins are listed in `.claude/settings.json` (claude-code-setup, feature-dev, Superpowers,
+code-review, security-guidance, context7, playwright, frontend-design, code-simplifier,
+typescript-lsp). In a cloud session they are enabled from the claude.ai account.
+
 ## Owner's standing rules (must follow)
 
 1. Same tech stack, **monorepo** architecture. No new UI system (Astryx was evaluated and
