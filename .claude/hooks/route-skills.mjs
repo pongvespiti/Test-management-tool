@@ -1,0 +1,69 @@
+// UserPromptSubmit hook: tells Claude which TMT project skill(s) fit the prompt.
+// Reads the hook JSON from stdin; whatever is printed to stdout is added to the prompt context.
+// The skill list mirrors the routing table in the root CLAUDE.md: change both together.
+
+const ROUTES = [
+  [
+    'tmt-requirements-analysis',
+    /\b(new (feature|request)|requirement|idea|propose|should we|can we add)\b/i,
+  ],
+  ['tmt-system-architecture', /\b(architecture|adr|package boundar|new module|monorepo)\b/i],
+  [
+    'tmt-database-engineering',
+    /\b(schema|prisma|migration|migrate|seed|fixture|index|postgres|table)\b/i,
+  ],
+  ['tmt-backend-engineering', /\b(nest|api|endpoint|controller|service|dto|openapi|apps\/api)\b/i],
+  [
+    'tmt-frontend-engineering',
+    /\b(page|screen|component|ui|form|dialog|mockup|apps\/web|next\.?js|tailwind|shadcn)\b/i,
+  ],
+  [
+    'tmt-rbac-security',
+    /\b(auth|login|session|token|role|permission|guard|rbac|sign-?off|security|csrf)\b/i,
+  ],
+  [
+    'tmt-test-management-qa',
+    /\b(test plan|test run|test case|defect|release|suite|report export|template)\b/i,
+  ],
+  ['tmt-automation-testing', /\b(jest|e2e|unit test|test strategy|coverage|flaky|test fail)/i],
+  ['tmt-kpi-analytics', /\b(kpi|dashboard|metric|traceability|chart|analytics|report period)\b/i],
+  [
+    'tmt-release-devops',
+    /\b(ci|docker|compose|deploy|env var|\.env|backup|restore|github actions|release process)\b/i,
+  ],
+];
+
+// Thai prompts: the same topics by common Thai words.
+const THAI = [
+  ['tmt-database-engineering', /(ฐานข้อมูล|ตาราง|สคีมา)/],
+  ['tmt-frontend-engineering', /(หน้าจอ|หน้าเว็บ|ปุ่ม|ฟอร์ม)/],
+  ['tmt-rbac-security', /(สิทธิ์|ล็อกอิน|รหัสผ่าน|ลายเซ็น)/],
+  ['tmt-test-management-qa', /(แผนทดสอบ|รายงาน|ข้อบกพร่อง)/],
+  ['tmt-release-devops', /(ติดตั้งระบบ|สำรองข้อมูล|เซิร์ฟเวอร์)/],
+];
+
+let raw = '';
+for await (const chunk of process.stdin) raw += chunk;
+
+let prompt = '';
+try {
+  prompt = String(JSON.parse(raw).prompt ?? '');
+} catch {
+  process.exit(0); // never block the prompt because of the hook
+}
+
+const matched = [...ROUTES, ...THAI].filter(([, re]) => re.test(prompt)).map(([name]) => name);
+const skills = [...new Set(matched)].slice(0, 3);
+
+const lines = ['TMT project rules (from .claude/hooks/route-skills.mjs):'];
+if (skills.length > 0) {
+  lines.push(`- Before starting, invoke the matching project skill(s): ${skills.join(', ')}.`);
+} else {
+  lines.push(
+    '- If the work matches a row of the "Project skills" table in CLAUDE.md, invoke that skill first.',
+  );
+}
+lines.push(
+  '- Read PENDING.md at the start of a session; reply to the owner in Thai, concise, no emoji.',
+);
+console.log(lines.join('\n'));

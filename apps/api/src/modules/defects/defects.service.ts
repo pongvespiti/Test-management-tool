@@ -6,6 +6,8 @@ import {
   defectKey,
   type CreateDefectInput,
   type DefectDTO,
+  type DefectFacetsDTO,
+  type DefectFacetsQuery,
   type DefectListItem,
   type ListDefectsQuery,
   type Paged,
@@ -21,7 +23,22 @@ import { ActivityService } from '../activity/activity.service.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { assertReleaseInProject, getRunCaseInProject } from '../execution/execution.queries.js';
 import { StorageService } from '../storage/storage.service.js';
-import { defectListWhere, newDefectData, transitionPatch } from './defect-rules.js';
+import {
+  assigneeForTeam,
+  defectListWhere,
+  defectOrderBy,
+  newDefectData,
+  statusAfterAssignee,
+  transitionPatch,
+  type StuckRule,
+} from './defect-rules.js';
+import {
+  countDefectFacet,
+  DEFECT_FACET_LEFT_OUT,
+  DEFECT_STUCK_LEFT_OUT,
+  type DefectFacetField,
+} from './defect-facets.js';
+import { withoutFilters } from '../../common/lists/facets.js';
 import {
   assertBuildsInProject,
   buildDefectDTO,
@@ -29,6 +46,7 @@ import {
   getDefectInProject,
 } from './defects.queries.js';
 import { notifyUsers } from '../notifications/notify.js';
+import { assertTeamInProject } from '../defect-teams/defect-teams.queries.js';
 
 /**
  * Reserves the next defect number of the project (atomic increment of `next_defect_seq`).
@@ -53,17 +71,63 @@ export class DefectsService {
     private readonly storage: StorageService,
   ) {}
 
-  /** One page of the project's defects, newest first. */
+  /** One page of the project's defects, most recently changed first unless `sort` says else. */
   async list(projectId: number, q: ListDefectsQuery): Promise<Paged<DefectListItem>> {
     const db = this.prisma.db;
-    const where = defectListWhere(projectId, q);
+    const where = defectListWhere(projectId, q, await this.stuckRule(projectId));
     const total = await db.defect.count({ where });
     const rows = await db.defect.findMany({
       where,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: defectOrderBy(q.sort),
       ...pageWindow(q.page, q.pageSize),
     });
     return paged(await buildDefectListItems(db, rows), total, q.page, q.pageSize);
+  }
+
+  /** How many defects each value of each filter menu matches, that menu's own filter left out. */
+  async facets(projectId: number, q: DefectFacetsQuery): Promise<DefectFacetsDTO> {
+    const db = this.prisma.db;
+    const rule = await this.stuckRule(projectId);
+    const fields = Object.keys(DEFECT_FACET_LEFT_OUT) as DefectFacetField[];
+    const stuckWhere = { ...withoutFilters(q, DEFECT_STUCK_LEFT_OUT), stuck: true };
+    const [stuck, lists] = await Promise.all([
+      db.defect.count({ where: defectListWhere(projectId, stuckWhere, rule) }),
+      Promise.all(
+        fields.map((field) =>
+          db.defect.findMany({
+            where: defectListWhere(
+              projectId,
+              withoutFilters(q, DEFECT_FACET_LEFT_OUT[field]),
+              rule,
+            ),
+            select: {
+              status: true,
+              severity: true,
+              priority: true,
+              releaseId: true,
+              assigneeId: true,
+              fixingTeamId: true,
+              foundInBuildId: true,
+              fixedInBuildId: true,
+            },
+          }),
+        ),
+      ),
+    ]);
+    const counts = Object.fromEntries(
+      fields.map((field, i) => [field, countDefectFacet(field, lists[i]!)]),
+    ) as Record<DefectFacetField, DefectFacetsDTO['status']>;
+    return { ...counts, stuck };
+  }
+
+  /** The project's "stuck after N days" setting, with the current time. */
+  private async stuckRule(projectId: number): Promise<StuckRule> {
+    const project = await this.prisma.db.project.findUnique({
+      where: { id: projectId },
+      select: { defectStuckDays: true },
+    });
+    if (!project) throw notFound('Project', 'PROJECT_NOT_FOUND');
+    return { stuckDays: project.defectStuckDays, now: new Date() };
   }
 
   async get(projectId: number, defectId: number): Promise<DefectDTO> {
@@ -74,13 +138,18 @@ export class DefectsService {
   /** Reports a defect; with `runCaseId` it is prefilled from and linked to that result. */
   async create(ctx: ProjectContext, me: AuthUser, body: CreateDefectInput): Promise<DefectDTO> {
     const db = this.prisma.db;
-    await assertActiveUser(db, body.assigneeId);
+    // Sending the defect to a team assigns the team's lead (unless an assignee was chosen).
+    const team = await assertTeamInProject(db, ctx.id, body.fixingTeamId);
+    const assigneeId = assigneeForTeam(body.assigneeId, team);
+    await assertActiveUser(db, assigneeId);
     await assertReleaseInProject(db, ctx.id, body.releaseId);
     await assertBuildsInProject(db, ctx.id, [body.foundInBuildId, body.fixedInBuildId]);
     const source = body.runCaseId ? await getRunCaseInProject(db, ctx.id, body.runCaseId) : null;
     const created = await db.$transaction(async (tx) => {
       const seq = await allocateDefectSeq(tx, ctx.id);
-      const d = await tx.defect.create({ data: newDefectData(ctx.id, seq, me.id, body, source) });
+      const d = await tx.defect.create({
+        data: newDefectData(ctx.id, seq, me.id, { ...body, assigneeId }, source),
+      });
       if (source) {
         await tx.defectLink.create({
           data: { defectId: d.id, runCaseId: source.rc.id, testCaseId: source.rc.testCaseId },
@@ -109,13 +178,23 @@ export class DefectsService {
   ): Promise<DefectDTO> {
     const db = this.prisma.db;
     const d = await getDefectInProject(db, ctx.id, defectId);
-    await assertActiveUser(db, body.assigneeId);
+    const team = await assertTeamInProject(db, ctx.id, body.fixingTeamId);
+    const assigneeId = assigneeForTeam(body.assigneeId, team);
+    await assertActiveUser(db, assigneeId);
     await assertReleaseInProject(db, ctx.id, body.releaseId);
     await assertBuildsInProject(db, ctx.id, [body.foundInBuildId, body.fixedInBuildId]);
+    // Setting or clearing the assignee moves a New/Open defect to Assigned and back.
+    const status = statusAfterAssignee(d.status, assigneeId);
+    const changes = assigneeId === undefined ? body : { ...body, assigneeId };
     const updated = await db.$transaction(async (tx) => {
+      const now = new Date();
       const u = await tx.defect.update({
         where: { id: d.id },
-        data: { ...body, updatedAt: new Date() },
+        data: {
+          ...changes,
+          updatedAt: now,
+          ...(status !== d.status ? { status, ...transitionPatch(status, now) } : {}),
+        },
       });
       await this.activity.log(tx, {
         projectId: ctx.id,
@@ -123,8 +202,11 @@ export class DefectsService {
         entityType: 'defect',
         entityId: d.id,
         action: 'updated',
-        summary: `Updated ${defectKey(d.seq)} ${u.title}`,
-        data: body,
+        summary:
+          status === d.status
+            ? `Updated ${defectKey(d.seq)} ${u.title}`
+            : `Updated ${defectKey(d.seq)} ${u.title} (${DEFECT_STATUS_LABELS[d.status]} → ${DEFECT_STATUS_LABELS[status]})`,
+        data: status === d.status ? changes : { ...changes, status },
       });
       return u;
     });
@@ -152,11 +234,27 @@ export class DefectsService {
         { from, to: body.to, allowed },
       );
     }
+    // A fix build is what makes a defect ready to retest: the one sent now, else the one it has.
+    const fixBuildId = body.fixedInBuildId ?? d.fixedInBuildId;
+    if (body.to === 'ready_for_verification') {
+      if (fixBuildId === null) {
+        throw unprocessable(
+          'FIXED_IN_BUILD_REQUIRED',
+          `${defectKey(d.seq)} needs the build with the fix before it can be verified`,
+        );
+      }
+      await assertBuildsInProject(db, ctx.id, [fixBuildId]);
+    }
     const updated = await db.$transaction(async (tx) => {
       const now = new Date();
       const { count } = await tx.defect.updateMany({
         where: { id: d.id, status: from },
-        data: { status: body.to, updatedAt: now, ...transitionPatch(body.to, now) },
+        data: {
+          status: body.to,
+          updatedAt: now,
+          ...transitionPatch(body.to, now),
+          ...(body.to === 'ready_for_verification' ? { fixedInBuildId: fixBuildId } : {}),
+        },
       });
       if (count === 0) {
         throw conflict(
@@ -185,7 +283,7 @@ export class DefectsService {
         data: { from, to: body.to },
       });
       const after = await tx.defect.findUniqueOrThrow({ where: { id: d.id } });
-      if (body.to === 'resolved') {
+      if (body.to === 'ready_for_verification') {
         // The reporter (and the assignee) can now retest the fix.
         await notifyUsers(
           tx,

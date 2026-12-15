@@ -3,8 +3,11 @@ import { createDefectSchema, type ListDefectsQuery } from '@tmt/shared';
 import { planRow, runCaseRow, runRow } from '../../../test/unit/fixtures.js';
 import {
   defectListWhere,
+  defectOrderBy,
   newDefectData,
   runEnvironmentText,
+  assigneeForTeam,
+  statusAfterAssignee,
   transitionPatch,
 } from './defect-rules.js';
 
@@ -33,8 +36,8 @@ describe('defectListWhere', () => {
         query({
           status: ['new', 'open'],
           severity: ['critical'],
-          releaseId: 3,
-          assigneeId: 4,
+          releaseId: [3],
+          assigneeId: [4],
           runId: 5,
           planId: 6,
         }),
@@ -43,12 +46,50 @@ describe('defectListWhere', () => {
       projectId: 10,
       status: { in: ['new', 'open'] },
       severity: { in: ['critical'] },
-      releaseId: 3,
-      assigneeId: 4,
+      releaseId: { in: [3] },
       AND: [
+        { OR: [{ assigneeId: { in: [4] } }] },
         { links: { some: { runCase: { runId: 5 } } } },
         { links: { some: { runCase: { run: { planId: 6 } } } } },
       ],
+    });
+  });
+
+  it('filters by fixing team ids and by no team', () => {
+    expect(defectListWhere(10, query({ fixingTeamId: [3, 4] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ fixingTeamId: { in: [3, 4] } }] }],
+    });
+    expect(defectListWhere(10, query({ fixingTeamId: ['none'] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ fixingTeamId: null }] }],
+    });
+    expect(defectListWhere(10, query({ fixingTeamId: ['none', 3] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ fixingTeamId: { in: [3] } }, { fixingTeamId: null }] }],
+    });
+  });
+
+  it('filters by no assignee', () => {
+    expect(defectListWhere(10, query({ assigneeId: ['none', 4] }))).toEqual({
+      projectId: 10,
+      AND: [{ OR: [{ assigneeId: { in: [4] } }, { assigneeId: null }] }],
+    });
+  });
+
+  it('keeps defects open longer than the stuck days, counted back from now', () => {
+    const now = new Date('2026-12-15T12:00:00Z');
+    expect(defectListWhere(10, query({ stuck: true }), { stuckDays: 5, now })).toEqual({
+      projectId: 10,
+      AND: [
+        {
+          status: { notIn: ['closed', 'rejected'] },
+          createdAt: { lt: new Date('2026-12-10T12:00:00Z') },
+        },
+      ],
+    });
+    expect(defectListWhere(10, query({ stuck: false }), { stuckDays: 5, now })).toEqual({
+      projectId: 10,
     });
   });
 
@@ -71,6 +112,24 @@ describe('defectListWhere', () => {
   });
 });
 
+describe('defectOrderBy', () => {
+  it('lists the most recently changed first by default', () => {
+    expect(defectOrderBy()).toEqual([{ updatedAt: 'desc' }, { id: 'desc' }]);
+    expect(defectOrderBy('updated')).toEqual(defectOrderBy());
+  });
+
+  it('orders by creation, or the most urgent first and then the last change', () => {
+    expect(defectOrderBy('created')).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+    expect(defectOrderBy('severity')[0]).toEqual({ severity: 'asc' });
+    expect(defectOrderBy('priority')[0]).toEqual({ priority: 'asc' });
+    expect(defectOrderBy('severity')).toHaveLength(3);
+  });
+
+  it('lists the longest open first for oldest', () => {
+    expect(defectOrderBy('oldest')).toEqual([{ createdAt: 'asc' }, { id: 'asc' }]);
+  });
+});
+
 describe('transitionPatch', () => {
   const now = new Date('2026-10-01T00:00:00Z');
 
@@ -81,6 +140,44 @@ describe('transitionPatch', () => {
     expect(transitionPatch('reopened', now)).toEqual({ resolvedAt: null, closedAt: null });
     expect(transitionPatch('open', now)).toEqual({ closedAt: null });
     expect(transitionPatch('in_progress', now)).toEqual({ closedAt: null });
+  });
+});
+
+describe('assigneeForTeam', () => {
+  it('gives the defect to the team lead', () => {
+    expect(assigneeForTeam(undefined, { leadId: 7 })).toBe(7);
+  });
+
+  it('lets an assignee sent in the same request win, also a cleared one', () => {
+    expect(assigneeForTeam(3, { leadId: 7 })).toBe(3);
+    expect(assigneeForTeam(null, { leadId: 7 })).toBeNull();
+  });
+
+  it('leaves the assignee alone without a team or a lead', () => {
+    expect(assigneeForTeam(undefined, null)).toBeUndefined();
+    expect(assigneeForTeam(undefined, { leadId: null })).toBeUndefined();
+  });
+});
+
+describe('statusAfterAssignee', () => {
+  it('moves New and Open to Assigned when someone is chosen', () => {
+    expect(statusAfterAssignee('new', 4)).toBe('assigned');
+    expect(statusAfterAssignee('open', 4)).toBe('assigned');
+  });
+
+  it('sends Assigned back to Open when the assignee is removed', () => {
+    expect(statusAfterAssignee('assigned', null)).toBe('open');
+  });
+
+  it('leaves every other status and an untouched assignee alone', () => {
+    for (const status of ['in_progress', 'resolved', 'ready_for_verification', 'closed'] as const) {
+      expect(statusAfterAssignee(status, 4)).toBe(status);
+      expect(statusAfterAssignee(status, null)).toBe(status);
+    }
+    expect(statusAfterAssignee('new', null)).toBe('new');
+    expect(statusAfterAssignee('assigned', 4)).toBe('assigned');
+    expect(statusAfterAssignee('new', undefined)).toBe('new');
+    expect(statusAfterAssignee('assigned', undefined)).toBe('assigned');
   });
 });
 
@@ -120,6 +217,8 @@ describe('defect prefill from a run case', () => {
       severity: 'major',
       priority: 'medium',
       assigneeId: 2,
+      fixingTeamId: null,
+      status: 'assigned',
       reporterId: 1,
       releaseId: 4,
       foundIn: null,
@@ -129,6 +228,16 @@ describe('defect prefill from a run case', () => {
       environment: 'FW: 1.1.6\nApp: 2.0',
       externalKey: null,
     });
+  });
+
+  it('keeps the fixing team of the request', () => {
+    const body = createDefectSchema.parse({ title: 'For the app team', fixingTeamId: 5 });
+    expect(newDefectData(10, 9, 1, body, null)).toMatchObject({ fixingTeamId: 5 });
+  });
+
+  it('starts as New without an assignee', () => {
+    const body = createDefectSchema.parse({ title: 'No owner yet' });
+    expect(newDefectData(10, 8, 1, body, null)).toMatchObject({ assigneeId: null, status: 'new' });
   });
 
   it('finds the defect in the build the run was tested on unless another is sent', () => {

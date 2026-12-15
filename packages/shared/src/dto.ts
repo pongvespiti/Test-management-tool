@@ -5,8 +5,10 @@
 import type { DeviceLibrary } from './logic/device-library';
 import type { DeviceTable } from './logic/device-table';
 import type { MyWorkRange } from './schemas/execution';
+import type { TimeEntryKind } from './schemas/time-entries';
 import type { PrintSetup } from './schemas/test-plan';
 import type { DeviceRun, DeviceTableSettings } from './logic/device-table-views';
+import type { ReleaseGate, ReleaseGateResult } from './logic/release-gate';
 import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
 import type {
@@ -14,10 +16,13 @@ import type {
   CasePriority,
   CaseStatus,
   CaseTemplate,
+  CaseSort,
   CaseType,
   CommentEntityType,
   DefectPriority,
+  DefectQuickViewId,
   DefectSeverity,
+  DefectSort,
   DefectStatus,
   FieldType,
   ImportKind,
@@ -106,6 +111,10 @@ export interface ProjectDTO {
   requireCaseReview: boolean;
   /** Default view and row limits of the Device under test tables (defaults filled in). */
   deviceTableSettings: DeviceTableSettings;
+  /** A defect open longer than this many days counts as "stuck" on the defects list. */
+  defectStuckDays: number;
+  /** Criteria of the release quality gate (defaults filled in). */
+  releaseGate: ReleaseGate;
   /** Effective role of the caller (admins act as lead). */
   myRole: ProjectRole;
   createdAt: string;
@@ -167,6 +176,8 @@ export interface SuiteDTO {
   topic: string | null;
   fieldDefs: FieldDef[];
   envTemplate: string[];
+  /** Template new cases of the suite start with (each case can still change it). */
+  defaultTemplate: CaseTemplate;
   caseCount: number;
   sortOrder: number;
   isArchived: boolean;
@@ -265,6 +276,8 @@ export interface TestCaseDTO {
   code: string | null;
   title: string;
   caseType: CaseType;
+  /** Who answers for the case (default: the creator). */
+  owner: UserRef | null;
   status: CaseStatus;
   priority: CasePriority;
   tags: string[];
@@ -396,6 +409,7 @@ export interface RunSummaryDTO {
   judgement: Judgement | null;
   /** Set when this run is a re-run of another run. */
   sourceRun: RunRef | null;
+  time: RunTimeDTO;
 }
 
 export interface PlanDTO {
@@ -421,10 +435,31 @@ export interface PlanDTO {
   templateId: number | null;
   signedCopy: AttachmentDTO | null;
   counts: StatusCounts;
+  /** Sum of the time of its runs. */
+  time: RunTimeDTO;
   runs: RunSummaryDTO[];
   createdBy: UserRef | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Time recorded on a run (seconds): hands-on time of the cases, counted waiting, logged outside cases. */
+export interface RunTimeDTO {
+  elapsedSec: number;
+  waitingSec: number;
+  loggedSec: number;
+}
+
+export interface TimeEntryDTO {
+  id: number;
+  runId: number;
+  user: UserRef | null;
+  kind: TimeEntryKind;
+  seconds: number;
+  note: string | null;
+  /** Day the work was done (`YYYY-MM-DD`). */
+  date: string;
+  createdAt: string;
 }
 
 export interface RunDTO {
@@ -464,8 +499,33 @@ export interface RunDTO {
   build: NamedRef | null;
   /** Sum of case estimates; remaining = untested run cases only. */
   estimate: { totalMinutes: number; remainingMinutes: number };
+  time: RunTimeDTO;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Runs of one sub topic (suite) that match the list filters of `GET …/runs/groups`. */
+export interface RunSuiteGroupDTO {
+  suiteId: number;
+  name: string;
+  /** Number of matching runs. */
+  count: number;
+  /** Result counts summed over those runs. */
+  counts: StatusCounts;
+}
+
+/** Runs of one topic (the suite's topic, or the suite's own name when it has none). */
+export interface RunTopicGroupDTO {
+  topic: string;
+  count: number;
+  counts: StatusCounts;
+  suites: RunSuiteGroupDTO[];
+}
+
+/** `GET …/runs/groups`: every matching run counted once, by Topic → Sub topic. */
+export interface RunGroupsDTO {
+  total: number;
+  topics: RunTopicGroupDTO[];
 }
 
 /** Step of a run case snapshot (shared steps flattened in place). */
@@ -512,6 +572,8 @@ export interface RunCaseDTO {
   executedBy: UserRef | null;
   executedAt: string | null;
   elapsedSec: number | null;
+  /** Counted time away from the keyboard, kept apart from `elapsedSec`. */
+  waitingSec: number | null;
   /** Index-aligned with `steps`; null when no step results were recorded. */
   stepResults: StepResultDTO[] | null;
   defectCount: number;
@@ -524,6 +586,7 @@ export interface ResultHistoryDTO {
   actualResult: string | null;
   remark: string | null;
   elapsedSec: number | null;
+  waitingSec: number | null;
   stepResults: StepResultDTO[] | null;
   source: ResultSource;
   executedBy: UserRef | null;
@@ -544,6 +607,10 @@ export interface RunCaseDetailDTO extends RunCaseDTO {
   defects: DefectRef[];
   /** The same library case in other runs (newest first). */
   otherRuns: CaseRunHistoryItem[];
+  /** Who wrote the library case (null when unknown or the case was deleted). */
+  caseCreatedBy: UserRef | null;
+  /** Who answers for the library case; testers ask this person about it. */
+  caseOwner: UserRef | null;
 }
 
 export interface MatrixRowDTO {
@@ -581,6 +648,8 @@ export interface DefectListItem {
   priority: DefectPriority;
   status: DefectStatus;
   assignee: UserRef | null;
+  /** Team asked to fix it; choosing a team assigns the team's lead. */
+  fixingTeam: NamedRef | null;
   release: NamedRef | null;
   foundInBuild: NamedRef | null;
   fixedInBuild: NamedRef | null;
@@ -609,6 +678,17 @@ export interface DefectDTO extends DefectListItem {
   links: DefectLinkDTO[];
   attachments: AttachmentDTO[];
   allowedTransitions: DefectStatus[];
+}
+
+/** A team that fixes defects (e.g. App, Firmware); its lead gets the defects sent to the team. */
+export interface DefectTeamDTO {
+  id: number;
+  name: string;
+  lead: UserRef | null;
+  /** The people of the team, the lead first (a lead is always a member), then by name. */
+  members: UserRef[];
+  /** Defects sent to this team that are not closed yet. */
+  openDefects: number;
 }
 
 export interface CommentDTO {
@@ -821,6 +901,10 @@ export interface MyWorkItemDTO {
   planDocNo: string;
   release: NamedRef | null;
   build: NamedRef | null;
+  /** Due date of the run (`YYYY-MM-DD`). */
+  dueDate: string | null;
+  /** Who created the run (who handed the work over). */
+  from: UserRef | null;
 }
 
 /** Results I recorded in the period for one release / build. */
@@ -843,7 +927,7 @@ export interface MyWorkDayDTO {
 export interface MyWorkDTO {
   user: UserRef;
   timezone: string;
-  range: 'day' | 'week';
+  range: MyWorkRange;
   /** First and last day of the period (inclusive, `YYYY-MM-DD`). */
   from: string;
   to: string;
@@ -861,6 +945,10 @@ export interface MyWorkDTO {
     executed: number;
     counts: StatusCounts;
     elapsedSec: number;
+    /** Counted waiting time of the results in the period. */
+    waitingSec: number;
+    /** Time I logged outside the cases in the period. */
+    loggedSec: number;
     days: MyWorkDayDTO[];
     groups: MyWorkGroupDTO[];
     /** Defects I reported in the period. */
@@ -1199,13 +1287,12 @@ export interface TopicsDTO {
   suitesWithoutRuns: Array<{ id: number; name: string; topic: string }>;
 }
 
-export interface AssignSuitesResultDTO {
-  /** Runs given to the person. */
-  updatedRuns: number;
-  /** Runs in completed plans, left as they were. */
-  lockedRuns: number;
-  /** Suites with no run in the release. */
-  suitesWithoutRuns: number[];
+/** The run after it was handed to a person (or taken back). */
+export interface AssignRunResultDTO {
+  runId: number;
+  testerId: number | null;
+  /** YYYY-MM-DD, null when the run has no due date. */
+  dueDate: string | null;
 }
 
 export interface DefectReportDTO {
@@ -1678,6 +1765,73 @@ export interface BuildMatrixRowDTO {
   change: CompareChange;
 }
 
+/** A build of the release in the release summary. */
+export interface ReleaseSummaryBuildDTO {
+  id: number;
+  name: string;
+  /** YYYY-MM-DD; null when the build has no date. */
+  builtDate: string | null;
+}
+
+/** One build row of the release summary (cumulative values count every earlier build too). */
+export interface ReleaseSummaryRowDTO extends ReleaseSummaryBuildDTO {
+  /** New defects found in this build, by severity. */
+  bySeverity: Record<DefectSeverity, number>;
+  /** New defects found in this build. */
+  found: number;
+  /** Defects closed with the fix in this build. */
+  closed: number;
+  /** Defects found up to this build less those closed up to it. */
+  stillOpen: number;
+  /** Closed ÷ found up to this build, 0..1; null when nothing was found yet. */
+  closureRate: number | null;
+  /** passRateOf over the latest result of each library case in the runs of this build. */
+  passRate: number | null;
+}
+
+/** Release summary (Reports › Release summary): gate, KPIs, defects per build and by source. */
+export interface ReleaseSummaryDTO {
+  release: { id: number; name: string };
+  /** Every build of the release, oldest first (dated builds first). */
+  builds: ReleaseSummaryBuildDTO[];
+  /** Builds the summary covers; empty = all builds. */
+  selectedBuildIds: number[];
+  /** Newest build covered; null when the release has none. */
+  lastBuild: ReleaseSummaryBuildDTO | null;
+  /** Defect statuses left out. */
+  notCounted: DefectStatus[];
+  gate: ReleaseGateResult & { settings: ReleaseGate };
+  /** Current results of the run cases covered (release plans; runs of the chosen builds). */
+  progress: { total: number; executed: number; counts: StatusCounts; passRate: number | null };
+  defects: {
+    /** Defects counted. */
+    found: number;
+    /** Builds in which at least one counted defect was found. */
+    buildsWithDefects: number;
+    openCritical: number;
+    openMajor: number;
+    closed: number;
+    /** closed ÷ found, 0..1; null when nothing was found. */
+    closureRate: number | null;
+    /** Counted defects not linked to any run case. */
+    notLinked: number;
+    /** Counted defects not found in a build of this release (none, or one of another release). */
+    noBuild: number;
+    /** Defects left out by the "not counted" statuses. */
+    excluded: number;
+  };
+  perBuild: ReleaseSummaryRowDTO[];
+  totals: {
+    bySeverity: Record<DefectSeverity, number>;
+    found: number;
+    closed: number;
+    stillOpen: number;
+    closureRate: number | null;
+  };
+  /** Suite › top section of the first linked run case, most defects first. */
+  bySource: { suite: string; section: string; closed: number; open: number }[];
+}
+
 export interface BuildMatrixDTO {
   builds: BuildMatrixBuildDTO[];
   rows: BuildMatrixRowDTO[];
@@ -2040,6 +2194,45 @@ export interface TestPlanDocDTO {
   suites: { id: number; name: string; topic: string | null }[];
 }
 
+/** How many rows match each value of one filter, with that filter itself left out (value → count). */
+export type FacetCounts = Record<string, number>;
+
+/** Value counts of the Test runs filter menus (`GET …/runs/facets`). Topic keys are lower case. */
+export interface RunFacetsDTO {
+  plan: FacetCounts;
+  topic: FacetCounts;
+  suite: FacetCounts;
+  planStatus: FacetCounts;
+  tester: FacetCounts;
+  build: FacetCounts;
+}
+
+/** Value counts of the Test cases filter menus (`GET …/suites/:id/cases/facets`). */
+export interface CaseFacetsDTO {
+  status: FacetCounts;
+  priority: FacetCounts;
+  type: FacetCounts;
+  /** Keyed by owner user id. */
+  owner: FacetCounts;
+  /** Keyed by tag, lower-case. */
+  tag: FacetCounts;
+}
+
+/** Value counts of the Defects filter menus (`GET …/defects/facets`). */
+export interface DefectFacetsDTO {
+  status: FacetCounts;
+  severity: FacetCounts;
+  priority: FacetCounts;
+  release: FacetCounts;
+  build: FacetCounts;
+  /** By assignee id; defects with no assignee count under `none`. */
+  assignee: FacetCounts;
+  /** By fixing team id; defects sent to no team count under `none`. */
+  team: FacetCounts;
+  /** How many match the other filters and are stuck (the status pills left out). */
+  stuck: number;
+}
+
 /** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
 export interface OptionsDTO {
   testPlanResults: string[];
@@ -2053,9 +2246,14 @@ export interface OptionsDTO {
     notificationPreviewSize: number;
     caseSearchHits: number;
     caseLinkHits: number;
+    /** "Rows per page" choices of the big lists and the one used when none is chosen. */
+    listPageSizes: number[];
+    listDefaultPageSize: number;
   };
   /** How often the web asks for new notifications. */
   notificationPollSeconds: number;
+  /** Case timer: minutes without activity before it pauses (0 = never) and the kinds of logged time. */
+  timer: { idleMinutes: number; entryKinds: TimeEntryKind[] };
   /** Address people reach the tool at (PUBLIC_URL); QR stickers point there. Null = use the address in the browser. */
   publicUrl: string | null;
   /** Period lengths of "My work", in display order. */
@@ -2075,7 +2273,37 @@ export interface OptionsDTO {
     maxDeviceTableRows: number;
     maxLibraryNote: number;
     maxMatrixBuilds: number;
+    maxDefectTeams: number;
+    maxDefectTeamMembers: number;
+    maxTimeEntryMinutes: number;
+    maxTimeEntryNote: number;
+    /** Range of the project's "stuck after N days" setting of the defects list. */
+    minDefectStuckDays: number;
+    maxDefectStuckDays: number;
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };
+  /** The values of each list field, in display order (menus and filters show these). */
+  values: OptionValuesDTO;
+  /** Quick views of the defects list and the statuses each one shows ("All" not listed). */
+  defectViews: { id: DefectQuickViewId; statuses: DefectStatus[] }[];
+}
+
+export interface OptionValuesDTO {
+  casePriorities: CasePriority[];
+  caseTypes: CaseType[];
+  caseStatuses: CaseStatus[];
+  resultStatuses: ResultStatus[];
+  planStatuses: PlanStatus[];
+  defectStatuses: DefectStatus[];
+  defectSeverities: DefectSeverity[];
+  defectPriorities: DefectPriority[];
+  /** Orders of the defects list; the first is the default. */
+  defectSorts: DefectSort[];
+  /** Sortable columns of the test case list. */
+  caseSorts: CaseSort[];
+  /** Kinds and statuses of lab devices, and statuses of exploratory sessions, in display order. */
+  deviceKinds: DeviceKind[];
+  deviceStatuses: DeviceStatus[];
+  sessionStatuses: SessionStatus[];
 }

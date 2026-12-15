@@ -9,8 +9,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
-import { th } from 'date-fns/locale/th';
+import { isValid, parseISO } from 'date-fns';
+import { relativeTimeText } from '@/lib/relative-time';
 import { TH } from './th';
 import { getCurrentLocale, setCurrentLocale } from './current';
 
@@ -26,11 +26,17 @@ const STORAGE_KEY = 'tmt.locale';
 export type TextValues = Readonly<Record<string, string | number | boolean | null | undefined>>;
 
 /**
+ * `Open|menu`: the lowercase words after a `|` tell apart two English texts that are the same
+ * word (the status "Open" and the menu item "Open"); they are never shown.
+ */
+const withoutContext = (text: string) => text.replace(/\|[a-z ]+$/, '');
+
+/**
  * Text in the chosen language; text that has no translation is returned unchanged. `{name}` marks
  * in the text are replaced by `values.name`, in English as well as in Thai.
  */
 export function translate(locale: Locale, text: string, values?: TextValues): string {
-  const base = locale === 'th' ? (TH[text] ?? text) : text;
+  const base = locale === 'th' ? (TH[text] ?? withoutContext(text)) : withoutContext(text);
   if (!values) return base;
   return base.replace(/\{(\w+)\}/g, (mark, name: string) =>
     name in values ? shown(values[name]) : mark,
@@ -99,14 +105,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
 export const useLocale = () => useContext(LocaleContext);
 
-/** `3 hours ago` / `3 ชั่วโมงที่แล้ว` in the chosen language. */
+/** `3 days ago` / `3 วันที่แล้ว` in the chosen language. */
 export function useRelativeTime(): (iso: string) => string {
   const { locale } = useLocale();
   return useCallback(
     (iso: string) => {
       const d = parseISO(iso);
       if (!isValid(d)) return '—';
-      return formatDistanceToNow(d, { addSuffix: true, ...(locale === 'th' && { locale: th }) });
+      return relativeTimeText(d, Date.now(), (text, values) => translate(locale, text, values));
     },
     [locale],
   );

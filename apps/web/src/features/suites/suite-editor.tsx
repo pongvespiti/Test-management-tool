@@ -33,6 +33,7 @@ import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { flatResolver } from '@/lib/form-errors';
+import { DefaultTemplateField } from './default-template-field';
 import { EnvTemplateEditor } from './env-template-editor';
 import { FieldDefsEditor } from './field-defs-editor';
 import {
@@ -235,6 +236,17 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="defaultTemplate"
+              render={({ field }) => (
+                <DefaultTemplateField
+                  value={field.value}
+                  onChange={field.onChange}
+                  readOnly={readOnly}
+                />
               )}
             />
             <FormField

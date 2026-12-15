@@ -18,6 +18,7 @@ function localised<T extends Readonly<Record<string, string>>>(names: T): T {
 export const CASE_PRIORITY_LABELS = localised(shared.CASE_PRIORITY_LABELS);
 export const CASE_STATUS_LABELS = localised(shared.CASE_STATUS_LABELS);
 export const DEFECT_PRIORITY_LABELS = localised(shared.DEFECT_PRIORITY_LABELS);
+export const DEFECT_SORT_LABELS = localised(shared.DEFECT_SORT_LABELS);
 export const DEFECT_SEVERITY_LABELS = localised(shared.DEFECT_SEVERITY_LABELS);
 export const DEFECT_STATUS_LABELS = localised(shared.DEFECT_STATUS_LABELS);
 export const DEVICE_KIND_LABELS = localised(shared.DEVICE_KIND_LABELS);
@@ -33,8 +34,15 @@ export const REQUIREMENT_SOURCE_LABELS = localised(shared.REQUIREMENT_SOURCE_LAB
 export const RESULT_LABELS = localised(shared.RESULT_LABELS);
 export const RESULT_SOURCE_LABELS = localised(shared.RESULT_SOURCE_LABELS);
 export const ROLE_LABELS = localised(shared.ROLE_LABELS);
+export const TIME_ENTRY_LABELS = localised(shared.TIME_ENTRY_LABELS);
 export const SESSION_NOTE_KIND_LABELS = localised(shared.SESSION_NOTE_KIND_LABELS);
 export const SESSION_STATUS_LABELS = localised(shared.SESSION_STATUS_LABELS);
 export const STAND_REQUEST_KIND_LABELS = localised(shared.STAND_REQUEST_KIND_LABELS);
 export const STAND_REQUEST_STATUS_LABELS = localised(shared.STAND_REQUEST_STATUS_LABELS);
 export const TOPIC_JUDGEMENT_LABELS = localised(shared.TOPIC_JUDGEMENT_LABELS);
+
+/** How each case template reads (the web owns the words; the templates come from GET /options). */
+export const CASE_TEMPLATE_LABELS = localised({
+  text: 'Text|template',
+  steps: 'Steps|template',
+} satisfies Record<shared.CaseTemplate, string>);

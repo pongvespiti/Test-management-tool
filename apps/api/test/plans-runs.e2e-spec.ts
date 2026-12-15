@@ -360,6 +360,8 @@ describe('results', () => {
     const detail = expectBody<RunCaseDetailDTO>(await viewer.get(`${P}/run-cases/${rc.id}`), 200);
     expect(detail.history.map((h) => h.status)).toEqual(['untested', 'ok', 'ng']);
     expect(detail).toMatchObject({ attachments: [], defects: [] });
+    // The library case's author is shown so a tester knows whom to ask.
+    expect(detail.caseCreatedBy?.displayName).toBeTruthy();
     expect((await viewer.put(`${P}/run-cases/${rc.id}/result`, { status: 'ok' })).status).toBe(403);
     expect((await viewer.get(`${P}/run-cases/999999`)).status).toBe(404);
   });

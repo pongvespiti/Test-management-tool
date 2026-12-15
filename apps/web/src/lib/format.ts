@@ -1,30 +1,51 @@
-import { format, formatDistanceToNow, isValid, parseISO } from 'date-fns';
+import { isValid, parseISO } from 'date-fns';
+import { formatLocalDate } from '@/lib/date-format';
+import { translateNow } from '@/lib/i18n';
 import { getCurrentLocale } from '@/lib/i18n/current';
+import { relativeTimeText } from '@/lib/relative-time';
 import { TH_NOUNS } from '@/lib/i18n/th/nouns';
 
 function toDate(value: string): Date {
   return parseISO(value);
 }
 
-/** `Oct 21, 2026` (accepts ISO date-time or `YYYY-MM-DD`). */
+/** `Oct 21, 2026` / `21 ต.ค. 2026` (accepts ISO date-time or `YYYY-MM-DD`). */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
   const d = toDate(value);
-  return isValid(d) ? format(d, 'MMM d, yyyy') : '—';
+  return isValid(d) ? formatLocalDate(d, 'date') : '—';
 }
 
-/** `Oct 21, 2026 14:05`. */
+/** `Dec 10` (`10 ธ.ค.`) in the current year, `Dec 10, 2027` otherwise. */
+export function formatShortDate(value: string | null | undefined, now = new Date()): string {
+  if (!value) return '—';
+  const d = toDate(value);
+  if (!isValid(d)) return '—';
+  return formatLocalDate(d, d.getFullYear() === now.getFullYear() ? 'dayMonth' : 'date');
+}
+
+/** `Nov 29, 2026 – Dec 20, 2026` (a missing side is `…`); null when both dates are missing. */
+export function formatDateSpan(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): string | null {
+  if (!start && !end) return null;
+  return `${start ? formatDate(start) : '…'} – ${end ? formatDate(end) : '…'}`;
+}
+
+/** `Oct 21, 2026 14:05` / `21 ต.ค. 2026 14:05`. */
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—';
   const d = toDate(value);
-  return isValid(d) ? format(d, 'MMM d, yyyy HH:mm') : '—';
+  return isValid(d) ? formatLocalDate(d, 'dateTime') : '—';
 }
 
-/** `3 hours ago`. */
+/** `3 days ago` (`3 วันที่แล้ว` while the app is in Thai): short, always one line. */
 export function formatRelative(value: string | null | undefined): string {
   if (!value) return '—';
   const d = toDate(value);
-  return isValid(d) ? formatDistanceToNow(d, { addSuffix: true }) : '—';
+  if (!isValid(d)) return '—';
+  return relativeTimeText(d, Date.now(), translateNow);
 }
 
 export function formatBytes(bytes: number): string {

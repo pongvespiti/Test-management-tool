@@ -25,6 +25,19 @@ export const MAX_LIBRARY_NOTE = 500;
 export const MAX_STAND_REQUEST_TITLE = 120;
 /** Builds side by side in the "By build" report (at least two). */
 export const MAX_MATRIX_BUILDS = 8;
+/** Most fixing teams one project may define. */
+export const MAX_DEFECT_TEAMS = 30;
+/** Filter and facet value of the defects sent to no fixing team (`?fixingTeamId=none,3`). */
+export const NO_FIXING_TEAM = 'none';
+/** Filter and facet value of the defects with no assignee (`?assigneeId=none,3`). */
+export const NO_ASSIGNEE = 'none';
+/** A defect open longer than this many days is "stuck" unless the project sets another number. */
+export const DEFAULT_DEFECT_STUCK_DAYS = 3;
+/** Range of the project's "stuck after N days" setting. */
+export const MIN_DEFECT_STUCK_DAYS = 1;
+export const MAX_DEFECT_STUCK_DAYS = 365;
+/** Most people one fixing team may list (the lead included). */
+export const MAX_DEFECT_TEAM_MEMBERS = 50;
 /** Most custom fields one suite may define. */
 export const MAX_SUITE_FIELDS = 40;
 

@@ -33,6 +33,7 @@ describe('suite mapping', () => {
       prefix: 'MBS',
       caseCount: 12,
       fieldDefs: defs,
+      defaultTemplate: 'text',
       createdAt: '2026-01-15T08:00:00.000Z',
     });
   });
@@ -69,7 +70,12 @@ describe('toCaseDTO', () => {
     const tree = buildSectionTree([sectionRow({ id: 1, name: 'Power' })]);
     const users = new Map([[1, { id: 1, username: 'alice', displayName: 'Alice' }]]);
     const dto = toCaseDTO(
-      caseRow({ sectionId: 1, reviewerId: 1, reviewRequestedAt: new Date('2026-02-01T00:00:00Z') }),
+      caseRow({
+        sectionId: 1,
+        ownerId: 1,
+        reviewerId: 1,
+        reviewRequestedAt: new Date('2026-02-01T00:00:00Z'),
+      }),
       'MBS',
       tree,
       users,
@@ -77,17 +83,19 @@ describe('toCaseDTO', () => {
     expect(dto).toMatchObject({
       displayId: 'MBS-036',
       sectionPath: ['Power'],
+      owner: { id: 1, username: 'alice', displayName: 'Alice' },
       createdBy: { id: 1, username: 'alice', displayName: 'Alice' },
       review: { reviewer: { id: 1 }, requestedAt: '2026-02-01T00:00:00.000Z', reviewedBy: null },
       steps: [],
       source: null,
     });
-    expect(caseUserIds(caseRow({ reviewedById: 5 }))).toEqual([1, 1, null, null, 5]);
+    expect(caseUserIds(caseRow({ reviewedById: 5 }))).toEqual([null, 1, 1, null, null, 5]);
   });
 
   it('stores every editable field in the version snapshot', () => {
     const data = versionData(caseRow({ title: 'x', custom: { reg: '40001' } as never }));
     expect(data).toMatchObject({ title: 'x', custom: { reg: '40001' }, status: 'ready' });
+    expect(data).toHaveProperty('ownerId');
     expect(data).not.toHaveProperty('id');
   });
 });

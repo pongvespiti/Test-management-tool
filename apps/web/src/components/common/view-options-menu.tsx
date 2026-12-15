@@ -1,0 +1,130 @@
+'use client';
+
+import { SlidersHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useT } from '@/lib/i18n';
+
+export interface ViewColumn {
+  id: string;
+  /** Shown in the menu (English; translated here). */
+  label: string;
+  /** A column that always stays (it cannot be unticked). */
+  locked?: boolean;
+}
+
+/** A "Group by" choice shown above the columns. */
+export interface ViewGrouping {
+  value: string;
+  /** Labels are English; translated here. */
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}
+
+/** A "Row height" choice (Comfortable / Compact) shown above the columns. */
+export interface ViewDensity {
+  compact: boolean;
+  onChange: (compact: boolean) => void;
+}
+
+/**
+ * "View options" of a list: tick the columns to show. Screen only; printed and exported reports
+ * are not affected. The hidden set is kept by the caller (`useHiddenColumns`).
+ */
+export function ViewOptionsMenu({
+  columns,
+  hidden,
+  onToggle,
+  onReset,
+  grouping,
+  density,
+}: {
+  columns: readonly ViewColumn[];
+  hidden: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  onReset: () => void;
+  grouping?: ViewGrouping;
+  density?: ViewDensity;
+}) {
+  const t = useT();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">
+          <SlidersHorizontal />
+          {t('View')}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        {grouping && (
+          <>
+            <DropdownMenuLabel>{t('Group by')}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={grouping.value} onValueChange={grouping.onChange}>
+              {grouping.options.map((o) => (
+                <DropdownMenuRadioItem
+                  key={o.value}
+                  value={o.value}
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  {t(o.label)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {density && (
+          <>
+            <DropdownMenuLabel>{t('Row height')}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={density.compact ? 'compact' : 'comfortable'}
+              onValueChange={(v) => density.onChange(v === 'compact')}
+            >
+              <DropdownMenuRadioItem value="comfortable" onSelect={(e) => e.preventDefault()}>
+                {t('Comfortable')}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="compact" onSelect={(e) => e.preventDefault()}>
+                {t('Compact')}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuLabel>{t('Columns')}</DropdownMenuLabel>
+        {columns.map((c) => (
+          <DropdownMenuCheckboxItem
+            key={c.id}
+            checked={c.locked ? true : !hidden.has(c.id)}
+            disabled={c.locked}
+            onCheckedChange={() => onToggle(c.id)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {t(c.label)}
+            {c.locked && (
+              <span className="ml-auto pl-2 text-xs text-muted-foreground">
+                {t('Always shown')}
+              </span>
+            )}
+          </DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={hidden.size === 0} onSelect={onReset}>
+          {t('Reset to default')}
+        </DropdownMenuItem>
+        <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">
+          {t('Kept in this browser. Printed and exported reports are not affected.')}
+        </p>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

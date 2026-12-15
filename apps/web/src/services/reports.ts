@@ -2,12 +2,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   filtersToParams,
+  safeFileName,
   type BuildMatrixDTO,
   type CompareDTO,
   type CompareSideDTO,
   type CoverageRowDTO,
   type DefectReportDTO,
   type ReleaseComparisonRowDTO,
+  type ReleaseSummaryDTO,
   type ReopenReportDTO,
   type ReportTrendDTO,
   type SavedViewDTO,
@@ -18,7 +20,7 @@ import {
   type TraceabilityDTO,
   type WorkloadRowDTO,
 } from '@tmt/shared';
-import { api } from './client';
+import { api, downloadFile } from './client';
 import { qk } from './keys';
 
 export interface ReportScope {
@@ -200,4 +202,43 @@ export function useScheduleReport(projectId: number, scope: { releaseId?: number
     queryFn: () => api.get<ScheduleDTO>(`/projects/${projectId}/reports/schedule`, params),
     ...keepFrame,
   });
+}
+
+/** Release summary query: the release, chosen builds (empty = all), `exclude` as sent (undefined = server default). */
+export interface ReleaseSummaryParams {
+  releaseId: number | null;
+  builds: readonly number[];
+  exclude?: string;
+}
+
+function releaseSummaryQuery(p: ReleaseSummaryParams) {
+  return {
+    releaseId: p.releaseId ?? undefined,
+    builds: p.builds.length ? p.builds.join(',') : undefined,
+    exclude: p.exclude,
+  };
+}
+
+export function useReleaseSummary(projectId: number, p: ReleaseSummaryParams) {
+  const params = releaseSummaryQuery(p);
+  return useQuery({
+    queryKey: qk.report(projectId, 'release-summary', params),
+    queryFn: () =>
+      api.get<ReleaseSummaryDTO>(`/projects/${projectId}/reports/release-summary`, params),
+    enabled: p.releaseId !== null,
+    ...keepFrame,
+  });
+}
+
+/** Saves the release summary workbook (Summary, Per build, By suite › section). */
+export function downloadReleaseSummary(
+  projectId: number,
+  p: ReleaseSummaryParams,
+  releaseName: string,
+) {
+  return downloadFile(
+    `/projects/${projectId}/reports/release-summary.xlsx`,
+    releaseSummaryQuery(p),
+    `${safeFileName(`${releaseName} release summary`, 'release-summary')}.xlsx`,
+  );
 }

@@ -47,44 +47,133 @@ const tester = { project: makeProject({ myRole: 'tester' }) };
 describe('PlansPage', () => {
   beforeEach(() => openUrl('/projects/3/plans'));
 
-  it('lists the plans with release, progress, judgement and status', async () => {
+  it('lists the plans grouped by release, with progress, judgement and status', async () => {
     stubApi();
     renderWithProviders(<PlansPage />, tester);
     const link = await screen.findByRole('link', { name: 'Unit operation test — ACU18' });
     expect(link).toHaveAttribute('href', '/projects/3/plans/7');
     const row = link.closest('tr')!;
-    expect(row).toHaveTextContent('26TR-TEAM-10-001');
-    expect(row).toHaveTextContent('Suite: Unit operation test · 10 run cases');
-    expect(row).toHaveTextContent('FW 2.4.0');
+    expect(row).toHaveTextContent('26TR-TEAM-10-001 · 1 run');
+    expect(row).toHaveTextContent('Suite: Unit operation test');
     expect(row).toHaveTextContent('8 OK · 1 NG · 1 untested');
     expect(row).toHaveTextContent('Suggested: NOT PASS');
     expect(row).toHaveTextContent('In progress');
     const done = screen.getByRole('link', { name: 'Adapter test' }).closest('tr')!;
     expect(done).toHaveTextContent('PASS');
     expect(done).toHaveTextContent('Oct 5, 2026');
-    expect(screen.getByRole('radio', { name: 'All (2)' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Completed (1)' })).toBeInTheDocument();
+    expect(screen.getByText('2 plans')).toBeInTheDocument();
+    expect(screen.getByText('1 in progress')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+
+    // Release groups in the order of the release list, with their dates; a group folds.
+    const groups = screen.getAllByRole('button', { name: /^Collapse / });
+    expect(groups.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Collapse FW 2.4.0',
+      'Collapse FW 3.0',
+    ]);
+    expect(groups[0]!.closest('tr')).toHaveTextContent('Oct 1, 2026 – Oct 31, 2026');
   });
 
-  it('keeps the release and status filters in the URL', async () => {
+  it('folds a release group and lists without groups on request', async () => {
+    stubApi();
+    const { user } = renderWithProviders(<PlansPage />, tester);
+    await screen.findByText('Adapter test');
+    await user.click(screen.getByRole('button', { name: 'Collapse FW 3.0' }));
+    expect(screen.queryByText('Adapter test')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand FW 3.0' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /View options/ }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'None' }));
+    expect(screen.queryByRole('button', { name: /^(Collapse|Expand) / })).not.toBeInTheDocument();
+    expect(screen.getByText('Adapter test')).toBeInTheDocument();
+    expect(window.localStorage.getItem('tmt:plansGroupBy')).toBe('none');
+    window.localStorage.clear();
+  });
+
+  it('keeps a release from a link and the status filter in the URL, without "+ Filter"', async () => {
     openUrl('/projects/3/plans?release=5');
-    const api = stubApi();
+    stubApi();
     const { user, rerender } = renderWithProviders(<PlansPage />, tester);
     expect(await screen.findByText('Unit operation test — ACU18')).toBeInTheDocument();
     expect(screen.queryByText('Adapter test')).not.toBeInTheDocument();
-    expect(api.find('GET', '/projects/3/plans')[0]!.query.get('releaseId')).toBe('5');
+    expect(
+      await screen.findByRole('button', { name: 'Remove filter Release' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/FW 2\.4\.0/, { selector: 'button *, button' })).toBeInTheDocument();
 
-    const release = screen.getByRole('combobox', { name: 'Filter by release' });
-    await waitFor(() => expect(release).toBeEnabled());
-    await user.click(release);
-    await user.click(await screen.findByRole('option', { name: 'FW 3.0' }));
+    // Per board 4A the list is grouped by release: no "+ Filter" and no project name on top.
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
+    expect(screen.queryByText('ACS Smart control')).not.toBeInTheDocument();
+    // The chip of the release given by the link still opens its menu.
+    await user.click(screen.getByRole('button', { name: 'Change filter Release' }));
+    await user.click(await screen.findByRole('checkbox', { name: /FW 3\.0/ }));
     expect(urlParams()).toEqual({ release: '6' });
     followUrl();
     rerender(<PlansPage />);
     expect(await screen.findByText('Adapter test')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('radio', { name: 'Completed (1)' }));
+    await user.click(screen.getByRole('radio', { name: 'Completed' }));
     expect(urlParams()).toEqual({ release: '6', status: 'completed' });
+  });
+
+  it('duplicates, exports and deletes from the row menu', async () => {
+    const api = stubApi({
+      'POST /projects/3/plans': (c: ApiCall) => makePlan({ id: 30, ...(c.body as object) }),
+      'DELETE /projects/3/plans/7': undefined,
+    });
+    const lead = { project: makeProject() };
+    const { user } = renderWithProviders(<PlansPage />, lead);
+    await screen.findByText('Adapter test');
+    const menu = () =>
+      user.click(screen.getByRole('button', { name: 'Actions for 26TR-TEAM-10-001' }));
+
+    await menu();
+    await user.click(await screen.findByRole('menuitem', { name: 'Duplicate…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Duplicate 26TR-TEAM-10-001' });
+    expect(within(dialog).getByRole('textbox', { name: 'Doc No.' })).toHaveValue('');
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue(
+      'Unit operation test — ACU18',
+    );
+    await user.type(within(dialog).getByRole('textbox', { name: 'Doc No.' }), '26TR-TEAM-11-009');
+    await user.click(within(dialog).getByRole('button', { name: 'Create test plan' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/plans')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/plans')[0]!.body).toMatchObject({
+      docNo: '26TR-TEAM-11-009',
+      title: 'Unit operation test — ACU18',
+      releaseId: 5,
+    });
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/plans/30'));
+
+    await menu();
+    await user.click(await screen.findByRole('menuitem', { name: 'Export Excel…' }));
+    expect(await screen.findByRole('dialog', { name: /Export/ })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await menu();
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.find('DELETE', '/projects/3/plans/7')).toHaveLength(1));
+  });
+
+  it('cannot delete a completed plan and hides Duplicate and Delete from viewers', async () => {
+    stubApi();
+    const lead = { project: makeProject() };
+    const { user, unmount } = renderWithProviders(<PlansPage />, lead);
+    await screen.findByText('Adapter test');
+    await user.click(screen.getByRole('button', { name: 'Actions for 26TR-TEAM-10-002' }));
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.keyboard('{Escape}');
+    unmount();
+
+    renderWithProviders(<PlansPage />, { project: makeProject({ myRole: 'viewer' }) });
+    await screen.findByText('Adapter test');
+    await user.click(screen.getByRole('button', { name: 'Actions for 26TR-TEAM-10-002' }));
+    expect(await screen.findByRole('menuitem', { name: 'Export Excel…' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Duplicate…' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
   });
 
   it('searches instantly and writes the text to the URL after a pause', async () => {

@@ -2,7 +2,17 @@
 
 import { CASE_PRIORITIES, CASE_TYPES, type SectionTreeDTO } from '@tmt/shared';
 import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS } from '@/lib/labels';
-import { Check, CheckCheck, ChevronDown, Move, Send, Tag, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  CheckCheck,
+  ChevronDown,
+  Move,
+  Send,
+  Tag,
+  Trash2,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 import { CasePriorityLabel } from '@/components/common/case-priority-label';
 import { confirmAction } from '@/components/common/confirm-host';
@@ -42,6 +52,7 @@ import { useProject } from '@/providers/project-provider';
 import { EDITABLE_STATUSES } from './case-form-model';
 import { matchLabel } from '@/components/common/combobox-select';
 import { SelectionBar } from '@/components/common/list-controls';
+import { UserSelect } from '@/components/common/user-select';
 import { AddToCaseSet } from '@/features/case-sets/add-to-case-set';
 import { ReviewerField } from './review-dialogs';
 import { TagsInput } from './tags-input';
@@ -52,11 +63,11 @@ type BulkAction = BulkCasesBody extends infer B
     : never
   : never;
 
-type BulkDialog = 'addTags' | 'removeTags' | 'submitReview' | null;
+type BulkDialog = 'addTags' | 'removeTags' | 'submitReview' | 'assignOwner' | null;
 
 const MENU_BUTTON = 'h-8 bg-card';
 
-/** Actions on the selected cases: move, status, priority, type, tags, review, delete. */
+/** Actions on the selected cases: owner, move, status, priority, type, tags, review, delete. */
 export function BulkActionsBar({
   suiteId,
   tree,
@@ -108,6 +119,16 @@ export function BulkActionsBar({
 
   return (
     <SelectionBar label={translateNow('{count} selected', { count })}>
+      <Button
+        size="sm"
+        variant="outline"
+        className={MENU_BUTTON}
+        onClick={() => setDialog('assignOwner')}
+      >
+        <UserRound />
+
+        {t('Assign owner')}
+      </Button>
       <Popover
         open={moveOpen}
         onOpenChange={(o) => {
@@ -326,7 +347,9 @@ export function BulkActionsBar({
                 ? `Add tags to ${count}`
                 : dialog === 'removeTags'
                   ? `Remove tags from ${count}`
-                  : `Submit ${count} for review`}
+                  : dialog === 'assignOwner'
+                    ? t('Assign owner to {count}', { count })
+                    : `Submit ${count} for review`}
             </DialogTitle>
           </DialogHeader>
           {(dialog === 'addTags' || dialog === 'removeTags') && (
@@ -343,6 +366,20 @@ export function BulkActionsBar({
                         'Tags removed',
                         'did not have them',
                       );
+                if (ok) setDialog(null);
+              }}
+            />
+          )}
+          {dialog === 'assignOwner' && (
+            <BulkOwnerForm
+              loading={bulk.isPending}
+              onCancel={() => setDialog(null)}
+              onSubmit={async (ownerId) => {
+                const ok = await run(
+                  { action: 'setOwner', ownerId },
+                  ownerId === null ? 'Owner cleared' : 'Owner assigned',
+                  'already had this owner',
+                );
                 if (ok) setDialog(null);
               }}
             />
@@ -414,6 +451,62 @@ function BulkTagsForm({
           onClick={() => void onSubmit(tags)}
         >
           {mode === 'addTags' ? t('Add tags') : t('Remove tags')}
+        </Button>
+      </DialogFooter>
+    </div>
+  );
+}
+
+function BulkOwnerForm({
+  loading,
+  onCancel,
+  onSubmit,
+}: {
+  loading: boolean;
+  onCancel: () => void;
+  onSubmit: (ownerId: number | null) => Promise<void>;
+}) {
+  const t = useT();
+  const { projectId } = useProject();
+  const [owner, setOwner] = useState<number | null>(null);
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-2">
+        <Label htmlFor={id}>{t('Owner')}</Label>
+        <UserSelect
+          id={id}
+          projectId={projectId}
+          value={owner}
+          onChange={setOwner}
+          roles={['tester', 'lead']}
+          clearable={false}
+        />
+        <p className="text-xs text-muted-foreground">
+          {t('The owner answers for the case. “Clear owner” leaves the cases without one.')}
+        </p>
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('Cancel')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={loading}
+          onClick={() => void onSubmit(null)}
+        >
+          {t('Clear owner')}
+        </Button>
+        <Button
+          type="button"
+          disabled={owner === null}
+          loading={loading}
+          onClick={() => void onSubmit(owner)}
+        >
+          <UserRound />
+
+          {t('Assign owner')}
         </Button>
       </DialogFooter>
     </div>

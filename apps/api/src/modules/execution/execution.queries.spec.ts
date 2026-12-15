@@ -7,6 +7,7 @@ import {
   runRow,
   suiteRow,
   groupByMock,
+  runCaseGroupBy,
 } from '../../../test/unit/fixtures.js';
 import { createPrismaMock } from '../../../test/unit/prisma-mock.js';
 import {
@@ -27,6 +28,7 @@ import {
   markPlanInProgress,
   nextRunSortOrder,
   runRefs,
+  timeByRun,
   runStepsOf,
   stepResultsOf,
 } from './execution.queries.js';
@@ -144,6 +146,22 @@ describe('execution DTO builders', () => {
     expect(db.runCase.groupBy).toHaveBeenCalledTimes(1);
   });
 
+  it('adds up the time recorded per run: cases (hands-on, waiting) and logged entries', async () => {
+    const { db } = createPrismaMock();
+    runCaseGroupBy(db.runCase.groupBy, {
+      time: [{ runId: 3, _sum: { elapsedSec: 90, waitingSec: null } }],
+    });
+    groupByMock(db.runTimeEntry.groupBy).mockResolvedValue([
+      { runId: 3, _sum: { seconds: 1800 } },
+      { runId: 4, _sum: { seconds: null } },
+    ] as never);
+    const map = await timeByRun(db, [3, 4, 5]);
+    expect(map.get(3)).toEqual({ elapsedSec: 90, waitingSec: 0, loggedSec: 1800 });
+    expect(map.get(4)).toEqual({ elapsedSec: 0, waitingSec: 0, loggedSec: 0 });
+    expect(map.get(5)).toEqual({ elapsedSec: 0, waitingSec: 0, loggedSec: 0 });
+    expect(await timeByRun(db, [])).toEqual(new Map());
+  });
+
   it('sums estimates per run with a parameterised query', async () => {
     const { db } = createPrismaMock();
     db.$queryRaw.mockResolvedValue([{ run_id: 3, total: 35, remaining: 5 }] as never);
@@ -170,8 +188,12 @@ describe('execution DTO builders', () => {
   it('builds run DTOs with suite, counts, estimate, source run and tester', async () => {
     const { db } = createPrismaMock();
     db.suite.findMany.mockResolvedValue([suiteRow()]);
-    groupByMock(db.runCase.groupBy).mockResolvedValue([
-      { runId: 3, status: 'ng', _count: { _all: 1 } },
+    runCaseGroupBy(db.runCase.groupBy, {
+      counts: [{ runId: 3, status: 'ng', _count: { _all: 1 } }],
+      time: [{ runId: 3, _sum: { elapsedSec: 600, waitingSec: 120 } }],
+    });
+    groupByMock(db.runTimeEntry.groupBy).mockResolvedValue([
+      { runId: 3, _sum: { seconds: 300 } },
     ] as never);
     db.$queryRaw.mockResolvedValue([{ run_id: 3, total: 10, remaining: 0 }] as never);
     db.testRun.findMany.mockResolvedValue([{ id: 2, code: 'SRC' }] as never);
@@ -193,6 +215,7 @@ describe('execution DTO builders', () => {
       suggestedJudgement: 'not_pass',
       sourceRun: { id: 2, code: 'SRC' },
       estimate: { totalMinutes: 10, remainingMinutes: 0 },
+      time: { elapsedSec: 600, waitingSec: 120, loggedSec: 300 },
     });
     expect(await buildRunDTOs(db, [])).toEqual([]);
   });
@@ -232,9 +255,18 @@ describe('execution DTO builders', () => {
       { ...runRow({ id: 4, planId: 7, code: 'KR_02', sourceRunId: 3 }), suite: { name: 'Modbus' } },
     ] as never);
     db.testRun.findMany.mockResolvedValueOnce([{ id: 3, code: 'KR_01' }] as never);
-    groupByMock(db.runCase.groupBy).mockResolvedValue([
-      { runId: 3, status: 'ok', _count: { _all: 2 } },
-      { runId: 4, status: 'ok_cond', _count: { _all: 1 } },
+    runCaseGroupBy(db.runCase.groupBy, {
+      counts: [
+        { runId: 3, status: 'ok', _count: { _all: 2 } },
+        { runId: 4, status: 'ok_cond', _count: { _all: 1 } },
+      ],
+      time: [
+        { runId: 3, _sum: { elapsedSec: 100, waitingSec: null } },
+        { runId: 4, _sum: { elapsedSec: 50, waitingSec: 30 } },
+      ],
+    });
+    groupByMock(db.runTimeEntry.groupBy).mockResolvedValue([
+      { runId: 4, _sum: { seconds: 600 } },
     ] as never);
     db.release.findMany.mockResolvedValue([{ id: 5, name: 'FW 2.4.0' }] as never);
     db.attachment.findMany.mockResolvedValue([
@@ -250,6 +282,7 @@ describe('execution DTO builders', () => {
       release: { id: 5, name: 'FW 2.4.0' },
       counts: { ok: 2, ok_cond: 1 },
       suggestedJudgement: 'pass_with_condition',
+      time: { elapsedSec: 150, waitingSec: 30, loggedSec: 600 },
       completedBy: { id: 1 },
       createdBy: { id: 1 },
       signedCopy: { id: 'a-1', url: '/api/v1/projects/10/attachments/a-1/download' },

@@ -4,6 +4,7 @@
  */
 import type { TestCase } from '@tmt/database';
 import {
+  can,
   normalizeText,
   roleAtLeast,
   type CaseStatus,
@@ -187,5 +188,29 @@ export async function assertReviewer(
   const role = u?.memberships[0]?.role;
   if (!u || !u.isActive || !(role === 'lead' || u.isAdmin)) {
     throw unprocessable('BAD_REVIEWER', 'The reviewer must be a lead of this project');
+  }
+}
+
+/**
+ * An owner must be an active member who can edit the library (tester or lead) or an administrator
+ * (422 BAD_OWNER). `null` / `undefined` need no check.
+ */
+export async function assertOwner(
+  db: Db,
+  projectId: number,
+  ownerId: number | null | undefined,
+): Promise<void> {
+  if (ownerId === null || ownerId === undefined) return;
+  const u = await db.user.findUnique({
+    where: { id: ownerId },
+    select: {
+      isAdmin: true,
+      isActive: true,
+      memberships: { where: { projectId }, select: { role: true } },
+    },
+  });
+  const role = u?.memberships[0]?.role;
+  if (!u || !u.isActive || !(u.isAdmin || (role && can(role, 'writeLibrary')))) {
+    throw unprocessable('BAD_OWNER', 'The owner must be a tester or lead of this project');
   }
 }

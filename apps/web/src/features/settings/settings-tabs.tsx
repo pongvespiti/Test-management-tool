@@ -7,7 +7,7 @@ import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 
-/** Tab bar of the project Settings page: General · Report templates · Integrations. */
+/** Tab bar of the project Settings page: General · Report templates · Fixing teams · Integrations. */
 export function SettingsTabs() {
   const t = useT();
   const { projectId } = useProject();
@@ -15,6 +15,7 @@ export function SettingsTabs() {
   const tabs = [
     { label: 'General', href: routes.settingsGeneral(projectId) },
     { label: 'Report templates', href: routes.settingsTemplates(projectId) },
+    { label: 'Fixing teams', href: routes.settingsTeams(projectId) },
     { label: 'Integrations', href: routes.settingsIntegrations(projectId) },
   ];
   if (!tabs.some((tab) => pathname.startsWith(tab.href))) return null;
@@ -32,7 +33,7 @@ export function SettingsTabs() {
               current && 'border-primary text-foreground',
             )}
           >
-            {tab.label}
+            {t(tab.label)}
           </Link>
         );
       })}

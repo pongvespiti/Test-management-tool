@@ -1,12 +1,18 @@
 'use client';
 
-import { DEFECT_PRIORITIES, DEFECT_SEVERITIES, type DefectDTO } from '@tmt/shared';
+import {
+  DEFECT_PRIORITIES,
+  DEFECT_SEVERITIES,
+  type DefectDTO,
+  type DefectTeamDTO,
+} from '@tmt/shared';
 import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { Link2 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { BuildSelect } from '@/components/common/build-select';
+import { AssigneeSelect } from '@/components/common/assignee-select';
+import { FixingTeamSelect } from '@/components/common/fixing-team-select';
 import { ReleaseSelect } from '@/components/common/release-select';
-import { UserSelect } from '@/components/common/user-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +34,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { translateNow, useT } from '@/lib/i18n';
+import { useDefectTeams } from '@/services/defect-teams';
 import { useCreateDefect, useUpdateDefect } from '@/services/defects';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -73,6 +80,22 @@ export function DefectForm({
   });
 
   const releaseId = useWatch({ control: form.control, name: 'releaseId' });
+  const teams = useDefectTeams(projectId);
+  const teamId = useWatch({ control: form.control, name: 'fixingTeamId' });
+  const chosenTeam = (teams.data ?? []).find((x) => x.id === teamId) ?? null;
+
+  /**
+   * Choosing a team puts its lead in Assignee when nobody is chosen yet (or the previous team's
+   * lead is); the person can still be changed afterwards.
+   */
+  const pickTeam = (team: DefectTeamDTO | null, previous: unknown) => {
+    form.setValue('fixingTeamId', team?.id ?? null, { shouldDirty: true });
+    const assignee = idValue(form.getValues('assigneeId'));
+    const previousLead = (teams.data ?? []).find((x) => x.id === previous)?.lead?.id ?? null;
+    if (team?.lead && (assignee === null || assignee === previousLead)) {
+      form.setValue('assigneeId', team.lead.id, { shouldDirty: true });
+    }
+  };
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -134,7 +157,7 @@ export function DefectForm({
             </FormItem>
           )}
         />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <FormField
             control={form.control}
             name="severity"
@@ -185,24 +208,6 @@ export function DefectForm({
           />
           <FormField
             control={form.control}
-            name="assigneeId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Assignee')}</FormLabel>
-                <FormControl>
-                  <UserSelect
-                    projectId={projectId}
-                    placeholder={t('Unassigned')}
-                    value={idValue(field.value)}
-                    onChange={field.onChange}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
             name="releaseId"
             render={({ field }) => (
               <FormItem>
@@ -211,6 +216,47 @@ export function DefectForm({
                   <ReleaseSelect
                     projectId={projectId}
                     value={idValue(field.value)}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="fixingTeamId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Fixing team')}</FormLabel>
+                <FormControl>
+                  <FixingTeamSelect
+                    projectId={projectId}
+                    value={idValue(field.value)}
+                    onChange={(team) => pickTeam(team, field.value)}
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t('Sending a defect to a team assigns the team lead.')}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="assigneeId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Assignee')}</FormLabel>
+                <FormControl>
+                  <AssigneeSelect
+                    projectId={projectId}
+                    team={chosenTeam}
+                    value={idValue(field.value)}
+                    keep={defect?.assignee ?? null}
                     onChange={field.onChange}
                   />
                 </FormControl>

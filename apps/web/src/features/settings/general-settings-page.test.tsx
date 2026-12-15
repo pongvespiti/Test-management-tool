@@ -58,6 +58,7 @@ describe('GeneralSettingsPage', () => {
       description: null,
       docNoPattern: 'TR-{SEQ}',
       requireCaseReview: false,
+      defectStuckDays: 3,
     });
     await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(name).toHaveValue('ACS Smart control');
@@ -73,6 +74,25 @@ describe('GeneralSettingsPage', () => {
     await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
     expect(api.find('PATCH', '/projects/3')[0]!.body).toMatchObject({ requireCaseReview: true });
     expect(await screen.findByText(/All changes saved/)).toBeInTheDocument();
+  });
+
+  it('saves the days after which an open defect counts as stuck, within the server limits', async () => {
+    const { user, api } = renderPage();
+    const days = await screen.findByLabelText('Stuck after (days)');
+    await waitFor(() => expect(days).toBeEnabled());
+    expect(days).toHaveValue(3);
+    expect(days).toHaveAttribute('min', '1');
+    expect(days).toHaveAttribute('max', '365');
+    expect(screen.getByText(/1–365 days/)).toBeInTheDocument();
+    await user.clear(days);
+    await user.type(days, '400');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(api.find('PATCH', '/projects/3')).toHaveLength(0);
+    await user.clear(days);
+    await user.type(days, '5');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3')[0]!.body).toMatchObject({ defectStuckDays: 5 });
   });
 
   it('archives after a confirmation and restores directly', async () => {
@@ -102,6 +122,7 @@ describe('GeneralSettingsPage', () => {
     expect(screen.getByLabelText('Name')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Document number pattern')).toHaveAttribute('readonly');
     expect(screen.getByRole('switch')).toBeDisabled();
+    expect(screen.getByLabelText('Stuck after (days)')).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Insert/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Archive project' })).not.toBeInTheDocument();
@@ -133,6 +154,33 @@ describe('unknownTokens', () => {
         limits: { A: 3, B: 6, C: 5, D: 8, fRows: 8, fCols: 4 },
       },
     });
+  });
+
+  it('saves the release quality gate and refuses numbers out of range', async () => {
+    const { user, api } = renderPage();
+    const card = within(await screen.findByRole('generic', { name: 'Release quality gate' }));
+    const passRate = card.getByLabelText('Least pass rate (%)');
+    expect(passRate).toHaveValue(95);
+    await user.clear(passRate);
+    await user.type(passRate, '101');
+    await user.click(card.getByRole('button', { name: 'Save quality gate' }));
+    expect(card.getByRole('alert')).toHaveTextContent('Use whole numbers');
+    expect(api.find('PATCH', '/projects/3')).toHaveLength(0);
+    await user.clear(passRate);
+    await user.type(passRate, '90');
+    await user.clear(card.getByLabelText('Most open Major defects'));
+    await user.type(card.getByLabelText('Most open Major defects'), '5');
+    await user.click(card.getByRole('button', { name: 'Save quality gate' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3')[0]!.body).toEqual({
+      releaseGate: { maxOpenCritical: 0, maxOpenMajor: 5, minExecutedPct: 95, minPassRatePct: 90 },
+    });
+  });
+
+  it('shows the release quality gate read-only to non-leads', async () => {
+    renderPage(makeProject({ myRole: 'tester' }));
+    expect(await screen.findByLabelText('Least pass rate (%)')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save quality gate' })).not.toBeInTheDocument();
   });
 
   it('saves the table colours with the stored view settings and warns about low contrast', async () => {

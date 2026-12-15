@@ -31,6 +31,17 @@ function textsInSources(): Map<string, string> {
   return out;
 }
 
+/** `label: '…'` texts of menu and column lists (translated where they are drawn, `t(item.label)`). */
+function labelTexts(): Set<string> {
+  const out = new Set<string>();
+  for (const file of sourceFiles(SRC)) {
+    const src = fs.readFileSync(file, 'utf8');
+    for (const m of src.matchAll(/\blabel:\s*(['"])((?:\\.|(?!\1).)+)\1/g))
+      out.add(m[2]!.replace(/\\(['"])/g, '$1'));
+  }
+  return out;
+}
+
 /** English texts handed to helpers that translate them: page titles and the toasts. */
 function textsGivenToHelpers(): Map<string, string> {
   const out = new Map<string, string>();
@@ -130,7 +141,11 @@ describe('Thai wording', () => {
     }
     expect(twice).toEqual([]);
     const used = textsInSources();
-    const stale = Object.keys(TH).filter((en) => !used.has(en) && !en.includes('{'));
+    const labels = labelTexts();
+    const given = textsGivenToHelpers();
+    const stale = Object.keys(TH).filter(
+      (en) => !used.has(en) && !labels.has(en) && !given.has(en) && !en.includes('{'),
+    );
     // Words of the menu and labels are also looked up by their value (`t(label)`), so only report
     // texts that look like page copy; the list stays small.
     expect(stale.length).toBeLessThan(400);

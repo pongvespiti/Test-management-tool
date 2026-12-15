@@ -28,7 +28,6 @@ import {
   useLinkSessionDefect,
   useRemoveSessionNote,
   useSession,
-  useSessionAction,
   useUnlinkSessionDefect,
   useUpdateSession,
   type SessionAction,
@@ -46,7 +45,8 @@ import { SectionCard } from '../reports/report-ui';
 import { NoteKindBadge, SessionStatusBadge } from './session-badges';
 import { formatMinutes, timeBox } from './session-format';
 import { SessionForm } from './session-form';
-import { useNow } from './sessions-page';
+import { nextSessionAction, SESSION_ACTION_TEXT, useSessionRunner } from './session-actions';
+import { useNow } from '@/hooks/use-now';
 
 /** Route `/projects/[projectId]/sessions/[sessionId]`. */
 export function SessionDetailPage() {
@@ -93,10 +93,10 @@ export function SessionDetailPage() {
   return <SessionDetail session={session.data} />;
 }
 
-const ACTIONS: Record<SessionAction, { label: string; done: string; icon: ReactNode }> = {
-  start: { label: 'Start session', done: 'started', icon: <Play /> },
-  complete: { label: 'Complete session', done: 'completed', icon: <Pause /> },
-  resume: { label: 'Resume session', done: 'resumed', icon: <RotateCcw /> },
+const ACTION_ICONS: Record<SessionAction, ReactNode> = {
+  start: <Play />,
+  complete: <Pause />,
+  resume: <RotateCcw />,
 };
 
 function SessionDetail({ session }: { session: SessionDTO }) {
@@ -105,7 +105,7 @@ function SessionDetail({ session }: { session: SessionDTO }) {
   const { user } = useAuth();
   const router = useRouter();
   const editor = useModalTarget<'edit'>();
-  const act = useSessionAction(projectId);
+  const runner = useSessionRunner(projectId);
   const remove = useDeleteSession(projectId);
   const running = session.status === 'in_progress';
   const now = useNow(15_000, running);
@@ -115,17 +115,7 @@ function SessionDetail({ session }: { session: SessionDTO }) {
     canExecute &&
     (role === 'lead' || user?.id === session.owner?.id || user?.id === session.createdBy?.id);
 
-  const next: SessionAction | null =
-    session.status === 'planned' ? 'start' : running ? 'complete' : 'resume';
-
-  const run = async (action: SessionAction) => {
-    try {
-      await act.mutateAsync({ sessionId: session.id, action });
-      notifySuccess(`${session.key} ${ACTIONS[action].done}.`);
-    } catch (err) {
-      notifyError(err, translateNow('Could not {action} the session', { action }));
-    }
-  };
+  const next = nextSessionAction(session.status);
 
   const del = () =>
     confirmDelete(
@@ -164,12 +154,10 @@ function SessionDetail({ session }: { session: SessionDTO }) {
                   <Trash2 /> {t('Delete')}
                 </Button>
               )}
-              {next && (
-                <Button onClick={() => void run(next)} loading={act.isPending}>
-                  {ACTIONS[next].icon}
-                  {ACTIONS[next].label}
-                </Button>
-              )}
+              <Button onClick={() => void runner.run(session, next)} loading={runner.pending}>
+                {ACTION_ICONS[next]}
+                {t(SESSION_ACTION_TEXT[next].label)}
+              </Button>
             </>
           )
         }

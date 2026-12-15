@@ -11,7 +11,7 @@ import {
   transitionLabel,
   workflowIndex,
 } from './defect-model';
-import { sameSet } from './defects-page';
+import { sameSet } from './defect-views';
 import { applyDefectsPatch, parseDefectsUrl } from './use-defects-url-state';
 
 describe('defect form values', () => {
@@ -65,6 +65,7 @@ describe('defect form values', () => {
       fixedIn: '',
       foundInBuildId: null,
       fixedInBuildId: null,
+      fixingTeamId: null,
       environment: '',
       externalKey: '',
     });
@@ -101,6 +102,7 @@ describe('defect form values', () => {
       fixedIn: '',
       foundInBuildId: 8,
       fixedInBuildId: null,
+      fixingTeamId: null,
       environment: 'Env',
     });
   });
@@ -116,12 +118,17 @@ describe('workflow wording', () => {
     expect(transitionLabel('closed', 'reopened')).toBe('Reopen');
     expect(transitionLabel('new', 'rejected')).toBe('Reject');
     expect(transitionLabel('open', 'new')).toBe('New');
+    expect(transitionLabel('open', 'assigned')).toBe('Assign');
+    expect(transitionLabel('in_progress', 'assigned')).toBe('Back to assigned');
+    expect(transitionLabel('resolved', 'ready_for_verification')).toBe('Send for verification');
   });
 
   it('puts forward transitions first', () => {
     expect(isForward('new', 'open')).toBe(true);
     expect(isForward('in_progress', 'open')).toBe(false);
     expect(isForward('open', 'rejected')).toBe(false);
+    expect(isForward('open', 'assigned')).toBe(true);
+    expect(isForward('in_progress', 'assigned')).toBe(false);
     expect(orderTransitions('open', ['rejected', 'in_progress', 'resolved'])).toEqual([
       'in_progress',
       'resolved',
@@ -132,7 +139,9 @@ describe('workflow wording', () => {
   it('places statuses on the main path', () => {
     expect(workflowIndex('new')).toBe(0);
     expect(workflowIndex('reopened')).toBe(1);
-    expect(workflowIndex('closed')).toBe(4);
+    expect(workflowIndex('assigned')).toBe(2);
+    expect(workflowIndex('ready_for_verification')).toBe(5);
+    expect(workflowIndex('closed')).toBe(6);
     expect(workflowIndex('rejected')).toBe(-1);
   });
 });
@@ -193,6 +202,7 @@ describe('defect prefill from a run case', () => {
       actualResult: '  ',
       remark: '',
       elapsedSec: 0,
+      waitingSec: 0,
       timerStartedAt: null,
       stepResults: [
         { status: 'ok' as const, actual: '' },
@@ -221,22 +231,42 @@ describe('defects URL state', () => {
       q: '',
       status: [],
       severity: [],
-      releaseId: null,
-      buildId: null,
-      assignee: null,
+      priority: [],
+      releaseIds: [],
+      buildIds: [],
+      assignees: [],
+      teamIds: [],
+      stuck: false,
       page: 1,
+      size: null,
+      sort: null,
+      selected: null,
     });
-    expect(parse('q=fan&status=open,x,new&severity=minor&release=4&assignee=me&page=3')).toEqual({
+    expect(
+      parse(
+        'q=fan&status=open,x,new&severity=minor&priority=high&release=4,5&assignee=me&team=none,3&stuck=1&page=3&size=50&sort=severity&open=12',
+      ),
+    ).toEqual({
       q: 'fan',
       status: ['new', 'open'],
       severity: ['minor'],
-      releaseId: 4,
-      buildId: null,
-      assignee: 'me',
+      priority: ['high'],
+      releaseIds: [4, 5],
+      buildIds: [],
+      assignees: ['me'],
+      teamIds: ['none', 3],
+      stuck: true,
       page: 3,
+      size: 50,
+      sort: 'severity',
+      selected: 12,
     });
-    expect(parse('assignee=7&page=0').assignee).toBe(7);
+    expect(parse('assignee=7,me&page=0').assignees).toEqual(['me', 7]);
+    expect(parse('team=x,5,5').teamIds).toEqual([5]);
+    expect(parse('assignee=none,7').assignees).toEqual(['none', 7]);
+    expect(parse('stuck=yes').stuck).toBe(false);
     expect(parse('page=-2').page).toBe(1);
+    expect(parse('sort=bogus').sort).toBeNull();
   });
 
   it('applies patches and resets the page on filter changes', () => {
@@ -245,8 +275,8 @@ describe('defects URL state', () => {
         q: ' fan ',
         status: ['open'],
         severity: ['major', 'minor'],
-        releaseId: 4,
-        assignee: 2,
+        releaseIds: [4],
+        assignees: [2],
       }),
     ).toEqual({ q: 'fan', status: 'open', severity: 'major,minor', release: '4', assignee: '2' });
     expect(
@@ -254,12 +284,27 @@ describe('defects URL state', () => {
         q: '',
         status: [],
         severity: [],
-        releaseId: null,
-        assignee: null,
+        releaseIds: [],
+        assignees: [],
       }),
     ).toEqual({});
+    expect(patch('page=2', { teamIds: ['none', 3] })).toEqual({ team: 'none,3' });
+    expect(patch('team=3&page=2', { teamIds: [] })).toEqual({});
+    expect(patch('page=2', { stuck: true, assignees: ['none'] })).toEqual({
+      stuck: '1',
+      assignee: 'none',
+    });
+    expect(patch('stuck=1', { stuck: false })).toEqual({});
     expect(patch('q=a', { page: 4 })).toEqual({ q: 'a', page: '4' });
     expect(patch('q=a&page=4', { page: 1 })).toEqual({ q: 'a' });
+    expect(patch('q=a', { size: 100 })).toEqual({ q: 'a', size: '100' });
+  });
+
+  it('keeps the page when a row is picked, and restarts it when the sort changes', () => {
+    expect(patch('page=3', { selected: 12 })).toEqual({ page: '3', open: '12' });
+    expect(patch('page=3&open=12', { selected: null })).toEqual({ page: '3' });
+    expect(patch('page=3&open=12', { sort: 'priority' })).toEqual({ sort: 'priority', open: '12' });
+    expect(patch('sort=priority', { sort: null })).toEqual({});
   });
 
   it('compares status sets', () => {

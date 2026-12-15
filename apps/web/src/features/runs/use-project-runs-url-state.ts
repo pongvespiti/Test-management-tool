@@ -3,24 +3,28 @@
 import { PLAN_STATUSES, type PlanStatus } from '@tmt/shared';
 import { useCallback, useMemo } from 'react';
 import { toId } from '@/lib/forms';
+import { idsOf, peopleOf, type PersonPick } from '@/lib/url-lists';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+
+export type TesterPick = PersonPick;
 
 export interface ProjectRunsUrlState {
   q: string;
   planStatus: PlanStatus[];
-  /** Only the runs of this plan, or null = every plan. */
-  planId: number | null;
+  /** Only the runs of these plans; empty = every plan. */
+  planIds: number[];
   /** The suite's topic, or null = every topic. */
   topic: string | null;
-  /** One sub-topic (suite), or null = every sub-topic. */
-  suiteId: number | null;
-  /** A user id, `'me'` (resolved by the page) or null = anyone. */
-  tester: number | 'me' | null;
-  buildId: number | null;
+  /** Sub topics (suites); empty = every sub topic. */
+  suiteIds: number[];
+  testers: TesterPick[];
+  buildIds: number[];
   /** Inclusive `YYYY-MM-DD` range; either end may be open. */
   from: string | null;
   to: string | null;
   page: number;
+  /** Rows per page chosen in the footer, or null = the server's default. */
+  size: number | null;
 }
 
 export type ProjectRunsUrlPatch = Partial<ProjectRunsUrlState>;
@@ -37,9 +41,8 @@ function statusesOf(value: string | null): PlanStatus[] {
   return PLAN_STATUSES.filter((s) => wanted.has(s));
 }
 
-/** Filters of `?q=&plan=4&topic=System%20test&suite=6&status=draft,in_progress&tester=me&build=8&from=2026-12-01&to=2026-12-18&page=`. */
+/** Filters of `?q=&plan=4,5&topic=System%20test&suite=6&status=draft&tester=me,3&build=8&from=&to=&page=&size=`. */
 export function parseProjectRunsUrl(params: URLSearchParams): ProjectRunsUrlState {
-  const tester = params.get('tester');
   let from = dateOf(params.get('from'));
   let to = dateOf(params.get('to'));
   // A hand-edited range the wrong way round is read the right way round.
@@ -47,14 +50,15 @@ export function parseProjectRunsUrl(params: URLSearchParams): ProjectRunsUrlStat
   return {
     q: params.get('q') ?? '',
     planStatus: statusesOf(params.get('status')),
-    planId: toId(params.get('plan')),
+    planIds: idsOf(params.get('plan')),
     topic: params.get('topic')?.trim() || null,
-    suiteId: toId(params.get('suite')),
-    tester: tester === 'me' ? 'me' : toId(tester),
-    buildId: toId(params.get('build')),
+    suiteIds: idsOf(params.get('suite')),
+    testers: peopleOf(params.get('tester')),
+    buildIds: idsOf(params.get('build')),
     from,
     to,
     page: Math.max(1, toId(params.get('page')) ?? 1),
+    size: toId(params.get('size')),
   };
 }
 
@@ -68,15 +72,17 @@ export function applyProjectRunsPatch(
     if (value === null || value === undefined || value === '') next.delete(key);
     else next.set(key, value);
   };
+  const list = (values: readonly (number | string)[] | undefined) => values?.join(',') || null;
   if ('q' in patch) set('q', patch.q?.trim());
   if ('topic' in patch) set('topic', patch.topic);
-  if ('suiteId' in patch) set('suite', patch.suiteId ? String(patch.suiteId) : null);
-  if ('planId' in patch) set('plan', patch.planId ? String(patch.planId) : null);
-  if ('planStatus' in patch) set('status', patch.planStatus?.join(','));
-  if ('tester' in patch) set('tester', patch.tester === null ? null : String(patch.tester));
-  if ('buildId' in patch) set('build', patch.buildId ? String(patch.buildId) : null);
+  if ('suiteIds' in patch) set('suite', list(patch.suiteIds));
+  if ('planIds' in patch) set('plan', list(patch.planIds));
+  if ('planStatus' in patch) set('status', list(patch.planStatus));
+  if ('testers' in patch) set('tester', list(patch.testers));
+  if ('buildIds' in patch) set('build', list(patch.buildIds));
   if ('from' in patch) set('from', patch.from);
   if ('to' in patch) set('to', patch.to);
+  if ('size' in patch) set('size', patch.size ? String(patch.size) : null);
   if ('page' in patch) set('page', patch.page && patch.page > 1 ? String(patch.page) : null);
   else next.delete('page');
   return next;
@@ -93,6 +99,16 @@ export function useProjectRunsUrlState() {
     (patch: ProjectRunsUrlPatch) => setParams((prev) => applyProjectRunsPatch(prev, patch)),
     [setParams],
   );
-  const clear = useCallback(() => setParams(() => new URLSearchParams()), [setParams]);
+  // "Clear all" keeps the chosen page size.
+  const clear = useCallback(
+    () =>
+      setParams((prev) => {
+        const next = new URLSearchParams();
+        const size = prev.get('size');
+        if (size) next.set('size', size);
+        return next;
+      }),
+    [setParams],
+  );
   return { ...state, update, clear };
 }

@@ -80,6 +80,8 @@ export function projectRow(overrides: Partial<Project> = {}): Project {
     envDimensions: [],
     deviceLibrary: null,
     deviceTableSettings: null,
+    defectStuckDays: 3,
+    releaseGate: null,
     createdById: 1,
     createdAt: T0,
     updatedAt: T0,
@@ -112,6 +114,7 @@ export function suiteRow(overrides: Partial<Suite> = {}): Suite {
     topic: null,
     fieldDefs: [],
     envTemplate: [],
+    defaultTemplate: 'text',
     nextSeq: 1,
     sortOrder: 0,
     isArchived: false,
@@ -144,6 +147,7 @@ export function caseRow(overrides: Partial<TestCase> = {}): TestCase {
     code: null,
     title: 'Power ON from app',
     caseType: 'Normal',
+    ownerId: null,
     status: 'ready',
     priority: 'medium',
     tags: [],
@@ -218,6 +222,7 @@ export function defectRow(overrides: Partial<Defect> = {}): Defect {
     priority: 'medium',
     status: 'new',
     assigneeId: null,
+    fixingTeamId: null,
     reporterId: 1,
     releaseId: null,
     foundIn: null,
@@ -349,6 +354,7 @@ export function runCaseRow(overrides: Partial<RunCase> = {}): RunCase {
     executedById: null,
     executedAt: null,
     elapsedSec: null,
+    waitingSec: null,
     createdAt: T0,
     updatedAt: T0,
     ...overrides,
@@ -367,6 +373,7 @@ export function runCaseResultRow(overrides: Partial<RunCaseResult> = {}): RunCas
     executedById: 1,
     executedAt: T0,
     elapsedSec: null,
+    waitingSec: null,
     ...overrides,
   };
 }
@@ -394,6 +401,16 @@ export function reportTemplateRow(overrides: Partial<ReportTemplate> = {}): Repo
  */
 export function groupByMock(fn: unknown): jest.Mock<(...args: unknown[]) => Promise<unknown>> {
   return fn as jest.Mock<(...args: unknown[]) => Promise<unknown>>;
+}
+
+/**
+ * Stubs `db.runCase.groupBy`, which answers two questions: result counts per run and (when the call
+ * has `_sum`) the time recorded per run.
+ */
+export function runCaseGroupBy(fn: unknown, rows: { counts?: unknown[]; time?: unknown[] }): void {
+  groupByMock(fn).mockImplementation(async (args) =>
+    (args as { _sum?: unknown })._sum ? (rows.time ?? []) : (rows.counts ?? []),
+  );
 }
 
 // ---------------------------------------------------------------- JUnit XML samples

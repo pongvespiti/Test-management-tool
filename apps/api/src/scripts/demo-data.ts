@@ -29,6 +29,8 @@ export const DEMO_USERS: readonly DemoUser[] = [
   { username: 'demo.lead', displayName: 'Demo Lead', role: 'lead' },
   { username: 'demo.manager', displayName: 'Demo Manager', role: 'manager' },
   { username: 'demo.tester', displayName: 'Demo Tester', role: 'tester' },
+  { username: 'demo.dev1', displayName: 'Demo Developer One', role: 'developer' },
+  { username: 'demo.dev2', displayName: 'Demo Developer Two', role: 'developer' },
   { username: 'demo.viewer', displayName: 'Demo Viewer', role: 'viewer' },
 ];
 
@@ -58,6 +60,12 @@ export const DEMO_BUILDS = [
     name: '1.0.0(2.0.0)',
     notes: 'Bug fixes found in 1.0.0(1.0.0)',
     builtDate: '2026-11-09',
+  },
+  {
+    release: 0,
+    name: '1.0.0(3.0.0)',
+    notes: 'Release candidate',
+    builtDate: '2026-11-16',
   },
   { release: 1, name: '1.1.0(1.0.0)', notes: 'First build of the next step', builtDate: null },
 ] as const;
@@ -136,6 +144,7 @@ export const DEMO_SUITES: readonly DemoSuite[] = [
       'Write setpoint': [
         ['Write setpoint 25 °C', 'Normal', 'high'],
         ['Write setpoint out of range', 'Abnormal', 'medium'],
+        ['Setpoint upper limit is 30 °C', 'Boundary', 'high'],
       ],
       'Error handling': [['Timeout when the unit is off', 'Abnormal', 'high']],
     },
@@ -360,7 +369,7 @@ export const DEMO_RUNS: readonly DemoRun[] = [
       ...APP,
       ...ADAPTER_UNIT_B,
     },
-    build: '1.0.0(2.0.0)',
+    build: '1.0.0(3.0.0)',
     holder: 'lead',
     dueInDays: 14,
   },
@@ -374,7 +383,7 @@ export const DEMO_RUNS: readonly DemoRun[] = [
       ...APP,
       ...ADAPTER_UNIT_B,
     },
-    build: '1.0.0(2.0.0)',
+    build: '1.0.0(3.0.0)',
     holder: 'lead',
     dueInDays: 14,
   },
@@ -395,8 +404,16 @@ export const DEMO_RESULT_PATTERN: readonly ResultStatus[] = [
   'ok',
 ];
 
+/** Fixing teams of the demo project; the lead gets the defects sent to the team. */
+export const DEMO_TEAMS: readonly { name: string; lead: string; members: readonly string[] }[] = [
+  { name: 'App', lead: 'demo.dev1', members: ['demo.dev2'] },
+  { name: 'Firmware', lead: 'demo.dev2', members: [] },
+];
+
 export interface DemoDefect {
   title: string;
+  /** Name of a team in DEMO_TEAMS the defect is sent to (its lead becomes the assignee). */
+  fixingTeam?: string;
   severity: DefectSeverity;
   priority: 'high' | 'medium' | 'low';
   steps?: string;
@@ -407,16 +424,23 @@ export interface DemoDefect {
   fixedInBuild?: string;
   /** Linked to the first NG result of the demo runs. */
   linkToFirstNg?: boolean;
+  /** Linked to the NG result with this index (in run order), for the release summary sources. */
+  linkToNg?: number;
+  /** Closed after the retest (needs `fixedInBuild`). */
+  closed?: boolean;
   /** Times the defect is reopened after it was resolved (needs `resolved`); the last move is Resolved again. */
   reopens?: number;
   /** Moved to Resolved (needs `fixedInBuild`): its failed case waits for a retest on that build. */
   resolved?: boolean;
   comment?: string;
+  /** Days since it was reported (the seed backdates it, so the Stuck view of Defects has data). */
+  ageDays?: number;
 }
 
 export const DEMO_DEFECTS: readonly DemoDefect[] = [
   {
     title: 'Mode switch to Dry ignored while defrost is running',
+    fixingTeam: 'Firmware',
     severity: 'major',
     priority: 'high',
     steps: '1. Run Heat until defrost starts\n2. Press MODE to select Dry',
@@ -428,12 +452,15 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     resolved: true,
     reopens: 1,
     comment: 'Reproduced on bench unit A with firmware 1.0.0-rc1.',
+    ageDays: 2,
   },
   {
     title: 'App shows offline for 10 s after a router reboot',
+    fixingTeam: 'App',
     severity: 'minor',
     priority: 'medium',
     foundInBuild: '1.0.0(2.0.0)',
+    ageDays: 4,
   },
   {
     title: 'Setpoint 16 °C is rejected by the Modbus master',
@@ -444,6 +471,77 @@ export const DEMO_DEFECTS: readonly DemoDefect[] = [
     resolved: true,
     reopens: 2,
     comment: 'Fixed twice and still reproduced with the register map of Model B.',
+    ageDays: 1,
+  },
+  {
+    title: 'Schedule timer skips the first run after a power cut',
+    fixingTeam: 'App',
+    severity: 'major',
+    priority: 'high',
+    foundInBuild: '1.0.0(1.0.0)',
+    ageDays: 6,
+  },
+  {
+    title: 'Fan speed Low shows as Medium on the wall controller',
+    severity: 'minor',
+    priority: 'low',
+    foundInBuild: '1.0.0(2.0.0)',
+  },
+  {
+    title: 'Room temperature reads 2 °C high after power on',
+    fixingTeam: 'Firmware',
+    severity: 'critical',
+    priority: 'high',
+    foundInBuild: '1.0.0(1.0.0)',
+    fixedInBuild: '1.0.0(2.0.0)',
+    linkToNg: 1,
+    closed: true,
+  },
+  {
+    title: 'Timer off is lost after a power cut',
+    severity: 'major',
+    priority: 'medium',
+    foundInBuild: '1.0.0(1.0.0)',
+    fixedInBuild: '1.0.0(3.0.0)',
+    // Same case as the room temperature defect, so "Where defects come from" has groups of different sizes.
+    linkToNg: 1,
+    closed: true,
+  },
+  {
+    title: 'Fan speed register returns the old value once',
+    severity: 'minor',
+    priority: 'low',
+    foundInBuild: '1.0.0(1.0.0)',
+    fixedInBuild: '1.0.0(2.0.0)',
+    linkToNg: 1,
+    closed: true,
+  },
+  {
+    title: 'Pairing screen keeps spinning after a wrong password',
+    fixingTeam: 'App',
+    severity: 'minor',
+    priority: 'medium',
+    foundInBuild: '1.0.0(2.0.0)',
+    fixedInBuild: '1.0.0(3.0.0)',
+    linkToNg: 4,
+    closed: true,
+  },
+  {
+    title: 'Button label cut off on small phones',
+    fixingTeam: 'App',
+    severity: 'trivial',
+    priority: 'low',
+    foundInBuild: '1.0.0(2.0.0)',
+    fixedInBuild: '1.0.0(3.0.0)',
+    linkToNg: 4,
+    closed: true,
+  },
+  {
+    title: 'Swing setting not kept after mode change',
+    severity: 'minor',
+    priority: 'low',
+    foundInBuild: '1.0.0(3.0.0)',
+    linkToNg: 5,
   },
 ];
 

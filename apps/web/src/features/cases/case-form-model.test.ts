@@ -87,6 +87,17 @@ describe('toValues / toBody', () => {
     expect(toValues(null, null, 'ready').sectionId).toBe('');
   });
 
+  it("starts a new case with the suite's default template, never an existing one", () => {
+    const fresh = toValues(null, 11, 'ready', null, 'steps');
+    expect(fresh.template).toBe('steps');
+    expect(fresh.steps).toEqual([
+      { uid: expect.any(String), kind: 'step', action: '', expected: '' },
+    ]);
+    expect(toBody(fresh)).toMatchObject({ template: 'steps', steps: [] });
+    const existing = toValues(makeCase({ template: 'text' }), 11, 'ready', null, 'steps');
+    expect(existing).toMatchObject({ template: 'text', steps: [] });
+  });
+
   it('copies an existing case and builds the request body', () => {
     const tc = makeCase({
       sectionId: null,

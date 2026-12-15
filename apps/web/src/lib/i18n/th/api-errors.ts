@@ -17,7 +17,7 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
     'การจองสแตนด์และการส่งคำขอต้องมีบทบาท tester ในโปรเจกต์',
   'Choose a JUnit XML file to upload': 'เลือกไฟล์ JUnit XML ที่จะอัปโหลด',
   'Choose a file to upload': 'เลือกไฟล์ที่จะอัปโหลด',
-  'Choose a member of the project as the tester': 'เลือกสมาชิกของโปรเจกต์เป็นผู้ทดสอบ',
+  'Choose a member of the project as the tester': 'เลือกสมาชิกของโปรเจกต์เป็นTester',
   'Choose a password different from the current one': 'เลือกรหัสผ่านที่ต่างจากรหัสผ่านปัจจุบัน',
   'Choose an Excel file (.xlsx)': 'เลือกไฟล์ Excel (.xlsx)',
   'Choose an active technician': 'เลือกช่างที่ยังใช้งานอยู่',
@@ -69,7 +69,7 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'That user is not a manager of this project': 'ผู้ใช้นี้ไม่ใช่ผู้จัดการของโปรเจกต์นี้',
   'The API token is invalid, expired or revoked':
     'โทเค็น API ไม่ถูกต้อง หมดอายุ หรือถูกเพิกถอนแล้ว',
-  'The build does not belong to this project': 'บิลด์นี้ไม่ได้อยู่ในโปรเจกต์นี้',
+  'The build does not belong to this project': 'Buildนี้ไม่ได้อยู่ในโปรเจกต์นี้',
   'The case set does not belong to this suite': 'ชุดเคสนี้ไม่ได้อยู่ในชุดทดสอบนี้',
   'The current password is not correct': 'รหัสผ่านปัจจุบันไม่ถูกต้อง',
   'The file could not be read as an Excel workbook': 'อ่านไฟล์เป็นสมุดงาน Excel ไม่ได้',
@@ -80,6 +80,8 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'The person is not a member of this project': 'บุคคลนี้ไม่ได้เป็นสมาชิกของโปรเจกต์นี้',
   'The release does not belong to this project': 'รุ่นปล่อยนี้ไม่ได้อยู่ในโปรเจกต์นี้',
   'The report template does not belong to this project': 'แม่แบบรายงานนี้ไม่ได้อยู่ในโปรเจกต์นี้',
+  'The owner must be a tester or lead of this project':
+    'เจ้าของเคสต้องเป็น tester หรือ lead ของโปรเจกต์นี้',
   'The reviewer must be a lead of this project': 'ผู้ตรวจทานต้องเป็น lead ของโปรเจกต์นี้',
   'The section does not belong to this suite': 'หมวดนี้ไม่ได้อยู่ในชุดทดสอบนี้',
   'The section still has cases or sub-sections': 'หมวดนี้ยังมีเคสหรือหมวดย่อยอยู่',
@@ -93,7 +95,7 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'The suite does not belong to this project': 'ชุดทดสอบนี้ไม่ได้อยู่ในโปรเจกต์นี้',
   'The team view needs the manager role in this project':
     'มุมมองทีมต้องมีบทบาทผู้จัดการในโปรเจกต์นี้',
-  'The tester has not submitted it for review yet': 'ผู้ทดสอบยังไม่ได้ส่งตรวจทาน',
+  'The tester has not submitted it for review yet': 'Testerยังไม่ได้ส่งตรวจทาน',
   'The zone does not exist': 'ไม่มีโซนนี้',
   'Your session has expired — please sign in again': 'เซสชันหมดอายุ — กรุณาเข้าสู่ระบบอีกครั้ง',
   'Please sign in': 'กรุณาเข้าสู่ระบบ',
@@ -105,7 +107,7 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
 export const TH_API_THINGS: Readonly<Record<string, string>> = {
   Attachment: 'ไฟล์แนบ',
   Booking: 'การจอง',
-  Build: 'บิลด์',
+  Build: 'Build',
   'Built-in report template': 'แม่แบบรายงานที่มีมาให้',
   'Case set': 'ชุดเคส',
   Comment: 'ความคิดเห็น',
@@ -144,4 +146,7 @@ export const TH_API_THINGS: Readonly<Record<string, string>> = {
   Zone: 'โซน',
   Resource: 'ข้อมูล',
   'API documentation': 'เอกสาร API',
+  'The fixing team does not belong to this project': 'ทีมที่แก้นี้ไม่ได้อยู่ในโปรเจกต์นี้',
+  'The team lead must be an active member of this project who can work on defects':
+    'หัวหน้าทีมต้องเป็นสมาชิกที่ใช้งานอยู่ของโปรเจกต์นี้และทำงานกับ defect ได้',
 };

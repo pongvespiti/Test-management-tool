@@ -18,11 +18,13 @@ export const API_TAGS = [
   { name: 'Library', description: 'Suites, sections and test cases.' },
   { name: 'Reviews', description: 'Case review workflow and tags.' },
   { name: 'Shared steps', description: 'Reusable step sets.' },
+  { name: 'Fixing teams', description: 'Teams that fix defects, each with a lead.' },
   { name: 'Case sets', description: 'Named, reusable selections of the cases of one suite.' },
   { name: 'Import', description: 'Excel/CSV import of test cases.' },
   { name: 'Plans', description: 'Test plans, judgement and Excel reports.' },
   { name: 'Runs', description: 'Runs and their cases.' },
   { name: 'Results', description: 'Recording results.' },
+  { name: 'Time entries', description: 'Time logged on a run outside its cases.' },
   { name: 'Automation', description: 'JUnit XML results from CI.' },
   { name: 'Defects', description: 'Defects and their links to results.' },
   {
@@ -205,7 +207,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'PATCH /api/v1/projects/{projectId}': {
     tag: 'Projects',
-    summary: 'Update project settings (incl. requireCaseReview)',
+    summary: 'Update project settings (incl. requireCaseReview, defectStuckDays)',
     success: 200,
     response: 'ProjectDTO',
   },
@@ -331,9 +333,16 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'GET /api/v1/projects/{projectId}/suites/{suiteId}/cases': {
     tag: 'Library',
-    summary: 'Test cases of a suite (tree order, paged)',
+    summary:
+      'Test cases of a suite (tree order, paged; status, type, priority and owner take several values)',
     success: 200,
     response: 'Paged<TestCaseDTO>',
+  },
+  'GET /api/v1/projects/{projectId}/suites/{suiteId}/cases/facets': {
+    tag: 'Library',
+    summary: 'Value counts of the case list filter menus (each menu leaves its own filter out)',
+    success: 200,
+    response: 'CaseFacetsDTO',
   },
   'GET /api/v1/projects/{projectId}/cases/search': {
     tag: 'Library',
@@ -352,7 +361,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'POST /api/v1/projects/{projectId}/suites/{suiteId}/cases/bulk': {
     tag: 'Library',
-    summary: 'Bulk action on cases (move, status, type, priority, tags, review, delete)',
+    summary: 'Bulk action on cases (move, status, type, priority, owner, tags, review, delete)',
     notes: '`delete` and `approve` need the lead role.',
     success: 200,
     response: '{ affected: number }',
@@ -427,6 +436,32 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Tags of live cases with counts (max 500)',
     success: 200,
     response: 'TagCountDTO[]',
+  },
+
+  // ---- Fixing teams
+  'GET /api/v1/projects/{projectId}/defect-teams': {
+    tag: 'Fixing teams',
+    summary: 'Fixing teams of the project with their leads and open defect counts',
+    success: 200,
+    response: 'DefectTeamDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/defect-teams': {
+    tag: 'Fixing teams',
+    summary: 'Add a fixing team (name and optional lead)',
+    success: 201,
+    response: 'DefectTeamDTO',
+  },
+  'PATCH /api/v1/projects/{projectId}/defect-teams/{teamId}': {
+    tag: 'Fixing teams',
+    summary: 'Rename a fixing team or change its lead',
+    success: 200,
+    response: 'DefectTeamDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/defect-teams/{teamId}': {
+    tag: 'Fixing teams',
+    summary: 'Remove a fixing team (its defects keep everything but the team)',
+    success: 204,
+    response: 'void',
   },
 
   // ---- Case sets
@@ -780,9 +815,22 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'GET /api/v1/projects/{projectId}/runs': {
     tag: 'Runs',
-    summary: 'Runs of every plan (most recently changed first, paged)',
+    summary:
+      'Runs of every plan (most recently changed first, or in group order with group=topic; paged)',
     success: 200,
     response: 'Paged<RunDTO>',
+  },
+  'GET /api/v1/projects/{projectId}/runs/facets': {
+    tag: 'Runs',
+    summary: 'Value counts of the run list filter menus (each menu leaves its own filter out)',
+    success: 200,
+    response: 'RunFacetsDTO',
+  },
+  'GET /api/v1/projects/{projectId}/runs/groups': {
+    tag: 'Runs',
+    summary: 'Runs matching the list filters counted by Topic → Sub topic, results summed',
+    success: 200,
+    response: 'RunGroupsDTO',
   },
   'GET /api/v1/projects/{projectId}/runs/{runId}': {
     tag: 'Runs',
@@ -842,13 +890,13 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'TopicsDTO',
   },
-  'POST /api/v1/projects/{projectId}/topics/assign': {
+  'POST /api/v1/projects/{projectId}/topics/assign-run': {
     tag: 'Runs',
-    summary: 'Give the runs of suites in a release to a person',
+    summary: 'Give one run to a person',
     notes:
-      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of every run of the suites in the release. Runs in completed plans are left alone. Case-level assignments stay.',
+      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of one run. Open to managers and leads (`assignTopics`). A run in a completed plan is refused (409 PLAN_LOCKED). Case-level assignments stay.',
     success: 200,
-    response: 'AssignSuitesResultDTO',
+    response: 'AssignRunResultDTO',
   },
   'POST /api/v1/projects/{projectId}/runs/{runId}/assign': {
     tag: 'Runs',
@@ -868,6 +916,26 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'xlsx run report',
     produces: 'xlsx',
+  },
+
+  // ---- Time entries
+  'GET /api/v1/projects/{projectId}/runs/{runId}/time-entries': {
+    tag: 'Time entries',
+    summary: 'Time logged on a run outside its cases',
+    success: 200,
+    response: 'TimeEntryDTO[]',
+  },
+  'POST /api/v1/projects/{projectId}/runs/{runId}/time-entries': {
+    tag: 'Time entries',
+    summary: 'Log time on a run (set-up or other work)',
+    success: 201,
+    response: 'TimeEntryDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/runs/{runId}/time-entries/{entryId}': {
+    tag: 'Time entries',
+    summary: 'Remove a time entry (author or lead)',
+    success: 204,
+    response: 'void',
   },
 
   // ---- Results
@@ -903,9 +971,19 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // ---- Defects
   'GET /api/v1/projects/{projectId}/defects': {
     tag: 'Defects',
-    summary: 'Defects (newest first, paged)',
+    summary: 'Defects (most recently changed first, paged)',
+    notes:
+      "`stuck=1` keeps defects open longer than the project's `defectStuckDays` (from `createdAt`; Closed and Rejected never count); `assigneeId` accepts `none` for unassigned; `sort=oldest` lists the longest open first.",
     success: 200,
     response: 'Paged<DefectListItem>',
+  },
+  'GET /api/v1/projects/{projectId}/defects/facets': {
+    tag: 'Defects',
+    summary: 'Value counts of the defect list filter menus (each menu leaves its own filter out)',
+    notes:
+      '`stuck` = how many match the other filters and are stuck (status left out); the status counts ignore `stuck`; unassigned defects count under `assignee.none`.',
+    success: 200,
+    response: 'DefectFacetsDTO',
   },
   'POST /api/v1/projects/{projectId}/defects': {
     tag: 'Defects',
@@ -1096,6 +1174,22 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
       '`builds` is a comma-separated list of build ids (two up to `limits.maxMatrixBuilds` of `GET /options`), shown oldest build first; `suiteId` limits it to one suite. Per case, `change` compares the first build with the last one.',
     success: 200,
     response: 'BuildMatrixDTO',
+  },
+  'GET /api/v1/projects/{projectId}/reports/release-summary': {
+    tag: 'Reports',
+    summary: 'Release summary: quality gate, key figures, defects per build and by suite › section',
+    notes:
+      '`releaseId` is required. `builds` (comma-separated build ids of the release; omitted = all) limits the rows, the run cases and the defects to those builds. `exclude` lists defect statuses not counted (omitted = `rejected`; `none` = count all). The gate criteria are the project setting `releaseGate` (PATCH project). Pass rate and executed share come from the current results of the release run cases; the per-build pass rate from the latest result of each case in the runs of that build. Still open and closure rate are cumulative in build order.',
+    success: 200,
+    response: 'ReleaseSummaryDTO',
+  },
+  'GET /api/v1/projects/{projectId}/reports/release-summary.xlsx': {
+    tag: 'Reports',
+    summary: 'Release summary workbook (Summary, Per build, By suite › section)',
+    notes: 'Same query as `reports/release-summary`; tables only.',
+    success: 200,
+    response: 'xlsx release summary',
+    produces: 'xlsx',
   },
   'GET /api/v1/projects/{projectId}/requirements': {
     tag: 'Requirements',

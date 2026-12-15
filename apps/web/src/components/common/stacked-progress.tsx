@@ -7,7 +7,7 @@ import {
   type StatusCounts,
 } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
-import { useT } from '@/lib/i18n';
+import { translateNow, useT } from '@/lib/i18n';
 import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
 
 /** Text like "27 OK · 2 NG · 1 N/T · 4 untested" (zero counts omitted). */
@@ -15,9 +15,9 @@ export function countsSummary(counts: StatusCounts): string {
   const parts: string[] = [];
   for (const s of RESULT_BAR_ORDER) {
     if (counts[s] === 0) continue;
-    parts.push(`${counts[s]} ${s === 'untested' ? 'untested' : RESULT_LABELS[s]}`);
+    parts.push(`${counts[s]} ${s === 'untested' ? translateNow('untested') : RESULT_LABELS[s]}`);
   }
-  return parts.length ? parts.join(' · ') : 'No cases';
+  return parts.length ? parts.join(' · ') : translateNow('No cases');
 }
 
 /** Stacked result bar: executed statuses in colour, untested as the remaining grey track. */

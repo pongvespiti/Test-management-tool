@@ -115,12 +115,15 @@ export async function insertCase(
       code: input.code ?? null,
       title: input.title,
       caseType: input.caseType,
+      // Omitted = the creator owns the case; an explicit null leaves it without an owner.
+      ownerId: input.ownerId === undefined ? userId : input.ownerId,
       status: input.status,
       priority: input.priority,
       tags: input.tags,
       estimateMinutes: input.estimateMinutes ?? null,
       references: normalizeReferences(input.references),
-      template: input.template,
+      // Omitted = the suite's default; a template the client sends is always kept.
+      template: input.template ?? suite.defaultTemplate,
       steps: normalizeSteps(input.steps ?? []) as unknown as Prisma.InputJsonValue,
       precondition: normalizeText(input.precondition),
       procedure: normalizeText(input.procedure),

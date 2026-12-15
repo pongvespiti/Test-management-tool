@@ -140,7 +140,7 @@ const CASE: Record<string, string> = {
   section: 'Section name, on the first row of each section',
   sectionMerged: 'Section name, cells merged down the whole section',
   title: 'Title / test item',
-  type: 'Normal / Abnormal',
+  type: 'Normal / Abnormal / Boundary',
   precondition: 'Precondition',
   procedure: 'Procedure (steps as numbered text)',
   expected: 'Expected result',

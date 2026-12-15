@@ -78,7 +78,7 @@ const AUTO_RESULT = '__auto__';
 export const COLUMN_LABELS: Record<MatrixGroupBy, string> = {
   summary: 'Summary group of the cases',
   section: 'Section',
-  type: 'Case type (Normal / Abnormal)',
+  type: 'Case type (Normal / Abnormal / Boundary)',
 };
 
 const JUDGEMENT_TONES = TOPIC_JUDGEMENT_TONES;

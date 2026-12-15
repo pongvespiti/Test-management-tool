@@ -18,6 +18,7 @@ import {
   createRunSchema,
   duplicateRunSchema,
   listProjectRunsQuerySchema,
+  listRunGroupsQuerySchema,
   removeRunCasesSchema,
   rerunSchema,
   updateRunSchema,
@@ -26,11 +27,14 @@ import {
   type CreateRunInput,
   type DuplicateRunInput,
   type ListProjectRunsQuery,
+  type ListRunGroupsQuery,
   type Paged,
   type RemoveRunCasesInput,
   type RerunInput,
   type RunCaseDTO,
   type RunDTO,
+  type RunFacetsDTO,
+  type RunGroupsDTO,
   type RunReportDTO,
   type UpdateRunInput,
 } from '@tmt/shared';
@@ -97,6 +101,26 @@ export class RunsController {
     @Query({ schema: listProjectRunsQuerySchema }) q: ListProjectRunsQuery,
   ): Promise<Paged<RunDTO>> {
     return this.runs.listForProject(ctx.id, q);
+  }
+
+  /** Value counts of the filter menus (each menu's own filter left out). */
+  @Get('runs/facets')
+  @ProjectPermission('read')
+  facets(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: listRunGroupsQuerySchema }) q: ListRunGroupsQuery,
+  ): Promise<RunFacetsDTO> {
+    return this.runs.facets(ctx.id, q);
+  }
+
+  /** The same filters without paging: how many runs (and results) each Topic → Sub topic holds. */
+  @Get('runs/groups')
+  @ProjectPermission('read')
+  groups(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: listRunGroupsQuerySchema }) q: ListRunGroupsQuery,
+  ): Promise<RunGroupsDTO> {
+    return this.runs.groups(ctx.id, q);
   }
 
   @Get('runs/:runId')

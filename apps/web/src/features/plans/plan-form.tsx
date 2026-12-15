@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -79,6 +80,14 @@ export function planFormValues(
   };
 }
 
+/**
+ * Values of a new plan copied from `source` (Duplicate): the same release, template and texts; a
+ * new Doc No. and dates are left to fill in. Runs and results are not copied.
+ */
+export function planCopyValues(source: PlanDTO): PlanFormValues {
+  return { ...planFormValues(source), docNo: '', startDate: null, dueDate: null };
+}
+
 /** Request body of the form (the built-in default template, id 0, is stored as "no template"). */
 export function planBody(v: PlanFormValues) {
   return {
@@ -104,23 +113,33 @@ interface PlanFormProps {
   plan: PlanDTO | null;
   /** Release preselected for a new plan. */
   defaultReleaseId?: number | null;
+  /** New plan that starts as a copy of this one (plan must be null). */
+  copyFrom?: PlanDTO | null;
   onDone: (saved?: PlanDTO) => void;
 }
 
 /** Create or edit a test plan (header fields of the controlled test report). */
-export function PlanForm({ projectId, plan, defaultReleaseId = null, onDone }: PlanFormProps) {
+export function PlanForm({
+  projectId,
+  plan,
+  defaultReleaseId = null,
+  copyFrom = null,
+  onDone,
+}: PlanFormProps) {
   const t = useT();
   const create = useCreatePlan(projectId);
   const update = useUpdatePlan(projectId);
   const templates = useTemplates(projectId);
   const form = useForm<PlanFormValues>({
-    defaultValues: planFormValues(plan, defaultReleaseId),
+    defaultValues:
+      !plan && copyFrom ? planCopyValues(copyFrom) : planFormValues(plan, defaultReleaseId),
     resolver,
   });
 
+  const keepTemplateId = (plan ?? copyFrom)?.templateId ?? null;
   const options = useMemo(
-    () => templateOptions(templates.data ?? [], plan?.templateId ?? null),
-    [templates.data, plan?.templateId],
+    () => templateOptions(templates.data ?? [], keepTemplateId),
+    [templates.data, keepTemplateId],
   );
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -345,6 +364,7 @@ export function PlanFormDialog({
   formKey,
   plan,
   defaultReleaseId = null,
+  copyFrom = null,
   onClose,
   onSaved,
 }: {
@@ -353,6 +373,8 @@ export function PlanFormDialog({
   formKey: number;
   plan: PlanDTO | null;
   defaultReleaseId?: number | null;
+  /** "Duplicate": a new plan prefilled from this one. */
+  copyFrom?: PlanDTO | null;
   onClose: () => void;
   onSaved?: (plan: PlanDTO) => void;
 }) {
@@ -361,18 +383,32 @@ export function PlanFormDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        aria-describedby={undefined}
+        {...(plan || !copyFrom ? { 'aria-describedby': undefined } : {})}
         className="sm:max-w-[780px]"
         onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{plan ? `Edit ${plan.docNo}` : t('New test plan')}</DialogTitle>
+          <DialogTitle>
+            {plan
+              ? `Edit ${plan.docNo}`
+              : copyFrom
+                ? t('Duplicate {docNo}', { docNo: copyFrom.docNo })
+                : t('New test plan')}
+          </DialogTitle>
+          {!plan && copyFrom && (
+            <DialogDescription>
+              {t(
+                'A new plan with the same release, template and texts. Runs and results are not copied.',
+              )}
+            </DialogDescription>
+          )}
         </DialogHeader>
         <PlanForm
           key={formKey}
           projectId={projectId}
           plan={plan}
           defaultReleaseId={defaultReleaseId}
+          copyFrom={copyFrom}
           onDone={(saved) => {
             onClose();
             if (saved) onSaved?.(saved);

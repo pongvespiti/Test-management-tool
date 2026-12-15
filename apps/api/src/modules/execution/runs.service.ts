@@ -2,11 +2,14 @@ import { textMessage } from '@tmt/shared';
 import { Injectable } from '@nestjs/common';
 import type { TestPlan, TestRun } from '@tmt/database';
 import type {
+  RunFacetsDTO,
   CreateRunInput,
   DuplicateRunInput,
   ListProjectRunsQuery,
+  ListRunGroupsQuery,
   Paged,
   RunDTO,
+  RunGroupsDTO,
   UpdateRunInput,
 } from '@tmt/shared';
 import { conflict, unprocessable } from '../../common/errors/app.exception.js';
@@ -26,11 +29,15 @@ import {
   assertPlanEditable,
   BULK_TX,
   buildRunDTOs,
+  countsByRun,
   getPlanInProject,
   getRunInProject,
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
+import { groupRuns, runIdsInGroupOrder } from './run-groups.js';
+import { countRunFacet, RUN_FACET_LEFT_OUT } from './run-facets.js';
+import { withoutFilters } from '../../common/lists/facets.js';
 import { projectRunsWhere } from './run-list.js';
 import { copyRunSnapshot, insertRunCases, snapshotCases } from './snapshot.js';
 import { markReviewsChanged } from './review-changes.js';
@@ -76,17 +83,89 @@ export class RunsService {
     const db = this.prisma.db;
     const where = projectRunsWhere(projectId, q);
     const total = await db.testRun.count({ where });
-    const rows = await db.testRun.findMany({
-      where,
-      include: { plan: true },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-      ...pageWindow(q.page, q.pageSize),
-    });
+    const window = pageWindow(q.page, q.pageSize);
+    let rows;
+    if (q.group === 'topic') {
+      // Group order cannot be a database ORDER BY (a suite without a topic stands for its name).
+      const all = await db.testRun.findMany({
+        where,
+        select: {
+          id: true,
+          updatedAt: true,
+          suite: { select: { name: true, topic: true } },
+        },
+      });
+      const ids = runIdsInGroupOrder(
+        all.map((r) => ({
+          id: r.id,
+          updatedAt: r.updatedAt,
+          suiteName: r.suite.name,
+          suiteTopic: r.suite.topic,
+        })),
+      ).slice(window.skip, window.skip + window.take);
+      const found = await db.testRun.findMany({
+        where: { id: { in: ids } },
+        include: { plan: true },
+      });
+      const byId = new Map(found.map((r) => [r.id, r]));
+      rows = ids.map((id) => byId.get(id)!);
+    } else {
+      rows = await db.testRun.findMany({
+        where,
+        include: { plan: true },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        ...window,
+      });
+    }
     const items = await buildRunDTOs(
       db,
       rows.map(({ plan, ...run }) => ({ run, plan })),
     );
     return paged(items, total, q.page, q.pageSize);
+  }
+
+  /** Every run matching the list filters, counted by Topic → Sub topic with its results summed. */
+  async groups(projectId: number, q: ListRunGroupsQuery): Promise<RunGroupsDTO> {
+    const db = this.prisma.db;
+    const rows = await db.testRun.findMany({
+      where: projectRunsWhere(projectId, q),
+      select: { id: true, suite: { select: { id: true, name: true, topic: true } } },
+    });
+    const counts = await countsByRun(
+      db,
+      rows.map((r) => r.id),
+    );
+    return groupRuns(
+      rows.map((r) => ({
+        suiteId: r.suite.id,
+        suiteName: r.suite.name,
+        suiteTopic: r.suite.topic,
+        counts: counts.get(r.id)!,
+      })),
+    );
+  }
+
+  /** How many runs each value of each filter menu matches, that menu's own filter left out. */
+  async facets(projectId: number, q: ListRunGroupsQuery): Promise<RunFacetsDTO> {
+    const db = this.prisma.db;
+    const fields = Object.keys(RUN_FACET_LEFT_OUT) as (keyof RunFacetsDTO)[];
+    const lists = await Promise.all(
+      fields.map((field) =>
+        db.testRun.findMany({
+          where: projectRunsWhere(projectId, withoutFilters(q, RUN_FACET_LEFT_OUT[field])),
+          select: {
+            planId: true,
+            testerId: true,
+            buildId: true,
+            plan: { select: { status: true } },
+            suite: { select: { id: true, name: true, topic: true } },
+          },
+        }),
+      ),
+    );
+    return Object.fromEntries(
+      fields.map((field, i) => [field, countRunFacet(field, lists[i]!)]),
+    ) as unknown as RunFacetsDTO;
   }
 
   async get(projectId: number, runId: number): Promise<RunDTO> {

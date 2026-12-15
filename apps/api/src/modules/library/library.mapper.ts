@@ -35,6 +35,7 @@ export function toSuiteDTO(s: Suite, caseCount: number): SuiteDTO {
     topic: s.topic,
     fieldDefs: fieldDefsOf(s),
     envTemplate: envTemplateOf(s),
+    defaultTemplate: s.defaultTemplate,
     caseCount,
     sortOrder: s.sortOrder,
     isArchived: s.isArchived,
@@ -63,7 +64,14 @@ export function expandCaseSteps(raw: unknown, shared: SharedStepLookup): CaseSte
 
 /** Every user id a TestCaseDTO refers to (for `loadUserRefs`). */
 export function caseUserIds(c: TestCase): (number | null)[] {
-  return [c.createdById, c.updatedById, c.reviewerId, c.reviewRequestedById, c.reviewedById];
+  return [
+    c.ownerId,
+    c.createdById,
+    c.updatedById,
+    c.reviewerId,
+    c.reviewRequestedById,
+    c.reviewedById,
+  ];
 }
 
 export function toCaseDTO(
@@ -83,6 +91,7 @@ export function toCaseDTO(
     code: c.code,
     title: c.title,
     caseType: c.caseType,
+    owner: refOf(users, c.ownerId),
     status: c.status,
     priority: c.priority,
     tags: c.tags,
@@ -121,6 +130,7 @@ export function versionData(c: TestCase): Record<string, unknown> {
     code: c.code,
     title: c.title,
     caseType: c.caseType,
+    ownerId: c.ownerId,
     status: c.status,
     priority: c.priority,
     tags: c.tags,

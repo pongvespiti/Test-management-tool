@@ -10,6 +10,7 @@ import {
   type PlanDTO,
   type RunCaseDTO,
   type RunDTO,
+  type RunTimeDTO,
   type RunRef,
   type StatusCounts,
 } from '@tmt/shared';
@@ -22,6 +23,7 @@ import {
   toPlanDTO,
   toRunCaseDTO,
   toRunDTO,
+  emptyRunTime,
   toRunSummaryDTO,
   type RunEstimate,
 } from './execution.mapper.js';
@@ -195,6 +197,30 @@ export async function estimatesByRun(db: Db, runIds: number[]): Promise<Map<numb
   return map;
 }
 
+/** Time recorded per run: hands-on and waiting seconds of its cases, plus time logged outside them. */
+export async function timeByRun(db: Db, runIds: number[]): Promise<Map<number, RunTimeDTO>> {
+  const map = new Map<number, RunTimeDTO>();
+  if (runIds.length === 0) return map;
+  for (const id of runIds) map.set(id, emptyRunTime());
+  const cases = await db.runCase.groupBy({
+    by: ['runId'],
+    where: { runId: { in: runIds } },
+    _sum: { elapsedSec: true, waitingSec: true },
+  });
+  for (const c of cases) {
+    const t = map.get(c.runId)!;
+    t.elapsedSec = c._sum.elapsedSec ?? 0;
+    t.waitingSec = c._sum.waitingSec ?? 0;
+  }
+  const logged = await db.runTimeEntry.groupBy({
+    by: ['runId'],
+    where: { runId: { in: runIds } },
+    _sum: { seconds: true },
+  });
+  for (const l of logged) map.get(l.runId)!.loggedSec = l._sum.seconds ?? 0;
+  return map;
+}
+
 /** `{ id, code }` of the given runs (source runs of re-runs). */
 export async function runRefs(
   db: Db,
@@ -223,6 +249,7 @@ export async function buildRunDTOs(
   const runIds = rows.map((r) => r.run.id);
   const counts = await countsByRun(db, runIds);
   const estimates = await estimatesByRun(db, runIds);
+  const times = await timeByRun(db, runIds);
   const sources = await runRefs(
     db,
     rows.map((r) => r.run.sourceRunId),
@@ -245,6 +272,7 @@ export async function buildRunDTOs(
       run.sourceRunId !== null ? (sources.get(run.sourceRunId) ?? null) : null,
       estimates.get(run.id),
       run.buildId !== null ? (builds.get(run.buildId) ?? null) : null,
+      times.get(run.id),
     ),
   );
 }
@@ -287,6 +315,10 @@ export async function buildPlanDTOs(db: Db, plans: TestPlan[]): Promise<PlanDTO[
     db,
     runRows.map((r) => r.id),
   );
+  const times = await timeByRun(
+    db,
+    runRows.map((r) => r.id),
+  );
   const sources = await runRefs(
     db,
     runRows.map((r) => r.sourceRunId),
@@ -322,6 +354,7 @@ export async function buildPlanDTOs(db: Db, plans: TestPlan[]): Promise<PlanDTO[
             suite.name,
             counts.get(run.id)!,
             run.sourceRunId !== null ? (sources.get(run.sourceRunId) ?? null) : null,
+            times.get(run.id),
           ),
         ),
       users,

@@ -39,24 +39,45 @@ describe('Requirements page', () => {
     const manual = (await screen.findByText('Unit powers on within 3 s')).closest('tr')!;
     expect(manual).toHaveTextContent('REQ-1');
     expect(manual).toHaveTextContent('Typed in');
-    expect(manual).toHaveTextContent('2');
+    expect(manual).toHaveTextContent('2 cases');
     const jira = screen.getByText('Pair over Bluetooth').closest('tr')!;
     expect(jira).toHaveTextContent('Jira');
     expect(jira).toHaveTextContent('In Progress');
-    expect(within(jira).getByTitle('No case tests this requirement')).toHaveTextContent('0');
+    expect(within(jira).getByTitle('No case tests this requirement')).toHaveTextContent('No case');
+  });
+
+  it('shows the light-blue bar with its own tick box when rows are ticked', async () => {
+    stub();
+    const { user } = renderWithProviders(<RequirementsPage />, as());
+    await user.click(await screen.findByRole('checkbox', { name: 'Select REQ-1' }));
+    const bar = screen.getByRole('region', { name: 'Selected rows' });
+    expect(within(bar).getByText('1 selected')).toBeInTheDocument();
+    const barBox = within(bar).getByRole('checkbox', { name: 'Select all' });
+    expect(barBox).toHaveAttribute('data-state', 'indeterminate');
+    await user.click(barBox);
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('region', { name: 'Selected rows' })).getByRole('button', {
+        name: 'Clear',
+      }),
+    );
+    expect(screen.queryByRole('region', { name: 'Selected rows' })).not.toBeInTheDocument();
   });
 
   it('filters by source through the address and the query', async () => {
     const api = stub();
     const { user, rerender } = renderWithProviders(<RequirementsPage />, as());
     await screen.findByText('Pair over Bluetooth');
-    await user.click(screen.getByRole('radio', { name: 'Jira' }));
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Source' }));
+    await user.click(await screen.findByRole('checkbox', { name: /Jira/ }));
     expect(urlParams()).toEqual({ source: 'jira' });
     followUrl();
     rerender(<RequirementsPage />);
-    await waitFor(() =>
-      expect(api.find('GET', '/projects/3/requirements').at(-1)!.query.get('source')).toBe('jira'),
-    );
+    // Filtering happens in the page, so the counts in the menu stay those of the whole list.
+    expect(screen.queryByText('Unit powers on within 3 s')).not.toBeInTheDocument();
+    expect(screen.getByText('Pair over Bluetooth')).toBeInTheDocument();
+    expect(api.find('GET', '/projects/3/requirements').at(-1)!.query.get('source')).toBeNull();
   });
 
   it('opens the details with the cases that test the requirement', async () => {
@@ -185,8 +206,8 @@ describe('Requirements page', () => {
       'POST /projects/3/requirements/21/review': makeRequirement(),
     });
     const { user } = renderWithProviders(<RequirementsPage />, as());
-    expect(await screen.findByText('Review')).toBeInTheDocument();
-    await user.click(screen.getByText('REQ-1'));
+    expect(await screen.findAllByText('Text changed')).not.toHaveLength(0);
+    await user.click(await screen.findByText('REQ-1'));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('status')).toHaveTextContent(/Check that the 2 cases/);
     await user.click(within(dialog).getByRole('button', { name: 'Cases are still correct' }));

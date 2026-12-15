@@ -31,6 +31,8 @@ export const qk = {
   cases: (projectId: number) => ['cases', projectId] as const,
   caseList: (projectId: number, suiteId: number, params: object) =>
     ['cases', projectId, 'list', suiteId, params] as const,
+  caseFacets: (projectId: number, suiteId: number, params: object) =>
+    ['cases', projectId, 'facets', suiteId, params] as const,
   caseSearch: (projectId: number, q: string, limit: number) =>
     ['cases', projectId, 'search', q, limit] as const,
   case: (projectId: number, caseId: number) => ['cases', projectId, 'one', caseId] as const,
@@ -59,7 +61,10 @@ export const qk = {
 
   runs: (projectId: number) => ['runs', projectId] as const,
   runList: (projectId: number, params: object) => ['runs', projectId, 'list', params] as const,
+  runGroups: (projectId: number, params: object) => ['runs', projectId, 'groups', params] as const,
+  runFacets: (projectId: number, params: object) => ['runs', projectId, 'facets', params] as const,
   run: (projectId: number, runId: number) => ['runs', projectId, runId] as const,
+  timeEntries: (projectId: number, runId: number) => ['time-entries', projectId, runId] as const,
   runCases: (projectId: number, runId: number) => ['runs', projectId, runId, 'cases'] as const,
   runCase: (projectId: number, runCaseId: number) => ['run-case', projectId, runCaseId] as const,
   runCasesAll: (projectId: number) => ['run-case', projectId] as const,
@@ -67,6 +72,8 @@ export const qk = {
   defects: (projectId: number) => ['defects', projectId] as const,
   defectList: (projectId: number, params: object) =>
     ['defects', projectId, 'list', params] as const,
+  defectFacets: (projectId: number, params: object) =>
+    ['defects', projectId, 'facets', params] as const,
   defect: (projectId: number, defectId: number) => ['defects', projectId, 'one', defectId] as const,
 
   requirements: (projectId: number) => ['requirements', projectId] as const,
@@ -121,6 +128,7 @@ export const qk = {
   // ---- v1.1 (keys are shared; each API module owns its hooks)
   tags: (projectId: number) => ['tags', projectId] as const,
   sharedSteps: (projectId: number) => ['shared-steps', projectId] as const,
+  defectTeams: (projectId: number) => ['defect-teams', projectId] as const,
   caseSets: (projectId: number) => ['case-sets', projectId] as const,
   caseSetList: (projectId: number, suiteId: number | null) =>
     ['case-sets', projectId, 'list', suiteId] as const,

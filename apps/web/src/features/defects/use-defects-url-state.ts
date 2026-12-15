@@ -1,45 +1,68 @@
 'use client';
 
 import {
+  DEFECT_PRIORITIES,
   DEFECT_SEVERITIES,
+  DEFECT_SORTS,
   DEFECT_STATUSES,
+  type DefectPriority,
   type DefectSeverity,
+  type DefectSort,
   type DefectStatus,
 } from '@tmt/shared';
 import { useCallback, useMemo } from 'react';
 import { toId } from '@/lib/forms';
+import {
+  assigneesOf,
+  enumsOf,
+  idsOf,
+  listParam,
+  teamsOf,
+  type AssigneePick,
+  type TeamPick,
+} from '@/lib/url-lists';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 
 export interface DefectsUrlState {
   q: string;
   status: DefectStatus[];
   severity: DefectSeverity[];
-  releaseId: number | null;
-  buildId: number | null;
-  /** A user id, `'me'` (resolved by the page) or null = anyone. */
-  assignee: number | 'me' | null;
+  priority: DefectPriority[];
+  releaseIds: number[];
+  buildIds: number[];
+  /** User ids, `'me'` (resolved by the page) and/or `'none'` (unassigned); empty = anyone. */
+  assignees: AssigneePick[];
+  /** Fixing team ids and/or `'none'`; empty = any team. */
+  teamIds: TeamPick[];
+  /** Only defects open longer than the project's stuck days (the "Stuck" quick view). */
+  stuck: boolean;
   page: number;
+  /** Rows per page chosen in the footer, or null = the server's default. */
+  size: number | null;
+  /** Order of the list, or null = the server's default (most recently updated). */
+  sort: DefectSort | null;
+  /** The defect shown in the pane beside the queue (null = the first row). */
+  selected: number | null;
 }
 
 export type DefectsUrlPatch = Partial<DefectsUrlState>;
 
-function listOf<T extends string>(all: readonly T[], value: string | null): T[] {
-  if (!value) return [];
-  const wanted = new Set(value.split(','));
-  return all.filter((v) => wanted.has(v));
-}
-
-/** Filters of `?status=new,open&severity=major&release=3&build=8&assignee=me&q=&page=`. */
+/** Filters of `?status=new,open&severity=major&priority=high&release=3&build=8&assignee=me,none&team=none,3&stuck=1&q=&page=&size=&sort=&open=`. */
 export function parseDefectsUrl(params: URLSearchParams): DefectsUrlState {
-  const assignee = params.get('assignee');
   return {
     q: params.get('q') ?? '',
-    status: listOf(DEFECT_STATUSES, params.get('status')),
-    severity: listOf(DEFECT_SEVERITIES, params.get('severity')),
-    releaseId: toId(params.get('release')),
-    buildId: toId(params.get('build')),
-    assignee: assignee === 'me' ? 'me' : toId(assignee),
+    status: enumsOf(DEFECT_STATUSES, params.get('status')),
+    severity: enumsOf(DEFECT_SEVERITIES, params.get('severity')),
+    priority: enumsOf(DEFECT_PRIORITIES, params.get('priority')),
+    releaseIds: idsOf(params.get('release')),
+    buildIds: idsOf(params.get('build')),
+    assignees: assigneesOf(params.get('assignee')),
+    teamIds: teamsOf(params.get('team')),
+    stuck: params.get('stuck') === '1',
     page: Math.max(1, toId(params.get('page')) ?? 1),
+    size: toId(params.get('size')),
+    sort: DEFECT_SORTS.find((s) => s === params.get('sort')) ?? null,
+    selected: toId(params.get('open')),
   };
 }
 
@@ -51,19 +74,26 @@ export function applyDefectsPatch(prev: URLSearchParams, patch: DefectsUrlPatch)
     else next.set(key, value);
   };
   if ('q' in patch) set('q', patch.q?.trim());
-  if ('status' in patch) set('status', patch.status?.join(','));
-  if ('severity' in patch) set('severity', patch.severity?.join(','));
-  if ('releaseId' in patch) set('release', patch.releaseId ? String(patch.releaseId) : null);
-  if ('buildId' in patch) set('build', patch.buildId ? String(patch.buildId) : null);
-  if ('assignee' in patch) set('assignee', patch.assignee === null ? null : String(patch.assignee));
+  if ('status' in patch) set('status', listParam(patch.status));
+  if ('severity' in patch) set('severity', listParam(patch.severity));
+  if ('priority' in patch) set('priority', listParam(patch.priority));
+  if ('releaseIds' in patch) set('release', listParam(patch.releaseIds));
+  if ('buildIds' in patch) set('build', listParam(patch.buildIds));
+  if ('assignees' in patch) set('assignee', listParam(patch.assignees));
+  if ('teamIds' in patch) set('team', listParam(patch.teamIds));
+  if ('stuck' in patch) set('stuck', patch.stuck ? '1' : null);
+  if ('size' in patch) set('size', patch.size ? String(patch.size) : null);
+  if ('sort' in patch) set('sort', patch.sort);
+  if ('selected' in patch) set('open', patch.selected ? String(patch.selected) : null);
   if ('page' in patch) set('page', patch.page && patch.page > 1 ? String(patch.page) : null);
-  else next.delete('page');
+  // Picking a row only moves the pane: the page stays; every other change starts at page 1.
+  else if (Object.keys(patch).some((key) => key !== 'selected')) next.delete('page');
   return next;
 }
 
 /**
  * Defect list filters live in the URL so that a filtered list can be bookmarked or shared and the
- * back button restores it. Updates replace the history entry.
+ * back button restores it. Updates replace the history entry. "Clear all" keeps the page size and the sort.
  */
 export function useDefectsUrlState() {
   const [params, setParams] = useUrlSearchParams();
@@ -72,6 +102,17 @@ export function useDefectsUrlState() {
     (patch: DefectsUrlPatch) => setParams((prev) => applyDefectsPatch(prev, patch)),
     [setParams],
   );
-  const clear = useCallback(() => setParams(() => new URLSearchParams()), [setParams]);
+  const clear = useCallback(
+    () =>
+      setParams((prev) => {
+        const next = new URLSearchParams();
+        for (const key of ['size', 'sort']) {
+          const value = prev.get(key);
+          if (value) next.set(key, value);
+        }
+        return next;
+      }),
+    [setParams],
+  );
   return { ...state, update, clear };
 }

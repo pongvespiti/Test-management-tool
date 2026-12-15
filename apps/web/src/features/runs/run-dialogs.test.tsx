@@ -275,4 +275,76 @@ describe('run dialogs', () => {
     expect(api.find('POST', '/projects/3/defects/12/links')[0]!.body).toEqual({ runCaseId: 102 });
     expect(run.code).toBe('KR_01');
   });
+
+  it('logs time from the run header with the kinds from the options', async () => {
+    const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+      handlers: {
+        'POST /projects/3/runs/7/time-entries': {
+          id: 1,
+          runId: 7,
+          user: null,
+          kind: 'setup',
+          seconds: 1800,
+          note: null,
+          date: '2026-12-07',
+          createdAt: '2026-12-07T03:00:00.000Z',
+        },
+      },
+    });
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(screen.getByRole('button', { name: 'Log time' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Log time' });
+    // The run is known, so there is no run picker.
+    expect(within(dialog).queryByLabelText('Run')).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Log time' }));
+    expect(await within(dialog).findByText('Required')).toBeInTheDocument();
+    expect(api.find('POST', '/projects/3/runs/7/time-entries')).toHaveLength(0);
+    await user.type(within(dialog).getByLabelText('Minutes'), '30');
+    await user.type(within(dialog).getByLabelText('Note'), 'Flash the units');
+    await user.click(within(dialog).getByRole('button', { name: 'Log time' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/runs/7/time-entries')).toHaveLength(1),
+    );
+    expect(api.find('POST', '/projects/3/runs/7/time-entries')[0]!.body).toEqual({
+      kind: 'setup',
+      minutes: 30,
+      note: 'Flash the units',
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Log time' })).toBeNull());
+  });
+
+  it('lists the logged time of the run under the time card and removes an entry', async () => {
+    const entry = {
+      id: 5,
+      runId: 7,
+      user: { id: 1, username: 'alice', displayName: 'Alice Tester' },
+      kind: 'other' as const,
+      seconds: 900,
+      note: 'Cable swap',
+      date: '2026-12-01',
+      createdAt: '2026-12-01T03:00:00.000Z',
+    };
+    const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+      handlers: {
+        'GET /projects/3/runs/7/time-entries': [entry],
+        'DELETE /projects/3/runs/7/time-entries/5': null,
+        'GET /projects/3/runs/7': makeRun({
+          time: { elapsedSec: 600, waitingSec: 120, loggedSec: 900 },
+        }),
+      },
+    });
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    const card = screen.getByRole('button', { name: /Time of this run/ });
+    expect(card).toHaveTextContent('27m');
+    expect(card).toHaveTextContent('Hands-on 10m');
+    expect(card).toHaveTextContent('Waiting 2m');
+    expect(card).toHaveTextContent('Logged 15m');
+    await user.click(card);
+    expect(await screen.findByText(/Alice Tester · Cable swap/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove time entry' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    await waitFor(() =>
+      expect(api.find('DELETE', '/projects/3/runs/7/time-entries/5')).toHaveLength(1),
+    );
+  });
 });

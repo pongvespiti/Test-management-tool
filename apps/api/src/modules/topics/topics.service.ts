@@ -4,8 +4,8 @@ import {
   can,
   emptyCounts,
   totalOf,
-  type AssignSuitesInput,
-  type AssignSuitesResultDTO,
+  type AssignRunInput,
+  type AssignRunResultDTO,
   type NamedRef,
   type ResultStatus,
   type StatusCounts,
@@ -22,6 +22,7 @@ import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { pickRelease } from '../dashboard/dashboard.service.js';
+import { assertPlanEditable, getRunInProject } from '../execution/execution.queries.js';
 import { assertAssignee } from '../execution/run-changes.service.js';
 import { localDate } from '../reports/report-dates.js';
 import { earliest, isOverdue, stateOf, sumCounts } from './topics.compute.js';
@@ -213,39 +214,16 @@ export class TopicsService {
     };
   }
 
-  /** Hands the runs of the suites in a release to one person (and sets / clears their due date). */
-  async assign(
+  /** Gives one run to a person (or takes it back); a run in a completed plan is refused (409). */
+  async assignRun(
     ctx: ProjectContext,
     me: AuthUser,
-    input: AssignSuitesInput,
-  ): Promise<AssignSuitesResultDTO> {
+    input: AssignRunInput,
+  ): Promise<AssignRunResultDTO> {
     const db = this.prisma.db;
-    const release = await db.release.findFirst({
-      where: { id: input.releaseId, projectId: ctx.id },
-      select: { id: true, name: true },
-    });
-    if (!release) throw unprocessable('BAD_RELEASE', 'The release does not belong to this project');
-    const suiteIds = [...new Set(input.suiteIds)];
-    const suites = await db.suite.findMany({
-      where: { id: { in: suiteIds }, projectId: ctx.id },
-      select: { id: true, name: true },
-    });
-    if (suites.length !== suiteIds.length) {
-      throw unprocessable('BAD_SUITE', 'A suite does not belong to this project');
-    }
+    const { run, plan } = await getRunInProject(db, ctx.id, input.runId);
+    assertPlanEditable(plan);
     if (input.testerId !== null) await assertAssignee(db, ctx.id, input.testerId);
-
-    const runs = await db.testRun.findMany({
-      where: { suiteId: { in: suiteIds }, plan: { projectId: ctx.id, releaseId: release.id } },
-      select: {
-        id: true,
-        code: true,
-        suiteId: true,
-        plan: { select: { docNo: true, status: true } },
-      },
-    });
-    const open = runs.filter((r) => r.plan.status !== 'completed');
-    const withRuns = new Set(runs.map((r) => r.suiteId));
     const person =
       input.testerId === null
         ? null
@@ -253,56 +231,48 @@ export class TopicsService {
             where: { id: input.testerId },
             select: { displayName: true },
           });
-
-    await db.$transaction(async (tx) => {
-      if (open.length === 0) return;
-      await tx.testRun.updateMany({
-        where: { id: { in: open.map((r) => r.id) } },
+    const updated = await db.$transaction(async (tx) => {
+      const r = await tx.testRun.update({
+        where: { id: run.id },
         data: {
           testerId: input.testerId,
           ...(input.dueDate !== undefined && { dueDate: parseDateOnly(input.dueDate) }),
         },
+        select: { testerId: true, dueDate: true },
       });
-      for (const run of open) {
-        await this.activity.log(tx, {
-          projectId: ctx.id,
-          userId: me.id,
-          entityType: 'run',
-          entityId: run.id,
-          action: 'assigned',
-          summary:
-            person === null
-              ? `Took run ${run.code} in ${run.plan.docNo} away from its tester`
-              : `Gave run ${run.code} in ${run.plan.docNo} to ${person.displayName}`,
-          data: { testerId: input.testerId, releaseId: release.id },
-        });
-      }
-      // One notification for the whole handout (not one per run).
-      await notifyUsers(
-        tx,
-        [
-          {
-            userId: input.testerId,
-            projectId: ctx.id,
-            kind: 'assigned',
-            message: {
-              title: {
-                key: open.length === 1 ? 'runs_handed_one' : 'runs_handed_many',
-                vars: { n: open.length, release: release.name },
+      await this.activity.log(tx, {
+        projectId: ctx.id,
+        userId: me.id,
+        entityType: 'run',
+        entityId: run.id,
+        action: 'assigned',
+        summary:
+          person === null
+            ? `Took run ${run.code} in ${plan.docNo} away from its tester`
+            : `Gave run ${run.code} in ${plan.docNo} to ${person.displayName}`,
+        data: { testerId: input.testerId },
+      });
+      if (input.testerId !== null && input.testerId !== run.testerId) {
+        await notifyUsers(
+          tx,
+          [
+            {
+              userId: input.testerId,
+              projectId: ctx.id,
+              kind: 'assigned',
+              message: {
+                title: { key: 'run_assigned_plain', vars: { code: run.code } },
+                body: textMessage(plan.docNo),
               },
-              body: textMessage([...new Set(open.map((r) => r.code))].slice(0, 8).join(', ')),
+              link: `/projects/${ctx.id}/runs/${run.id}`,
             },
-            link: `/projects/${ctx.id}/my-work`,
-          },
-        ],
-        me.id,
-      );
+          ],
+          me.id,
+        );
+      }
+      return r;
     });
-    return {
-      updatedRuns: open.length,
-      lockedRuns: runs.length - open.length,
-      suitesWithoutRuns: suiteIds.filter((id) => !withRuns.has(id)),
-    };
+    return { runId: run.id, testerId: updated.testerId, dueDate: dateOnly(updated.dueDate) };
   }
 }
 

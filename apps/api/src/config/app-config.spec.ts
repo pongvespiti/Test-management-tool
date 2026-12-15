@@ -77,6 +77,23 @@ describe('AppConfig.fromEnv', () => {
     );
   });
 
+  it('reads the rows-per-page choices and checks the default is one of them', () => {
+    expect(AppConfig.fromEnv(base).listPageSizes).toEqual([25, 50, 100]);
+    expect(AppConfig.fromEnv(base).listDefaultPageSize).toBe(25);
+    const c = AppConfig.fromEnv({
+      ...base,
+      LIST_PAGE_SIZES: '100, 20',
+      LIST_DEFAULT_PAGE_SIZE: '20',
+    });
+    expect(c.listPageSizes).toEqual([20, 100]);
+    expect(() => AppConfig.fromEnv({ ...base, LIST_DEFAULT_PAGE_SIZE: '30' })).toThrow(
+      /LIST_DEFAULT_PAGE_SIZE.*one of LIST_PAGE_SIZES/,
+    );
+    expect(() => AppConfig.fromEnv({ ...base, LIST_PAGE_SIZES: '10,9999' })).toThrow(
+      /LIST_PAGE_SIZES/,
+    );
+  });
+
   it('reads the token expiry choices and checks the default is one of them', () => {
     const c = AppConfig.fromEnv({
       ...base,
@@ -103,6 +120,14 @@ describe('AppConfig.fromEnv', () => {
     ).toBe(30);
     expect(() => AppConfig.fromEnv({ ...base, NOTIFICATION_POLL_SECONDS: '2' })).toThrow(
       /NOTIFICATION_POLL_SECONDS/,
+    );
+  });
+
+  it('reads the idle minutes of the timer (0 turns auto-pause off)', () => {
+    expect(AppConfig.fromEnv(base).timerIdleMinutes).toBe(10);
+    expect(AppConfig.fromEnv({ ...base, TIMER_IDLE_MINUTES: '0' }).timerIdleMinutes).toBe(0);
+    expect(() => AppConfig.fromEnv({ ...base, TIMER_IDLE_MINUTES: '500' })).toThrow(
+      /TIMER_IDLE_MINUTES/,
     );
   });
 

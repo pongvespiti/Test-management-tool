@@ -41,7 +41,7 @@ describe('resolveEntity', () => {
     await expect(resolveEntity(db, 10, 'defect', 30)).resolves.toEqual({
       label: 'BUG-4',
       plan: null,
-      permission: 'comment',
+      permission: 'commentDefects',
     });
     db.testCase.findFirst.mockResolvedValue({
       ...caseRow({ seq: 36 }),
@@ -56,7 +56,7 @@ describe('resolveEntity', () => {
     await expect(resolveEntity(db, 10, 'comment', 8)).resolves.toEqual({
       label: 'comment #8',
       plan: null,
-      permission: 'comment',
+      permission: 'commentDefects',
     });
     db.comment.findFirst.mockResolvedValue({ id: 9, entityType: 'topic_report' } as never);
     await expect(resolveEntity(db, 10, 'comment', 9)).resolves.toMatchObject({

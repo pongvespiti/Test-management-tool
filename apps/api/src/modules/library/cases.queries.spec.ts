@@ -6,6 +6,7 @@ import {
   caseFilterSql,
   caseRunHistory,
   countCases,
+  caseOrderSql,
   orderedCases,
   searchProjectCases,
   toCaseDTOs,
@@ -23,17 +24,20 @@ describe('caseFilterSql', () => {
     const where = caseFilterSql(2, {
       sectionIds: [5, 6],
       unsectioned: true,
-      caseType: 'Abnormal',
-      status: 'draft',
+      caseType: ['Abnormal', 'Boundary'],
+      status: ['draft', 'ready'],
+      ownerIds: [7],
       priority: ['critical', 'high'],
       tag: 'Smoke',
       q: '50%_x',
     });
     expect(where.text).toContain('tc.section_id IN ($2,$3)');
     expect(where.text).toContain('tc.section_id IS NULL');
-    expect(where.text).toContain('tc.case_type::text = $4');
-    expect(where.text).toContain('tc.priority::text IN ($6,$7)');
-    expect(where.text).toContain('lower(t.tag) = lower($8)');
+    expect(where.text).toContain('tc.case_type::text IN ($4,$5)');
+    expect(where.text).toContain('tc.status::text IN ($6,$7)');
+    expect(where.text).toContain('tc.owner_id IN ($8)');
+    expect(where.text).toContain('tc.priority::text IN ($9,$10)');
+    expect(where.text).toContain('lower(t.tag) = lower($11)');
     expect(where.text).toContain('tc.custom::text ILIKE');
     const pattern = '%50\\%\\_x%';
     expect(where.values).toEqual([
@@ -41,7 +45,10 @@ describe('caseFilterSql', () => {
       5,
       6,
       'Abnormal',
+      'Boundary',
       'draft',
+      'ready',
+      7,
       'critical',
       'high',
       'Smoke',
@@ -135,6 +142,26 @@ describe('case list queries', () => {
     expect(sql.text).toMatch(/LIMIT \$\d+ OFFSET \$\d+/);
     expect(sql.values).toEqual([2, '7,8', 25, 50]);
     expect(db.testCase.findMany).toHaveBeenCalledWith({ where: { id: { in: [3, 1] } } });
+  });
+
+  it('orders by a column when asked, ties by case number', async () => {
+    const { db } = createPrismaMock();
+    db.$queryRaw.mockResolvedValue([] as never);
+    await orderedCases(
+      db,
+      caseFilterSql(2),
+      tree,
+      { skip: 0, take: 25 },
+      { by: 'title', dir: 'desc' },
+    );
+    const sql = db.$queryRaw.mock.calls[0]![0] as unknown as Prisma.Sql;
+    expect(sql.text).toMatch(/ORDER BY lower\(tc.title\) DESC, tc.seq/);
+    expect(sql.text).not.toContain('array_position');
+    expect(caseOrderSql({ by: 'id', dir: 'asc' }).text).toBe('tc.seq ASC');
+    expect(caseOrderSql({ by: 'owner', dir: 'asc' }).text).toMatch(
+      /display_name\) FROM users u .* ASC NULLS LAST, tc.seq/,
+    );
+    expect(caseOrderSql({ by: 'updated', dir: 'desc' }).text).toBe('tc.updated_at DESC, tc.seq');
   });
 
   it('returns every case without a page and skips the reload when nothing matches', async () => {

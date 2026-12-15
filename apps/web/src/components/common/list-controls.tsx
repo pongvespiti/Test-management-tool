@@ -49,6 +49,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   options,
   size = 'sm',
+  disabled,
   className,
   ...aria
 }: {
@@ -56,6 +57,7 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
   options: readonly { value: T; label: string }[];
   size?: 'sm' | 'default';
+  disabled?: boolean;
   className?: string;
   'aria-label'?: string;
   'aria-labelledby'?: string;
@@ -65,6 +67,7 @@ export function SegmentedControl<T extends string>({
       type="single"
       variant="outline"
       size={size}
+      disabled={disabled}
       value={value}
       // Clicking the active item would clear the value: a segmented control always has one.
       onValueChange={(v) => v && onChange(v as T)}
@@ -84,17 +87,20 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-/** Search box with a magnifier and a clear button. */
+/** Search box with a magnifier, an optional count at the right ("5 plans") and a clear button. */
 export function SearchInput({
   value,
   onValueChange,
   onClear,
+  count,
   className,
   ...props
 }: Omit<ComponentProps<'input'>, 'value' | 'onChange'> & {
   value: string;
   onValueChange: (value: string) => void;
   onClear?: () => void;
+  /** Number of matching rows, shown inside the box at the right. */
+  count?: ReactNode;
 }) {
   const t = useT();
   return (
@@ -107,15 +113,18 @@ export function SearchInput({
         {...props}
         value={value}
         onChange={(e) => onValueChange(e.currentTarget.value)}
-        className="pr-9 pl-9"
+        className={cn('pl-9', count === undefined ? 'pr-9' : 'pr-28')}
       />
-      {value && (
-        <ClearButton
-          label={t('Clear search')}
-          onClick={onClear ?? (() => onValueChange(''))}
-          className="absolute top-1/2 right-2 -translate-y-1/2"
-        />
-      )}
+      <span className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+        {count !== undefined && (
+          <span className="text-xs whitespace-nowrap text-muted-foreground" aria-live="polite">
+            {count}
+          </span>
+        )}
+        {value && (
+          <ClearButton label={t('Clear search')} onClick={onClear ?? (() => onValueChange(''))} />
+        )}
+      </span>
     </div>
   );
 }

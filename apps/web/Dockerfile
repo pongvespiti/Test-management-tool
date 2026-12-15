@@ -11,7 +11,9 @@ RUN corepack enable
 WORKDIR /repo
 
 FROM base AS build
-ENV NEXT_TELEMETRY_DISABLED=1
+# No calls home from the build (servers often reach the internet only through a proxy).
+ENV NEXT_TELEMETRY_DISABLED=1 \
+  TURBO_TELEMETRY_DISABLED=1
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/

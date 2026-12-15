@@ -10,12 +10,14 @@ import {
   Grid3x3,
   Link2,
   RotateCcw,
+  Star,
   Target,
 } from 'lucide-react';
 import { Suspense, useMemo, type ReactNode } from 'react';
 import { Spinner } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { ReleaseSelect } from '@/components/common/release-select';
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SegmentedControl } from '@/components/common/list-controls';
@@ -25,10 +27,12 @@ import { useOptions } from '@/services/options';
 import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
+import { cn } from '@/lib/utils';
 import { BuildMatrixTab } from './build-matrix-tab';
 import { CompareTab } from './compare-tab';
 import { CoverageTab } from './coverage-tab';
 import { DefectsTab } from './defects-tab';
+import { ReleaseSummaryTab } from './release-summary-tab';
 import { ReleasesTab } from './releases-tab';
 import { parseDays, parseTab, scopeNote, TAB_SCOPE, type ReportTab } from './report-format';
 import { ReopensTab } from './reopens-tab';
@@ -37,7 +41,8 @@ import { SummaryReport } from './summary-report';
 import { TraceabilityTab } from './traceability-tab';
 import { TrendTab } from './trend-tab';
 
-const TAB_ITEMS: { value: ReportTab; label: string; icon: ReactNode }[] = [
+const TAB_ITEMS: { value: ReportTab; label: string; icon: ReactNode; isNew?: boolean }[] = [
+  { value: 'release', label: 'Release summary', icon: <Star />, isNew: true },
   { value: 'trend', label: 'Trend', icon: <ChartLine /> },
   { value: 'summary', label: 'Summary report', icon: <Grid3x3 /> },
   { value: 'schedule', label: 'Schedule', icon: <CalendarRange /> },
@@ -106,64 +111,79 @@ function Reports() {
       <PageHeader
         help="reports"
         title="Reports"
-        subtitle={`${project.name} · trend, summary report, defects, releases, coverage and traceability`}
+        subtitle={`${project.name} · release summary, trend, summary report, defects, releases, coverage and traceability`}
       />
       <Tabs
         value={tab}
-        onValueChange={(v) => update({ tab: v === 'trend' ? null : v })}
+        onValueChange={(v) => update({ tab: v === 'release' ? null : v })}
         className="gap-0"
       >
-        <TabsList className={TAB_LIST}>
+        <TabsList className={cn(TAB_LIST, 'no-print')}>
           {TAB_ITEMS.map((item) => (
             <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER}>
               {item.icon}
-              {item.label}
+              {/* Older tab names stay in English in Thai too, as on the approved mockup. */}
+              {item.isNew ? t(item.label) : item.label}
+              {item.isNew && (
+                <Badge
+                  variant="secondary"
+                  className="h-4 px-1.5 text-[10px] font-medium text-primary"
+                >
+                  {t('new')}
+                </Badge>
+              )}
             </TabsTrigger>
           ))}
         </TabsList>
 
-        <div
-          role="group"
-          aria-label={t('Report scope')}
-          className="my-5 flex flex-wrap items-center gap-3"
-        >
-          <div className="w-[220px]">
-            <label htmlFor="reports-release" className="sr-only">
-              {t('Release')}
-            </label>
-            <ReleaseSelect
-              id="reports-release"
-              projectId={projectId}
-              placeholder={t('All releases')}
-              value={releaseId}
-              onChange={(id) => update({ release: id ? String(id) : null, plan: null })}
-              disabled={!uses.release}
+        {tab !== 'release' && (
+          <div
+            role="group"
+            aria-label={t('Report scope')}
+            className="my-5 flex flex-wrap items-center gap-3"
+          >
+            <div className="w-[220px]">
+              <label htmlFor="reports-release" className="sr-only">
+                {t('Release')}
+              </label>
+              <ReleaseSelect
+                id="reports-release"
+                projectId={projectId}
+                placeholder={t('All releases')}
+                value={releaseId}
+                onChange={(id) => update({ release: id ? String(id) : null, plan: null })}
+                disabled={!uses.release}
+              />
+            </div>
+            <ComboboxSelect
+              aria-label={t('Test plan')}
+              className="w-[320px] max-w-full"
+              options={planList.map((p) => ({
+                value: String(p.id),
+                label: `${p.docNo} · ${p.title}`,
+              }))}
+              value={planId === null ? null : String(planId)}
+              onChange={(v) => update({ plan: v })}
+              placeholder={releaseId ? t('All plans of the release') : t('All plans')}
+              clearLabel={releaseId ? t('All plans of the release') : t('All plans')}
+              emptyText={t('No plans')}
+              disabled={!uses.plan}
             />
+            {uses.days && periods && (
+              <SegmentedControl
+                aria-label={t('Period')}
+                value={String(days)}
+                onChange={(v) => update({ days: Number(v) === periods.defaultDays ? null : v })}
+                options={periods.days.map((d) => ({ value: String(d), label: `${d} days` }))}
+              />
+            )}
+            {note && <p className="text-sm text-muted-foreground">{note}</p>}
           </div>
-          <ComboboxSelect
-            aria-label={t('Test plan')}
-            className="w-[320px] max-w-full"
-            options={planList.map((p) => ({
-              value: String(p.id),
-              label: `${p.docNo} · ${p.title}`,
-            }))}
-            value={planId === null ? null : String(planId)}
-            onChange={(v) => update({ plan: v })}
-            placeholder={releaseId ? t('All plans of the release') : t('All plans')}
-            clearLabel={releaseId ? t('All plans of the release') : t('All plans')}
-            emptyText={t('No plans')}
-            disabled={!uses.plan}
-          />
-          {uses.days && periods && (
-            <SegmentedControl
-              aria-label={t('Period')}
-              value={String(days)}
-              onChange={(v) => update({ days: Number(v) === periods.defaultDays ? null : v })}
-              options={periods.days.map((d) => ({ value: String(d), label: `${d} days` }))}
-            />
-          )}
-          {note && <p className="text-sm text-muted-foreground">{note}</p>}
-        </div>
+        )}
+
+        <TabsContent value="release">
+          <ReleaseSummaryTab projectId={projectId} />
+        </TabsContent>
 
         <TabsContent value="trend">
           {days !== null && <TrendTab projectId={projectId} scope={scope} days={days} />}

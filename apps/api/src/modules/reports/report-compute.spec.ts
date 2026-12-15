@@ -134,8 +134,10 @@ describe('defect summary', () => {
     expect(s.byStatus).toEqual({
       new: 1,
       open: 0,
+      assigned: 0,
       in_progress: 0,
       resolved: 0,
+      ready_for_verification: 0,
       closed: 1,
       rejected: 0,
       reopened: 1,
@@ -154,8 +156,10 @@ describe('defect summary', () => {
   });
 
   it('knows open statuses and ignores unknown result statuses', () => {
-    expect(['new', 'open', 'in_progress', 'reopened'].every(isOpenDefect)).toBe(true);
-    expect(['resolved', 'closed', 'rejected'].some(isOpenDefect)).toBe(false);
+    expect(['new', 'open', 'assigned', 'in_progress', 'reopened'].every(isOpenDefect)).toBe(true);
+    expect(['resolved', 'ready_for_verification', 'closed', 'rejected'].some(isOpenDefect)).toBe(
+      false,
+    );
     const c = emptyCounts();
     bump(c, 'ok', 2);
     bump(c, 'bogus');

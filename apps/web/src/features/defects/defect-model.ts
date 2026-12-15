@@ -20,6 +20,7 @@ export interface DefectPrefill {
   severity?: DefectSeverity;
   priority?: DefectPriority;
   assigneeId?: number | null;
+  fixingTeamId?: number | null;
   releaseId?: number | null;
   foundIn?: string;
   foundInBuildId?: number | null;
@@ -49,6 +50,7 @@ export function defectFormValues(
         severity: defect.severity,
         priority: defect.priority,
         assigneeId: defect.assignee?.id ?? null,
+        fixingTeamId: defect.fixingTeam?.id ?? null,
         releaseId: defect.release?.id ?? null,
         foundIn: defect.foundIn ?? '',
         fixedIn: defect.fixedIn ?? '',
@@ -65,6 +67,7 @@ export function defectFormValues(
         severity: prefill?.severity ?? 'major',
         priority: prefill?.priority ?? 'medium',
         assigneeId: prefill?.assigneeId ?? null,
+        fixingTeamId: prefill?.fixingTeamId ?? null,
         releaseId: prefill?.releaseId ?? null,
         foundIn: prefill?.foundIn ?? '',
         fixedIn: '',
@@ -80,8 +83,10 @@ export function defectFormValues(
 export const WORKFLOW_PATH: readonly DefectStatus[] = [
   'new',
   'open',
+  'assigned',
   'in_progress',
   'resolved',
+  'ready_for_verification',
   'closed',
 ];
 
@@ -90,10 +95,14 @@ export function transitionLabel(from: DefectStatus, to: DefectStatus): string {
   switch (to) {
     case 'open':
       return from === 'new' ? 'Confirm' : 'Back to open';
+    case 'assigned':
+      return from === 'in_progress' ? 'Back to assigned' : 'Assign';
     case 'in_progress':
       return 'Start progress';
     case 'resolved':
       return 'Mark resolved';
+    case 'ready_for_verification':
+      return 'Send for verification';
     case 'closed':
       return 'Verify & close';
     case 'reopened':
@@ -108,6 +117,7 @@ export function transitionLabel(from: DefectStatus, to: DefectStatus): string {
 /** Forward transitions are primary; going back or rejecting is secondary. */
 export function isForward(from: DefectStatus, to: DefectStatus): boolean {
   if (to === 'rejected') return false;
+  if (to === 'assigned' && from === 'in_progress') return false;
   return !(to === 'open' && from !== 'new');
 }
 

@@ -44,9 +44,11 @@ import {
   elapsedNow,
   pauseTimer,
   sameDraft,
+  settleDraft,
   type DraftStore,
   type ResultDraft,
 } from './drafts';
+import { useRunTimer, useRunTimerState } from './run-timer';
 import { FIELD_LABEL, FieldLabel } from './run-ui';
 import { formatClock } from './time';
 
@@ -56,6 +58,8 @@ export interface ResultFormHandle {
   save: (opts: { next: boolean }) => void;
   /** Current (possibly unsaved) values, e.g. to prefill a defect. */
   getDraft: () => ResultDraft;
+  /** Adds away time the tester chose to count as waiting time. */
+  addWaiting: (seconds: number) => void;
 }
 
 const touchedStep = (s: StepResultDTO) => s.status !== 'untested' || s.actual.trim() !== '';
@@ -72,6 +76,7 @@ export function buildResultBody(
     remark: d.remark,
   };
   if (d.elapsedSec !== base.elapsedSec) body.elapsedSec = d.elapsedSec > 0 ? d.elapsedSec : null;
+  if (d.waitingSec !== base.waitingSec) body.waitingSec = d.waitingSec > 0 ? d.waitingSec : null;
   if (stepCount > 0) {
     if (d.stepResults.some(touchedStep))
       body.stepResults = d.stepResults.map((s) => ({ status: s.status, actual: s.actual }));
@@ -250,6 +255,10 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
   const mounted = useRef(true);
   const rcId = rc.id;
   const stepCount = rc.steps.length;
+  const timer = useRunTimer();
+  const timerState = useRunTimerState(timer);
+  /** The timer was running when the run was paused: it starts again on Resume. */
+  const resumeAfterPause = useRef(false);
 
   useLayoutEffect(() => {
     draftRef.current = draft;
@@ -263,11 +272,45 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
       // Leaving the case: stop the timer, keep what was entered as a draft.
       const d = draftRef.current;
       if (d.timerStartedAt !== null) {
-        const paused = pauseTimer(d);
-        store.set(rcId, sameDraft(paused, baseRef.current) ? null : paused);
+        const settled = settleDraft(d, baseRef.current);
+        store.set(rcId, sameDraft(settled, baseRef.current) ? null : settled);
       }
     };
   }, [store, rcId]);
+
+  // Opening a case that has no result yet starts its timer (a case with a result does not count:
+  // the tester presses Start for it), unless the run is paused.
+  useEffect(() => {
+    if (!editable || rc.status !== 'untested' || timer?.getState().paused) return;
+    setEdit((cur) => {
+      const d = cur ?? base;
+      return d.timerStartedAt === null ? { ...d, timerStartedAt: Date.now() } : d;
+    });
+    // Only when the case is opened (a later Pause must stay a pause).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rcId]);
+
+  // Pause / Resume of the whole run (also the auto-pause after idling) stops and restarts the timer.
+  useEffect(() => {
+    if (timerState.paused) {
+      if (draftRef.current.timerStartedAt === null) return;
+      resumeAfterPause.current = true;
+      const at = timerState.pausedAt ?? Date.now();
+      setEdit((cur) => pauseTimer(cur ?? baseRef.current, at));
+    } else if (resumeAfterPause.current) {
+      resumeAfterPause.current = false;
+      setEdit((cur) => {
+        const d = cur ?? baseRef.current;
+        return d.timerStartedAt === null ? { ...d, timerStartedAt: Date.now() } : d;
+      });
+    }
+  }, [timerState.paused, timerState.pausedAt]);
+
+  const timerRunning = draft.timerStartedAt !== null;
+  useEffect(() => {
+    timer?.setRunning(timerRunning);
+    return () => timer?.setRunning(false);
+  }, [timer, timerRunning]);
 
   useEffect(() => {
     store.set(rcId, sameDraft(draft, base) ? null : draft);
@@ -275,11 +318,12 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
 
   useEffect(() => {
     if (savedAt === null) return;
-    const timer = window.setTimeout(() => setSavedAt(null), 2500);
-    return () => window.clearTimeout(timer);
+    const hide = window.setTimeout(() => setSavedAt(null), 2500);
+    return () => window.clearTimeout(hide);
   }, [savedAt]);
 
-  const dirty = !sameDraft(draft, base);
+  // A running timer alone is not an edit; time already counted is.
+  const dirty = !sameDraft({ ...draft, timerStartedAt: base.timerStartedAt }, base);
   const update = (patch: Partial<ResultDraft>) =>
     setEdit((cur) => ({ ...(cur ?? base), ...patch }));
   const setStepResult = (index: number, patch: Partial<StepResultDTO>) =>
@@ -291,12 +335,24 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
       };
     });
 
+  const addWaiting = (seconds: number) => {
+    if (!editable || seconds <= 0) return;
+    setEdit((cur) => {
+      const d = cur ?? baseRef.current;
+      return { ...d, waitingSec: d.waitingSec + Math.floor(seconds) };
+    });
+  };
+
   const save = (next: boolean) => {
     if (!editable) return;
     const d = pauseTimer(draftRef.current);
     const b = baseRef.current;
     const changed = !sameDraft(d, b);
-    if (next && !changed) {
+    // Only time was counted and no result chosen: moving on keeps the time as a draft.
+    const onlyTime =
+      d.status === 'untested' &&
+      sameDraft({ ...d, elapsedSec: b.elapsedSec, waitingSec: b.waitingSec }, b);
+    if (next && (!changed || onlyTime)) {
       onNext();
       return;
     }
@@ -332,6 +388,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
     setStatus,
     save: ({ next }) => save(next),
     getDraft: () => draftRef.current,
+    addWaiting,
   }));
 
   const resetResult = () =>
@@ -347,6 +404,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
           actualResult: '',
           remark: '',
           elapsedSec: 0,
+          waitingSec: 0,
           timerStartedAt: null,
           stepResults: rc.steps.map(() => ({ status: 'untested', actual: '' })),
         });
@@ -359,6 +417,7 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
             actualResult: null,
             remark: null,
             elapsedSec: null,
+            waitingSec: null,
             ...(stepCount > 0 && { stepResults: null }),
           })
           .then(() => {
@@ -402,6 +461,11 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
           {rc.elapsedSec ? (
             <span className="text-sm text-muted-foreground">
               {t('Elapsed')} {formatClock(rc.elapsedSec)}
+            </span>
+          ) : null}
+          {rc.waitingSec ? (
+            <span className="text-sm text-muted-foreground">
+              {t('Waiting')} {formatClock(rc.waitingSec)}
             </span>
           ) : null}
         </div>
@@ -502,24 +566,34 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
             <TipButton
               label={running ? t('Pause timer') : t('Start timer')}
               variant={running ? 'default' : 'outline'}
-              onClick={() =>
+              onClick={() => {
+                // Start by hand also ends a run-wide pause.
+                if (!running) timer?.resume();
                 setEdit((cur) => {
                   const d = cur ?? base;
                   return d.timerStartedAt === null
                     ? { ...d, timerStartedAt: Date.now() }
                     : pauseTimer(d);
-                })
-              }
+                });
+              }}
             >
               {running ? <Pause /> : <Play />}
             </TipButton>
             <TimerDisplay draft={draft} />
-            {(draft.elapsedSec > 0 || running) && (
+            {draft.waitingSec > 0 && (
+              <span
+                title={t('Waiting time you chose to count')}
+                className="text-xs text-muted-foreground"
+              >
+                {t('Waiting')} {formatClock(draft.waitingSec)}
+              </span>
+            )}
+            {(draft.elapsedSec > 0 || draft.waitingSec > 0 || running) && (
               <TipButton
                 label={t('Reset timer')}
                 variant="ghost"
                 className="size-7"
-                onClick={() => update({ elapsedSec: 0, timerStartedAt: null })}
+                onClick={() => update({ elapsedSec: 0, waitingSec: 0, timerStartedAt: null })}
               >
                 <RotateCcw className="size-3.5" />
               </TipButton>

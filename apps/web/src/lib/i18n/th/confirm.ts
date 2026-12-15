@@ -2,7 +2,7 @@
 export const TH_CONFIRM: Readonly<Record<string, string>> = {
   'Delete {what}?': 'ลบ{what}?',
   'This cannot be undone.': 'ย้อนกลับไม่ได้',
-  build: 'บิลด์',
+  build: 'Build',
   defect: 'defect',
   device: 'อุปกรณ์',
   file: 'ไฟล์',
@@ -54,8 +54,8 @@ export const TH_CONFIRM: Readonly<Record<string, string>> = {
     'สคริปต์และงาน CI ที่ใช้โทเค็นของเขาจะหยุดทำงานทันที เขาสร้างโทเค็นใหม่ได้ที่หน้า API tokens ของตัวเอง',
   'Scripts and CI jobs that use this token stop working immediately.':
     'สคริปต์และงาน CI ที่ใช้โทเค็นนี้จะหยุดทำงานทันที',
-  'The cases become Ready. Use “Request changes” on a row to send one back instead.':
-    'เคสจะเป็น Ready ใช้ “Request changes” ที่แถวเพื่อส่งเคสนั้นกลับแทน',
+  'The cases become Ready. Use “Send back with a note” to return them instead.':
+    'เคสจะเป็น Ready ใช้ “ส่งกลับพร้อมหมายเหตุ” เพื่อส่งเคสกลับแทน',
   'The comment is removed for everyone.': 'ความคิดเห็นจะถูกลบสำหรับทุกคน',
   'The comment, its replies and pictures are removed for everyone.':
     'ความคิดเห็น คำตอบ และรูปจะถูกลบสำหรับทุกคน',

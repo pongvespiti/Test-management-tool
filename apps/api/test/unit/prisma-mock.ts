@@ -1,3 +1,4 @@
+import type { jest } from '@jest/globals';
 import type { PrismaClient } from '@tmt/database';
 import { mockDeep, type DeepMockProxy } from 'jest-mock-extended';
 import type { PrismaService } from '../../src/prisma/prisma.service.js';
@@ -23,5 +24,7 @@ export function createPrismaMock(): PrismaMock {
   db.reportReview.findMany.mockResolvedValue([]);
   db.testPlanRow.findMany.mockResolvedValue([]);
   db.testPlanTopic.findMany.mockResolvedValue([]);
+  // No time logged outside cases unless a test says so.
+  (db.runTimeEntry.groupBy as unknown as jest.Mock<() => Promise<unknown>>).mockResolvedValue([]);
   return { prisma: { db } as unknown as PrismaService, db };
 }

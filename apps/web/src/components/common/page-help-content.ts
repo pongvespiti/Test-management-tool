@@ -34,6 +34,7 @@ export const HELP_KEYS = [
   'settings',
   'templates',
   'integrations',
+  'defect-teams',
   'devices',
   'device-stickers',
   'stands',
@@ -90,8 +91,9 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Your own list: topics handed to you, cases waiting for you and what you tested lately.',
       steps: [
         'Open a topic to continue the run it belongs to.',
-        'Switch the range (a day, a week …) to see what you tested in that time.',
+        'Switch the range (day, week or month) to see what you tested in that time.',
         'Due dates set by a manager show here and in your notifications.',
+        'Time spent adds hands-on, waiting and logged time. Use Log time for set-up or other work outside the cases.',
       ],
     },
     th: {
@@ -99,8 +101,9 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'รายการของคุณเอง ได้แก่ หัวข้อที่ได้รับมอบหมาย เทสต์เคสที่รอคุณ และสิ่งที่คุณทดสอบไปแล้วเมื่อเร็วๆ นี้',
       steps: [
         'เปิดหัวข้อเพื่อทำรอบทดสอบที่เกี่ยวข้องต่อ',
-        'เปลี่ยนช่วงเวลา (หนึ่งวัน หนึ่งสัปดาห์ …) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
+        'เปลี่ยนช่วงเวลา (วัน สัปดาห์ หรือเดือน) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',
         'กำหนดส่งที่ผู้จัดการตั้งไว้จะแสดงที่นี่และในการแจ้งเตือน',
+        'เวลาที่ใช้รวมเวลาลงมือทดสอบ เวลารอ และเวลาที่บันทึกเอง ใช้ "บันทึกเวลา" สำหรับงานเตรียมการหรืองานอื่นนอกเคส',
       ],
     },
   },
@@ -158,7 +161,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     th: {
       about: 'รอบทดสอบ (run) ทั้งหมดของโปรเจกต์ ไม่ว่าจะอยู่ใต้แผนไหน พร้อมผลและอัตราผ่าน',
       steps: [
-        'ค้นหา หรือกรองตามสถานะแผน ผู้ทดสอบ บิลด์ และวันที่',
+        'ค้นหา หรือกรองตามสถานะแผน Tester Build และวันที่',
         'เปิดรอบทดสอบเพื่อบันทึกผล หรือเปิดแผนเพื่อรีวิวและส่งออกรายงาน',
         'รอบทดสอบใหม่ต้องสร้างใต้แผนเสมอ จึงต้องเลือกแผนก่อน',
       ],
@@ -171,6 +174,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'Set the result of each case (Pass, Fail, Blocked …) and add a remark or a picture.',
         'Use Fail to report a defect straight from the case.',
+        'Opening a case without a result starts its timer. Pause all timers stops them; after idle time you are asked whether the time away counts as waiting time.',
+        'Use Log time for set-up or other work outside the cases.',
         'Finish the run when every case has a result.',
       ],
     },
@@ -179,6 +184,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'ตั้งผลของแต่ละเคส (ผ่าน ไม่ผ่าน ถูกบล็อก …) และเพิ่มหมายเหตุหรือรูป',
         'กด Fail เพื่อแจ้ง defect ได้จากเคสนั้นเลย',
+        'เปิดเคสที่ยังไม่มีผลแล้วตัวจับเวลาจะเริ่มเอง ปุ่มหยุดจับเวลาทั้งหมดจะหยุดทุกตัว และเมื่อไม่ได้ใช้งานนานระบบจะถามว่านับเวลาที่หายไปเป็นเวลารอหรือไม่',
+        'ใช้ "บันทึกเวลา" สำหรับงานเตรียมการหรืองานอื่นนอกเคส',
         'จบรอบเมื่อทุกเคสมีผลแล้ว',
       ],
     },
@@ -206,6 +213,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about: 'Every defect found in testing, with its status, severity and the run it came from.',
       steps: [
         'Filter by status, severity or assignee.',
+        '“Stuck > N days” keeps the defects open longer than the days set in Settings › General (Closed and Rejected never count); each row shows how long it has been open.',
+        'Under the filters, “Who holds them” shows who has the defects of the list (the Stuck view does not change it); click a name (or Unassigned) to see only theirs. Group by Assignee and Sort: Oldest first help to chase them.',
         'Open a defect to comment, change its status or link it to the tracker.',
         'A fixed defect shows up for retest in the tester’s notifications.',
       ],
@@ -214,8 +223,10 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about: 'defect ทั้งหมดที่พบระหว่างทดสอบ พร้อมสถานะ ความรุนแรง และรอบทดสอบที่พบ',
       steps: [
         'กรองตามสถานะ ความรุนแรง หรือผู้รับผิดชอบ',
+        '“ค้างเกิน N วัน” แสดง defect ที่เปิดอยู่นานกว่าจำนวนวันที่ตั้งใน ตั้งค่า › ทั่วไป (ไม่นับที่ปิดแล้วหรือปฏิเสธแล้ว) แต่ละแถวบอกว่าเปิดมากี่วัน',
+        'ใต้ตัวกรอง “ใครถืออยู่” บอกว่าใครถือ defect ในรายการ (ไม่เปลี่ยนตามมุมมองค้าง) กดชื่อ (หรือ ยังไม่มีผู้รับ) เพื่อดูเฉพาะของคนนั้น จัดกลุ่มตามผู้รับผิดชอบและเรียงแบบค้างนานสุดก่อนช่วยให้ตามงานได้ง่าย',
         'เปิด defect เพื่อแสดงความเห็น เปลี่ยนสถานะ หรือเชื่อมกับตัวติดตามงาน',
-        'defect ที่แก้แล้วจะแจ้งเตือนผู้ทดสอบให้ทดสอบซ้ำ',
+        'defect ที่แก้แล้วจะแจ้งเตือนTesterให้ทดสอบซ้ำ',
       ],
     },
   },
@@ -391,16 +402,22 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   },
   reports: {
     en: {
-      about: 'Trend, summary report, defects, releases, coverage and traceability for the project.',
+      about:
+        'Release summary (first tab), trend, summary report, defects, releases, coverage and traceability for the project.',
       steps: [
+        'Release summary: pick the release, the builds and the defect statuses not counted (Rejected by default). The quality gate compares open Critical and Major defects, cases executed and pass rate with the criteria a lead sets in Settings › General.',
+        'Pass rate = (OK + OK w/ cond.) ÷ (OK + OK w/ cond. + NG + Blocked) over the current results of the release; per build, over the latest result of each case in that build. Still open = defects found up to the build less those closed up to it; closure rate = closed ÷ found so far.',
         'Choose a report and the period.',
         'Open a result to see the plans or defects behind it.',
         'Export the summary report into the controlled form.',
       ],
     },
     th: {
-      about: 'แนวโน้ม รายงานสรุปผล defect รุ่นที่ปล่อย ความครอบคลุม และ traceability ของโปรเจกต์',
+      about:
+        'สรุป release (แท็บแรก) แนวโน้ม รายงานสรุปผล defect รุ่นที่ปล่อย ความครอบคลุม และ traceability ของโปรเจกต์',
       steps: [
+        'สรุป release: เลือก release, Build และสถานะ defect ที่ไม่นับ (ค่าเริ่มต้นคือ ปฏิเสธ) เกณฑ์ปล่อยเวอร์ชันเทียบ defect Critical และร้ายแรงที่ยังเปิด เคสที่ทดสอบแล้ว และอัตราผ่าน กับเกณฑ์ที่หัวหน้าทีมตั้งใน ตั้งค่า › ทั่วไป',
+        'อัตราผ่าน = (OK + OK มีเงื่อนไข) ÷ (OK + OK มีเงื่อนไข + NG + Blocked) จากผลปัจจุบันของ release ส่วนต่อ Build ใช้ผลล่าสุดของแต่ละเคสใน Build นั้น ยังเปิด = defect ที่พบถึง Build นั้นลบที่ปิดแล้วถึง Build นั้น อัตราปิด = ปิดแล้ว ÷ พบทั้งหมดถึงตอนนั้น',
         'เลือกรายงานและช่วงเวลา',
         'เปิดผลลัพธ์เพื่อดูแผนหรือ defect ที่อยู่เบื้องหลัง',
         'ส่งออกรายงานสรุปผลลงฟอร์มควบคุม',
@@ -419,10 +436,10 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     },
     th: {
       about:
-        'รุ่นที่ปล่อยของผลิตภัณฑ์ หนึ่งรุ่นคือหนึ่งขั้น ให้ใส่รายการบิลด์ของแอปที่ทดสอบในรุ่นนั้น',
+        'รุ่นที่ปล่อยของผลิตภัณฑ์ หนึ่งรุ่นคือหนึ่งขั้น ให้ใส่รายการBuildของแอปที่ทดสอบในรุ่นนั้น',
       steps: [
         'สร้างรุ่นที่ปล่อยและกำหนดวันที่',
-        'เพิ่มบิลด์ (เวอร์ชันแอป) ที่ทดสอบในรุ่นนั้น',
+        'เพิ่มBuild (เวอร์ชันแอป) ที่ทดสอบในรุ่นนั้น',
         'แผนจะถูกจัดกลุ่มตามรุ่นที่ปล่อยบนแดชบอร์ด',
       ],
     },
@@ -431,7 +448,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     en: {
       about: 'Who holds which topic in a release, how far they are and what still has no owner.',
       steps: [
-        'Pick a release.',
+        'Pick a release; click a person in the load table to see only their topics.',
         'Give an unowned topic to someone, or move it to another person.',
         'Set a due date to remind the owner.',
       ],
@@ -440,7 +457,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     th: {
       about: 'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
       steps: [
-        'เลือกรุ่นที่ปล่อย',
+        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางโหลดงานเพื่อดูเฉพาะหัวข้อของคนนั้น',
         'มอบหัวข้อที่ยังไม่มีเจ้าของให้ใครสักคน หรือย้ายไปให้คนอื่น',
         'ตั้งกำหนดส่งเพื่อเตือนเจ้าของงาน',
       ],
@@ -516,6 +533,26 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'อัปโหลดฟอร์มหนึ่งครั้ง',
         'เลือกว่ารายงานแต่ละชนิดใช้เทมเพลตไหน',
         'ส่งออกรายงานเพื่อตรวจว่าตรงกับฟอร์มกระดาษ',
+      ],
+    },
+  },
+  'defect-teams': {
+    en: {
+      about:
+        'The teams that fix defects (App, Firmware …). Each has a lead and members; a defect assigned to the team goes to its lead first.',
+      steps: [
+        'Add a team, choose its lead and its members (developers, testers or leads of this project).',
+        'On a defect press Assign…: pick the Fixing team (its lead becomes the assignee) or leave it empty.',
+        'The lead hands the defect to a colleague in Assign…; the team members are listed first and the team stays on the defect.',
+      ],
+    },
+    th: {
+      about:
+        'ทีมที่แก้ defect (App, Firmware …) แต่ละทีมมีหัวหน้าและสมาชิก defect ที่มอบหมายให้ทีมจะไปที่หัวหน้าก่อน',
+      steps: [
+        'เพิ่มทีม เลือกหัวหน้าและสมาชิก (developer, tester หรือ lead ของโปรเจกต์นี้)',
+        'ที่ defect กด Assign… เลือกทีมที่แก้ (หัวหน้าทีมจะเป็นผู้รับผิดชอบให้เอง) หรือไม่เลือกทีมก็ได้',
+        'หัวหน้าส่งต่อให้เพื่อนร่วมทีมใน Assign… ได้ สมาชิกทีมอยู่ต้นรายการ และทีมยังอยู่ที่ defect',
       ],
     },
   },

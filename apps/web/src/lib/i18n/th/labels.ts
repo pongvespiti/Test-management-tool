@@ -11,7 +11,10 @@ export const TH_LABELS: Readonly<Record<string, string>> = {
   // Defects
   New: 'ใหม่',
   Open: 'เปิดอยู่',
+  Assigned: 'มอบหมายแล้ว',
+  'Ready for Verification': 'พร้อมตรวจสอบ',
   'In progress': 'กำลังดำเนินการ',
+  'Not started': 'ยังไม่เริ่ม',
   Rejected: 'ปฏิเสธแล้ว',
   Reopened: 'เปิดใหม่',
   Major: 'ร้ายแรง',
@@ -28,6 +31,7 @@ export const TH_LABELS: Readonly<Record<string, string>> = {
   // Roles and result sources
   Lead: 'หัวหน้าทีม (lead)',
   Viewer: 'ผู้ดู',
+  Developer: 'นักพัฒนา',
   Manual: 'บันทึกเอง',
   'Bulk update': 'อัปเดตหลายรายการ',
   'JUnit import': 'นำเข้า JUnit',
@@ -35,6 +39,7 @@ export const TH_LABELS: Readonly<Record<string, string>> = {
   'AC unit': 'เครื่องปรับอากาศ',
   Router: 'เราเตอร์',
   Other: 'อื่น ๆ',
+  Setup: 'เตรียมการ',
   Available: 'ว่าง',
   'In use': 'กำลังใช้',
   'In repair': 'กำลังซ่อม',

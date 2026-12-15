@@ -29,6 +29,7 @@ import { useCreateSuite } from '@/services/library';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { suggestPrefix } from '@/lib/slug';
+import { DefaultTemplateField } from './default-template-field';
 
 /** Body of the "New suite" dialog. Fields and environment labels are edited afterwards. */
 function CreateSuiteForm({
@@ -45,7 +46,7 @@ function CreateSuiteForm({
   const [prefixEdited, setPrefixEdited] = useState(false);
   const form = useForm({
     resolver: formResolver(createSuiteSchema),
-    defaultValues: { name: '', prefix: '', description: '', topic: '' },
+    defaultValues: { name: '', prefix: '', description: '', topic: '', defaultTemplate: 'text' },
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -126,6 +127,13 @@ function CreateSuiteForm({
               </FormDescription>
               <FormMessage />
             </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="defaultTemplate"
+          render={({ field }) => (
+            <DefaultTemplateField value={field.value ?? 'text'} onChange={field.onChange} />
           )}
         />
         <FormField

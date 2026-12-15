@@ -1,5 +1,6 @@
 import type { SessionListItemDTO, SessionNoteKind, SessionStatus } from '@tmt/shared';
 import type { Tone } from '@/lib/status';
+import { translateNow } from '@/lib/i18n';
 import { BLUE, GRAY, GREEN, ORANGE, VIOLET } from '@/lib/status';
 
 export const SESSION_STATUS_TONES: Record<SessionStatus, Tone> = {
@@ -26,14 +27,16 @@ export function elapsedMinutes(session: Timing, now: number): number {
   return Math.max(0, (end - start) / 60_000);
 }
 
-/** `1 h 05 min` / `42 min` / `< 1 min`. */
+/** `1 h 05 min` / `42 min` / `< 1 min` (`1 ชม. 05 นาที` while the app is in Thai). */
 export function formatMinutes(minutes: number): string {
   const total = Math.floor(minutes);
-  if (total < 1) return '< 1 min';
-  if (total < 60) return `${total} min`;
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')} min`;
+  if (total < 1) return translateNow('< 1 min');
+  if (total < 60) return translateNow('{minutes} min', { minutes: total });
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest === 0
+    ? translateNow('{hours} h', { hours })
+    : translateNow('{hours} h {minutes} min', { hours, minutes: String(rest).padStart(2, '0') });
 }
 
 export type TimeBoxState = 'none' | 'within' | 'near' | 'over';

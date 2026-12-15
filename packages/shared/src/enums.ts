@@ -1,10 +1,12 @@
 /** Project roles, lowest to highest privilege. Admins (system flag) pass every project check. */
-export const PROJECT_ROLES = ['viewer', 'manager', 'tester', 'lead'] as const;
+export const PROJECT_ROLES = ['viewer', 'manager', 'developer', 'tester', 'lead'] as const;
 export type ProjectRole = (typeof PROJECT_ROLES)[number];
 
 export const ROLE_RANK: Record<ProjectRole, number> = {
   viewer: 1,
   manager: 2,
+  /** Same rank as manager: what a developer may do is listed in `ROLE_SETS`, never by rank. */
+  developer: 2,
   tester: 3,
   lead: 4,
 };
@@ -16,7 +18,7 @@ export type ResultStatus = (typeof RESULT_STATUSES)[number];
 export const EXECUTED_STATUSES = ['ok', 'ng', 'ok_cond', 'blocked', 'nt', 'na'] as const;
 export type ExecutedStatus = (typeof EXECUTED_STATUSES)[number];
 
-export const CASE_TYPES = ['Normal', 'Abnormal'] as const;
+export const CASE_TYPES = ['Normal', 'Abnormal', 'Boundary'] as const;
 export type CaseType = (typeof CASE_TYPES)[number];
 
 /** Review workflow: draft → in_review → ready (approved); "request changes" sends it back to draft. */
@@ -65,24 +67,72 @@ export type RequirementSource = (typeof REQUIREMENT_SOURCES)[number];
 export const DEFECT_STATUSES = [
   'new',
   'open',
+  'assigned',
   'in_progress',
   'resolved',
+  'ready_for_verification',
   'closed',
   'reopened',
   'rejected',
 ] as const;
 export type DefectStatus = (typeof DEFECT_STATUSES)[number];
 
-/** Statuses that count as "open" on dashboards. */
-export const OPEN_DEFECT_STATUSES = ['new', 'open', 'in_progress', 'reopened'] as const;
+/**
+ * Orders of the defects list ("Sort by"); the first is the default. `severity` and `priority`
+ * list the most urgent first, then the most recently changed; `oldest` lists the longest open
+ * first (created earliest).
+ */
+export const DEFECT_SORTS = ['updated', 'created', 'severity', 'priority', 'oldest'] as const;
 
+/** Columns the test case list can be sorted by (omitted = library order: sections, then order). */
+export const CASE_SORTS = ['id', 'title', 'owner', 'updated'] as const;
+export type CaseSort = (typeof CASE_SORTS)[number];
+export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
+export type SortDirection = (typeof SORT_DIRECTIONS)[number];
+export type DefectSort = (typeof DEFECT_SORTS)[number];
+
+/**
+ * Statuses that never count as "stuck" on the defects list (the Stuck view keeps the others that
+ * are open longer than the project's `defectStuckDays`).
+ */
+export const NOT_STUCK_DEFECT_STATUSES = [
+  'closed',
+  'rejected',
+] as const satisfies readonly DefectStatus[];
+
+/** Statuses that count as "open" on dashboards. */
+export const OPEN_DEFECT_STATUSES = ['new', 'open', 'assigned', 'in_progress', 'reopened'] as const;
+
+/**
+ * Quick views of the defects list (status pills in front of the filter bar): the statuses each
+ * one shows. "All" is the empty filter and is not listed. Assigned and Reopened count as open,
+ * Resolved and Ready for Verification as "to verify", Rejected as closed (owner's choice 2026-12-07:
+ * five pills on one line; single statuses stay in + Filter › Status).
+ */
+export const DEFECT_QUICK_VIEWS = [
+  { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },
+  { id: 'in_progress', statuses: ['in_progress'] },
+  { id: 'verify', statuses: ['resolved', 'ready_for_verification'] },
+  { id: 'closed', statuses: ['closed', 'rejected'] },
+] as const satisfies readonly { id: string; statuses: readonly DefectStatus[] }[];
+export type DefectQuickViewId = (typeof DEFECT_QUICK_VIEWS)[number]['id'];
+
+/**
+ * Workflow of a defect: New → Open → Assigned → In progress → Resolved → Ready for Verification →
+ * Closed. Resolved = fixed in the code; Ready for Verification = a build with the fix is there to
+ * retest (needs a "fixed in" build). Closing is only possible from Ready for Verification.
+ * Reported with an assignee, a defect starts as Assigned; setting or clearing the assignee moves
+ * it between Open and Assigned by itself (`statusAfterAssignee` in the API).
+ */
 export const DEFECT_TRANSITIONS: Record<DefectStatus, readonly DefectStatus[]> = {
-  new: ['open', 'rejected'],
-  open: ['in_progress', 'resolved', 'rejected'],
-  in_progress: ['resolved', 'open'],
-  resolved: ['closed', 'reopened'],
+  new: ['open', 'assigned', 'rejected'],
+  open: ['assigned', 'in_progress', 'resolved', 'rejected'],
+  assigned: ['in_progress', 'resolved', 'open', 'rejected'],
+  in_progress: ['resolved', 'assigned', 'open'],
+  resolved: ['ready_for_verification', 'reopened'],
+  ready_for_verification: ['closed', 'reopened'],
   closed: ['reopened'],
-  reopened: ['in_progress', 'resolved'],
+  reopened: ['assigned', 'in_progress', 'resolved'],
   rejected: ['reopened'],
 };
 

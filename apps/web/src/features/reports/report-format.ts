@@ -1,3 +1,4 @@
+import { formatLocalDate } from '@/lib/date-format';
 /**
  * Pure helpers of the report pages and the dashboard: chart series and data shaping, totals, labels,
  * and the URL state of the reports page.
@@ -16,7 +17,7 @@ import {
   type WorkloadRowDTO,
 } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
-import { format, isValid, parseISO } from 'date-fns';
+import { isValid, parseISO } from 'date-fns';
 import type { ChartConfig } from '@/components/ui/chart';
 import { formatDate } from '@/lib/format';
 import { routes, toQueryString } from '@/lib/routes';
@@ -38,10 +39,10 @@ export function chartConfig(series: readonly Series[]): ChartConfig {
   return Object.fromEntries(series.map((s) => [s.key, { label: s.label, color: s.color }]));
 }
 
-/** `2026-10-21` → `Oct 21` (values that are not dates are shown as they are). */
+/** `2026-10-21` → `Oct 21` / `21 ต.ค.` (values that are not dates are shown as they are). */
 export function formatDay(date: string): string {
   const d = parseISO(date);
-  return isValid(d) ? format(d, 'MMM d') : date;
+  return isValid(d) ? formatLocalDate(d, 'dayMonth') : date;
 }
 
 export function personName(user: UserRef | null | undefined, empty = 'Unassigned'): string {
@@ -156,6 +157,34 @@ export function sortWorkload(rows: readonly WorkloadRowDTO[]): WorkloadRowDTO[] 
   );
 }
 
+/** Columns of the workload table that can be sorted. */
+export type WorkloadSortKey = 'person' | 'runCases' | 'ng' | 'untested' | 'remaining';
+
+export interface WorkloadSort {
+  key: WorkloadSortKey;
+  direction: 'asc' | 'desc';
+}
+
+function workloadValue(row: WorkloadRowDTO, key: Exclude<WorkloadSortKey, 'person'>): number {
+  return key === 'remaining' ? row.remainingEstimateMinutes : row[key];
+}
+
+/** Sorted by one column; the "Unassigned" row stays last whichever way it is sorted. */
+export function sortWorkloadBy(
+  rows: readonly WorkloadRowDTO[],
+  { key, direction }: WorkloadSort,
+): WorkloadRowDTO[] {
+  const sign = direction === 'asc' ? 1 : -1;
+  return rows.toSorted((a, b) => {
+    if (!a.user !== !b.user) return a.user ? -1 : 1;
+    const by =
+      key === 'person'
+        ? personName(a.user).localeCompare(personName(b.user))
+        : workloadValue(a, key) - workloadValue(b, key);
+    return sign * by || personName(a.user).localeCompare(personName(b.user));
+  });
+}
+
 /** One stacked bar per person: executed (not NG), NG, untested. */
 export function workloadRows(rows: readonly WorkloadRowDTO[]) {
   return sortWorkload(rows).map((r) => ({
@@ -226,6 +255,7 @@ export function releasePassRateRows(rows: readonly ReleaseComparisonRowDTO[]) {
 // ------------------------------------------------------------------ reports page state
 
 export const REPORT_TABS = [
+  'release',
   'trend',
   'summary',
   'schedule',
@@ -239,8 +269,9 @@ export const REPORT_TABS = [
 ] as const;
 export type ReportTab = (typeof REPORT_TABS)[number];
 
-/** Which scope filters a tab honours (api.md § Reports). */
+/** Which scope filters a tab honours (api.md § Reports). Release summary draws its own toolbar. */
 export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; days: boolean }> = {
+  release: { release: true, plan: false, days: false },
   trend: { release: true, plan: true, days: true },
   summary: { release: true, plan: true, days: false },
   schedule: { release: true, plan: false, days: false },
@@ -254,7 +285,9 @@ export const TAB_SCOPE: Record<ReportTab, { release: boolean; plan: boolean; day
 };
 
 export function parseTab(value: string | null): ReportTab {
-  return (REPORT_TABS as readonly string[]).includes(value ?? '') ? (value as ReportTab) : 'trend';
+  return (REPORT_TABS as readonly string[]).includes(value ?? '')
+    ? (value as ReportTab)
+    : 'release';
 }
 
 /** Period of the address bar when it is one of the choices (GET /options), else the default. */

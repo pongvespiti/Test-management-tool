@@ -3,6 +3,8 @@ import { useCallback } from 'react';
 import type { z } from 'zod';
 import type {
   bulkCasesSchema,
+  CaseFacetsDTO,
+  CaseFacetsQuery,
   CaseRunHistoryItem,
   CaseSearchResultDTO,
   CaseVersionDTO,
@@ -170,14 +172,43 @@ export function useCases(projectId: number, suiteId: number | null, params: Case
         includeSubsections:
           params.includeSubsections === undefined ? undefined : String(params.includeSubsections),
         q: params.q,
+        // `status=draft,ready` (buildUrl joins arrays with commas).
         caseType: params.caseType,
         status: params.status,
-        // `priority=critical,high` (buildUrl joins arrays with commas).
         priority: params.priority,
+        ownerId: params.ownerId,
         tag: params.tag,
         unsectioned: params.unsectioned ? 'true' : undefined,
+        sort: params.sort,
+        dir: params.sort ? params.dir : undefined,
         page: params.page,
         pageSize: params.pageSize,
+      }),
+    enabled: suiteId !== null && suiteId > 0,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** How many cases each value of each filter menu matches (same filters, the menu's own left out). */
+export function useCaseFacets(
+  projectId: number,
+  suiteId: number | null,
+  params: Partial<CaseFacetsQuery> = {},
+) {
+  return useQuery({
+    queryKey: qk.caseFacets(projectId, suiteId ?? 0, params),
+    queryFn: () =>
+      api.get<CaseFacetsDTO>(`/projects/${projectId}/suites/${suiteId}/cases/facets`, {
+        sectionId: params.sectionId,
+        includeSubsections:
+          params.includeSubsections === undefined ? undefined : String(params.includeSubsections),
+        q: params.q,
+        caseType: params.caseType,
+        status: params.status,
+        priority: params.priority,
+        ownerId: params.ownerId,
+        tag: params.tag,
+        unsectioned: params.unsectioned ? 'true' : undefined,
       }),
     enabled: suiteId !== null && suiteId > 0,
     placeholderData: keepPreviousData,

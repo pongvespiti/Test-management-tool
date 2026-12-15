@@ -56,12 +56,17 @@ export function useUpdateProject(projectId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateProjectBody) => api.patch<ProjectDTO>(`/projects/${projectId}`, body),
-    onSuccess: (project) => {
+    onSuccess: (project, body) => {
       qc.setQueryData(qk.project(projectId), project);
       void qc.invalidateQueries({ queryKey: qk.projects, exact: true });
       // Memberships carry the project name; the doc-no suggestion follows the pattern.
       void qc.invalidateQueries({ queryKey: qk.me });
       void qc.invalidateQueries({ queryKey: qk.docNoSuggestion(projectId) });
+      // The Stuck view, its count and the row badges follow the project's stuck days.
+      if (body.defectStuckDays !== undefined)
+        void qc.invalidateQueries({ queryKey: qk.defects(projectId) });
+      // The release summary checks the quality gate of the project settings.
+      void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
     },
   });
 }

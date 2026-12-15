@@ -1,6 +1,8 @@
 import { type MyWorkDTO, type MyWorkRange } from '@tmt/shared';
 import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, addMonths, format, parseISO, startOfMonth } from 'date-fns';
+import type { CurrentLocale } from '@/lib/i18n/current';
+import { formatLocalDate } from '@/lib/date-format';
 import { countsSummary } from '@/components/common/stacked-progress';
 import { formatDuration } from '@/features/runs/time';
 
@@ -9,18 +11,30 @@ export function shiftDate(date: string, n: number): string {
   return format(addDays(parseISO(date), n), 'yyyy-MM-dd');
 }
 
-/** Days to step when paging: one day or one week. */
-export function stepOf(range: MyWorkRange): number {
-  return range === 'week' ? 7 : 1;
+/** The first day of the period before (`-1`) or after (`1`) the one starting on `from`. */
+export function shiftPeriod(range: MyWorkRange, from: string, direction: -1 | 1): string {
+  if (range === 'month')
+    return format(startOfMonth(addMonths(parseISO(from), direction)), 'yyyy-MM-dd');
+  return shiftDate(from, direction * (range === 'week' ? 7 : 1));
 }
 
-/** `Thu, Oct 22, 2026` for a day; `Oct 19 – Oct 25, 2026` for a week. */
-export function periodTitle(range: MyWorkRange, from: string, to: string): string {
-  if (range === 'day') return format(parseISO(from), 'EEE, MMM d, yyyy');
+/**
+ * `Thu, Oct 22, 2026` for a day; `Oct 19 – Oct 25, 2026` for a week; `October 2026` for a month
+ * (in Thai `พฤ. 22 ต.ค. 2026`, `19 ต.ค. – 25 ต.ค. 2026`, `ตุลาคม 2026`).
+ */
+export function periodTitle(
+  range: MyWorkRange,
+  from: string,
+  to: string,
+  locale?: CurrentLocale,
+): string {
+  if (range === 'day') return formatLocalDate(parseISO(from), 'weekdayDate', locale);
+  if (range === 'month') return formatLocalDate(parseISO(from), 'monthYear', locale);
   const start = parseISO(from);
   const end = parseISO(to);
   const sameYear = start.getFullYear() === end.getFullYear();
-  return `${format(start, sameYear ? 'MMM d' : 'MMM d, yyyy')} – ${format(end, 'MMM d, yyyy')}`;
+  const first = formatLocalDate(start, sameYear ? 'dayMonth' : 'date', locale);
+  return `${first} – ${formatLocalDate(end, 'date', locale)}`;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -29,17 +43,23 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function summaryText(data: MyWorkDTO, projectName: string): string {
   const { summary, assigned } = data;
   const lines = [
-    `Work summary — ${periodTitle(data.range, data.from, data.to)} — ${data.user.displayName}`,
+    `Work summary — ${periodTitle(data.range, data.from, data.to, 'en')} — ${data.user.displayName}`,
     `Project: ${projectName}`,
     '',
   ];
   if (summary.executed === 0) {
     lines.push('No test results recorded in this period.');
+    if (summary.loggedSec > 0) lines.push(`Time logged: ${formatDuration(summary.loggedSec)}`);
   } else {
     lines.push(
       `Tested ${plural(summary.executed, 'case')}: ${countsSummary(summary.counts)}`,
-      `Time spent: ${formatDuration(summary.elapsedSec)}`,
+      `Time spent: ${formatDuration(summary.elapsedSec + summary.waitingSec + summary.loggedSec)}`,
     );
+    if (summary.waitingSec > 0 || summary.loggedSec > 0) {
+      lines.push(
+        `  Hands-on ${formatDuration(summary.elapsedSec)}, waiting ${formatDuration(summary.waitingSec)}, logged ${formatDuration(summary.loggedSec)}`,
+      );
+    }
     if (summary.groups.length > 0) {
       lines.push('', 'By release / build:');
       for (const g of summary.groups) {

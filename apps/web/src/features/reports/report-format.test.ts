@@ -23,6 +23,7 @@ import {
   scopeNote,
   share,
   sortWorkload,
+  sortWorkloadBy,
   toPercent,
   trendTotals,
   workloadRows,
@@ -96,6 +97,23 @@ describe('report formatting', () => {
     expect(coverageTotals(rows)).toEqual({ cases: 30, inScope: 15, executed: 12, neverRun: 15 });
   });
 
+  it('sorts the workload by a chosen column and keeps Unassigned last', () => {
+    const rows = makeWorkload();
+    const names = (key: Parameters<typeof sortWorkloadBy>[1]['key'], direction: 'asc' | 'desc') =>
+      sortWorkloadBy(rows, { key, direction }).map((r) => personName(r.user));
+    expect(names('person', 'desc')).toEqual(['Bob Lead', 'Alice Tester', 'Unassigned']);
+    expect(names('untested', 'asc')).toEqual(
+      sortWorkloadBy(rows, { key: 'untested', direction: 'asc' }).map((r) => personName(r.user)),
+    );
+    const byRuns = sortWorkloadBy(rows, { key: 'runCases', direction: 'desc' });
+    expect(byRuns.at(-1)!.user).toBeNull();
+    expect(byRuns[0]!.runCases).toBeGreaterThanOrEqual(byRuns[1]!.runCases);
+    const remaining = sortWorkloadBy(rows, { key: 'remaining', direction: 'asc' });
+    expect(remaining[0]!.remainingEstimateMinutes).toBeLessThanOrEqual(
+      remaining[1]!.remainingEstimateMinutes,
+    );
+  });
+
   it('orders and sums the workload', () => {
     const rows = makeWorkload();
     expect(sortWorkload(rows).map((r) => personName(r.user))).toEqual([
@@ -158,9 +176,10 @@ describe('report formatting', () => {
 
   it('reads the reports page state from the URL', () => {
     expect(parseTab('coverage')).toBe('coverage');
-    expect(parseTab('nope')).toBe('trend');
-    expect(parseTab('workload')).toBe('trend');
-    expect(parseTab(null)).toBe('trend');
+    expect(parseTab('trend')).toBe('trend');
+    expect(parseTab('nope')).toBe('release');
+    expect(parseTab('workload')).toBe('release');
+    expect(parseTab(null)).toBe('release');
     const periods = { days: [7, 60], defaultDays: 60 };
     expect(parseDays('7', periods)).toBe(7);
     expect(parseDays('30', periods)).toBe(60);

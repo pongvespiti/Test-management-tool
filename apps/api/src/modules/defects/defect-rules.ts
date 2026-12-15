@@ -3,24 +3,91 @@
  * reported from a run case (no database access — unit tested in defect-rules.spec.ts).
  */
 import type { Prisma, RunCase, TestPlan, TestRun } from '@tmt/database';
-import type { CreateDefectInput, DefectStatus, ListDefectsQuery } from '@tmt/shared';
+import type { CreateDefectInput, DefectFacetsQuery, DefectSort, DefectStatus } from '@tmt/shared';
+import {
+  DEFAULT_DEFECT_STUCK_DAYS,
+  DEFECT_SORTS,
+  NO_ASSIGNEE,
+  NO_FIXING_TEAM,
+  NOT_STUCK_DEFECT_STATUSES,
+  stuckCutoff,
+} from '@tmt/shared';
 import { escapeLike } from '../../common/http/pagination.js';
 import { envOf } from '../execution/execution.queries.js';
 
 /** `BUG-12`, `bug12` or `12` → search by defect number. */
 const KEY_SEARCH = /^(?:bug-?)?(\d{1,9})$/i;
 
-/** Prisma filter of `GET …/defects` (`listDefectsQuerySchema`), always scoped to the project. */
-export function defectListWhere(projectId: number, q: ListDefectsQuery): Prisma.DefectWhereInput {
+/**
+ * Order of `GET …/defects`: by last change (default), by creation (newest or oldest first), or the
+ * most urgent first (the enums are declared most urgent first, so ascending is right), then the
+ * last change.
+ */
+export function defectOrderBy(
+  sort: DefectSort = DEFECT_SORTS[0],
+): Prisma.DefectOrderByWithRelationInput[] {
+  const recent = [{ updatedAt: 'desc' as const }, { id: 'desc' as const }];
+  switch (sort) {
+    case 'created':
+      return [{ createdAt: 'desc' }, { id: 'desc' }];
+    case 'oldest':
+      return [{ createdAt: 'asc' }, { id: 'asc' }];
+    case 'severity':
+      return [{ severity: 'asc' }, ...recent];
+    case 'priority':
+      return [{ priority: 'asc' }, ...recent];
+    case 'updated':
+      return recent;
+  }
+}
+
+/** How "stuck" is decided: days open, counted back from `now` (injected so tests can fix it). */
+export interface StuckRule {
+  stuckDays: number;
+  now: Date;
+}
+
+/** `field IN ids` and/or `field IS NULL` when the "nobody" word is picked. */
+function idsOrNone<N extends string>(
+  field: 'assigneeId' | 'fixingTeamId',
+  values: readonly (number | N)[],
+  none: N,
+): Prisma.DefectWhereInput {
+  const ids = values.filter((v): v is number => v !== none);
+  return {
+    OR: [
+      ...(ids.length ? [{ [field]: { in: ids } }] : []),
+      ...(values.includes(none) ? [{ [field]: null }] : []),
+    ],
+  };
+}
+
+/**
+ * Prisma filter of `GET …/defects` (`listDefectsQuerySchema`), always scoped to the project.
+ * `stuck` keeps the defects open longer than `rule.stuckDays` (Closed and Rejected never count).
+ */
+export function defectListWhere(
+  projectId: number,
+  q: DefectFacetsQuery,
+  rule: StuckRule = { stuckDays: DEFAULT_DEFECT_STUCK_DAYS, now: new Date() },
+): Prisma.DefectWhereInput {
   const where: Prisma.DefectWhereInput = { projectId };
   if (q.status?.length) where.status = { in: q.status };
   if (q.severity?.length) where.severity = { in: q.severity };
-  if (q.releaseId !== undefined) where.releaseId = q.releaseId;
-  if (q.buildId !== undefined) {
-    where.OR = [{ foundInBuildId: q.buildId }, { fixedInBuildId: q.buildId }];
+  if (q.priority?.length) where.priority = { in: q.priority };
+  if (q.releaseId?.length) where.releaseId = { in: q.releaseId };
+  if (q.buildId?.length) {
+    where.OR = [{ foundInBuildId: { in: q.buildId } }, { fixedInBuildId: { in: q.buildId } }];
   }
-  if (q.assigneeId !== undefined) where.assigneeId = q.assigneeId;
   const and: Prisma.DefectWhereInput[] = [];
+  if (q.assigneeId?.length) and.push(idsOrNone('assigneeId', q.assigneeId, NO_ASSIGNEE));
+  if (q.fixingTeamId?.length) and.push(idsOrNone('fixingTeamId', q.fixingTeamId, NO_FIXING_TEAM));
+  if (q.stuck) {
+    and.push({
+      status: { notIn: [...NOT_STUCK_DEFECT_STATUSES] },
+      createdAt: { lt: stuckCutoff(rule.stuckDays, rule.now) },
+    });
+  }
   if (q.runId !== undefined) and.push({ links: { some: { runCase: { runId: q.runId } } } });
   if (q.planId !== undefined) {
     and.push({ links: { some: { runCase: { run: { planId: q.planId } } } } });
@@ -39,6 +106,32 @@ export function defectListWhere(projectId: number, q: ListDefectsQuery): Prisma.
   }
   if (and.length) where.AND = and;
   return where;
+}
+
+/**
+ * Status after the assignee of a defect was set (`assigneeId` a number) or cleared (`null`):
+ * New/Open become Assigned, and Assigned goes back to Open; every later status stays as it is.
+ * `undefined` = the assignee was not touched.
+ */
+export function statusAfterAssignee(
+  status: DefectStatus,
+  assigneeId: number | null | undefined,
+): DefectStatus {
+  if (assigneeId === undefined) return status;
+  if (assigneeId !== null) return status === 'new' || status === 'open' ? 'assigned' : status;
+  return status === 'assigned' ? 'open' : status;
+}
+
+/**
+ * Assignee to store when the request names a fixing team: an assignee sent in the same request
+ * wins, else the team's lead (no lead = the assignee stays as it is). `undefined` = untouched.
+ */
+export function assigneeForTeam(
+  assigneeId: number | null | undefined,
+  team: { leadId: number | null } | null,
+): number | null | undefined {
+  if (assigneeId !== undefined) return assigneeId;
+  return team?.leadId ?? undefined;
 }
 
 /** Resolved/closed timestamps that follow a workflow move to `to`. */
@@ -105,6 +198,9 @@ export function newDefectData(
     severity: body.severity,
     priority: body.priority,
     assigneeId: body.assigneeId ?? null,
+    fixingTeamId: body.fixingTeamId ?? null,
+    // Reported with an assignee, a defect starts as Assigned (skipping New and Open).
+    status: statusAfterAssignee('new', body.assigneeId ?? null),
     reporterId,
     releaseId: pick(body.releaseId, source?.plan.releaseId ?? null),
     foundIn: body.foundIn ?? null,

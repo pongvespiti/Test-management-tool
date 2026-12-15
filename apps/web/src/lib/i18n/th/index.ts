@@ -11,6 +11,7 @@ import { TH_FRAGMENTS } from './fragments';
 import { TH_IMPORT } from './import';
 import { TH_LABELS } from './labels';
 import { TH_LIBRARY } from './library';
+import { TH_LISTS } from './lists';
 import { TH_PLANS } from './plans';
 import { TH_REPORTS } from './reports';
 import { TH_RUNS } from './runs';
@@ -35,6 +36,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_IMPORT,
   TH_LABELS,
   TH_LIBRARY,
+  TH_LISTS,
   TH_PLANS,
   TH_REPORTS,
   TH_RUNS,

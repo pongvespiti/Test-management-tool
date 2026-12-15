@@ -6,6 +6,7 @@ import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import {
+  assertOwner,
   assertReviewer,
   assertSectionInSuite,
   assertStatusChange,
@@ -74,6 +75,7 @@ export class CaseBulkService {
     if (body.action === 'setStatus') {
       assertStatusChange(null, body.status, await loadReviewPolicy(db, ctx.id, ctx.role));
     }
+    if (body.action === 'setOwner') await assertOwner(db, ctx.id, body.ownerId);
     if (body.action === 'submitReview') await assertReviewer(db, ctx.id, body.reviewerId);
     const affected = await db.$transaction(async (tx) => {
       const rows = await this.apply(tx, ctx, me, suite, [...new Set(body.ids)], body);
@@ -145,6 +147,17 @@ export class CaseBulkService {
         const rows = await tx.testCase.updateManyAndReturn({
           where: { ...scope, priority: { not: body.priority } },
           data: { priority: body.priority, ...change },
+        });
+        await insertVersions(tx, rows, me.id);
+        return rows;
+      }
+      case 'setOwner': {
+        const rows = await tx.testCase.updateManyAndReturn({
+          where: {
+            ...scope,
+            ownerId: body.ownerId === null ? { not: null } : { not: body.ownerId },
+          },
+          data: { ownerId: body.ownerId, ...change },
         });
         await insertVersions(tx, rows, me.id);
         return rows;

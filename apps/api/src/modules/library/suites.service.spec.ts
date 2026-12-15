@@ -63,6 +63,7 @@ describe('SuitesService', () => {
       prefix: 'NEW',
       fieldDefs: [],
       envTemplate: ['FW'],
+      defaultTemplate: 'steps',
     });
     expect(dto).toMatchObject({ id: 9, caseCount: 0 });
     expect(mock.db.suite.create.mock.calls[0]![0].data).toMatchObject({
@@ -70,6 +71,7 @@ describe('SuitesService', () => {
       prefix: 'NEW',
       description: null,
       envTemplate: ['FW'],
+      defaultTemplate: 'steps',
       sortOrder: 5,
     });
     expect(activity.log.mock.calls[0]![1]).toMatchObject({
@@ -79,7 +81,13 @@ describe('SuitesService', () => {
 
     mock.db.suite.findFirst.mockResolvedValueOnce({ id: 1 } as never);
     await expect(
-      service.create(ctx, me, { name: 'x', prefix: 'NEW', fieldDefs: [], envTemplate: [] }),
+      service.create(ctx, me, {
+        name: 'x',
+        prefix: 'NEW',
+        fieldDefs: [],
+        envTemplate: [],
+        defaultTemplate: 'text',
+      }),
     ).rejects.toMatchObject({ code: 'SUITE_PREFIX_TAKEN' });
   });
 
@@ -96,7 +104,13 @@ describe('SuitesService', () => {
       }),
     );
     await expect(
-      service.create(ctx, me, { name: 'x', prefix: 'DUP', fieldDefs: [], envTemplate: [] }),
+      service.create(ctx, me, {
+        name: 'x',
+        prefix: 'DUP',
+        fieldDefs: [],
+        envTemplate: [],
+        defaultTemplate: 'text',
+      }),
     ).rejects.toMatchObject({
       code: 'SUITE_PREFIX_TAKEN',
       message: expect.stringContaining('DUP'),
@@ -120,6 +134,20 @@ describe('SuitesService', () => {
     expect(activity.log.mock.calls[0]![1]).toMatchObject({
       action: 'updated',
       summary: 'Updated suite Renamed',
+    });
+  });
+
+  it('changes the default case template and logs it with the other fields', async () => {
+    mock.db.suite.findFirst.mockResolvedValue(suiteRow());
+    mock.db.suite.update.mockResolvedValue(suiteRow({ defaultTemplate: 'steps' }));
+    mock.db.testCase.count.mockResolvedValue(0);
+    const dto = await service.update(ctx, me, 2, { defaultTemplate: 'steps' });
+    expect(dto.defaultTemplate).toBe('steps');
+    expect(mock.db.suite.update.mock.calls[0]![0].data).toEqual({ defaultTemplate: 'steps' });
+    expect(mock.db.$executeRaw).not.toHaveBeenCalled();
+    expect(activity.log.mock.calls[0]![1]).toMatchObject({
+      action: 'updated',
+      data: { defaultTemplate: 'steps' },
     });
   });
 

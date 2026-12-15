@@ -37,6 +37,7 @@ describe('MyWorkService', () => {
     mock.db.defect.findMany.mockResolvedValue([] as never);
     mock.db.release.findMany.mockResolvedValue([] as never);
     mock.db.build.findMany.mockResolvedValue([] as never);
+    mock.db.runTimeEntry.aggregate.mockResolvedValue({ _sum: { seconds: null } } as never);
   });
 
   it('is empty and uses today in the report time zone by default', async () => {
@@ -48,7 +49,14 @@ describe('MyWorkService', () => {
       from: '2026-10-22',
       to: '2026-10-22',
       assigned: { total: 0, items: [], truncated: false, remainingEstimateMinutes: 0 },
-      summary: { executed: 0, elapsedSec: 0, groups: [], defects: [] },
+      summary: {
+        executed: 0,
+        elapsedSec: 0,
+        waitingSec: 0,
+        loggedSec: 0,
+        groups: [],
+        defects: [],
+      },
     });
   });
 
@@ -107,6 +115,7 @@ describe('MyWorkService', () => {
         runCaseId: 50,
         status: 'ok',
         elapsedSec: 90,
+        waitingSec: 60,
         // 2026-10-20 23:30 in Bangkok is still the 20th; 17:30Z is already the 21st at 00:30.
         executedAt: new Date('2026-10-20T16:30:00Z'),
         releaseId: 5,
@@ -116,6 +125,7 @@ describe('MyWorkService', () => {
         runCaseId: 51,
         status: 'ng',
         elapsedSec: 30,
+        waitingSec: null,
         executedAt: new Date('2026-10-20T17:30:00Z'),
         releaseId: 5,
         buildId: 8,
@@ -126,11 +136,14 @@ describe('MyWorkService', () => {
     mock.db.defect.findMany.mockResolvedValue([
       { id: 9, seq: 4, title: 'Times out', status: 'new', severity: 'major' },
     ] as never);
+    mock.db.runTimeEntry.aggregate.mockResolvedValue({ _sum: { seconds: 2700 } } as never);
     const r = await service.get(lead, me, { range: 'week', date: '2026-10-22' }, NOW);
     expect(r.from).toBe('2026-10-19');
     expect(r.to).toBe('2026-10-25');
     expect(r.summary.executed).toBe(2);
     expect(r.summary.elapsedSec).toBe(120);
+    expect(r.summary.waitingSec).toBe(60);
+    expect(r.summary.loggedSec).toBe(2700);
     expect(r.summary.days.filter((d) => d.executed > 0)).toEqual([
       { date: '2026-10-20', executed: 1, elapsedSec: 90 },
       { date: '2026-10-21', executed: 1, elapsedSec: 30 },
@@ -157,6 +170,12 @@ describe('MyWorkService', () => {
     expect(mock.db.defect.findMany.mock.calls[0]![0]!.where).toMatchObject({
       projectId: 10,
       reporterId: 5,
+    });
+    // Time logged by hand: my entries of this project on the days of the week.
+    expect(mock.db.runTimeEntry.aggregate.mock.calls[0]![0]!.where).toEqual({
+      userId: 5,
+      run: { plan: { projectId: 10 } },
+      workedOn: { gte: new Date('2026-10-19T00:00:00Z'), lte: new Date('2026-10-25T00:00:00Z') },
     });
   });
 

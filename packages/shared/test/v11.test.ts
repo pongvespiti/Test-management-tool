@@ -23,7 +23,13 @@ import {
 describe('v1.1 library schemas', () => {
   it('defaults the new case fields', () => {
     const c = createCaseSchema.parse({ title: 'Power ON' });
-    expect(c).toMatchObject({ priority: 'medium', tags: [], template: 'text', steps: [] });
+    expect(c).toMatchObject({ priority: 'medium', tags: [], steps: [] });
+  });
+
+  it("leaves the template out when omitted (the API uses the suite's default)", () => {
+    expect(createCaseSchema.parse({ title: 'x' }).template).toBeUndefined();
+    expect(createCaseSchema.parse({ title: 'x', template: 'text' }).template).toBe('text');
+    expect(createCaseSchema.safeParse({ title: 'x', template: 'api' }).success).toBe(false);
   });
 
   it('dedupes tags case-insensitively and trims them', () => {

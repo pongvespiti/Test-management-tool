@@ -2,12 +2,15 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } fr
 import { ApiTags } from '@nestjs/swagger';
 import {
   createDefectSchema,
+  defectFacetsQuerySchema,
   linkDefectSchema,
   listDefectsQuerySchema,
   transitionDefectSchema,
   updateDefectSchema,
   type CreateDefectInput,
   type DefectDTO,
+  type DefectFacetsDTO,
+  type DefectFacetsQuery,
   type DefectListItem,
   type ListDefectsQuery,
   type Paged,
@@ -26,7 +29,7 @@ import { DefectsService } from './defects.service.js';
 export class DefectsController {
   constructor(private readonly defects: DefectsService) {}
 
-  /** Newest first, paged; filters by status, severity, release, plan, run, assignee and text. */
+  /** Paged (most recently changed first unless `sort`); filters incl. assignee `none` and `stuck`. */
   @Get()
   @ProjectPermission('read')
   list(
@@ -34,6 +37,16 @@ export class DefectsController {
     @Query({ schema: listDefectsQuerySchema }) q: ListDefectsQuery,
   ): Promise<Paged<DefectListItem>> {
     return this.defects.list(ctx.id, q);
+  }
+
+  /** Value counts of the filter menus (each menu's own filter left out). */
+  @Get('facets')
+  @ProjectPermission('read')
+  facets(
+    @CurrentProject() ctx: ProjectContext,
+    @Query({ schema: defectFacetsQuerySchema }) q: DefectFacetsQuery,
+  ): Promise<DefectFacetsDTO> {
+    return this.defects.facets(ctx.id, q);
   }
 
   /** Reports a defect (optionally from an NG run case: prefilled and linked). */

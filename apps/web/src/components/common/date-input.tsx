@@ -73,7 +73,7 @@ export function DateInput({
             {...aria}
           >
             <CalendarDays className="text-muted-foreground" />
-            {selected && value ? formatValue(value) : placeholder}
+            {selected && value ? formatValue(value) : t(placeholder)}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">

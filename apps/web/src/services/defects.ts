@@ -3,6 +3,8 @@ import type { z } from 'zod';
 import type {
   createDefectSchema,
   DefectDTO,
+  DefectFacetsDTO,
+  DefectFacetsQuery,
   DefectListItem,
   DefectStatus,
   ListDefectsQuery,
@@ -27,22 +29,40 @@ function useInvalidateDefects(projectId: number) {
   };
 }
 
-export function useDefects(projectId: number, params: DefectListParams = {}) {
+export function useDefects(
+  projectId: number,
+  params: DefectListParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: qk.defectList(projectId, params),
     queryFn: () =>
       api.get<Paged<DefectListItem>>(`/projects/${projectId}/defects`, {
         status: params.status,
         severity: params.severity,
+        priority: params.priority,
         releaseId: params.releaseId,
         buildId: params.buildId,
         planId: params.planId,
         runId: params.runId,
         assigneeId: params.assigneeId,
+        fixingTeamId: params.fixingTeamId,
+        stuck: params.stuck,
         q: params.q,
         page: params.page,
         pageSize: params.pageSize,
+        sort: params.sort,
       }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** How many defects each value of each filter menu matches (same filters, the menu's own left out). */
+export function useDefectFacets(projectId: number, params: Partial<DefectFacetsQuery> = {}) {
+  return useQuery({
+    queryKey: qk.defectFacets(projectId, params),
+    queryFn: () => api.get<DefectFacetsDTO>(`/projects/${projectId}/defects/facets`, { ...params }),
     placeholderData: keepPreviousData,
   });
 }
@@ -86,12 +106,19 @@ export function useTransitionDefect(projectId: number) {
       defectId,
       to,
       comment,
+      fixedInBuildId,
     }: {
       defectId: number;
       to: DefectStatus;
       comment?: string | null;
+      /** Build with the fix; needed to reach Ready for Verification when the defect has none. */
+      fixedInBuildId?: number | null;
     }) =>
-      api.post<DefectDTO>(`/projects/${projectId}/defects/${defectId}/transition`, { to, comment }),
+      api.post<DefectDTO>(`/projects/${projectId}/defects/${defectId}/transition`, {
+        to,
+        comment,
+        fixedInBuildId,
+      }),
     onSuccess: (d) => {
       qc.setQueryData(qk.defect(projectId, d.id), d);
       invalidate();

@@ -10,6 +10,8 @@ import { ReviewsController } from './reviews.controller.js';
 import { ReviewsService } from './reviews.service.js';
 import { RunsController } from './runs.controller.js';
 import { RunsService } from './runs.service.js';
+import { TimeEntriesController } from './time-entries.controller.js';
+import { TimeEntriesService } from './time-entries.service.js';
 import { TopicSummaryController } from './topic-summary.controller.js';
 import { TopicSummaryService } from './topic-summary.service.js';
 
@@ -26,12 +28,14 @@ import { TopicSummaryService } from './topic-summary.service.js';
     ReviewsController,
     RunsController,
     ResultsController,
+    TimeEntriesController,
   ],
   providers: [
     PlansService,
     RunsService,
     RunChangesService,
     ResultsService,
+    TimeEntriesService,
     RunReportService,
     TopicSummaryService,
     ReviewsService,

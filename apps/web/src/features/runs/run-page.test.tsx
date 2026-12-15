@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import { urlParams } from '../cases/test-utils';
 import { draftsKey } from './drafts';
@@ -7,8 +7,17 @@ import { alice, bob, makeDefectItem, makeDetail, makeRun } from './test-fixtures
 
 const caseRow = (id: string) => screen.getByRole('row', { name: new RegExp(id) });
 
+/**
+ * Stops the wall clock. A case without a result starts its timer on open, so on a slow machine a
+ * test could otherwise save `elapsedSec: 1` and fail on a request body that is not about time.
+ */
+const freezeClock = () => jest.spyOn(Date, 'now').mockReturnValue(Date.now());
+
 describe('RunPage', () => {
   beforeEach(() => wideScreen());
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   it('shows the run, its summary and the cases by section; opens the first untested case', async () => {
     const { sync } = renderRun('/projects/3/runs/7');
@@ -85,6 +94,7 @@ describe('RunPage', () => {
   });
 
   it('records a result with the keyboard and moves on to the next case', async () => {
+    freezeClock();
     const { user, api } = renderRun('/projects/3/runs/7?case=102', {
       handlers: { 'PUT /projects/3/run-cases/102/result': savedRow(rc2) },
     });
@@ -106,6 +116,7 @@ describe('RunPage', () => {
   });
 
   it('records step results, applies the suggested result and saves', async () => {
+    freezeClock();
     const { user, api } = renderRun('/projects/3/runs/7?case=104', {
       handlers: { 'PUT /projects/3/run-cases/104/result': savedRow(rc4) },
     });
@@ -291,6 +302,17 @@ describe('RunPage', () => {
     );
   });
 
+  it('shows who wrote the case and its owner when they differ', async () => {
+    renderRun('/projects/3/runs/7?case=104', {
+      handlers: {
+        'GET /projects/3/run-cases/104': makeDetail(rc4, { caseCreatedBy: alice, caseOwner: bob }),
+      },
+    });
+    await screen.findAllByTitle('Ask this person if the case is unclear');
+    expect(screen.getByText('Written by').parentElement).toHaveTextContent(alice.displayName);
+    expect(screen.getByText('Owner').parentElement).toHaveTextContent(bob.displayName);
+  });
+
   it('shows the result history with step results and the case in other runs', async () => {
     const { user } = renderRun('/projects/3/runs/7?case=104', {
       handlers: {
@@ -302,6 +324,7 @@ describe('RunPage', () => {
               actualResult: 'Timer lost',
               remark: 'After power cut',
               elapsedSec: 754,
+              waitingSec: null,
               stepResults: [
                 { status: 'ok', actual: '' },
                 { status: 'ng', actual: 'Reset to 00:00' },
@@ -351,7 +374,8 @@ describe('RunPage', () => {
     expect(screen.getByLabelText('Elapsed 0:00')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start timer' }));
     expect(screen.getByRole('button', { name: 'Pause timer' })).toBeInTheDocument();
-    expect(screen.getByText('Unsaved changes', { selector: '[role=status]' })).toBeInTheDocument();
+    // A running timer alone is not an unsaved edit.
+    expect(screen.queryByText('Unsaved changes', { selector: '[role=status]' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Reset timer' }));
     expect(screen.getByRole('button', { name: 'Start timer' })).toBeInTheDocument();
     expect(screen.queryByText('Unsaved changes', { selector: '[role=status]' })).toBeNull();
@@ -371,7 +395,43 @@ describe('RunPage', () => {
       actualResult: null,
       remark: null,
       elapsedSec: null,
+      waitingSec: null,
     });
+  });
+
+  it('starts the timer of a case without a result, but not of a case that has one', async () => {
+    const first = renderRun('/projects/3/runs/7?case=102');
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    expect(screen.getByRole('button', { name: 'Pause timer' })).toBeInTheDocument();
+    first.unmount();
+    renderRun('/projects/3/runs/7?case=103');
+    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    expect(screen.getByRole('button', { name: 'Start timer' })).toBeInTheDocument();
+  });
+
+  it('pauses and resumes the timers of the whole run from the header', async () => {
+    const { user } = renderRun('/projects/3/runs/7?case=102');
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(screen.getByRole('button', { name: 'Pause all timers' }));
+    expect(screen.getByRole('button', { name: 'Resume timers' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Start timer' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Resume timers' }));
+    expect(screen.getByRole('button', { name: 'Pause timer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause all timers' })).toBeInTheDocument();
+  });
+
+  it('keeps a paused run paused when another untested case is opened', async () => {
+    const { user, sync } = renderRun('/projects/3/runs/7?case=102');
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(screen.getByRole('button', { name: 'Pause all timers' }));
+    await user.keyboard('jj');
+    sync();
+    await screen.findByRole('heading', { name: 'Timer schedule' });
+    expect(screen.getByRole('button', { name: 'Resume timers' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause timer' })).toBeNull();
   });
 
   it('shows the save state and a failed save', async () => {

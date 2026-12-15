@@ -1,0 +1,401 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Test runs — grouped by Topic → Sub topic</title>
+    <style>
+      :root {
+        --bg: #eef2f8;
+        --fg: #101828;
+        --muted: #5b6577;
+        --border: #e3e8f1;
+        --input: #d0d7e3;
+        --primary: #2457d6;
+        --accent: #e8efff;
+        --accentfg: #1e40af;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.45 'Inter',
+          'IBM Plex Sans Thai',
+          system-ui,
+          sans-serif;
+        letter-spacing: -0.006em;
+      }
+      .page {
+        width: 1180px;
+        padding: 28px 32px;
+        position: relative;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 2px 0 16px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--input);
+        border-radius: 9px;
+        background: #fff;
+        font: inherit;
+        color: var(--fg);
+      }
+      .btn.p {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+        box-shadow: 0 4px 12px -4px rgba(36, 87, 214, 0.5);
+      }
+      .card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow:
+          0 1px 2px rgba(16, 24, 40, 0.05),
+          0 8px 24px -12px rgba(16, 24, 40, 0.12);
+        position: relative;
+      }
+      .bar {
+        padding: 14px 16px 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .search {
+        width: 280px;
+        height: 34px;
+        border: 1px solid var(--input);
+        border-radius: 9px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        color: #8a94a6;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 6px 0 10px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accentfg);
+        font-size: 13px;
+      }
+      .chip b {
+        font-weight: 600;
+      }
+      .chip i {
+        font-style: normal;
+        width: 18px;
+        height: 18px;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+      }
+      .bar2 {
+        padding: 0 16px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sp {
+        flex: 1;
+      }
+      .count {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .link {
+        color: var(--primary);
+        font-size: 12px;
+        padding: 0 6px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        border-top: 1px solid var(--border);
+      }
+      th {
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-align: left;
+        padding: 10px 12px;
+        background: #f5f7fb;
+        font-weight: 600;
+      }
+      td {
+        padding: 11px 12px;
+        border-top: 1px solid #edf1f7;
+        vertical-align: middle;
+      }
+      td small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .mono {
+        font-family: ui-monospace, monospace;
+        font-weight: 600;
+        color: var(--primary);
+      }
+      .prog {
+        display: flex;
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #d0d7e3;
+        width: 150px;
+      }
+      .prog i {
+        display: block;
+      }
+      .g1 td {
+        background: #f5f7fb;
+        font-weight: 600;
+        padding: 10px 12px;
+        border-top: 1px solid var(--border);
+      }
+      .g2 td {
+        background: #fafbfd;
+        border-top: 1px solid #edf1f7;
+      }
+      .g2 td:first-child .in {
+        display: inline-block;
+        margin-left: 22px;
+      }
+      .ch {
+        display: inline-block;
+        width: 16px;
+        color: var(--muted);
+        margin-right: 6px;
+      }
+      .num {
+        display: inline-block;
+        min-width: 24px;
+        text-align: center;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid var(--input);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 0 7px;
+        margin-left: 8px;
+        color: var(--muted);
+      }
+      .run td:first-child {
+        padding-left: 62px;
+      }
+      .pill {
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 12px;
+        background: #e6f6ec;
+        color: #166534;
+      }
+      .pill.f {
+        background: #fde8e8;
+        color: #991b1b;
+      }
+      .pill.o {
+        background: #eef2f8;
+        color: #5b6577;
+      }
+      .more td {
+        padding: 8px 12px 8px 62px;
+        color: var(--primary);
+        font-size: 13px;
+        background: #fff;
+      }
+      .pop {
+        position: absolute;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 12px 40px -8px rgba(16, 24, 40, 0.25);
+        padding: 14px;
+        z-index: 5;
+      }
+      .pop h4 {
+        margin: 0 0 8px;
+        font-size: 13px;
+      }
+      .cb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 0;
+      }
+      .box {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1.5px solid var(--input);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        color: #fff;
+      }
+      .box.on {
+        background: var(--primary);
+        border-color: var(--primary);
+      }
+      .box.lock {
+        background: #c4cbd8;
+        border-color: #c4cbd8;
+      }
+      .rad {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1.5px solid var(--input);
+        display: grid;
+        place-items: center;
+      }
+      .rad.on {
+        border-color: var(--primary);
+      }
+      .rad.on:after {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--border);
+        margin: 8px 0;
+      }
+      .note {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 6px;
+      }
+      .ann {
+        font-size: 12px;
+        color: #b45309;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 8px;
+        padding: 4px 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="pg"></div>
+    <script>
+      const q = new URLSearchParams(location.search),
+        th = q.get('lang') === 'th',
+        st = q.get('state') || 'grouped';
+      const T = th
+        ? {
+            title: 'รอบทดสอบ',
+            new: '+ รอบทดสอบใหม่',
+            search: 'ค้นหารอบทดสอบ แผน หรือชุดทดสอบ',
+            filters: 'ตัวกรอง',
+            view: 'ตัวเลือกการแสดงผล',
+            cols: ['รหัสทดสอบ', 'แผน', 'ผู้ทดสอบ · วันที่', 'ผลลัพธ์', 'อัตราผ่าน', 'การตัดสิน'],
+            runs: '8 รอบทดสอบ ใน 3 หัวข้อ',
+            expand: 'ขยายทั้งหมด',
+            collapse: 'ยุบทั้งหมด',
+            topics: ['ระบบเชื่อมต่อ', 'การควบคุมอุปกรณ์', 'การแจ้งเตือน'],
+            subs: ['การจับคู่อุปกรณ์', 'การเชื่อมต่อ Wi-Fi'],
+            pass: 'ผ่าน',
+            fail: 'ไม่ผ่าน',
+            prog: 'กำลังทำ',
+            more: 'แสดงเพิ่มอีก 3 รอบ',
+            grp: 'จัดกลุ่ม',
+            none: 'ไม่จัดกลุ่ม',
+            by: 'หัวข้อ → หัวข้อย่อย',
+            colsT: 'คอลัมน์',
+            always: 'แสดงเสมอ',
+            reset: 'คืนค่าเริ่มต้น',
+            keep: 'จำไว้ในเบราว์เซอร์นี้ ไม่กระทบรายงานที่พิมพ์หรือส่งออก',
+            a1: 'หัวข้อและหัวข้อย่อยพับได้ ตัวเลขคือจำนวนรอบที่ตรงกับตัวกรอง',
+            a2: 'กางหัวข้อย่อยแล้วค่อยโหลดรอบทดสอบ (รอบละหนึ่งหน้า กด "แสดงเพิ่ม" เพื่อดูรอบถัดไป)',
+            a3: 'หัวกลุ่มแสดงผลรวมของทุกรอบในกลุ่ม',
+          }
+        : {
+            title: 'Test runs',
+            new: '+ New test run',
+            search: 'Search run, scenario, plan or suite',
+            filters: 'Filters',
+            view: 'View options',
+            cols: ['Test ID', 'Plan', 'Tester · date', 'Results', 'Pass rate', 'Judgement'],
+            runs: '8 test runs in 3 topics',
+            expand: 'Expand all',
+            collapse: 'Collapse all',
+            topics: ['System integration', 'Device control', 'Notifications'],
+            subs: ['Device pairing', 'Wi-Fi connection'],
+            pass: 'Pass',
+            fail: 'Not pass',
+            prog: 'In progress',
+            more: 'Show 3 more runs',
+            grp: 'Group by',
+            none: 'No grouping',
+            by: 'Topic → Sub topic',
+            colsT: 'Columns',
+            always: 'Always shown',
+            reset: 'Reset to default',
+            keep: 'Kept in this browser. Printed and exported reports are not affected',
+            a1: 'Topics and sub topics fold; the number is how many runs match the filters',
+            a2: 'A sub topic loads its runs when opened (one page at a time, “Show more” for the next)',
+            a3: 'A group header shows the total of all its runs',
+          };
+      const bar = (p, f) =>
+        `<div class="prog"><i style="width:${p}%;background:#16a34a"></i><i style="width:${f}%;background:#dc2626"></i></div>`;
+      const run = (c, pl, te, d, p, f, j, k) =>
+        `<tr class="run"><td><span class="mono">${c}</span><small>Suite X</small></td><td><b>${pl}</b></td><td>${te}<small>${d}</small></td><td>${bar(p, f)}</td><td><b>${p}%</b></td><td><span class="pill ${k || ''}">${j}</span></td></tr>`;
+      const g1 = (n, c, p, f, open) =>
+        `<tr class="g1"><td colspan="3"><span class="ch">${open ? '▾' : '▸'}</span>${n}<span class="num">${c}</span></td><td>${bar(p, f)}</td><td>${p}%</td><td></td></tr>`;
+      const g2 = (n, c, p, f, open) =>
+        `<tr class="g2"><td colspan="3"><span class="in"><span class="ch">${open ? '▾' : '▸'}</span>${n}<span class="num">${c}</span></span></td><td>${bar(p, f)}</td><td>${p}%</td><td></td></tr>`;
+      document.getElementById('pg').innerHTML = `
+<div class="head"><div><h1>${T.title}</h1><div class="sub">Project TEAM</div></div><span class="btn p">${T.new}</span></div>
+<div class="card" style="min-height:${st === 'view' ? 470 : 0}px">
+ <div class="bar"><div class="search">⌕&nbsp; ${T.search}</div><span class="btn">${T.filters}</span><span class="sp"></span>
+  <span class="btn" ${st === 'view' ? 'style="border-color:#2457d6;background:#f7f9ff"' : ''}>☰ ${T.view}</span></div>
+ <div class="bar2"><span class="link" style="padding:0">${T.expand}</span><span class="link">${T.collapse}</span><span class="sp"></span><span class="count">${T.runs}</span></div>
+ <table><thead><tr>${T.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>
+ ${g1(T.topics[0], 5, 72, 10, true)}
+ ${g2(T.subs[0], 3, 80, 10, true)}
+ ${run('TR-2026-014', 'Plan A', 'Tester A', '2026-11-28', 90, 5, T.pass)}
+ ${run('TR-2026-013', 'Plan A', 'Tester B', '2026-11-27', 70, 20, T.fail, 'f')}
+ ${run('TR-2026-009', 'Plan B', 'Tester A', '2026-11-20', 60, 0, T.prog, 'o')}
+ ${g2(T.subs[1], 2, 60, 10, false)}
+ ${g1(T.topics[1], 2, 55, 15, false)}
+ ${g1(T.topics[2], 1, 100, 0, false)}
+ </tbody></table>
+ ${
+   st === 'view'
+     ? `<div class="pop" style="right:14px;top:62px;width:290px"><h4>${T.grp}</h4>
+  <div class="cb"><span class="rad on"></span>${T.by}</div><div class="cb"><span class="rad"></span>${T.none}</div><hr>
+  <h4>${T.colsT}</h4>${T.cols.map((c, i) => `<div class="cb"><span class="box ${i === 0 ? 'lock' : 'on'}">✓</span>${c}${i === 0 ? ` <small style="color:#8a94a6">· ${T.always}</small>` : ''}</div>`).join('')}
+  <hr><span class="link" style="padding:0">${T.reset}</span><div class="note">${T.keep}</div></div>`
+     : ''
+ }
+</div>
+<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><div class="ann">${T.a1}</div><div class="ann">${T.a3}</div><div class="ann">${T.a2}</div></div>`;
+    </script>
+  </body>
+</html>

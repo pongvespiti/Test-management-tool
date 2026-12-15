@@ -9,6 +9,8 @@ import type {
   RunCaseDetailDTO,
   RunCaseDTO,
   RunDTO,
+  RunFacetsDTO,
+  RunGroupsDTO,
   setResultSchema,
   updateRunSchema,
 } from '@tmt/shared';
@@ -36,19 +38,54 @@ function useInvalidateExecution(projectId: number) {
 export interface RunListParams {
   q?: string;
   planStatus?: PlanStatus[];
-  planId?: number;
+  planId?: number[];
   topic?: string;
-  suiteId?: number;
-  testerId?: number;
-  buildId?: number;
+  suiteId?: number[];
+  testerId?: number[];
+  buildId?: number[];
   /** Inclusive `YYYY-MM-DD` range matched against a run's tested date or due date. */
   from?: string;
   to?: string;
   page?: number;
   pageSize?: number;
+  /** `topic`: the list in the order of the groups of `GET …/runs/groups`. */
+  group?: 'topic';
 }
 
-export function useProjectRuns(projectId: number, params: RunListParams = {}) {
+/** Rows per request when the whole filtered run list is read (the API's largest page). */
+const EXPORT_PAGE_SIZE = 500;
+
+/** Every run matching `params` (all pages, in group order), for the CSV export of the list. */
+export async function fetchAllProjectRuns(
+  projectId: number,
+  params: RunListParams,
+): Promise<RunDTO[]> {
+  const all: RunDTO[] = [];
+  for (let page = 1; ; page += 1) {
+    const chunk = await api.get<Paged<RunDTO>>(`/projects/${projectId}/runs`, {
+      q: params.q,
+      planStatus: params.planStatus,
+      planId: params.planId,
+      topic: params.topic,
+      suiteId: params.suiteId,
+      testerId: params.testerId,
+      buildId: params.buildId,
+      from: params.from,
+      to: params.to,
+      group: 'topic',
+      page,
+      pageSize: EXPORT_PAGE_SIZE,
+    });
+    all.push(...chunk.items);
+    if (chunk.items.length === 0 || all.length >= chunk.total) return all;
+  }
+}
+
+export function useProjectRuns(
+  projectId: number,
+  params: RunListParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: qk.runList(projectId, params),
     queryFn: () =>
@@ -64,7 +101,35 @@ export function useProjectRuns(projectId: number, params: RunListParams = {}) {
         to: params.to,
         page: params.page,
         pageSize: params.pageSize,
+        group: params.group,
       }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** The list filters without paging: what `GET …/runs/groups` counts. */
+export type RunGroupParams = Omit<RunListParams, 'page' | 'pageSize'>;
+
+/** The runs counted into Topic → Sub topic groups (same filters as the list, no paging). */
+export function useRunGroups(
+  projectId: number,
+  params: RunGroupParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  return useQuery({
+    queryKey: qk.runGroups(projectId, params),
+    queryFn: () => api.get<RunGroupsDTO>(`/projects/${projectId}/runs/groups`, { ...params }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** How many runs each value of each filter menu matches (same filters, the menu's own left out). */
+export function useRunFacets(projectId: number, params: RunGroupParams = {}) {
+  return useQuery({
+    queryKey: qk.runFacets(projectId, params),
+    queryFn: () => api.get<RunFacetsDTO>(`/projects/${projectId}/runs/facets`, { ...params }),
     placeholderData: keepPreviousData,
   });
 }
@@ -180,6 +245,7 @@ export function useSetResult(projectId: number) {
                 actualResult: nextText(vars.actualResult, rc.actualResult),
                 resultRemark: nextText(vars.remark, rc.resultRemark),
                 elapsedSec: vars.elapsedSec === undefined ? rc.elapsedSec : vars.elapsedSec,
+                waitingSec: vars.waitingSec === undefined ? rc.waitingSec : vars.waitingSec,
                 stepResults:
                   vars.stepResults === undefined
                     ? rc.stepResults

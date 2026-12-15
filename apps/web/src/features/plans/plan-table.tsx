@@ -1,13 +1,10 @@
 'use client';
 
 import { totalOf, type PlanDTO, type RunSummaryDTO } from '@tmt/shared';
-import { JUDGEMENT_LABELS } from '@/lib/labels';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { MouseEvent } from 'react';
-import { JudgementBadge } from '@/components/common/badges';
 import { MonoId } from '@/components/common/mono-id';
-import { StackedProgress } from '@/components/common/stacked-progress';
 import {
   Table,
   TableBody,
@@ -18,32 +15,27 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { HEAD_ROW, TH } from '@/features/reports/report-ui';
-import { formatDate, formatDateTime, formatRelative, pluralize } from '@/lib/format';
+import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { envSummary, suiteNamesOf, suitesLabel } from './plan-utils';
-import { PlanStatusPill } from './plan-status-pill';
+import { PlanJudgement, PlanProgress, PlanStatus } from './plan-cells';
 
 interface PlanTableProps {
   plans: PlanDTO[];
-  /** Release column (the plans list; the dashboard is already scoped to one release). */
-  showRelease?: boolean;
   /** `count` = number of runs, `chips` = run codes with their scenario (dashboard). */
   runs?: 'count' | 'chips';
-  showUpdated?: boolean;
 }
 
 const MAX_CHIPS = 4;
 
-/** Test plans with progress, judgement and status. The title is the link; the row is clickable too. */
-export function PlanTable({
-  plans,
-  showRelease = false,
-  runs = 'count',
-  showUpdated = false,
-}: PlanTableProps) {
+/**
+ * Test plans of one release with progress, judgement and status (dashboard). The title is the
+ * link; the row is clickable too. The Test plans page has its own grouped list (`PlanListTable`).
+ */
+export function PlanTable({ plans, runs = 'count' }: PlanTableProps) {
   const t = useT();
   const { projectId } = useProject();
   const router = useRouter();
@@ -54,25 +46,22 @@ export function PlanTable({
   };
 
   return (
-    <Table className={showRelease || showUpdated ? 'min-w-[1040px]' : 'min-w-[920px]'}>
+    <Table className="min-w-[920px]">
       <TableHeader>
         <TableRow className={HEAD_ROW}>
           <TableHead className={cn(TH, 'pl-5')}>{t('Test plan')}</TableHead>
-          {showRelease && <TableHead className={TH}>{t('Release')}</TableHead>}
           <TableHead className={TH}>
             {runs === 'chips' ? t('Test runs (configurations)') : t('Runs')}
           </TableHead>
           <TableHead className={cn(TH, 'min-w-[230px]')}>{t('Progress')}</TableHead>
           <TableHead className={TH}>{t('Judgement')}</TableHead>
-          <TableHead className={cn(TH, !showUpdated && 'pr-5')}>{t('Status')}</TableHead>
-          {showUpdated && <TableHead className={cn(TH, 'pr-5')}>{t('Updated')}</TableHead>}
+          <TableHead className={cn(TH, 'pr-5')}>{t('Status')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {plans.map((p) => {
           const href = routes.plan(projectId, p.id);
           const suites = suitesLabel(suiteNamesOf(p));
-          const total = totalOf(p.counts);
           return (
             <TableRow key={p.id} className="cursor-pointer" onClick={(e) => open(e, href)}>
               <TableCell className="max-w-[420px] py-3 pl-5 align-top whitespace-normal">
@@ -85,51 +74,21 @@ export function PlanTable({
                 </Link>
                 <p className="text-xs text-muted-foreground">
                   {suites ? `${suites} · ` : ''}
-                  {pluralize(total, 'run case')}
+                  {pluralize(totalOf(p.counts), 'run case')}
                 </p>
               </TableCell>
-              {showRelease && (
-                <TableCell className="py-3 align-top whitespace-nowrap">
-                  {p.release?.name ?? '—'}
-                </TableCell>
-              )}
               <TableCell className="py-3 align-top">
                 {runs === 'chips' ? <RunChips runs={p.runs} /> : p.runs.length}
               </TableCell>
               <TableCell className="min-w-[230px] py-3 align-top">
-                {total === 0 ? (
-                  <span className="text-sm text-muted-foreground">{t('No test runs yet')}</span>
-                ) : (
-                  <StackedProgress counts={p.counts} showPercent showSummary />
-                )}
+                <PlanProgress plan={p} />
               </TableCell>
               <TableCell className="py-3 align-top">
-                <JudgementBadge judgement={p.overallJudgement} />
-                {!p.overallJudgement && p.suggestedJudgement && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t('Suggested:')} {JUDGEMENT_LABELS[p.suggestedJudgement]}
-                  </p>
-                )}
+                <PlanJudgement plan={p} />
               </TableCell>
-              <TableCell className={cn('py-3 align-top', !showUpdated && 'pr-5')}>
-                <PlanStatusPill status={p.status} />
-                {p.status === 'completed' && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {formatDate(p.completedAt)}
-                    {p.signedCopy ? ' · signed copy attached' : ''}
-                  </p>
-                )}
+              <TableCell className="py-3 pr-5 align-top">
+                <PlanStatus plan={p} />
               </TableCell>
-              {showUpdated && (
-                <TableCell className="py-3 pr-5 align-top whitespace-nowrap">
-                  <span
-                    className="text-sm text-muted-foreground"
-                    title={formatDateTime(p.updatedAt)}
-                  >
-                    {formatRelative(p.updatedAt)}
-                  </span>
-                </TableCell>
-              )}
             </TableRow>
           );
         })}

@@ -14,6 +14,8 @@ export interface ResultDraft {
   remark: string;
   /** Accumulated elapsed seconds (without the running timer segment). */
   elapsedSec: number;
+  /** Seconds of away time the tester chose to count; kept apart from `elapsedSec`. */
+  waitingSec: number;
   /** `Date.now()` when the timer was started; null = paused. */
   timerStartedAt: number | null;
   /** Index-aligned with the run case steps (empty for text cases). */
@@ -23,7 +25,13 @@ export interface ResultDraft {
 export function draftFromCase(
   rc: Pick<
     RunCaseDTO,
-    'status' | 'actualResult' | 'resultRemark' | 'elapsedSec' | 'steps' | 'stepResults'
+    | 'status'
+    | 'actualResult'
+    | 'resultRemark'
+    | 'elapsedSec'
+    | 'waitingSec'
+    | 'steps'
+    | 'stepResults'
   >,
 ): ResultDraft {
   return {
@@ -31,6 +39,7 @@ export function draftFromCase(
     actualResult: rc.actualResult ?? '',
     remark: rc.resultRemark ?? '',
     elapsedSec: rc.elapsedSec ?? 0,
+    waitingSec: rc.waitingSec ?? 0,
     timerStartedAt: null,
     stepResults: rc.steps.map((_, i) => {
       const r = rc.stepResults?.[i];
@@ -45,6 +54,7 @@ export function sameDraft(a: ResultDraft, b: ResultDraft): boolean {
     a.actualResult !== b.actualResult ||
     a.remark !== b.remark ||
     a.elapsedSec !== b.elapsedSec ||
+    a.waitingSec !== b.waitingSec ||
     a.timerStartedAt !== b.timerStartedAt ||
     a.stepResults.length !== b.stepResults.length
   )
@@ -70,6 +80,20 @@ export function elapsedNow(
 export function pauseTimer(d: ResultDraft, now = Date.now()): ResultDraft {
   if (d.timerStartedAt === null) return d;
   return { ...d, elapsedSec: elapsedNow(d, now), timerStartedAt: null };
+}
+
+/** Running time shorter than this is not worth a draft (a case only passed through). */
+const MIN_TRACKED_SEC = 3;
+
+/**
+ * The draft as it should be kept when its case is left: timer stopped, and time spent only
+ * looking at the case (a few seconds, nothing else changed) forgotten.
+ */
+export function settleDraft(d: ResultDraft, base: ResultDraft, now = Date.now()): ResultDraft {
+  const paused = pauseTimer(d, now);
+  return paused.elapsedSec - base.elapsedSec < MIN_TRACKED_SEC
+    ? { ...paused, elapsedSec: base.elapsedSec }
+    : paused;
 }
 
 /** localStorage key of the unsaved results of a run (per browser). */
@@ -107,6 +131,11 @@ function toDraft(value: unknown): ResultDraft | null {
     actualResult: d.actualResult,
     remark: d.remark,
     elapsedSec: Math.floor(d.elapsedSec),
+    // Drafts saved before waiting time existed have none.
+    waitingSec:
+      typeof d.waitingSec === 'number' && Number.isFinite(d.waitingSec) && d.waitingSec > 0
+        ? Math.floor(d.waitingSec)
+        : 0,
     timerStartedAt: null,
     stepResults: steps as StepResultDTO[],
   };

@@ -22,7 +22,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { DefectSettingsCard } from './defect-settings-card';
 import { DeviceColorsCard } from './device-colors-card';
+import { ReleaseGateSettingsCard } from './release-gate-settings-card';
 import { DeviceTableSettingsCard } from './device-table-settings-card';
 import { translateNow, useT } from '@/lib/i18n';
 import { usePlanDocNos, useUpdateProject, type UpdateProjectBody } from '@/services/projects';
@@ -40,6 +42,7 @@ interface Values {
   description: string;
   docNoPattern: string;
   requireCaseReview: boolean;
+  defectStuckDays: number;
 }
 
 const toValues = (p: ProjectDTO): Values => ({
@@ -47,6 +50,7 @@ const toValues = (p: ProjectDTO): Values => ({
   description: p.description ?? '',
   docNoPattern: p.docNoPattern,
   requireCaseReview: p.requireCaseReview,
+  defectStuckDays: p.defectStuckDays,
 });
 
 const REVIEW_RULES = [
@@ -283,6 +287,8 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
             </Alert>
           </Card>
 
+          <DefectSettingsCard control={form.control} readOnly={readOnly} />
+
           {!readOnly && (
             <Card
               className={cn(
@@ -316,6 +322,7 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
 
       <DeviceTableSettingsCard project={project} readOnly={readOnly} />
       <DeviceColorsCard project={project} readOnly={readOnly} />
+      <ReleaseGateSettingsCard project={project} readOnly={readOnly} />
 
       {!readOnly && !project.isArchived && (
         <Card className="flex-row flex-wrap items-start justify-between gap-4 border-[#ffc9c9] px-5">

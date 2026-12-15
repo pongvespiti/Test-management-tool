@@ -102,7 +102,7 @@ describe('retestQueue', () => {
     expect(mock.db.defect.findMany).not.toHaveBeenCalled();
   });
 
-  it('asks for resolved defects of the builds and checks the failed cases on the fix build', async () => {
+  it('asks for defects ready for verification on the builds and checks the failed cases on the fix build', async () => {
     mock.db.defect.findMany.mockResolvedValue([
       defect({ links: [link(1), link(2)] }),
       defect({ id: 10, seq: 5, links: [link(3, { status: 'ok' })] }),
@@ -114,7 +114,7 @@ describe('retestQueue', () => {
     ]);
     expect(mock.db.defect.findMany.mock.calls[0]![0]!.where).toEqual({
       projectId: 10,
-      status: 'resolved',
+      status: 'ready_for_verification',
       fixedInBuildId: { in: [8, 7] },
     });
     expect(mock.db.runCase.findMany.mock.calls[0]![0]!.where).toEqual({

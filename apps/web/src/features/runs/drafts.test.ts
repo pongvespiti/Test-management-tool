@@ -23,6 +23,7 @@ const base: ResultDraft = {
   actualResult: 'Off',
   remark: '',
   elapsedSec: 10,
+  waitingSec: 0,
   timerStartedAt: null,
   stepResults: [],
 };
@@ -41,6 +42,7 @@ describe('draft values', () => {
       actualResult: '',
       remark: 'r',
       elapsedSec: 0,
+      waitingSec: 0,
       timerStartedAt: null,
       stepResults: [
         { status: 'ok', actual: 'x' },
@@ -56,6 +58,7 @@ describe('draft values', () => {
     expect(sameDraft(base, { ...base, actualResult: 'x' })).toBe(false);
     expect(sameDraft(base, { ...base, remark: 'x' })).toBe(false);
     expect(sameDraft(base, { ...base, elapsedSec: 11 })).toBe(false);
+    expect(sameDraft(base, { ...base, waitingSec: 30 })).toBe(false);
     expect(sameDraft(base, { ...base, timerStartedAt: 1 })).toBe(false);
     expect(sameDraft(base, withSteps)).toBe(false);
     expect(
@@ -100,6 +103,16 @@ describe('stored drafts', () => {
     expect([...parsed.keys()]).toEqual([5, 6]);
     expect(parsed.get(5)).toEqual({ ...base, elapsedSec: 7 });
     expect(parsed.get(6)!.stepResults).toEqual([{ status: 'ok', actual: 'fine' }]);
+  });
+
+  it('keeps the counted waiting time and gives older drafts none', () => {
+    const { waitingSec: _none, ...old } = base;
+    const parsed = parseDrafts(
+      JSON.stringify({ 5: { ...base, waitingSec: 90.7 }, 6: old, 7: { ...base, waitingSec: -4 } }),
+    );
+    expect(parsed.get(5)!.waitingSec).toBe(90);
+    expect(parsed.get(6)!.waitingSec).toBe(0);
+    expect(parsed.get(7)!.waitingSec).toBe(0);
   });
 
   it('serializes with running timers paused', () => {
