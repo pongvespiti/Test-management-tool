@@ -207,7 +207,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'PATCH /api/v1/projects/{projectId}': {
     tag: 'Projects',
-    summary: 'Update project settings (incl. requireCaseReview)',
+    summary: 'Update project settings (incl. requireCaseReview, defectStuckDays)',
     success: 200,
     response: 'ProjectDTO',
   },
@@ -971,13 +971,17 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // ---- Defects
   'GET /api/v1/projects/{projectId}/defects': {
     tag: 'Defects',
-    summary: 'Defects (newest first, paged)',
+    summary: 'Defects (most recently changed first, paged)',
+    notes:
+      "`stuck=1` keeps defects open longer than the project's `defectStuckDays` (from `createdAt`; Closed and Rejected never count); `assigneeId` accepts `none` for unassigned; `sort=oldest` lists the longest open first.",
     success: 200,
     response: 'Paged<DefectListItem>',
   },
   'GET /api/v1/projects/{projectId}/defects/facets': {
     tag: 'Defects',
     summary: 'Value counts of the defect list filter menus (each menu leaves its own filter out)',
+    notes:
+      '`stuck` = how many match the other filters and are stuck (status left out); the status counts ignore `stuck`; unassigned defects count under `assignee.none`.',
     success: 200,
     response: 'DefectFacetsDTO',
   },

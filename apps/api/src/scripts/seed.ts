@@ -417,6 +417,7 @@ async function seedProjectContent(
     foundInBuild,
     fixedInBuild,
     resolved,
+    ageDays: _ageDays,
     ...fields
   } of DEMO_DEFECTS) {
     const defect = await call('POST', `${projectPath}/defects`, {
@@ -460,6 +461,18 @@ async function seedProjectContent(
 
 async function seedSummaryViews(call: Call, projectPath: string): Promise<void> {
   for (const view of DEMO_VIEWS) await call('POST', `${projectPath}/reports/views`, view);
+}
+
+/** Moves the report date of the demo defects back by their `ageDays` (the API always stamps now). */
+async function backdateDemoDefects(prisma: PrismaService, projectId: number): Promise<void> {
+  const day = 86_400_000;
+  for (const [i, { ageDays }] of DEMO_DEFECTS.entries()) {
+    if (ageDays === undefined) continue;
+    await prisma.db.defect.update({
+      where: { projectId_seq: { projectId, seq: i + 1 } },
+      data: { createdAt: new Date(Date.now() - ageDays * day) },
+    });
+  }
 }
 
 async function seed(app: NestExpressApplication): Promise<void> {
@@ -526,6 +539,7 @@ async function seed(app: NestExpressApplication): Promise<void> {
   );
   try {
     await seedProjectContent(call, project.id, testerId, leadId, users.ids);
+    await backdateDemoDefects(prisma, project.id);
     await seedStands(app.get(StandsService), actor, call, project.id, technicianId);
   } finally {
     await call('POST', '/auth/logout').catch(() => undefined);

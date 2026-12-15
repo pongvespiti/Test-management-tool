@@ -29,7 +29,7 @@ import { DefectsService } from './defects.service.js';
 export class DefectsController {
   constructor(private readonly defects: DefectsService) {}
 
-  /** Newest first, paged; filters by status, severity, release, plan, run, assignee and text. */
+  /** Paged (most recently changed first unless `sort`); filters incl. assignee `none` and `stuck`. */
   @Get()
   @ProjectPermission('read')
   list(

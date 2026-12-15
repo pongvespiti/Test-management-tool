@@ -30,8 +30,14 @@ import {
   newDefectData,
   statusAfterAssignee,
   transitionPatch,
+  type StuckRule,
 } from './defect-rules.js';
-import { countDefectFacet, DEFECT_FACET_LEFT_OUT } from './defect-facets.js';
+import {
+  countDefectFacet,
+  DEFECT_FACET_LEFT_OUT,
+  DEFECT_STUCK_LEFT_OUT,
+  type DefectFacetField,
+} from './defect-facets.js';
 import { withoutFilters } from '../../common/lists/facets.js';
 import {
   assertBuildsInProject,
@@ -68,7 +74,7 @@ export class DefectsService {
   /** One page of the project's defects, most recently changed first unless `sort` says else. */
   async list(projectId: number, q: ListDefectsQuery): Promise<Paged<DefectListItem>> {
     const db = this.prisma.db;
-    const where = defectListWhere(projectId, q);
+    const where = defectListWhere(projectId, q, await this.stuckRule(projectId));
     const total = await db.defect.count({ where });
     const rows = await db.defect.findMany({
       where,
@@ -81,27 +87,47 @@ export class DefectsService {
   /** How many defects each value of each filter menu matches, that menu's own filter left out. */
   async facets(projectId: number, q: DefectFacetsQuery): Promise<DefectFacetsDTO> {
     const db = this.prisma.db;
-    const fields = Object.keys(DEFECT_FACET_LEFT_OUT) as (keyof DefectFacetsDTO)[];
-    const lists = await Promise.all(
-      fields.map((field) =>
-        db.defect.findMany({
-          where: defectListWhere(projectId, withoutFilters(q, DEFECT_FACET_LEFT_OUT[field])),
-          select: {
-            status: true,
-            severity: true,
-            priority: true,
-            releaseId: true,
-            assigneeId: true,
-            fixingTeamId: true,
-            foundInBuildId: true,
-            fixedInBuildId: true,
-          },
-        }),
+    const rule = await this.stuckRule(projectId);
+    const fields = Object.keys(DEFECT_FACET_LEFT_OUT) as DefectFacetField[];
+    const stuckWhere = { ...withoutFilters(q, DEFECT_STUCK_LEFT_OUT), stuck: true };
+    const [stuck, lists] = await Promise.all([
+      db.defect.count({ where: defectListWhere(projectId, stuckWhere, rule) }),
+      Promise.all(
+        fields.map((field) =>
+          db.defect.findMany({
+            where: defectListWhere(
+              projectId,
+              withoutFilters(q, DEFECT_FACET_LEFT_OUT[field]),
+              rule,
+            ),
+            select: {
+              status: true,
+              severity: true,
+              priority: true,
+              releaseId: true,
+              assigneeId: true,
+              fixingTeamId: true,
+              foundInBuildId: true,
+              fixedInBuildId: true,
+            },
+          }),
+        ),
       ),
-    );
-    return Object.fromEntries(
+    ]);
+    const counts = Object.fromEntries(
       fields.map((field, i) => [field, countDefectFacet(field, lists[i]!)]),
-    ) as unknown as DefectFacetsDTO;
+    ) as Record<DefectFacetField, DefectFacetsDTO['status']>;
+    return { ...counts, stuck };
+  }
+
+  /** The project's "stuck after N days" setting, with the current time. */
+  private async stuckRule(projectId: number): Promise<StuckRule> {
+    const project = await this.prisma.db.project.findUnique({
+      where: { id: projectId },
+      select: { defectStuckDays: true },
+    });
+    if (!project) throw notFound('Project', 'PROJECT_NOT_FOUND');
+    return { stuckDays: project.defectStuckDays, now: new Date() };
   }
 
   async get(projectId: number, defectId: number): Promise<DefectDTO> {

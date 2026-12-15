@@ -18,6 +18,7 @@ export function toProjectDTO(p: Project, role: ProjectRole): ProjectDTO {
     isArchived: p.isArchived,
     requireCaseReview: p.requireCaseReview,
     deviceTableSettings: resolveDeviceTableSettings(p.deviceTableSettings),
+    defectStuckDays: p.defectStuckDays,
     myRole: role,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
