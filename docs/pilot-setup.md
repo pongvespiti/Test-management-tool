@@ -23,6 +23,34 @@
 
 Compose ต้อง v2.24+ เพราะ `docker-compose.yml` ใช้ `env_file` แบบ `required: false`
 
+### ติดตั้ง Docker (Ubuntu, ทำครั้งเดียว)
+
+ใช้ apt repository ของ Docker เอง อย่าใช้แพ็กเกจ `docker.io` / `docker-compose` ของ Ubuntu
+(บางรุ่นให้ Compose เก่ากว่า 2.24) ขั้นตอนเต็มอยู่ที่ https://docs.docker.com/engine/install/ubuntu/
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git openssl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"     # ให้บัญชีนี้ใช้ docker ได้โดยไม่ต้อง sudo
+```
+
+**ออกจากระบบแล้วเข้าใหม่** (หรือปิด SSH แล้วต่อใหม่) ให้สิทธิ์กลุ่ม `docker` มีผล แล้วตรวจ:
+
+```bash
+docker compose version          # ต้องเป็น v2.24 ขึ้นไป
+docker run --rm hello-world     # ขึ้น "Hello from Docker!" = ใช้ได้
+```
+
+ถ้าขึ้น `permission denied … /var/run/docker.sock` แปลว่ายังไม่ได้ออกแล้วเข้าใหม่หลัง `usermod`
+(ผู้ใช้ในกลุ่ม `docker` มีสิทธิ์เท่า root บนเครื่องนี้ ให้เฉพาะคนดูแล server)
+
 ## 2. เอาโค้ดจาก GitHub
 
 ```bash
@@ -61,6 +89,10 @@ nano .env
 ค่าอื่นใน `.env.example` เช่น `DATABASE_URL`, `NODE_ENV`, `API_PORT`, `DATA_DIR` ปล่อยไว้ได้
 compose ใส่ค่าที่ถูกต้องของ container ให้เอง
 
+> **แก้ `.env` ภายหลัง** (เช่น `COOKIE_SECURE`, `WEB_ORIGINS`, `MANUAL_URL`) ต้องรัน
+> `cd /opt/tmt && docker compose up -d` เพื่อสร้าง container ใหม่ด้วยค่าใหม่ — **`docker compose restart`
+> ไม่อ่าน `.env` ใหม่** ค่าเดิมยังอยู่ (ไม่ต้อง `--build` และข้อมูลไม่หาย)
+
 ### ควรตั้ง
 
 | ตัวแปร                   | ค่าเริ่มต้น    | ใช้ทำอะไร                                                                         |
@@ -98,9 +130,11 @@ docker compose ps -a
 
 ผลที่ถูกต้อง: `db`, `api`, `web` เป็น `Up … (healthy)` และ `migrate` เป็น `Exited (0)`
 
-ตอน build เครื่องต้องออกไปที่: Docker Hub (image `node`, `postgres`, `busybox`), `deb.debian.org`
-(แพ็กเกจ openssl), `registry.npmjs.org` (แพ็กเกจ npm และ pnpm) และ `binaries.prisma.sh` (ตัว migrate
-ของ Prisma) ถ้าออกเน็ตผ่าน proxy ของบริษัท:
+ตอน build เครื่องต้องออกไปที่: Docker Hub (image `node`), `deb.debian.org` (แพ็กเกจ openssl),
+`registry.npmjs.org` (แพ็กเกจ npm และ pnpm) และ `binaries.prisma.sh` (ตัว migrate ของ Prisma)
+ตอน `up` ครั้งแรกดึง image `postgres:16-alpine` จาก Docker Hub และตอน backup / restore ครั้งแรก
+(ข้อ 6–7) ดึง image `busybox` (ใช้คัดลอกไฟล์ใน volume) — ถ้า server ออก Docker Hub ไม่ได้ ใช้วิธีย้าย
+image ท้ายข้อ 10 ซึ่งรวมสองตัวนี้ไว้แล้ว ถ้าออกเน็ตผ่าน proxy ของบริษัท:
 
 ```bash
 docker compose build \
@@ -146,22 +180,28 @@ backup หนึ่งครั้งได้สองไฟล์เวลา�
 (ไฟล์แนบ, template รายงาน, ลายเซ็น) สคริปต์ตรวจว่าไฟล์อ่านได้ และลบ backup ของตัวเองที่เก่ากว่า
 `KEEP_DAYS` วัน (ค่าเริ่มต้น 14; `0` = เก็บทั้งหมด)
 
+backup และ restore รันด้วย **root เสมอ** (`sudo` ตอนรันมือ, crontab ของ root ตอนตั้งเวลา) โฟลเดอร์
+`/srv/tmt-backups` และ log `/var/log/tmt-backup.log` เป็นของ root คนอื่นอ่านไฟล์ backup ไม่ได้
+
 ```bash
 sudo mkdir -p /srv/tmt-backups
+sudo chmod 700 /srv/tmt-backups
 cd /opt/tmt && sudo scripts/backup.sh /srv/tmt-backups      # ลองรันมือครั้งแรก
 ```
 
-ตั้ง cron ทุกคืน 01:30 (`sudo crontab -e` ของ root หรือผู้ใช้ที่อยู่กลุ่ม `docker`):
+ตั้ง cron ทุกคืน 01:30 ด้วย `sudo crontab -e` (crontab ของ root) ใส่สองบรรทัดนี้:
 
 ```cron
 PATH=/usr/local/bin:/usr/bin:/bin
 30 1 * * * cd /opt/tmt && scripts/backup.sh /srv/tmt-backups >> /var/log/tmt-backup.log 2>&1
 ```
 
+ตรวจว่าบันทึกแล้วด้วย `sudo crontab -l`
+
 - ต้อง `cd` เข้าโฟลเดอร์ที่มี `docker-compose.yml` และ `.env` ก่อน ไม่งั้นสคริปต์หา stack ไม่เจอ
   และจะฟ้องว่า `set DATABASE_URL`
-- คัดลอกโฟลเดอร์ backup ไปอีกเครื่องด้วย (ดิสก์เสียแล้ว backup บนดิสก์เดียวกันก็หาย) เช่น
-  `45 2 * * * rsync -a /srv/tmt-backups/ <ผู้ใช้>@<เครื่องสำรอง>:/backup/tmt/`
+- คัดลอกโฟลเดอร์ backup ไปอีกเครื่องด้วย (ดิสก์เสียแล้ว backup บนดิสก์เดียวกันก็หาย) เช่นเพิ่มใน crontab
+  ของ root: `45 2 * * * rsync -a /srv/tmt-backups/ <ผู้ใช้>@<เครื่องสำรอง>:/backup/tmt/`
 - เก็บสำเนา `.env` (มี `APP_SECRET` และ `POSTGRES_PASSWORD`) แยกไว้ที่ปลอดภัย
 
 ## 7. กู้คืนข้อมูล
@@ -185,7 +225,7 @@ docker compose ps                          # api, web กลับมา healthy
 1. ทำข้อ 1–2 แล้ว `git checkout <เลข commit ที่จดไว้>` หรือ `main`
 2. คัดลอก `.env` เดิม (ต้องเป็น `APP_SECRET` เดิม)
 3. `docker compose up -d --build` ให้ stack ขึ้นก่อน (restore ต้องเห็น `db` ทำงานอยู่)
-4. `scripts/restore.sh --yes <db.sql.gz> <data.tgz>` แล้วเข้าระบบด้วยบัญชีเดิม
+4. `sudo scripts/restore.sh --yes <db.sql.gz> <data.tgz>` แล้วเข้าระบบด้วยบัญชีเดิม
 
 ซ้อมกู้คืนหนึ่งครั้งก่อนไพลอต (บนเครื่องสำรองหรือก่อนมีข้อมูลจริง) และตรวจว่าเห็นข้อมูลล่าสุดก่อน backup
 
@@ -222,7 +262,7 @@ docker compose ps                          # api, web กลับมา healthy
 - [ ] เซ็น Make / Check / Approve ด้วยลายเซ็นที่บันทึกไว้
 - [ ] สแกน QR sticker ของ stand ด้วยโทรศัพท์ เปิดหน้า stand ได้
 - [ ] การแจ้งเตือน (กระดิ่ง) ขึ้นเมื่อมอบหมายงาน
-- [ ] `scripts/backup.sh /srv/tmt-backups` สำเร็จ และ cron มีบรรทัดตามข้อ 6
+- [ ] `sudo scripts/backup.sh /srv/tmt-backups` สำเร็จ และ `sudo crontab -l` มีบรรทัดตามข้อ 6
 - [ ] เมนูบัญชีมี "User manual" (ถ้าตั้ง `MANUAL_URL`)
 
 ## 10. แก้ปัญหา (เจอจริงตอนทดสอบ)
@@ -235,19 +275,26 @@ docker compose ps                          # api, web กลับมา healthy
 | `docker compose logs api \| grep password` ขึ้นหลายบรรทัด                     | ใช้ `grep "one-time"` จะได้บรรทัดเดียวที่มีรหัส                                                                                                                                                                      |
 | เรียก API ด้วย curl ได้ `403 CSRF_REJECTED`                                   | ปกติ: คำขอที่เปลี่ยนข้อมูลต้องมี header `X-Requested-With: tmt` และ `Origin` ที่อยู่ใน `WEB_ORIGINS` (เว็บใส่ให้เอง) สคริปต์อัตโนมัติควรใช้ API token แทน                                                            |
 | `scripts/backup.sh` หรือ `restore.sh` ฟ้อง `set DATABASE_URL`                 | ไม่ได้รันในโฟลเดอร์ `/opt/tmt` หรือ stack ไม่ได้รันอยู่: `cd /opt/tmt && docker compose ps` แล้วลองใหม่ (บนเครื่องใหม่ `docker compose up -d` ก่อน)                                                                  |
-| cron ไม่สร้างไฟล์ backup                                                      | ดู `/var/log/tmt-backup.log`; ใส่ `PATH=` ใน crontab ตามข้อ 6 และใช้ crontab ของ root หรือผู้ใช้ในกลุ่ม `docker`                                                                                                     |
-| เข้าระบบแล้วเด้งกลับหน้า login                                                | เปิดผ่าน HTTP แต่ตั้ง `COOKIE_SECURE=true` → ตั้ง `false`; หรือ URL ที่เปิดไม่อยู่ใน `WEB_ORIGINS`                                                                                                                   |
+| cron ไม่สร้างไฟล์ backup                                                      | ดู `/var/log/tmt-backup.log`; ใส่ `PATH=` ใน crontab ตามข้อ 6 และต้องเป็น crontab ของ root (`sudo crontab -e`) ไม่ใช่ของผู้ใช้ทั่วไป                                                                                 |
+| เข้าระบบแล้วเด้งกลับหน้า login                                                | เปิดผ่าน HTTP แต่ตั้ง `COOKIE_SECURE=true` → ตั้ง `false`; หรือ URL ที่เปิดไม่อยู่ใน `WEB_ORIGINS` แก้ `.env` แล้วรัน `docker compose up -d` (ไม่ใช่ `restart` ซึ่งไม่อ่าน `.env` ใหม่)                              |
+| แก้ `.env` แล้วไม่มีผล                                                        | `docker compose restart` ใช้ค่าเดิม: รัน `cd /opt/tmt && docker compose up -d` ให้สร้าง container ใหม่ ข้อมูลไม่หาย                                                                                                  |
+| `permission denied` ที่ `/var/run/docker.sock`                                | บัญชีนี้ยังไม่อยู่กลุ่ม `docker`: `sudo usermod -aG docker "$USER"` แล้วออกจากระบบและเข้าใหม่ (ข้อ 1)                                                                                                                |
 | `migrate` เป็น `Exited (1)`                                                   | `docker compose logs migrate` ถ้าพูดถึง schema engine แปลว่าโหลดจาก `binaries.prisma.sh` ไม่ได้ตอน build: build ใหม่พร้อม proxy build-arg                                                                            |
 | ดิสก์เต็มหลัง build หลายรอบ                                                   | `docker builder prune -f` ลบ cache ของการ build (ไม่แตะข้อมูลใน volume)                                                                                                                                              |
 
-ย้าย image จากเครื่องที่ build ได้ (โค้ด commit เดียวกัน):
+ย้าย image จากเครื่องที่ build ได้ (โค้ด commit เดียวกัน) ใช้เมื่อ server ออก Docker Hub หรืออินเทอร์เน็ตไม่ได้
+ต้องย้ายครบ 5 ตัว: image ของ TMT สามตัว, `postgres:16-alpine` (ฐานข้อมูล) และ `busybox` (ใช้ทุกครั้งที่
+backup / restore):
 
 ```bash
 # เครื่องที่ build ได้
 docker compose build
-docker save tmt-api tmt-web tmt-migrate | gzip > tmt-images.tar.gz
-# server
+docker pull postgres:16-alpine
+docker pull busybox:latest
+docker save tmt-api tmt-web tmt-migrate postgres:16-alpine busybox:latest | gzip > tmt-images.tar.gz
+# server (คัดลอก tmt-images.tar.gz ไปก่อน)
 gunzip -c tmt-images.tar.gz | docker load
+docker image ls                 # ต้องเห็นครบ 5 ตัว
 docker compose up -d            # ไม่ต้อง --build
 ```
 
@@ -255,7 +302,7 @@ docker compose up -d            # ไม่ต้อง --build
 
 ```bash
 cd /opt/tmt
-scripts/backup.sh /srv/tmt-backups     # สำรองก่อนทุกครั้ง
+sudo scripts/backup.sh /srv/tmt-backups   # สำรองก่อนทุกครั้ง
 git pull
 docker compose up -d --build           # migrate ใส่ migration ใหม่ก่อน API เริ่ม
 docker compose logs migrate | tail -3

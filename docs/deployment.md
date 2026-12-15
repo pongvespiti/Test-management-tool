@@ -19,6 +19,10 @@ docker compose up -d --build
 docker compose logs api | grep "one-time"   # first administrator password
 ```
 
+After changing `.env` later, run `docker compose up -d` so the containers are recreated with the new
+values; `docker compose restart` keeps the old ones (`env_file` and `${VAR}` are read only when a
+container is created).
+
 Services: `db` (PostgreSQL 16) → `migrate` (one-shot `prisma migrate deploy`) → `api` → `web`.
 Data lives in the volumes `db-data` (database) and `tmt-data` (uploads, templates, generated
 secret). Web is published on `WEB_PORT` (default 3000). The API is published on
@@ -72,8 +76,10 @@ deletes its own backups older than `KEEP_DAYS` (default 14; `0` keeps everything
 scripts/backup.sh /srv/tmt-backups          # run from the folder with docker-compose.yml and .env
 ```
 
-Schedule it every night, e.g. with cron (`30 1 * * * cd /opt/tmt && scripts/backup.sh /srv/tmt-backups`),
-and copy the folder to another machine: a backup on the same disk does not survive the disk.
+Schedule it every night, e.g. in root's crontab (`sudo crontab -e`, with `PATH=/usr/local/bin:/usr/bin:/bin`
+and `30 1 * * * cd /opt/tmt && scripts/backup.sh /srv/tmt-backups`). Run backup and restore as the same
+user every time (root, or `sudo` by hand) so the backup folder and log stay writable. Copy the folder
+to another machine: a backup on the same disk does not survive the disk.
 On a plain host (no Docker) set `BACKUP_MODE=host`, `DATABASE_URL` and `DATA_DIR`.
 
 Always back up the database **and** the data directory together — attachments and report templates
@@ -112,8 +118,19 @@ If `migrate` exits with an error about the schema engine, the download was block
 
 A proxy that inspects HTTPS makes `pnpm install` fail with `self-signed certificate in certificate
 chain`. Ask IT for an exception for the hosts above, or build on a machine that can, then move the
-images: `docker save tmt-api tmt-web tmt-migrate | gzip > tmt-images.tar.gz`, and on the server
-`gunzip -c tmt-images.tar.gz | docker load` followed by `docker compose up -d` (no `--build`).
+images. Move all five: the three TMT images, `postgres:16-alpine` (pulled by the first `up`) and
+`busybox` (pulled the first time `backup.sh` or `restore.sh` runs, not during the build):
+
+```bash
+docker compose build
+docker pull postgres:16-alpine
+docker pull busybox:latest
+docker save tmt-api tmt-web tmt-migrate postgres:16-alpine busybox:latest | gzip > tmt-images.tar.gz
+# on the server
+gunzip -c tmt-images.tar.gz | docker load
+docker compose up -d     # no --build
+```
+
 Anonymous pulls from Docker Hub are rate limited (`429 Too Many Requests`): wait, or `docker login`.
 
 ### Upgrade
