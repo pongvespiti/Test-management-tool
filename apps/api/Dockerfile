@@ -15,6 +15,8 @@ WORKDIR /repo
 
 # ---- build: install, generate the Prisma client, compile -------------------------------------
 FROM base AS build
+# No calls home from the build (servers often reach the internet only through a proxy).
+ENV TURBO_TELEMETRY_DISABLED=1
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/

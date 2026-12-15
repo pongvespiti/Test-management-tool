@@ -4,7 +4,8 @@ TMT is designed for one on-premise server (up to ~100 users). Two supported ways
 
 ## A. Docker Compose (recommended)
 
-Requirements: Docker Engine with the Compose plugin.
+Requirements: Docker Engine with the Compose plugin 2.24 or newer (`env_file` with `required: false`).
+Step-by-step pilot install in Thai, with backup cron and a smoke-test list: `docs/pilot-setup.md`.
 
 ```bash
 cp .env.example .env
@@ -15,7 +16,7 @@ cp .env.example .env
 #   COOKIE_SECURE=true    when served over HTTPS
 #   TRUST_PROXY=true      when behind a reverse proxy
 docker compose up -d --build
-docker compose logs api | grep -i "one-time\|password"   # first administrator password
+docker compose logs api | grep "one-time"   # first administrator password
 ```
 
 Services: `db` (PostgreSQL 16) → `migrate` (one-shot `prisma migrate deploy`) → `api` → `web`.
@@ -86,13 +87,18 @@ scripts/restore.sh --yes /srv/tmt-backups/tmt-db-20261112-013000.sql.gz /srv/tmt
 ```
 
 This **replaces** the current database and data files (Docker: the API and web containers are
-stopped during the restore and started again). Practise it once on a spare server before you need
+stopped during the restore and started again; starting them runs `migrate` first). Run it from the
+folder with `docker-compose.yml` while the stack is up: the script uses Docker only when the `db`
+service is running, otherwise it falls back to host mode and asks for `DATABASE_URL`. On a new
+server, start the stack once (`docker compose up -d`, same `.env` and `APP_SECRET`) and restore
+into it. Practise it once on a spare server before you need
 it. A backup made by an older version restores into a newer one; start the stack afterwards and the
 migrate step brings the schema up to date.
 
 ### Behind a corporate proxy
 
-The image build downloads packages from the npm registry and the Prisma schema engine from
+The image build pulls base images from Docker Hub, installs `openssl` from `deb.debian.org` (plain
+HTTP), downloads packages from `registry.npmjs.org` and the Prisma schema engine from
 `binaries.prisma.sh` (used by the `migrate` service). When the server reaches the internet only
 through a proxy, pass it to the build:
 
@@ -103,6 +109,12 @@ docker compose up -d
 
 If `migrate` exits with an error about the schema engine, the download was blocked: allow
 `binaries.prisma.sh` on the proxy, or ask IT for an exception for the build.
+
+A proxy that inspects HTTPS makes `pnpm install` fail with `self-signed certificate in certificate
+chain`. Ask IT for an exception for the hosts above, or build on a machine that can, then move the
+images: `docker save tmt-api tmt-web tmt-migrate | gzip > tmt-images.tar.gz`, and on the server
+`gunzip -c tmt-images.tar.gz | docker load` followed by `docker compose up -d` (no `--build`).
+Anonymous pulls from Docker Hub are rate limited (`429 Too Many Requests`): wait, or `docker login`.
 
 ### Upgrade
 
