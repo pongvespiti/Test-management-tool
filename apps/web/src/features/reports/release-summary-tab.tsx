@@ -173,7 +173,7 @@ function SummaryContent({
         </StatTile>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <ReleaseDefectsChart data={data} />
         <ReleaseSourceCard data={data} />
       </div>

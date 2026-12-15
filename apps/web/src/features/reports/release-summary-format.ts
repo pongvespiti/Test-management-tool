@@ -40,15 +40,27 @@ export function excludeValue(statuses: readonly string[]): string {
   return statuses.length === 0 ? COUNT_ALL_STATUSES : statuses.join(',');
 }
 
-/** Chart rows: one per build with new defects by severity and what was still open after it. */
+/** Key of the value that labels the top of a severity segment (set on the topmost one only). */
+export function topLabelKey(severity: DefectSeverity): string {
+  return `top_${severity}`;
+}
+
+/**
+ * Chart rows: one per build with new defects by severity and what was still open after it. The
+ * count of new defects sits on the topmost non-empty segment (`top_<severity>`).
+ */
 export function chartRows(data: ReleaseSummaryDTO) {
-  return data.perBuild.map((b) => ({
-    name: b.name,
-    builtDate: b.builtDate,
-    found: b.found,
-    stillOpen: b.stillOpen,
-    ...b.bySeverity,
-  }));
+  return data.perBuild.map((b) => {
+    const top = DEFECT_SEVERITIES.toReversed().find((s) => b.bySeverity[s] > 0);
+    return {
+      name: b.name,
+      builtDate: b.builtDate,
+      found: b.found,
+      stillOpen: b.stillOpen,
+      ...b.bySeverity,
+      ...(top && { [topLabelKey(top)]: b.found }),
+    };
+  });
 }
 
 /** Whole percent (rounded down like the gate), or "—". */

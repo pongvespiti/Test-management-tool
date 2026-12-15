@@ -40,6 +40,7 @@ describe('release summary format', () => {
       major: 1,
       minor: 0,
       trivial: 0,
+      top_major: 2,
     });
     expect(severitySeries().map((s) => s.key)).toEqual(['critical', 'major', 'minor', 'trivial']);
   });

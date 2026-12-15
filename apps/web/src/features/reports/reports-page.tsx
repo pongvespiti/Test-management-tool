@@ -122,7 +122,8 @@ function Reports() {
           {TAB_ITEMS.map((item) => (
             <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER}>
               {item.icon}
-              {t(item.label)}
+              {/* Older tab names stay in English in Thai too, as on the approved mockup. */}
+              {item.isNew ? t(item.label) : item.label}
               {item.isNew && (
                 <Badge
                   variant="secondary"

@@ -21,8 +21,8 @@ type Source = ReleaseSummaryDTO['bySource'][number];
 function SourceBar({ s, max }: { s: Source; max: number }) {
   const total = s.closed + s.open;
   return (
-    <li className="grid grid-cols-[minmax(120px,48%)_minmax(40px,1fr)_auto] items-center gap-3">
-      <span className="truncate text-sm">
+    <li className="grid grid-cols-[minmax(120px,55%)_minmax(40px,1fr)_auto] items-center gap-3">
+      <span className="text-sm leading-snug">
         {s.suite} › {s.section}
       </span>
       <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-secondary">

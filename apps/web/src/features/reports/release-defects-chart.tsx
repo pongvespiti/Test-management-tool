@@ -16,7 +16,7 @@ import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { chartConfig, formatDay, GRID_COLOR } from './report-format';
 import { ChartCard, HEAD_ROW, SeriesLegend, TH } from './report-ui';
-import { chartRows, severitySeries, STILL_OPEN_COLOR } from './release-summary-format';
+import { chartRows, severitySeries, STILL_OPEN_COLOR, topLabelKey } from './release-summary-format';
 
 /** Build name with its date under it. */
 function BuildTick({
@@ -57,7 +57,6 @@ export function ReleaseDefectsChart({ data }: { data: ReleaseSummaryDTO }) {
   const config = chartConfig([...series, stillOpen]);
   const rows = chartRows(data);
   const dates = rows.map((r) => r.builtDate);
-  const last = series.at(-1)!.key;
   return (
     <ChartCard
       title={t('Defects per build')}
@@ -92,13 +91,11 @@ export function ReleaseDefectsChart({ data }: { data: ReleaseSummaryDTO }) {
                   maxBarSize={72}
                   isAnimationActive={false}
                 >
-                  {s.key === last && (
-                    <LabelList
-                      dataKey="found"
-                      position="top"
-                      className="fill-foreground text-sm font-semibold"
-                    />
-                  )}
+                  <LabelList
+                    dataKey={topLabelKey(s.key)}
+                    position="top"
+                    className="fill-foreground text-sm font-semibold"
+                  />
                 </Bar>
               ))}
               <Line
@@ -112,7 +109,8 @@ export function ReleaseDefectsChart({ data }: { data: ReleaseSummaryDTO }) {
                 <LabelList
                   dataKey="stillOpen"
                   position="right"
-                  offset={10}
+                  offset={8}
+                  dy={-12}
                   className="fill-primary text-xs font-semibold"
                 />
               </Line>
