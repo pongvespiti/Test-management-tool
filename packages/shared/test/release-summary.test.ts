@@ -87,6 +87,6 @@ describe('evaluateReleaseGate', () => {
       passRate: null,
     });
     expect(r.criteria.map((c) => c.passed)).toEqual([false, false, true, false]);
-    expect(r.criteria[3].actual).toBeNull();
+    expect(r.criteria[3]?.actual).toBeNull();
   });
 });
