@@ -34,7 +34,9 @@ These supersede `A19-*` and `A22-Run-UI-case-*` for suites that are not GUI test
 | API case view                    | `A25-api-*`                | A3 table: request (method, endpoint, header, JSON body) / expected (status chip + JSON). NG row: actual response box, status/body difference chips, `{{var}}` filled from the run environment. No schema change.                     |
 | Text case view                   | `A25-text-*`               | Procedure (~58%) beside expected (~42%); no per-step result buttons; position marker and expected-result ticks are browser-only helpers (not saved).                                                                                 |
 
-Still open: run environment display (A27) and Release summary redesign (A26, owner will decide later).
+| Run environment display (A27) | `A27-env-*` | Normal view: collapsible row with 4 pinned values + "+8", copy and edit buttons; expanded shows all 12 grouped by Device library group (Unit / Adapter / Phone, rest "Other"). Expanded view: 44 px strip under the top bar (pinned values, "View all 12" key E, copy); FW chip moves into it. Pins are set per suite (default: first 4). Build is a run field, not an environment value. |
+
+Still open: Release summary redesign (A26, owner will decide later).
 
 ## Waiting for the owner: GUI tests on several phones (images not in the repo)
 
