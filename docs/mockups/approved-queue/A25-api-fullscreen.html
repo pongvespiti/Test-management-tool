@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run full screen API</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+body{background:var(--bg)}
+.backdrop{background:linear-gradient(180deg,#8d939e,#a9afba);padding:14px 12px}
+.win{background:#fff;border-radius:18px;box-shadow:0 20px 50px -20px rgba(16,24,40,.5);overflow:hidden;display:flex;flex-direction:column}
+.wtop{height:62px;display:flex;align-items:center;gap:12px;padding:0 18px 0 24px;border-bottom:1px solid var(--border)}
+.wtop .code{font-family:var(--mono);font-weight:700;font-size:14px}
+.wtop .nm{font-weight:600;font-size:15px}
+.wtop .pill{background:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 10px;font-weight:600;font-size:13px;white-space:nowrap}
+.wtop .pg{display:flex;align-items:center;gap:12px;margin-left:auto;margin-right:auto;color:var(--muted-fg);font-size:14px;white-space:nowrap}
+.wtop .pg .b{width:220px;height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden}.wtop .pg .b i{display:block;width:90%;height:100%;background:#22c55e}
+.wtop .nav{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted-fg);white-space:nowrap}
+.wtop .btn{height:36px;font-size:14px}
+.wbody{display:grid;grid-template-columns:270px minmax(0,1fr)}
+.wlist{border-right:1px solid var(--border);padding-bottom:20px}
+.wlist .f{display:flex;gap:8px;padding:14px 14px 12px}
+.wlist .inp{flex:1;height:38px;border:1px solid var(--input);border-radius:10px;padding:0 12px;display:flex;align-items:center;color:#98a2b3;font-size:13.5px}
+.wlist .col{width:38px;height:38px;border:1px solid var(--input);border-radius:10px;display:grid;place-items:center;font-weight:700;color:#344054}
+.qf{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px;border-bottom:1px solid var(--border)}
+.qf span{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--input);display:inline-flex;align-items:center;font-size:13px;font-weight:500;white-space:nowrap}
+.qf span.on{background:var(--accent);border-color:#c9d7f8;color:var(--accent-fg);font-weight:600}
+.lg{padding:12px 16px 4px;font-size:12px;font-weight:600;color:var(--muted-fg);letter-spacing:.04em;text-transform:uppercase}
+.lr{padding:8px 16px 10px;border-bottom:1px solid var(--divider)}
+.lr .a{display:flex;align-items:center;gap:8px}
+.lr .id{font-family:var(--mono);font-weight:700;font-size:12.5px;color:#344054}
+.lr .a .dot{margin-left:auto}
+.lr .tt{font-size:14px;margin-top:2px;line-height:1.4}
+.lr.sel{background:#eef4ff;box-shadow:inset 3px 0 0 var(--primary)}
+.lr.sel .tt{font-weight:600}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:60px;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:#15803d}.chip.bl{background:var(--bl-bg);color:#c2410c}.chip.un{background:#fff;border:1px dashed var(--input);color:var(--muted-fg)}
+.wcase{padding:18px 24px 24px;min-width:0}
+.ch1{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted-fg)}
+.ch1 .id{font-family:var(--mono);color:var(--primary);font-size:13px}
+.ch2{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px}
+.ch2 h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.015em}
+.saved{display:flex;align-items:center;gap:8px;color:var(--muted-fg);font-size:13px}
+.ibox{margin-top:12px;background:var(--muted);border-radius:12px;padding:10px 16px;display:flex;gap:36px}
+.ibox > div{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted-fg);white-space:nowrap}
+.ibox b{font-weight:500;color:var(--fg);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.prestrip{position:relative;margin-top:14px;display:flex;align-items:center;gap:14px;padding:8px 10px 8px 16px;min-height:52px;background:var(--muted);border-radius:12px}
+.prestrip .ic{color:var(--muted-fg);display:grid;place-items:center}
+.prestrip .txt{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prestrip .vsep{width:1px;align-self:stretch;margin:4px 0;background:var(--border)}
+.prestrip .refs{display:flex;align-items:center;gap:10px;padding:0 6px 0 4px}
+.prestrip .refs .hint{font-size:12.5px;color:var(--muted-fg);white-space:nowrap}
+/* A3 table */
+.steps{margin-top:20px;border:1px solid var(--border);box-shadow:none}
+.steps > .sf:last-child{border-radius:0 0 16px 16px}
+.steps > .sh{border-radius:16px 16px 0 0}
+.grid{display:grid;grid-template-columns:48px minmax(0,.75fr) minmax(0,1.7fr) 296px;column-gap:18px;align-items:center}
+.colh{padding:8px 20px;background:var(--muted);border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);font-size:12px;font-weight:600;color:var(--muted-fg);text-transform:uppercase;letter-spacing:.04em}
+html[lang=th] .colh{text-transform:none;letter-spacing:0;font-size:13px}
+.colh > div:first-child{text-align:center}
+.row{padding:14px 20px;border-bottom:1px solid var(--divider);position:relative;min-height:62px}
+.row.ok{background:var(--ok-tint)}
+.row.ng{background:var(--ng-tint);box-shadow:inset 3px 0 0 var(--ng)}
+.row.cur{background:#f7f9ff;box-shadow:inset 0 0 0 2px #c9d7f8,inset 3px 0 0 var(--primary)}
+.row .num{margin:0 auto}
+.act{font-size:14.5px;font-weight:500}
+.row.ok .act,.row.ok .exp-t,.row.ng .act{color:#344054}
+.exp{display:flex;gap:12px;align-items:center}
+.exp-t{font-size:14.5px}
+.expbig{display:flex;gap:18px;align-items:center}
+.shotm{background:var(--muted);border:1px solid var(--border);border-radius:12px;padding:12px;display:grid;place-items:center;flex:none}
+.exptxt{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.exptxt .exp-t{font-size:15px;line-height:1.45}
+.zoomb{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border-radius:7px;border:1px solid var(--input);background:#fff;color:#344054;font-size:12.5px;font-weight:600;white-space:nowrap}
+.zoomb svg{width:13px;height:13px}
+.notepanel .inner{margin-left:66px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.notepanel .nl,.notepanel .foot{grid-column:1 / 3}
+.tabs{margin-top:20px}
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;margin-top:16px;align-items:start}
+.wbar{border-top:1px solid var(--border);padding:12px 18px 12px 24px;display:flex;align-items:center;gap:12px}
+.wbar .tm{width:46px;height:46px;border-radius:10px;background:var(--primary);display:grid;place-items:center}
+.wbar .tm i{display:inline-block;width:3px;height:16px;background:#fff;margin:0 2px;border-radius:1px}
+.wbar .el{font-family:var(--mono);color:var(--primary);font-size:14px}
+.rbs{display:flex;gap:8px;margin:0 auto}
+.rb{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--input);background:#fff;font-size:14.5px;font-weight:600;color:#344054;white-space:nowrap}
+.wbar .btn{height:44px;font-size:14.5px}
+.notewrap{padding:16px 24px 40px}
+.notes{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.noteshead{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted-fg);font-weight:600}
+.noteshead::after{content:"";flex:1;border-top:1px dashed var(--input)}
+</style>
+<link rel="stylesheet" href="api.css">
+</head>
+<body>
+<div class="backdrop"><div class="win">
+  <div class="wtop" id="wtop"></div>
+  <div class="wbody"><div class="wlist" id="wlist"></div><div class="wcase" id="wcase"></div></div>
+  <div class="wbar" id="wbar"></div>
+</div></div>
+<div class="notewrap"><div class="noteshead" id="nh"></div><div class="notes" id="notes"></div></div>
+<script src="shared.js"></script>
+<script src="api.js"></script>
+<script>
+document.getElementById('wtop').innerHTML = `<span class="code">RUN-2</span><span class="nm">API tests</span><span class="pill">Build 1.0.0(2.0.0)</span><span class="pill">FW 1.0.0-rc2</span>
+  <div class="pg"><span class="b"><i style="width:80%"></i></span>${t('execd')}</div>
+  <div class="nav"><span class="btn">${I.chevl}${t('prev')}${kbd('K')}</span>${t('caseof')}<span class="btn">${t('next')}${kbd('J')}${I.chev}</span></div>
+  <span class="btn" style="margin-left:8px">${I.shrink}${t('exitfull')}${kbd('Esc')}</span>`;
+const chipTxt = { ok: 'OK', bl: 'Blocked', un: t('untested') };
+document.getElementById('wlist').innerHTML = `<div class="f"><span class="inp">${t('filtercases')}</span><span class="col">«</span></div>
+  <div class="qf"><span class="on">${t('cAll')}</span><span>${t('cUn')}</span><span>${t('cNok')}</span></div>` +
+  API_LIST.map(([g, s, rows]) => `<div class="lg">${g}</div>` + rows.map(([id, tt, r, c, sel]) => `<div class="lr ${sel ? 'sel' : ''}"><div class="a"><span class="id">${id}</span><span class="dot" style="background:${c}"></span><span class="chip ${r}">${chipTxt[r]}</span></div><div class="tt">${tt}</div></div>`).join('')).join('');
+
+function rowF(i) {
+  const s = ST[i], st = S2[i];
+  const open = st === 'cur' || st === 'ng';
+  const cls = st === 'todo' ? '' : st;
+  let c2, c3, c4;
+  if (open) {
+    c2 = reqCell(s); c3 = expCell(s);
+    c4 = st === 'ng' ? `<div class="res">${judgedA('ng')}</div>` : `<div class="res stack">${segA('live', true).replace('seg live', 'seg live v')}</div>`;
+  } else if (st === 'todo') {
+    c2 = headLine(s, false); c3 = `<div class="pend">${expChip(s)}<span class="mut">${t('pendhint')}</span></div>`; c4 = `<div class="res">${segA('light', false)}</div>`;
+  } else {
+    c2 = headLine(s, false) + (st === 'bl' ? `<div class="notel" style="margin-top:6px">${I.pen}<span class="mut">${t('blkLbl')}:</span> ${t('blkNote')}</div>` : '');
+    c3 = `<span class="stchip">${s.status}</span>`; c4 = `<div class="res">${judgedA(st)}</div>`;
+  }
+  const pin = (i === 1) ? `<span class="newpin">${newb(lang === 'th' ? 'ขั้นตอน HTTP' : 'HTTP step')}</span>` : '';
+  return `<div class="hgrid row pinrow ${cls}">${pin}<div class="num">${st === 'bl' ? I.bl : numIn(st, i + 1)}</div><div class="cell">${c2}</div><div class="cell">${c3}</div><div>${c4}</div></div>`
+    + (st === 'ng' ? `<div class="notepanel"><div class="inner">${ngPanel()}</div></div>` : '');
+}
+const rows = [0, 1, 2].map(rowF).join('');
+
+document.getElementById('wcase').innerHTML = `
+  <div class="ch1"><span class="id">API-012</span><span class="badge">Normal</span><span class="dot" style="background:#ea580c;width:7px;height:7px"></span><span>High · API tests › Setpoint</span></div>
+  <div class="ch2"><h2>${t('ctitle')}</h2><div class="saved">${t('saved')}<span class="badge dashed">${t('untested')}</span></div></div>
+  <div class="ibox"><div>${t('assignee')}<b><span class="av dash">DT</span>Demo Tester</b></div><div>${t('writer')}<b><span class="av">DL</span>Demo Lead</b></div>
+    <div>${t('estimate')}<b>6m</b></div><div>${t('last')}<b>—</b></div><div>${t('tags')}<b><span class="badge outline">api</span><span class="badge outline">setpoint</span></b></div></div>
+  <div class="prestrip"><span class="newpin">${newb(lang === 'th' ? 'ลิงก์กดได้' : 'links are clickable')}</span>
+    <span class="ic">${I.check2}</span><span class="label">${t('precondition')}</span><span class="txt">${linkify(t('apre'))}</span></div>
+  ${varStrip()}
+
+  <div class="card steps" style="overflow:visible;position:relative"><span class="a3chip" style="position:absolute;top:-10px;right:14px;background:#fff">${t('a3chip')}</span>
+    <div class="sh"><div class="l"><h2>${t('steps')}</h2><div class="prog">${segsA()}</div></div>
+      <div class="r">${bulkHtml()}<span class="vsep"></span>${legendHtml()}</div></div>
+    <div class="hgrid colh"><div>#</div><div>${lang === 'th' ? 'คำขอ' : 'Request'}</div><div>${t('expected')}</div><div>${t('result')}</div></div>
+    ${rows}
+    ${suggA()}
+    ${keyFootA()}
+  </div>
+
+  <div class="tabs"><div class="on">${t('tab1')}</div><div>${t('tab2')}</div><div>${t('tab3')}</div><div>${t('tab4')}</div></div>
+  <div class="two"><div>${actualA()}</div><div>${remarkA()}</div></div>
+  <div class="evid">${t('evdrop')}</div>`;
+
+document.getElementById('wbar').innerHTML = `<span class="tm"><span><i></i><i></i></span></span><span class="el">${state === 1 ? '1:48' : '3:05'}</span>
+  <div class="rbs">${[['#16a34a', 'OK', 'O'], ['#0e7490', 'OK w/ cond.', 'C'], ['#dc2626', 'NG', 'N'], ['#ea580c', 'Blocked', 'B'], ['#475467', 'N/T', 'T'], ['#475467', 'N/A', 'A']].map(([c, l, k]) => `<span class="rb ${state === 2 && l === 'NG' ? 'sel' : ''}"><i class="dot" style="background:${c}"></i>${l}${kbd(k)}</span>`).join('')}</div>
+  <span class="btn icon" style="width:44px">${I.dots}</span><span class="btn ghost">${t('save')}</span><span class="btn pri">${t('saveNext')} ${I.arrowr}${kbd('Enter')}</span>`;
+
+const N = lang === 'th' ? {
+  head: 'หมายเหตุการออกแบบ (ไม่ใช่ส่วนของหน้าจอ)',
+  n: [
+    ['เต็มจอ: คำขอและผลที่คาดหวังอยู่ข้างกัน', ['ตาราง A3 เป็น # | คำขอ | ผลที่คาดหวัง | ผล คำขอ (method, endpoint, header, เนื้อหา) อยู่ซ้าย ผลตอบกลับที่คาดหวัง (ชิป "คาดหวัง 200" และบล็อก JSON) อยู่ขวา เทียบกันได้ในแถวเดียว', 'เพื่อให้บล็อกโค้ดกว้างพอ ปุ่มผล OK / NG / Blocked ในแถวปัจจุบันเรียงเป็นแนวตั้งในคอลัมน์แคบ (กว้าง 148 px) ปุ่มและปุ่มลัด 1 2 3 เหมือนเดิม', 'บล็อกโค้ดสูงสุด 220 px ถ้ายาวกว่านั้นเลื่อนในบล็อก ตัวเลือกขนาดรูปซ่อนเพราะไม่มีขั้นตอนไหนมีรูป']],
+    ['ส่วนที่คงไว้', ['แถบบน รายการเคสซ้าย กล่องข้อมูลเคส แถบเงื่อนไขก่อนทดสอบ แท็บผลการทดสอบ ผลที่เกิดขึ้นจริง + หมายเหตุอยู่ข้างกัน ช่องวางหลักฐาน และแถบล่าง (6 ปุ่มผล, บันทึก, บันทึกและถัดไป) เหมือนเต็มจอที่อนุมัติแล้ว', 'ตัวแปรจากสภาพแวดล้อมแสดงใต้เงื่อนไขก่อนทดสอบ ตัวแปรที่ไม่มีในรอบนี้ (เช่น {{token}}) เป็นสีเหลืองอำพันว่า "กรอกเอง" ไม่ใช่ข้อผิดพลาด']],
+    ['ผลตอบกลับจริงเก็บในช่องเดิม ไม่ต้องแก้ฐานข้อมูล', ['ขั้นตอนที่ NG แสดงช่อง "ผลตอบกลับจริง" แบบ monospace เก็บใน StepResultDTO.actual เดิม (สูงสุด 10,000 ตัวอักษร) ชิปสถานะและเนื้อหาคำนวณในเบราว์เซอร์', 'ข้อเสนอมีสองจุดเท่านั้น (ทั้งสองมาจาก A3): เติมผลที่เกิดขึ้นจริงจากหมายเหตุขั้นตอน และผูกภาพ/วิดีโอกับขั้นตอน', 'Ctrl+Enter บันทึกและไปขั้นตอนถัดไป เพราะในช่องหลายบรรทัด Enter คือขึ้นบรรทัดใหม่ ส่วน 1 2 3 และ O C N B T A ไม่ชนกัน']],
+    ['บล็อกโค้ดสีอ่อน และไม่ทำปุ่มคัดลอกเป็น curl', ['บล็อกสีอ่อนทำให้ปุ่มผลลัพธ์ยังเป็นสีที่เด่นที่สุด สีเข้มแบบ A22 จะเด่นเกินเมื่อมี 6 บล็อก', 'คัดลอกเป็น curl ไม่ทำ: ต้องมี method, URL, header และ body แบบมีโครงสร้างจึงเชื่อถือได้ และถ้ามี token จะชวนให้คัดลอกความลับ']],
+  ],
+} : {
+  head: 'Design notes (not part of the screen)',
+  n: [
+    ['Full screen: request and expected side by side', ['The A3 table becomes # | Request | Expected | Result. Request (method, endpoint, header, body) is on the left and the expected response (status chip "Expect 200" and JSON block) on the right, so they compare in one row.', 'To give the code blocks room, OK / NG / Blocked on the current step stack vertically in a narrow 148 px column. Same buttons, same keys 1 2 3.', 'Code blocks are capped at 220 px high (longer bodies scroll inside the block). The Pictures Small / Large toggle is hidden because no step has a picture.']],
+    ['Kept as approved', ['Top bar, case list, case info box, precondition strip, Result tab with Actual result | Remark side by side, evidence drop zone and the bottom bar (6 result buttons, Save, Save & next) are as in the approved full screen.', 'Variables from the run environment sit under the precondition. A variable the run does not have (such as {{token}}) is amber and says "fill in by hand". It is not an error.']],
+    ['The actual response goes into the existing step note: no database change', ['An NG step shows "Actual response" (monospace) stored in the existing StepResultDTO.actual (max 10,000 characters). The status and body chips are computed in the browser.', 'Only two proposals (both from A3): Actual result filled in from the step notes, and pictures and videos saved with the step.', 'Ctrl+Enter saves and goes to the next step, because Enter is a new line in a multi-line box. 1 2 3 and O C N B T A still do not clash.']],
+    ['Light code blocks, and no "Copy as curl"', ['Light blocks keep the result buttons as the strongest colour; six dark A22 blocks would out-shout them.', '"Copy as curl" is dropped: it is only reliable when method, URL, headers and body are structured fields, and with a token it invites copying secrets.']],
+  ],
+};
+document.getElementById('nh').textContent = N.head;
+document.getElementById('notes').innerHTML = N.n.map(([h, li], i) => `<div class="note ${i === 2 ? 'prop-note' : ''}"><h3><span class="n">${i + 1}</span>${h}</h3><ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+finish();
+</script>
+</body>
+</html>

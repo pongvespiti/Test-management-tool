@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run full screen text case</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="text-parts.css">
+<style>
+body{background:var(--bg)}
+.backdrop{background:linear-gradient(180deg,#8d939e,#a9afba);padding:14px 12px}
+.win{background:#fff;border-radius:18px;box-shadow:0 20px 50px -20px rgba(16,24,40,.5);overflow:hidden;display:flex;flex-direction:column}
+.wtop{height:62px;display:flex;align-items:center;gap:12px;padding:0 18px 0 24px;border-bottom:1px solid var(--border)}
+.wtop .code{font-family:var(--mono);font-weight:700;font-size:14px}
+.wtop .nm{font-weight:600;font-size:15px}
+.wtop .pill{background:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 10px;font-weight:600;font-size:13px;white-space:nowrap}
+.wtop .pg{display:flex;align-items:center;gap:12px;margin-left:auto;margin-right:auto;color:var(--muted-fg);font-size:14px;white-space:nowrap}
+.wtop .pg .b{width:220px;height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden}.wtop .pg .b i{display:block;width:90%;height:100%;background:#22c55e}
+.wtop .nav{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted-fg);white-space:nowrap}
+.wtop .btn{height:36px;font-size:14px}
+.wbody{display:grid;grid-template-columns:270px minmax(0,1fr)}
+.wlist{border-right:1px solid var(--border);padding-bottom:20px}
+.wlist .f{display:flex;gap:8px;padding:14px 14px 12px}
+.wlist .inp{flex:1;height:38px;border:1px solid var(--input);border-radius:10px;padding:0 12px;display:flex;align-items:center;color:#98a2b3;font-size:13.5px}
+.wlist .col{width:38px;height:38px;border:1px solid var(--input);border-radius:10px;display:grid;place-items:center;font-weight:700;color:#344054}
+.qf{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px;border-bottom:1px solid var(--border)}
+.qf span{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--input);display:inline-flex;align-items:center;font-size:13px;font-weight:500;white-space:nowrap}
+.qf span.on{background:var(--accent);border-color:#c9d7f8;color:var(--accent-fg);font-weight:600}
+.lg{padding:12px 16px 4px;font-size:12px;font-weight:600;color:var(--muted-fg);letter-spacing:.04em;text-transform:uppercase}
+.lr{padding:8px 16px 10px;border-bottom:1px solid var(--divider)}
+.lr .a{display:flex;align-items:center;gap:8px}
+.lr .id{font-family:var(--mono);font-weight:700;font-size:12.5px;color:#344054}
+.lr .a .dot{margin-left:auto}
+.lr .tt{font-size:14px;margin-top:2px;line-height:1.4}
+.lr.sel{background:#eef4ff;box-shadow:inset 3px 0 0 var(--primary)}
+.lr.sel .tt{font-weight:600}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:60px;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:#15803d}.chip.bl{background:var(--bl-bg);color:#c2410c}.chip.un{background:#fff;border:1px dashed var(--input);color:var(--muted-fg)}
+.wcase{padding:18px 24px 24px;min-width:0}
+.ch1{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted-fg)}
+.ch1 .id{font-family:var(--mono);color:var(--primary);font-size:13px}
+.ch2{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px}
+.ch2 h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.015em}
+.saved{display:flex;align-items:center;gap:8px;color:var(--muted-fg);font-size:13px}
+.ibox{margin-top:12px;background:var(--muted);border-radius:12px;padding:10px 16px;display:flex;gap:36px}
+.ibox > div{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted-fg);white-space:nowrap}
+.ibox b{font-weight:500;color:var(--fg);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.prestrip{position:relative;margin-top:14px;display:flex;align-items:center;gap:14px;padding:8px 10px 8px 16px;min-height:52px;background:var(--muted);border-radius:12px}
+.prestrip .ic{color:var(--muted-fg);display:grid;place-items:center}
+.prestrip .txt{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prestrip .vsep{width:1px;align-self:stretch;margin:4px 0;background:var(--border)}
+.prestrip .refs{display:flex;align-items:center;gap:10px;padding:0 6px 0 4px}
+.prestrip .refs .hint{font-size:12.5px;color:var(--muted-fg);white-space:nowrap}
+/* A3 table */
+.steps{margin-top:20px;border:1px solid var(--border);box-shadow:none}
+.steps > .sf:last-child{border-radius:0 0 16px 16px}
+.steps > .sh{border-radius:16px 16px 0 0}
+.grid{display:grid;grid-template-columns:48px minmax(0,.75fr) minmax(0,1.7fr) 296px;column-gap:18px;align-items:center}
+.colh{padding:8px 20px;background:var(--muted);border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);font-size:12px;font-weight:600;color:var(--muted-fg);text-transform:uppercase;letter-spacing:.04em}
+html[lang=th] .colh{text-transform:none;letter-spacing:0;font-size:13px}
+.colh > div:first-child{text-align:center}
+.row{padding:14px 20px;border-bottom:1px solid var(--divider);position:relative;min-height:62px}
+.row.ok{background:var(--ok-tint)}
+.row.ng{background:var(--ng-tint);box-shadow:inset 3px 0 0 var(--ng)}
+.row.cur{background:#f7f9ff;box-shadow:inset 0 0 0 2px #c9d7f8,inset 3px 0 0 var(--primary)}
+.row .num{margin:0 auto}
+.act{font-size:14.5px;font-weight:500}
+.row.ok .act,.row.ok .exp-t,.row.ng .act{color:#344054}
+.exp{display:flex;gap:12px;align-items:center}
+.exp-t{font-size:14.5px}
+.expbig{display:flex;gap:18px;align-items:center}
+.shotm{background:var(--muted);border:1px solid var(--border);border-radius:12px;padding:12px;display:grid;place-items:center;flex:none}
+.exptxt{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.exptxt .exp-t{font-size:15px;line-height:1.45}
+.zoomb{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border-radius:7px;border:1px solid var(--input);background:#fff;color:#344054;font-size:12.5px;font-weight:600;white-space:nowrap}
+.zoomb svg{width:13px;height:13px}
+.notepanel .inner{margin-left:66px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.notepanel .nl,.notepanel .foot{grid-column:1 / 3}
+.tabs{margin-top:20px}
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;margin-top:16px;align-items:start}
+.wbar{border-top:1px solid var(--border);padding:12px 18px 12px 24px;display:flex;align-items:center;gap:12px}
+.wbar .tm{width:46px;height:46px;border-radius:10px;background:var(--primary);display:grid;place-items:center}
+.wbar .tm i{display:inline-block;width:3px;height:16px;background:#fff;margin:0 2px;border-radius:1px}
+.wbar .el{font-family:var(--mono);color:var(--primary);font-size:14px}
+.rbs{display:flex;gap:8px;margin:0 auto}
+.rb{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--input);background:#fff;font-size:14.5px;font-weight:600;color:#344054;white-space:nowrap}
+.wbar .btn{height:44px;font-size:14.5px}
+.notewrap{padding:16px 24px 40px}
+.notes{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.noteshead{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted-fg);font-weight:600}
+.noteshead::after{content:"";flex:1;border-top:1px dashed var(--input)}
+</style>
+</head>
+<body>
+<div class="backdrop"><div class="win">
+  <div class="wtop" id="wtop"></div>
+  <div class="wbody"><div class="wlist" id="wlist"></div><div class="wcase" id="wcase"></div></div>
+  <div class="wbar" id="wbar"></div>
+</div></div>
+<div class="notewrap"><div class="noteshead" id="nh"></div><div class="notes" id="notes"></div></div>
+<script src="shared.js"></script>
+<script src="text-parts.js"></script>
+<script>
+document.getElementById('wtop').innerHTML = `<span class="code">RUN-2</span><span class="nm">Unit operation test</span><span class="pill">Build 1.0.0(2.0.0)</span><span class="pill">FW 1.0.0-rc2</span>
+  <div class="pg"><span class="b"><i></i></span>${t('execd')}</div>
+  <div class="nav"><span class="btn">${I.chevl}${t('prev')}${kbd('K')}</span>${t('caseof')}<span class="btn">${t('next')}${kbd('J')}${I.chev}</span></div>
+  <span class="btn" style="margin-left:8px">${I.shrink}${t('exitfull')}${kbd('Esc')}</span>`;
+
+const L = [
+  ['Mode', [['UO-002', 'Switch Cool → Heat → Dry → Fan', 'ok', '#3b82f6'], ['UO-003', 'Switch Cool → Heat → Dry → Fan, then back to Cool after the power is restored', 'ok', '#3b82f6'], ['UO-004', 'Mode change while defrosting', 'ok', '#ea580c']]],
+  ['Power', [['UO-011', t('caseTitle'), 'un', '#ea580c', 1]]],
+  ['Temperature', [['UO-005', 'Set 16 °C – lower limit', 'bl', '#ea580c'], ['UO-006', 'Set 32 °C – upper limit', 'ok', '#ea580c'], ['UO-007', '0.5 °C step in Auto mode', 'ok', '#98a2b3']]],
+  ['Timer', [['UO-008', 'On-timer 1 h', 'ok', '#3b82f6'], ['UO-009', 'Off-timer across midnight', 'ok', '#3b82f6'], ['UO-010', 'Cancel timer after power failure', 'ok', '#ea580c']]],
+];
+const chipTxt = { ok: 'OK', bl: 'Blocked', un: t('untested') };
+document.getElementById('wlist').innerHTML = `<div class="f"><span class="inp">${t('filtercases')}</span><span class="col">«</span></div>
+  <div class="qf"><span class="on">${t('cAll')}</span><span>${t('cUn')}</span><span>${t('cNok')}</span></div>` +
+  L.map(([g, rows]) => `<div class="lg">${g}</div>` + rows.map(([id, tt, r, c, sel]) => `<div class="lr ${sel ? 'sel' : ''}"><div class="a"><span class="id">${id}</span><span class="dot" style="background:${c}"></span><span class="chip ${r}">${chipTxt[r]}</span></div><div class="tt">${tt}</div></div>`).join('')).join('');
+
+/* ---- text case body ---- */
+document.getElementById('wcase').innerHTML = `
+  <div class="ch1"><span class="id">UO-011</span><span class="badge">Normal</span><span class="dot" style="background:#ea580c;width:7px;height:7px"></span><span>High · Unit operation test › Power</span></div>
+  <div class="ch2"><h2>${t('caseTitle')}</h2><div class="saved">${t('saved')}<span class="badge dashed">${t('untested')}</span></div></div>
+  <div class="ibox"><div>${t('assignee')}<b><span class="av dash">DT</span>Demo Tester</b></div><div>${t('writer')}<b><span class="av">DL</span>Demo Lead</b></div>
+    <div>${t('estimate')}<b>15m</b></div><div>${t('last')}<b>—</b></div><div>${t('tags')}<b><span class="badge outline">power</span><span class="badge outline">recovery</span></b></div></div>
+  <div class="prestrip"><span class="newpin">${newb(lang === 'th' ? 'ลิงก์กดได้' : 'clickable links')}</span>
+    <span class="ic">${I.check2}</span><span class="label">${t('precondition')}</span><span class="txt">${richInline(t('pre'))}</span></div>
+
+  <div class="tcard" style="margin-top:20px"><div class="twin">
+    <div class="pane">${procHead().replace('class="paneh"', 'class="paneh"').replace('<h3>', pinTag(lang === 'th' ? 'ตัวบอกตำแหน่ง' : 'place marker') + '<h3>')}${procRows(CUR)}</div>
+    <div class="pane">${expHead().replace('<h3>', pinTag(lang === 'th' ? 'ติ๊กผลที่คาดหวังได้' : 'checks you can tick') + '<h3>')}${expBody(TICKED, state === 2)}</div>
+  </div>${kbdLine(true)}</div>
+
+  <div class="tabs"><div class="on">${t('tab1')}</div><div>${t('tab2')}</div><div>${t('tab3')}</div><div>${t('tab4')}</div></div>
+  <div style="position:relative;margin-top:16px">${state === 2 ? `<span class="newpin" style="top:-10px">${newb(lang === 'th' ? 'คลิกเดียว' : 'one click')}</span>` : ''}${helper()}</div>
+  <div class="two" style="margin-top:${state === 2 ? 0 : 16}px"><div>${actualBox()}</div><div>${remarkBox()}</div></div>
+  <div style="position:relative">${evidence()}</div>`;
+
+document.getElementById('wbar').innerHTML = `<span class="tm"><span><i></i><i></i></span></span><span class="el">${timerTxt}</span>
+  <div class="rbs">${[['#16a34a', 'OK', 'O', ''], ['#0e7490', 'OK w/ cond.', 'C', ''], ['#dc2626', 'NG', 'N', NGSEL], ['#ea580c', 'Blocked', 'B', ''], ['#475467', 'N/T', 'T', ''], ['#475467', 'N/A', 'A', '']].map(([c, l, k, sc]) => `<span class="rb ${sc}"><i class="dot" style="background:${c}"></i>${l}${kbd(k)}</span>`).join('')}</div>
+  <span class="btn icon" style="width:44px">${I.dots}</span><span class="btn ghost">${t('save')}</span><span class="btn pri">${t('saveNext')} ${I.arrowr}${kbd('Enter')}</span>`;
+
+const N = lang === 'th' ? {
+  head: 'หมายเหตุการออกแบบ (ไม่ใช่ส่วนของหน้าจอ)',
+  n: [
+    ['สองช่องข้างกัน อ่านพร้อมกันได้', ['ขั้นตอน (ราว 58%) และผลที่คาดหวัง (ราว 42%) อยู่ข้างกัน ดูผลที่คาดหวังระหว่างทำขั้นตอนได้โดยไม่ต้องเลื่อน', 'ทั้งสองช่องเริ่มจากขอบบนเท่ากันและยืดตามเนื้อหา ไม่มีกล่องยืดเกินจริง ไม่มีแถบเลื่อนซ้อน', 'เคสนี้ไม่มีปุ่มผลรายขั้นตอน เพราะเคสแบบข้อความมีผลเดียวทั้งเคส']],
+    ['ปุ่มลัด', ['↑ ↓ เลื่อนตัวบอกตำแหน่ง, Space ติ๊กผลที่คาดหวัง, O C N B T A ผลของเคส ไม่ชนกัน', 'ตัวบอกตำแหน่งและช่องติ๊กเป็นตัวช่วยอ่าน ไม่ใช่ผลทดสอบ', 'ติ๊กเก็บในแบบร่างของเบราว์เซอร์จนกว่าจะบันทึก จึงไม่ต้องแก้ฐานข้อมูลหรือ API (ถ้าจะเก็บถาวรต้องเพิ่มคอลัมน์ จึงไม่ทำ)']],
+    ['เพิ่มข้อที่ไม่ติ๊กลงผลที่เกิดขึ้นจริง', ['เมื่อเลือก NG หรือ OK w/ cond. และยังมีข้อไม่ติ๊ก จะมีบรรทัดให้เพิ่มข้อเหล่านั้นลงช่องผลที่เกิดขึ้นจริงด้วยคลิกเดียว แล้วแก้ไขต่อได้', 'ช่องผลที่เกิดขึ้นจริงสูง 4 บรรทัด เพราะเป็นสิ่งสำคัญที่สุดของเคส NG หลักฐานและปุ่มแจ้ง defect อยู่ใต้ลงมาทันที']],
+    ['ข้อความจัดรูปด้วยตัวแยกเดียว', ['ลิงก์กดได้ เลขนำหน้าเป็นรายการ "-" เป็นช่องติ๊ก ใช้ตัวแยกเดียวกันกับหน้าปกติ (ฟังก์ชันล้วนใน packages/shared) ต่อไปใช้กับ Excel และงานพิมพ์ได้', 'ข้อความที่เก็บในฐานข้อมูลไม่เปลี่ยน', 'ส่วนอื่นของหน้าต่าง (แถบบน รายการเคส กล่องข้อมูล แถบล่าง) เหมือนที่อนุมัติแล้ว']],
+  ],
+} : {
+  head: 'Design notes (not part of the screen)',
+  n: [
+    ['Two panes side by side, readable together', ['Procedure (about 58%) and Expected (about 42%) sit side by side, so you can check what is expected while you work through the steps, without scrolling.', 'Both panes start at the same top edge and grow with their content: no stretched boxes, no nested scrolling.', 'No per-step result buttons: a text case has one result for the whole case.']],
+    ['Keys', ['↑ ↓ move the place marker, Space ticks a check, O C N B T A set the case result. They do not clash.', 'The marker and the ticks are reading aids, not results.', 'Ticks are kept in the browser draft until Save, so there is no database or API change. Keeping them in the run would need a new column, so it is left out.']],
+    ['Add the unticked checks to Actual result', ['When NG or OK w/ cond. is chosen and some checks are not ticked, one line adds them to Actual result with one click. The tester can keep editing.', 'Actual result is 4 rows tall because it is the main thing to write for an NG case. Evidence and Defect sit right under it.']],
+    ['One parser for rich text', ['Links are clickable, numbered lines become a list, "-" lines become checks. It is one pure parser in packages/shared, so Excel and print can reuse it later.', 'The stored text does not change.', 'Everything else in the window (top bar, case list, info box, bottom bar) is as approved.']],
+  ],
+};
+document.getElementById('nh').textContent = N.head;
+document.getElementById('notes').innerHTML = N.n.map(([h, li], i) => `<div class="note"><h3><span class="n">${i + 1}</span>${h}</h3><ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+finish();
+</script>
+</body>
+</html>
