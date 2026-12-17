@@ -9,15 +9,15 @@ import { moreContent } from './case-more-model';
 import { CaseMoreRow } from './case-more-row';
 import { PreconditionStrip } from './precondition-strip';
 import { ReferencePictures } from './reference-pictures';
-import { RunCaseBody } from './run-case-body';
 import type { RunCasePanelProps } from './run-case-panel-props';
+import { RunCaseWork } from './run-case-work';
 import { TextCaseBlocks } from './text-case-blocks';
 import { useReferencePictures } from './use-reference-pictures';
 
 /**
  * The case panel of the normal Test run view (suites that are not GUI tests): header, one-line info
  * box, the "More" row, the precondition (with the reference pictures of the library case), then
- * the shared body (result entry, evidence, defects, history). Mounted again for each case (`key`
+ * the work area (steps, five tabs, save bar). Mounted again for each case (`key`
  * in the run page), so "More" starts closed.
  */
 export function RunCaseDetail({
@@ -57,7 +57,7 @@ export function RunCaseDetail({
         }
       />
       <TextCaseBlocks rc={rc} />
-      <RunCaseBody
+      <RunCaseWork
         rc={rc}
         run={run}
         store={store}

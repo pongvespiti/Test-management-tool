@@ -252,14 +252,24 @@ describe('Run case panel (normal view)', () => {
     expect(screen.getByText('References').parentElement).toHaveTextContent('REQ-1');
     expect(screen.getByText('Tags')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save & next' })).toBeInTheDocument();
+    // The older layout: no Result tab, the defects have their own block.
+    expect(screen.queryByRole('tab', { name: /^Result/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/^Linked defects \(/)).toBeInTheDocument();
   });
 
-  it('keeps the result form, evidence, defects and history under the description', async () => {
+  it('keeps the steps and the five-tab work area under the description', async () => {
     openCase(bare(), suiteRun());
     await screen.findByRole('heading', { name: 'Cold start' });
     expect(screen.getByRole('button', { name: 'Save & next' })).toBeInTheDocument();
     expect(screen.getByText(/^Evidence \(/)).toBeInTheDocument();
-    expect(screen.getByText(/^Linked defects \(/)).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'History' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Linked defects \(/)).not.toBeInTheDocument();
+    // The counts arrive with the case detail; the names are always there.
+    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/ \(\d+\)$/, ''))).toEqual([
+      'Result',
+      'History',
+      'Defects',
+      'Other runs',
+      'Comments',
+    ]);
   });
 });

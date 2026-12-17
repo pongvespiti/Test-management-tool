@@ -223,6 +223,7 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    await user.click(screen.getByRole('tab', { name: /^Defects/ }));
     await user.click(screen.getByRole('button', { name: 'Create defect from this result' }));
     const dialog = await screen.findByRole('dialog', { name: 'New defect from UOT-003' });
     expect(await within(dialog).findByLabelText('Title')).toHaveValue('[UOT-003] Wi-Fi pairing');
@@ -257,6 +258,7 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(screen.getByRole('tab', { name: /^Defects/ }));
     expect(await screen.findByText('No linked defects.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create defect' }));
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));

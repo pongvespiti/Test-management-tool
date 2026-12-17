@@ -73,6 +73,7 @@ export function AttachmentsPanel({
   canUpload,
   pasteToUpload = false,
   imagesOnly = false,
+  showUploadTime = false,
 }: {
   entityType: AttachableType;
   entityId: number;
@@ -81,6 +82,8 @@ export function AttachmentsPanel({
   pasteToUpload?: boolean;
   /** Only pictures are taken: the drop zone rejects other files and the picker lists images only. */
   imagesOnly?: boolean;
+  /** Date and time of the upload under each file (the run case Result tab). */
+  showUploadTime?: boolean;
 }) {
   const t = useT();
   const { projectId, role } = useProject();
@@ -198,6 +201,15 @@ export function AttachmentsPanel({
                   {formatBytes(a.sizeBytes)}
                   {a.createdBy ? ` · ${a.createdBy.displayName}` : ''}
                 </span>
+                {showUploadTime && (
+                  <time
+                    dateTime={a.createdAt}
+                    className="truncate text-xs text-muted-foreground"
+                    title={formatDateTime(a.createdAt)}
+                  >
+                    {formatDateTime(a.createdAt)}
+                  </time>
+                )}
               </li>
             );
           })}

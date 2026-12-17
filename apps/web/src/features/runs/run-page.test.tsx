@@ -364,7 +364,7 @@ describe('RunPage', () => {
         }),
       },
     });
-    expect(await screen.findByRole('tab', { name: 'History (1)' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('tab', { name: 'History (1)' }));
     expect(screen.getByText('Timer lost')).toBeInTheDocument();
     expect(screen.getByText('Remark: After power cut')).toBeInTheDocument();
     expect(screen.getByText('JUnit import')).toBeInTheDocument();
