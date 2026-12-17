@@ -312,14 +312,16 @@ describe('RunPage', () => {
     );
   });
 
-  it('shows who wrote the case and its owner when they differ', async () => {
-    renderRun('/projects/3/runs/7?case=104', {
+  it('shows who wrote the case and its owner (under More) when they differ', async () => {
+    const { user } = renderRun('/projects/3/runs/7?case=104', {
       handlers: {
         'GET /projects/3/run-cases/104': makeDetail(rc4, { caseCreatedBy: alice, caseOwner: bob }),
       },
     });
     await screen.findAllByTitle('Ask this person if the case is unclear');
     expect(screen.getByText('Written by').parentElement).toHaveTextContent(alice.displayName);
+    expect(screen.queryByText('Owner')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^More · Owner/ }));
     expect(screen.getByText('Owner').parentElement).toHaveTextContent(bob.displayName);
   });
 

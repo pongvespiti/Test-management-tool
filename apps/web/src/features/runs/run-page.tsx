@@ -43,7 +43,7 @@ import { RerunDialog } from './dialogs/rerun-dialog';
 import { DraftStore, draftsKey, useDraftIds } from './drafts';
 import type { ResultFormHandle } from './result-form';
 import { RunBulkBar } from './run-bulk-bar';
-import { MissingRunCase } from './run-case-detail-legacy';
+import { MissingRunCase } from './missing-run-case';
 import { RunCasePanel } from './run-case-panel';
 import { RunCaseList, type ListSelection, type ScrollRequest } from './run-case-list';
 import { RunCaseToolbar } from './run-case-toolbar';

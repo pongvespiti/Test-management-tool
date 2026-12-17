@@ -164,6 +164,8 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Last executed': 'ทดสอบล่าสุด',
   'Test procedure': 'ขั้นตอนทดสอบ',
   'Case note': 'หมายเหตุเคส',
+  'Saved result': 'ผลที่บันทึกไว้',
+  'custom|mark': 'กำหนดเอง',
   'Loading history…': 'กำลังโหลดประวัติ…',
   'No results recorded yet.': 'ยังไม่มีผลที่บันทึก',
   'This case has not been run elsewhere.': 'เคสนี้ยังไม่เคยทดสอบที่อื่น',

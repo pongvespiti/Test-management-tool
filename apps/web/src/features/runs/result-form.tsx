@@ -183,13 +183,13 @@ function StepExecution({
                 <FieldLabel as="div" className="mb-0.5">
                   {t('Action')}
                 </FieldLabel>
-                <MultilineText value={s.action} />
+                <MultilineText value={s.action} rich />
               </div>
               <div className="min-w-0">
                 <FieldLabel as="div" className="mb-0.5">
                   {t('Expected')}
                 </FieldLabel>
-                <MultilineText value={s.expected} />
+                <MultilineText value={s.expected} rich />
               </div>
             </div>
             {editable ? (
