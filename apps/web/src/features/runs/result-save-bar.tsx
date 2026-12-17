@@ -19,20 +19,21 @@ import { formatClock } from './time';
 import type { ResultFormState } from './use-result-form';
 
 function TimerDisplay({ draft }: { draft: ResultDraft }) {
+  const t = useT();
   const running = draft.timerStartedAt !== null;
   const [, setTick] = useState(0);
   useEffect(() => {
     if (!running) return;
-    const t = window.setInterval(() => setTick((n) => n + 1), 1000);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
   }, [running]);
   const clock = formatClock(elapsedNow(draft));
   return (
     <span
-      aria-label={`Elapsed ${clock}`}
+      aria-label={`${t('Elapsed')} ${clock}`}
       className={cn(
         'inline-block min-w-[52px] font-mono text-sm font-semibold',
-        running && 'text-[#1864ab]',
+        running && 'text-primary',
       )}
     >
       {clock}
@@ -84,7 +85,7 @@ export function ResultSaveBar({
   const { draft, running, dirty, saving, savedAt } = form;
   // The save bar stays visible while the result form is on screen.
   return (
-    <div className="sticky bottom-0 z-[3] -mx-5 border-t border-[#e3e6ea] bg-white px-5 py-2.5">
+    <div className="sticky bottom-0 z-[3] -mx-5 border-t border-border bg-card px-5 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <TipButton
@@ -158,7 +159,7 @@ export function ResultSaveBar({
           <Button
             onClick={() => form.save(true)}
             disabled={saving && !dirty}
-            title={`Save and go to the next case (Enter)${draft.status === 'untested' ? '' : ` — ${RESULT_LABELS[draft.status]}`}`}
+            title={`${t('Save and go to the next case (Enter)')}${draft.status === 'untested' ? '' : ` — ${RESULT_LABELS[draft.status]}`}`}
           >
             {t('Save & next')}
             <ArrowRight />

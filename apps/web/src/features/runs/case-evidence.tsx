@@ -8,16 +8,21 @@ import { useRunCase } from '@/services/runs';
 import { AttachmentsPanel } from '../collab/attachments-panel';
 import { FieldLabel } from './run-ui';
 
-/** Evidence files of a run case (screenshots can be pasted anywhere on the page). */
+/**
+ * Evidence files of a run case. Screenshots can be pasted anywhere on the page while
+ * `pasteToUpload` is on; `tiles` is the layout of the Result tab (drop zone first, larger tiles).
+ */
 export function CaseEvidence({
   rc,
   canUpload,
-  showUploadTime = false,
+  tiles = false,
+  pasteToUpload = true,
 }: {
   rc: Pick<RunCaseDTO, 'id' | 'attachmentCount'>;
   canUpload: boolean;
-  /** Date and time of the upload under each file. */
-  showUploadTime?: boolean;
+  tiles?: boolean;
+  /** Off while the Result tab is not the one on screen, so a paste does not upload unseen. */
+  pasteToUpload?: boolean;
 }) {
   const t = useT();
   const { projectId } = useProject();
@@ -36,8 +41,8 @@ export function CaseEvidence({
           entityId={rc.id}
           attachments={detail.data?.attachments ?? []}
           canUpload={canUpload}
-          pasteToUpload
-          showUploadTime={showUploadTime}
+          pasteToUpload={pasteToUpload}
+          tiles={tiles}
         />
       )}
     </section>

@@ -40,6 +40,13 @@ export function formatDateTime(value: string | null | undefined): string {
   return isValid(d) ? formatLocalDate(d, 'dateTime') : '—';
 }
 
+/** `16 Dec 2026, 10:42` / `16 ธ.ค. 2026 10:42`: the day-first stamp under an uploaded file. */
+export function formatUploadStamp(value: string | null | undefined): string {
+  if (!value) return '—';
+  const d = toDate(value);
+  return isValid(d) ? formatLocalDate(d, 'dateTimeDayFirst') : '—';
+}
+
 /** `3 days ago` (`3 วันที่แล้ว` while the app is in Thai): short, always one line. */
 export function formatRelative(value: string | null | undefined): string {
   if (!value) return '—';

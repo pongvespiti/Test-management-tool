@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { screen, waitFor, within } from '@testing-library/react';
-import { formatDateTime } from '@/lib/format';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { formatUploadStamp } from '@/lib/format';
 import { makeComment } from '../cases/test-utils';
 import { rc2, rc3, rc4, renderRun, savedRow, wideScreen } from './run-test-setup';
-import { alice, bob, makeAttachment, makeDetail } from './test-fixtures';
+import { alice, bob, installFakeXhr, makeAttachment, makeDetail } from './test-fixtures';
 
 const PUT_102 = 'PUT /projects/3/run-cases/102/result';
 
@@ -93,10 +93,155 @@ describe('Run case tabs (normal view)', () => {
     });
     expect(await screen.findByText('Evidence (2)')).toBeInTheDocument();
     for (const f of files) {
-      const time = await screen.findByText(formatDateTime(f.createdAt));
+      const time = await screen.findByText(formatUploadStamp(f.createdAt));
       expect(time.closest('li')).toHaveTextContent(f.fileName);
     }
     expect(screen.getByText(/· Bob Lead$/)).toBeInTheDocument();
+  });
+
+  it('names the tab list for screen readers', async () => {
+    renderRun('/projects/3/runs/7?case=103');
+    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    expect(screen.getByRole('tablist', { name: 'Case sections' })).toBeInTheDocument();
+  });
+
+  it('puts the drop zone before the evidence tiles in the Result tab', async () => {
+    renderRun('/projects/3/runs/7?case=103', {
+      handlers: {
+        'GET /projects/3/run-cases/103': makeDetail(rc3, {
+          attachments: [makeAttachment({ id: 'a1', fileName: 'display-step2.png' })],
+        }),
+      },
+    });
+    const zone = await screen.findByRole('button', { name: 'Upload files' });
+    const tile = await screen.findByText('display-step2.png');
+    expect(zone.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(zone).toHaveTextContent('Paste or drop files and screenshots (Ctrl+V)');
+  });
+
+  describe('pasting a screenshot', () => {
+    const paste = () => {
+      const file = new File(['png'], 'shot.png', { type: 'image/png' });
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: { files: [file], types: ['Files'] } });
+      act(() => {
+        document.body.dispatchEvent(event);
+      });
+      return event;
+    };
+
+    it('uploads evidence only while the Result tab is on screen', async () => {
+      const requests = installFakeXhr();
+      const { user } = renderRun('/projects/3/runs/7?case=103');
+      await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+      await user.click(tab(/^History/));
+      expect(paste().defaultPrevented).toBe(false);
+      await user.click(tab(/^Comments/));
+      expect(paste().defaultPrevented).toBe(false);
+      expect(requests).toHaveLength(0);
+      await user.click(tab(/^Result/));
+      expect(paste().defaultPrevented).toBe(true);
+      await waitFor(() => expect(requests).toHaveLength(1));
+    });
+
+    it('keeps the Result panel (and its draft) mounted on the other tabs', async () => {
+      const { user } = renderRun('/projects/3/runs/7?case=103');
+      await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+      await user.click(tab(/^Comments/));
+      expect(screen.getByLabelText('Remark', { selector: 'textarea' })).not.toBeVisible();
+    });
+  });
+
+  describe('Comments tab', () => {
+    const comments = [
+      makeComment({
+        id: 1,
+        entityType: 'run_case',
+        entityId: 103,
+        author: bob,
+        body: 'Please check again with rc3',
+      }),
+      makeComment({
+        id: 2,
+        entityType: 'run_case',
+        entityId: 103,
+        author: alice,
+        body: 'Will do',
+      }),
+    ];
+
+    it('badges the case author, lists oldest first and ends with the input and Send', async () => {
+      const { user } = renderRun('/projects/3/runs/7?case=103', {
+        handlers: {
+          'GET /projects/3/run-cases/103': makeDetail(rc3, { caseCreatedBy: bob }),
+          'GET /projects/3/comments': comments,
+        },
+      });
+      await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+      await user.click(tab(/^Comments/));
+      const first = (await screen.findByText('Please check again with rc3')).closest('li')!;
+      const second = screen.getByText('Will do').closest('li')!;
+      expect(within(first).getByText('Case author')).toBeInTheDocument();
+      expect(within(second).queryByText('Case author')).not.toBeInTheDocument();
+      expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const box = screen.getByRole('textbox', { name: 'Add a comment' });
+      expect(second.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
+    });
+  });
+
+  describe('save bar', () => {
+    it('uses the theme surface (works in dark mode) and explains Save & next', async () => {
+      renderRun('/projects/3/runs/7?case=103');
+      await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+      const button = screen.getByRole('button', { name: 'Save & next' });
+      expect(button).toHaveAttribute(
+        'title',
+        expect.stringMatching(/^Save and go to the next case \(Enter\)/),
+      );
+      const bar = button.closest('.sticky')!;
+      expect(bar).toHaveClass('bg-card', 'border-border');
+      expect(bar.className).not.toMatch(/bg-white|#e3e6ea/);
+    });
+  });
+
+  describe('in Thai', () => {
+    beforeEach(() => window.localStorage.setItem('tmt.locale', 'th'));
+    afterEach(() => window.localStorage.clear());
+
+    it('translates the tab list name, the save bar tooltip, Send, the badge and the stamp', async () => {
+      const { user } = renderRun('/projects/3/runs/7?case=103', {
+        handlers: {
+          'GET /projects/3/run-cases/103': makeDetail(rc3, {
+            caseCreatedBy: bob,
+            attachments: [makeAttachment({ createdAt: '2026-12-16T10:42:00.000Z' })],
+          }),
+          'GET /projects/3/comments': [
+            makeComment({ id: 1, entityType: 'run_case', entityId: 103, author: bob }),
+          ],
+        },
+      });
+      expect(await screen.findByRole('tablist', { name: 'ส่วนต่าง ๆ ของเคส' })).toBeInTheDocument();
+      const save = screen.getByRole('button', { name: 'บันทึกและถัดไป' });
+      expect(save).toHaveAttribute(
+        'title',
+        expect.stringContaining('บันทึกแล้วไปเคสถัดไป (Enter)'),
+      );
+      const stamp = formatUploadStamp('2026-12-16T10:42:00.000Z');
+      expect(stamp).toMatch(/ธ\.ค\./);
+      expect(await screen.findByText(stamp)).toBeInTheDocument();
+      expect(screen.getByText(/วางหรือลากไฟล์/)).toBeInTheDocument();
+      await user.click(screen.getByRole('tab', { name: /^ความคิดเห็น|^Comments|^ความเห็น/ }));
+      const note = (await screen.findAllByText('ผู้เขียนเคส')).find((el) => el.closest('li'));
+      expect(note).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'ส่ง' })).toBeInTheDocument();
+    });
   });
 
   describe('draft, timer and tabs', () => {

@@ -23,6 +23,11 @@ describe('dates in the language in use', () => {
     expect(formatDateSpan('2026-12-01', '2026-12-16')).toBe('1 ธ.ค. 2026 – 16 ธ.ค. 2026');
   });
 
+  it('reads the day-first stamp as 16 Dec 2026, 14:05 and 16 ธ.ค. 2026 14:05', () => {
+    expect(formatLocalDate(DAY, 'dateTimeDayFirst')).toBe('16 Dec 2026, 14:05');
+    expect(formatLocalDate(DAY, 'dateTimeDayFirst', 'th')).toBe('16 ธ.ค. 2026 14:05');
+  });
+
   it('can be asked for one language whatever the app shows', () => {
     setCurrentLocale('th');
     expect(formatLocalDate(DAY, 'date', 'en')).toBe('Dec 16, 2026');

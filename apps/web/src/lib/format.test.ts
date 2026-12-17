@@ -5,6 +5,7 @@ import {
   formatDate,
   formatDateSpan,
   formatDateTime,
+  formatUploadStamp,
   formatRelative,
   formatNumber,
   initials,
@@ -23,6 +24,19 @@ describe('format helpers', () => {
     expect(formatDate(null)).toBe('—');
     expect(formatDate('not a date')).toBe('—');
     expect(formatDateTime('2026-10-21T14:05:00')).toBe('Oct 21, 2026 14:05');
+  });
+
+  it('writes the day-first upload stamp of the evidence mockup in both languages', () => {
+    expect(formatUploadStamp('2026-12-16T10:42:00')).toBe('16 Dec 2026, 10:42');
+    expect(formatUploadStamp('2026-12-06T09:05:00')).toBe('6 Dec 2026, 09:05');
+    expect(formatUploadStamp(null)).toBe('—');
+    expect(formatUploadStamp('not a date')).toBe('—');
+    setCurrentLocale('th');
+    try {
+      expect(formatUploadStamp('2026-12-16T10:42:00')).toBe('16 ธ.ค. 2026 10:42');
+    } finally {
+      setCurrentLocale('en');
+    }
   });
 
   it('writes relative times in the language in use', () => {

@@ -33,7 +33,7 @@ export function CaseTabBar({
   const count = (n: number | undefined) => (n === undefined ? '' : ` (${n})`);
 
   return (
-    <TabsList className={LIST_CLASS}>
+    <TabsList className={LIST_CLASS} aria-label={t('Case sections')}>
       <TabsTrigger value="result" className={cn(TRIGGER_CLASS)}>
         {t('Result')}
         {unsaved && (

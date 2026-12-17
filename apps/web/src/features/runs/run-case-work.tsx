@@ -18,7 +18,8 @@ import { useResultForm, type ResultFormHandle } from './use-result-form';
  * Work area of the normal case panel: the steps, then the tabs Result / History / Defects / Other
  * runs / Comments and one save bar under them. The draft, timer and save live in `useResultForm`
  * here, above the tabs, so they survive tab changes; the page's shortcuts reach the form through
- * `formRef` and a result letter or Ctrl+Enter first brings the Result tab back.
+ * `formRef` and a result letter or Ctrl+Enter first brings the Result tab back. The Result panel
+ * stays mounted, but pasting a screenshot uploads evidence only while that tab is on screen.
  */
 export function RunCaseWork({
   rc,
@@ -30,7 +31,11 @@ export function RunCaseWork({
   onNext,
   formRef,
   getDraft,
-}: RunCaseBodyProps) {
+  caseAuthorId,
+}: RunCaseBodyProps & {
+  /** The library case's creator: their comments get the "Case author" badge. */
+  caseAuthorId?: number | null;
+}) {
   const [tab, setTab] = useState<CaseTab>('result');
   const formHandle = useRef<ResultFormHandle>(null);
   const form = useResultForm({ rc, runId: run.id, store, editable, onNext }, formHandle);
@@ -64,7 +69,7 @@ export function RunCaseWork({
         <TabsContent value="result" forceMount hidden={tab !== 'result'}>
           <div className="flex flex-col gap-4">
             {editable ? <ResultFields form={form} rc={rc} /> : <ResultReadOnlyFields rc={rc} />}
-            <CaseEvidence rc={rc} canUpload={editable} showUploadTime />
+            <CaseEvidence rc={rc} canUpload={editable} tiles pasteToUpload={tab === 'result'} />
           </div>
         </TabsContent>
         <TabsContent value="history">
@@ -77,7 +82,13 @@ export function RunCaseWork({
           <CaseOtherRuns rc={rc} />
         </TabsContent>
         <TabsContent value="comments">
-          <CommentsPanel entityType="run_case" entityId={rc.id} canComment={canComment} />
+          <CommentsPanel
+            entityType="run_case"
+            entityId={rc.id}
+            canComment={canComment}
+            caseAuthorId={caseAuthorId}
+            sendStyle
+          />
         </TabsContent>
       </Tabs>
 

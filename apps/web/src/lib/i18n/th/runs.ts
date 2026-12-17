@@ -293,4 +293,11 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Picture {n} of {total}': 'รูปที่ {n} จาก {total}',
   'Previous picture': 'รูปก่อนหน้า',
   'Next picture': 'รูปถัดไป',
+  // Case panel tabs, evidence tiles, comments composer, save bar
+  'Case sections': 'ส่วนต่าง ๆ ของเคส',
+  'Paste or drop files and screenshots (Ctrl+V)': 'วางหรือลากไฟล์และภาพหน้าจอมาที่นี่ (Ctrl+V)',
+  Browse: 'เลือกไฟล์',
+  'Case author': 'ผู้เขียนเคส',
+  'to send': 'เพื่อส่ง',
+  'Save and go to the next case (Enter)': 'บันทึกแล้วไปเคสถัดไป (Enter)',
 };

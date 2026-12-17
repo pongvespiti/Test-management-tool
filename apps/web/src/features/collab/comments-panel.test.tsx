@@ -89,4 +89,37 @@ describe('CommentsPanel', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete comment' })).not.toBeInTheDocument();
   });
+
+  it('badges the case author and says Send in the run case style', async () => {
+    const api = mockApi(handlers());
+    const { user } = renderWithProviders(
+      <CommentsPanel
+        entityType="run_case"
+        entityId={5}
+        canComment
+        caseAuthorId={bob.id}
+        sendStyle
+      />,
+      { project: makeProject({ myRole: 'tester' }) },
+    );
+    await screen.findByText('Reproduced on FW 2.4');
+    const badges = screen.getAllByText('Case author');
+    expect(badges).toHaveLength(1);
+    expect(badges[0]!.closest('li')).toHaveTextContent('Bob Lead');
+    expect(screen.queryByRole('button', { name: 'Comment' })).not.toBeInTheDocument();
+    const send = screen.getByRole('button', { name: 'Send' });
+    expect(send).toBeDisabled();
+    expect(screen.getByPlaceholderText('Write a comment…')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Add a comment' }), 'Will do');
+    await user.click(send);
+    await waitFor(() => expect(api.find('POST', '/projects/3/comments')).toHaveLength(1));
+  });
+
+  it('keeps the plain look (Comment button, no badge) elsewhere', async () => {
+    mockApi(handlers());
+    renderWithProviders(panel, { project: makeProject({ myRole: 'tester' }) });
+    await screen.findByText('Reproduced on FW 2.4');
+    expect(screen.queryByText('Case author')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Comment' })).toBeInTheDocument();
+  });
 });

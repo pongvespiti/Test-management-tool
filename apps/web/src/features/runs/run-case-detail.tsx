@@ -67,6 +67,7 @@ export function RunCaseDetail({
         onNext={onNext}
         formRef={formRef}
         getDraft={getDraft}
+        caseAuthorId={author?.id}
       />
     </div>
   );

@@ -147,4 +147,75 @@ describe('AttachmentsPanel', () => {
     expect(screen.queryByRole('button', { name: 'Upload files' })).not.toBeInTheDocument();
     fireEvent.paste(document.body);
   });
+
+  it('paste upload can be switched off (the Result tab is not on screen)', () => {
+    const requests = installFakeXhr();
+    renderPanel({ pasteToUpload: false });
+    const event = pasteImage(document.body, 'image.png');
+    expect(event.defaultPrevented).toBe(false);
+    expect(requests).toHaveLength(0);
+    expect(screen.queryByText(/Ctrl\+V/)).not.toBeInTheDocument();
+  });
+
+  describe('tiles layout (Result tab)', () => {
+    const video = makeAttachment({
+      id: 'a3',
+      fileName: 'repro.mp4',
+      mimeType: 'video/mp4',
+      sizeBytes: 3.4 * 1024 * 1024,
+      createdBy: bob,
+      createdAt: '2026-12-16T10:42:00.000Z',
+    });
+
+    it('puts the drop zone first, then one tile per file with type icon, size, uploader and stamp', () => {
+      renderPanel({ tiles: true, attachments: [image, video] });
+      const zone = screen.getByRole('button', { name: 'Upload files' });
+      const list = screen.getByRole('list');
+      expect(zone.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(zone).toHaveTextContent('Paste or drop files and screenshots (Ctrl+V)');
+      expect(within(zone).getByText('Browse')).toBeInTheDocument();
+      expect(screen.getAllByTestId('type-badge')).toHaveLength(2);
+      expect(screen.getAllByTestId('play-badge')).toHaveLength(1);
+      const tile = screen.getByText('repro.mp4').closest('li')!;
+      expect(tile).toHaveTextContent('3.4 MB · Bob Lead');
+      expect(tile).toHaveTextContent('16 Dec 2026, 10:42');
+      expect(within(tile).getByRole('link', { name: 'Open repro.mp4' })).toBeInTheDocument();
+    });
+
+    it('shows the video length once the browser has read it', () => {
+      const { container } = renderPanel({ tiles: true, attachments: [video] });
+      expect(screen.queryByTestId('video-duration')).not.toBeInTheDocument();
+      const el = container.querySelector('video') as HTMLVideoElement;
+      Object.defineProperty(el, 'duration', { value: 14.4 });
+      fireEvent.loadedMetadata(el);
+      expect(screen.getByTestId('video-duration')).toHaveTextContent('0:14');
+    });
+
+    it('deletes through the same confirmation and drops the zone without upload rights', async () => {
+      const api = mockApi({ 'DELETE /projects/3/attachments/a1': undefined });
+      const { user } = renderPanel({ tiles: true, attachments: [image] });
+      await user.click(screen.getByRole('button', { name: 'Delete screen.png' }));
+      const confirm = await screen.findByRole('alertdialog');
+      await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(api.find('DELETE', '/projects/3/attachments/a1')).toHaveLength(1));
+    });
+
+    it('has no drop zone for viewers', () => {
+      renderPanel({ tiles: true, canUpload: false, attachments: [image] }, 'viewer');
+      expect(screen.queryByRole('button', { name: 'Upload files' })).not.toBeInTheDocument();
+      expect(screen.getByText('screen.png')).toBeInTheDocument();
+    });
+
+    it('shows a file that is still uploading as a tile with a progress bar', async () => {
+      const requests = installFakeXhr();
+      const { container } = renderPanel({ tiles: true, attachments: [] });
+      const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+      const { default: userEvent } = await import('@testing-library/user-event');
+      await userEvent.setup().upload(input, new File(['x'], 'notes.txt', { type: 'text/plain' }));
+      await waitFor(() => expect(requests).toHaveLength(1));
+      expect(screen.getByRole('progressbar', { name: 'Uploading notes.txt' })).toBeInTheDocument();
+    });
+  });
 });

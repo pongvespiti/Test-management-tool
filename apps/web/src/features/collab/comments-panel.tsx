@@ -1,12 +1,14 @@
 'use client';
 
 import type { CommentEntityType } from '@tmt/shared';
-import { MessageSquare, Trash2 } from 'lucide-react';
+import { ArrowRight, MessageSquare, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { QueryState } from '@/components/common/error-alert';
 import { IconButton } from '@/components/common/icon-button';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
 import { useComments, useCreateComment, useDeleteComment } from '@/services/collab';
@@ -21,10 +23,16 @@ export function CommentsPanel({
   entityType,
   entityId,
   canComment,
+  caseAuthorId,
+  sendStyle = false,
 }: {
   entityType: CommentEntityType;
   entityId: number;
   canComment: boolean;
+  /** Comments by this user get a "Case author" badge (the run case Comments tab). */
+  caseAuthorId?: number | null;
+  /** Composer of the run case Comments tab: "Send" with an arrow and a Ctrl+Enter hint. */
+  sendStyle?: boolean;
 }) {
   const t = useT();
   const { projectId, role } = useProject();
@@ -68,6 +76,11 @@ export function CommentsPanel({
                         <span className="font-semibold">
                           {c.author?.displayName ?? t('Deleted user')}
                         </span>{' '}
+                        {caseAuthorId != null && c.author?.id === caseAuthorId && (
+                          <Badge variant="outline" className="mr-1 px-1.5 py-0 text-[11px]">
+                            {t('Case author')}
+                          </Badge>
+                        )}
                         <span
                           className="text-xs text-muted-foreground"
                           title={formatDateTime(c.createdAt)}
@@ -108,8 +121,10 @@ export function CommentsPanel({
         <div className="flex flex-col gap-1.5">
           <Textarea
             aria-label={t('Add a comment')}
-            placeholder={t('Add a comment… (Ctrl+Enter to send)')}
-            rows={2}
+            placeholder={
+              sendStyle ? t('Write a comment…') : t('Add a comment… (Ctrl+Enter to send)')
+            }
+            rows={sendStyle ? 3 : 2}
             maxLength={5000}
             value={body}
             onChange={(e) => setBody(e.currentTarget.value)}
@@ -120,14 +135,26 @@ export function CommentsPanel({
               }
             }}
           />
-          <div className="flex justify-end">
+          <div className={sendStyle ? 'flex items-center justify-between' : 'flex justify-end'}>
+            {sendStyle && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Kbd>Ctrl</Kbd> <Kbd>Enter</Kbd> {t('to send')}
+              </span>
+            )}
             <Button
               size="sm"
               onClick={() => void submit()}
               loading={create.isPending}
               disabled={!body.trim()}
             >
-              {t('Comment')}
+              {sendStyle ? (
+                <>
+                  {t('Send')}
+                  <ArrowRight />
+                </>
+              ) : (
+                t('Comment')
+              )}
             </Button>
           </div>
         </div>

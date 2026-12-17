@@ -9,6 +9,8 @@ import { getCurrentLocale, type CurrentLocale } from '@/lib/i18n/current';
 const DATE_PATTERNS = {
   date: { en: 'MMM d, yyyy', th: 'd MMM yyyy' },
   dateTime: { en: 'MMM d, yyyy HH:mm', th: 'd MMM yyyy HH:mm' },
+  /** Day first with the time, as in the approved evidence mockup: `16 Dec 2026, 10:42` / `16 ธ.ค. 2026 10:42`. */
+  dateTimeDayFirst: { en: 'd MMM yyyy, HH:mm', th: 'd MMM yyyy HH:mm' },
   dayMonth: { en: 'MMM d', th: 'd MMM' },
   monthYear: { en: 'MMMM yyyy', th: 'MMMM yyyy' },
   weekdayDate: { en: 'EEE, MMM d, yyyy', th: 'EEE d MMM yyyy' },

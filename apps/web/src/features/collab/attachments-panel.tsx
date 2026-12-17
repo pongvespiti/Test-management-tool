@@ -12,7 +12,6 @@ import {
   Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useDropzone, type FileRejection } from 'react-dropzone';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { IconButton } from '@/components/common/icon-button';
 import { Progress } from '@/components/ui/progress';
@@ -25,18 +24,17 @@ import {
 } from '@/services/collab';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
-import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { isModalOpen, isTextEntry, pastedImageName } from './dom';
+import { EvidenceTile, PendingEvidenceTile } from './evidence-tile';
+import { UploadDropZone } from './upload-drop-zone';
 
 interface Pending {
   id: number;
   name: string;
   progress: number;
 }
-
-const IMAGES_ONLY = { 'image/*': [] as string[] };
 
 const THUMB =
   'flex h-[76px] items-center justify-center overflow-hidden rounded-lg border bg-[#e9ecef] text-muted-foreground';
@@ -52,15 +50,6 @@ function FileIcon({ mime }: { mime: string }) {
   return <FileGeneric {...props} />;
 }
 
-function onReject(rejections: FileRejection[]) {
-  for (const r of rejections) {
-    notifyError(
-      new Error(r.errors.map((e) => e.message).join('; ')),
-      translateNow('{name} rejected', { name: r.file.name }),
-    );
-  }
-}
-
 /**
  * Evidence files of a run case or defect: thumbnails, drag & drop / click upload with progress and,
  * when `pasteToUpload` is on, screenshots pasted with Ctrl+V anywhere on the page (outside text
@@ -74,6 +63,7 @@ export function AttachmentsPanel({
   pasteToUpload = false,
   imagesOnly = false,
   showUploadTime = false,
+  tiles = false,
 }: {
   entityType: AttachableType;
   entityId: number;
@@ -84,6 +74,11 @@ export function AttachmentsPanel({
   imagesOnly?: boolean;
   /** Date and time of the upload under each file (the run case Result tab). */
   showUploadTime?: boolean;
+  /**
+   * Evidence layout of the approved Result tab: the drop zone first (one line), then larger tiles
+   * with a type icon, a play badge for video, and the upload date and time on its own line.
+   */
+  tiles?: boolean;
 }) {
   const t = useT();
   const { projectId, role } = useProject();
@@ -111,6 +106,15 @@ export function AttachmentsPanel({
     [uploadFile, entityType, entityId],
   );
 
+  const askDelete = (a: AttachmentDTO) =>
+    confirmDelete(`file “${a.fileName}”`, () =>
+      remove
+        .mutateAsync({ attachmentId: a.id, entityType, entityId })
+        .catch((e) => notifyError(e, 'Could not delete the file')),
+    );
+  const mayDeleteFile = (a: AttachmentDTO) =>
+    canUpload && (a.createdBy?.id === user?.id || role === 'lead');
+
   useEffect(() => {
     if (!pasteToUpload || !canUpload) return;
     const onPaste = (e: ClipboardEvent) => {
@@ -130,13 +134,14 @@ export function AttachmentsPanel({
     return () => window.removeEventListener('paste', onPaste);
   }, [pasteToUpload, canUpload, start]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop: (files) => files.forEach((f) => start(f, f.name)),
-    onDropRejected: onReject,
-    multiple: true,
-    disabled: !canUpload,
-    accept: imagesOnly ? IMAGES_ONLY : undefined,
-  });
+  const dropZone = canUpload && (
+    <UploadDropZone
+      onFiles={(files) => files.forEach((f) => start(f, f.name))}
+      imagesOnly={imagesOnly}
+      pasteToUpload={pasteToUpload}
+      compact={tiles}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -145,11 +150,28 @@ export function AttachmentsPanel({
           {imagesOnly ? t('No pictures yet.') : t('No files attached.')}
         </p>
       )}
-      {(attachments.length > 0 || pending.length > 0) && (
+      {tiles && dropZone}
+      {tiles && (attachments.length > 0 || pending.length > 0) && (
+        <ul className="m-0 flex list-none flex-wrap items-start gap-3 p-0">
+          {attachments.map((a) => (
+            <EvidenceTile
+              key={a.id}
+              attachment={a}
+              openUrl={attachmentUrl(projectId, a.id)}
+              downloadUrl={attachmentUrl(projectId, a.id, true)}
+              onDelete={mayDeleteFile(a) ? () => askDelete(a) : undefined}
+            />
+          ))}
+          {pending.map((p) => (
+            <PendingEvidenceTile key={`pending-${p.id}`} name={p.name} progress={p.progress} />
+          ))}
+        </ul>
+      )}
+      {!tiles && (attachments.length > 0 || pending.length > 0) && (
         <ul className="m-0 flex list-none flex-wrap items-start gap-2.5 p-0">
           {attachments.map((a) => {
             const isImage = a.mimeType.startsWith('image/');
-            const mayDelete = canUpload && (a.createdBy?.id === user?.id || role === 'lead');
+            const mayDelete = mayDeleteFile(a);
             const openUrl = attachmentUrl(projectId, a.id);
             return (
               <li key={a.id} className="flex w-[132px] min-w-0 flex-col gap-1">
@@ -181,13 +203,7 @@ export function AttachmentsPanel({
                         label={`Delete ${a.fileName}`}
                         tone="danger"
                         className="size-6"
-                        onClick={() =>
-                          confirmDelete(`file “${a.fileName}”`, () =>
-                            remove
-                              .mutateAsync({ attachmentId: a.id, entityType, entityId })
-                              .catch((e) => notifyError(e, 'Could not delete the file')),
-                          )
-                        }
+                        onClick={() => askDelete(a)}
                       >
                         <Trash2 className="size-3.5" />
                       </IconButton>
@@ -230,27 +246,7 @@ export function AttachmentsPanel({
           ))}
         </ul>
       )}
-      {canUpload && (
-        <div
-          {...getRootProps({
-            role: 'button',
-            'aria-label': imagesOnly ? 'Upload pictures' : 'Upload files',
-          })}
-          className={cn(
-            'flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed border-input bg-card p-3 text-center transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            isDragActive && 'border-primary bg-accent',
-          )}
-        >
-          <input {...getInputProps()} />
-          <Upload className="size-5 shrink-0 text-[#495057]" strokeWidth={1.6} aria-hidden />
-          <p className="text-sm text-muted-foreground">
-            {imagesOnly
-              ? t('Drop pictures here or click to choose')
-              : t('Drop files here or click to choose')}
-            {pasteToUpload ? ' — or paste a screenshot (Ctrl+V)' : ''}
-          </p>
-        </div>
-      )}
+      {!tiles && dropZone}
     </div>
   );
 }
