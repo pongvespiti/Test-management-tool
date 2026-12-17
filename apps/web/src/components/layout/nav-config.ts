@@ -1,6 +1,7 @@
 import {
   Bug,
   ChartColumn,
+  CirclePlay,
   ClipboardCheck,
   ClipboardList,
   Compass,
@@ -12,7 +13,6 @@ import {
   ListChecks,
   ListPlus,
   ListTodo,
-  Play,
   ScrollText,
   Settings,
   ShieldUser,
@@ -60,7 +60,7 @@ export function projectNav(projectId: number, can: (permission: string) => boole
       items: [
         { label: 'My work', href: routes.myWork(projectId), icon: ListTodo },
         { label: 'Test plans', href: routes.plans(projectId), icon: ClipboardList },
-        { label: 'Test runs', href: routes.runs(projectId), icon: Play },
+        { label: 'Test runs', href: routes.runs(projectId), icon: CirclePlay },
         { label: 'Exploratory', href: routes.sessions(projectId), icon: Compass },
         { label: 'Defects', href: routes.defects(projectId), icon: Bug },
       ],
