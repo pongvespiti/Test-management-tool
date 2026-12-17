@@ -237,7 +237,7 @@ describe('Run case tabs (normal view)', () => {
       expect(stamp).toMatch(/ธ\.ค\./);
       expect(await screen.findByText(stamp)).toBeInTheDocument();
       expect(screen.getByText(/วางหรือลากไฟล์/)).toBeInTheDocument();
-      await user.click(screen.getByRole('tab', { name: /^ความคิดเห็น|^Comments|^ความเห็น/ }));
+      await user.click(screen.getByRole('tab', { name: /^ความคิดเห็น|^Comments/ }));
       const note = (await screen.findAllByText('ผู้เขียนเคส')).find((el) => el.closest('li'));
       expect(note).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'ส่ง' })).toBeInTheDocument();

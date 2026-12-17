@@ -23,11 +23,11 @@ export const TH_CASES: Readonly<Record<string, string>> = {
     'รูปที่เพิ่มที่นี่จะแสดงเป็นรูปอ้างอิงเมื่อรันเคสนี้',
   'Drop pictures here or click to choose': 'ลากรูปมาวางที่นี่ หรือคลิกเพื่อเลือก',
   'No pictures yet.': 'ยังไม่มีรูป',
-  'No comments yet': 'ยังไม่มีความเห็น',
+  'No comments yet': 'ยังไม่มีความคิดเห็น',
   'Discuss the case here. Review notes also appear in this thread.':
     'คุยเรื่องเคสนี้ที่นี่ บันทึกจากการรีวิวจะแสดงในเธรดนี้ด้วย',
-  'New comment': 'ความเห็นใหม่',
-  'Write a comment…': 'เขียนความเห็น…',
+  'New comment': 'ความคิดเห็นใหม่',
+  'Write a comment…': 'เขียนความคิดเห็น…',
   'Ctrl + Enter to post': 'กด Ctrl + Enter เพื่อส่ง',
   'Close case details': 'ปิดรายละเอียดเคส',
   Clone: 'ทำสำเนา',
@@ -117,9 +117,9 @@ export const TH_CASES: Readonly<Record<string, string>> = {
   'Note for the reviewer': 'หมายเหตุถึงผู้รีวิว',
   'What changed, what to look at…': 'อะไรเปลี่ยน ควรดูตรงไหน…',
   'What needs to change?': 'ต้องแก้อะไร',
-  'Optional — added to the case’s comments': 'ไม่บังคับ — จะเพิ่มในความเห็นของเคส',
+  'Optional — added to the case’s comments': 'ไม่บังคับ — จะเพิ่มในความคิดเห็นของเคส',
   'Required — the author sees it in the case’s comments':
-    'จำเป็น — ผู้เขียนเคสจะเห็นในความเห็นของเคส',
+    'จำเป็น — ผู้เขียนเคสจะเห็นในความคิดเห็นของเคส',
   // Sections
   'Optional, e.g. 3.2 or A-01': 'ไม่บังคับ เช่น 3.2 หรือ A-01',
   'Parent section': 'หมวดแม่',
@@ -160,8 +160,8 @@ export const TH_CASES: Readonly<Record<string, string>> = {
   'Picture to draw on': 'รูปที่จะวาดทับ',
   'Use this picture': 'ใช้รูปนี้',
   'No files attached.': 'ไม่มีไฟล์แนบ',
-  'Add a comment': 'เพิ่มความเห็น',
-  'Add a comment… (Ctrl+Enter to send)': 'เพิ่มความเห็น… (Ctrl+Enter เพื่อส่ง)',
+  'Add a comment': 'เพิ่มความคิดเห็น',
+  'Add a comment… (Ctrl+Enter to send)': 'เพิ่มความคิดเห็น… (Ctrl+Enter เพื่อส่ง)',
   'Assign owner': 'มอบหมายเจ้าของ',
   'Assign owner to {count}': 'มอบหมายเจ้าของให้ {count}',
   'The owner answers for the case. “Clear owner” leaves the cases without one.':

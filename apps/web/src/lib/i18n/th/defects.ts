@@ -74,7 +74,7 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   '(done)': '(เสร็จแล้ว)',
   'Rejected — not a defect or will not be fixed.': 'ปฏิเสธ — ไม่ใช่ defect หรือจะไม่แก้',
   'Change status': 'เปลี่ยนสถานะ',
-  'Comment (optional)': 'ความเห็น (ไม่บังคับ)',
+  'Comment (optional)': 'ความคิดเห็น (ไม่บังคับ)',
   'New defect': 'defect ใหม่',
   'Search key, title or Jira key': 'ค้นหาคีย์ ชื่อ หรือคีย์ Jira',
   'Filter by severity': 'กรองตามความรุนแรง',

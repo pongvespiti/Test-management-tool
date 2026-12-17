@@ -159,7 +159,7 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   // Review and sign-off
   'Review notes for the tester. Name the part (e.g. “Purpose” or a Test ID); paste a screenshot to point at it.':
     'บันทึกรีวิวถึงTester ระบุส่วนที่เกี่ยวข้อง (เช่น “Purpose” หรือ Test ID) วางภาพหน้าจอเพื่อชี้จุด',
-  'Comment threads': 'เธรดความเห็น',
+  'Comment threads': 'เธรดความคิดเห็น',
   Reopen: 'เปิดอีกครั้ง',
   'Mark fixed': 'ทำเครื่องหมายว่าแก้แล้ว',
   Reply: 'ตอบกลับ',
@@ -171,7 +171,7 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'Clear signatures': 'ล้างลายเซ็น',
   'Save your signature: account menu → My signature':
     'บันทึกลายเซ็นของคุณ: เมนูบัญชี → My signature',
-  '{openComments} open comments': 'ความเห็นที่ยังเปิดอยู่ {openComments} รายการ',
+  '{openComments} open comments': 'ความคิดเห็นที่ยังเปิดอยู่ {openComments} รายการ',
   Check: 'ตรวจสอบ',
   Make: 'จัดทำ',
   'Approve for a manager': 'อนุมัติแทนผู้จัดการ',
@@ -199,9 +199,9 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'No topics yet': 'ยังไม่มีหัวข้อ',
   'Copy the test plan of an earlier step, add a topic, or add test runs to the plan.':
     'คัดลอกแผนการทดสอบของขั้นก่อนหน้า เพิ่มหัวข้อ หรือเพิ่มรอบทดสอบในแผน',
-  'Comment on {label}': 'ความเห็นเกี่ยวกับ {label}',
+  'Comment on {label}': 'ความคิดเห็นเกี่ยวกับ {label}',
   'The cell stays yellow until the comment is marked fixed. Add a picture and draw on it to point at the spot.':
-    'เซลล์จะเป็นสีเหลืองจนกว่าความเห็นจะถูกทำเครื่องหมายว่าแก้แล้ว เพิ่มรูปและวาดทับเพื่อชี้จุด',
+    'เซลล์จะเป็นสีเหลืองจนกว่าความคิดเห็นจะถูกทำเครื่องหมายว่าแก้แล้ว เพิ่มรูปและวาดทับเพื่อชี้จุด',
   'Copy the test plan of another step': 'คัดลอกแผนการทดสอบของอีกขั้นหนึ่ง',
   'Copy from': 'คัดลอกจาก',
   'Choose a test plan': 'เลือกแผนการทดสอบ',
