@@ -1,19 +1,17 @@
 'use client';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { RunCaseDTO, RunDTO } from '@tmt/shared';
+import type { RunCaseDTO } from '@tmt/shared';
 import { Bug, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { ResultBadge } from '@/components/common/badges';
-import { CasePriorityLabel } from '@/components/common/case-priority-label';
 import { IconButton } from '@/components/common/icon-button';
 import { countsSummary } from '@/components/common/stacked-progress';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { UserAvatar } from '../collab/user-avatar';
-import { effectiveAssignee, PATH_SEP, type CaseGroup } from './run-cases';
+import { PATH_SEP, type CaseGroup } from './run-cases';
 
 const HEADER_H = 34;
 const GROUP_H = 36;
@@ -44,7 +42,6 @@ export interface ScrollRequest {
 }
 
 interface Props {
-  run: Pick<RunDTO, 'tester'>;
   groups: CaseGroup[];
   collapsed: ReadonlySet<string>;
   onToggleGroup: (key: string) => void;
@@ -67,7 +64,6 @@ const TD = 'overflow-hidden border-b border-[#edf0f2] px-2 align-middle first:pl
  * its own.
  */
 export function RunCaseList({
-  run,
   groups,
   collapsed,
   onToggleGroup,
@@ -160,7 +156,7 @@ export function RunCaseList({
   const bottomPad = last ? totalH - last.end : 0;
 
   const selectable = Boolean(selection);
-  const cols = selectable ? 7 : 6;
+  const cols = selectable ? 5 : 4;
   const allIds = selection?.allIds ?? [];
   const checkedCount = selection ? allIds.filter((id) => selection.ids.has(id)).length : 0;
   const firstCaseId = groups.find((g) => !collapsed.has(g.key))?.cases[0]?.id ?? null;
@@ -179,10 +175,8 @@ export function RunCaseList({
       >
         <colgroup>
           {selectable && <col className="w-10" />}
-          <col className="w-[116px]" />
+          <col className="w-[84px]" />
           <col />
-          <col className="w-7" />
-          <col className="w-[38px]" />
           <col className="w-[42px]" />
           <col className="w-[98px]" />
         </colgroup>
@@ -217,12 +211,6 @@ export function RunCaseList({
               </div>
             </th>
             <th className={TH}>
-              <span className="sr-only">{t('Priority')}</span>
-            </th>
-            <th className={TH}>
-              <span className="sr-only">{t('Assignee')}</span>
-            </th>
-            <th className={TH}>
               <span className="sr-only">{t('Defects')}</span>
             </th>
             <th className={TH}>{t('Result')}</th>
@@ -250,7 +238,6 @@ export function RunCaseList({
               <CaseRow
                 key={v.key}
                 rc={it.rc}
-                run={run}
                 active={it.rc.id === activeId}
                 tabbable={it.rc.id === tabbableId}
                 checked={selection?.ids.has(it.rc.id) ?? false}
@@ -331,7 +318,6 @@ function GroupRow({
 
 interface CaseRowProps {
   rc: RunCaseDTO;
-  run: Pick<RunDTO, 'tester'>;
   active: boolean;
   tabbable: boolean;
   checked: boolean;
@@ -343,7 +329,6 @@ interface CaseRowProps {
 
 const CaseRow = memo(function CaseRow({
   rc,
-  run,
   active,
   tabbable,
   checked,
@@ -353,7 +338,6 @@ const CaseRow = memo(function CaseRow({
   onToggle,
 }: CaseRowProps) {
   const t = useT();
-  const assignee = effectiveAssignee(rc, run);
   return (
     <tr
       data-id={rc.id}
@@ -378,11 +362,6 @@ const CaseRow = memo(function CaseRow({
         <div className="truncate font-mono text-xs font-semibold text-[#343a40]">
           {rc.displayId}
         </div>
-        {rc.code && (
-          <div className="truncate font-mono text-xs text-muted-foreground" title={rc.code}>
-            {rc.code}
-          </div>
-        )}
       </td>
       <td className={TD}>
         <span
@@ -391,18 +370,6 @@ const CaseRow = memo(function CaseRow({
         >
           {rc.title}
         </span>
-      </td>
-      <td className={TD}>
-        <CasePriorityLabel priority={rc.priority} compact />
-      </td>
-      <td className={TD}>
-        {assignee.user ? (
-          <UserAvatar user={assignee.user} size={24} inherited={assignee.inherited} />
-        ) : (
-          <span className="text-xs text-muted-foreground" title={t('Unassigned')}>
-            —
-          </span>
-        )}
       </td>
       <td className={TD}>
         {rc.defectCount > 0 && (

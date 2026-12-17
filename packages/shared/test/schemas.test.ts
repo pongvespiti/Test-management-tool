@@ -84,6 +84,18 @@ describe('schemas', () => {
     expect(updateSuiteSchema.safeParse({ defaultTemplate: 'api' }).success).toBe(false);
   });
 
+  it('defaults a new suite to not GUI test and checks the value', () => {
+    expect(createSuiteSchema.parse({ name: 'x', prefix: 'X' }).isGuiTest).toBe(false);
+    expect(createSuiteSchema.parse({ name: 'x', prefix: 'X', isGuiTest: true }).isGuiTest).toBe(
+      true,
+    );
+    expect(createSuiteSchema.safeParse({ name: 'x', prefix: 'X', isGuiTest: 'yes' }).success).toBe(
+      false,
+    );
+    expect(updateSuiteSchema.parse({}).isGuiTest).toBeUndefined();
+    expect(updateSuiteSchema.parse({ isGuiTest: false }).isGuiTest).toBe(false);
+  });
+
   it('validates bulk actions by discriminator', () => {
     expect(bulkCasesSchema.safeParse({ action: 'move', ids: [1], sectionId: null }).success).toBe(
       true,

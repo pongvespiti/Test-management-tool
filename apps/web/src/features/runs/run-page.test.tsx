@@ -268,6 +268,16 @@ describe('RunPage', () => {
     expect(screen.queryByRole('textbox', { name: 'Add a comment' })).toBeNull();
   });
 
+  it('keeps the case panel of a GUI-test suite (and the list and divider are the same)', async () => {
+    const gui = makeRun();
+    renderRun('/projects/3/runs/7?case=102', {
+      runDto: { ...gui, suite: { ...gui.suite, isGuiTest: true } },
+    });
+    expect(await screen.findByRole('heading', { name: 'Fan speed' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save & next' })).toBeInTheDocument();
+    expect(caseRow('UOT-002')).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('locks a run of a completed plan', async () => {
     renderRun('/projects/3/runs/7?case=102', { runDto: makeRun({ planStatus: 'completed' }) });
     expect(await screen.findByText('Read-only')).toBeInTheDocument();

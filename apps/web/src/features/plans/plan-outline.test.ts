@@ -11,6 +11,7 @@ const suite = (id: number, name: string, topic: string | null, sortOrder: number
     fieldDefs: [],
     topic,
     sortOrder,
+    isGuiTest: false,
   }) satisfies RunDTO['suite'];
 
 describe('planOutline', () => {

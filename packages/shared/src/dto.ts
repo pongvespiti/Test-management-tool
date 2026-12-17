@@ -178,6 +178,8 @@ export interface SuiteDTO {
   envTemplate: string[];
   /** Template new cases of the suite start with (each case can still change it). */
   defaultTemplate: CaseTemplate;
+  /** GUI-test suite: the Test run page keeps the older case panel for it. */
+  isGuiTest: boolean;
   caseCount: number;
   sortOrder: number;
   isArchived: boolean;
@@ -479,6 +481,8 @@ export interface RunDTO {
     topic: string | null;
     /** Position of the suite in the library (orders the topics and suites of a plan). */
     sortOrder: number;
+    /** GUI-test suite: the Test run page shows the older case panel. */
+    isGuiTest: boolean;
   };
   code: string;
   scenario: string | null;

@@ -32,6 +32,7 @@ export interface SuiteFormValues {
   description: string;
   topic: string;
   defaultTemplate: CaseTemplate;
+  isGuiTest: boolean;
   fieldDefs: FieldRow[];
   envTemplate: EnvRow[];
 }
@@ -70,6 +71,7 @@ export function toFormValues(suite: SuiteDTO): SuiteFormValues {
     description: suite.description ?? '',
     topic: suite.topic ?? '',
     defaultTemplate: suite.defaultTemplate,
+    isGuiTest: suite.isGuiTest,
     fieldDefs: suite.fieldDefs.map((d) => fieldRow(d)),
     envTemplate: suite.envTemplate.map((label) => ({ label })),
   };
@@ -91,6 +93,7 @@ export function toSuiteBody(values: SuiteFormValues) {
     description: values.description,
     topic: values.topic,
     defaultTemplate: values.defaultTemplate,
+    isGuiTest: values.isGuiTest,
     fieldDefs: values.fieldDefs.map((r) => ({
       key: r.key,
       label: r.label,

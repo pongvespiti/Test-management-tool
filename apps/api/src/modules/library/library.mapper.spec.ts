@@ -27,6 +27,10 @@ describe('suite mapping', () => {
     expect(envTemplateOf({ envTemplate: null as never })).toEqual([]);
   });
 
+  it('maps the GUI test switch of a suite', () => {
+    expect(toSuiteDTO(suiteRow({ isGuiTest: true }), 0).isGuiTest).toBe(true);
+  });
+
   it('maps a suite with its case count', () => {
     expect(toSuiteDTO(suiteRow({ fieldDefs: defs as never }), 12)).toMatchObject({
       id: 2,
@@ -34,6 +38,7 @@ describe('suite mapping', () => {
       caseCount: 12,
       fieldDefs: defs,
       defaultTemplate: 'text',
+      isGuiTest: false,
       createdAt: '2026-01-15T08:00:00.000Z',
     });
   });

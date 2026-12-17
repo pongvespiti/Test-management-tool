@@ -40,6 +40,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
       fieldDefs: [],
       topic: null,
       sortOrder: 1,
+      isGuiTest: false,
     },
     code: 'KR_01',
     scenario: 'Korea model',

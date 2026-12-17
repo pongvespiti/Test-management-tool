@@ -41,7 +41,8 @@ import { RerunDialog } from './dialogs/rerun-dialog';
 import { DraftStore, draftsKey, useDraftIds } from './drafts';
 import type { ResultFormHandle } from './result-form';
 import { RunBulkBar } from './run-bulk-bar';
-import { MissingRunCase, RunCaseDetail } from './run-case-detail';
+import { MissingRunCase } from './run-case-detail-legacy';
+import { RunCasePanel } from './run-case-panel';
 import { RunCaseList, type ListSelection, type ScrollRequest } from './run-case-list';
 import { RunCaseToolbar } from './run-case-toolbar';
 import {
@@ -399,7 +400,7 @@ function RunExecution({ run }: { run: RunDTO }) {
   const closeDialog = () => setDialog(null);
 
   const detail = active ? (
-    <RunCaseDetail
+    <RunCasePanel
       key={active.id}
       rc={active}
       run={run}
@@ -462,7 +463,6 @@ function RunExecution({ run }: { run: RunDTO }) {
   else
     listBody = (
       <RunCaseList
-        run={run}
         groups={groups}
         collapsed={collapsed}
         onToggleGroup={(key) =>

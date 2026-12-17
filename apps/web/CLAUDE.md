@@ -100,6 +100,10 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 `features/suites/default-template-field.tsx` (Text | Steps `SegmentedControl`, "new" badge, choices from `options.caseTemplates`) is used by the suite editor (Settings › Suites) and the New suite dialog. The case form starts a new case with `suite.defaultTemplate` (`toValues(…, defaultTemplate)`; Steps opens with one empty step). Template words: `CASE_TEMPLATE_LABELS` in `lib/labels.ts` (`Text|template`, `Steps|template`).
 
+## Suite GUI test switch (C17)
+
+`features/suites/gui-test-field.tsx` (checkbox "GUI test suite", next to the default template field) is used by the suite editor and the New suite dialog; `SuiteFormValues.isGuiTest`. `features/runs/run-case-panel.tsx` is the one place the Test run page picks its case panel from `run.suite.isGuiTest`. The older panel lives in `run-case-detail-legacy.tsx` (`RunCaseDetailLegacy`, body unchanged) and is kept for GUI-test suites; until the normal view lands (plan `docs/superpowers/plans/2026-12-16-run-page-normal-view.md`, chunk 3) both branches still render it. The case list and the 40/60 divider apply to GUI suites too.
+
 ## Language (English / Thai) and page help
 
 - English text is the key. In a component: `const t = useT();` then `t('Save')` or
@@ -127,7 +131,7 @@ interval) now come from `useOptions()`; the web keeps only display text. Paged l
 
 ## Run case: who wrote it
 
-`run-case-detail.tsx` shows "Written by" (the library case's `createdBy`) and, when different, "Owner" (`RunCaseDetailDTO.caseCreatedBy` / `caseOwner`, read live from the library case; null for a deleted case), with a tooltip "Ask this person if the case is unclear" (owner's request 2026-12-09). The library case page already shows Owner and "Created … by".
+`run-case-detail-legacy.tsx` shows "Written by" (the library case's `createdBy`) and, when different, "Owner" (`RunCaseDetailDTO.caseCreatedBy` / `caseOwner`, read live from the library case; null for a deleted case), with a tooltip "Ask this person if the case is unclear" (owner's request 2026-12-09). The library case page already shows Owner and "Created … by".
 
 ## Reports "By build" and run defects
 

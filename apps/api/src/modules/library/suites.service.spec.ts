@@ -64,6 +64,7 @@ describe('SuitesService', () => {
       fieldDefs: [],
       envTemplate: ['FW'],
       defaultTemplate: 'steps',
+      isGuiTest: true,
     });
     expect(dto).toMatchObject({ id: 9, caseCount: 0 });
     expect(mock.db.suite.create.mock.calls[0]![0].data).toMatchObject({
@@ -72,6 +73,7 @@ describe('SuitesService', () => {
       description: null,
       envTemplate: ['FW'],
       defaultTemplate: 'steps',
+      isGuiTest: true,
       sortOrder: 5,
     });
     expect(activity.log.mock.calls[0]![1]).toMatchObject({
@@ -87,6 +89,7 @@ describe('SuitesService', () => {
         fieldDefs: [],
         envTemplate: [],
         defaultTemplate: 'text',
+        isGuiTest: false,
       }),
     ).rejects.toMatchObject({ code: 'SUITE_PREFIX_TAKEN' });
   });
@@ -110,6 +113,7 @@ describe('SuitesService', () => {
         fieldDefs: [],
         envTemplate: [],
         defaultTemplate: 'text',
+        isGuiTest: false,
       }),
     ).rejects.toMatchObject({
       code: 'SUITE_PREFIX_TAKEN',
@@ -148,6 +152,19 @@ describe('SuitesService', () => {
     expect(activity.log.mock.calls[0]![1]).toMatchObject({
       action: 'updated',
       data: { defaultTemplate: 'steps' },
+    });
+  });
+
+  it('switches a suite to GUI test and logs it', async () => {
+    mock.db.suite.findFirst.mockResolvedValue(suiteRow());
+    mock.db.suite.update.mockResolvedValue(suiteRow({ isGuiTest: true }));
+    mock.db.testCase.count.mockResolvedValue(0);
+    const dto = await service.update(ctx, me, 2, { isGuiTest: true });
+    expect(dto.isGuiTest).toBe(true);
+    expect(mock.db.suite.update.mock.calls[0]![0].data).toEqual({ isGuiTest: true });
+    expect(activity.log.mock.calls[0]![1]).toMatchObject({
+      action: 'updated',
+      data: { isGuiTest: true },
     });
   });
 

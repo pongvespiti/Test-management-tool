@@ -49,7 +49,10 @@ export function addRunTime(a: RunTimeDTO, b: RunTimeDTO): RunTimeDTO {
 }
 
 /** Suite fields shown in a RunDTO. */
-export type RunSuite = Pick<Suite, 'id' | 'name' | 'prefix' | 'fieldDefs' | 'topic' | 'sortOrder'>;
+export type RunSuite = Pick<
+  Suite,
+  'id' | 'name' | 'prefix' | 'fieldDefs' | 'topic' | 'sortOrder' | 'isGuiTest'
+>;
 
 /** Environment entries of a run (`[{ label, value }]`). */
 export function envOf(run: Pick<TestRun, 'environment'>): EnvEntryDTO[] {
@@ -103,6 +106,7 @@ export function toRunDTO(
       fieldDefs: fieldDefsOf(suite),
       topic: suite.topic,
       sortOrder: suite.sortOrder,
+      isGuiTest: suite.isGuiTest,
     },
     code: run.code,
     scenario: run.scenario,

@@ -30,6 +30,7 @@ import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { suggestPrefix } from '@/lib/slug';
 import { DefaultTemplateField } from './default-template-field';
+import { GuiTestField } from './gui-test-field';
 
 /** Body of the "New suite" dialog. Fields and environment labels are edited afterwards. */
 function CreateSuiteForm({
@@ -46,7 +47,14 @@ function CreateSuiteForm({
   const [prefixEdited, setPrefixEdited] = useState(false);
   const form = useForm({
     resolver: formResolver(createSuiteSchema),
-    defaultValues: { name: '', prefix: '', description: '', topic: '', defaultTemplate: 'text' },
+    defaultValues: {
+      name: '',
+      prefix: '',
+      description: '',
+      topic: '',
+      defaultTemplate: 'text',
+      isGuiTest: false,
+    },
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -134,6 +142,13 @@ function CreateSuiteForm({
           name="defaultTemplate"
           render={({ field }) => (
             <DefaultTemplateField value={field.value ?? 'text'} onChange={field.onChange} />
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="isGuiTest"
+          render={({ field }) => (
+            <GuiTestField value={field.value ?? false} onChange={field.onChange} />
           )}
         />
         <FormField

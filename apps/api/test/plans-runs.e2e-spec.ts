@@ -212,6 +212,22 @@ describe('test runs', () => {
     expect((await runCases(run.id))[2]!.title).toBe('B one');
   });
 
+  it('tells the run page whether the suite is a GUI test (read live from the suite)', async () => {
+    const guiPlan = await newPlan('RUN-PLAN-GUI');
+    const run = await newRun(guiPlan.id, 'GUI_FLAG');
+    expect(run.suite.isGuiTest).toBe(false);
+    await t.prisma.db.suite.update({ where: { id: suite.id }, data: { isGuiTest: true } });
+    try {
+      expect(expectBody<RunDTO>(await viewer.get(`${P}/runs/${run.id}`), 200).suite.isGuiTest).toBe(
+        true,
+      );
+      const listed = expectBody<RunDTO[]>(await viewer.get(`${P}/plans/${guiPlan.id}/runs`), 200);
+      expect(listed.find((r) => r.id === run.id)?.suite.isGuiTest).toBe(true);
+    } finally {
+      await t.prisma.db.suite.update({ where: { id: suite.id }, data: { isGuiTest: false } });
+    }
+  });
+
   it('honours selected sections (with descendants) and case statuses', async () => {
     const onlyA = await newRun(plan.id, 'KR_A', { sectionIds: [sections.A!.id] });
     expect((await runCases(onlyA.id)).map((rc) => rc.title)).toEqual(['A one', 'A.1 one']);

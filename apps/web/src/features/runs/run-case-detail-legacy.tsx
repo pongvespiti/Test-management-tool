@@ -54,8 +54,11 @@ interface Props {
   getDraft: () => ResultDraft | null;
 }
 
-/** Everything about one run case: the case snapshot, result entry, evidence, defects, history. */
-export function RunCaseDetail({
+/**
+ * Everything about one run case: the case snapshot, result entry, evidence, defects, history. This
+ * is the older panel, kept for GUI-test suites (`SuiteDTO.isGuiTest`); see `run-case-panel.tsx`.
+ */
+export function RunCaseDetailLegacy({
   rc,
   run,
   store,
