@@ -12,6 +12,7 @@ import { ResultReadOnlyFields } from './result-readonly';
 import { ResultSaveBar } from './result-save-bar';
 import type { RunCaseBodyProps } from './run-case-panel-props';
 import { StepsSection } from './steps-section';
+import { UnsavedStrip } from './unsaved-strip';
 import { useResultForm, type ResultFormHandle } from './use-result-form';
 
 /**
@@ -64,6 +65,9 @@ export function RunCaseWork({
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as CaseTab)} className="gap-4">
         <CaseTabBar rc={rc} unsaved={editable && form.dirty} />
+        {editable && form.dirty && tab !== 'result' && (
+          <UnsavedStrip form={form} onGoToResult={() => setTab('result')} />
+        )}
         {/* Kept mounted (and hidden by hand: Radix leaves a forced panel visible) so uploads in
             progress survive a tab change. */}
         <TabsContent value="result" forceMount hidden={tab !== 'result'}>

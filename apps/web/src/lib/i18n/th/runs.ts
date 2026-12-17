@@ -142,6 +142,9 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Count as waiting time': 'นับเป็นเวลารอ',
   Saved: 'บันทึกแล้ว',
   'Unsaved changes': 'มีการเปลี่ยนแปลงที่ยังไม่บันทึก',
+  'Unsaved changes in the Result tab. Save them or go back to the Result tab.':
+    'มีการเปลี่ยนแปลงในแท็บผลที่ยังไม่ได้บันทึก บันทึกไว้ หรือกลับไปที่แท็บผล',
+  'Go to Result': 'ไปที่ผล',
   'More result actions': 'การดำเนินการอื่นของผล',
   'Discard changes': 'ละทิ้งการเปลี่ยนแปลง',
   'Reset to untested…': 'รีเซ็ตเป็นยังไม่ทดสอบ…',
