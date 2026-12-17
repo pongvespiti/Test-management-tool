@@ -164,6 +164,8 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Last executed': 'ทดสอบล่าสุด',
   'Test procedure': 'ขั้นตอนทดสอบ',
   'Case note': 'หมายเหตุเคส',
+  'Saved result': 'ผลที่บันทึกไว้',
+  'custom|mark': 'กำหนดเอง',
   'Loading history…': 'กำลังโหลดประวัติ…',
   'No results recorded yet.': 'ยังไม่มีผลที่บันทึก',
   'This case has not been run elsewhere.': 'เคสนี้ยังไม่เคยทดสอบที่อื่น',
@@ -173,6 +175,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Not executed': 'ยังไม่ทดสอบ',
   'Case not in this run': 'เคสไม่ได้อยู่ในรอบทดสอบนี้',
   // Case list
+  'Resize the case list': 'ปรับความกว้างรายการเคส',
   'Cases in this run': 'เคสในรอบทดสอบนี้',
   'Select all cases that match the filters': 'เลือกทุกเคสที่ตรงกับตัวกรอง',
   'Expand all sections': 'ขยายทุกหมวด',
@@ -285,4 +288,9 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'No topic matches the filter': 'ไม่มีหัวข้อที่ตรงกับตัวกรอง',
   'Choose another topic or sub-topic, or clear the filter.':
     'เลือกหัวข้ออื่นหรือหัวข้อย่อยอื่น หรือล้างตัวกรอง',
+  'Reference pictures ({count})': 'รูปอ้างอิง ({count})',
+  'Click to enlarge': 'คลิกเพื่อขยาย',
+  'Picture {n} of {total}': 'รูปที่ {n} จาก {total}',
+  'Previous picture': 'รูปก่อนหน้า',
+  'Next picture': 'รูปถัดไป',
 };

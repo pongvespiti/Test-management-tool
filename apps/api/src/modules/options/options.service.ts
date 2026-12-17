@@ -39,6 +39,7 @@ import {
   MY_WORK_RANGES,
   MIN_CONTRAST,
   RUN_CASE_STATUSES,
+  RUN_LIST_PERCENT,
   TEST_PLAN_RESULTS,
   TIME_ENTRY_KINDS,
   TOPIC_SUMMARY_RESULTS,
@@ -96,6 +97,7 @@ export class OptionsService {
         maxTimeEntryNote: MAX_TIME_ENTRY_NOTE,
         minDefectStuckDays: MIN_DEFECT_STUCK_DAYS,
         maxDefectStuckDays: MAX_DEFECT_STUCK_DAYS,
+        runListPercent: { ...RUN_LIST_PERCENT },
       },
       colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
       values: {

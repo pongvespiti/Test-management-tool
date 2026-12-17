@@ -18,6 +18,27 @@ using shadcn, and report any remaining differences. EN and TH versions are both 
 
 Items 6 and 7 do not depend on the GUI test decision and can be done first.
 
+## Approved 2026-12-15 (non-GUI suites only; GUI test layout comes from the owner later)
+
+These supersede `A19-*` and `A22-Run-UI-case-*` for suites that are not GUI tests. Details and the owner's answers are in `PENDING.md` rows A23, A24 and A25.
+
+| Work                             | Mockup (`approved-queue/`) | Notes                                                                                                                                                                                                                                |
+| -------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Run page, normal view (item 3)   | `A23-Run-normal-v5-*`      | List 40 / case 60 with a draggable divider remembered per user. Case list hides the priority dot and assignee avatar. Reference picture is a thumbnail in the precondition strip. Button text "Save and next" (TH "บันทึกและถัดไป"). |
+| Run page, expanded view (item 4) | `A23-Run-fullscreen-v7-*`  | Same case view; steps use block A3.                                                                                                                                                                                                  |
+| Steps block A3                   | `A23-A3-state*`            | Table (#, action, expected, result); medium picture only on the current step; Small/Large picture toggle.                                                                                                                            |
+| F1 Mark all steps OK             | `A23-F1-bulk-*`            | Shift+1 read from the physical key; fills only undecided steps; suggests the worst step result for the case.                                                                                                                         |
+| F2 Compare dialog                | `A23-F2-compare-*`         | Side by side / one at a time / slider overlay; zoom; result buttons inside; pictures and videos attach to the step.                                                                                                                  |
+| F3 Defect from an NG step        | `A23-F3-defect-*`          | NG note is required. Evidence (pictures, videos) and reference pictures are copied into the defect automatically. "Found at step N" and a "Found in run" card.                                                                       |
+| F4 Resolve with root cause       | `A24-F4-*`                 | Required root cause category (8 defaults, editable per project) + Root cause + Modify point; per-project switch, default on; Fixed in build optional at Resolve, required at Ready for verification.                                 |
+| API case view                    | `A25-api-*`                | A3 table: request (method, endpoint, header, JSON body) / expected (status chip + JSON). NG row: actual response box, status/body difference chips, `{{var}}` filled from the run environment. No schema change.                     |
+| Text case view                   | `A25-text-*`               | Procedure (~58%) beside expected (~42%); no per-step result buttons; position marker and expected-result ticks are browser-only helpers (not saved).                                                                                 |
+
+| Run page: "More" row and 5 tabs (item 3) | `A23-more-collapsed-*`, `A23-more-expanded-*`, `A23-tabs-result-*`, `A23-tabs-comments-*` | Collapsible "More" row under the info box (owner, references, custom fields, case note), hidden when the case has none, always starts closed. Tabs: Result / History / Defects / Other runs / Comments; case-level Evidence sits in the Result tab under Remark (step evidence stays on the step), each file shows uploader and upload date and time; unsaved draft shown as a dot on the Result tab only (no strip). |
+| Run environment display (A27) | `A27-env-*` | Normal view: collapsible row with 4 pinned values + "+8", copy and edit buttons; expanded shows all 12 grouped by Device library group (Unit / Adapter / Phone, rest "Other"). Expanded view: 44 px strip under the top bar (pinned values, "View all 12" key E, copy); FW chip moves into it. Pins are set per suite (default: first 4). Build is a run field, not an environment value. |
+
+Still open: Release summary redesign (A26, owner will decide later).
+
 ## Waiting for the owner: GUI tests on several phones (images not in the repo)
 
 The owner is designing the GUI test layout himself. Do not start item 3 until he sends it or

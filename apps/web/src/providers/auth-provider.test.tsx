@@ -15,7 +15,7 @@ const me = (overrides: Partial<MeDTO> = {}): MeDTO => ({
   user: makeUser(),
   memberships: [{ projectId: 3, role: 'tester' }] as MeDTO['memberships'],
   hasSignature: false,
-  preferences: { deviceTableView: null },
+  preferences: { deviceTableView: null, runListPercent: null },
   ...overrides,
 });
 

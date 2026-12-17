@@ -64,6 +64,8 @@ export const createSuiteSchema = z.object({
   envTemplate: envTemplateSchema.default([]),
   /** Template new cases of the suite start with; `text` keeps the Excel-style default. */
   defaultTemplate: z.enum(CASE_TEMPLATES).default('text'),
+  /** GUI-test suite: the Test run page keeps the older case panel for it. */
+  isGuiTest: z.boolean().default(false),
 });
 export type CreateSuiteInput = z.infer<typeof createSuiteSchema>;
 
@@ -75,6 +77,7 @@ export const updateSuiteSchema = z.object({
   fieldDefs: fieldDefsSchema.optional(),
   envTemplate: envTemplateSchema.optional(),
   defaultTemplate: z.enum(CASE_TEMPLATES).optional(),
+  isGuiTest: z.boolean().optional(),
   isArchived: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
 });

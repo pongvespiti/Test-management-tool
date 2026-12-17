@@ -70,6 +70,7 @@ describe('PlanRunsCard', () => {
             fieldDefs: [],
             topic: 'Mobile application',
             sortOrder: 0,
+            isGuiTest: false,
           },
         }),
       ],

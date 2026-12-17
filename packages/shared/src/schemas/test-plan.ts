@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { idSchema, requiredLine } from './common';
 import { MAX_DEVICE_TABLE_COLUMNS, MAX_DEVICE_TABLE_ROWS } from '../logic/device-table';
 import { DEVICE_TABLE_VIEWS } from '../enums';
+import { RUN_LIST_PERCENT } from '../constants';
 import { HEX_COLOR } from '../logic/colors';
 import {
   DEFAULT_DEVICE_TABLE_COLORS,
@@ -108,6 +109,14 @@ export function resolveDeviceTableSettings(raw: unknown): DeviceTableSettings {
 /** The caller's own preferences. null = use the project default. */
 export const preferencesSchema = z.object({
   deviceTableView: z.enum(DEVICE_TABLE_VIEWS).nullable().optional(),
+  /** Share of the Test run page the case list takes; the range is the one the options publish. */
+  runListPercent: z
+    .number()
+    .int()
+    .min(RUN_LIST_PERCENT.min)
+    .max(RUN_LIST_PERCENT.max)
+    .nullable()
+    .optional(),
 });
 export type PreferencesInput = z.infer<typeof preferencesSchema>;
 

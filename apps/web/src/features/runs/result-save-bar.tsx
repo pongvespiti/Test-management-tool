@@ -1,0 +1,170 @@
+'use client';
+
+import type { RunCaseDTO } from '@tmt/shared';
+import { RESULT_LABELS } from '@/lib/labels';
+import { ArrowRight, Check, Ellipsis, Pause, Play, RotateCcw } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { elapsedNow, type ResultDraft } from './drafts';
+import { formatClock } from './time';
+import type { ResultFormState } from './use-result-form';
+
+function TimerDisplay({ draft }: { draft: ResultDraft }) {
+  const running = draft.timerStartedAt !== null;
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [running]);
+  const clock = formatClock(elapsedNow(draft));
+  return (
+    <span
+      aria-label={`Elapsed ${clock}`}
+      className={cn(
+        'inline-block min-w-[52px] font-mono text-sm font-semibold',
+        running && 'text-[#1864ab]',
+      )}
+    >
+      {clock}
+    </span>
+  );
+}
+
+function TipButton({
+  label,
+  children,
+  className,
+  variant = 'outline',
+  onClick,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+  variant?: 'default' | 'outline' | 'ghost';
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="icon"
+          variant={variant}
+          aria-label={label}
+          className={className}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Sticky bar under the result fields: timer, unsaved/saved note, "…" menu, Save, Save & next. */
+export function ResultSaveBar({
+  form,
+  rc,
+}: {
+  form: ResultFormState;
+  rc: Pick<RunCaseDTO, 'status' | 'actualResult' | 'resultRemark'>;
+}) {
+  const t = useT();
+  const { draft, running, dirty, saving, savedAt } = form;
+  // The save bar stays visible while the result form is on screen.
+  return (
+    <div className="sticky bottom-0 z-[3] -mx-5 border-t border-[#e3e6ea] bg-white px-5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <TipButton
+            label={running ? t('Pause timer') : t('Start timer')}
+            variant={running ? 'default' : 'outline'}
+            onClick={form.toggleTimer}
+          >
+            {running ? <Pause /> : <Play />}
+          </TipButton>
+          <TimerDisplay draft={draft} />
+          {draft.waitingSec > 0 && (
+            <span
+              title={t('Waiting time you chose to count')}
+              className="text-xs text-muted-foreground"
+            >
+              {t('Waiting')} {formatClock(draft.waitingSec)}
+            </span>
+          )}
+          {(draft.elapsedSec > 0 || draft.waitingSec > 0 || running) && (
+            <TipButton
+              label={t('Reset timer')}
+              variant="ghost"
+              className="size-7"
+              onClick={form.resetTimer}
+            >
+              <RotateCcw className="size-3.5" />
+            </TipButton>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {savedAt !== null && !dirty ? (
+            <span role="status" className="text-xs font-semibold text-success">
+              <Check className="mr-0.5 inline size-3.5 align-[-2px]" aria-hidden />
+
+              {t('Saved')}
+            </span>
+          ) : dirty ? (
+            <span role="status" className="text-xs text-muted-foreground">
+              {t('Unsaved changes')}
+            </span>
+          ) : null}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="outline" aria-label={t('More result actions')}>
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" side="top">
+              <DropdownMenuItem disabled={!dirty} onSelect={form.discard}>
+                <RotateCcw />
+
+                {t('Discard changes')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={rc.status === 'untested' && !rc.actualResult && !rc.resultRemark}
+                onSelect={form.resetResult}
+              >
+                {t('Reset to untested…')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            variant="outline"
+            onClick={() => form.save(false)}
+            loading={saving}
+            disabled={!dirty && draft.status === 'untested'}
+          >
+            {t('Save')}
+          </Button>
+          <Button
+            onClick={() => form.save(true)}
+            disabled={saving && !dirty}
+            title={`Save and go to the next case (Enter)${draft.status === 'untested' ? '' : ` — ${RESULT_LABELS[draft.status]}`}`}
+          >
+            {t('Save & next')}
+            <ArrowRight />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

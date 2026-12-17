@@ -268,6 +268,16 @@ describe('RunPage', () => {
     expect(screen.queryByRole('textbox', { name: 'Add a comment' })).toBeNull();
   });
 
+  it('keeps the case panel of a GUI-test suite (and the list and divider are the same)', async () => {
+    const gui = makeRun();
+    renderRun('/projects/3/runs/7?case=102', {
+      runDto: { ...gui, suite: { ...gui.suite, isGuiTest: true } },
+    });
+    expect(await screen.findByRole('heading', { name: 'Fan speed' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save & next' })).toBeInTheDocument();
+    expect(caseRow('UOT-002')).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('locks a run of a completed plan', async () => {
     renderRun('/projects/3/runs/7?case=102', { runDto: makeRun({ planStatus: 'completed' }) });
     expect(await screen.findByText('Read-only')).toBeInTheDocument();
@@ -302,14 +312,16 @@ describe('RunPage', () => {
     );
   });
 
-  it('shows who wrote the case and its owner when they differ', async () => {
-    renderRun('/projects/3/runs/7?case=104', {
+  it('shows who wrote the case and its owner (under More) when they differ', async () => {
+    const { user } = renderRun('/projects/3/runs/7?case=104', {
       handlers: {
         'GET /projects/3/run-cases/104': makeDetail(rc4, { caseCreatedBy: alice, caseOwner: bob }),
       },
     });
     await screen.findAllByTitle('Ask this person if the case is unclear');
     expect(screen.getByText('Written by').parentElement).toHaveTextContent(alice.displayName);
+    expect(screen.queryByText('Owner')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^More · Owner/ }));
     expect(screen.getByText('Owner').parentElement).toHaveTextContent(bob.displayName);
   });
 
@@ -352,7 +364,7 @@ describe('RunPage', () => {
         }),
       },
     });
-    expect(await screen.findByRole('tab', { name: 'History (1)' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('tab', { name: 'History (1)' }));
     expect(screen.getByText('Timer lost')).toBeInTheDocument();
     expect(screen.getByText('Remark: After power cut')).toBeInTheDocument();
     expect(screen.getByText('JUnit import')).toBeInTheDocument();

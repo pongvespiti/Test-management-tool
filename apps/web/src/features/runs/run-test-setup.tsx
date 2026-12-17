@@ -1,6 +1,7 @@
 /** Test setup of the run page (only `*.test.tsx` files import this module). */
 import { jest } from '@jest/globals';
 import type { ProjectRole, RunCaseDTO, RunDTO } from '@tmt/shared';
+import type { AuthContextValue } from '@/providers/auth-provider';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { followUrl, member, mockApi, openUrl, type ApiCall } from '../cases/test-utils';
@@ -69,6 +70,7 @@ export function runHandlers(overrides: Record<string, unknown> = {}, runDto: Run
     'GET /projects/3/members': members,
     'GET /projects/3/integrations': { jira: null },
     'GET /projects/3/comments': [],
+    'GET /projects/3/attachments': [],
     'GET /projects/3/defects': { items: [], total: 0, page: 1, pageSize: 25 },
     ...Object.fromEntries(
       cases.map((rc) => [`GET /projects/3/run-cases/${rc.id}`, makeDetail(rc)]),
@@ -106,17 +108,22 @@ export function renderRun(
     handlers = {},
     runDto = run,
     runId = '7',
+    auth,
   }: {
     role?: ProjectRole;
     handlers?: Record<string, unknown>;
     runDto?: RunDTO;
     runId?: string;
+    auth?: Partial<AuthContextValue>;
   } = {},
 ) {
   openUrl(url);
   setNavigation({ params: { projectId: '3', runId } });
   const api = mockApi(runHandlers(handlers, runDto));
-  const utils = renderWithProviders(<RunPage />, { project: makeProject({ myRole: role }) });
+  const utils = renderWithProviders(<RunPage />, {
+    project: makeProject({ myRole: role }),
+    auth,
+  });
   const sync = () => {
     followUrl();
     utils.rerender(<RunPage />);

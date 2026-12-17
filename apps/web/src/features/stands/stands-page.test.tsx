@@ -101,7 +101,7 @@ const tester = {
     me: {
       user: makeUser(),
       hasSignature: false,
-      preferences: { deviceTableView: null },
+      preferences: { deviceTableView: null, runListPercent: null },
       memberships: [
         {
           projectId: 3,

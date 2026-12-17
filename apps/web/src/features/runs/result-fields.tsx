@@ -1,0 +1,95 @@
+'use client';
+
+import { suggestStatusFromSteps, type RunCaseDTO } from '@tmt/shared';
+import { Sparkles } from 'lucide-react';
+import { ResultBadge } from '@/components/common/badges';
+import { ResultButtons } from '@/components/common/result-buttons';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
+import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
+import { FIELD_LABEL, FieldLabel } from './run-ui';
+import type { ResultFormState } from './use-result-form';
+
+/**
+ * Result buttons with the keys hint (and the suggestion once every step is judged), Actual result
+ * and Remark: the fields a tester fills to record a case. Used by the Result tab and the GUI-test
+ * panel.
+ */
+export function ResultFields({
+  form,
+  rc,
+}: {
+  form: Pick<ResultFormState, 'draft' | 'update' | 'setStatus'>;
+  rc: Pick<RunCaseDTO, 'id' | 'steps'>;
+}) {
+  const t = useT();
+  const { draft, update, setStatus } = form;
+  const rcId = rc.id;
+  const suggestion =
+    rc.steps.length > 0 ? suggestStatusFromSteps(draft.stepResults.map((s) => s.status)) : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <FieldLabel id={`result-label-${rcId}`}>{t('Result')}</FieldLabel>
+        {suggestion && suggestion !== draft.status && (
+          <Alert variant="info" className="py-2">
+            <Sparkles />
+            <AlertDescription className="flex flex-row flex-wrap items-center gap-2 text-[13px]">
+              <span>{t('All steps executed — suggested result')}</span>
+              <ResultBadge status={suggestion} />
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-6 px-2 text-xs"
+                onClick={() => update({ status: suggestion })}
+              >
+                {t('Apply')}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        <ResultButtons
+          value={draft.status === 'untested' ? null : draft.status}
+          onChange={setStatus}
+        />
+        <p className="text-xs leading-6 text-muted-foreground">
+          {t('Keys:')} <Kbd>O</Kbd> {t('OK ·')} <Kbd>N</Kbd> {t('NG ·')} <Kbd>C</Kbd>{' '}
+          {t('OK w/ cond. ·')} <Kbd>B</Kbd> {t('Blocked ·')} <Kbd>T</Kbd> N/T · <Kbd>A</Kbd> N/A ·{' '}
+          <Kbd>J</Kbd>/<Kbd>K</Kbd> {t('next/previous ·')} <Kbd>Enter</Kbd> {t('save & next')}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`actual-${rcId}`} className={FIELD_LABEL}>
+          {t('Actual result')}
+        </label>
+        <Textarea
+          id={`actual-${rcId}`}
+          rows={2}
+          maxLength={20000}
+          placeholder={t('What happened? (required for NG)')}
+          className="max-h-72"
+          value={draft.actualResult}
+          onChange={(e) => update({ actualResult: e.currentTarget.value })}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`remark-${rcId}`} className={FIELD_LABEL}>
+          {t('Remark')}
+        </label>
+        <Textarea
+          id={`remark-${rcId}`}
+          rows={1}
+          maxLength={20000}
+          placeholder={t('Optional — e.g. reproduced 3/3 times')}
+          className="max-h-48 min-h-9"
+          value={draft.remark}
+          onChange={(e) => update({ remark: e.currentTarget.value })}
+        />
+      </div>
+    </div>
+  );
+}

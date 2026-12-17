@@ -509,7 +509,7 @@ describe('Device under test views', () => {
           user: makeUser(),
           memberships: [],
           hasSignature: false,
-          preferences: { deviceTableView: 'F' },
+          preferences: { deviceTableView: 'F', runListPercent: null },
         },
       },
     });

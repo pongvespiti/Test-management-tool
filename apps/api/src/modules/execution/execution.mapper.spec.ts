@@ -42,6 +42,12 @@ describe('execution mapper', () => {
       createdAt: '2026-01-15T08:00:00.000Z',
     });
     expect(dto.suite.fieldDefs).toEqual([{ key: 'reg', label: 'Register', type: 'text' }]);
+    expect(dto.suite.isGuiTest).toBe(false);
+  });
+
+  it('tells the run page when the suite is a GUI test', () => {
+    const dto = toRunDTO(runRow(), planRow(), suiteRow({ isGuiTest: true }), emptyCounts(), users);
+    expect(dto.suite.isGuiTest).toBe(true);
   });
 
   it('maps run cases, their history and run summaries', () => {

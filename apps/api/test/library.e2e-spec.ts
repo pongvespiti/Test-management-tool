@@ -163,6 +163,33 @@ describe('suites', () => {
     expect(log?.data).toEqual({ defaultTemplate: 'steps' });
   });
 
+  it('stores the GUI test switch of a suite (default off, leads only)', async () => {
+    const plain = await newSuite('NOGUI');
+    expect(plain.isGuiTest).toBe(false);
+    const gui = await newSuite('GUIS', { isGuiTest: true });
+    expect(gui.isGuiTest).toBe(true);
+    expect(
+      (await lead.post(`${P}/suites`, { name: 'x', prefix: 'BADG', isGuiTest: 'yes' })).status,
+    ).toBe(400);
+
+    const changed = await expectStatus<SuiteDTO>(
+      lead.patch(`${P}/suites/${plain.id}`, { isGuiTest: true }),
+      200,
+    );
+    expect(changed.isGuiTest).toBe(true);
+    expect((await lead.patch(`${P}/suites/${plain.id}`, { isGuiTest: 'no' })).status).toBe(400);
+    expect((await tester.patch(`${P}/suites/${plain.id}`, { isGuiTest: false })).status).toBe(403);
+    const listed = await expectStatus<SuiteDTO[]>(viewer.get(`${P}/suites`), 200);
+    expect(listed.find((s) => s.id === plain.id)?.isGuiTest).toBe(true);
+    expect(listed.find((s) => s.id === gui.id)?.isGuiTest).toBe(true);
+
+    const log = await t.prisma.db.activityLog.findFirst({
+      where: { entityType: 'suite', entityId: plain.id, action: 'updated' },
+      orderBy: { id: 'desc' },
+    });
+    expect(log?.data).toEqual({ isGuiTest: true });
+  });
+
   it('archives suites (hidden unless includeArchived) and deletes unused ones', async () => {
     const archived = await newSuite('ARCH');
     await expectStatus(lead.patch(`${P}/suites/${archived.id}`, { isArchived: true }), 200);

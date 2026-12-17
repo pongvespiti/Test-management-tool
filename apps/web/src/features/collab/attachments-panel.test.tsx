@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
+import { formatDateTime } from '@/lib/format';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { mockApi } from '../cases/test-utils';
 import { bob, installFakeXhr, makeAttachment } from '../runs/test-fixtures';
@@ -40,6 +41,21 @@ function pasteImage(target: EventTarget, name: string, types = ['Files']) {
 }
 
 describe('AttachmentsPanel', () => {
+  it('shows the upload date and time under each file only when asked to', () => {
+    const { rerender } = renderPanel();
+    expect(screen.queryByText(formatDateTime(image.createdAt))).not.toBeInTheDocument();
+    rerender(
+      <AttachmentsPanel
+        entityType="run_case"
+        entityId={101}
+        attachments={[image, pdf]}
+        canUpload
+        showUploadTime
+      />,
+    );
+    expect(screen.getAllByText(formatDateTime(image.createdAt))).toHaveLength(2);
+  });
+
   it('shows thumbnails with open and download links; testers delete their own files', async () => {
     const api = mockApi({ 'DELETE /projects/3/attachments/a1': undefined });
     const { user } = renderPanel();
@@ -114,6 +130,15 @@ describe('AttachmentsPanel', () => {
     await waitFor(() => expect(requests).toHaveLength(2));
     expect((requests[1]!.body.get('file') as File).name).toBe('chart.png');
     field.remove();
+  });
+
+  it('takes pictures only when imagesOnly is on', () => {
+    const { container } = renderPanel({ imagesOnly: true, attachments: [] });
+    expect((container.querySelector('input[type="file"]') as HTMLInputElement).accept).toBe(
+      'image/*',
+    );
+    expect(screen.getByRole('button', { name: 'Upload pictures' })).toBeInTheDocument();
+    expect(screen.getByText(/^Drop pictures here or click to choose/)).toBeInTheDocument();
   });
 
   it('shows read-only lists without upload', () => {

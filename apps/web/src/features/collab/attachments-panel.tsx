@@ -36,6 +36,8 @@ interface Pending {
   progress: number;
 }
 
+const IMAGES_ONLY = { 'image/*': [] as string[] };
+
 const THUMB =
   'flex h-[76px] items-center justify-center overflow-hidden rounded-lg border bg-[#e9ecef] text-muted-foreground';
 
@@ -70,12 +72,18 @@ export function AttachmentsPanel({
   attachments,
   canUpload,
   pasteToUpload = false,
+  imagesOnly = false,
+  showUploadTime = false,
 }: {
   entityType: AttachableType;
   entityId: number;
   attachments: AttachmentDTO[];
   canUpload: boolean;
   pasteToUpload?: boolean;
+  /** Only pictures are taken: the drop zone rejects other files and the picker lists images only. */
+  imagesOnly?: boolean;
+  /** Date and time of the upload under each file (the run case Result tab). */
+  showUploadTime?: boolean;
 }) {
   const t = useT();
   const { projectId, role } = useProject();
@@ -127,12 +135,15 @@ export function AttachmentsPanel({
     onDropRejected: onReject,
     multiple: true,
     disabled: !canUpload,
+    accept: imagesOnly ? IMAGES_ONLY : undefined,
   });
 
   return (
     <div className="flex flex-col gap-2">
       {attachments.length === 0 && pending.length === 0 && !canUpload && (
-        <p className="text-sm text-muted-foreground">{t('No files attached.')}</p>
+        <p className="text-sm text-muted-foreground">
+          {imagesOnly ? t('No pictures yet.') : t('No files attached.')}
+        </p>
       )}
       {(attachments.length > 0 || pending.length > 0) && (
         <ul className="m-0 flex list-none flex-wrap items-start gap-2.5 p-0">
@@ -190,6 +201,15 @@ export function AttachmentsPanel({
                   {formatBytes(a.sizeBytes)}
                   {a.createdBy ? ` · ${a.createdBy.displayName}` : ''}
                 </span>
+                {showUploadTime && (
+                  <time
+                    dateTime={a.createdAt}
+                    className="truncate text-xs text-muted-foreground"
+                    title={formatDateTime(a.createdAt)}
+                  >
+                    {formatDateTime(a.createdAt)}
+                  </time>
+                )}
               </li>
             );
           })}
@@ -212,7 +232,10 @@ export function AttachmentsPanel({
       )}
       {canUpload && (
         <div
-          {...getRootProps({ role: 'button', 'aria-label': 'Upload files' })}
+          {...getRootProps({
+            role: 'button',
+            'aria-label': imagesOnly ? 'Upload pictures' : 'Upload files',
+          })}
           className={cn(
             'flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed border-input bg-card p-3 text-center transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
             isDragActive && 'border-primary bg-accent',
@@ -221,7 +244,9 @@ export function AttachmentsPanel({
           <input {...getInputProps()} />
           <Upload className="size-5 shrink-0 text-[#495057]" strokeWidth={1.6} aria-hidden />
           <p className="text-sm text-muted-foreground">
-            {t('Drop files here or click to choose')}
+            {imagesOnly
+              ? t('Drop pictures here or click to choose')
+              : t('Drop files here or click to choose')}
             {pasteToUpload ? ' — or paste a screenshot (Ctrl+V)' : ''}
           </p>
         </div>

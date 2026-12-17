@@ -47,6 +47,7 @@ describe('suite form model', () => {
       description: '',
       topic: '',
       defaultTemplate: 'text',
+      isGuiTest: false,
       fieldDefs: [
         { key: 'test_id', label: 'Test ID', type: 'text', options: undefined, showInTable: true },
         {
@@ -60,6 +61,14 @@ describe('suite form model', () => {
       envTemplate: ['Indoor unit', 'FW version', 'Modbus master'],
     });
     expect(toFormValues(makeSuite({ description: 'Desc' })).description).toBe('Desc');
+  });
+
+  it('carries the GUI test switch from the suite to the body', () => {
+    expect(toFormValues(suite).isGuiTest).toBe(false);
+    const values = toFormValues(makeSuite({ isGuiTest: true }));
+    expect(values.isGuiTest).toBe(true);
+    expect(toSuiteBody(values).isGuiTest).toBe(true);
+    expect(validateSuiteForm(values)).toEqual({});
   });
 
   it('creates new rows with a free key and fixes keys after saving', () => {

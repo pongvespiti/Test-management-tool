@@ -134,6 +134,42 @@ describe('AuthService', () => {
     });
   });
 
+  describe('preferences', () => {
+    it('reports the saved list width in the profile', async () => {
+      mock.db.user.findUnique.mockResolvedValue({
+        ...userRow({ runListPercent: 45, deviceTableView: 'C' }),
+        memberships: [],
+      } as never);
+      await expect(service.me(1)).resolves.toMatchObject({
+        preferences: { deviceTableView: 'C', runListPercent: 45 },
+      });
+    });
+
+    it('saves only the fields that were sent', async () => {
+      await service.savePreferences(1, { runListPercent: 50 });
+      expect(mock.db.user.update).toHaveBeenLastCalledWith({
+        where: { id: 1 },
+        data: { runListPercent: 50 },
+      });
+      await service.savePreferences(1, { deviceTableView: 'F' });
+      expect(mock.db.user.update).toHaveBeenLastCalledWith({
+        where: { id: 1 },
+        data: { deviceTableView: 'F' },
+      });
+    });
+
+    it('clears a field with null and writes nothing for an empty body', async () => {
+      await service.savePreferences(1, { runListPercent: null, deviceTableView: null });
+      expect(mock.db.user.update).toHaveBeenLastCalledWith({
+        where: { id: 1 },
+        data: { runListPercent: null, deviceTableView: null },
+      });
+      mock.db.user.update.mockClear();
+      await service.savePreferences(1, {});
+      expect(mock.db.user.update).not.toHaveBeenCalled();
+    });
+  });
+
   it('logs out by destroying the session of the cookie', async () => {
     await service.logout('tok');
     expect(sessions.destroyByToken).toHaveBeenCalledWith('tok');

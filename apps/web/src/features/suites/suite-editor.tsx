@@ -34,6 +34,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { flatResolver } from '@/lib/form-errors';
 import { DefaultTemplateField } from './default-template-field';
+import { GuiTestField } from './gui-test-field';
 import { EnvTemplateEditor } from './env-template-editor';
 import { FieldDefsEditor } from './field-defs-editor';
 import {
@@ -247,6 +248,13 @@ export function SuiteEditor({ projectId, suite, readOnly, onDeleted }: SuiteEdit
                   onChange={field.onChange}
                   readOnly={readOnly}
                 />
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="isGuiTest"
+              render={({ field }) => (
+                <GuiTestField value={field.value} onChange={field.onChange} readOnly={readOnly} />
               )}
             />
             <FormField

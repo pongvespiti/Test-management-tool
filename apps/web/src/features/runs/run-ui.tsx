@@ -36,17 +36,20 @@ export function TextBlock({
   value,
   empty = '—',
   tone = 'gray',
+  rich = false,
 }: {
   label: ReactNode;
   value: string | null | undefined;
   empty?: string;
   tone?: keyof typeof TONES;
+  /** Clickable links and check lists (see `MultilineText`). */
+  rich?: boolean;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <FieldLabel>{label}</FieldLabel>
       <div className={cn('rounded-lg border px-3 py-2', TONES[tone])}>
-        <MultilineText value={value} empty={empty} />
+        <MultilineText value={value} empty={empty} rich={rich} />
       </div>
     </div>
   );

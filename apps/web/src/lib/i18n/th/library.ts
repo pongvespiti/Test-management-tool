@@ -158,6 +158,9 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'Environment template': 'แม่แบบสภาพแวดล้อม',
   'Default case template': 'รูปแบบเคสเริ่มต้น',
   'new|badge': 'ใหม่',
+  'GUI test suite': 'ชุดทดสอบแบบ GUI',
+  'The Test run page keeps the older case panel for a GUI test suite.':
+    'หน้ารอบทดสอบจะใช้แผงเคสแบบเดิมกับชุดทดสอบแบบ GUI',
   'Text|template': 'แบบข้อความ',
   'Steps|template': 'แบบแยกขั้นตอน',
   'New cases in this suite start with this template. Each case can still change it.':

@@ -259,6 +259,8 @@ enum IntegrationKind {
 model User {
   /// Own Device under test view (A, B, C, D, F); null = the project default.
   deviceTableView    String?      @map("device_table_view")
+  /// Own width of the case list on the Test run page, in percent; null = the default of the options.
+  runListPercent     Int?         @map("run_list_percent")
   id                 Int          @id @default(autoincrement())
   /// Stored lower-case; unique case-insensitively by construction.
   username           String       @unique
@@ -515,6 +517,8 @@ model Suite {
   envTemplate     Json         @default("[]") @map("env_template")
   /// Template new cases of the suite start with (each case can still change it).
   defaultTemplate CaseTemplate @default(text) @map("default_template")
+  /// A GUI-test suite keeps the older run-page case panel; other suites get the normal view.
+  isGuiTest       Boolean      @default(false) @map("is_gui_test")
   /// Next case sequence number, incremented atomically.
   nextSeq         Int          @default(1) @map("next_seq")
   sortOrder       Int          @default(0) @map("sort_order")

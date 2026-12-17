@@ -43,6 +43,7 @@ import {
   MY_WORK_RANGES,
   MIN_CONTRAST,
   RUN_CASE_STATUSES,
+  RUN_LIST_PERCENT,
   TEST_PLAN_RESULTS,
   TOPIC_SUMMARY_RESULTS,
   type OptionsDTO,
@@ -115,6 +116,7 @@ export const testOptions = (): OptionsDTO => ({
     maxDefectTeamMembers: MAX_DEFECT_TEAM_MEMBERS,
     minDefectStuckDays: MIN_DEFECT_STUCK_DAYS,
     maxDefectStuckDays: MAX_DEFECT_STUCK_DAYS,
+    runListPercent: { ...RUN_LIST_PERCENT },
   },
   colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
   values: {
@@ -207,6 +209,7 @@ export function makeSuite(overrides: Partial<SuiteDTO> = {}): SuiteDTO {
     fieldDefs: [],
     envTemplate: [],
     defaultTemplate: 'text',
+    isGuiTest: false,
     caseCount: 2,
     sortOrder: 0,
     isArchived: false,

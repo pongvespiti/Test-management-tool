@@ -129,6 +129,51 @@ describe('SuitesSettingsPage', () => {
     });
   });
 
+  it('creates a suite as a GUI test suite when ticked', async () => {
+    const api = mockApi(handlers({ 'POST /projects/3/suites': makeSuite({ id: 9 }) }));
+    const { user } = renderWithProviders(<SuitesSettingsPage />, lead);
+    await user.click(await screen.findByRole('button', { name: 'New suite' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New suite' });
+    const box = within(dialog).getByRole('checkbox', { name: 'GUI test suite' });
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    await user.type(within(dialog).getByLabelText('Name'), 'App screens');
+    await user.click(within(dialog).getByRole('button', { name: 'Create suite' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/suites')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/suites')[0]!.body).toMatchObject({ isGuiTest: true });
+  });
+
+  it('creates a suite as not GUI test by default', async () => {
+    const api = mockApi(handlers({ 'POST /projects/3/suites': makeSuite({ id: 9 }) }));
+    const { user } = renderWithProviders(<SuitesSettingsPage />, lead);
+    await user.click(await screen.findByRole('button', { name: 'New suite' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New suite' });
+    await user.type(within(dialog).getByLabelText('Name'), 'Plain suite');
+    await user.click(within(dialog).getByRole('button', { name: 'Create suite' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/suites')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/suites')[0]!.body).toMatchObject({ isGuiTest: false });
+  });
+
+  it('switches a suite to GUI test in the editor (leads only)', async () => {
+    const api = mockApi(handlers({ 'PATCH /projects/3/suites/1': unit }));
+    const { user } = renderWithProviders(<SuitesSettingsPage />, lead);
+    const box = await screen.findByRole('checkbox', { name: 'GUI test suite' });
+    expect(box).not.toBeChecked();
+    expect(
+      screen.getByText('The Test run page keeps the older case panel for a GUI test suite.'),
+    ).toBeInTheDocument();
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Save suite' }));
+    await waitFor(() => expect(api.find('PATCH', '/projects/3/suites/1')).toHaveLength(1));
+    expect(api.find('PATCH', '/projects/3/suites/1')[0]!.body).toMatchObject({ isGuiTest: true });
+  });
+
+  it('shows the GUI test switch read only to testers', async () => {
+    mockApi(handlers());
+    renderWithProviders(<SuitesSettingsPage />, { project: makeProject({ myRole: 'tester' }) });
+    expect(await screen.findByRole('checkbox', { name: 'GUI test suite' })).toBeDisabled();
+  });
+
   it('shows the default case template read only to testers', async () => {
     mockApi(handlers());
     renderWithProviders(<SuitesSettingsPage />, { project: makeProject({ myRole: 'tester' }) });
@@ -196,6 +241,7 @@ describe('SuitesSettingsPage', () => {
       description: 'Unit operation workbook',
       topic: '',
       defaultTemplate: 'text',
+      isGuiTest: false,
       fieldDefs: [
         {
           key: 'register_mb',

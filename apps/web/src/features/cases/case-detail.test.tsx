@@ -19,6 +19,7 @@ function renderDetail(
   const api = mockApi({
     [`GET /projects/3/cases/${testCase.id}`]: testCase,
     'GET /projects/3/comments': [],
+    'GET /projects/3/attachments': [],
     'GET /projects/3/members': [member(2, 'Bob Lead', 'lead'), member(1, 'Alice Tester', 'tester')],
     ...handlers,
   });
@@ -107,6 +108,15 @@ describe('CaseDetail', () => {
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.find('DELETE', '/projects/3/cases/9')).toHaveLength(1);
+  });
+
+  it('lets a tester add reference pictures on the Details tab, but not a viewer', async () => {
+    const tester = renderDetail(makeCase(), { project: makeProject({ myRole: 'tester' }) });
+    expect(await screen.findByRole('button', { name: 'Upload pictures' })).toBeInTheDocument();
+    tester.unmount();
+    renderDetail(makeCase(), { project: makeProject({ myRole: 'viewer' }) });
+    await screen.findByRole('heading', { name: 'Power on the unit' });
+    expect(screen.queryByRole('button', { name: 'Upload pictures' })).not.toBeInTheDocument();
   });
 
   it('is read only for viewers', async () => {
