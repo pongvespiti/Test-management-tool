@@ -173,6 +173,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Not executed': 'ยังไม่ทดสอบ',
   'Case not in this run': 'เคสไม่ได้อยู่ในรอบทดสอบนี้',
   // Case list
+  'Resize the case list': 'ปรับความกว้างรายการเคส',
   'Cases in this run': 'เคสในรอบทดสอบนี้',
   'Select all cases that match the filters': 'เลือกทุกเคสที่ตรงกับตัวกรอง',
   'Expand all sections': 'ขยายทุกหมวด',

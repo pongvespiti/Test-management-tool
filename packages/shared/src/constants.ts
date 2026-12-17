@@ -44,6 +44,11 @@ export const MAX_SUITE_FIELDS = 40;
 /** Most steps one test case, and one shared step, may have. */
 export const MAX_CASE_STEPS = 200;
 export const MAX_SHARED_STEPS = 100;
+/**
+ * Share of the Test run page's width the case list takes (the rest is the case panel), in percent.
+ * The page lets the person drag the divider between `min` and `max` (arrow keys move by `step`).
+ */
+export const RUN_LIST_PERCENT = { min: 25, max: 60, default: 40, step: 5 } as const;
 /** Cases in one case set (the same as one explicit run selection). */
 export const MAX_CASE_SET_CASES = 5000;
 /** Most API tokens one account may hold at the same time. */

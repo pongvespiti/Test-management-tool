@@ -1,6 +1,7 @@
 /** Test setup of the run page (only `*.test.tsx` files import this module). */
 import { jest } from '@jest/globals';
 import type { ProjectRole, RunCaseDTO, RunDTO } from '@tmt/shared';
+import type { AuthContextValue } from '@/providers/auth-provider';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { followUrl, member, mockApi, openUrl, type ApiCall } from '../cases/test-utils';
@@ -106,17 +107,22 @@ export function renderRun(
     handlers = {},
     runDto = run,
     runId = '7',
+    auth,
   }: {
     role?: ProjectRole;
     handlers?: Record<string, unknown>;
     runDto?: RunDTO;
     runId?: string;
+    auth?: Partial<AuthContextValue>;
   } = {},
 ) {
   openUrl(url);
   setNavigation({ params: { projectId: '3', runId } });
   const api = mockApi(runHandlers(handlers, runDto));
-  const utils = renderWithProviders(<RunPage />, { project: makeProject({ myRole: role }) });
+  const utils = renderWithProviders(<RunPage />, {
+    project: makeProject({ myRole: role }),
+    auth,
+  });
   const sync = () => {
     followUrl();
     utils.rerender(<RunPage />);

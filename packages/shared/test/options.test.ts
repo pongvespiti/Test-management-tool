@@ -1,5 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
-import { MAX_ENV_ROWS, TEST_PLAN_RESULTS, TOPIC_SUMMARY_RESULTS, createRunSchema } from '../src';
+import {
+  MAX_ENV_ROWS,
+  RUN_LIST_PERCENT,
+  TEST_PLAN_RESULTS,
+  TOPIC_SUMMARY_RESULTS,
+  createRunSchema,
+} from '../src';
 
 describe('option lists', () => {
   it('lists the report results and adds "-" for test-plan rows', () => {
@@ -21,5 +27,16 @@ describe('option lists', () => {
     expect(
       createRunSchema.safeParse({ ...base, environment: [...ok, row(MAX_ENV_ROWS)] }).success,
     ).toBe(false);
+  });
+
+  it('keeps the run list share inside its range and on a whole number of steps', () => {
+    const { min, max, default: initial, step } = RUN_LIST_PERCENT;
+    expect(min).toBeGreaterThan(0);
+    expect(max).toBeLessThan(100);
+    expect(initial).toBeGreaterThanOrEqual(min);
+    expect(initial).toBeLessThanOrEqual(max);
+    expect(step).toBeGreaterThan(0);
+    expect((initial - min) % step).toBe(0);
+    expect((max - min) % step).toBe(0);
   });
 });

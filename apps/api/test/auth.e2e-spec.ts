@@ -88,6 +88,39 @@ describe('auth', () => {
     expect(me.body.user.username).toBe('alice');
   });
 
+  it('saves each preference on its own and checks the list width against the limits', async () => {
+    const dana = await login(t, 'alice');
+    type Prefs = { preferences: { deviceTableView: string | null; runListPercent: number | null } };
+    const prefs = async () => (await dana.get('/auth/me')).body as Prefs;
+    expect((await prefs()).preferences).toEqual({ deviceTableView: null, runListPercent: null });
+    const { min, max } = (await dana.get('/options')).body.limits.runListPercent;
+
+    expect((await dana.put('/auth/me/preferences', { runListPercent: min })).status).toBe(204);
+    expect((await prefs()).preferences.runListPercent).toBe(min);
+    expect((await dana.put('/auth/me/preferences', { runListPercent: max })).status).toBe(204);
+    expect((await prefs()).preferences.runListPercent).toBe(max);
+
+    // Out of range or not a whole number: refused, and the saved value stays.
+    for (const bad of [min - 1, max + 1, 40.5, '40']) {
+      expect((await dana.put('/auth/me/preferences', { runListPercent: bad })).status).toBe(400);
+    }
+    expect((await prefs()).preferences.runListPercent).toBe(max);
+
+    // A field left out keeps its value, for either field.
+    expect((await dana.put('/auth/me/preferences', { deviceTableView: 'F' })).status).toBe(204);
+    expect((await prefs()).preferences).toEqual({ deviceTableView: 'F', runListPercent: max });
+    expect((await dana.put('/auth/me/preferences', { runListPercent: 45 })).status).toBe(204);
+    expect((await prefs()).preferences).toEqual({ deviceTableView: 'F', runListPercent: 45 });
+    expect((await dana.put('/auth/me/preferences', {})).status).toBe(204);
+    expect((await prefs()).preferences).toEqual({ deviceTableView: 'F', runListPercent: 45 });
+
+    // null clears one field and leaves the other.
+    expect((await dana.put('/auth/me/preferences', { runListPercent: null })).status).toBe(204);
+    expect((await prefs()).preferences).toEqual({ deviceTableView: 'F', runListPercent: null });
+    expect((await dana.put('/auth/me/preferences', { deviceTableView: null })).status).toBe(204);
+    expect((await prefs()).preferences).toEqual({ deviceTableView: null, runListPercent: null });
+  });
+
   it('forces a password change before anything else', async () => {
     const newbie = await login(t, 'newbie');
     expect((await newbie.get('/auth/me')).status).toBe(200);

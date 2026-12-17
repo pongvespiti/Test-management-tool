@@ -437,6 +437,7 @@ describe('device under test views', () => {
     type Me = { preferences: { deviceTableView: string | null } };
     expect(expectBody<Me>(await tester.get('/auth/me'), 200).preferences).toEqual({
       deviceTableView: null,
+      runListPercent: null,
     });
     expect((await tester.put('/auth/me/preferences', { deviceTableView: 'F' })).status).toBe(204);
     expect(expectBody<Me>(await tester.get('/auth/me'), 200).preferences.deviceTableView).toBe('F');

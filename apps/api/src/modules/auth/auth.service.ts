@@ -96,16 +96,19 @@ export class AuthService {
     return Buffer.from(u.signature);
   }
 
-  /** Stores (or with null clears) the caller's signature picture from a data URL. */
-  /** Saves the caller's own choices; fields left out keep their value. */
+  /**
+   * Saves the caller's own choices; a field left out keeps its value and null clears it. The range
+   * of `runListPercent` is checked by the request schema (the limits the options publish).
+   */
   async savePreferences(userId: number, input: PreferencesInput): Promise<void> {
-    if (input.deviceTableView === undefined) return;
-    await this.prisma.db.user.update({
-      where: { id: userId },
-      data: { deviceTableView: input.deviceTableView },
-    });
+    const data: { deviceTableView?: string | null; runListPercent?: number | null } = {};
+    if (input.deviceTableView !== undefined) data.deviceTableView = input.deviceTableView;
+    if (input.runListPercent !== undefined) data.runListPercent = input.runListPercent;
+    if (Object.keys(data).length === 0) return;
+    await this.prisma.db.user.update({ where: { id: userId }, data });
   }
 
+  /** Stores (or with null clears) the caller's signature picture from a data URL. */
   async saveSignature(userId: number, dataUrl: string | null): Promise<void> {
     let bytes: Buffer | null = null;
     if (dataUrl !== null) {
@@ -143,6 +146,7 @@ export class AuthService {
         )
           ? (user.deviceTableView as DeviceTableView)
           : null,
+        runListPercent: user.runListPercent,
       },
       memberships: user.memberships.map((m) => ({
         projectId: m.project.id,

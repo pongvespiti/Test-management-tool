@@ -80,6 +80,7 @@ describe('GET /options', () => {
         maxTimeEntryNote: 500,
         minDefectStuckDays: 1,
         maxDefectStuckDays: 365,
+        runListPercent: { min: 25, max: 60, default: 40, step: 5 },
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
       values: {

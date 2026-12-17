@@ -47,7 +47,7 @@ describe('RequireAuth', () => {
           user: tech,
           memberships: [],
           hasSignature: false,
-          preferences: { deviceTableView: null },
+          preferences: { deviceTableView: null, runListPercent: null },
         },
       },
     });
@@ -62,7 +62,7 @@ describe('RequireAuth', () => {
           user: tech,
           memberships: [],
           hasSignature: false,
-          preferences: { deviceTableView: null },
+          preferences: { deviceTableView: null, runListPercent: null },
         },
       },
     });

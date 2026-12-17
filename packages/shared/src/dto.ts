@@ -97,7 +97,7 @@ export interface MeDTO {
   /** A signature picture is saved (needed to sign test plans and reports). */
   hasSignature: boolean;
   /** The caller's own choices (null = the project default). */
-  preferences: { deviceTableView: DeviceTableView | null };
+  preferences: { deviceTableView: DeviceTableView | null; runListPercent: number | null };
 }
 
 export interface ProjectDTO {
@@ -2284,6 +2284,8 @@ export interface OptionsDTO {
     /** Range of the project's "stuck after N days" setting of the defects list. */
     minDefectStuckDays: number;
     maxDefectStuckDays: number;
+    /** Share (percent) of the Test run page the case list takes: range, default and arrow-key step. */
+    runListPercent: { min: number; max: number; default: number; step: number };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };

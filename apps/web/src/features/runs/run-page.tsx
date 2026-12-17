@@ -5,6 +5,7 @@ import { ListPlus, MousePointerClick, SearchX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
+  type CSSProperties,
   Suspense,
   useCallback,
   useEffect,
@@ -21,6 +22,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { resultFromKey } from '@/components/common/result-buttons';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { useElementWidth } from '@/hooks/use-element-width';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useT } from '@/lib/i18n';
 import { LogTimeDialog } from '@/features/time/log-time-dialog';
@@ -59,6 +61,9 @@ import { RunHeader, RunSummary } from './run-header';
 import { RunTimeCard } from './run-time-card';
 import { RunTimer, RunTimerContext } from './run-timer';
 import { AwayDialog, RunTimerButton } from './run-timer-ui';
+import { SplitResizer } from './split-resizer';
+import { useSaveSplitPercent } from './use-save-split-percent';
+import { SPLIT_HANDLE_PX, useSplitPercent } from './use-split-percent';
 import { useRunUrlState } from './use-run-url-state';
 
 const EMPTY: RunCaseDTO[] = [];
@@ -71,6 +76,8 @@ const NO_IDS: ReadonlySet<number> = new Set();
 const MIN_WORK_H = 520;
 /** Wide screens show the selected case next to the list; smaller ones in a drawer. */
 const INLINE_QUERY = '(min-width: 1200px)';
+/** The case panel never gets narrower than this when the divider is dragged (px). */
+const CASE_PANEL_MIN_PX = 480;
 /** Height of the list and detail cards (set from the window size, see below). */
 const WORK_H = 'h-[var(--run-work-h,560px)]';
 
@@ -128,7 +135,7 @@ function RunPageContent() {
 function RunExecution({ run }: { run: RunDTO }) {
   const t = useT();
   const { projectId, can } = useProject();
-  const { user } = useAuth();
+  const { user, me } = useAuth();
   const url = useRunUrlState();
   const { update, filters } = url;
   const casesQ = useRunCases(projectId, run.id);
@@ -140,6 +147,16 @@ function RunExecution({ run }: { run: RunDTO }) {
   const draftIds = useDraftIds(store);
   const inline = useMediaQuery(INLINE_QUERY);
   const formRef = useRef<ResultFormHandle>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const workRef = useRef<HTMLDivElement>(null);
+  const workWidth = useElementWidth(workRef);
+  const split = useSplitPercent({
+    limits: options.data?.limits.runListPercent,
+    saved: me?.preferences.runListPercent ?? null,
+    containerPx: workWidth,
+    minSecondPx: CASE_PANEL_MIN_PX,
+  });
+  const saveSplit = useSaveSplitPercent();
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [selection, setSelection] = useState<{ key: string; ids: ReadonlySet<number> }>({
@@ -325,8 +342,6 @@ function RunExecution({ run }: { run: RunDTO }) {
   }, [timer]);
 
   // The list and the detail fill the window below the header (each scrolls on its own).
-  const headRef = useRef<HTMLDivElement>(null);
-  const workRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const head = headRef.current;
     const work = workRef.current;
@@ -398,6 +413,14 @@ function RunExecution({ run }: { run: RunDTO }) {
   const openCase = useCallback((id: number) => select(id, 'nearest'), [select]);
   const closeCase = useCallback(() => update({ caseId: null }), [update]);
   const closeDialog = () => setDialog(null);
+
+  // Widths of the two panes and the divider (the list's share is unknown until the options arrive).
+  const splitStyle = {
+    '--run-handle': `${SPLIT_HANDLE_PX}px`,
+    ...(split.percent === null
+      ? {}
+      : { '--run-list-fr': `${split.percent}fr`, '--run-case-fr': `${100 - split.percent}fr` }),
+  } as CSSProperties;
 
   const detail = active ? (
     <RunCasePanel
@@ -509,9 +532,11 @@ function RunExecution({ run }: { run: RunDTO }) {
 
       <div
         ref={workRef}
+        style={splitStyle}
         className={cn(
-          'grid grid-cols-[minmax(0,1fr)] items-start gap-4',
-          inline && 'grid-cols-[minmax(0,1.25fr)_minmax(440px,1fr)]',
+          'grid grid-cols-[minmax(0,1fr)] items-start',
+          inline &&
+            'grid-cols-[minmax(0,var(--run-list-fr,1fr))_var(--run-handle)_minmax(0,var(--run-case-fr,1fr))]',
         )}
       >
         <section
@@ -568,6 +593,18 @@ function RunExecution({ run }: { run: RunDTO }) {
           </div>
           <div className="min-h-0 flex-1">{listBody}</div>
         </section>
+
+        {inline && (
+          <SplitResizer
+            percent={split.percent}
+            bounds={split.bounds}
+            step={split.step}
+            trackPx={split.trackPx}
+            onChange={split.setPercent}
+            onCommit={saveSplit}
+            className={WORK_H}
+          />
+        )}
 
         {inline && (
           // Keyed by the case: a new case starts scrolled to the top.

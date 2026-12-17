@@ -56,6 +56,7 @@ export function userRow(overrides: Partial<User> = {}): User {
     isActive: true,
     signature: null,
     deviceTableView: null,
+    runListPercent: null,
     mustChangePassword: false,
     failedLogins: 0,
     lockedUntil: null,

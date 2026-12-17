@@ -115,7 +115,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'PUT /api/v1/auth/me/preferences': {
     tag: 'Auth',
-    summary: 'Save my preferences (Device under test view; null = project default)',
+    summary:
+      'Save my preferences (Device under test view, Test run list width; null = the default; fields left out keep their value)',
     success: 204,
     response: 'void',
   },

@@ -174,6 +174,7 @@ export const TH_TOASTS: Readonly<Record<string, string>> = {
   'Could not save the view': 'บันทึกมุมมองไม่ได้',
   'Could not save the zone': 'บันทึกโซนไม่ได้',
   'Could not save your view': 'บันทึกมุมมองของคุณไม่ได้',
+  'Could not save the list width': 'บันทึกความกว้างของรายการเคสไม่ได้',
   'Could not send the request': 'ส่งคำขอไม่ได้',
   'Could not set the results': 'ตั้งผลไม่ได้',
   'Could not sign': 'ลงนามไม่ได้',
