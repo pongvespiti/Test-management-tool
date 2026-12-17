@@ -116,6 +116,15 @@ describe('AttachmentsPanel', () => {
     field.remove();
   });
 
+  it('takes pictures only when imagesOnly is on', () => {
+    const { container } = renderPanel({ imagesOnly: true, attachments: [] });
+    expect((container.querySelector('input[type="file"]') as HTMLInputElement).accept).toBe(
+      'image/*',
+    );
+    expect(screen.getByRole('button', { name: 'Upload pictures' })).toBeInTheDocument();
+    expect(screen.getByText(/^Drop pictures here or click to choose/)).toBeInTheDocument();
+  });
+
   it('shows read-only lists without upload', () => {
     renderPanel({ canUpload: false, attachments: [] }, 'viewer');
     expect(screen.getByText('No files attached.')).toBeInTheDocument();

@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { formatDateTime, pluralize } from '@/lib/format';
 import { FieldCaption, LabeledDivider } from '@/components/common/list-controls';
 import { useT } from '@/lib/i18n';
+import { CasePictures } from './case-pictures';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -59,6 +60,7 @@ export function CaseDetailsTab({
       <Field label={t('Precondition')}>
         <MultilineText value={tc.precondition} />
       </Field>
+      <CasePictures caseId={tc.id} />
       {tc.template === 'steps' ? (
         <Field label={`Steps (${steps.length})`}>
           <div className="flex flex-col gap-2">

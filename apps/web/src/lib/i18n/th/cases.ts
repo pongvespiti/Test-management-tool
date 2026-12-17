@@ -18,6 +18,11 @@ export const TH_CASES: Readonly<Record<string, string>> = {
     'เคสสถานะ Draft และ Ready จะเข้าคิวรีวิว เคสที่อยู่ระหว่างรีวิวหรือเลิกใช้แล้วจะถูกข้าม',
   'Submit for review': 'ส่งรีวิว',
   // Case detail
+  'Reference pictures': 'รูปอ้างอิง',
+  'Pictures added here appear as reference pictures when the case is run.':
+    'รูปที่เพิ่มที่นี่จะแสดงเป็นรูปอ้างอิงเมื่อรันเคสนี้',
+  'Drop pictures here or click to choose': 'ลากรูปมาวางที่นี่ หรือคลิกเพื่อเลือก',
+  'No pictures yet.': 'ยังไม่มีรูป',
   'No comments yet': 'ยังไม่มีความเห็น',
   'Discuss the case here. Review notes also appear in this thread.':
     'คุยเรื่องเคสนี้ที่นี่ บันทึกจากการรีวิวจะแสดงในเธรดนี้ด้วย',

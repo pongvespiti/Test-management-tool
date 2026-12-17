@@ -21,11 +21,15 @@ export function PreconditionStrip({
   return (
     <section className="flex flex-col gap-1.5">
       <FieldLabel>{t('Precondition')}</FieldLabel>
-      <div className="flex items-stretch rounded-lg border border-[#edf0f2] bg-[#f8f9fa]">
+      <div className="flex flex-col items-stretch rounded-lg border border-[#edf0f2] bg-[#f8f9fa] sm:flex-row">
         <div className="min-w-0 flex-1 px-3 py-2.5">
           <MultilineText value={precondition} empty="—" rich />
         </div>
-        {aside && <div className="flex items-center border-l px-3 py-2">{aside}</div>}
+        {aside && (
+          <div className="flex items-center border-t px-3 py-2 sm:border-t-0 sm:border-l">
+            {aside}
+          </div>
+        )}
       </div>
     </section>
   );

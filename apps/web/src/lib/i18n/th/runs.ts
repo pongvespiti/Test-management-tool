@@ -288,4 +288,9 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'No topic matches the filter': 'ไม่มีหัวข้อที่ตรงกับตัวกรอง',
   'Choose another topic or sub-topic, or clear the filter.':
     'เลือกหัวข้ออื่นหรือหัวข้อย่อยอื่น หรือล้างตัวกรอง',
+  'Reference pictures ({count})': 'รูปอ้างอิง ({count})',
+  'Click to enlarge': 'คลิกเพื่อขยาย',
+  'Picture {n} of {total}': 'รูปที่ {n} จาก {total}',
+  'Previous picture': 'รูปก่อนหน้า',
+  'Next picture': 'รูปถัดไป',
 };
