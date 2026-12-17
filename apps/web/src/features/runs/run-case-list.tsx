@@ -55,8 +55,8 @@ interface Props {
 }
 
 const TH =
-  'sticky top-0 z-[2] h-[34px] border-b border-[#e3e6ea] bg-[#f8f9fa] px-2 text-left text-xs font-semibold whitespace-nowrap text-[#5c6670] first:pl-3.5';
-const TD = 'overflow-hidden border-b border-[#edf0f2] px-2 align-middle first:pl-3.5';
+  'sticky top-0 z-[2] h-[34px] border-b border-border bg-muted px-2 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground first:pl-3.5';
+const TD = 'overflow-hidden border-b border-divider px-2 align-middle first:pl-3.5';
 
 /**
  * Cases of the run grouped by section. Rows have fixed heights and only the rows near the visible
@@ -280,7 +280,7 @@ function GroupRow({
       <th
         colSpan={cols}
         scope="colgroup"
-        className="overflow-hidden border-b border-[#e3e6ea] bg-[#f1f3f5] py-0 pr-2 pl-3.5 text-left text-xs font-semibold whitespace-nowrap text-[#343a40]"
+        className="overflow-hidden border-b border-border bg-secondary py-0 pr-2 pl-3.5 text-left text-xs font-semibold whitespace-nowrap text-foreground"
       >
         <div className="flex min-w-0 items-center gap-1.5">
           {selection && (
@@ -297,7 +297,7 @@ function GroupRow({
             aria-expanded={!collapsed}
             onClick={() => onToggle(group.key)}
             title={label}
-            className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md px-1 hover:bg-[#e9ecef] focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md px-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"
           >
             {collapsed ? (
               <ChevronRight className="size-3.5 shrink-0" aria-hidden />
@@ -345,8 +345,8 @@ const CaseRow = memo(function CaseRow({
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onOpen(rc.id)}
       className={cn(
-        'h-[52px] cursor-pointer bg-white hover:bg-[#f8f9fa] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-selected:bg-[#e7f5ff] aria-selected:[&>td:first-child]:shadow-[inset_3px_0_0_#1971c2]',
-        checked && 'bg-[#f3f9ff]',
+        'h-[52px] cursor-pointer bg-card hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-selected:bg-accent aria-selected:[&>td:first-child]:shadow-[inset_3px_0_0_var(--primary)]',
+        checked && 'bg-accent/50',
       )}
     >
       {selectable && (
@@ -359,7 +359,7 @@ const CaseRow = memo(function CaseRow({
         </td>
       )}
       <td className={TD}>
-        <div className="truncate font-mono text-xs font-semibold text-[#343a40]">
+        <div className="truncate font-mono text-xs font-semibold text-foreground">
           {rc.displayId}
         </div>
       </td>
@@ -375,7 +375,7 @@ const CaseRow = memo(function CaseRow({
         {rc.defectCount > 0 && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#495057]">
+              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground">
                 <Bug className="size-3.5" aria-hidden />
                 {rc.defectCount}
                 <span className="sr-only"> {t('linked defects')}</span>

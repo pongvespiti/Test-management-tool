@@ -143,4 +143,12 @@ describe('RunCaseList', () => {
     await user.click(screen.getByRole('row', { name: /UOT-003/ }));
     expect(onOpen).toHaveBeenCalledWith(103);
   });
+
+  it('uses theme tokens for its surfaces and borders, not fixed colours', () => {
+    const { container } = renderList(selection());
+    const row = screen.getByRole('row', { name: /UOT-001/ });
+    expect(row).toHaveClass('bg-card', 'hover:bg-muted', 'aria-selected:bg-accent');
+    const html = container.innerHTML;
+    expect(html).not.toMatch(/bg-white|#[0-9a-fA-F]{3,6}/);
+  });
 });

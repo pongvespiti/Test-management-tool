@@ -30,4 +30,37 @@ describe('page help content', () => {
       .join('\n');
     expect(HELP_KEYS.filter((k) => !src.includes(`help="${k}"`))).toEqual([]);
   });
+
+  it('explains the new Run page layout in both languages', () => {
+    const parts = {
+      en: [
+        /divider/i,
+        /remembered/i,
+        /flat list/i,
+        /More row/,
+        /enlarge/i,
+        /five tabs/i,
+        /uploaded/i,
+        /dot/i,
+      ],
+      th: [
+        /ลาก/,
+        /จำความกว้าง/,
+        /รายการเรียบ/,
+        /เพิ่มเติม/,
+        /ขยาย/,
+        /5 แท็บ/,
+        /อัปโหลด/,
+        /จุดสีเหลือง/,
+        /ความคิดเห็น/,
+      ],
+    } as const;
+    for (const locale of ['en', 'th'] as const) {
+      const text = HELP.run[locale].steps.join('\n');
+      for (const re of parts[locale])
+        expect([locale, String(re), re.test(text)]).toEqual([locale, String(re), true]);
+    }
+    expect(HELP.run.en.note).toMatch(/GUI test/);
+    expect(HELP.run.th.note).toMatch(/GUI test/);
+  });
 });
