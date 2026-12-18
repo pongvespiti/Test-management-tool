@@ -457,6 +457,63 @@ describe('attachments', () => {
     expect(rc.attachments.map((a) => a.fileName)).toEqual(['screen.PNG', 'ผลทดสอบ.csv']);
   });
 
+  it('ties a file to one step of a run case and validates the step', async () => {
+    const rc = rcs[2]!;
+    await t.prisma.db.runCase.update({
+      where: { id: rc.id },
+      data: {
+        steps: [
+          { action: 'Press', expected: 'Beep', sharedStepName: null },
+          { action: 'Release', expected: 'Silence', sharedStepName: null },
+        ],
+      },
+    });
+    const url = `${P}/attachments`;
+    const send = (fields: Record<string, string>) =>
+      upload(t, tester, url, { fields, file: { name: 'step.txt', content: 'x' } });
+    const step = expectBody<AttachmentDTO>(
+      await send({ entityType: 'run_case', entityId: String(rc.id), stepIndex: '1' }),
+      201,
+    );
+    expect(step.stepIndex).toBe(1);
+    const whole = expectBody<AttachmentDTO>(
+      await send({ entityType: 'run_case', entityId: String(rc.id) }),
+      201,
+    );
+    expect(whole.stepIndex).toBeNull();
+    const list = expectBody<AttachmentDTO[]>(
+      await viewer.get(`${P}/attachments?entityType=run_case&entityId=${rc.id}`),
+      200,
+    );
+    expect(list.map((a) => a.stepIndex)).toEqual([1, null]);
+    const detail = expectBody<RunCaseDetailDTO>(await viewer.get(`${P}/run-cases/${rc.id}`), 200);
+    expect(detail.attachments.map((a) => a.stepIndex)).toEqual([1, null]);
+
+    const outOfRange = await send({
+      entityType: 'run_case',
+      entityId: String(rc.id),
+      stepIndex: '2',
+    });
+    expect(outOfRange.status).toBe(422);
+    expect(errorCode(outOfRange)).toBe('BAD_STEP');
+    expect(
+      (await send({ entityType: 'run_case', entityId: String(rc.id), stepIndex: '-1' })).status,
+    ).toBe(400);
+    const wrongEntity = await send({
+      entityType: 'defect',
+      entityId: String(rcs[0]!.id),
+      stepIndex: '0',
+    });
+    expect(errorCode(wrongEntity)).toBe('BAD_STEP');
+    const noSteps = await send({
+      entityType: 'run_case',
+      entityId: String(rcs[1]!.id),
+      stepIndex: '0',
+    });
+    expect(errorCode(noSteps)).toBe('BAD_STEP');
+    expect((await tester.delete(`${P}/attachments/${step.id}`)).status).toBe(204);
+  });
+
   it('rejects blocked types, missing files, bad targets and other projects', async () => {
     const url = `${P}/attachments`;
     const html = await upload(t, tester, url, {

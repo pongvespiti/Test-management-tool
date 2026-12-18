@@ -92,10 +92,13 @@ export function useUploadAttachment(projectId: number) {
       entityId,
       file,
       fileName,
+      stepIndex,
       onProgress,
     }: {
       entityType: AttachableType;
       entityId: number;
+      /** 0-based step of a run case the file belongs to; leave out for the whole case. */
+      stepIndex?: number;
       file: Blob;
       /** Name for blobs without one (pasted screenshots). */
       fileName?: string;
@@ -104,6 +107,7 @@ export function useUploadAttachment(projectId: number) {
       const fd = new FormData();
       fd.append('entityType', entityType);
       fd.append('entityId', String(entityId));
+      if (stepIndex !== undefined) fd.append('stepIndex', String(stepIndex));
       const name = fileName ?? (file instanceof File ? file.name : 'file');
       fd.append('file', file, name);
       // Streamed past the /api proxy so large screen recordings are not held in memory.

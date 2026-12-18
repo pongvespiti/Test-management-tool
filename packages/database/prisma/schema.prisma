@@ -712,6 +712,8 @@ model Attachment {
   projectId   Int                  @map("project_id")
   entityType  AttachmentEntityType @map("entity_type")
   entityId    Int?                 @map("entity_id")
+  /// Run-case attachments only: 0-based index of the step the picture or video belongs to; null = the whole case.
+  stepIndex   Int?                 @map("step_index")
   fileName    String               @map("file_name")
   mimeType    String               @map("mime_type")
   sizeBytes   BigInt               @map("size_bytes")

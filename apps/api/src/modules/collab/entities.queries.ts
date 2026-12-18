@@ -19,6 +19,8 @@ export interface EntityInfo {
   permission: 'comment' | 'commentDefects' | 'commentReports' | 'editReports';
   /** Test report comments: the report's review row. */
   review?: { id: number; topic: string; planId: number };
+  /** Run cases: number of steps (a file can be tied to one of them). */
+  stepCount?: number;
 }
 
 /** Who may add to a comment thread (or put files on a comment) of this kind. */
@@ -40,7 +42,8 @@ export async function resolveEntity(
   switch (entityType) {
     case 'run_case': {
       const { rc, plan } = await getRunCaseInProject(db, projectId, entityId);
-      return { label: rc.displayId, plan, permission: 'comment' };
+      const stepCount = Array.isArray(rc.steps) ? rc.steps.length : 0;
+      return { label: rc.displayId, plan, permission: 'comment', stepCount };
     }
     case 'plan': {
       const plan = await getPlanInProject(db, projectId, entityId);

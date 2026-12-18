@@ -9,7 +9,13 @@ import {
   type AttachmentFieldsInput,
 } from '@tmt/shared';
 import type { Request } from 'express';
-import { AppException, conflict, forbidden, notFound } from '../../common/errors/app.exception.js';
+import {
+  AppException,
+  conflict,
+  forbidden,
+  notFound,
+  unprocessable,
+} from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { loadUserRefs } from '../../common/users/user-refs.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -20,7 +26,25 @@ import { StorageService } from '../storage/storage.service.js';
 import { UploadService, type DiskMultipartFile } from '../storage/upload.service.js';
 import { toAttachmentDTO } from './attachments.mapper.js';
 import { attachmentsOf } from './attachments.queries.js';
-import { evidenceLocked, isLockedByPlan, resolveEntity } from './entities.queries.js';
+import {
+  evidenceLocked,
+  isLockedByPlan,
+  resolveEntity,
+  type EntityInfo,
+} from './entities.queries.js';
+
+/** A step index only fits a run case and must point at one of its steps (422 BAD_STEP). */
+function assertStepIndex(
+  entityType: string,
+  stepIndex: number | undefined,
+  target: EntityInfo,
+): void {
+  if (stepIndex === undefined) return;
+  if (entityType !== 'run_case')
+    throw unprocessable('BAD_STEP', 'A step can only be set for files on a run case');
+  if (stepIndex >= (target.stepCount ?? 0))
+    throw unprocessable('BAD_STEP', `The run case has no step ${stepIndex + 1}`);
+}
 
 /** A stored attachment opened for download. */
 export interface AttachmentFile {
@@ -80,12 +104,14 @@ export class AttachmentsService {
           `This action needs the ${requiredRole(target.permission)} role in project ${ctx.key}`,
         );
       if (isLockedByPlan(fields.entityType, target)) throw evidenceLocked(target.plan?.docNo);
+      assertStepIndex(fields.entityType, fields.stepIndex, target);
       row = await db.$transaction(async (tx) => {
         const a = await tx.attachment.create({
           data: {
             projectId: ctx.id,
             entityType: fields.entityType,
             entityId: fields.entityId,
+            stepIndex: fields.stepIndex ?? null,
             fileName: upload.fileName,
             mimeType: upload.mimeType,
             sizeBytes: upload.stored.sizeBytes,

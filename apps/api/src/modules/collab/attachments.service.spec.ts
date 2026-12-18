@@ -102,6 +102,7 @@ describe('AttachmentsService', () => {
           projectId: 10,
           entityType: 'run_case',
           entityId: 50,
+          stepIndex: null,
           fileName: 'shot.png',
           mimeType: 'image/png',
           sizeBytes: 3,
@@ -117,6 +118,46 @@ describe('AttachmentsService', () => {
         summary: 'Attached shot.png to MBS-036',
       });
       expect(storage.removeMany).not.toHaveBeenCalled();
+    });
+
+    it('stores the step index of a run case file and rejects a bad one', async () => {
+      mock.db.runCase.findFirst.mockResolvedValue({
+        ...runCaseRow({
+          id: 50,
+          displayId: 'MBS-036',
+          steps: [{ action: 'a', expected: 'b', sharedStepName: null }],
+        }),
+        run: { ...runRow(), plan: planRow({ docNo: 'D-1', status: 'in_progress' }) },
+      } as never);
+      mock.db.attachment.create.mockResolvedValue(
+        attachmentRow({ entityType: 'run_case', stepIndex: 0 }),
+      );
+      const dto = await service.upload(projectCtx(), authUser(), multipart, file, {
+        entityType: 'run_case',
+        entityId: 50,
+        stepIndex: 0,
+      });
+      expect(dto.stepIndex).toBe(0);
+      expect(mock.db.attachment.create.mock.calls[0]![0].data).toMatchObject({ stepIndex: 0 });
+      await expect(
+        service.upload(projectCtx(), authUser(), multipart, file, {
+          entityType: 'run_case',
+          entityId: 50,
+          stepIndex: 1,
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_STEP' });
+      expect(storage.removeMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a step index on an entity that is not a run case', async () => {
+      mock.db.defect.findFirst.mockResolvedValue({ id: 30, seq: 1 } as never);
+      await expect(
+        service.upload(projectCtx(), authUser(), multipart, file, {
+          entityType: 'defect',
+          entityId: 30,
+          stepIndex: 0,
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_STEP' });
     });
 
     it('removes the stored file when the target is locked or missing', async () => {

@@ -250,6 +250,7 @@ export function attachmentRow(overrides: Partial<Attachment> = {}): Attachment {
     projectId: 10,
     entityType: 'defect',
     entityId: 30,
+    stepIndex: null,
     fileName: 'screen.png',
     mimeType: 'image/png',
     sizeBytes: 2048n,

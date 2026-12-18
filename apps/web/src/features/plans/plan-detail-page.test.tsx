@@ -234,6 +234,7 @@ describe('PlanDetailPage', () => {
       id: 'abc',
       entityType: 'plan' as const,
       entityId: 7,
+      stepIndex: null,
       fileName: 'signed.pdf',
       mimeType: 'application/pdf',
       sizeBytes: 2048,

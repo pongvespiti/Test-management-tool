@@ -27,11 +27,13 @@ export function CaseEvidence({
   const t = useT();
   const { projectId } = useProject();
   const detail = useRunCase(projectId, rc.id);
+  // Files of one step are shown on that step, so they are not listed twice.
+  const caseFiles = detail.data?.attachments.filter((a) => a.stepIndex === null);
   return (
     <section className="flex flex-col gap-2">
       <FieldLabel>
         {t('Evidence (')}
-        {detail.data?.attachments.length ?? rc.attachmentCount})
+        {caseFiles?.length ?? rc.attachmentCount})
       </FieldLabel>
       {detail.isError ? (
         <ErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />
@@ -39,7 +41,7 @@ export function CaseEvidence({
         <AttachmentsPanel
           entityType="run_case"
           entityId={rc.id}
-          attachments={detail.data?.attachments ?? []}
+          attachments={caseFiles ?? []}
           canUpload={canUpload}
           pasteToUpload={pasteToUpload}
           tiles={tiles}

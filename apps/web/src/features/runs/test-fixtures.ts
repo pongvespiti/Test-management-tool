@@ -172,6 +172,7 @@ export function makeAttachment(overrides: Partial<AttachmentDTO> = {}): Attachme
     id: 'a1',
     entityType: 'run_case',
     entityId: 101,
+    stepIndex: null,
     fileName: 'screen.png',
     mimeType: 'image/png',
     sizeBytes: 2048,

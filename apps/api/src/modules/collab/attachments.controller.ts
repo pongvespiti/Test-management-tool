@@ -20,6 +20,7 @@ import {
   queryBool,
   type AttachmentDTO,
   type AttachmentFieldsInput,
+  type AttachmentTargetInput,
 } from '@tmt/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -67,7 +68,7 @@ export class AttachmentsController {
   @ApiErrorCodes('BAD_ENTITY')
   list(
     @CurrentProject() ctx: ProjectContext,
-    @Query({ schema: listAttachmentsQuerySchema }) q: AttachmentFieldsInput,
+    @Query({ schema: listAttachmentsQuerySchema }) q: AttachmentTargetInput,
   ): Promise<AttachmentDTO[]> {
     return this.attachments.list(ctx.id, q.entityType, q.entityId);
   }
@@ -75,8 +76,12 @@ export class AttachmentsController {
   /** Uploads evidence (any non-executable file ≤ MAX_ATTACHMENT_MB, streamed to disk) to an entity of the project. */
   @Post()
   @ProjectPermission('read')
-  @LargeFileUpload({ entityType: { type: 'string' }, entityId: { type: 'string' } })
-  @ApiErrorCodes('BAD_ENTITY', 'PLAN_LOCKED', ...UPLOAD_ERRORS)
+  @LargeFileUpload({
+    entityType: { type: 'string' },
+    entityId: { type: 'string' },
+    stepIndex: { type: 'string' },
+  })
+  @ApiErrorCodes('BAD_ENTITY', 'BAD_STEP', 'PLAN_LOCKED', ...UPLOAD_ERRORS)
   upload(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,

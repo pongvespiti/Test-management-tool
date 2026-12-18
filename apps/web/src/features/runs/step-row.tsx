@@ -1,16 +1,19 @@
 'use client';
 
 import type { ResultStatus, RunStepDTO, StepResultDTO } from '@tmt/shared';
-import { Pencil } from 'lucide-react';
+import { Camera, Pencil } from 'lucide-react';
 import { ResultBadge } from '@/components/common/badges';
 import { MultilineText } from '@/components/common/multiline-text';
+import { Kbd } from '@/components/ui/kbd';
 import { Textarea } from '@/components/ui/textarea';
 import { RESULT_LABELS } from '@/lib/labels';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { missingNote, type StepStatus } from './step-flow';
 import { StepResultButtons } from './step-result-buttons';
+import { StepAttachButton, StepEvidenceBadge, StepTiles } from './step-evidence';
 import { STEP_TONES } from './step-tones';
+import type { StepEvidence } from './use-step-evidence';
 
 interface Props {
   index: number;
@@ -22,6 +25,8 @@ interface Props {
   current: boolean;
   /** A save was refused for a missing NG note: show the message under an empty NG note. */
   attempted: boolean;
+  /** Pictures and videos of the steps of this case. */
+  evidence: StepEvidence;
   onPick: (status: StepStatus) => void;
   onSelect: () => void;
   onNote: (text: string) => void;
@@ -125,9 +130,13 @@ function NoteRow({
   result,
   editable,
   attempted,
+  evidence,
   onNote,
   onNoteEnter,
-}: Pick<Props, 'index' | 'look' | 'result' | 'editable' | 'attempted' | 'onNote' | 'onNoteEnter'>) {
+}: Pick<
+  Props,
+  'index' | 'look' | 'result' | 'editable' | 'attempted' | 'evidence' | 'onNote' | 'onNoteEnter'
+>) {
   const t = useT();
   const ng = result.status === 'ng';
   if (!editable) {
@@ -162,36 +171,64 @@ function NoteRow({
             <span className="text-xs font-normal text-muted-foreground">{t('Optional')}</span>
           )}
         </label>
-        <Textarea
-          id={id}
-          data-step-note={index}
-          rows={1}
-          maxLength={10000}
-          aria-invalid={empty}
-          aria-required={ng}
-          className={cn('max-h-48 min-h-9 bg-card', empty && 'border-destructive')}
-          value={result.actual}
-          onChange={(e) => onNote(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (
-              e.key !== 'Enter' ||
-              e.shiftKey ||
-              e.ctrlKey ||
-              e.metaKey ||
-              e.nativeEvent.isComposing
-            )
-              return;
-            e.preventDefault();
-            onNoteEnter();
-          }}
-        />
+        <div className="flex items-start gap-2">
+          <Textarea
+            id={id}
+            data-step-note={index}
+            rows={1}
+            maxLength={10000}
+            aria-invalid={empty}
+            aria-required={ng}
+            className={cn('max-h-48 min-h-9 bg-card', empty && 'border-destructive')}
+            value={result.actual}
+            onChange={(e) => onNote(e.currentTarget.value)}
+            onPaste={(e) => {
+              const images = Array.from(e.clipboardData.files).filter((f) =>
+                f.type.startsWith('image/'),
+              );
+              // Text copied from Excel also carries an image: then paste the text.
+              if (!evidence.canUpload || images.length === 0) return;
+              if (Array.from(e.clipboardData.types).includes('text/plain')) return;
+              e.preventDefault();
+              e.stopPropagation();
+              evidence.paste(index, images);
+            }}
+            onKeyDown={(e) => {
+              if (
+                e.key !== 'Enter' ||
+                e.shiftKey ||
+                e.ctrlKey ||
+                e.metaKey ||
+                e.nativeEvent.isComposing
+              )
+                return;
+              e.preventDefault();
+              onNoteEnter();
+            }}
+          />
+          {ng && evidence.canUpload && (
+            <StepAttachButton index={index} evidence={evidence} variant="button" />
+          )}
+        </div>
         {empty && attempted && (
           <p role="alert" className="mt-1 text-xs text-destructive">
             {t('Write what was different before saving.')}
           </p>
         )}
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t('Enter: next step · Shift+Enter: new line')}
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <Kbd>Enter</Kbd> {t('save and go to next step')} · <Kbd>Shift+Enter</Kbd>{' '}
+            {t('new line')}
+          </span>
+          {evidence.canUpload && (
+            <span className="inline-flex items-center gap-1">
+              <Camera aria-hidden className="size-3.5" />
+              {t('Pictures and videos are saved with')}
+              <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-semibold text-destructive">
+                {t('Step {n}', { n: index + 1 })}
+              </span>
+            </span>
+          )}
         </p>
       </td>
     </tr>
@@ -200,13 +237,20 @@ function NoteRow({
 
 /** One step of the steps table (the row, and the note row under it for NG / Blocked). */
 export function StepRow(all: Props) {
-  const { index, step, result, editable } = all;
+  const { index, step, result, editable, evidence } = all;
   const current = editable && all.current;
   const props = { ...all, current };
   const t = useT();
   const tone = STEP_TONES[result.status];
   const judged = result.status !== 'untested';
   const showNote = result.status === 'ng' || result.status === 'blocked' || result.actual !== '';
+  const files = evidence.forStep(index).length;
+  const showAttachLink =
+    editable &&
+    evidence.canUpload &&
+    result.status !== 'ng' &&
+    (current || result.status === 'blocked');
+  const showEvidenceRow = files > 0 || evidence.pendingFor(index).length > 0;
   const look = cn(
     'border-l-4 border-l-transparent',
     tone && judged && !current && `${tone.tint} ${tone.edge}`,
@@ -231,6 +275,7 @@ export function StepRow(all: Props) {
                 {t('Current')}
               </span>
             )}
+            <StepEvidenceBadge count={files} />
           </div>
           {step.sharedStepName && (
             <span
@@ -243,12 +288,26 @@ export function StepRow(all: Props) {
         </td>
         <td className="px-2 py-3 pr-4 text-sm">
           <MultilineText value={step.expected} rich />
+          {showAttachLink && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <StepAttachButton index={index} evidence={evidence} variant="link" />
+              <span className="text-xs text-muted-foreground">· {t('saved with this step')}</span>
+            </div>
+          )}
         </td>
         <td className="px-2 py-3 text-right">
           <ResultCell {...props} />
         </td>
       </tr>
       {showNote && <NoteRow {...props} look={look} />}
+      {showEvidenceRow && (
+        <tr className={look}>
+          <td />
+          <td colSpan={3} className="pb-3 pr-3">
+            <StepTiles index={index} evidence={evidence} />
+          </td>
+        </tr>
+      )}
     </>
   );
 }

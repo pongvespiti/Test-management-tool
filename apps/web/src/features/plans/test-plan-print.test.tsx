@@ -122,6 +122,7 @@ describe('printed test plan', () => {
       id: 'att-77',
       entityType: 'plan_row_device',
       entityId: 11,
+      stepIndex: null,
       fileName: 'rack.png',
       mimeType: 'image/png',
       sizeBytes: 10,

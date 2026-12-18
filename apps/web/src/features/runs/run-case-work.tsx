@@ -6,6 +6,7 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { CommentsPanel } from '../collab/comments-panel';
 import { CaseDefects } from './case-defects';
 import { CaseEvidence } from './case-evidence';
+import { useStepEvidence } from './use-step-evidence';
 import { CaseHistory, CaseOtherRuns } from './case-history';
 import { CaseTabBar, type CaseTab } from './case-tabs';
 import { ResultFields } from './result-fields';
@@ -65,6 +66,7 @@ export function RunCaseWork({
   useLayoutEffect(() => {
     flowRef.current = flow;
   });
+  const stepEvidence = useStepEvidence(rc.id, editable);
   const results = form.draft.stepResults;
   const allJudged = results.length > 0 && results.every((r) => r.status !== 'untested');
   const suggested = allJudged ? suggestStatusFromSteps(results.map((r) => r.status)) : null;
@@ -98,6 +100,7 @@ export function RunCaseWork({
           flow={flow}
           suggestion={suggestion}
           containerRef={stepsRef}
+          evidence={stepEvidence}
           onNote={(i, actual) => flow.setNote(i, actual)}
           onGoToResult={goToResult}
         />

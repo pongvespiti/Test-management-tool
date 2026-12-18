@@ -22,6 +22,7 @@ describe('resolveEntity', () => {
       label: 'MBS-036',
       plan,
       permission: 'comment',
+      stepCount: 0,
     });
     expect(db.runCase.findFirst.mock.calls[0]![0]!.where).toEqual({
       id: 50,

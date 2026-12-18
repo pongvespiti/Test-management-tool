@@ -387,6 +387,8 @@ export interface AttachmentDTO {
   id: string;
   entityType: AttachmentEntityType;
   entityId: number | null;
+  /** Run-case files only: 0-based step the file belongs to; null = the whole case. */
+  stepIndex: number | null;
   fileName: string;
   mimeType: string;
   sizeBytes: number;

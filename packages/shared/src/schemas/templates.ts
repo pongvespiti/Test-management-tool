@@ -46,7 +46,7 @@ export const lookupUsersQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
 });
 
-export const attachmentFieldsSchema = z.object({
+export const listAttachmentsQuerySchema = z.object({
   entityType: z.enum([
     'run_case',
     'defect',
@@ -58,9 +58,13 @@ export const attachmentFieldsSchema = z.object({
   ]),
   entityId: idSchema,
 });
-export type AttachmentFieldsInput = z.infer<typeof attachmentFieldsSchema>;
+export type AttachmentTargetInput = z.infer<typeof listAttachmentsQuerySchema>;
 
-export const listAttachmentsQuerySchema = attachmentFieldsSchema;
+/** Upload fields: the target plus, for run cases, the step (0-based) the file belongs to. */
+export const attachmentFieldsSchema = listAttachmentsQuerySchema.extend({
+  stepIndex: z.coerce.number().int().min(0).optional(),
+});
+export type AttachmentFieldsInput = z.infer<typeof attachmentFieldsSchema>;
 
 export const activityQuerySchema = z.object({
   entityType: z.string().max(40).optional(),

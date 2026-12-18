@@ -12,6 +12,7 @@ import { isJudged } from './step-flow';
 import { StepRow } from './step-row';
 import { STEP_TONES } from './step-tones';
 import type { useStepFlow } from './use-step-flow';
+import type { StepEvidence } from './use-step-evidence';
 
 type Flow = ReturnType<typeof useStepFlow>;
 
@@ -25,7 +26,7 @@ function Progress({ results, current }: { results: StepResultDTO[]; current: num
           : current === i
             ? 'bg-primary'
             : 'bg-border';
-        return <span key={i} className={cn('h-1.5 w-6 rounded-full', fill)} />;
+        return <span key={i} className={cn('h-1.5 w-5 shrink rounded-full', fill)} />;
       })}
     </span>
   );
@@ -34,7 +35,7 @@ function Progress({ results, current }: { results: StepResultDTO[]; current: num
 function Legend() {
   const t = useT();
   return (
-    <span className="flex items-center gap-3 text-sm text-muted-foreground">
+    <span className="hidden items-center gap-3 text-sm text-muted-foreground @[56rem]:flex">
       {t('Step result:')}
       {(['ok', 'ng', 'blocked'] as const).map((s) => {
         const tone = STEP_TONES[s]!;
@@ -167,6 +168,7 @@ export function StepsTable({
   flow,
   suggestion,
   containerRef,
+  evidence,
   onNote,
   onGoToResult,
 }: {
@@ -178,6 +180,8 @@ export function StepsTable({
   suggestion: ResultStatus | null;
   /** Same ref the flow hook was given (to find note boxes and rows). */
   containerRef: RefObject<HTMLElement | null>;
+  /** Pictures and videos of the steps (upload, tiles, delete). */
+  evidence: StepEvidence;
   onNote: (index: number, text: string) => void;
   onGoToResult: () => void;
 }) {
@@ -185,18 +189,21 @@ export function StepsTable({
   const judgedCount = results.filter(isJudged).length;
   const allJudged = judgedCount === steps.length;
   return (
-    <section ref={containerRef} className="overflow-hidden rounded-xl border bg-card shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
+    <section
+      ref={containerRef}
+      className="@container overflow-hidden rounded-xl border bg-card shadow-card"
+    >
+      <div className="flex items-center justify-between gap-x-4 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
           <h3 className="text-base font-bold">
             {t('Steps')} ({steps.length})
           </h3>
           <Progress results={results} current={editable ? flow.current : null} />
-          <span className="text-sm text-muted-foreground">
+          <span className="truncate text-sm text-muted-foreground">
             {t('{judged} of {total} steps judged', { judged: judgedCount, total: steps.length })}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex shrink-0 items-center gap-x-4">
           {editable &&
             (allJudged ? (
               <Button type="button" variant="outline" size="sm" disabled>
@@ -249,6 +256,7 @@ export function StepsTable({
               editable={editable}
               current={flow.current === i}
               attempted={flow.attempted}
+              evidence={evidence}
               onPick={(status) => flow.judge(i, status, true)}
               onSelect={() => flow.setCurrent(i)}
               onNote={(text) => onNote(i, text)}

@@ -12,6 +12,7 @@ export function toAttachmentDTO(a: Attachment, users: Map<number, UserRef>): Att
     id: a.id,
     entityType: a.entityType,
     entityId: a.entityId,
+    stepIndex: a.stepIndex,
     fileName: a.fileName,
     mimeType: a.mimeType,
     sizeBytes: Number(a.sizeBytes),
