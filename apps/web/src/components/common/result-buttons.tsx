@@ -21,6 +21,7 @@ export function ResultButtons({
   disabled,
   compact = false,
   statuses = EXECUTED_STATUSES,
+  suggested = null,
 }: {
   value: ResultStatus | null;
   onChange: (status: ExecutedStatus) => void;
@@ -28,6 +29,8 @@ export function ResultButtons({
   /** Smaller buttons for table rows. */
   compact?: boolean;
   statuses?: readonly ExecutedStatus[];
+  /** Result to point out (the one the steps suggest); the tester still presses it. */
+  suggested?: ExecutedStatus | null;
 }) {
   const t = useT();
   return (
@@ -43,7 +46,9 @@ export function ResultButtons({
             disabled={disabled}
             onClick={() => onChange(s)}
             title={`${RESULT_LABELS[s]} (${RESULT_SHORTCUTS[s]})`}
+            data-suggested={suggested === s ? 'true' : undefined}
             className={cn(
+              suggested === s && 'ring-2 ring-primary ring-offset-2',
               'inline-flex items-center justify-center gap-2 rounded-lg border font-bold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55',
               compact ? 'h-8 min-w-16 px-2 text-[13px]' : 'h-11 min-w-24 px-3 text-sm',
             )}

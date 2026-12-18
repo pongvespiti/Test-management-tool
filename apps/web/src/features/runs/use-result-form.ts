@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { translateNow } from '@/lib/i18n';
-import { notifyError } from '@/lib/notify';
+import { notifyError, notifyWarning } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import { useSetResult } from '@/services/runs';
 import {
@@ -34,6 +34,11 @@ export interface ResultFormHandle {
   getDraft: () => ResultDraft;
   /** Adds away time the tester chose to count as waiting time. */
   addWaiting: (seconds: number) => void;
+  /**
+   * The Run page offers every key press first; true = the steps table used it (1 / 2 / 3, Shift+1,
+   * arrows, Ctrl+Z). Only the normal case panel has it.
+   */
+  stepKey?: (e: KeyboardEvent) => boolean;
 }
 
 export interface UseResultFormOptions {
@@ -44,6 +49,10 @@ export interface UseResultFormOptions {
   editable: boolean;
   /** Select the next case of the list (Save & next). */
   onNext: () => void;
+  /** Saving is refused while an NG step has no note (the Run page's steps table). */
+  requireNgNote?: boolean;
+  /** Called with the first NG step that has no note when a save was refused. */
+  onMissingNote?: (stepIndex: number) => void;
 }
 
 /** Everything a result form shows or does; the panels only draw it. */
@@ -60,6 +69,8 @@ export interface ResultFormState {
   running: boolean;
   update: (patch: Partial<ResultDraft>) => void;
   setStepResult: (index: number, patch: Partial<StepResultDTO>) => void;
+  /** Replaces all step results at once (Mark all OK, Undo). */
+  setStepResults: (results: StepResultDTO[]) => void;
   setStatus: (status: ExecutedStatus) => void;
   save: (next: boolean) => void;
   addWaiting: (seconds: number) => void;
@@ -80,7 +91,15 @@ export interface ResultFormState {
  * shows the result in tabs must keep this hook mounted while the tabs change.
  */
 export function useResultForm(
-  { rc, runId, store, editable, onNext }: UseResultFormOptions,
+  {
+    rc,
+    runId,
+    store,
+    editable,
+    onNext,
+    requireNgNote = false,
+    onMissingNote,
+  }: UseResultFormOptions,
   ref?: Ref<ResultFormHandle>,
 ): ResultFormState {
   const { projectId } = useProject();
@@ -176,6 +195,9 @@ export function useResultForm(
       };
     });
 
+  const setStepResults = (stepResults: StepResultDTO[]) =>
+    setEdit((cur) => ({ ...(cur ?? base), stepResults }));
+
   const addWaiting = (seconds: number) => {
     if (!editable || seconds <= 0) return;
     setEdit((cur) => {
@@ -189,6 +211,16 @@ export function useResultForm(
     const d = pauseTimer(draftRef.current);
     const b = baseRef.current;
     const changed = !sameDraft(d, b);
+    if (requireNgNote && changed) {
+      const missing = d.stepResults.findIndex((r) => r.status === 'ng' && r.actual.trim() === '');
+      if (missing >= 0) {
+        notifyWarning(
+          translateNow('Step {n} is NG: write what was different first', { n: missing + 1 }),
+        );
+        onMissingNote?.(missing);
+        return;
+      }
+    }
     // Only time was counted and no result chosen: moving on keeps the time as a draft.
     const onlyTime =
       d.status === 'untested' &&
@@ -295,6 +327,7 @@ export function useResultForm(
     running,
     update,
     setStepResult,
+    setStepResults,
     setStatus,
     save,
     addWaiting,

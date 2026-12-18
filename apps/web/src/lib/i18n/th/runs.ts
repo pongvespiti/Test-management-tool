@@ -1,5 +1,28 @@
 /** Thai wording of the Test run pages, the run report and Exploratory sessions. */
 export const TH_RUNS: Readonly<Record<string, string>> = {
+  // Steps table (normal case panel)
+  Suggested: 'แนะนำ',
+  'What was different?': 'ต่างจากที่คาดไว้อย่างไร?',
+  'Required for NG': 'บังคับเมื่อ NG',
+  Optional: 'ไม่บังคับ',
+  'Write what was different before saving.': 'เขียนสิ่งที่ต่างไปก่อนบันทึก',
+  'Enter: next step · Shift+Enter: new line': 'Enter: ขั้นถัดไป · Shift+Enter: ขึ้นบรรทัดใหม่',
+  Current: 'ขั้นปัจจุบัน',
+  'Change step': 'แก้ไข',
+  'Step result:': 'ผลของขั้นตอน:',
+  'Hint: step results are optional — you can also set the case result directly below':
+    'คำแนะนำ: ผลรายขั้นตอนไม่บังคับ — ตั้งผลของเคสด้านล่างได้เลย',
+  'Case result': 'ผลของเคส',
+  'highlighted below': 'เน้นไว้ด้านล่าง',
+  'OK / NG / Blocked': 'OK / NG / Blocked',
+  'move between steps': 'เลื่อนระหว่างขั้นตอน',
+  'mark all OK': 'ทุกขั้นตอน OK',
+  'NG needs a note · Blocked note is optional': 'NG ต้องมีหมายเหตุ · Blocked ไม่บังคับ',
+  '{judged} of {total} steps judged': 'ตัดสินแล้ว {judged} จาก {total} ขั้นตอน',
+  'All steps judged': 'ตัดสินครบทุกขั้นตอนแล้ว',
+  'Mark all OK': 'ทุกขั้นตอน OK',
+  'Step {n} is NG: write what was different first':
+    'ขั้นตอนที่ {n} เป็น NG: เขียนสิ่งที่ต่างไปก่อน',
   // Test runs list (all runs of the project)
   'Search run, scenario, plan or suite': 'ค้นหารอบทดสอบ สถานการณ์ แผน หรือชุดทดสอบ',
   'Search test runs': 'ค้นหารอบทดสอบ',

@@ -123,15 +123,19 @@ describe('RunPage', () => {
     await screen.findByRole('heading', { name: 'Timer schedule' });
     expect(screen.getByText('Timer basics')).toBeInTheDocument();
     await user.click(
-      within(screen.getByRole('listitem', { name: 'Step 1' })).getByRole('button', { name: 'OK' }),
+      within(screen.getByRole('row', { name: 'Step 1' })).getByRole('button', { name: 'OK' }),
     );
-    const step2 = screen.getByRole('listitem', { name: 'Step 2' });
+    // Step 2 is now the current step.
+    const step2 = screen.getByRole('row', { name: 'Step 2' });
     await user.click(within(step2).getByRole('button', { name: 'NG' }));
-    await user.type(within(step2).getByLabelText('Actual result of step 2'), 'Not saved');
-    expect(screen.getByText('2 of 2 executed')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/What was different/), 'Not saved');
+    expect(screen.getByText('2 of 2 steps judged')).toBeInTheDocument();
     expect(screen.getByText('All steps executed — suggested result')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(screen.getAllByRole('button', { name: 'NG', pressed: true })).toHaveLength(2);
+    // The suggested result is highlighted in the bar; pressing it applies it.
+    const ngButtons = screen.getAllByRole('button', { name: 'NG' });
+    const suggested = ngButtons.find((b) => b.dataset.suggested === 'true')!;
+    await user.click(suggested);
+    expect(screen.getAllByRole('button', { name: 'NG', pressed: true })).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(api.find('PUT', '/projects/3/run-cases/104/result')).toHaveLength(1),

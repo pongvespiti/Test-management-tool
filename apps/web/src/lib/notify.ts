@@ -29,3 +29,8 @@ export function notifySuccess(message: string, description?: string): void {
     duration: 3500,
   });
 }
+
+/** A refused action the user can fix (already translated by the caller). */
+export function notifyWarning(message: string): void {
+  toast.warning(message, { duration: 5000 });
+}

@@ -64,12 +64,12 @@ describe('Run case tabs (normal view)', () => {
   it('shows the steps above the tabs, whichever tab is open', async () => {
     const { user } = renderRun('/projects/3/runs/7?case=104');
     await screen.findByRole('heading', { name: 'Timer schedule' });
-    const steps = screen.getByRole('listitem', { name: 'Step 1' });
+    const steps = screen.getByRole('row', { name: 'Step 1' });
     expect(steps.compareDocumentPosition(tab('Result')) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     await user.click(tab(/^History/));
-    expect(screen.getByRole('listitem', { name: 'Step 1' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Step 1' })).toBeInTheDocument();
     expect(rc4.steps).toHaveLength(2);
   });
 

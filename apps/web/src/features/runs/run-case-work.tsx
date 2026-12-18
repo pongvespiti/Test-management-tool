@@ -1,6 +1,7 @@
 'use client';
 
-import { useImperativeHandle, useRef, useState } from 'react';
+import { suggestStatusFromSteps } from '@tmt/shared';
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { CommentsPanel } from '../collab/comments-panel';
 import { CaseDefects } from './case-defects';
@@ -11,9 +12,10 @@ import { ResultFields } from './result-fields';
 import { ResultReadOnlyFields } from './result-readonly';
 import { ResultSaveBar } from './result-save-bar';
 import type { RunCaseBodyProps } from './run-case-panel-props';
-import { StepsSection } from './steps-section';
+import { StepsTable } from './steps-table';
 import { UnsavedStrip } from './unsaved-strip';
 import { useResultForm, type ResultFormHandle } from './use-result-form';
+import { useStepFlow } from './use-step-flow';
 
 /**
  * Work area of the normal case panel: the steps, then the tabs Result / History / Defects / Other
@@ -39,7 +41,38 @@ export function RunCaseWork({
 }) {
   const [tab, setTab] = useState<CaseTab>('result');
   const formHandle = useRef<ResultFormHandle>(null);
-  const form = useResultForm({ rc, runId: run.id, store, editable, onNext }, formHandle);
+  const stepsRef = useRef<HTMLElement>(null);
+  const flowRef = useRef<ReturnType<typeof useStepFlow>>(null);
+  const form = useResultForm(
+    {
+      rc,
+      runId: run.id,
+      store,
+      editable,
+      onNext,
+      requireNgNote: true,
+      onMissingNote: (index) => flowRef.current?.showMissingNote(index),
+    },
+    formHandle,
+  );
+  const flow = useStepFlow({
+    results: form.draft.stepResults,
+    editable,
+    setStepResult: form.setStepResult,
+    setStepResults: form.setStepResults,
+    containerRef: stepsRef,
+  });
+  useLayoutEffect(() => {
+    flowRef.current = flow;
+  });
+  const results = form.draft.stepResults;
+  const allJudged = results.length > 0 && results.every((r) => r.status !== 'untested');
+  const suggested = allJudged ? suggestStatusFromSteps(results.map((r) => r.status)) : null;
+  const suggestion = suggested && suggested !== form.draft.status ? suggested : null;
+  const goToResult = () => {
+    setTab('result');
+    document.getElementById(`result-label-${rc.id}`)?.scrollIntoView?.({ block: 'center' });
+  };
 
   useImperativeHandle(formRef, () => ({
     setStatus: (status) => {
@@ -52,16 +85,23 @@ export function RunCaseWork({
     },
     getDraft: () => (formHandle.current ? formHandle.current.getDraft() : form.draft),
     addWaiting: (seconds) => formHandle.current?.addWaiting(seconds),
+    stepKey: (e) => flow.handleKey(e),
   }));
 
   return (
     <>
-      <StepsSection
-        rc={rc}
-        results={form.draft.stepResults}
-        editable={editable}
-        onChange={form.setStepResult}
-      />
+      {rc.steps.length > 0 && (
+        <StepsTable
+          steps={rc.steps}
+          results={results}
+          editable={editable}
+          flow={flow}
+          suggestion={suggestion}
+          containerRef={stepsRef}
+          onNote={(i, actual) => flow.setNote(i, actual)}
+          onGoToResult={goToResult}
+        />
+      )}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as CaseTab)} className="gap-4">
         <CaseTabBar rc={rc} unsaved={editable && form.dirty} />
@@ -72,7 +112,11 @@ export function RunCaseWork({
             progress survive a tab change. */}
         <TabsContent value="result" forceMount hidden={tab !== 'result'}>
           <div className="flex flex-col gap-4">
-            {editable ? <ResultFields form={form} rc={rc} /> : <ResultReadOnlyFields rc={rc} />}
+            {editable ? (
+              <ResultFields form={form} rc={rc} suggestionStyle="highlight" />
+            ) : (
+              <ResultReadOnlyFields rc={rc} />
+            )}
             <CaseEvidence rc={rc} canUpload={editable} tiles pasteToUpload={tab === 'result'} />
           </div>
         </TabsContent>

@@ -20,9 +20,15 @@ import type { ResultFormState } from './use-result-form';
 export function ResultFields({
   form,
   rc,
+  suggestionStyle = 'alert',
 }: {
   form: Pick<ResultFormState, 'draft' | 'update' | 'setStatus'>;
   rc: Pick<RunCaseDTO, 'id' | 'steps'>;
+  /**
+   * How the result suggested by the steps shows: a line with Apply (GUI-test panel) or the
+   * suggested button highlighted in the bar (normal panel, whose steps table shows the line).
+   */
+  suggestionStyle?: 'alert' | 'highlight';
 }) {
   const t = useT();
   const { draft, update, setStatus } = form;
@@ -30,11 +36,19 @@ export function ResultFields({
   const suggestion =
     rc.steps.length > 0 ? suggestStatusFromSteps(draft.stepResults.map((s) => s.status)) : null;
 
+  const highlighted =
+    suggestionStyle === 'highlight' &&
+    suggestion &&
+    suggestion !== 'untested' &&
+    suggestion !== draft.status
+      ? suggestion
+      : null;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <FieldLabel id={`result-label-${rcId}`}>{t('Result')}</FieldLabel>
-        {suggestion && suggestion !== draft.status && (
+        {suggestionStyle === 'alert' && suggestion && suggestion !== draft.status && (
           <Alert variant="info" className="py-2">
             <Sparkles />
             <AlertDescription className="flex flex-row flex-wrap items-center gap-2 text-[13px]">
@@ -51,10 +65,19 @@ export function ResultFields({
             </AlertDescription>
           </Alert>
         )}
-        <ResultButtons
-          value={draft.status === 'untested' ? null : draft.status}
-          onChange={setStatus}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <ResultButtons
+            value={draft.status === 'untested' ? null : draft.status}
+            onChange={setStatus}
+            suggested={highlighted}
+          />
+          {highlighted && (
+            <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+              <Sparkles aria-hidden className="size-4" />
+              {t('Suggested')}
+            </span>
+          )}
+        </div>
         <p className="text-xs leading-6 text-muted-foreground">
           {t('Keys:')} <Kbd>O</Kbd> {t('OK ·')} <Kbd>N</Kbd> {t('NG ·')} <Kbd>C</Kbd>{' '}
           {t('OK w/ cond. ·')} <Kbd>B</Kbd> {t('Blocked ·')} <Kbd>T</Kbd> N/T · <Kbd>A</Kbd> N/A ·{' '}

@@ -374,7 +374,13 @@ function RunExecution({ run }: { run: RunDTO }) {
       }
       return;
     }
-    if (isTextEntry(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isTextEntry(e.target)) return;
+    // Steps table keys (1 / 2 / 3, Shift+1, arrows, Ctrl+Z) go first when the case has steps.
+    if (form?.stepKey?.(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     switch (e.key) {
       case 'j':
       case 'J':
