@@ -50,24 +50,28 @@ pnpm --filter @tmt/web test
 Project skills live in `.claude/skills/`. Before starting work of these kinds, invoke the matching
 skill and follow it (they point to the docs instead of repeating them):
 
-| Work                                                         | Skill                              |
-| ------------------------------------------------------------ | ---------------------------------- |
-| New request or feature idea (before any design)              | `tmt-requirements-analysis`        |
-| Package boundaries, new module, ADR-level decision           | `tmt-system-architecture`          |
-| Prisma schema, migration, seed, fixtures                     | `tmt-database-engineering`         |
-| NestJS code in `apps/api`                                    | `tmt-backend-engineering`          |
-| Screens and services in `apps/web`                           | `tmt-frontend-engineering`         |
-| Auth, sessions, tokens, roles, permissions, guards, sign-off | `tmt-rbac-security`                |
-| Plans, runs, cases, defects, report export behaviour         | `tmt-test-management-qa`           |
-| Writing or fixing tests, test strategy                       | `tmt-automation-testing`           |
-| Reports, dashboards, metrics, traceability                   | `tmt-kpi-analytics`                |
-| CI, Docker, env vars, deploy, backup                         | `tmt-release-devops`               |
-| "How does X work", where should this live                    | `pstack-how`                       |
-| "What could this break", reviewing a risky change            | `pstack-blast-radius`              |
-| Before saying work is done                                   | `pstack-prove-it-works`            |
-| Reading or editing `.ts` / `.tsx` (loads by path)            | `pstack-typescript-best-practices` |
+| Work                                                         | Skill                                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| New request or feature idea (before any design)              | `tmt-requirements-analysis`                                                           |
+| Package boundaries, new module, ADR-level decision           | `tmt-system-architecture`                                                             |
+| Prisma schema, migration, seed, fixtures                     | `tmt-database-engineering`                                                            |
+| NestJS code in `apps/api`                                    | `tmt-backend-engineering`                                                             |
+| Screens and services in `apps/web`                           | `tmt-frontend-engineering`                                                            |
+| Auth, sessions, tokens, roles, permissions, guards, sign-off | `tmt-rbac-security`                                                                   |
+| Plans, runs, cases, defects, report export behaviour         | `tmt-test-management-qa`                                                              |
+| Writing or fixing tests, test strategy                       | `tmt-automation-testing`                                                              |
+| Reports, dashboards, metrics, traceability                   | `tmt-kpi-analytics`                                                                   |
+| CI, Docker, env vars, deploy, backup                         | `tmt-release-devops`                                                                  |
+| "How does X work", where should this live                    | `pstack-how`                                                                          |
+| "What could this break", reviewing a risky change            | `pstack-blast-radius`                                                                 |
+| Before saying work is done                                   | `pstack-prove-it-works`                                                               |
+| Reading or editing `.ts` / `.tsx` (loads by path)            | `pstack-typescript-best-practices`                                                    |
+| Catch-up, plain words, why a decision was made               | `pstack-ketchup`, `pstack-bro`, `pstack-why`                                          |
+| Repeated mistakes, writing tests, debugging                  | `pstack-correct`, `pstack-test-behavior-not-implementation`, `pstack-fix-root-causes` |
+| Scripted real-app check (generate once, then reuse)          | `pstack-create-verification-skill`                                                    |
+| Non-trivial feature, refactor, redesign (principles)         | `pstack-poteto-mode`                                                                  |
 
-The four `pstack-*` skills are reviewed copies of pstack (MIT, `cursor/plugins`) so the team does not depend on
+The `pstack-*` skills are reviewed copies of pstack (MIT, `cursor/plugins`) so the team does not depend on
 a third-party marketplace; the originals only run when typed by name.
 
 A `UserPromptSubmit` hook (`.claude/hooks/route-skills.mjs`, wired in `.claude/settings.json`) reads each

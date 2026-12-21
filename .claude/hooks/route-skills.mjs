@@ -33,6 +33,17 @@ const ROUTES = [
     /\b(how (does|do|is)\b.*\b(work|flow)|where should this live|which package owns|walk me through|explain how)\b/i,
   ],
   ['pstack-blast-radius', /\b(blast radius|what could (this )?break|what (else )?breaks)\b/i],
+  ['pstack-ketchup', /\b(catch me up|recap|what changed|lost track)\b/i],
+  ['pstack-bro', /\b(plain (words|english)|simpler|no jargon|hard to follow)\b/i],
+  ['pstack-why', /\b(why (does|did|do|is|was|we)\b|design rationale|post-?mortem)/i],
+  ['pstack-correct', /\b(same mistake|keeps? (making|doing)|repeated mistake|stop doing)\b/i],
+  ['pstack-create-verification-skill', /\b(verification skill|verify-tmt|control skill)\b/i],
+  [
+    'pstack-test-behavior-not-implementation',
+    /\b(jest|e2e|unit test|test case|flaky|write tests?)\b/i,
+  ],
+  ['pstack-fix-root-causes', /\b(bug|debug|root cause|crash|broken|not working|regression)\b/i],
+  ['pstack-poteto-mode', /\b(poteto|refactor|new feature|rewrite|redesign)\b/i],
   [
     'tmt-release-devops',
     /\b(ci|docker|compose|deploy|env var|\.env|backup|restore|github actions|release process)\b/i,
@@ -48,6 +59,11 @@ const THAI = [
   ['tmt-release-devops', /(ติดตั้งระบบ|สำรองข้อมูล|เซิร์ฟเวอร์)/],
   ['pstack-how', /(ทำงานอย่างไร|ทำงานยังไง|อธิบายโค้ด|ควรอยู่ที่ไหน)/],
   ['pstack-blast-radius', /(กระทบอะไร|พังตรงไหน|อาจพังอะไร)/],
+  ['pstack-ketchup', /(สรุปให้หน่อย|ตามไม่ทัน|มีอะไรเปลี่ยน|สรุปงาน|สรุปว่า)/],
+  ['pstack-bro', /(พูดง่ายๆ|ภาษาง่าย|ไม่เข้าใจ|เล่าใหม่|อ่านไม่รู้เรื่อง)/],
+  ['pstack-why', /(ทำไมถึง|ทำไมต้อง|เหตุผลที่|ทำไมระบบ)/],
+  ['pstack-correct', /(ทำผิดซ้ำ|ผิดซ้ำ|แก้ซ้ำอีก|พลาดซ้ำ)/],
+  ['pstack-fix-root-causes', /(บั๊ก|ข้อผิดพลาด|ไม่ทำงาน|พัง|ต้นเหตุ)/],
 ];
 
 let raw = '';
@@ -61,7 +77,7 @@ try {
 }
 
 const matched = [...ROUTES, ...THAI].filter(([, re]) => re.test(prompt)).map(([name]) => name);
-const skills = [...new Set(matched)].slice(0, 3);
+const skills = [...new Set(matched)].slice(0, 4);
 
 const lines = ['TMT project rules (from .claude/hooks/route-skills.mjs):'];
 if (skills.length > 0) {
