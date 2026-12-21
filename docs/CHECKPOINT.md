@@ -16,9 +16,7 @@ Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merg
 
 ## In progress
 
-Product catalog (models, classes, SW/EEPROM, app support, function support, server features): read-only review done 2026-12-21, owner answered K1-K8 and L1-L5 (PENDING A36). No code yet; mockup v3 is in the scratchpad only and is out of date. Next: answer the owner's open points in A36, then rewrite `docs/superpowers/plans/2026-12-21-model-catalog.md` (it still puts SW/EEPROM on the family) to the model > class > configuration shape, write ADR-011 (system-wide catalog, projects reference it), redo mockups v4 for approval.
-
-F3b is committed (`a9c7c21`).
+Product catalog: plan (`docs/superpowers/plans/2026-12-21-model-catalog.md`), ADR-011 and mockups v4 (`docs/mockups/drafts/product-catalog-v4/`, 14 screens TH/EN) are done and pushed. Waiting for the owner to approve the mockups and answer the plan's section 15 (defaults apply if no objection). After approval: move the PNGs to `docs/mockups/approved-queue/`, then build round 1 of the plan (rights, history, models and classes, menu). No code yet.
 
 ## Next
 
