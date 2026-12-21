@@ -37,3 +37,4 @@ Group A: A7 install B8-B11 before 2027-01-04; A12 on hold; A13 after the pilot; 
 
 After each finished piece (or when little budget is left) commit, push and rewrite this file so the next session does not re-read the chat.
 - UI review batch 1 (A29): steps table fits 1280/1024 px, Thai root causes (t() bypass, tab/breadcrumb arrays, aria-labels, ~250 keys in `th/accessibility.ts`), skip link, focus returns after Esc (`components/ui/restore-focus.tsx`), step-button contrast, role=listitem wrappers. Left open: info box still 2 lines at 1280, Thai Esc focus not checked, X-TH-03/09 and some pass-through aria-labels, axe leftovers (Run 4 label + nested-interactive, Defects colour-contrast).
+- 2026-12-21: model catalog plan (spec library phase 1a) proposed in `docs/superpowers/plans/2026-12-21-model-catalog.md`; waiting for the owner to approve the order (mockups, UI batch 2, phase 1a, freeze 28 Dec, merge decision) before any code.
