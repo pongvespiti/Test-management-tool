@@ -162,7 +162,7 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   'Sort: {name}': 'เรียง: {name}',
   'Oldest first': 'ค้างนานสุดก่อน',
   'open {n} d': 'เปิดมา {n} วัน',
-  'changed {when}': 'แก้ {when}',
+  'changed {when}': 'อัปเดต {when}',
   'The quick view “Stuck > {n} days” keeps only defects open longer than {n} days (days set in project settings); Closed and Rejected never count.':
     'มุมมอง “ค้างเกิน {n} วัน” แสดงเฉพาะ defect ที่เปิดอยู่นานกว่า {n} วัน (จำนวนวันตั้งในตั้งค่าโปรเจกต์) ไม่นับที่ปิดแล้วหรือปฏิเสธแล้ว',
 };

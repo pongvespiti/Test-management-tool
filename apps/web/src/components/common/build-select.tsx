@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n';
 import { useBuilds } from '@/services/builds';
 import {
   Select,
@@ -20,7 +21,7 @@ export function BuildSelect({
   releaseId,
   value,
   onChange,
-  placeholder = 'No build',
+  placeholder,
   disabled,
   id,
   ...aria
@@ -36,6 +37,8 @@ export function BuildSelect({
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
 }) {
+  const t = useT();
+  const shownPlaceholder = placeholder ?? t('No build');
   const builds = useBuilds(projectId, releaseId);
   const list = builds.data ?? [];
   // A saved build stays visible while the list loads or when it is not in it any more.
@@ -46,10 +49,10 @@ export function BuildSelect({
       disabled={disabled || builds.isPending}
     >
       <SelectTrigger id={id} className="w-full" {...aria}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={shownPlaceholder} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NONE}>{placeholder}</SelectItem>
+        <SelectItem value={NONE}>{shownPlaceholder}</SelectItem>
         {list.map((b) => (
           <SelectItem key={b.id} value={String(b.id)}>
             {b.name}

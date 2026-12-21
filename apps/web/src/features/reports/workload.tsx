@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { UserAvatar } from '@/features/collab/user-avatar';
 import { formatNumber } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
 import { RESULT_TONES } from '@/lib/status';
@@ -41,8 +41,6 @@ export const WORKLOAD_LEGEND: LegendItem[] = WORKLOAD_SERIES.map((s) => ({
   color: s.color,
   bordered: s.key === 'untested',
 }));
-
-const workloadConfig = chartConfig(WORKLOAD_SERIES);
 
 /** Executed share of a person's run cases as a thin bar + number. */
 function Meter({ value, total }: { value: number; total: number }) {
@@ -79,6 +77,7 @@ function SortHead({
   title?: string;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const on = sort?.key === id;
   const Icon = !on ? ArrowUpDown : sort.direction === 'asc' ? ArrowUp : ArrowDown;
   return (
@@ -90,7 +89,9 @@ function SortHead({
       <button
         type="button"
         onClick={() => onSort(id)}
-        aria-label={t('Sort by {name}', { name: children.toLowerCase() })}
+        aria-label={t('Sort by {name}', {
+          name: locale === 'th' ? children : children.toLowerCase(),
+        })}
         className={cn(
           'inline-flex items-center gap-1 [text-transform:inherit] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
           on && 'text-foreground',
@@ -233,7 +234,7 @@ export function WorkloadTable({
                 <Link
                   href={routes.myWork(projectId, { user: r.user.id })}
                   className="text-sm font-medium text-primary hover:underline"
-                  title="Open this person's waiting cases and day / week summary"
+                  title={t("Open this person's waiting cases and day / week summary")}
                 >
                   {personName(r.user)}
                 </Link>
@@ -278,9 +279,13 @@ export function WorkloadTable({
 
 /** One horizontal stacked bar per person: executed, NG, untested. */
 export function WorkloadChart({ rows }: { rows: WorkloadRowDTO[] }) {
+  const t = useT();
   const data = workloadRows(rows);
   return (
-    <ChartContainer config={workloadConfig} height={Math.max(140, 48 + data.length * 40)}>
+    <ChartContainer
+      config={chartConfig(WORKLOAD_SERIES, t)}
+      height={Math.max(140, 48 + data.length * 40)}
+    >
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
         <CartesianGrid horizontal={false} stroke={GRID_COLOR} />
         <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />

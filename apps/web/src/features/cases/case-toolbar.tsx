@@ -178,7 +178,7 @@ export function CaseToolbar({
           <SearchInput
             placeholder={t('Search this suite: id, code, title, steps…')}
             aria-label={t('Search cases in this suite')}
-            className="max-w-[300px] flex-[0_1_300px]"
+            className="max-w-[460px] min-w-[200px] flex-[1_1_340px]"
             value={text}
             onValueChange={(value) => {
               setText(value);

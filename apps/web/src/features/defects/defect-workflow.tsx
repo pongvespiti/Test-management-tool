@@ -40,7 +40,7 @@ function WorkflowPath({ status, compact }: { status: DefectStatus; compact: bool
       aria-label={t('Workflow')}
       className={cn(
         'm-0 flex list-none items-center gap-x-1 gap-y-1.5 p-0',
-        compact ? 'flex-nowrap' : 'flex-wrap',
+        compact ? 'min-w-0 flex-nowrap' : 'flex-wrap',
       )}
     >
       {WORKFLOW_PATH.map((s, i) => {
@@ -52,8 +52,12 @@ function WorkflowPath({ status, compact }: { status: DefectStatus; compact: bool
           <li
             key={s}
             aria-current={isCurrent ? 'step' : undefined}
-            title={hideLabel ? label : undefined}
-            className="inline-flex items-center gap-1"
+            title={compact ? label : undefined}
+            // Compact: only the current step may give way (its long name is cut with "…").
+            className={cn(
+              'inline-flex items-center gap-1',
+              compact && (isCurrent ? 'min-w-0 shrink' : 'shrink-0'),
+            )}
           >
             <span
               aria-hidden
@@ -70,6 +74,7 @@ function WorkflowPath({ status, compact }: { status: DefectStatus; compact: bool
               className={cn(
                 hideLabel && 'sr-only',
                 'text-xs whitespace-nowrap',
+                compact && isCurrent && 'min-w-0 truncate',
                 isCurrent
                   ? 'font-bold text-[#1864ab]'
                   : done
@@ -84,7 +89,7 @@ function WorkflowPath({ status, compact }: { status: DefectStatus; compact: bool
               <span
                 aria-hidden
                 className={cn(
-                  'mx-0.5 inline-block h-0.5 w-3',
+                  'mx-0.5 inline-block h-0.5 w-3 shrink-0',
                   done ? 'bg-[#2f9e44]' : 'bg-[#ced4da]',
                 )}
               />

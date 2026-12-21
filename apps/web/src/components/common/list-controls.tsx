@@ -62,6 +62,7 @@ export function SegmentedControl<T extends string>({
   'aria-label'?: string;
   'aria-labelledby'?: string;
 }) {
+  const t = useT();
   return (
     <ToggleGroup
       type="single"
@@ -80,7 +81,7 @@ export function SegmentedControl<T extends string>({
           value={o.value}
           className="flex-none px-3 data-[state=on]:font-semibold"
         >
-          {o.label}
+          {t(o.label)}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

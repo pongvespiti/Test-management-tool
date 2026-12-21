@@ -20,6 +20,7 @@ import { RESULT_LABELS } from '@/lib/labels';
 import { isValid, parseISO } from 'date-fns';
 import type { ChartConfig } from '@/components/ui/chart';
 import { formatDate } from '@/lib/format';
+import { translateNow } from '@/lib/i18n';
 import { routes, toQueryString } from '@/lib/routes';
 import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
 
@@ -35,8 +36,13 @@ export interface Series<K extends string = string> {
 }
 
 /** Labels and colours of a chart's series for `ChartContainer` and its tooltip. */
-export function chartConfig(series: readonly Series[]): ChartConfig {
-  return Object.fromEntries(series.map((s) => [s.key, { label: s.label, color: s.color }]));
+export function chartConfig(
+  series: readonly Series[],
+  translate: (text: string) => string = (text) => text,
+): ChartConfig {
+  return Object.fromEntries(
+    series.map((s) => [s.key, { label: translate(s.label), color: s.color }]),
+  );
 }
 
 /** `2026-10-21` → `Oct 21` / `21 ต.ค.` (values that are not dates are shown as they are). */
@@ -45,8 +51,8 @@ export function formatDay(date: string): string {
   return isValid(d) ? formatLocalDate(d, 'dayMonth') : date;
 }
 
-export function personName(user: UserRef | null | undefined, empty = 'Unassigned'): string {
-  return user?.displayName ?? empty;
+export function personName(user: UserRef | null | undefined, empty?: string): string {
+  return user?.displayName ?? empty ?? translateNow('Unassigned');
 }
 
 /** Part of a whole, 0..1; null when the whole is 0. */
@@ -243,9 +249,9 @@ export function releasePeriod(
   r: Pick<ReleaseComparisonRowDTO['release'], 'startDate' | 'endDate'>,
 ) {
   if (r.startDate && r.endDate) return `${formatDate(r.startDate)} – ${formatDate(r.endDate)}`;
-  if (r.startDate) return `From ${formatDate(r.startDate)}`;
-  if (r.endDate) return `Until ${formatDate(r.endDate)}`;
-  return 'No dates';
+  if (r.startDate) return translateNow('From {date}', { date: formatDate(r.startDate) });
+  if (r.endDate) return translateNow('Until {date}', { date: formatDate(r.endDate) });
+  return translateNow('No dates');
 }
 
 export function releasePassRateRows(rows: readonly ReleaseComparisonRowDTO[]) {
@@ -308,11 +314,17 @@ const TAB_SUBJECT: Partial<Record<ReportTab, string>> = {
 
 /** Explains a filter the tab ignores, or what the tab counts. */
 export function scopeNote(tab: ReportTab, planSelected: boolean): string | null {
-  if (tab === 'compare') return 'Pick two runs or two builds; the scope filters do not apply.';
+  if (tab === 'compare')
+    return translateNow('Pick two runs or two builds; the scope filters do not apply.');
   if (tab === 'releases')
-    return 'Compares every release of the project — the scope filters do not apply.';
+    return translateNow('Compares every release of the project — the scope filters do not apply.');
   if (planSelected && !TAB_SCOPE[tab].plan)
-    return `${TAB_SUBJECT[tab] ?? 'This tab is'} filtered by release only; the plan filter does not apply here.`;
+    return translateNow(
+      '{subject} filtered by release only; the plan filter does not apply here.',
+      {
+        subject: translateNow(TAB_SUBJECT[tab] ?? 'This tab is'),
+      },
+    );
   return null;
 }
 

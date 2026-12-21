@@ -70,7 +70,7 @@ export function UploadDropZone({
           {imagesOnly
             ? t('Drop pictures here or click to choose')
             : t('Drop files here or click to choose')}
-          {pasteToUpload ? ' — or paste a screenshot (Ctrl+V)' : ''}
+          {pasteToUpload ? ` — ${t('or paste a screenshot (Ctrl+V)')}` : ''}
         </p>
       )}
     </div>

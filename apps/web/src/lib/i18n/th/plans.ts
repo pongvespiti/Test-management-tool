@@ -1,7 +1,7 @@
 /** Thai wording of the test plan pages (plan, Device under test, runs, review, sign-off, summary). */
 export const TH_PLANS: Readonly<Record<string, string>> = {
   // Device under test
-  'Device under test': 'อุปกรณ์ที่ทดสอบ (Device under test)',
+  'Device under test': 'อุปกรณ์ที่ทดสอบ',
   'Pick from library': 'เลือกจากคลัง',
   'Fill from test runs': 'เติมจากรอบทดสอบ',
   'Add row': 'เพิ่มแถว',
@@ -170,7 +170,7 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'Approve for a manager…': 'อนุมัติแทนผู้จัดการ…',
   'Clear signatures': 'ล้างลายเซ็น',
   'Save your signature: account menu → My signature':
-    'บันทึกลายเซ็นของคุณ: เมนูบัญชี → My signature',
+    'บันทึกลายเซ็นของคุณ: เมนูบัญชี → ลายเซ็นของฉัน',
   '{openComments} open comments': 'ความคิดเห็นที่ยังเปิดอยู่ {openComments} รายการ',
   Check: 'ตรวจสอบ',
   Make: 'จัดทำ',

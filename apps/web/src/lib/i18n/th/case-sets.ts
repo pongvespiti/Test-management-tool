@@ -1,6 +1,6 @@
 /** Thai wording of Case sets (page, Add to case set, the case set field of the run forms). */
 export const TH_CASE_SETS: Readonly<Record<string, string>> = {
-  'Case sets': 'ชุดเคส (Case sets)',
+  'Case sets': 'ชุดเคส',
   'Case set': 'ชุดเคส',
   'New case set': 'ชุดเคสใหม่',
   'Edit case set': 'แก้ไขชุดเคส',

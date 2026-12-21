@@ -55,7 +55,13 @@ describe('PlansPage', () => {
     const row = link.closest('tr')!;
     expect(row).toHaveTextContent('26TR-TEAM-10-001 · 1 run');
     expect(row).toHaveTextContent('Suite: Unit operation test');
-    expect(row).toHaveTextContent('8 OK · 1 NG · 1 untested');
+    // The percentage says what it measures; the per-status counts are in the tooltip.
+    expect(row).toHaveTextContent('90%9 of 10 cases tested');
+    expect(within(row).getByText('9 of 10 cases tested')).toHaveAttribute(
+      'title',
+      '8 OK · 1 NG · 1 untested',
+    );
+    expect(within(row).getByText('90%')).toHaveAttribute('title', '9 of 10 cases tested');
     expect(row).toHaveTextContent('Suggested: NOT PASS');
     expect(row).toHaveTextContent('In progress');
     const done = screen.getByRole('link', { name: 'Adapter test' }).closest('tr')!;

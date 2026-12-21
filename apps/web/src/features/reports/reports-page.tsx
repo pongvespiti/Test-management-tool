@@ -13,9 +13,10 @@ import {
   Star,
   Target,
 } from 'lucide-react';
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Spinner } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
+import { ScrollEdges } from '@/components/common/scroll-edges';
 import { ReleaseSelect } from '@/components/common/release-select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -27,7 +28,6 @@ import { useOptions } from '@/services/options';
 import { usePlans } from '@/services/plans';
 import { toId } from '@/lib/forms';
 import { useProject } from '@/providers/project-provider';
-import { cn } from '@/lib/utils';
 import { BuildMatrixTab } from './build-matrix-tab';
 import { CompareTab } from './compare-tab';
 import { CoverageTab } from './coverage-tab';
@@ -87,6 +87,14 @@ function Reports() {
   const days = periods ? parseDays(params.get('days'), periods) : null;
   const plans = usePlans(projectId, releaseId);
   const uses = TAB_SCOPE[tab];
+  const tabList = useRef<HTMLDivElement>(null);
+
+  // The strip scrolls sideways on a narrow screen: keep the open tab in view (a link or a reload
+  // can open a tab that is off to the right).
+  useEffect(() => {
+    const active = tabList.current?.querySelector<HTMLElement>('[role=tab][data-state=active]');
+    active?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
 
   // A plan outside the chosen release does not count.
   const planList = useMemo(() => plans.data ?? [], [plans.data]);
@@ -118,22 +126,24 @@ function Reports() {
         onValueChange={(v) => update({ tab: v === 'release' ? null : v })}
         className="gap-0"
       >
-        <TabsList className={cn(TAB_LIST, 'no-print')}>
-          {TAB_ITEMS.map((item) => (
-            <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER}>
-              {item.icon}
-              {t(item.label)}
-              {item.isNew && (
-                <Badge
-                  variant="secondary"
-                  className="h-4 px-1.5 text-[10px] font-medium text-primary"
-                >
-                  {t('new')}
-                </Badge>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <ScrollEdges className="no-print">
+          <TabsList ref={tabList} data-scroll className={TAB_LIST}>
+            {TAB_ITEMS.map((item) => (
+              <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER}>
+                {item.icon}
+                {t(item.label)}
+                {item.isNew && (
+                  <Badge
+                    variant="secondary"
+                    className="h-4 px-1.5 text-[10px] font-medium text-primary"
+                  >
+                    {t('new')}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </ScrollEdges>
 
         {tab !== 'release' && (
           <div
@@ -173,7 +183,10 @@ function Reports() {
                 aria-label={t('Period')}
                 value={String(days)}
                 onChange={(v) => update({ days: Number(v) === periods.defaultDays ? null : v })}
-                options={periods.days.map((d) => ({ value: String(d), label: `${d} days` }))}
+                options={periods.days.map((d) => ({
+                  value: String(d),
+                  label: t('{days} days', { days: d }),
+                }))}
               />
             )}
             {note && <p className="text-sm text-muted-foreground">{note}</p>}

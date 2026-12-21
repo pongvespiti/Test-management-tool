@@ -343,37 +343,39 @@ function Report({ report: r }: { report: RunReportDTO }) {
         {r.defects.length > 0 && (
           <>
             <h2>{t('Defects ({count})', { count: r.defects.length })}</h2>
-            <table className={styles.table} aria-label={t('Defects')}>
-              <thead>
-                <tr>
-                  <th className="w-[12%]">{t('Key')}</th>
-                  <th>{t('Title')}</th>
-                  <th className="w-[12%]">{t('Severity')}</th>
-                  <th className="w-[13%]">{t('Status')}</th>
-                  <th className="w-[18%]">{t('Jira')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.defects.map((d) => (
-                  <tr key={d.id}>
-                    <td className={styles.mono}>{d.key}</td>
-                    <td>{d.title}</td>
-                    <td>{DEFECT_SEVERITY_LABELS[d.severity]}</td>
-                    <td>{DEFECT_STATUS_LABELS[d.status]}</td>
-                    <td>
-                      {d.externalKey ? (
-                        <>
-                          <span className={styles.mono}>{d.externalKey}</span>
-                          {d.externalStatus ? ` · ${d.externalStatus}` : ''}
-                        </>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
+            <div className={styles.scroll}>
+              <table className={styles.table} aria-label={t('Defects')}>
+                <thead>
+                  <tr>
+                    <th className="w-[12%]">{t('Key')}</th>
+                    <th>{t('Title')}</th>
+                    <th className="w-[12%]">{t('Severity')}</th>
+                    <th className="w-[13%]">{t('Status')}</th>
+                    <th className="w-[18%]">{t('Jira')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {r.defects.map((d) => (
+                    <tr key={d.id}>
+                      <td className={styles.mono}>{d.key}</td>
+                      <td>{d.title}</td>
+                      <td>{DEFECT_SEVERITY_LABELS[d.severity]}</td>
+                      <td>{DEFECT_STATUS_LABELS[d.status]}</td>
+                      <td>
+                        {d.externalKey ? (
+                          <>
+                            <span className={styles.mono}>{d.externalKey}</span>
+                            {d.externalStatus ? ` · ${d.externalStatus}` : ''}
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
 

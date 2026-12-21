@@ -213,7 +213,7 @@ describe('defect prefill from a run case', () => {
     const prefill = defectPrefill(rc, { environment: [] }, draft);
     expect(prefill.steps).toBe('1. Open\n2. Pair\n3. Check');
     expect(prefill.expected).toBe('1. Opened\n3. Fine');
-    expect(prefill.actual).toBe('Step 2 (NG): Timeout\nStep 3 (Blocked): —');
+    expect(prefill.actual).toBe('Step 2 (NG): Timeout\nStep 3 (Blocked)');
     expect(prefill.environment).toBe('');
     expect(
       defectPrefill(makeRunCase({ procedure: null, expected: null }), run, null).expected,

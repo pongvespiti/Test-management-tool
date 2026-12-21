@@ -117,10 +117,10 @@ function GroupCard({
       <BarList
         items={groups.map((g) => ({
           key: g.value || 'none',
-          label: g.value || NOT_SET,
+          label: g.value || t(NOT_SET),
           value: g.reopens,
           color: PRIMARY,
-          note: `(${g.reopenedDefects} of ${g.defects})`,
+          note: t('({reopened} of {total})', { reopened: g.reopenedDefects, total: g.defects }),
         }))}
         empty={t('No defects.')}
       />

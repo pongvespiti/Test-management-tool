@@ -8,12 +8,15 @@ import { useT } from '@/lib/i18n';
 import { JUDGEMENT_LABELS } from '@/lib/labels';
 import { PlanStatusPill } from './plan-status-pill';
 
-/** Results of the plan's run cases as a stacked bar, or "No test runs yet". */
+/**
+ * Results of the plan's run cases as a stacked bar with the share tested and "N of M cases
+ * tested" (the per-status counts are in the tooltip), or "No test runs yet".
+ */
 export function PlanProgress({ plan }: { plan: PlanDTO }) {
   const t = useT();
   if (totalOf(plan.counts) === 0)
     return <span className="text-sm text-muted-foreground">{t('No test runs yet')}</span>;
-  return <StackedProgress counts={plan.counts} showPercent showSummary />;
+  return <StackedProgress counts={plan.counts} showPercent showTested />;
 }
 
 /** Overall judgement, with the suggested one while none is set. */
@@ -23,7 +26,7 @@ export function PlanJudgement({ plan }: { plan: PlanDTO }) {
     <>
       <JudgementBadge judgement={plan.overallJudgement} />
       {!plan.overallJudgement && plan.suggestedJudgement && (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-xs whitespace-nowrap text-muted-foreground">
           {t('Suggested:')} {JUDGEMENT_LABELS[plan.suggestedJudgement]}
         </p>
       )}

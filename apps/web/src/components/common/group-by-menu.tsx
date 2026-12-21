@@ -10,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { joinPhrase } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
 export interface GroupingChoice<T extends string> {
@@ -30,12 +31,20 @@ export function GroupByMenu<T extends string>({
 }) {
   const t = useT();
   const current = choices.find((g) => g.value === value) ?? choices[0];
+  const grouping = joinPhrase(t('Group by'), current ? t(current.label) : '');
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 text-[13px]">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-[13px]"
+          aria-label={`${t('View options')} · ${grouping}`}
+        >
           <SlidersHorizontal />
-          {t('View options')} · {t('Group by')} {current ? t(current.label) : ''}
+          {/* On a narrower screen only "Group by …" stays so the button fits on the bar's row. */}
+          <span className="max-[1359px]:hidden">{t('View options')} · </span>
+          {grouping}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

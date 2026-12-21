@@ -334,7 +334,7 @@ function ImportWizard() {
           label={t('Import steps')}
           active={step === DONE ? STEPS.length : step}
           steps={STEPS.map((label, i) => ({
-            label,
+            label: t(label),
             description: i === 0 && file && step > 0 ? file.name : undefined,
             selectable: i >= 1 && i < step && step < DONE && !busy,
           }))}

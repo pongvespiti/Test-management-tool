@@ -7,6 +7,7 @@ import {
 } from '@tmt/shared';
 import { DEFECT_SEVERITY_LABELS, PLAN_STATUS_LABELS, RELEASE_STATUS_LABELS } from '@/lib/labels';
 import { formatDate } from '@/lib/format';
+import { translateNow } from '@/lib/i18n';
 
 /** Release in the picker: `FW 2.4.0 (active)` for the active one. */
 export function releaseLabel(r: Pick<ReleaseDTO, 'name' | 'status'>): string {
@@ -18,10 +19,13 @@ export function releaseLabel(r: Pick<ReleaseDTO, 'name' | 'status'>): string {
 /** Test period of a release for the page subtitle. */
 export function periodOf(r: Pick<ReleaseDTO, 'startDate' | 'endDate'>): string {
   if (r.startDate && r.endDate)
-    return `Test period ${formatDate(r.startDate)} – ${formatDate(r.endDate)}`;
-  if (r.startDate) return `Started ${formatDate(r.startDate)}`;
-  if (r.endDate) return `Ends ${formatDate(r.endDate)}`;
-  return 'No test period set';
+    return translateNow('Test period {from} – {to}', {
+      from: formatDate(r.startDate),
+      to: formatDate(r.endDate),
+    });
+  if (r.startDate) return translateNow('Started {date}', { date: formatDate(r.startDate) });
+  if (r.endDate) return translateNow('Ends {date}', { date: formatDate(r.endDate) });
+  return translateNow('No test period set');
 }
 
 /** `2 in progress · 1 completed` parts (statuses without plans are left out). */
@@ -41,7 +45,7 @@ export function attentionDetail(item: AttentionItemDTO): string | null {
 /** `Run KR_01 · 26TR-… · Alice · Oct 2, 2026` (missing parts left out). */
 export function attentionMeta(item: AttentionItemDTO): string {
   return [
-    `Run ${item.runCode}`,
+    translateNow('Run {code}', { code: item.runCode }),
     item.planDocNo,
     item.executedBy?.displayName,
     item.executedAt ? formatDate(item.executedAt) : null,
@@ -55,7 +59,7 @@ export function defectMeta(d: DefectListItem): string {
   return [
     d.key,
     DEFECT_SEVERITY_LABELS[d.severity],
-    d.assignee?.displayName ?? 'Unassigned',
+    d.assignee?.displayName ?? translateNow('Unassigned'),
     d.externalKey,
   ]
     .filter(Boolean)

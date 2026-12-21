@@ -120,10 +120,12 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
         title={run.scenario || run.code}
         subtitle={
           <span title={`${run.planDocNo} — ${run.planTitle}`}>
-            {t('Suite')} {run.suite.name} {t('· Tester')} {run.tester?.displayName ?? 'not set'}
-            {run.build ? ` · Build ${run.build.name}` : ''}
-            {run.testedDate ? ` · Tested ${formatDate(run.testedDate)}` : ''}
-            {due ? ` · Due ${formatDate(due.date)}${due.overdue ? ' (overdue)' : ''}` : ''}
+            {t('Suite')} {run.suite.name} {t('· Tester')} {run.tester?.displayName ?? t('not set')}
+            {run.build ? ` · ${t('Build')} ${run.build.name}` : ''}
+            {run.testedDate ? ` · ${t('Tested')} ${formatDate(run.testedDate)}` : ''}
+            {due
+              ? ` · ${t('Due')} ${formatDate(due.date)}${due.overdue ? ` (${t('overdue')})` : ''}`
+              : ''}
           </span>
         }
         actions={
@@ -301,8 +303,8 @@ export function RunSummary({
             value={formatMinutes(run.estimate.remainingMinutes) || '—'}
             hint={
               run.estimate.totalMinutes
-                ? `of ${formatMinutes(run.estimate.totalMinutes)}`
-                : 'No estimates'
+                ? t('of {total}', { total: formatMinutes(run.estimate.totalMinutes) })
+                : t('No estimates')
             }
           />
           <Stat
@@ -331,7 +333,9 @@ export function RunSummary({
         )}
         <span className="shrink-0 text-sm font-semibold">{t('Environment')}</span>
         <span className="shrink-0 text-xs text-muted-foreground">
-          {run.environment.length} {run.environment.length === 1 ? 'value' : 'values'}
+          {t(run.environment.length === 1 ? '{count} value' : '{count} values', {
+            count: run.environment.length,
+          })}
         </span>
         {!envOpen && envSummary && (
           <span className="min-w-0 truncate text-xs text-muted-foreground">· {envSummary}</span>

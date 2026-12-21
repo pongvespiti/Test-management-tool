@@ -45,12 +45,10 @@ const LONG_ROWS: Choice<'longRows'> = [
   { value: 'continue', label: 'Continue on the next page' },
   { value: 'move', label: 'Move the whole row to a new page' },
 ];
+const SCREEN_VIEWS = ['A', 'B', 'C', 'D', 'F'] as const;
 const DEVICE_STYLE: Choice<'deviceStyle'> = [
   { value: 'formal', label: 'Formal (black and white)' },
-  ...(['A', 'B', 'C', 'D', 'F'] as const).map((v) => ({
-    value: v,
-    label: `As on screen · ${v} ${VIEW_LABELS[v]}`,
-  })),
+  ...SCREEN_VIEWS.map((v) => ({ value: v, label: VIEW_LABELS[v] })),
 ];
 
 /**
@@ -67,10 +65,14 @@ export function PrintSetupPanel({
   readOnly: boolean;
 }) {
   const t = useT();
+  const optionLabel = (value: string, label: string) =>
+    SCREEN_VIEWS.some((v) => v === value)
+      ? t('As on screen · {view} {name}', { view: value, name: t(label) })
+      : t(label);
   const select = <K extends keyof PrintSetup>(key: K, label: string, options: Choice<K>) => (
     <div className="grid gap-1">
       <Label htmlFor={`print-${key}`} className="text-xs">
-        {label}
+        {t(label)}
       </Label>
       <Select
         value={String(setup[key])}
@@ -83,7 +85,7 @@ export function PrintSetupPanel({
         <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value}>
-              {o.label}
+              {optionLabel(o.value, o.label)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -96,9 +98,9 @@ export function PrintSetupPanel({
         checked={setup[key]}
         disabled={readOnly}
         onCheckedChange={(v) => onChange({ ...setup, [key]: v })}
-        aria-label={label}
+        aria-label={t(label)}
       />
-      {label}
+      {t(label)}
     </label>
   );
   return (
@@ -123,7 +125,7 @@ export function PrintSetupPanel({
         {t(
           "Click “Page break” between two rows below to start a new page there. In the browser's print dialog, switch off “Headers and footers” so the browser does not add its own date and address.",
         )}
-        {readOnly ? ' Only testers and leads can save the page setup.' : ''}
+        {readOnly ? ` ${t('Only testers and leads can save the page setup.')}` : ''}
       </p>
     </section>
   );

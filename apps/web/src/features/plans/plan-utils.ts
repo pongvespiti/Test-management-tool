@@ -69,10 +69,10 @@ export function suggestDuplicateCode(sourceCode: string, used: Set<string>): str
 export function resultBreakdown(c: StatusCounts): string {
   const parts = [`${c.ok} ${RESULT_LABELS.ok}`];
   if (c.ok_cond) parts.push(`${c.ok_cond} ${RESULT_LABELS.ok_cond}`);
-  parts.push(`${c.ng} ${RESULT_LABELS.ng}`, `${c.blocked} blocked`);
+  parts.push(`${c.ng} ${RESULT_LABELS.ng}`, `${c.blocked} ${RESULT_LABELS.blocked.toLowerCase()}`);
   if (c.na) parts.push(`${c.na} ${RESULT_LABELS.na}`);
   if (c.nt) parts.push(`${c.nt} ${RESULT_LABELS.nt}`);
-  if (c.untested) parts.push(`${c.untested} untested`);
+  if (c.untested) parts.push(`${c.untested} ${translateNow('untested')}`);
   return parts.join(', ');
 }
 

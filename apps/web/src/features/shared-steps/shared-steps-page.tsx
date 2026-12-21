@@ -131,7 +131,7 @@ function SharedStepLibrary() {
     can('writeSharedSteps') && (
       <Button onClick={() => editor.open({ sharedStep: null })}>
         <Plus />
-        {label}
+        {t(label)}
       </Button>
     );
 

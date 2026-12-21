@@ -51,7 +51,7 @@ export const TH_TOASTS: Readonly<Record<string, string>> = {
   'Back to the values from the runs.': 'กลับไปใช้ค่าจากรอบทดสอบ',
   'Colours must be #RRGGBB': 'สีต้องอยู่ในรูปแบบ #RRGGBB',
   'Save your signature first: account menu → My signature.':
-    'บันทึกลายเซ็นของคุณก่อน: เมนูบัญชี → My signature',
+    'บันทึกลายเซ็นของคุณก่อน: เมนูบัญชี → ลายเซ็นของฉัน',
   'No signature': 'ไม่มีลายเซ็น',
   'Not possible': 'ทำไม่ได้',
   'Only a lead can remove executed cases': 'เฉพาะหัวหน้าทีมเท่านั้นที่ลบเคสที่ทดสอบแล้วได้',

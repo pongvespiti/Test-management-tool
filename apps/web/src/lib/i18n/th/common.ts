@@ -4,6 +4,9 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
   'Sign in': 'เข้าสู่ระบบ',
   'Sign out': 'ออกจากระบบ',
   'Try again': 'ลองอีกครั้ง',
+  'No connection': 'ไม่มีการเชื่อมต่อ',
+  'The list could not be refreshed, so the earlier rows are hidden. It loads again when the connection is back.':
+    'รีเฟรชรายการไม่ได้ จึงซ่อนแถวเดิมไว้ รายการจะโหลดใหม่เมื่อเชื่อมต่อได้อีกครั้ง',
   'Go to start page': 'ไปหน้าแรก',
   Cancel: 'ยกเลิก',
   Confirm: 'ยืนยัน',

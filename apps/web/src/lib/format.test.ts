@@ -9,10 +9,17 @@ import {
   formatRelative,
   formatNumber,
   initials,
+  joinPhrase,
   pluralize,
 } from './format';
 
 describe('format helpers', () => {
+  it('joins a lead-in word to what follows without a gap only between two Thai words', () => {
+    expect(joinPhrase('Group by', 'Status')).toBe('Group by Status');
+    expect(joinPhrase('จัดกลุ่มตาม', 'สถานะ')).toBe('จัดกลุ่มตามสถานะ');
+    expect(joinPhrase('จัดกลุ่มตาม', 'Build')).toBe('จัดกลุ่มตาม Build');
+  });
+
   it('writes a date span with … for a missing side', () => {
     expect(formatDateSpan('2026-11-29', '2026-12-20')).toBe('Nov 29, 2026 – Dec 20, 2026');
     expect(formatDateSpan('2026-11-29', null)).toBe('Nov 29, 2026 – …');

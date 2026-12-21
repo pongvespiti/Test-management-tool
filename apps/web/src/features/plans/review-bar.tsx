@@ -58,8 +58,9 @@ export const REVIEW_LABELS: Record<ReviewState, string> = {
 };
 
 export function ReviewPill({ review }: { review: ReportReviewDTO | undefined }) {
+  const t = useT();
   const state = reviewState(review);
-  return <StatusPill tone={REVIEW_TONES[state]}>{REVIEW_LABELS[state]}</StatusPill>;
+  return <StatusPill tone={REVIEW_TONES[state]}>{t(REVIEW_LABELS[state])}</StatusPill>;
 }
 
 /** One box of the paper form: label, signature picture, name and date. */

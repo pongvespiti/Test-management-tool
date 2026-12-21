@@ -300,7 +300,10 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
               {data.reference && (
                 <PartView
                   part={data.reference}
-                  heading={`Reference — ${data.reference.plan.docNo} · ${data.reference.plan.title}`}
+                  heading={t('Reference — {docNo} · {title}', {
+                    docNo: data.reference.plan.docNo,
+                    title: data.reference.plan.title,
+                  })}
                   note="Results of an earlier test plan for reference only; not part of the overall result."
                   projectId={projectId}
                 />
@@ -331,6 +334,7 @@ export function TopicSummaryBody({ plan }: { plan: PlanDTO }) {
 
 /** Status and open comments of a report in the topic picker (not part of the option's name). */
 function TopicBadges({ review }: { review: ReportReviewDTO | undefined }) {
+  const t = useT();
   const state = reviewState(review);
   if (state === 'draft' && !review?.openComments) return null;
   return (
@@ -340,7 +344,7 @@ function TopicBadges({ review }: { review: ReportReviewDTO | undefined }) {
           className="rounded-full px-1.5 text-[10px] font-semibold"
           style={{ color: REVIEW_TONES[state].fg, background: REVIEW_TONES[state].bg }}
         >
-          {REVIEW_LABELS[state]}
+          {t(REVIEW_LABELS[state])}
         </span>
       )}
       {review && review.openComments > 0 && (

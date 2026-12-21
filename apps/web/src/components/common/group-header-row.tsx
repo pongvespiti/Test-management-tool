@@ -27,9 +27,12 @@ export function GroupHeaderRow({
   aside?: ReactNode;
 }) {
   const t = useT();
+  // The aside spans the last two columns, so its nowrap text does not widen a narrow last column
+  // (the "⋯" column) and push the table past its box.
+  const asideSpan = aside === undefined ? 0 : Math.min(2, columns - 1);
   return (
     <TableRow className="cursor-pointer bg-muted/60 hover:bg-muted" onClick={onToggle}>
-      <TableCell colSpan={aside === undefined ? columns : columns - 1} className="py-2.5 pl-3">
+      <TableCell colSpan={columns - asideSpan} className="py-2.5 pl-3">
         <div className="flex items-center gap-2">
           <ExpandToggle
             open={open}
@@ -46,7 +49,10 @@ export function GroupHeaderRow({
         </div>
       </TableCell>
       {aside !== undefined && (
-        <TableCell className="py-2.5 pr-5 text-right text-xs whitespace-nowrap text-muted-foreground">
+        <TableCell
+          colSpan={asideSpan}
+          className="py-2.5 pr-5 text-right text-xs whitespace-nowrap text-muted-foreground"
+        >
           {aside}
         </TableCell>
       )}

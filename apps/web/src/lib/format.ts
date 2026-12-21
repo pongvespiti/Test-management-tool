@@ -69,6 +69,17 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
+ * A lead-in word and what follows, as one phrase: "Group by Status", but `จัดกลุ่มตามสถานะ` in Thai
+ * (no gap between two Thai words, a gap when either side is Latin: `จัดกลุ่มตาม Build`).
+ */
+export function joinPhrase(lead: string, tail: string): string {
+  const thai = /[\u0E00-\u0E7F]/;
+  return thai.test(lead.slice(-1)) && thai.test(tail.charAt(0))
+    ? `${lead}${tail}`
+    : `${lead} ${tail}`;
+}
+
+/**
  * `2 cases` — or `2 เคส` when the language in use is Thai, which has one word for every count. A noun
  * with no Thai word stays English. Needs the language kept up to date by `LocaleProvider`, so a file
  * that calls it must also use `useT()` (a test checks) to be redrawn when the language changes.

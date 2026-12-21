@@ -55,7 +55,7 @@ export function AttentionList({
           compact
           icon={<Smile className="size-6" strokeWidth={1.6} />}
           title={t('Nothing needs attention')}
-          description={`No NG or OK-with-condition results in ${scope}.`}
+          description={t('No NG or OK-with-condition results in {scope}.', { scope })}
         />
       ) : (
         <ul className="m-0 list-none p-0">
@@ -143,7 +143,9 @@ export function OpenDefectsList({
           compact
           icon={<CheckCheck className="size-6" strokeWidth={1.6} />}
           title={t('No open defects')}
-          description={`Open defects of ${scope} show up here until they are resolved.`}
+          description={t('Open defects of {scope} show up here until they are resolved.', {
+            scope,
+          })}
         />
       ) : (
         <ul className="m-0 list-none p-0">

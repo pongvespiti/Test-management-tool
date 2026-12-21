@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
+import { OfflineAlert, isWaitingForNetwork } from '@/components/common/offline-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -47,6 +48,7 @@ import {
   activeDefectView,
   defectQuickViews,
   statusesOfView,
+  STUCK_DEFAULT_SORT,
   STUCK_VIEW,
   stuckQuickView,
 } from './defect-views';
@@ -67,6 +69,8 @@ const OPEN_SET = [...OPEN_DEFECT_STATUSES] as DefectStatus[];
 const PANE_KEY = 'tmt:defectsPaneWidth';
 const PANE_LIMITS: PaneLimits = { min: 360, max: 560, initial: 420, step: 16 };
 const GROUP_BY_KEY = 'tmt:defectsGroupBy';
+/** The Stuck view keeps its own grouping (default Assignee) so the other views are not changed. */
+const STUCK_GROUP_BY_KEY = 'tmt:defectsStuckGroupBy';
 const GROUP_BY_VALUES = ['status', 'assignee', 'none'] as const;
 const isGroupBy = (v: string): v is QueueGroupBy =>
   (GROUP_BY_VALUES as readonly string[]).includes(v);
@@ -102,11 +106,20 @@ function DefectsList() {
   const teams = useDefectTeams(projectId);
   const builds = useBuilds(projectId, null);
   const options = useOptions();
-  const [groupBy, setGroupBy] = useStoredChoice<QueueGroupBy>(
+  const [listGroupBy, setListGroupBy] = useStoredChoice<QueueGroupBy>(
     GROUP_BY_KEY,
     GROUP_BY_VALUES,
     'status',
   );
+  const [stuckGroupBy, setStuckGroupBy] = useStoredChoice<QueueGroupBy>(
+    STUCK_GROUP_BY_KEY,
+    GROUP_BY_VALUES,
+    'assignee',
+  );
+  const groupBy = url.stuck ? stuckGroupBy : listGroupBy;
+  const setGroupBy = url.stuck ? setStuckGroupBy : setListGroupBy;
+  // The Stuck view lists the longest-waiting defect first unless a sort is picked.
+  const defaultSort = url.stuck ? STUCK_DEFAULT_SORT : undefined;
   const creator = useModalTarget<'new'>();
   const [paneWidth, setPaneWidth] = usePaneWidth(PANE_KEY, PANE_LIMITS);
   const now = useNow(CLOCK_MS);
@@ -128,7 +141,7 @@ function DefectsList() {
   const pageSize = pageSizeOf(url.size, sizes, options.data?.paging.listDefaultPageSize ?? 0);
   const defects = useDefects(
     projectId,
-    { ...listFilters, page: url.page, pageSize, sort: url.sort ?? undefined },
+    { ...listFilters, page: url.page, pageSize, sort: url.sort ?? defaultSort },
     { enabled: pageSize > 0 },
   );
   const facets = useDefectFacets(projectId, listFilters);
@@ -185,7 +198,9 @@ function DefectsList() {
     .map((b) => ({ value: String(b.id), label: b.name, count: counts?.build[b.id] ?? 0 }));
 
   const page = defects.data;
-  const items = page?.items ?? [];
+  // Offline, a new search never answers: say so instead of leaving the old rows as its result.
+  const offline = isWaitingForNetwork(defects);
+  const items = offline ? [] : (page?.items ?? []);
   const groups = groupQueue(items, options.data?.values.defectStatuses ?? [], groupBy);
   const selected = selectedRow(groups, url.selected);
   // Wide screens show the defect in the pane beside the queue; a phone opens its own page.
@@ -413,7 +428,7 @@ function DefectsList() {
                 />
                 <div className="flex w-full flex-wrap items-center gap-3">
                   <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
-                    {!page ? (
+                    {!page || offline ? (
                       ''
                     ) : url.stuck ? (
                       <StuckCountLine count={total} days={stuckDays} />
@@ -425,6 +440,7 @@ function DefectsList() {
                   <DefectSortMenu
                     choices={values?.defectSorts ?? []}
                     value={url.sort}
+                    defaultSort={defaultSort}
                     onChange={(sort) => url.update({ sort })}
                   />
                   <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
@@ -452,8 +468,12 @@ function DefectsList() {
           />
 
           <div className="relative border-t">
-            <LoadingOverlay visible={defects.isFetching && !defects.isPending} />
-            {defects.isPending ? (
+            <LoadingOverlay visible={defects.isFetching && !defects.isPending && !offline} />
+            {offline ? (
+              <div className="p-4">
+                <OfflineAlert onRetry={() => void defects.refetch()} />
+              </div>
+            ) : defects.isPending ? (
               <p className="p-4 text-sm text-muted-foreground">{t('Loading defects…')}</p>
             ) : defects.isError ? (
               <div className="p-4">
@@ -482,7 +502,7 @@ function DefectsList() {
             )}
           </div>
           {url.stuck && <StuckFootnote days={stuckDays} />}
-          {page && total > 0 && (
+          {page && !offline && total > 0 && (
             <PagingFooter
               page={url.page}
               pageSize={page.pageSize}

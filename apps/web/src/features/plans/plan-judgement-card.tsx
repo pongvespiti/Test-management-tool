@@ -62,10 +62,10 @@ export function PlanJudgementCard({ plan, projectId, editable }: Props) {
 
   const suggestionText =
     total === 0
-      ? 'No suggestion yet — add a run to the plan first.'
+      ? t('No suggestion yet — add a run to the plan first.')
       : suggested
         ? null
-        : `No suggestion yet — ${resultBreakdown(plan.counts)}.`;
+        : t('No suggestion yet — {breakdown}.', { breakdown: resultBreakdown(plan.counts) });
 
   return (
     <SectionCard title={t('Overall judgement')} className="h-full">

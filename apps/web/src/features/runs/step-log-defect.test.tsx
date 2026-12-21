@@ -51,6 +51,52 @@ describe('Log defect from an NG step', () => {
     expect(within(dialog).getByRole('checkbox', { name: /o\.png/ })).not.toBeChecked();
   });
 
+  it('does not open the dialog while the NG note is empty and asks for the note first', async () => {
+    const { user } = open(
+      ng({
+        stepResults: [
+          { status: 'ok', actual: '' },
+          { status: 'ng', actual: '' },
+        ],
+      }),
+    );
+    const button = await screen.findByRole('button', { name: 'Log defect 2' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    await user.click(button);
+    expect(screen.queryByRole('dialog', { name: 'New defect' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Write what was different first, then log the defect.',
+    );
+    const note = screen.getByLabelText(/What was different\?/);
+    expect(note).toHaveFocus();
+    await user.type(note, 'Wrong value');
+    expect(screen.queryByText('Write what was different first, then log the defect.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Log defect 2' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+    await user.click(screen.getByRole('button', { name: 'Log defect 2' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New defect' });
+    expect(within(dialog).getByLabelText('Actual result')).toHaveValue('Step 2 (NG): Wrong value');
+  });
+
+  it('asks for the NG notes before "Create defect from this result" as well', async () => {
+    const { user } = open(
+      ng({
+        stepResults: [
+          { status: 'ok', actual: '' },
+          { status: 'ng', actual: '' },
+        ],
+      }),
+    );
+    await user.click(await screen.findByRole('tab', { name: /^Defects/ }));
+    await user.click(screen.getByRole('button', { name: 'Create defect from this result' }));
+    expect(screen.queryByRole('dialog', { name: /New defect/ })).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/Write what was different for every NG step first/),
+    ).toBeVisible();
+  });
+
   it('sends the step and the ticked files, minus the one that was unticked', async () => {
     const { user, api } = open(ng());
     await user.click(await screen.findByRole('button', { name: 'Log defect 2' }));

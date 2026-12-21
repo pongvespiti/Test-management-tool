@@ -92,7 +92,7 @@ export function DeviceTableSettingsCard({
             <SelectContent>
               {DEVICE_TABLE_VIEWS.map((v) => (
                 <SelectItem key={v} value={v}>
-                  {v} · {VIEW_LABELS[v]}
+                  {v} · {t(VIEW_LABELS[v])}
                 </SelectItem>
               ))}
             </SelectContent>

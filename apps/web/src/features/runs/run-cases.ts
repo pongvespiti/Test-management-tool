@@ -10,6 +10,8 @@ import {
   type UserRef,
 } from '@tmt/shared';
 
+import { translateNow } from '@/lib/i18n';
+
 /** Separator of section paths in labels and the `section` URL parameter. */
 export const PATH_SEP = ' › ';
 
@@ -47,7 +49,7 @@ export function pathKey(path: readonly string[]): string {
 
 /** Label of a result in filters and legends ("Untested" instead of the empty export label). */
 export function statusLabelOf(status: ResultStatus, labels: Record<ResultStatus, string>): string {
-  return status === 'untested' ? 'Untested' : labels[status];
+  return status === 'untested' ? translateNow('Untested') : labels[status];
 }
 
 /** Effective assignee = explicit assignee, else the run's tester (`inherited`). */

@@ -738,6 +738,7 @@ export function CaseFormDialog({
   formKey: number;
   onClose: (saved?: TestCaseDTO) => void;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
@@ -748,8 +749,8 @@ export function CaseFormDialog({
         <DialogHeader>
           <DialogTitle>
             {props.testCase
-              ? `Edit ${props.testCase.displayId}`
-              : `New test case · ${props.suite.name}`}
+              ? t('Edit {id}', { id: props.testCase.displayId })
+              : t('New test case · {suite}', { suite: props.suite.name })}
           </DialogTitle>
         </DialogHeader>
         <CaseForm key={formKey} {...props} onDone={onClose} />

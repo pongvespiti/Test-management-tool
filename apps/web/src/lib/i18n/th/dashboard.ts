@@ -37,7 +37,7 @@ export const TH_DASHBOARD: Readonly<Record<string, string>> = {
   'Passed ÷ (passed + NG + blocked) · N/A and N/T excluded':
     'ผ่าน ÷ (ผ่าน + NG + ถูกบล็อก) · ไม่รวม N/A และ N/T',
   'Requirements covered': 'ข้อกำหนดที่มีเคสครอบคลุม',
-  Traceability: 'ความสัมพันธ์ของข้อกำหนดกับเคส (Traceability)',
+  Traceability: 'การตามรอยข้อกำหนด',
   'Release readiness': 'ความพร้อมของรุ่นที่ปล่อย',
   'Untested cases of the open test plans against the release end date.':
     'เคสที่ยังไม่ทดสอบของแผนที่เปิดอยู่เทียบกับวันสิ้นสุดของรุ่นที่ปล่อย',
@@ -45,8 +45,8 @@ export const TH_DASHBOARD: Readonly<Record<string, string>> = {
   Pace: 'ความเร็ว',
   'Days to the end date': 'จำนวนวันถึงวันสิ้นสุด',
   '{blockers} critical or major open defects':
-    'defect ระดับ critical หรือ major ที่เปิดอยู่ {blockers} รายการ',
-  'critical or major open defects': 'defect ระดับ critical หรือ major ที่เปิดอยู่',
+    'defect ระดับวิกฤตหรือร้ายแรงที่เปิดอยู่ {blockers} รายการ',
+  'critical or major open defects': 'defect ระดับวิกฤตหรือร้ายแรงที่เปิดอยู่',
   'NG results': 'ผล NG',
   'fixes waiting for a retest': 'การแก้ไขที่รอทดสอบซ้ำ',
   'Waiting for retest:': 'รอทดสอบซ้ำ:',

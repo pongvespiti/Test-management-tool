@@ -38,7 +38,9 @@ export const TIME_ENTRY_LABELS = localised(shared.TIME_ENTRY_LABELS);
 export const SESSION_NOTE_KIND_LABELS = localised(shared.SESSION_NOTE_KIND_LABELS);
 export const SESSION_STATUS_LABELS = localised(shared.SESSION_STATUS_LABELS);
 export const STAND_REQUEST_KIND_LABELS = localised(shared.STAND_REQUEST_KIND_LABELS);
-export const STAND_REQUEST_STATUS_LABELS = localised(shared.STAND_REQUEST_STATUS_LABELS);
+// Not localised here: only the Test stands page shows these, with its own Thai wording (the
+// global 'Requested' is the case review column).
+export const STAND_REQUEST_STATUS_LABELS = shared.STAND_REQUEST_STATUS_LABELS;
 export const TOPIC_JUDGEMENT_LABELS = localised(shared.TOPIC_JUDGEMENT_LABELS);
 
 /** How each case template reads (the web owns the words; the templates come from GET /options). */

@@ -47,7 +47,6 @@ const COVERAGE_LEGEND: LegendItem[] = COVERAGE_SERIES.map((s) => ({
   outline: s.key === 'neverRun',
   bordered: s.key === 'notExecuted',
 }));
-const coverageConfig = chartConfig(COVERAGE_SERIES);
 
 /** Per suite: how much of the library ran in the scope, and with which latest results. */
 export function CoverageTab({
@@ -116,7 +115,10 @@ function CoverageContent({ rows, projectId }: { rows: CoverageRowDTO[]; projectI
         <div className="mb-3">
           <SeriesLegend items={COVERAGE_LEGEND} />
         </div>
-        <ChartContainer config={coverageConfig} height={Math.max(140, 56 + rows.length * 44)}>
+        <ChartContainer
+          config={chartConfig(COVERAGE_SERIES, t)}
+          height={Math.max(140, 56 + rows.length * 44)}
+        >
           <BarChart
             data={coverageRows(rows)}
             layout="vertical"

@@ -28,7 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useT } from '@/lib/i18n';
+import { translateNow, useT } from '@/lib/i18n';
 import { useSummaryReport, type SummaryView } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -216,7 +216,7 @@ function ViewControls({
 }) {
   const t = useT();
   const dims = data?.dimensions ?? [];
-  const dimOptions = dims.map((d) => ({ value: d.key, label: d.label }));
+  const dimOptions = dims.map((d) => ({ value: d.key, label: t(d.label) }));
   // A dimension chosen earlier (URL, saved view) that the scope no longer carries stays selectable.
   for (const key of [...view.rows, ...view.cols]) {
     if (!dimOptions.some((o) => o.value === key)) {
@@ -265,9 +265,9 @@ function ViewControls({
           <div className="grid grid-cols-1 gap-3 min-[576px]:grid-cols-2 lg:grid-cols-4">
             {filterable.map((d) => (
               <div key={d.key} className="flex flex-col gap-1">
-                <span className="text-sm font-medium">{d.label}</span>
+                <span className="text-sm font-medium">{t(d.label)}</span>
                 <MultiSelect
-                  aria-label={t('Filter {label}', { label: d.label })}
+                  aria-label={t('Filter {label}', { label: t(d.label) })}
                   options={d.options.map((o) => ({
                     value: o.value,
                     label: valueLabel(o.value),
@@ -380,9 +380,9 @@ function tableTitle(data: SummaryDTO): string {
   const rows = data.rows.length ? dimensionsLabel(data, data.rows) : null;
   const cols = data.cols.length ? dimensionsLabel(data, data.cols) : null;
   if (rows && cols) return `${rows} × ${cols}`;
-  if (rows) return `Results by ${rows}`;
-  if (cols) return `Results by ${cols}`;
-  return 'Results of all runs';
+  if (rows) return translateNow('Results by {dimension}', { dimension: rows });
+  if (cols) return translateNow('Results by {dimension}', { dimension: cols });
+  return translateNow('Results of all runs');
 }
 
 function RunLinks({ cell, projectId }: { cell: SummaryCellDTO; projectId: number }) {
@@ -398,7 +398,7 @@ function RunLinks({ cell, projectId }: { cell: SummaryCellDTO; projectId: number
           </Link>
         </span>
       ))}
-      {more > 0 && ` +${more} more`}
+      {more > 0 && ` ${translateNow('+{count} more', { count: more })}`}
     </span>
   );
 }

@@ -58,7 +58,7 @@ export function SectionTree({
     <nav aria-label={t('Sections')} className="flex flex-col gap-px">
       <TreeRow
         depth={0}
-        label={allLabel}
+        label={t(allLabel)}
         count={tree.total}
         active={selected === 'all'}
         onClick={() => onSelect('all')}
@@ -219,9 +219,10 @@ function TreeRow({
 
 /** Flattened `{ value, label }` options with indentation, for section selects. */
 export function useSectionOptions(tree: SectionTreeDTO | undefined, withNone = true) {
+  const t = useT();
   return useMemo(() => {
     const out: { value: string; label: string }[] = withNone
-      ? [{ value: '', label: 'Unsectioned' }]
+      ? [{ value: '', label: t('Unsectioned') }]
       : [];
     const walk = (nodes: SectionNode[], depth: number) => {
       for (const n of nodes) {
@@ -232,7 +233,7 @@ export function useSectionOptions(tree: SectionTreeDTO | undefined, withNone = t
     };
     if (tree) walk(tree.sections, 0);
     return out;
-  }, [tree, withNone]);
+  }, [tree, withNone, t]);
 }
 
 /** Finds a node by id. */

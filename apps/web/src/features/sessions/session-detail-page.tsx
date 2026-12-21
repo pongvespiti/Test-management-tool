@@ -12,7 +12,7 @@ import { ComboboxSelect } from '@/components/common/combobox-select';
 import { confirmDelete } from '@/components/common/confirm-host';
 import { EnvGrid } from '@/components/common/env-grid';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
-import { SegmentedControl } from '@/components/common/list-controls';
+import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
 import { MonoId } from '@/components/common/mono-id';
 import { MultilineText } from '@/components/common/multiline-text';
 import { PageHeader } from '@/components/common/page-header';
@@ -45,6 +45,7 @@ import { SectionCard } from '../reports/report-ui';
 import { NoteKindBadge, SessionStatusBadge } from './session-badges';
 import { formatMinutes, timeBox } from './session-format';
 import { SessionForm } from './session-form';
+import { countNotesByKind, filterNotes, type NoteKindFilter } from './session-note-filter';
 import { nextSessionAction, SESSION_ACTION_TEXT, useSessionRunner } from './session-actions';
 import { useNow } from '@/hooks/use-now';
 
@@ -235,7 +236,9 @@ function TimerBlock({
     return (
       <p className="text-sm text-muted-foreground">
         {t('Not started.')}
-        {session.timeBoxMinutes ? ` Time box ${formatMinutes(session.timeBoxMinutes)}.` : ''}
+        {session.timeBoxMinutes
+          ? ` ${t('Time box {time}.', { time: formatMinutes(session.timeBoxMinutes) })}`
+          : ''}
       </p>
     );
   const color =
@@ -288,6 +291,13 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
   const remove = useRemoveSessionNote(projectId);
   const [kind, setKind] = useState<SessionNoteKind>('note');
   const [body, setBody] = useState('');
+  const [filterKind, setFilterKind] = useState<NoteKindFilter>('all');
+  const [search, setSearch] = useState('');
+  const counts = useMemo(() => countNotesByKind(session.notes), [session.notes]);
+  const shown = useMemo(
+    () => filterNotes(session.notes, filterKind, search),
+    [session.notes, filterKind, search],
+  );
   const completed = session.status === 'completed';
 
   const submit = async () => {
@@ -312,6 +322,7 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
       <div className="flex flex-col gap-4">
         {canWrite && (
           <div className="flex flex-col gap-2">
+            <FieldLabel>{t('Type of new note')}</FieldLabel>
             <SegmentedControl
               aria-label={t('Note kind')}
               value={kind}
@@ -350,11 +361,37 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
             </div>
           </div>
         )}
+        {session.notes.length > 0 && (
+          <div className="flex flex-col gap-2 border-t pt-4">
+            <div className="max-w-full overflow-x-auto">
+              <SegmentedControl
+                aria-label={t('Filter notes by kind')}
+                value={filterKind}
+                onChange={setFilterKind}
+                options={[
+                  { value: 'all' as NoteKindFilter, label: `${t('All')} ${counts.all}` },
+                  ...SESSION_NOTE_KINDS.map((k) => ({
+                    value: k as NoteKindFilter,
+                    label: `${SESSION_NOTE_KIND_LABELS[k]} ${counts[k]}`,
+                  })),
+                ]}
+              />
+            </div>
+            <SearchInput
+              aria-label={t('Search notes')}
+              placeholder={t('Search notes')}
+              value={search}
+              onValueChange={setSearch}
+            />
+          </div>
+        )}
         {session.notes.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('No notes yet.')}</p>
+        ) : shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('No notes match.')}</p>
         ) : (
           <ol className="m-0 flex list-none flex-col gap-3 p-0">
-            {session.notes.map((n) => {
+            {shown.map((n) => {
               const mayDelete = canWrite && (role === 'lead' || n.author?.id === user?.id);
               return (
                 <li key={n.id} className="flex gap-3 rounded-lg border bg-muted/30 px-3 py-2.5">

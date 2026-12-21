@@ -45,8 +45,6 @@ import {
 } from './report-ui';
 import { AreaTrend } from './trend-charts';
 
-const flowConfig = chartConfig(FLOW_SERIES);
-
 /** Defect flow (opened / closed / open), breakdowns and the cases with most defects. */
 export function DefectsTab({
   projectId,
@@ -107,7 +105,7 @@ function DefectsContent({
           title={t('Opened and closed per day')}
           legend={<SeriesLegend items={FLOW_SERIES} />}
           chart={
-            <ChartContainer config={flowConfig} height={240}>
+            <ChartContainer config={chartConfig(FLOW_SERIES, t)} height={240}>
               <BarChart data={flow} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke={GRID_COLOR} />
                 <XAxis dataKey="date" minTickGap={18} tickLine={false} axisLine={false} />

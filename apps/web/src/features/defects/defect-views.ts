@@ -1,4 +1,4 @@
-import type { DefectStatus, FacetCounts, OptionsDTO } from '@tmt/shared';
+import type { DefectSort, DefectStatus, FacetCounts, OptionsDTO } from '@tmt/shared';
 import type { QuickView } from '@/components/common/quick-views';
 
 type DefectViews = OptionsDTO['defectViews'];
@@ -29,6 +29,9 @@ export function defectQuickViews(views: DefectViews, statusCounts?: FacetCounts)
 
 /** Id of the "Stuck > N days" pill (a filter of its own, not a status set). */
 export const STUCK_VIEW = 'stuck';
+
+/** The Stuck view starts with the longest-waiting defects on top, grouped by who holds them. */
+export const STUCK_DEFAULT_SORT: DefectSort = 'oldest';
 
 /** The orange "Stuck > N days" pill: N from the project, the count from the facets. */
 export function stuckQuickView(days: number, count?: number): QuickView {

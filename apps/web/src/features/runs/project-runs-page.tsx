@@ -310,6 +310,17 @@ function ProjectRuns() {
     },
   ];
 
+  // What the empty list is filtered by, named so the reader can see which one hides every run.
+  const usedFilters = [
+    ...(url.q ? [`${t('Search')}: “${url.q}”`] : []),
+    ...filters.filter((f) => f.chip !== null).map((f) => `${t(f.label)}: ${f.chip}`),
+  ];
+  function clearSearchAndFilters() {
+    commitSearch.cancel();
+    setText('');
+    url.clear();
+  }
+
   async function exportCsv() {
     setExporting(true);
     try {
@@ -386,7 +397,7 @@ function ProjectRuns() {
             <div className="flex min-h-8 flex-wrap items-center gap-2">
               <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
                 {page
-                  ? grouped && groupData
+                  ? grouped && groupData && total > 0
                     ? t('{runs} in {groups}', {
                         runs: pluralize(total, 'test run'),
                         groups: pluralize(subTopics, 'sub topic'),
@@ -395,7 +406,7 @@ function ProjectRuns() {
                   : ''}
               </p>
               <span className="flex-1" />
-              {grouped && groupData && (
+              {grouped && groupData && total > 0 && (
                 <span className="flex items-center gap-1">
                   <Button
                     size="sm"
@@ -415,28 +426,32 @@ function ProjectRuns() {
                   </Button>
                 </span>
               )}
-              <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                value={groupBy}
-                aria-label={t('Group by')}
-                onValueChange={(v) => v && setGroupBy(v === 'none' ? 'none' : 'topic')}
-              >
-                <ToggleGroupItem
-                  value="topic"
-                  className="min-w-fit flex-none px-3 text-xs whitespace-nowrap"
-                >
-                  {t('Topic › Sub topic')}
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="none"
-                  className="min-w-fit flex-none px-3 text-xs whitespace-nowrap"
-                >
-                  {t('None')}
-                </ToggleGroupItem>
-              </ToggleGroup>
+              {total > 0 && (
+                <>
+                  <span className="text-[13px] text-muted-foreground">{t('Group by')}</span>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={groupBy}
+                    aria-label={t('Group by')}
+                    onValueChange={(v) => v && setGroupBy(v === 'none' ? 'none' : 'topic')}
+                  >
+                    <ToggleGroupItem
+                      value="topic"
+                      className="min-w-fit flex-none px-3 text-xs whitespace-nowrap"
+                    >
+                      {t('Topic › Sub topic')}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="none"
+                      className="min-w-fit flex-none px-3 text-xs whitespace-nowrap"
+                    >
+                      {t('None')}
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </>
+              )}
             </div>
           }
         />
@@ -454,13 +469,28 @@ function ProjectRuns() {
               icon={<Play className="size-6" strokeWidth={1.6} />}
               title={filtered ? t('No test runs match') : t('No test runs yet')}
               description={
-                filtered
-                  ? t('Change the search or the filters.')
-                  : t(
-                      'A test run executes one suite on one configuration. Add runs from a test plan, or here with “New test run”.',
-                    )
+                filtered ? (
+                  <>
+                    {t('Change the search or the filters.')}
+                    {usedFilters.length > 0 && (
+                      <> {t('Filtering by {list}', { list: usedFilters.join(' · ') })}</>
+                    )}
+                  </>
+                ) : (
+                  t(
+                    'A test run executes one suite on one configuration. Add runs from a test plan, or here with “New test run”.',
+                  )
+                )
               }
-              action={!filtered ? newButton : undefined}
+              action={
+                filtered ? (
+                  <Button variant="outline" onClick={clearSearchAndFilters}>
+                    {t('Clear filters')}
+                  </Button>
+                ) : (
+                  newButton
+                )
+              }
             />
           ) : grouped ? (
             <RunGroupsTable

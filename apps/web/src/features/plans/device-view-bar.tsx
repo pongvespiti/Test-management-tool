@@ -125,7 +125,10 @@ export function DeviceViewBar({
         aria-label={t('Device under test view')}
         value={state.view}
         onChange={onView}
-        options={DEVICE_TABLE_VIEWS.map((v) => ({ value: v, label: `${v} · ${VIEW_LABELS[v]}` }))}
+        options={DEVICE_TABLE_VIEWS.map((v) => ({
+          value: v,
+          label: `${v} · ${t(VIEW_LABELS[v])}`,
+        }))}
       />
       {state.view === 'F' && (
         <>

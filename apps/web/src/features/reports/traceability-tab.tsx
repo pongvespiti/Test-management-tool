@@ -16,6 +16,7 @@ import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
 import { RequirementSourceBadge } from '@/features/requirements/requirement-badges';
 import { VIA_LABELS } from '@/features/requirements/requirement-dialog';
+import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useTraceabilityReport } from '@/services/reports';
 import { formatNumber } from '@/lib/format';
@@ -215,9 +216,7 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
         {counts.total === 0 ? (
           <span className="text-sm font-semibold text-destructive">{t('No case tests it')}</span>
         ) : (
-          <span className="text-sm text-muted-foreground">
-            {counts.total} {counts.total === 1 ? 'case' : 'cases'}
-          </span>
+          <span className="text-sm text-muted-foreground">{pluralize(counts.total, 'case')}</span>
         )}
         {counts.total > 0 && (
           <div className="w-40">
@@ -239,8 +238,8 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
         )}
         {row.defects.length > 0 && (
           <span className="ml-auto text-sm">
-            {row.defects.length} {row.defects.length === 1 ? 'defect' : 'defects'}
-            {row.openDefects > 0 && ` (${row.openDefects} open)`}
+            {pluralize(row.defects.length, 'defect')}
+            {row.openDefects > 0 && ` (${t('{count} open', { count: row.openDefects })})`}
           </span>
         )}
       </div>

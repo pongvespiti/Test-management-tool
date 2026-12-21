@@ -239,4 +239,35 @@ describe('Exploratory session page', () => {
       '/projects/3/sessions',
     );
   });
+
+  it('filters the notes by kind (with counts) and by search text', async () => {
+    const mk = (id: number, kind: SessionDTO['notes'][number]['kind'], body: string) => ({
+      id,
+      kind,
+      body,
+      author: null,
+      createdAt: '2026-11-10T09:20:00.000Z',
+    });
+    stub(
+      makeSession({
+        notes: [
+          mk(1, 'note', 'Router restarted'),
+          mk(2, 'bug', 'Pairing lost'),
+          mk(3, 'bug', 'Crash'),
+        ],
+      }),
+    );
+    const { user } = renderWithProviders(<SessionDetailPage />, as());
+    const filter = await screen.findByRole('radiogroup', { name: 'Filter notes by kind' });
+    expect(within(filter).getByRole('radio', { name: 'All 3' })).toBeInTheDocument();
+    expect(within(filter).getByRole('radio', { name: 'Idea 0' })).toBeInTheDocument();
+    await user.click(within(filter).getByRole('radio', { name: 'Bug found 2' }));
+    expect(screen.queryByText('Router restarted')).not.toBeInTheDocument();
+    expect(screen.getByText('Pairing lost')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Search notes' }), 'crash');
+    expect(screen.queryByText('Pairing lost')).not.toBeInTheDocument();
+    expect(screen.getByText('Crash')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Search notes' }), 'zzz');
+    expect(screen.getByText('No notes match.')).toBeInTheDocument();
+  });
 });

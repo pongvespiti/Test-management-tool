@@ -1,7 +1,7 @@
 'use client';
 
 import type { SuiteDTO, TestCaseDTO } from '@tmt/shared';
-import { CopyPlus, Pencil, Trash2, X } from 'lucide-react';
+import { CopyPlus, Pencil, X } from 'lucide-react';
 import { CaseStatusBadge, CaseTypeBadge } from '@/components/common/badges';
 import { CasePriorityLabel } from '@/components/common/case-priority-label';
 import { confirmDelete } from '@/components/common/confirm-host';
@@ -9,6 +9,7 @@ import { CopyButton } from '@/components/common/copy-button';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { IconButton } from '@/components/common/icon-button';
 import { MonoId } from '@/components/common/mono-id';
+import { RowMenu } from '@/components/common/row-menu';
 import { TagList } from '@/components/common/tag-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -151,18 +152,20 @@ export function CaseDetail({
 
             {t('Clone')}
           </Button>
-          {can('deleteLibrary') && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={onDelete}
-            >
-              <Trash2 />
-
-              {t('Delete')}
-            </Button>
-          )}
+          {/* Delete sits in its own menu, away from the everyday buttons; it still asks first. */}
+          <span className="ml-auto">
+            <RowMenu
+              name={tc.displayId}
+              items={[
+                {
+                  label: 'Delete',
+                  destructive: true,
+                  visible: can('deleteLibrary'),
+                  onSelect: onDelete,
+                },
+              ]}
+            />
+          </span>
         </div>
       )}
 

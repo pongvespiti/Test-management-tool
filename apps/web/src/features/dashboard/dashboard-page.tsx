@@ -116,7 +116,7 @@ function Dashboard() {
 
   const release = data.release;
   const releaseId = release?.id ?? null;
-  const scope = release ? 'this release' : 'the project';
+  const scope = release ? t('this release') : t('the project');
 
   return (
     <>

@@ -27,6 +27,7 @@ import { useT } from '@/lib/i18n';
 import { TOPIC_JUDGEMENT_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { bodyFill, columnHeaderColor, headerStyle, useDeviceColors } from './device-colors';
+import { pluralize } from '@/lib/format';
 import { CellValue, Dot, dotColor, spacedSize } from './device-table-format';
 import { DeviceTableView as TableA } from './device-table-view';
 
@@ -53,7 +54,7 @@ export function summaryText(table: DeviceTable, library: DeviceLibrary): string 
   const s = tableSummary(table, library);
   return [
     ...s.groups.map((g) => plural(g.count, g.label.toLowerCase())),
-    plural(s.rows, 'combination'),
+    pluralize(s.rows, 'combination'),
   ].join(' · ');
 }
 

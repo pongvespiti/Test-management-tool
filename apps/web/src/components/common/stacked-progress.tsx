@@ -26,11 +26,18 @@ export function StackedProgress({
   height = 8,
   showPercent = false,
   showSummary = false,
+  showTested = false,
 }: {
   counts: StatusCounts;
   height?: number;
   showPercent?: boolean;
   showSummary?: boolean;
+  /**
+   * Say what the percentage measures: a line "N of M cases tested" under the bar instead of the
+   * per-status summary (which stays in the tooltip). The percentage is executed ÷ total, not a
+   * pass rate.
+   */
+  showTested?: boolean;
 }) {
   const t = useT();
   const total = totalOf(counts);
@@ -40,6 +47,7 @@ export function StackedProgress({
     .filter((s) => counts[s] > 0)
     .map((s) => ({ status: s, width: (counts[s] / Math.max(total, 1)) * 100 }));
   const summary = countsSummary(counts);
+  const tested = t('{executed} of {total} cases tested', { executed: executedOf(counts), total });
   return (
     <div>
       <div className="flex items-center gap-2.5">
@@ -66,12 +74,21 @@ export function StackedProgress({
           ))}
         </div>
         {showPercent && (
-          <span className="min-w-10 text-right text-sm font-semibold">
+          <span
+            className="min-w-10 text-right text-sm font-semibold"
+            title={showTested ? tested : undefined}
+          >
             {total === 0 ? '—' : formatPercent(progressOf(counts))}
           </span>
         )}
       </div>
-      {showSummary && <p className="mt-1 text-xs text-muted-foreground">{summary}</p>}
+      {showTested ? (
+        <p className="mt-1 text-xs whitespace-nowrap text-muted-foreground" title={summary}>
+          {tested}
+        </p>
+      ) : (
+        showSummary && <p className="mt-1 text-xs text-muted-foreground">{summary}</p>
+      )}
     </div>
   );
 }

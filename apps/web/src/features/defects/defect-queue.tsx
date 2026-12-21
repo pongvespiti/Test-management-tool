@@ -1,6 +1,6 @@
 'use client';
 
-import { defectAgeDays, isDefectStuck, type DefectListItem } from '@tmt/shared';
+import { canBeStuck, defectAgeDays, isDefectStuck, type DefectListItem } from '@tmt/shared';
 import { Timer } from 'lucide-react';
 import { DEFECT_SEVERITY_LABELS, DEFECT_STATUS_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/badge';
@@ -88,7 +88,8 @@ function QueueRow({
             {sub}
           </span>
         </span>
-        <AgeBadge defect={defect} clock={clock} />
+        {/* A closed or rejected defect has no age that matters, so it shows no "open N d". */}
+        {canBeStuck(defect.status) && <AgeBadge defect={defect} clock={clock} />}
         <span
           className="shrink-0 text-xs whitespace-nowrap text-muted-foreground"
           title={formatDateTime(defect.updatedAt)}

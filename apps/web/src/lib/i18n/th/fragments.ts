@@ -109,7 +109,7 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   Due: 'กำหนดส่ง',
   'Suggested:': 'แนะนำ:',
   "Click “Page break” between two rows below to start a new page there. In the browser's print dialog, switch off “Headers and footers” so the browser does not add its own date and address.":
-    'คลิก “Page break” ระหว่างสองแถวด้านล่างเพื่อขึ้นหน้าใหม่ตรงนั้น ในหน้าต่างพิมพ์ของเบราว์เซอร์ ให้ปิด “Headers and footers” เพื่อไม่ให้เบราว์เซอร์เติมวันที่และที่อยู่เอง',
+    'คลิก “ขึ้นหน้าใหม่” ระหว่างสองแถวด้านล่างเพื่อขึ้นหน้าใหม่ตรงนั้น ในหน้าต่างพิมพ์ของเบราว์เซอร์ ให้ปิด “Headers and footers” เพื่อไม่ให้เบราว์เซอร์เติมวันที่และที่อยู่เอง',
   Fixed: 'แก้แล้ว',
   'Changed after signing on': 'เปลี่ยนหลังเซ็นเมื่อ',
   '. All signatures were cleared.': '. ล้างลายเซ็นทั้งหมดแล้ว',
@@ -180,8 +180,8 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   by: 'โดย',
   ') · Pass rate': ') · อัตราผ่าน',
   'Not started.': 'ยังไม่เริ่ม',
-  'Report a new defect on the': 'แจ้ง defect ใหม่ในหน้า',
-  ', then link it here.': ', แล้วเชื่อมที่นี่',
+  'Report a new defect on the': 'แจ้ง defect ใหม่ที่หน้า',
+  ', then link it here.': ' แล้วเชื่อมที่นี่',
   'Used by views A and C, by the "as on screen" print styles and by Excel styles A and C. The formal style stays black and white. Colours of single types and values are set in the Device library.':
     'ใช้กับมุมมอง A และ C รูปแบบพิมพ์ "as on screen" และรูปแบบ Excel A และ C รูปแบบทางการยังเป็นขาวดำ สีของแต่ละชนิดและค่าตั้งในคลังอุปกรณ์',
   'is hard to read on its background': 'อ่านยากบนพื้นหลังของมัน',

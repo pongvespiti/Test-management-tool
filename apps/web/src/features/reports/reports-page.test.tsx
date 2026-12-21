@@ -82,6 +82,19 @@ describe('ReportsPage', () => {
     await waitFor(() => expect(lastQuery(api, 'trend')).toBe('days=7'));
   });
 
+  it('keeps the open tab in view and fades the edge of a tab strip that scrolls', async () => {
+    const scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    openUrl('/projects/3/reports?tab=traceability');
+    stubReports();
+    renderWithProviders(<ReportsPage />, as());
+    const tab = await screen.findByRole('tab', { name: 'Traceability' });
+    expect(scrollIntoView.mock.contexts).toContain(tab);
+    // The strip sits in the shared scroll wrapper, so the fades exist for it.
+    expect(screen.getAllByTestId('scroll-fade-right').length).toBeGreaterThan(0);
+    expect(tab.closest('[data-scroll]')).toHaveAttribute('role', 'tablist');
+  });
+
   it('asks for no report before the period choices arrive', async () => {
     const api = stubReports({ 'GET /options': () => new Promise(() => {}) });
     renderWithProviders(<ReportsPage />, as());

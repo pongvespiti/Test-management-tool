@@ -18,6 +18,7 @@ import { TH_REPORTS } from './reports';
 import { TH_RUNS } from './runs';
 import { TH_SETTINGS } from './settings';
 import { TH_SHELL } from './shell';
+import { TH_THAI_PAGES } from './thai-pages';
 import { TH_TOASTS } from './toasts';
 import { TH_WORKSPACE } from './workspace';
 
@@ -43,6 +44,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_REPORTS,
   TH_RUNS,
   TH_SETTINGS,
+  TH_THAI_PAGES,
   TH_TOASTS,
   TH_WORKSPACE,
 ];

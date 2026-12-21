@@ -111,23 +111,25 @@ export function StandsPage() {
         actions={actions}
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <SegmentedControl
-          aria-label={t('View')}
-          value={tab}
-          onChange={(v) => set({ tab: v === 'board' ? null : v, request: null })}
-          options={tabs.map((tb) => ({
-            value: tb,
-            label: t(
-              {
-                board: 'Stands',
-                bookings: 'Bookings',
-                requests: 'Requests',
-                history: 'History',
-                import: 'Import',
-              }[tb],
-            ),
-          }))}
-        />
+        <div className="max-w-full min-w-0 overflow-x-auto">
+          <SegmentedControl
+            aria-label={t('View')}
+            value={tab}
+            onChange={(v) => set({ tab: v === 'board' ? null : v, request: null })}
+            options={tabs.map((tb) => ({
+              value: tb,
+              label: t(
+                {
+                  board: 'Stands',
+                  bookings: 'Bookings',
+                  requests: 'Requests',
+                  history: 'History',
+                  import: 'Import',
+                }[tb],
+              ),
+            }))}
+          />
+        </div>
         {tab === 'board' && (
           <SearchInput
             aria-label={t('Find a model')}

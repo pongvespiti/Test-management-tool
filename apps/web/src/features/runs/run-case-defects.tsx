@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { SearchInput } from '@/components/common/list-controls';
 import { CreateDefectDialog, type NewDefectStart } from './create-defect-dialog';
-import { defectPrefill } from './defect-prefill';
+import { defectPrefill, ngStepsWithoutNote } from './defect-prefill';
 import type { ResultDraft } from './drafts';
 
 /** Linked defects of a run case with "Create defect" (prefilled) and "Link existing defect". */
@@ -46,6 +46,8 @@ export function RunCaseDefects({
   const { projectId } = useProject();
   const [creating, setCreating] = useState<NewDefectStart | null>(null);
   const [linking, setLinking] = useState(false);
+  // An NG step without its note blocks the defect: ask for the note first.
+  const [needsNote, setNeedsNote] = useState(false);
   const failed = rc.status === 'ng' || rc.status === 'blocked';
   const list = defects ?? [];
 
@@ -82,9 +84,16 @@ export function RunCaseDefects({
             size="sm"
             variant={failed ? 'secondary' : 'outline'}
             className={cn(failed && 'bg-destructive/5 text-destructive hover:bg-destructive/10')}
-            onClick={() =>
-              setCreating({ prefill: defectPrefill(rc, run, getDraft()), stepIndex: null })
-            }
+            onClick={() => {
+              const draft = getDraft();
+              const bare = ngStepsWithoutNote(rc, draft);
+              setNeedsNote(bare.length > 0);
+              if (bare.length === 0) {
+                setCreating({ prefill: defectPrefill(rc, run, draft), stepIndex: null });
+                return;
+              }
+              document.querySelector<HTMLElement>(`[data-step-note="${bare[0]}"]`)?.focus();
+            }}
           >
             <Plus />
             {failed ? t('Create defect from this result') : t('Create defect')}
@@ -95,6 +104,11 @@ export function RunCaseDefects({
             {t('Link existing defect')}
           </Button>
         </div>
+      )}
+      {needsNote && (
+        <p role="alert" className="text-xs text-destructive">
+          {t('Write what was different for every NG step first, then create the defect.')}
+        </p>
       )}
 
       <CreateDefectDialog rc={rc} run={run} start={creating} onClose={() => setCreating(null)} />

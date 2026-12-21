@@ -164,7 +164,7 @@ export function SeriesLegend({ items }: { items: readonly LegendItem[] }) {
             )}
             style={item.outline ? { borderColor: item.color } : { background: item.color }}
           />
-          <span className="text-xs text-muted-foreground">{item.label}</span>
+          <span className="text-xs text-muted-foreground">{t(item.label)}</span>
         </li>
       ))}
     </ul>

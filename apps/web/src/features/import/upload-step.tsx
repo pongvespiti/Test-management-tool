@@ -79,7 +79,7 @@ export function UploadStep({
       <div
         {...getRootProps({
           role: 'button',
-          'aria-label': 'Drop an Excel or CSV file here, or press Enter to choose one',
+          'aria-label': t('Drop an Excel or CSV file here, or press Enter to choose one'),
           className: cn(
             'flex min-h-[210px] cursor-pointer items-center justify-center gap-8 rounded-2xl border-2 border-dashed border-input bg-card p-8 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
             isDragAccept && 'border-primary bg-accent',
@@ -88,7 +88,7 @@ export function UploadStep({
           ),
         })}
       >
-        <input {...getInputProps({ 'aria-label': 'Workbook to import' })} />
+        <input {...getInputProps({ 'aria-label': t('Workbook to import') })} />
         <span
           aria-hidden
           className={cn(

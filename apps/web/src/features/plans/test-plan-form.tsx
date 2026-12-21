@@ -180,6 +180,7 @@ function DeviceCell({
   onSave: (table: DeviceTable) => Promise<boolean>;
   onReset: () => void;
 }) {
+  const t = useT();
   const view = useDeviceView();
   const [own, setOwn] = useState<{ global: boolean; collapsed: boolean } | null>(null);
   const table = shownDeviceTable(row);
@@ -194,7 +195,7 @@ function DeviceCell({
   // A row's own choice holds until "Collapse all" / "Expand all" is switched again.
   const collapsed = own && own.global === globalCollapsed ? own.collapsed : globalCollapsed;
   const edited = row.deviceTableEdited;
-  const label = `Device under test of ${row.no} ${row.subTopic}`;
+  const label = t('Device under test of {no} {subTopic}', { no: row.no, subTopic: row.subTopic });
   const onSaveCell = editable
     ? (ri: number, ci: number, value: string) => void onSave(withCell(table, ri, ci, value))
     : undefined;
@@ -793,8 +794,11 @@ function TopicRows({
                   <IconButton
                     label={
                       r.notTested
-                        ? `Test ${r.no} ${r.subTopic} in this step`
-                        : `Not tested in this step: ${r.no} ${r.subTopic}`
+                        ? t('Test {no} {subTopic} in this step', { no: r.no, subTopic: r.subTopic })
+                        : t('Not tested in this step: {no} {subTopic}', {
+                            no: r.no,
+                            subTopic: r.subTopic,
+                          })
                     }
                     className={cn('size-7', r.notTested && 'bg-[#D9D9D9]')}
                     onClick={() =>
@@ -994,16 +998,21 @@ function RowMarks({
   const { role } = useProject();
   const mine = role === 'manager' ? 'manager' : role === 'lead' ? 'lead' : null;
   const marks = [
-    { key: 'lead' as const, label: 'Lead', mark: row.leadReviewed },
+    { key: 'lead' as const, label: 'Lead|reviewer', mark: row.leadReviewed },
     { key: 'manager' as const, label: 'Manager', mark: row.managerReviewed },
   ];
   return (
     <div className="mt-1 flex gap-1">
       {marks.map((m) => {
-        const text = `${m.label} ${m.mark ? '✓' : '–'}`;
+        const text = `${t(m.label)} ${m.mark ? '✓' : '–'}`;
         const title = m.mark
-          ? `Reviewed by ${m.mark.by?.displayName ?? ''}, ${formatDate(m.mark.at)}`
-          : `Not reviewed by the ${m.key} yet`;
+          ? t('Reviewed by {name}, {date}', {
+              name: m.mark.by?.displayName ?? '',
+              date: formatDate(m.mark.at),
+            })
+          : t(
+              m.key === 'lead' ? 'Not reviewed by the lead yet' : 'Not reviewed by the manager yet',
+            );
         const cls = cn(
           'rounded border px-1 text-[10px] font-semibold',
           m.mark ? 'border-[#B2F2BB] bg-[#EBFBEE] text-[#2B8A3E]' : 'text-muted-foreground',

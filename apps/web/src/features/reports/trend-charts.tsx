@@ -38,7 +38,6 @@ export const EXECUTED_LEGEND: LegendItem[] = EXECUTED_SERIES.map((s) => ({
   color: s.color,
 }));
 
-const executedConfig = chartConfig(EXECUTED_SERIES);
 const MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
 /** Axis look shared by the grid charts: muted ticks, no tick or axis lines. */
 const AXIS = { tickLine: false, axisLine: false, tickMargin: 6 } as const;
@@ -50,8 +49,9 @@ export function ExecutedPerDayChart({
   points: TrendPointDTO[];
   height?: number;
 }) {
+  const t = useT();
   return (
-    <ChartContainer config={executedConfig} height={height}>
+    <ChartContainer config={chartConfig(EXECUTED_SERIES, t)} height={height}>
       <BarChart data={executedRows(points)} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID_COLOR} />
         <XAxis dataKey="date" minTickGap={18} {...AXIS} />

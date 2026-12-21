@@ -4,7 +4,7 @@ import type { SortDirection } from '@tmt/shared';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { TableHead } from '@/components/ui/table';
-import { useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export interface ColumnSort<K extends string = string> {
@@ -39,7 +39,9 @@ export function SortableHead<K extends string>({
   className,
 }: SortableHeadProps<K>) {
   const t = useT();
+  const { locale } = useLocale();
   const on = sort?.by === id;
+  const word = t(name); // lower case only in English: Thai has no case, and OK / NG stay capitals
   const Icon = !on ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
     <TableHead
@@ -49,7 +51,7 @@ export function SortableHead<K extends string>({
       <button
         type="button"
         onClick={() => onSort(nextSort(sort, id))}
-        aria-label={t('Sort by {name}', { name: name.toLowerCase() })}
+        aria-label={t('Sort by {name}', { name: locale === 'th' ? word : word.toLowerCase() })}
         className={cn(
           'inline-flex items-center gap-1 [text-transform:inherit] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
           on && 'text-foreground',

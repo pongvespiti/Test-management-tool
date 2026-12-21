@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * Wraps a horizontally scrolling area (a `Table`, whose container scrolls, or any child with
- * `data-scroll`) and fades the edge that still has hidden content, so a wide table does not look
- * cut off. The fades never take clicks.
+ * `data-scroll`) and fades the edge that still has hidden content, so a wide table or tab strip
+ * does not look cut off. The fades never take clicks. `ui/table.tsx` uses it for every table.
  */
 export function ScrollEdges({ children, className }: { children: ReactNode; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -20,6 +20,11 @@ export function ScrollEdges({ children, className }: { children: ReactNode; clas
     );
     if (!scroller) return;
     const update = () => {
+      // A scroller that does not clip (the plan table's own ScrollArea scrolls instead) has no edge.
+      if (getComputedStyle(scroller).overflowX === 'visible') {
+        setEdges((cur) => (cur.left || cur.right ? { left: false, right: false } : cur));
+        return;
+      }
       const max = scroller.scrollWidth - scroller.clientWidth;
       const next = { left: scroller.scrollLeft > 1, right: scroller.scrollLeft < max - 1 };
       setEdges((cur) => (cur.left === next.left && cur.right === next.right ? cur : next));

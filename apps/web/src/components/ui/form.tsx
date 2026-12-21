@@ -12,6 +12,8 @@ import {
   type FieldValues,
 } from 'react-hook-form';
 import { Label } from '@/components/ui/label';
+import { formMessageText } from '@/lib/forms';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const Form = FormProvider;
@@ -104,7 +106,8 @@ function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
   const { error, formMessageId } = useFormField();
-  const body = error ? String(error?.message ?? '') : props.children;
+  const t = useT();
+  const body = error ? formMessageText(String(error?.message ?? ''), t) : props.children;
   if (!body) return null;
   return (
     <p

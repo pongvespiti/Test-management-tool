@@ -215,7 +215,7 @@ export function TestPlanPrintPage() {
   const device = (r: TestPlanItemDTO) => {
     const table = shownDeviceTable(r);
     if (!table) return r.shown.device;
-    const label = `Device under test of ${r.no} ${r.subTopic}`;
+    const label = t('Device under test of {no} {subTopic}', { no: r.no, subTopic: r.subTopic });
     if (setup.deviceStyle === 'formal' || setup.deviceStyle === 'A')
       return (
         <DeviceTableView
@@ -280,10 +280,14 @@ export function TestPlanPrintPage() {
       </div>
       <PrintSetupPanel setup={setup} onChange={change} readOnly={!canSave} />
       <p className="no-print text-xs text-muted-foreground">
-        {t('Preview at the printable width of')} {setup.paper} {setup.orientation}
-        {setup.fit === 'width' && zoom < 1 ? ` · scaled to ${Math.round(zoom * 100)} %` : ''}.
+        {t('Preview at the printable width of')} {setup.paper}{' '}
+        {t(setup.orientation === 'landscape' ? 'Landscape' : 'Portrait').toLowerCase()}
+        {setup.fit === 'width' && zoom < 1
+          ? ` · ${t('scaled to {percent} %', { percent: Math.round(zoom * 100) })}`
+          : ''}
+        .
         {tooWide &&
-          ' The table is wider than the page at 100 % and will be cut: choose “Fit to page width”.'}
+          ` ${t('The table is wider than the page at 100 % and will be cut: choose “Fit to page width”.')}`}
       </p>
 
       <div className="overflow-x-auto print:overflow-visible">
@@ -359,7 +363,7 @@ export function TestPlanPrintPage() {
                               <button
                                 type="button"
                                 className={cn(
-                                  'no-print mb-0.5 block rounded px-1 text-[9px] leading-tight',
+                                  'no-print mb-0.5 block rounded px-1 text-[9px] leading-tight whitespace-nowrap',
                                   breaks.has(r.id)
                                     ? 'bg-[#339AF0] text-white'
                                     : 'border border-dashed border-[#adb5bd] text-[#5c6670]',

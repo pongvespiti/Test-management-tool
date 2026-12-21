@@ -8,19 +8,24 @@ import {
   type SummaryDTO,
   type SummaryFilters,
 } from '@tmt/shared';
+import { translateNow } from '@/lib/i18n';
 import { RESULT_LABELS } from '@/lib/labels';
 import type { SummaryView } from '@/services/reports';
 
 export const NOT_SET_LABEL = '(not set)';
 
+/** The mark for a value the runs do not say, in the language in use. */
+export const notSetLabel = () => translateNow(NOT_SET_LABEL);
+
 /** A row or column value as text ('' = the runs do not say). */
 export function valueLabel(value: string): string {
-  return value === '' ? NOT_SET_LABEL : value;
+  return value === '' ? notSetLabel() : value;
 }
 
 /** Label of a dimension key: environment labels as they are, built-ins by name. */
 export function dimensionLabel(data: SummaryDTO | undefined, key: string): string {
-  return data?.dimensions.find((d) => d.key === key)?.label ?? key.replace(/^@/, '');
+  const label = data?.dimensions.find((d) => d.key === key)?.label ?? key.replace(/^@/, '');
+  return translateNow(label); // a built-in has Thai wording; an environment label passes through
 }
 
 function keyList(values: string[]): string[] {

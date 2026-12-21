@@ -3,6 +3,7 @@
 import type { UserRef } from '@tmt/shared';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { initials } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const SIZES = {
@@ -27,7 +28,9 @@ export function UserAvatar({
   inherited?: boolean;
   label?: string;
 }) {
-  const title = label ?? (inherited ? `${user.displayName} (run tester)` : user.displayName);
+  const t = useT();
+  const title =
+    label ?? (inherited ? t('{name} (run tester)', { name: user.displayName }) : user.displayName);
   return (
     <Tooltip>
       <TooltipTrigger asChild>

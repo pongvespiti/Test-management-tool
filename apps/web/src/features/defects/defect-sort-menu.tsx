@@ -20,15 +20,19 @@ import { DEFECT_SORT_LABELS } from '@/lib/labels';
 export function DefectSortMenu({
   choices,
   value,
+  defaultSort,
   onChange,
 }: {
   choices: readonly DefectSort[];
-  /** The sort in use; null = the default (the first choice). */
+  /** The sort in use; null = the default. */
   value: DefectSort | null;
+  /** The default for this view (the first choice when not given, e.g. "oldest" in the Stuck view). */
+  defaultSort?: DefectSort;
   onChange: (sort: DefectSort | null) => void;
 }) {
   const t = useT();
-  const current = value ?? choices[0];
+  const standard = defaultSort ?? choices[0];
+  const current = value ?? standard;
   if (!current) return null;
   return (
     <DropdownMenu>
@@ -43,7 +47,7 @@ export function DefectSortMenu({
           value={current}
           onValueChange={(v) => {
             const next = choices.find((c) => c === v);
-            if (next) onChange(next === choices[0] ? null : next);
+            if (next) onChange(next === standard ? null : next);
           }}
         >
           {choices.map((c) => (

@@ -3,7 +3,7 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
   'Release quality gate': 'เกณฑ์ปล่อยเวอร์ชัน',
   'Reports › Release summary shows READY to release when the release meets all four criteria.':
     'รายงาน › สรุป release จะแสดง พร้อมปล่อย เมื่อ release ผ่านครบทั้ง 4 เกณฑ์',
-  'Most open Critical defects': 'defect Critical ที่ยังเปิดได้มากสุด',
+  'Most open Critical defects': 'defect วิกฤตที่ยังเปิดได้มากสุด',
   'Most open Major defects': 'defect ร้ายแรงที่ยังเปิดได้มากสุด',
   'Least cases executed (%)': 'เคสที่ทดสอบแล้วอย่างน้อย (%)',
   'Least pass rate (%)': 'อัตราผ่านอย่างน้อย (%)',

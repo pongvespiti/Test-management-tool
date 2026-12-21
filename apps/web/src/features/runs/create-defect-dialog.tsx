@@ -125,7 +125,7 @@ function OpenDialog({
             defect={null}
             prefill={{ ...start.prefill, releaseId: plan.data?.release?.id ?? null }}
             runCaseId={rc.id}
-            linkLabel={`${rc.displayId} in run ${run.code}`}
+            linkLabel={t('{case} in run {run}', { case: rc.displayId, run: run.code })}
             fromStep={step === null ? undefined : { index: step, rc: { ...rc }, runCode: run.code }}
             evidence={step === null ? undefined : evidence}
             showExternalKey={!jiraEnabled}

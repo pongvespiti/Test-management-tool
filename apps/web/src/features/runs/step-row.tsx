@@ -2,6 +2,7 @@
 
 import type { ResultStatus, RunStepDTO, StepResultDTO } from '@tmt/shared';
 import { Bug, Camera, Pencil } from 'lucide-react';
+import { useState } from 'react';
 import { ResultBadge } from '@/components/common/badges';
 import { MultilineText } from '@/components/common/multiline-text';
 import { Kbd } from '@/components/ui/kbd';
@@ -149,6 +150,8 @@ function NoteRow({
   | 'onLogDefect'
 >) {
   const t = useT();
+  // "Log defect" with an empty NG note: say what to do first and move to the note.
+  const [asked, setAsked] = useState(false);
   const ng = result.status === 'ng';
   if (!editable) {
     return (
@@ -163,6 +166,7 @@ function NoteRow({
   }
   const empty = missingNote(result);
   const id = `step-note-${index}`;
+  const askForNote = empty && asked;
   return (
     <tr className={look}>
       <td />
@@ -192,7 +196,10 @@ function NoteRow({
             aria-required={ng}
             className={cn('max-h-48 min-h-9 bg-card', empty && 'border-destructive')}
             value={result.actual}
-            onChange={(e) => onNote(e.currentTarget.value)}
+            onChange={(e) => {
+              setAsked(false);
+              onNote(e.currentTarget.value);
+            }}
             onPaste={(e) => {
               const images = Array.from(e.clipboardData.files).filter((f) =>
                 f.type.startsWith('image/'),
@@ -223,9 +230,18 @@ function NoteRow({
           {ng && onLogDefect && (
             <button
               type="button"
-              onClick={onLogDefect}
+              onClick={() => {
+                if (!empty) return onLogDefect();
+                setAsked(true);
+                document.getElementById(id)?.focus();
+              }}
+              aria-disabled={empty}
+              aria-describedby={askForNote ? `${id}-hint` : undefined}
               aria-label={`${t('Log defect')} ${index + 1}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 text-sm font-semibold text-destructive hover:bg-destructive/15 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+              className={cn(
+                'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 text-sm font-semibold text-destructive hover:bg-destructive/15 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                empty && 'opacity-50',
+              )}
             >
               <Bug aria-hidden className="size-4" />
               {t('Log defect')}
@@ -235,6 +251,11 @@ function NoteRow({
         {empty && attempted && (
           <p role="alert" className="mt-1 text-xs text-destructive">
             {t('Write what was different before saving.')}
+          </p>
+        )}
+        {askForNote && (
+          <p id={`${id}-hint`} role="alert" className="mt-1 text-xs text-destructive">
+            {t('Write what was different first, then log the defect.')}
           </p>
         )}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">

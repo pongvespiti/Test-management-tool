@@ -383,7 +383,9 @@ const CaseRow = memo(function CaseRow({
               </span>
             </TooltipTrigger>
             <TooltipContent>
-              {`${rc.defectCount} linked defect${rc.defectCount === 1 ? '' : 's'}`}
+              {t(rc.defectCount === 1 ? '{count} linked defect' : '{count} linked defects', {
+                count: rc.defectCount,
+              })}
             </TooltipContent>
           </Tooltip>
         )}

@@ -48,11 +48,11 @@ export function PlanListTable({
     <Table className="min-w-[960px]">
       <TableHeader>
         <TableRow className={HEAD_ROW}>
-          <TableHead className={cn(TH, 'min-w-[340px] pl-5')}>{t('Test plan')}</TableHead>
-          <TableHead className={cn(TH, 'w-[240px]')}>{t('Progress')}</TableHead>
-          <TableHead className={cn(TH, 'w-[150px]')}>{t('Judgement')}</TableHead>
+          <TableHead className={cn(TH, 'min-w-[300px] pl-5')}>{t('Test plan')}</TableHead>
+          <TableHead className={cn(TH, 'w-[220px] min-w-[200px]')}>{t('Progress')}</TableHead>
+          <TableHead className={cn(TH, 'w-[140px] min-w-[140px]')}>{t('Judgement')}</TableHead>
           <TableHead className={cn(TH, 'w-[130px]')}>{t('Status')}</TableHead>
-          <TableHead className={cn(TH, 'w-[150px]')}>{t('Updated')}</TableHead>
+          <TableHead className={cn(TH, 'w-[120px]')}>{t('Updated')}</TableHead>
           <TableHead className={cn(TH, 'w-12 pr-3')}>
             <span className="sr-only">{t('Actions')}</span>
           </TableHead>
@@ -110,7 +110,7 @@ function PlanRow({ plan, actions }: { plan: PlanDTO; actions: PlanRowActions }) 
   };
   return (
     <TableRow className="cursor-pointer" onClick={open}>
-      <TableCell className="max-w-[520px] min-w-[340px] py-3 pl-5 align-top whitespace-normal">
+      <TableCell className="max-w-[520px] min-w-[300px] py-3 pl-5 align-top whitespace-normal">
         <Link
           href={href}
           className="block text-sm font-semibold [overflow-wrap:anywhere] text-foreground hover:underline"
@@ -126,10 +126,10 @@ function PlanRow({ plan, actions }: { plan: PlanDTO; actions: PlanRowActions }) 
           </p>
         )}
       </TableCell>
-      <TableCell className="w-[240px] max-w-[240px] py-3 align-top whitespace-normal">
+      <TableCell className="w-[220px] max-w-[260px] min-w-[200px] py-3 align-top whitespace-normal">
         <PlanProgress plan={plan} />
       </TableCell>
-      <TableCell className="py-3 align-top">
+      <TableCell className="min-w-[140px] py-3 align-top whitespace-nowrap">
         <PlanJudgement plan={plan} />
       </TableCell>
       <TableCell className="py-3 align-top">

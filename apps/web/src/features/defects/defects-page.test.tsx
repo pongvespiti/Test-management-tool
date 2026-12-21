@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import { mockRouter } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
@@ -97,6 +98,24 @@ describe('DefectsPage', () => {
   beforeEach(() => {
     openUrl('/projects/3/defects');
     window.localStorage.clear();
+  });
+
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('says so instead of keeping the old rows when a search cannot reach the server', async () => {
+    const { user, sync } = renderPage();
+    await queueRow('BUG-12');
+    onlineManager.setOnline(false);
+    await user.type(screen.getByLabelText('Search defects'), 'timer{Enter}');
+    sync();
+    // The earlier list is not shown as the answer to "timer".
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No connection');
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    // The connection returns: the query runs by itself and the list is back.
+    onlineManager.setOnline(true);
+    await queueRow('BUG-12');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('filters the defects by build, with the count of each build', async () => {
@@ -577,6 +596,43 @@ describe('DefectsPage', () => {
       'data-stuck',
       'false',
     );
+  });
+
+  it('shows no "open N d" on a closed or rejected defect', async () => {
+    const day = 86_400_000;
+    const createdAt = new Date(Date.now() - 20 * day).toISOString();
+    renderPage('tester', {
+      'GET /projects/3/defects': paged([
+        makeDefectItem({ id: 31, key: 'BUG-31', status: 'closed', createdAt }),
+        makeDefectItem({ id: 32, key: 'BUG-32', status: 'rejected', createdAt }),
+        makeDefectItem({ id: 33, key: 'BUG-33', status: 'open', createdAt }),
+      ]),
+    });
+    expect(within(await queueRow('BUG-33')).getByText('open 20 d')).toBeInTheDocument();
+    for (const key of ['BUG-31', 'BUG-32']) {
+      const row = within(await queueRow(key));
+      expect(row.queryByText(/^open \d+ d$/)).not.toBeInTheDocument();
+      expect(row.getByText(/^changed /)).toBeInTheDocument();
+    }
+  });
+
+  it('starts the Stuck view oldest first and grouped by assignee, both still changeable', async () => {
+    openUrl('/projects/3/defects?stuck=1');
+    const { user, api, sync } = renderPage();
+    await queueRow('BUG-12');
+    expect(listCalls(api).at(-1)!.query.get('sort')).toBe('oldest');
+    expect(groupHeadings().map((h) => h.textContent)).toEqual(['Bob Lead1', 'Unassigned1']);
+    expect(screen.getByRole('button', { name: /Sort: Oldest/ })).toBeInTheDocument();
+    // Picking another sort is kept in the URL (the default is not).
+    await user.click(screen.getByRole('button', { name: /Sort: Oldest/ }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Updated' }));
+    expect(urlParams().sort).toBe('updated');
+    sync();
+    await waitFor(() => expect(listCalls(api).at(-1)!.query.get('sort')).toBe('updated'));
+    // Grouping inside Stuck is remembered apart from the other views.
+    await user.click(screen.getByRole('radio', { name: 'Status' }));
+    expect(window.localStorage.getItem('tmt:defectsStuckGroupBy')).toBe('status');
+    expect(window.localStorage.getItem('tmt:defectsGroupBy')).toBeNull();
   });
 
   it('groups by assignee with unassigned last', async () => {

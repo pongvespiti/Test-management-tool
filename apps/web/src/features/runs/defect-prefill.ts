@@ -3,18 +3,35 @@ import { RESULT_LABELS } from '@/lib/labels';
 import type { DefectPrefill } from '../defects/defect-model';
 import { markFailedLine } from '../defects/failing-step';
 import type { ResultDraft } from './drafts';
+import { missingNote } from './step-flow';
 
 /** Environment labels whose values name the build a defect was found in. */
 const FOUND_IN_LABEL = /(\bfw\b|firmware|version|build)/i;
 
-/** "Step 2 (NG): note" for every NG / Blocked step, the `first` step on top when given. */
+/**
+ * "Step 2 (NG): note" for every NG / Blocked step, the `first` step on top when given. A step
+ * without a note adds no placeholder text: a Blocked step is a bare "Step 3 (Blocked)", an NG step
+ * is left out (the Log defect buttons ask for its note first).
+ */
 function failedStepLines(results: readonly StepResultDTO[], first?: number): string[] {
   const order = results.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first));
   return order.flatMap((i) => {
     const s = results[i]!;
     if (s.status !== 'ng' && s.status !== 'blocked') return [];
-    return [`Step ${i + 1} (${RESULT_LABELS[s.status]}): ${s.actual.trim() || '—'}`];
+    const note = s.actual.trim();
+    const head = `Step ${i + 1} (${RESULT_LABELS[s.status]})`;
+    if (note) return [`${head}: ${note}`];
+    return s.status === 'blocked' ? [head] : [];
   });
+}
+
+/** Indexes of the NG steps whose "What was different?" note is still empty (0-based). */
+export function ngStepsWithoutNote(
+  rc: Pick<RunCaseDTO, 'stepResults'>,
+  draft: Pick<ResultDraft, 'stepResults'> | null,
+): number[] {
+  const results = draft ? draft.stepResults : (rc.stepResults ?? []);
+  return results.flatMap((r, i) => (missingNote(r) ? [i] : []));
 }
 
 /** Defect fields from a run case result (steps, expectation, actual incl. failed steps, env). */

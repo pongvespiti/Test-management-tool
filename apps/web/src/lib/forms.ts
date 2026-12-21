@@ -43,6 +43,31 @@ export function friendlyIssueMessage(issue: RawIssue): string | undefined {
   }
 }
 
+/** Messages of {@link friendlyIssueMessage} that carry a number, with the text that has the mark. */
+const NUMBERED_MESSAGES: readonly [RegExp, string][] = [
+  [/^Use at least (\d+) characters$/, 'Use at least {n} characters'],
+  [/^Add at least (\d+) items$/, 'Add at least {n} items'],
+  [/^Must be at least (-?[\d.]+)$/, 'Must be at least {n}'],
+  [/^Use at most (\d+) characters$/, 'Use at most {n} characters'],
+  [/^Use at most (\d+) items$/, 'Use at most {n} items'],
+  [/^Must be at most (-?[\d.]+)$/, 'Must be at most {n}'],
+];
+
+/**
+ * A form error in the language in use. Messages are English where they are made (Zod runs outside
+ * React); the form shows them through here. A message with no Thai wording stays as it is.
+ */
+export function formMessageText(
+  message: string,
+  t: (text: string, values?: Record<string, string | number>) => string,
+): string {
+  for (const [pattern, text] of NUMBERED_MESSAGES) {
+    const match = pattern.exec(message);
+    if (match) return t(text, { n: match[1]! });
+  }
+  return t(message);
+}
+
 /** Zod error map for forms (see {@link friendlyIssueMessage}). */
 export const formErrorMap = (issue: RawIssue) => friendlyIssueMessage(issue);
 

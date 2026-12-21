@@ -103,11 +103,20 @@ describe('CaseDetail', () => {
     expect(onEdit).toHaveBeenCalledWith(testCase);
     await user.click(screen.getByRole('button', { name: 'Clone' }));
     await waitFor(() => expect(onOpenCase).toHaveBeenCalledWith(31));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    // Delete is not beside Edit and Clone: it is in the "..." menu and still asks first.
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Actions for UOT-001' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Delete test case UOT-001?' });
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.find('DELETE', '/projects/3/cases/9')).toHaveLength(1);
+  });
+
+  it('has no actions menu when the user may not delete library cases', async () => {
+    renderDetail(makeCase(), { project: makeProject({ myRole: 'tester' }) });
+    await screen.findByRole('button', { name: 'Edit' });
+    expect(screen.queryByRole('button', { name: 'Actions for UOT-001' })).not.toBeInTheDocument();
   });
 
   it('lets a tester add reference pictures on the Details tab, but not a viewer', async () => {

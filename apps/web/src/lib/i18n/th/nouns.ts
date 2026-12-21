@@ -27,6 +27,7 @@ export const TH_NOUNS: Readonly<Record<string, string>> = {
   'new section': 'หมวดใหม่',
   set: 'ชุด',
   step: 'ขั้นตอน',
+  combination: 'ชุดค่าผสม',
   'shared step': 'ขั้นตอนที่ใช้ร่วมกัน',
   defect: 'ข้อบกพร่อง',
   result: 'ผล',

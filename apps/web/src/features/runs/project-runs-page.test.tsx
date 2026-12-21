@@ -332,6 +332,25 @@ describe('ProjectRunsPage', () => {
     expect(await screen.findByText('No test runs match')).toBeInTheDocument();
   });
 
+  it('names the search in use, offers Clear filters and hides the group controls when nothing matches', async () => {
+    openUrl('/projects/3/runs?q=zzz');
+    window.localStorage.setItem('tmt:runsGroupBy', 'topic');
+    const { user, sync } = renderPage('lead', {
+      'GET /projects/3/runs': paged([]),
+      'GET /projects/3/runs/groups': { topics: [] },
+    });
+    expect(await screen.findByText('No test runs match')).toBeInTheDocument();
+    expect(screen.getByText(/Filtering by Search: “zzz”/)).toBeInTheDocument();
+    expect(screen.getByText('0 test runs')).toBeInTheDocument();
+    expect(screen.queryByText(/sub topics?/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Expand all' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Group by')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    sync();
+    expect(urlParams().q).toBeUndefined();
+    expect(screen.getByLabelText('Search test runs')).toHaveValue('');
+  });
+
   it('hides "New test run" from a viewer', async () => {
     renderPage('viewer');
     await screen.findByRole('row', { name: /KR_01/ });

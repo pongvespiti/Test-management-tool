@@ -46,10 +46,10 @@ export function CheckMenu<T extends string>({
   const id = useId();
   const summary =
     value.length === 0
-      ? 'All'
+      ? t('All')
       : value.length <= 2
         ? value.map((v) => options.find((o) => o.value === v)?.label ?? v).join(', ')
-        : `${value.length} selected`;
+        : t('{n} selected', { n: value.length });
   const toggle = (v: T, on: boolean) =>
     onChange(
       on

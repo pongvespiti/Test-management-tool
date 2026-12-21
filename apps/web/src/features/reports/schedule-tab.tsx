@@ -49,7 +49,11 @@ export function ScheduleTab({
         />
       ) : (
         <SectionCard
-          title={query.data?.release ? `${query.data.release.name} schedule` : t('Schedule')}
+          title={
+            query.data?.release
+              ? t('{name} schedule', { name: query.data.release.name })
+              : t('Schedule')
+          }
           subtitle={t(
             "A run runs from the start date of its plan to its due date (or the plan's).",
           )}
