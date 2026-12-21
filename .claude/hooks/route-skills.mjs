@@ -27,6 +27,12 @@ const ROUTES = [
   ],
   ['tmt-automation-testing', /\b(jest|e2e|unit test|test strategy|coverage|flaky|test fail)/i],
   ['tmt-kpi-analytics', /\b(kpi|dashboard|metric|traceability|chart|analytics|report period)\b/i],
+  // pstack skills copied into this repository (see .claude/skills/pstack-*).
+  [
+    'pstack-how',
+    /\b(how (does|do|is)\b.*\b(work|flow)|where should this live|which package owns|walk me through|explain how)\b/i,
+  ],
+  ['pstack-blast-radius', /\b(blast radius|what could (this )?break|what (else )?breaks)\b/i],
   [
     'tmt-release-devops',
     /\b(ci|docker|compose|deploy|env var|\.env|backup|restore|github actions|release process)\b/i,
@@ -40,6 +46,8 @@ const THAI = [
   ['tmt-rbac-security', /(สิทธิ์|ล็อกอิน|รหัสผ่าน|ลายเซ็น)/],
   ['tmt-test-management-qa', /(แผนทดสอบ|รายงาน|ข้อบกพร่อง)/],
   ['tmt-release-devops', /(ติดตั้งระบบ|สำรองข้อมูล|เซิร์ฟเวอร์)/],
+  ['pstack-how', /(ทำงานอย่างไร|ทำงานยังไง|อธิบายโค้ด|ควรอยู่ที่ไหน)/],
+  ['pstack-blast-radius', /(กระทบอะไร|พังตรงไหน|อาจพังอะไร)/],
 ];
 
 let raw = '';
@@ -63,6 +71,9 @@ if (skills.length > 0) {
     '- If the work matches a row of the "Project skills" table in CLAUDE.md, invoke that skill first.',
   );
 }
+lines.push(
+  '- Before saying work is done, apply pstack-prove-it-works: check the real artifact (run it, read the actual value), not a proxy such as "it compiles".',
+);
 lines.push(
   '- Read PENDING.md at the start of a session; reply to the owner in Thai, concise, no emoji.',
 );
