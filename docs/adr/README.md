@@ -12,6 +12,8 @@
 | [008](008-jira-integration.md)               | Jira integration and secret storage                                                       |
 | [009](009-reports-from-history.md)           | Reports are computed on request from runs, results history and defects                    |
 | [010](010-junit-import.md)                   | Automation results via JUnit XML upload into a run                                        |
+| [011](011-system-wide-product-catalog.md)    | System-wide product catalog: configurations, spec apart from test results, approval       |
 
 Records 002–010 were written for the first (Fastify/Drizzle) implementation. The decisions are
 unchanged; where they name a framework, read the NestJS/Prisma equivalent (see ADR-001).
+Record 011 is written for the current stack.
