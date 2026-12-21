@@ -68,6 +68,7 @@ skill and follow it (they point to the docs instead of repeating them):
 | Reading or editing `.ts` / `.tsx` (loads by path)            | `pstack-typescript-best-practices`                                                    |
 | Catch-up, plain words, why a decision was made               | `pstack-ketchup`, `pstack-bro`, `pstack-why`                                          |
 | Repeated mistakes, writing tests, debugging                  | `pstack-correct`, `pstack-test-behavior-not-implementation`, `pstack-fix-root-causes` |
+| Run the real app, screenshots, compare with a mockup         | `verify-tmt` (scratch database; see its SKILL.md)                                     |
 | Scripted real-app check (generate once, then reuse)          | `pstack-create-verification-skill`                                                    |
 | Non-trivial feature, refactor, redesign (principles)         | `pstack-poteto-mode`                                                                  |
 
