@@ -31,3 +31,6 @@ apps/*/data/
 .DS_Store
 Thumbs.db
 *.log
+
+# verification skill evidence, logs and scratch data
+/.verify-evidence*/

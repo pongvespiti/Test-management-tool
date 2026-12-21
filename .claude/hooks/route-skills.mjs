@@ -43,6 +43,10 @@ const ROUTES = [
     /\b(jest|e2e|unit test|test case|flaky|write tests?)\b/i,
   ],
   ['pstack-fix-root-causes', /\b(bug|debug|root cause|crash|broken|not working|regression)\b/i],
+  [
+    'verify-tmt',
+    /\b(screenshot|run the app|start the app|launch the app|compare .*mockup|verify .*(ui|screen|page))/i,
+  ],
   ['pstack-poteto-mode', /\b(poteto|refactor|new feature|rewrite|redesign)\b/i],
   [
     'tmt-release-devops',
@@ -59,6 +63,7 @@ const THAI = [
   ['tmt-release-devops', /(ติดตั้งระบบ|สำรองข้อมูล|เซิร์ฟเวอร์)/],
   ['pstack-how', /(ทำงานอย่างไร|ทำงานยังไง|อธิบายโค้ด|ควรอยู่ที่ไหน)/],
   ['pstack-blast-radius', /(กระทบอะไร|พังตรงไหน|อาจพังอะไร)/],
+  ['verify-tmt', /(ถ่ายภาพหน้าจอ|เปิดแอป|รันแอป|เทียบ ?mockup|เทียบกับแบบ)/i],
   ['pstack-ketchup', /(สรุปให้หน่อย|ตามไม่ทัน|มีอะไรเปลี่ยน|สรุปงาน|สรุปว่า)/],
   ['pstack-bro', /(พูดง่ายๆ|ภาษาง่าย|ไม่เข้าใจ|เล่าใหม่|อ่านไม่รู้เรื่อง)/],
   ['pstack-why', /(ทำไมถึง|ทำไมต้อง|เหตุผลที่|ทำไมระบบ)/],
