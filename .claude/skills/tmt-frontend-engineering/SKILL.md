@@ -17,7 +17,7 @@ Authoritative detail: `apps/web/CLAUDE.md` and `docs/conventions.md` (Web sectio
   loads. Text and colours for showing a value stay in the web.
 - Permissions via `useProject().can(...)` (same matrix as the server, for UI only: the server decides).
 - Desktop first. Every page has the help (i) and Thai text; UI text in English in code.
-- Theme variant B tokens in `src/app/globals.css`; approved mockup `docs/mockups/theme-b/`.
+- Theme tokens ("New design" colours since 2026-12-03) in `src/app/globals.css`; see `apps/web/CLAUDE.md` "Theme". `docs/mockups/theme-b/` is history only.
 - **Screen work must be compared with the approved mockup**: screenshot the real page, put it
   beside the mockup, report remaining differences.
 

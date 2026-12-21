@@ -110,8 +110,11 @@ typescript-lsp). In a cloud session they are enabled from the claude.ai account.
   time. New requests are sorted into: do now (bug / part of current work / not matching an
   approved design) · queue · needs his decision (ask one question) · not recommended (say why).
 - **Screen work must be compared against the approved mockup** (take a screenshot of the real
-  page and put it beside the mockup) and the remaining differences reported. Theme mockup
-  (variant B, approved): `docs/mockups/theme-b/` (pictures + `tuned.css`). The Device-under-test
+  page and put it beside the mockup) and the remaining differences reported. Theme: the app uses the
+  "New design" colours since 2026-12-03 (tokens in `apps/web/src/app/globals.css`, details in
+  `apps/web/CLAUDE.md` "Theme"); the reference is the claude.ai artifact "TMT list redesign
+  mockup", page "New (full redesign)". `docs/mockups/theme-b/` is the older theme B, kept only for
+  history (radius, fonts and menu style were kept from it). The Device-under-test
   mockups contain real model names, so they are not in the repo; the owner has the PNGs (design:
   `docs/superpowers/specs/2026-11-25-device-under-test-design.md`).
 - **`PENDING.md` is kept up to date in the same turn** whenever a question is left open, work is

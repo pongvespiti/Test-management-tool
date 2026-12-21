@@ -5,7 +5,7 @@ description: "Design inside Figma the way this designer does: real variables, te
 
 <!-- Copied from https://github.com/elayadesign/ai-design-skills (skills/figma-designer, commit 456d9e0), MIT License, Copyright (c) 2026 Elaya. Reviewed: markdown only, no scripts or commands. Model invocation is enabled at the owner's request. The skill fixes its own visual system, which must not override the approved TMT theme B, so the description below is narrowed to marketing and landing pages and Figma work; it can also be run by typing /figma-designer. -->
 
-> **TMT note.** For screens of this application the approved theme B (`docs/mockups/theme-b/`, shadcn tokens) and the approved mockups win over every visual rule below. Use this skill for marketing or landing pages, slides and Figma work outside the app, not for the TMT UI.
+> **TMT note.** For screens of this application the app theme ("New design" colours, tokens in `apps/web/src/app/globals.css`, shadcn) and the approved mockups win over every visual rule below. Use this skill for marketing or landing pages, slides and Figma work outside the app, not for the TMT UI.
 
 # Figma Designer
 
