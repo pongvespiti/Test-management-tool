@@ -7,7 +7,7 @@ import {
   type DefectTeamDTO,
 } from '@tmt/shared';
 import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS } from '@/lib/labels';
-import { Lightbulb, Link2 } from 'lucide-react';
+import { Info, Lightbulb, Link2 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { BuildSelect } from '@/components/common/build-select';
 import { AssigneeSelect } from '@/components/common/assignee-select';
@@ -41,6 +41,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { DefectCopyPicker } from '../runs/defect-copy-picker';
 import type { DefectEvidence } from '../runs/use-defect-evidence';
 import { DefectStepsField } from './defect-steps-field';
+import { DefectFormBody, formClass, type DefectFormLayout } from './defect-form-layout';
 import {
   defectFormSchema,
   defectFormValues,
@@ -71,6 +72,8 @@ interface Props {
   evidence?: DefectEvidence;
   /** Manual Jira key field (hidden when the Jira integration manages the key). */
   showExternalKey: boolean;
+  /** `split` = two columns when the form is wide enough (the Log defect dialog). */
+  layout?: DefectFormLayout;
   onDone: (saved?: DefectDTO) => void;
 }
 
@@ -86,6 +89,7 @@ export function DefectForm({
   fromStep,
   evidence,
   showExternalKey,
+  layout = 'single',
   onDone,
 }: Props) {
   const t = useT();
@@ -155,256 +159,267 @@ export function DefectForm({
       )}
     />
   );
+  const split = layout === 'split';
+
+  const select = (
+    name: 'severity' | 'priority',
+    label: string,
+    values: readonly string[],
+    names: Record<string, string>,
+    fallback: string,
+  ) => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <Select value={field.value ?? fallback} onValueChange={field.onChange}>
+            <FormControl>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {values.map((v) => (
+                <SelectItem key={v} value={v}>
+                  {names[v]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const build = (name: 'foundInBuildId' | 'fixedInBuildId') => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>
+            {name === 'foundInBuildId' ? t('Found in build') : t('Fixed in build')}
+          </FormLabel>
+          <FormControl>
+            <BuildSelect
+              projectId={projectId}
+              releaseId={idValue(releaseId)}
+              value={idValue(field.value)}
+              onChange={field.onChange}
+            />
+          </FormControl>
+          <FormDescription>
+            {name === 'foundInBuildId'
+              ? t('Application build the defect was seen on')
+              : t('Build that contains the fix')}
+          </FormDescription>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const version = (name: 'foundIn' | 'fixedIn') => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{name === 'foundIn' ? t('Found in') : t('Fixed in')}</FormLabel>
+          <FormControl>
+            <Input {...field} value={field.value ?? ''} />
+          </FormControl>
+          <FormDescription>
+            {name === 'foundIn'
+              ? t('Build / firmware / app version')
+              : t('Filled when the fix is delivered')}
+          </FormDescription>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        {linkLabel && (
-          <Alert variant="info">
-            <Link2 />
-            <AlertDescription>
-              {t('The defect will be linked to {linkLabel}.', { linkLabel })}
-            </AlertDescription>
-          </Alert>
-        )}
-        <FormField
-          control={form.control}
-          name="title"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('Title')}</FormLabel>
-              <FormControl>
-                <Input required autoFocus {...field} />
-              </FormControl>
-              {fromStep && (
-                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <Lightbulb aria-hidden className="size-3.5 shrink-0" />
-                  {t('Tip: make the title say what is wrong, e.g. {example}', {
-                    example: `"[${fromStep.rc.displayId}] ${t('Set point shows 25° instead of 25.5°')}"`,
-                  })}
-                </p>
-              )}
-              <FormMessage />
-            </FormItem>
-          )}
+      <form onSubmit={onSubmit} noValidate className={formClass(layout)}>
+        <DefectFormBody
+          layout={layout}
+          slots={{
+            link: linkLabel && (
+              <Alert variant="info">
+                <Link2 />
+                <AlertDescription>
+                  {t('The defect will be linked to {linkLabel}.', { linkLabel })}
+                </AlertDescription>
+              </Alert>
+            ),
+            title: (
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Title')}</FormLabel>
+                    <FormControl>
+                      <Input required autoFocus {...field} />
+                    </FormControl>
+                    {fromStep && (
+                      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Lightbulb aria-hidden className="size-3.5 shrink-0" />
+                        {t('Tip: make the title say what is wrong, e.g. {example}', {
+                          example: `"[${fromStep.rc.displayId}] ${t('Set point shows 25° instead of 25.5°')}"`,
+                        })}
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ),
+            severity: select(
+              'severity',
+              t('Severity'),
+              DEFECT_SEVERITIES,
+              DEFECT_SEVERITY_LABELS,
+              'major',
+            ),
+            priority: select(
+              'priority',
+              t('Priority'),
+              DEFECT_PRIORITIES,
+              DEFECT_PRIORITY_LABELS,
+              'medium',
+            ),
+            release: (
+              <FormField
+                control={form.control}
+                name="releaseId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Release')}</FormLabel>
+                    <FormControl>
+                      <ReleaseSelect
+                        projectId={projectId}
+                        value={idValue(field.value)}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ),
+            team: (
+              <FormField
+                control={form.control}
+                name="fixingTeamId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Fixing team')}</FormLabel>
+                    <FormControl>
+                      <FixingTeamSelect
+                        projectId={projectId}
+                        value={idValue(field.value)}
+                        onChange={(team) => pickTeam(team, field.value)}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t('Sending a defect to a team assigns the team lead.')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ),
+            assignee: (
+              <FormField
+                control={form.control}
+                name="assigneeId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Assignee')}</FormLabel>
+                    <FormControl>
+                      <AssigneeSelect
+                        projectId={projectId}
+                        team={chosenTeam}
+                        value={idValue(field.value)}
+                        keep={defect?.assignee ?? null}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ),
+            foundBuild: build('foundInBuildId'),
+            fixedBuild: build('fixedInBuildId'),
+            description: text('description', t('Description'), 2),
+            steps: fromStep ? (
+              <DefectStepsField control={form.control} failedStep={fromStep.index} />
+            ) : (
+              text('steps', t('Steps to reproduce'), 3)
+            ),
+            expected: text('expected', t('Expected result'), 2),
+            actual: text('actual', t('Actual result'), 2),
+            foundIn: version('foundIn'),
+            fixedIn: version('fixedIn'),
+            environment: text('environment', t('Environment'), 2),
+            attachments: fromStep && evidence && (
+              <DefectCopyPicker
+                rc={fromStep.rc}
+                runCode={fromStep.runCode}
+                stepIndex={fromStep.index}
+                evidence={evidence}
+                columns={split}
+              />
+            ),
+            externalKey: showExternalKey && (
+              <FormField
+                control={form.control}
+                name="externalKey"
+                render={({ field }) => (
+                  <FormItem className={split ? undefined : 'sm:w-80'}>
+                    <FormLabel>{t('External key')}</FormLabel>
+                    <FormControl>
+                      <Input {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormDescription>
+                      {t('Jira or other tracker reference, e.g. TEAM-123')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ),
+            footer: (
+              <>
+                {split && (
+                  <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Info aria-hidden className="size-4 shrink-0" />
+                    {t('Filled from the run case. Every field can be edited.')}
+                  </p>
+                )}
+                <div className="ml-auto flex gap-2">
+                  <Button type="button" variant="outline" onClick={() => onDone()}>
+                    {t('Cancel')}
+                  </Button>
+                  <Button
+                    type="submit"
+                    loading={create.isPending || update.isPending}
+                    disabled={Boolean(fromStep) && !evidence?.ready}
+                  >
+                    {defect ? t('Save') : t('Create defect')}
+                  </Button>
+                </div>
+              </>
+            ),
+          }}
         />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <FormField
-            control={form.control}
-            name="severity"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Severity')}</FormLabel>
-                <Select value={field.value ?? 'major'} onValueChange={field.onChange}>
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {DEFECT_SEVERITIES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {DEFECT_SEVERITY_LABELS[s]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="priority"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Priority')}</FormLabel>
-                <Select value={field.value ?? 'medium'} onValueChange={field.onChange}>
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {DEFECT_PRIORITIES.map((p) => (
-                      <SelectItem key={p} value={p}>
-                        {DEFECT_PRIORITY_LABELS[p]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="releaseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Release')}</FormLabel>
-                <FormControl>
-                  <ReleaseSelect
-                    projectId={projectId}
-                    value={idValue(field.value)}
-                    onChange={field.onChange}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="grid items-start gap-4 sm:grid-cols-2">
-          <FormField
-            control={form.control}
-            name="fixingTeamId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Fixing team')}</FormLabel>
-                <FormControl>
-                  <FixingTeamSelect
-                    projectId={projectId}
-                    value={idValue(field.value)}
-                    onChange={(team) => pickTeam(team, field.value)}
-                  />
-                </FormControl>
-                <FormDescription>
-                  {t('Sending a defect to a team assigns the team lead.')}
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="assigneeId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Assignee')}</FormLabel>
-                <FormControl>
-                  <AssigneeSelect
-                    projectId={projectId}
-                    team={chosenTeam}
-                    value={idValue(field.value)}
-                    keep={defect?.assignee ?? null}
-                    onChange={field.onChange}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(['foundInBuildId', 'fixedInBuildId'] as const).map((name) => (
-            <FormField
-              key={name}
-              control={form.control}
-              name={name}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {name === 'foundInBuildId' ? t('Found in build') : t('Fixed in build')}
-                  </FormLabel>
-                  <FormControl>
-                    <BuildSelect
-                      projectId={projectId}
-                      releaseId={idValue(releaseId)}
-                      value={idValue(field.value)}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {name === 'foundInBuildId'
-                      ? t('Application build the defect was seen on')
-                      : t('Build that contains the fix')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ))}
-        </div>
-        {text('description', 'Description', 2)}
-        {fromStep ? (
-          <DefectStepsField control={form.control} failedStep={fromStep.index} />
-        ) : (
-          text('steps', 'Steps to reproduce', 3)
-        )}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {text('expected', 'Expected result', 2)}
-          {text('actual', 'Actual result', 2)}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField
-            control={form.control}
-            name="foundIn"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Found in')}</FormLabel>
-                <FormControl>
-                  <Input {...field} value={field.value ?? ''} />
-                </FormControl>
-                <FormDescription>{t('Build / firmware / app version')}</FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="fixedIn"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Fixed in')}</FormLabel>
-                <FormControl>
-                  <Input {...field} value={field.value ?? ''} />
-                </FormControl>
-                <FormDescription>{t('Filled when the fix is delivered')}</FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-        {text('environment', 'Environment', 2)}
-        {fromStep && evidence && (
-          <DefectCopyPicker
-            rc={fromStep.rc}
-            runCode={fromStep.runCode}
-            stepIndex={fromStep.index}
-            evidence={evidence}
-          />
-        )}
-        {showExternalKey && (
-          <FormField
-            control={form.control}
-            name="externalKey"
-            render={({ field }) => (
-              <FormItem className="sm:w-80">
-                <FormLabel>{t('External key')}</FormLabel>
-                <FormControl>
-                  <Input {...field} value={field.value ?? ''} />
-                </FormControl>
-                <FormDescription>
-                  {t('Jira or other tracker reference, e.g. TEAM-123')}
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-        <div className="mt-1 flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => onDone()}>
-            {t('Cancel')}
-          </Button>
-          <Button
-            type="submit"
-            loading={create.isPending || update.isPending}
-            disabled={Boolean(fromStep) && !evidence?.ready}
-          >
-            {defect ? t('Save') : t('Create defect')}
-          </Button>
-        </div>
       </form>
     </Form>
   );

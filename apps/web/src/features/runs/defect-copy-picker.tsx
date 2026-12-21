@@ -139,11 +139,14 @@ export function DefectCopyPicker({
   runCode,
   stepIndex,
   evidence,
+  columns = false,
 }: {
   rc: Pick<RunCaseDTO, 'displayId'>;
   runCode: string;
   stepIndex: number;
   evidence: DefectEvidence;
+  /** Cards two per row by the width of the form (the two-column dialog) instead of the screen. */
+  columns?: boolean;
 }) {
   const t = useT();
   const { projectId } = useProject();
@@ -173,7 +176,12 @@ export function DefectCopyPicker({
       </h3>
       <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3">
         {list.length > 0 && (
-          <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+          <ul
+            className={cn(
+              'm-0 grid list-none gap-2 p-0',
+              columns ? '@xl:grid-cols-2' : 'sm:grid-cols-2',
+            )}
+          >
             {list.map((o) => (
               <OptionCard
                 key={o.attachment.id}

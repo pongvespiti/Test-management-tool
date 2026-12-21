@@ -90,6 +90,27 @@ describe('Log defect from an NG step', () => {
     expect(within(row).getByText('Actual screen')).toBeInTheDocument();
   });
 
+  it('lays the dialog out in two columns with every field, main text first', async () => {
+    const { user } = open(ng());
+    await user.click(await screen.findByRole('button', { name: 'Log defect 2' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New defect' });
+    await within(dialog).findByText('Attachments (3 selected)');
+    const main = dialog.querySelector('[data-slot="defect-main"]') as HTMLElement;
+    const side = dialog.querySelector('[data-slot="defect-side"]') as HTMLElement;
+    for (const label of ['Title', 'Description', 'Expected result', 'Actual result'])
+      expect(within(main).getByLabelText(label)).toBeInTheDocument();
+    expect(within(main).getByRole('group', { name: 'Steps to reproduce' })).toBeInTheDocument();
+    expect(within(main).getByText('Attachments (3 selected)')).toBeInTheDocument();
+    for (const label of ['Priority', 'Assignee', 'Found in', 'Environment', 'External key'])
+      expect(within(side).getByText(label)).toBeInTheDocument();
+    // Tab order = document order: the title first (autofocus), the side fields after the main text.
+    expect(within(dialog).getByLabelText('Title')).toHaveFocus();
+    expect(main.compareDocumentPosition(side) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(dialog).getByText('Filled from the run case. Every field can be edited.'),
+    ).toBeVisible();
+  });
+
   it('keeps the case-level "Create defect" working without a step', async () => {
     const { user, api } = open(ng());
     await user.click(await screen.findByRole('tab', { name: /Defects/ }));

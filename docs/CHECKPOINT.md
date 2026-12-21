@@ -12,7 +12,7 @@ Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merg
 - F3a web: Log defect button on NG steps (`step-row.tsx`), `create-defect-dialog.tsx` (shared by the case-level and step dialogs), `stepDefectPrefill`, `defect-copy-picker.tsx` + `defect-copy-files.ts` (ticks, Add file, paste; limit from `useOptions`). Form stays one column.
 - F3a API: defect from an NG step (`stepIndex`, `copyAttachmentIds`), source step on `defect_links`, `attachments.role`, files copied with their own stored file; migration `20261221000000_defect_from_step`; limit `maxDefectCopyAttachments` in `/options`.
 - Spec library design (A28) decided with the owner; draft mockups in `docs/mockups/drafts/spec-library/`; no code yet.
-- Tests at last green: shared 216, API unit 757, API e2e 454, web 1500 (F3a polish: failing-step renderer `features/defects/failing-step*.ts(x)` for reuse in F3b, Tip line, picker thumbnails, keep/remove prompt for files added in the dialog, Thai API errors BAD_STEP/BAD_ATTACHMENT/FILE_MISSING, recovery from a lost file).
+- Tests at last green: shared 216, API unit 757, API e2e 454, web 1511 (F3a polish: failing-step renderer `features/defects/failing-step*.ts(x)` for reuse in F3b, Tip line, picker thumbnails, keep/remove prompt for files added in the dialog, Thai API errors BAD_STEP/BAD_ATTACHMENT/FILE_MISSING, recovery from a lost file).
 
 ## In progress
 

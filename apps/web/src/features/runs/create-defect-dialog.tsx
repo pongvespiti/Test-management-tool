@@ -24,6 +24,13 @@ import type { DefectPrefill } from '../defects/defect-model';
 export const WIDE_DIALOG =
   'max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-full max-sm:rounded-none sm:max-w-[780px]';
 
+/**
+ * The Log defect dialog: as wide as the screen allows (up to 1140 px), no padding of its own so the
+ * header and footer can be fixed while the middle scrolls.
+ */
+const SPLIT_DIALOG =
+  'flex flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-full max-sm:rounded-none sm:max-w-[min(1140px,calc(100%-2rem))]';
+
 /** What the dialog starts from: the prefilled fields, and the NG step (0-based) when there is one. */
 export interface NewDefectStart {
   prefill: DefectPrefill;
@@ -79,8 +86,8 @@ function OpenDialog({
   };
   return (
     <Dialog open onOpenChange={(o) => !o && requestClose()}>
-      <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
-        <DialogHeader>
+      <DialogContent className={SPLIT_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4 pr-12">
           {step === null ? (
             <>
               <DialogTitle>
@@ -109,7 +116,9 @@ function OpenDialog({
           )}
         </DialogHeader>
         {plan.isPending ? (
-          <Spinner />
+          <div className="p-6">
+            <Spinner />
+          </div>
         ) : (
           <DefectForm
             projectId={projectId}
@@ -120,6 +129,7 @@ function OpenDialog({
             fromStep={step === null ? undefined : { index: step, rc: { ...rc }, runCode: run.code }}
             evidence={step === null ? undefined : evidence}
             showExternalKey={!jiraEnabled}
+            layout="split"
             onDone={requestClose}
           />
         )}

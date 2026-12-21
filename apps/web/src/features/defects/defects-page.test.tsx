@@ -4,6 +4,7 @@ import { mockRouter } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { followUrl, member, mockApi, openUrl, paged, urlParams } from '../cases/test-utils';
 import { makeDefect, makeDefectItem } from '../runs/test-fixtures';
+import { expectSingleLayout } from './defect-form-layout.test-utils';
 import { DefectsPage } from './defects-page';
 
 const jiraDefect = makeDefectItem({
@@ -406,6 +407,7 @@ describe('DefectsPage', () => {
     await queueRow('BUG-12');
     await user.click(screen.getByRole('button', { name: 'New defect' }));
     const dialog = await screen.findByRole('dialog', { name: 'New defect' });
+    expectSingleLayout(dialog);
     await user.type(within(dialog).getByLabelText('Title'), 'Pairing fails');
     await user.click(within(dialog).getByRole('combobox', { name: 'Fixing team' }));
     await user.click(await screen.findByRole('option', { name: 'App' }));

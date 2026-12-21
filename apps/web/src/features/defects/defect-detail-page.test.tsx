@@ -1,10 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 import type { DefectDTO, ProjectRole } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
+import { translate } from '@/lib/i18n';
 import { mockRouter, setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { apiError, member, mockApi, type ApiCall } from '../cases/test-utils';
 import { makeAttachment, makeDefect, makeRun, makeRunCase } from '../runs/test-fixtures';
+import { expectSingleLayout } from './defect-form-layout.test-utils';
 import { DefectDetailPage } from './defect-detail-page';
 
 const linked = makeDefect({
@@ -100,12 +102,32 @@ describe('DefectDetailPage', () => {
     expect(screen.queryByRole('region', { name: 'Jira' })).not.toBeInTheDocument();
   });
 
+  it('shows the text field labels of the form in Thai', async () => {
+    window.localStorage.setItem('tmt.locale', 'th');
+    try {
+      const { user } = renderDetail('tester');
+      await user.click(await screen.findByRole('button', { name: translate('th', 'Edit') }));
+      const dialog = await screen.findByRole('dialog');
+      for (const label of [
+        'Description',
+        'Steps to reproduce',
+        'Expected result',
+        'Actual result',
+        'Environment',
+      ])
+        expect(within(dialog).getByLabelText(translate('th', label))).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem('tmt.locale');
+    }
+  });
+
   it('edits the defect', async () => {
     const { user, api } = renderDetail('tester', {
       'PATCH /projects/3/defects/12': (c: ApiCall) => ({ ...linked, ...(c.body as object) }),
     });
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit BUG-12' });
+    expectSingleLayout(dialog);
     const title = within(dialog).getByLabelText('Title');
     expect(title).toHaveValue('Fan does not start');
     await user.clear(title);
