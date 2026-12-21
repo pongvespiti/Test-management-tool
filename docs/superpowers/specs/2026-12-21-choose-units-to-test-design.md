@@ -86,22 +86,26 @@ clean.
 
 The first line that fits gives the suggestion. All reasons that apply are listed.
 
-| Order | Suggestion      | When                                                                                                          |
-| ----- | --------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1     | Must be tested  | The unit has no indoor SW number recorded                                                                     |
-| 2     | Please consider | No earlier test, but a unit with the same number and the same functions is on the "to test" list of this plan |
-| 3     | Must be tested  | No earlier test                                                                                               |
-| 4     | Must be tested  | A function differs between the two units, in the spec or in a test result (App or Remote)                     |
-| 5     | Please consider | The spec of a function is blank on either side, or a test result of the tested unit differs from its spec     |
-| 6     | Please consider | No clean earlier test with the app version of this plan (an older version is named)                           |
-| 7     | Please consider | Any earlier test of this number with the app version of this plan is not clean, also on another unit          |
-| 8     | Please consider | Both outdoor SW numbers are recorded and they differ                                                          |
-| 9     | Please consider | A server feature differs in any market, or is not recorded on one side only                                   |
-| 10    | Please consider | The set became Final after the test and its change points are not reviewed, or one says Test again            |
-| 11    | Can be left out | Everything else                                                                                               |
+| Order | Suggestion      | When                                                                                                                                     |
+| ----- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Must be tested  | The unit has no indoor SW number recorded                                                                                                |
+| 2     | Please consider | No earlier test, but a unit with the same number and the same functions is on the "to test" list of this plan                            |
+| 3     | Must be tested  | No earlier test                                                                                                                          |
+| 4     | Must be tested  | No tested unit with this number has the same functions: at least one differs, in the spec or in a test result (App or Remote)            |
+| 5     | Please consider | The spec of a function is blank on either side, or a test result of the tested unit differs from its spec                                |
+| 6     | Please consider | No clean earlier test with the app version of this plan (an older version is named)                                                      |
+| 7     | Please consider | Any earlier test of this number with the app version of this plan is not clean, also on another unit                                     |
+| 8     | Please consider | Both outdoor SW numbers are recorded and they differ                                                                                     |
+| 9     | Please consider | A server feature works out differently at the app version of this plan, each unit in its own markets, or is not recorded for one of them |
+| 10    | Please consider | The set became Final after the test and its change points are not reviewed, or one says Test again                                       |
+| 11    | Can be left out | Everything else                                                                                                                          |
 
-- The newest clean test with the app version of this plan is shown as the evidence. If there is none,
-  the newest test is shown. The others open from "N more". A failed one is never hidden: line 7 names it.
+- **Which earlier test is the evidence:** the newest clean test with the app version of this plan, among
+  the units whose functions are the same. If there is none, the newest test of a unit with the same
+  functions; if there is none either, the newest test. The others open from "N more". A failed one is
+  never hidden: line 7 names it.
+- **Server features** are compared by their value (on, off, not recorded), not by market name. A TH unit
+  and a VN unit that both have the feature on are the same.
 - **Different EEPROM, or an outdoor number not recorded,** is a notice. It does not change the
   suggestion.
 - **The unit used as evidence must really have been tested.** A unit that was left out is never
@@ -174,3 +178,7 @@ are not in the plan yet; they are added when the plan is updated for v4.1.
 7. A lead without access to the TH project sees no project name and no link to the run.
 8. TH has a clean test and a newer NG on the same SW and version: Please consider, naming the NG run.
 9. Every case of the TH run is N/T: Please consider.
+10. ACT25H is on sale in TH and ACV25N in VN, and the server has the same features on for both: no
+    "Please consider" because of the market.
+11. Two units with the same number were tested; the newer one has other functions, the older one has the
+    same: the older one is the evidence.
