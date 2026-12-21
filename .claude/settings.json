@@ -9,7 +9,8 @@
     "playwright@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
     "code-simplifier@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": true,
+    "pstack@cursor-plugins": true
   },
   "hooks": {
     "UserPromptSubmit": [
@@ -22,5 +23,13 @@
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "cursor-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "cursor/plugins"
+      }
+    }
   }
 }
