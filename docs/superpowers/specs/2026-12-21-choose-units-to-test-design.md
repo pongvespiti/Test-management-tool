@@ -1,6 +1,6 @@
 # Design: choose the units to test, and leave out what was already tested
 
-Status: **waiting for the owner's approval** (2026-12-21). No code before mockup v4.1 is approved too.
+Status: **approved by the owner** (2026-12-21), including section 7. No code before mockup v4.1 is approved too.
 Part of the product catalog: [plan](../plans/2026-12-21-model-catalog.md),
 [ADR-011](../../adr/011-system-wide-product-catalog.md). Where this document and section 4.4 of the
 plan differ, this document wins; the plan is updated together with mockup v4.1.
