@@ -13,6 +13,7 @@ export const TH_NOUNS: Readonly<Record<string, string>> = {
   'run case': 'เคสในรอบทดสอบ',
   run: 'รอบทดสอบ',
   'test run': 'รอบทดสอบ',
+  function: 'ฟังก์ชัน',
   topic: 'หัวข้อ',
   'sub topic': 'หัวข้อย่อย',
   plan: 'แผนทดสอบ',

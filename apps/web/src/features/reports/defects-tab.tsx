@@ -95,8 +95,8 @@ function DefectsContent({
         <StatTile label={t('Open defects')} value={formatNumber(open)}>
           <p className="text-sm text-muted-foreground">{t('New, open, in progress or reopened')}</p>
         </StatTile>
-        <StatTile label={`Opened in ${days} days`} value={formatNumber(opened)} />
-        <StatTile label={`Closed in ${days} days`} value={formatNumber(closed)} />
+        <StatTile label={t('Opened in {days} days', { days })} value={formatNumber(opened)} />
+        <StatTile label={t('Closed in {days} days', { days })} value={formatNumber(closed)} />
         <StatTile label={t('All defects')} value={formatNumber(total)}>
           <p className="text-sm text-muted-foreground">{t('Any status, in this scope')}</p>
         </StatTile>

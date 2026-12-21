@@ -179,7 +179,10 @@ function DimensionList({
             <span className="inline-flex items-center gap-1 rounded-full border bg-muted/50 py-0.5 pr-1 pl-2.5 text-sm">
               {dimensionLabel(data, k)}
               <ClearButton
-                label={`Remove ${dimensionLabel(data, k)} from ${label.toLowerCase()}`}
+                label={t('Remove {dimension} from {list}', {
+                  dimension: dimensionLabel(data, k),
+                  list: label.toLowerCase(),
+                })}
                 className="rounded-full"
                 onClick={() => onChange(keys.filter((x) => x !== k))}
               />
@@ -188,7 +191,7 @@ function DimensionList({
         ))}
         {keys.length < SUMMARY_MAX_DIMS && free.length > 0 && (
           <ComboboxSelect
-            aria-label={`Add to ${label.toLowerCase()}`}
+            aria-label={t('Add to {list}', { list: label.toLowerCase() })}
             options={free}
             value={null}
             onChange={(v) => v && onChange([...keys, v])}
@@ -264,7 +267,7 @@ function ViewControls({
               <div key={d.key} className="flex flex-col gap-1">
                 <span className="text-sm font-medium">{d.label}</span>
                 <MultiSelect
-                  aria-label={`Filter ${d.label}`}
+                  aria-label={t('Filter {label}', { label: d.label })}
                   options={d.options.map((o) => ({
                     value: o.value,
                     label: valueLabel(o.value),

@@ -149,7 +149,11 @@ export function DeviceTableSheet({
               <p className="text-sm text-muted-foreground">{t('No rows match.')}</p>
             ) : groupCol === null ? (
               <div className="overflow-auto">
-                <DeviceTableView table={shown} library={library} label={`All devices of ${name}`} />
+                <DeviceTableView
+                  table={shown}
+                  library={library}
+                  label={t('All devices of {name}', { name })}
+                />
               </div>
             ) : (
               valuesOf(shown, groupCol).map((v) => (

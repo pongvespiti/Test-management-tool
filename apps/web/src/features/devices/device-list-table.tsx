@@ -175,7 +175,7 @@ function DeviceRow({
                   size="sm"
                   variant="link"
                   className="h-5 px-1 text-xs"
-                  aria-label={`Link ${d.name} to…`}
+                  aria-label={t('Link {name} to…', { name: d.name })}
                   onClick={() => actions.onLink(d)}
                 >
                   {t('Link…')}
@@ -206,7 +206,11 @@ function DeviceRow({
       <TableCell className="py-2 pr-3 align-top">
         <div className="flex items-center justify-end gap-1">
           {actions.canWrite && d.status === 'available' && (
-            <Button size="sm" aria-label={`Take ${d.name}`} onClick={() => actions.onTake(d)}>
+            <Button
+              size="sm"
+              aria-label={t('Take {name}', { name: d.name })}
+              onClick={() => actions.onTake(d)}
+            >
               {t('Take')}
             </Button>
           )}

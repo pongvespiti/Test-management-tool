@@ -70,6 +70,33 @@ function textsGivenToHelpers(): Map<string, string> {
   return out;
 }
 
+/**
+ * Texts written as plain attributes that the component translates itself: the name and tooltip of
+ * icon buttons (`label="…"` on IconButton, ExpandToggle, ClearButton) and the tab / breadcrumb
+ * lists (`label: '…'` next to an `href` or `value`, drawn with `t(item.label)`). No fixed list here:
+ * the sources are scanned.
+ */
+function attributeAndListTexts(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const file of sourceFiles(SRC)) {
+    if (/test-(fixtures|utils)/.test(file)) continue; // sample data, not screen text
+    const src = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(SRC, file);
+    for (const m of src.matchAll(
+      /<(?:IconButton|ExpandToggle|ClearButton)\b[^>]*?\blabel="([^"{}]+)"/gs,
+    ))
+      out.set(m[1]!, rel);
+    // Tab and breadcrumb items: `{ label: 'Trend', href|value: … }` on one line.
+    for (const m of src.matchAll(
+      /\{\s*(?:value:[^,]+,\s*)?label:\s*'([^'{}]+)',\s*(?:href|value|icon):/g,
+    ))
+      out.set(m[1]!, rel);
+    for (const m of src.matchAll(/breadcrumbs=\{\[\s*\{\s*label:\s*'([^'{}]+)'/g))
+      out.set(m[1]!, rel);
+  }
+  return out;
+}
+
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('Thai wording', () => {
@@ -85,6 +112,30 @@ describe('Thai wording', () => {
     expect(texts.size).toBeGreaterThan(50);
     const missing = [...texts].filter(([text]) => !(text in TH) && !THAI_KEPT.has(text));
     expect(missing.map(([text, file]) => `${file}: ${text}`)).toEqual([]);
+  });
+
+  it('has a translation for every icon button name, tab and breadcrumb written in the sources', () => {
+    const texts = attributeAndListTexts();
+    expect(texts.size).toBeGreaterThan(20);
+    const missing = [...texts].filter(([text]) => !(text in TH) && !THAI_KEPT.has(text));
+    expect(missing.map(([text, file]) => `${file}: ${text}`)).toEqual([]);
+  });
+
+  it('does not build a visible name, title or subtitle from an English template literal', () => {
+    // `aria-label={`Delete ${name}`}` skips the dictionary; write `t('Delete {name}', { name })`.
+    // Templates made only of values and punctuation (`${a} ${b}`) are fine.
+    const bad: string[] = [];
+    for (const file of sourceFiles(SRC)) {
+      if (file.startsWith(OWN_DICTIONARY)) continue;
+      const src = fs.readFileSync(file, 'utf8');
+      for (const m of src.matchAll(
+        /\b(?:aria-label|title|subtitle|label|placeholder)=\{`((?:[^`$\\]|\\.|\$\{[^{}`]*\})*)`\}/g,
+      )) {
+        const words = m[1]!.replace(/\$\{[^{}`]*\}/g, '');
+        if (/[A-Za-z]{3,}/.test(words)) bad.push(`${path.relative(SRC, file)}: ${m[1]}`);
+      }
+    }
+    expect(bad).toEqual([]);
   });
 
   it('has a Thai word for every noun counted with pluralize()', () => {

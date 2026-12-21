@@ -76,7 +76,7 @@ export function SavedViewsBar({
       </Button>
       {canDelete && active && (
         <IconButton
-          label={`Delete view ${active.name}`}
+          label={t('Delete view {name}', { name: active.name })}
           tone="danger"
           onClick={() =>
             confirmDelete(`the view “${active.name}”`, async () => {
@@ -154,7 +154,7 @@ function SaveViewDialog({
               value={name}
               maxLength={80}
               autoFocus
-              placeholder="e.g. Android, unit A, by OS version"
+              placeholder={t('e.g. Android, unit A, by OS version')}
               onChange={(e) => setName(e.target.value)}
             />
           </div>

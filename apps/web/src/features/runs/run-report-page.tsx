@@ -536,7 +536,10 @@ function SectionTable({ sections }: { sections: { path: string[]; counts: Status
 function CaseDetail({ c, tz }: { c: RunReportCaseDTO; tz: string }) {
   const t = useT();
   return (
-    <section className={styles.case} aria-label={`${c.displayId} details`}>
+    <section
+      className={styles.case}
+      aria-label={t('{displayId} details', { displayId: c.displayId })}
+    >
       <div className="flex items-start justify-between gap-3">
         <h3>
           <span className={cn(styles.mono, 'text-xs')}>{c.displayId}</span>

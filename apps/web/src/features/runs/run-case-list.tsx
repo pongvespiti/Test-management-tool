@@ -272,6 +272,7 @@ function GroupRow({
   onToggle: (key: string) => void;
   selection?: ListSelection;
 }) {
+  const t = useT();
   const label = group.path.length ? group.path.join(PATH_SEP) : '(No section)';
   const ids = group.cases.map((c) => c.id);
   const checked = selection ? ids.filter((id) => selection.ids.has(id)).length : 0;
@@ -285,7 +286,7 @@ function GroupRow({
         <div className="flex min-w-0 items-center gap-1.5">
           {selection && (
             <Checkbox
-              aria-label={`Select all cases in ${label}`}
+              aria-label={t('Select all cases in {label}', { label })}
               checked={
                 checked > 0 && checked === ids.length ? true : checked > 0 ? 'indeterminate' : false
               }
@@ -352,7 +353,7 @@ const CaseRow = memo(function CaseRow({
       {selectable && (
         <td className={TD} onClick={(e) => e.stopPropagation()}>
           <Checkbox
-            aria-label={`Select ${rc.displayId}`}
+            aria-label={t('Select {displayId}', { displayId: rc.displayId })}
             checked={checked}
             onClick={(e) => onToggle?.(rc.id, e.shiftKey)}
           />

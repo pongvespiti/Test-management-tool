@@ -12,7 +12,7 @@ Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merg
 - F3a web: Log defect button on NG steps (`step-row.tsx`), `create-defect-dialog.tsx` (shared by the case-level and step dialogs), `stepDefectPrefill`, `defect-copy-picker.tsx` + `defect-copy-files.ts` (ticks, Add file, paste; limit from `useOptions`). Form stays one column.
 - F3a API: defect from an NG step (`stepIndex`, `copyAttachmentIds`), source step on `defect_links`, `attachments.role`, files copied with their own stored file; migration `20261221000000_defect_from_step`; limit `maxDefectCopyAttachments` in `/options`.
 - Spec library design (A28) decided with the owner; draft mockups in `docs/mockups/drafts/spec-library/`; no code yet.
-- Tests at last green: shared 216, API unit 757, API e2e 454, web 1511 (F3a polish: failing-step renderer `features/defects/failing-step*.ts(x)` for reuse in F3b, Tip line, picker thumbnails, keep/remove prompt for files added in the dialog, Thai API errors BAD_STEP/BAD_ATTACHMENT/FILE_MISSING, recovery from a lost file).
+- Tests at last green: shared 216, API unit 757, API e2e 454, web 1521 (UI review batch 1 added; F3a polish: failing-step renderer `features/defects/failing-step*.ts(x)` for reuse in F3b, Tip line, picker thumbnails, keep/remove prompt for files added in the dialog, Thai API errors BAD_STEP/BAD_ATTACHMENT/FILE_MISSING, recovery from a lost file).
 
 ## In progress
 
@@ -36,3 +36,4 @@ Group A: A7 install B8-B11 before 2027-01-04; A12 on hold; A13 after the pilot; 
 ## Working rules for checkpoints
 
 After each finished piece (or when little budget is left) commit, push and rewrite this file so the next session does not re-read the chat.
+- UI review batch 1 (A29): steps table fits 1280/1024 px, Thai root causes (t() bypass, tab/breadcrumb arrays, aria-labels, ~250 keys in `th/accessibility.ts`), skip link, focus returns after Esc (`components/ui/restore-focus.tsx`), step-button contrast, role=listitem wrappers. Left open: info box still 2 lines at 1280, Thai Esc focus not checked, X-TH-03/09 and some pass-through aria-labels, axe leftovers (Run 4 label + nested-interactive, Defects colour-contrast).

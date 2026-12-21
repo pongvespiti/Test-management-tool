@@ -28,7 +28,7 @@ export function StepExecution({
         return (
           <li
             key={i}
-            aria-label={`Step ${i + 1}`}
+            aria-label={t('Step {number}', { number: i + 1 })}
             className="rounded-[10px] border border-[#e3e6ea] bg-white px-3 py-2.5"
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -71,7 +71,7 @@ export function StepExecution({
                 <Textarea
                   rows={1}
                   maxLength={10000}
-                  aria-label={`Actual result of step ${i + 1}`}
+                  aria-label={t('Actual result of step {number}', { number: i + 1 })}
                   placeholder={t('Actual result of this step (optional)')}
                   className="max-h-48 min-h-8 py-1 text-xs md:text-xs"
                   value={r.actual}

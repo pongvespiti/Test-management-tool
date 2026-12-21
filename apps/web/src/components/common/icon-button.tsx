@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 type IconButtonProps = Omit<ButtonProps, 'children' | 'size' | 'variant'> & {
@@ -23,6 +24,8 @@ export function IconButton({
   type = 'button',
   ...props
 }: IconButtonProps) {
+  const t = useT();
+  const text = t(label);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -30,7 +33,7 @@ export function IconButton({
           type={type}
           variant="ghost"
           size={size}
-          aria-label={label}
+          aria-label={text}
           className={cn(
             tone === 'danger'
               ? 'text-destructive hover:bg-destructive/10 hover:text-destructive'
@@ -42,7 +45,7 @@ export function IconButton({
           {children}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{text}</TooltipContent>
     </Tooltip>
   );
 }

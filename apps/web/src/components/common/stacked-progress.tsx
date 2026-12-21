@@ -32,6 +32,7 @@ export function StackedProgress({
   showPercent?: boolean;
   showSummary?: boolean;
 }) {
+  const t = useT();
   const total = totalOf(counts);
   const segments = RESULT_BAR_ORDER.filter(
     (s): s is Exclude<ResultStatus, 'untested'> => s !== 'untested',
@@ -44,7 +45,11 @@ export function StackedProgress({
       <div className="flex items-center gap-2.5">
         <div
           role="img"
-          aria-label={`${executedOf(counts)} of ${total} executed: ${summary}`}
+          aria-label={t('{executed} of {total} executed: {summary}', {
+            executed: executedOf(counts),
+            total,
+            summary,
+          })}
           title={summary}
           className="flex min-w-[60px] flex-1 overflow-hidden rounded-full"
           style={{ height, background: RESULT_TONES.untested.bar }}

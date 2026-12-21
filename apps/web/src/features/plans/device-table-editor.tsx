@@ -244,7 +244,7 @@ export function DeviceTableEditor({
                           )}
                         />
                         <SuggestInput
-                          aria-label={`Column ${ci + 1} header`}
+                          aria-label={t('Column {number} header', { number: ci + 1 })}
                           className="h-9 min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase outline-none focus:outline-2 focus:-outline-offset-2 focus:outline-primary"
                           maxLength={100}
                           value={c.label}
@@ -259,21 +259,21 @@ export function DeviceTableEditor({
                         />
                         <span className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                           <IconButton
-                            label={`Move column ${c.label || ci + 1} left`}
+                            label={t('Move column {name} left', { name: c.label || ci + 1 })}
                             disabled={ci === 0}
                             onClick={() => setDraft((current) => moveColumn(current, ci, -1))}
                           >
                             <ArrowLeft />
                           </IconButton>
                           <IconButton
-                            label={`Move column ${c.label || ci + 1} right`}
+                            label={t('Move column {name} right', { name: c.label || ci + 1 })}
                             disabled={ci === draft.columns.length - 1}
                             onClick={() => setDraft((current) => moveColumn(current, ci, 1))}
                           >
                             <ArrowRight />
                           </IconButton>
                           <IconButton
-                            label={`Delete column ${c.label || ci + 1}`}
+                            label={t('Delete column {name}', { name: c.label || ci + 1 })}
                             onClick={() => setDraft((current) => removeColumn(current, ci))}
                           >
                             <Trash2 />
@@ -293,7 +293,10 @@ export function DeviceTableEditor({
                       return (
                         <td key={ci} className="p-0">
                           <SuggestInput
-                            aria-label={`Row ${ri + 1} ${header || `column ${ci + 1}`}`}
+                            aria-label={t('Row {row} {column}', {
+                              row: ri + 1,
+                              column: header || t('column {number}', { number: ci + 1 }),
+                            })}
                             className="h-10 w-full rounded-sm bg-transparent px-3 text-sm outline-none focus:outline-2 focus:-outline-offset-2 focus:outline-primary"
                             maxLength={200}
                             value={value}
@@ -305,7 +308,7 @@ export function DeviceTableEditor({
                     })}
                     <td className="p-0 text-center">
                       <IconButton
-                        label={`Delete row ${ri + 1}`}
+                        label={t('Delete row {number}', { number: ri + 1 })}
                         className="text-muted-foreground/60"
                         onClick={() => setDraft((current) => removeRow(current, ri))}
                       >

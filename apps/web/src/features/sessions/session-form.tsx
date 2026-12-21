@@ -152,7 +152,7 @@ export function SessionForm({ session, onClose, onSaved }: SessionFormProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               aria-invalid={!!errors.title}
-              placeholder="e.g. Pairing the adapter while the router restarts"
+              placeholder={t('e.g. Pairing the adapter while the router restarts')}
             />
             {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
           </div>

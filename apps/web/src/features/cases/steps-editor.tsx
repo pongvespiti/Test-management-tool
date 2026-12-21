@@ -142,7 +142,7 @@ export function StepsEditor({
             <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
               <div>
                 <Textarea
-                  aria-label={`Step ${numbers[i]} action`}
+                  aria-label={t('Step {number} action', { number: numbers[i] })}
                   placeholder={t('Action')}
                   rows={1}
                   className="min-h-9"
@@ -155,7 +155,7 @@ export function StepsEditor({
               </div>
               <div>
                 <Textarea
-                  aria-label={`Step ${numbers[i]} expected result`}
+                  aria-label={t('Step {number} expected result', { number: numbers[i] })}
                   placeholder={t('Expected result')}
                   rows={1}
                   className="min-h-9"
@@ -229,11 +229,12 @@ function RowActions({
   onDown: () => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   return (
     <div className="mt-0.5 flex shrink-0 items-center gap-0.5">
       <IconButton
         type="button"
-        label={`Move ${label} up`}
+        label={t('Move {label} up', { label })}
         disabled={first || disabled}
         onClick={onUp}
       >
@@ -241,7 +242,7 @@ function RowActions({
       </IconButton>
       <IconButton
         type="button"
-        label={`Move ${label} down`}
+        label={t('Move {label} down', { label })}
         disabled={last || disabled}
         onClick={onDown}
       >
@@ -249,7 +250,7 @@ function RowActions({
       </IconButton>
       <IconButton
         type="button"
-        label={`Remove ${label}`}
+        label={t('Remove {label}', { label })}
         tone="danger"
         disabled={disabled}
         onClick={onRemove}

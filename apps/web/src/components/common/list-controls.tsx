@@ -174,6 +174,7 @@ export function PagePagination({
   pages: number;
   onChange: (page: number) => void;
 }) {
+  const t = useT();
   return (
     <Pagination>
       <PaginationContent>
@@ -188,7 +189,7 @@ export function PagePagination({
               <PaginationLink
                 size="icon-sm"
                 isActive={p === page}
-                aria-label={`Page ${p}`}
+                aria-label={t('Page {p}', { p })}
                 onClick={() => onChange(p)}
               >
                 {p}

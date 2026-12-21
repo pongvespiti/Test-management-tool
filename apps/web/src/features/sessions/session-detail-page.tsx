@@ -305,7 +305,10 @@ function NotesSection({ session, canWrite }: { session: SessionDTO; canWrite: bo
   };
 
   return (
-    <SectionCard title={t('Notes')} subtitle={`${session.notes.length} in order of time`}>
+    <SectionCard
+      title={t('Notes')}
+      subtitle={t('{count} in order of time', { count: session.notes.length })}
+    >
       <div className="flex flex-col gap-4">
         {canWrite && (
           <div className="flex flex-col gap-2">
@@ -436,7 +439,10 @@ function DefectsSection({ session, canWrite }: { session: SessionDTO; canWrite: 
   const unlink = useUnlinkSessionDefect(projectId);
 
   return (
-    <SectionCard title={t('Defects found')} subtitle={`${session.defects.length} linked`}>
+    <SectionCard
+      title={t('Defects found')}
+      subtitle={t('{count} linked', { count: session.defects.length })}
+    >
       <div className="flex flex-col gap-3">
         {session.defects.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('No defects linked.')}</p>
@@ -459,7 +465,7 @@ function DefectsSection({ session, canWrite }: { session: SessionDTO; canWrite: 
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Unlink ${d.key}`}
+                    aria-label={t('Unlink {key}', { key: d.key })}
                     onClick={() =>
                       unlink
                         .mutateAsync({ sessionId: session.id, defectId: d.id })

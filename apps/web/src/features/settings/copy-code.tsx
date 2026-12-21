@@ -24,7 +24,7 @@ export function CopyCode({ value, invalid = false }: { value: string; invalid?: 
       <TooltipTrigger asChild>
         <button
           type="button"
-          aria-label={`Copy ${value}`}
+          aria-label={t('Copy {value}', { value })}
           onClick={(e) => {
             const button = e.currentTarget;
             void copyText(value, button).then((ok) => setState(ok ? 'copied' : 'failed'));

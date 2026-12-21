@@ -17,6 +17,9 @@ import { ProjectSwitcher } from './project-switcher';
 import { UserMenu } from './user-menu';
 
 import { useT } from '@/lib/i18n';
+/** Id of the main landmark: target of the skip link. */
+export const MAIN_ID = 'main-content';
+
 /** Header (61px) + left navigation (240px) + content, as in the approved mockup. */
 export function AppShell({
   children,
@@ -38,6 +41,16 @@ export function AppShell({
   return (
     <ManualUrlProvider url={manualUrl}>
       <div className="min-h-screen bg-background">
+        <a
+          href={`#${MAIN_ID}`}
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById(MAIN_ID)?.focus();
+          }}
+          className="no-print sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg focus:ring-[3px] focus:ring-ring/50 focus:outline-none"
+        >
+          {t('Skip to main content')}
+        </a>
         <header className="no-print fixed inset-x-0 top-0 z-40 h-[61px] bg-card shadow-bar">
           <div className="flex h-full items-center gap-4 px-3 sm:px-6">
             <Button
@@ -51,7 +64,7 @@ export function AppShell({
             </Button>
             <Link
               href={routes.home}
-              aria-label="Test Management home"
+              aria-label={t('Test Management home')}
               className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <Logo />
@@ -92,7 +105,7 @@ export function AppShell({
           </SheetContent>
         </Sheet>
 
-        <main className="pt-[61px] lg:pl-60 print:p-0">
+        <main id={MAIN_ID} tabIndex={-1} className="pt-[61px] outline-none lg:pl-60 print:p-0">
           <div className="max-w-[1680px] p-[clamp(16px,2.5vw,28px)] pb-12">{children}</div>
         </main>
       </div>

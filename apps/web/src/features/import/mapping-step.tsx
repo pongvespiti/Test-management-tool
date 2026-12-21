@@ -211,7 +211,7 @@ export function MappingStep({
                     {m.target === 'new_custom' ? (
                       <div className="grid gap-1">
                         <Input
-                          aria-label={`Name of the new field from column ${range}`}
+                          aria-label={t('Name of the new field from column {range}', { range })}
                           aria-invalid={error ? true : undefined}
                           placeholder={t('Field name')}
                           className="h-8"

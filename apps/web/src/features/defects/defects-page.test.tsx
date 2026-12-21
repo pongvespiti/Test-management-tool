@@ -74,7 +74,9 @@ function renderPage(role: 'lead' | 'tester' | 'viewer' = 'tester', overrides = {
 /** A row of the queue (the inspector repeats the title of the selected defect). */
 const queueRow = async (text: string) => {
   await screen.findAllByRole('listitem');
-  return screen.getAllByRole('listitem').find((el) => el.textContent?.includes(text))!;
+  const item = screen.getAllByRole('listitem').find((el) => el.textContent?.includes(text))!;
+  // The list item wraps the button that is the real row.
+  return within(item).getByRole('button');
 };
 
 const listCalls = (api: ReturnType<typeof mockApi>) =>
@@ -86,6 +88,10 @@ const addFilter = async (user: User, name: string) => {
   await user.click(screen.getByRole('button', { name: 'Filter' }));
   await user.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }));
 };
+
+/** Group headings of the queue (they carry a count); the detail panel has its own h2. */
+const groupHeadings = () =>
+  screen.queryAllByRole('heading', { level: 2 }).filter((h) => h.querySelector('span'));
 
 describe('DefectsPage', () => {
   beforeEach(() => {
@@ -577,10 +583,7 @@ describe('DefectsPage', () => {
     const { user } = renderPage();
     await queueRow('BUG-12');
     await user.click(screen.getByRole('radio', { name: 'Assignee' }));
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Bob Lead1',
-      'Unassigned1',
-    ]);
+    expect(groupHeadings().map((h) => h.textContent)).toEqual(['Bob Lead1', 'Unassigned1']);
     expect(window.localStorage.getItem('tmt:defectsGroupBy')).toBe('assignee');
     // Grouped by person, the second line names the status.
     expect(await queueRow('BUG-13')).toHaveTextContent('BUG-13 · Critical · New');
@@ -589,13 +592,13 @@ describe('DefectsPage', () => {
   it('groups by status or not, and remembers the choice', async () => {
     const { user, unmount } = renderPage();
     await queueRow('BUG-12');
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
+    expect(groupHeadings()).toHaveLength(2);
     await user.click(screen.getByRole('radio', { name: 'None' }));
-    expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
+    expect(groupHeadings()).toHaveLength(0);
     expect(window.localStorage.getItem('tmt:defectsGroupBy')).toBe('none');
     unmount();
     renderPage();
     await queueRow('BUG-12');
-    await waitFor(() => expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0));
+    await waitFor(() => expect(groupHeadings()).toHaveLength(0));
   });
 });

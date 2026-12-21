@@ -1,4 +1,5 @@
 import { TH_ACCOUNT } from './account';
+import { TH_ACCESSIBILITY } from './accessibility';
 import { TH_ADMIN } from './admin';
 import { TH_CASES } from './cases';
 import { TH_CASE_SETS } from './case-sets';
@@ -27,6 +28,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_CONFIRM,
   TH_COUNTS,
   TH_ACCOUNT,
+  TH_ACCESSIBILITY,
   TH_ADMIN,
   TH_CASES,
   TH_CASE_SETS,

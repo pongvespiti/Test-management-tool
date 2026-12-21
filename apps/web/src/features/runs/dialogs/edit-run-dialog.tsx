@@ -256,7 +256,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
               <div key={row.id} className="flex items-start gap-2">
                 <div className="flex-[0_1_40%]">
                   <Input
-                    aria-label={`Environment label ${i + 1}`}
+                    aria-label={t('Environment label {number}', { number: i + 1 })}
                     placeholder={t('Label, e.g. FW version')}
                     aria-invalid={Boolean(labelError)}
                     {...form.register(`environment.${i}.label`)}
@@ -265,7 +265,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
                 </div>
                 <div className="flex-1">
                   <Input
-                    aria-label={`Environment value ${i + 1}`}
+                    aria-label={t('Environment value {number}', { number: i + 1 })}
                     placeholder={t('Value')}
                     aria-invalid={Boolean(valueError)}
                     {...form.register(`environment.${i}.value`)}
@@ -274,7 +274,7 @@ function EditRunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
                 </div>
                 <IconButton
                   type="button"
-                  label={`Remove environment value ${i + 1}`}
+                  label={t('Remove environment value {number}', { number: i + 1 })}
                   size="icon"
                   onClick={() => env.remove(i)}
                 >

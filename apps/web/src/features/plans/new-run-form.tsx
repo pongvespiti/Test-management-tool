@@ -189,7 +189,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
             control={form.control}
             name="code"
             label={t('Test ID')}
-            placeholder="e.g. KR_01"
+            placeholder={t('e.g. KR_01')}
             mono
             required
           />
@@ -197,7 +197,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
             control={form.control}
             name="scenario"
             label={t('Scenario / configuration')}
-            placeholder="e.g. AP mode · iOS"
+            placeholder={t('e.g. AP mode · iOS')}
           />
           <TextField
             control={form.control}

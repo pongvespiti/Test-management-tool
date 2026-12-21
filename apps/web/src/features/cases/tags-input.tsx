@@ -146,7 +146,7 @@ export function TagsInput({
             {tag}
             {editable && (
               <ClearButton
-                label={`Remove ${tag}`}
+                label={t('Remove {tag}', { tag })}
                 className="-mr-1 size-4"
                 onClick={() => onChange(value.filter((_, j) => j !== i))}
               />

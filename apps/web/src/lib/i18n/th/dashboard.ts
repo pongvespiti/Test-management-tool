@@ -1,9 +1,9 @@
 /** Thai wording of the Dashboard. */
 export const TH_DASHBOARD: Readonly<Record<string, string>> = {
-  'Results by build': 'ผลตามBuild',
-  'No builds yet': 'ยังไม่มีBuild',
+  'Results by build': 'ผลตาม Build',
+  'No builds yet': 'ยังไม่มี Build',
   'Add builds on the Releases page, then choose one on each test run.':
-    'เพิ่มBuildที่หน้ารุ่นที่ปล่อย แล้วเลือกBuildในแต่ละรอบทดสอบ',
+    'เพิ่ม Build ที่หน้ารุ่นที่ปล่อย แล้วเลือก Build ในแต่ละรอบทดสอบ',
   'Test runs': 'รอบการทดสอบ',
   'Not tested yet': 'ยังไม่ทดสอบ',
   'Needs attention — NG & conditional results': 'ต้องดูแล — ผล NG และผ่านแบบมีเงื่อนไข',
@@ -51,14 +51,14 @@ export const TH_DASHBOARD: Readonly<Record<string, string>> = {
   'fixes waiting for a retest': 'การแก้ไขที่รอทดสอบซ้ำ',
   'Waiting for retest:': 'รอทดสอบซ้ำ:',
   'no resolved defect is waiting for a retest on its fix build.':
-    'ไม่มี defect ที่แก้แล้วและรอทดสอบซ้ำบนBuildที่แก้',
+    'ไม่มี defect ที่แก้แล้วและรอทดสอบซ้ำบน Build ที่แก้',
   'Waiting for retest': 'รอทดสอบซ้ำ',
   'To verify': 'รอตรวจสอบ',
   'Resolved defects with a fix build whose failed cases are not tested on that build yet.':
-    'defect ที่แก้แล้วและมีBuildที่แก้ แต่เคสที่ไม่ผ่านยังไม่ถูกทดสอบบนBuildนั้น',
+    'defect ที่แก้แล้วและมี Build ที่แก้ แต่เคสที่ไม่ผ่านยังไม่ถูกทดสอบบน Build นั้น',
   'Showing {count} of {total} defects (most severe first).':
     'แสดง {count} จาก {total} defect (รุนแรงที่สุดก่อน)',
-  'fixed in': 'แก้ไขในBuild',
+  'fixed in': 'แก้ไขใน Build',
   'in {code}': 'ใน {code}',
   'Plan completed — reopen it to add a retest run':
     'แผนเสร็จแล้ว — เปิดแผนอีกครั้งเพื่อเพิ่มรอบทดสอบซ้ำ',

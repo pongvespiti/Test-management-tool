@@ -232,5 +232,5 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
   'Search releases': 'ค้นหารุ่นที่ปล่อย',
   'No releases match the search.': 'ไม่พบรุ่นที่ปล่อยที่ตรงกับคำค้น',
   'a release is a step of the product; list the application builds you test under it.':
-    'รุ่นที่ปล่อยคือขั้นหนึ่งของผลิตภัณฑ์ ใส่Buildของแอปที่ทดสอบไว้ใต้รุ่นนั้น',
+    'รุ่นที่ปล่อยคือขั้นหนึ่งของผลิตภัณฑ์ ใส่ Build ของแอปที่ทดสอบไว้ใต้รุ่นนั้น',
 };

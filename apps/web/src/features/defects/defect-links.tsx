@@ -110,7 +110,9 @@ export function DefectLinks({ defect, canEdit }: { defect: DefectDTO; canEdit: b
                 {canEdit && (
                   <TableCell className="px-2">
                     <IconButton
-                      label={`Remove link to ${l.caseDisplayId ?? 'run case'}`}
+                      label={t('Remove link to {target}', {
+                        target: l.caseDisplayId ?? t('run case'),
+                      })}
                       onClick={() =>
                         confirmAction({
                           title: 'Remove this link?',

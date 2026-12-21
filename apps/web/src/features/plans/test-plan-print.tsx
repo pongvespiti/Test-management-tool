@@ -328,7 +328,7 @@ export function TestPlanPrintPage() {
                     return (
                       <tr
                         key={r.id}
-                        aria-label={`Row ${r.no}`}
+                        aria-label={t('Row {no}', { no: r.no })}
                         data-page-break={newPage ? 'true' : undefined}
                         className={cn(
                           setup.longRows === 'move' && 'break-inside-avoid',
@@ -365,7 +365,7 @@ export function TestPlanPrintPage() {
                                     : 'border border-dashed border-[#adb5bd] text-[#5c6670]',
                                 )}
                                 aria-pressed={breaks.has(r.id)}
-                                aria-label={`Page break before ${r.no}`}
+                                aria-label={t('Page break before {no}', { no: r.no })}
                                 onClick={() => toggleBreak(r.id)}
                               >
                                 {t('Page break')}

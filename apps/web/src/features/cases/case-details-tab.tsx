@@ -62,7 +62,7 @@ export function CaseDetailsTab({
       </Field>
       <CasePictures caseId={tc.id} />
       {tc.template === 'steps' ? (
-        <Field label={`Steps (${steps.length})`}>
+        <Field label={t('Steps ({length})', { length: steps.length })}>
           <div className="flex flex-col gap-2">
             {missing.length > 0 && (
               <Alert variant="warning" className="py-2">

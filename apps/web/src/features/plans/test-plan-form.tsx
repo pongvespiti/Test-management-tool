@@ -147,11 +147,12 @@ export function buildDiff(
 
 /** Number of open comments on a cell. */
 function OpenCount({ n }: { n: number }) {
+  const t = useT();
   if (n === 0) return null;
   return (
     <span
       className="absolute top-1 right-1 rounded-full bg-[#F59F00] px-1.5 text-[10px] font-bold text-white"
-      aria-label={`${n} open comment${n > 1 ? 's' : ''}`}
+      aria-label={t(n > 1 ? '{count} open comments' : '{count} open comment', { count: n })}
     >
       {n}
     </span>
@@ -673,7 +674,7 @@ function TopicRows({
         {editable && !reviewMode && (
           <div className="mt-1 flex flex-wrap justify-center gap-0.5">
             <IconButton
-              label={`Rename topic ${topic.name}`}
+              label={t('Rename topic {name}', { name: topic.name })}
               className="size-7"
               onClick={() => {
                 const name = window.prompt('Topic name', topic.name);
@@ -684,7 +685,7 @@ function TopicRows({
               <Pencil className="size-3.5" />
             </IconButton>
             <IconButton
-              label={`Add a sub-topic to ${topic.name}`}
+              label={t('Add a sub-topic to {name}', { name: topic.name })}
               className="size-7"
               onClick={() => void run({ kind: 'addRow', topicId: topic.id })}
             >
@@ -692,7 +693,7 @@ function TopicRows({
             </IconButton>
             {!first && (
               <IconButton
-                label={`Move topic ${topic.name} up`}
+                label={t('Move topic {name} up', { name: topic.name })}
                 className="size-7"
                 onClick={() => void run({ kind: 'moveTopic', topicId: topic.id, direction: 'up' })}
               >
@@ -701,7 +702,7 @@ function TopicRows({
             )}
             {!last && (
               <IconButton
-                label={`Move topic ${topic.name} down`}
+                label={t('Move topic {name} down', { name: topic.name })}
                 className="size-7"
                 onClick={() =>
                   void run({ kind: 'moveTopic', topicId: topic.id, direction: 'down' })
@@ -711,7 +712,7 @@ function TopicRows({
               </IconButton>
             )}
             <IconButton
-              label={`Delete topic ${topic.name}`}
+              label={t('Delete topic {name}', { name: topic.name })}
               className="size-7"
               onClick={() =>
                 confirmDelete(`topic ${topic.name} and its ${topic.rows.length} sub-topic(s)`, () =>
@@ -776,14 +777,14 @@ function TopicRows({
               {editable && (
                 <div className="flex justify-center gap-0.5">
                   <IconButton
-                    label={`Move ${r.no} ${r.subTopic} up`}
+                    label={t('Move {no} {subTopic} up', { no: r.no, subTopic: r.subTopic })}
                     className="size-7"
                     onClick={() => void run({ kind: 'moveRow', rowId: r.id, direction: 'up' })}
                   >
                     <ArrowUp className="size-3.5" />
                   </IconButton>
                   <IconButton
-                    label={`Move ${r.no} ${r.subTopic} down`}
+                    label={t('Move {no} {subTopic} down', { no: r.no, subTopic: r.subTopic })}
                     className="size-7"
                     onClick={() => void run({ kind: 'moveRow', rowId: r.id, direction: 'down' })}
                   >
@@ -807,7 +808,7 @@ function TopicRows({
                     <EyeOff className="size-3.5" />
                   </IconButton>
                   <IconButton
-                    label={`Delete ${r.no} ${r.subTopic}`}
+                    label={t('Delete {no} {subTopic}', { no: r.no, subTopic: r.subTopic })}
                     className="size-7"
                     onClick={() =>
                       confirmDelete(`${r.no} ${r.subTopic}`, () =>
@@ -841,7 +842,7 @@ function TopicRows({
                 <div className="flex items-center gap-2">
                   <ExpandToggle
                     open={false}
-                    label={`Show ${r.no} ${r.subTopic}`}
+                    label={t('Show {no} {subTopic}', { no: r.no, subTopic: r.subTopic })}
                     onClick={() => toggleShown(r.id)}
                   />
                   <span className="font-medium">{r.subTopic}</span>
@@ -889,7 +890,7 @@ function TopicRows({
                   {!reviewMode && (
                     <ExpandToggle
                       open
-                      label={`Hide ${r.no} ${r.subTopic}`}
+                      label={t('Hide {no} {subTopic}', { no: r.no, subTopic: r.subTopic })}
                       onClick={() => toggleShown(r.id)}
                     />
                   )}
@@ -989,6 +990,7 @@ function RowMarks({
   row: TestPlanItemDTO;
   run: (e: TestPlanEdit, done?: string) => Promise<boolean>;
 }) {
+  const t = useT();
   const { role } = useProject();
   const mine = role === 'manager' ? 'manager' : role === 'lead' ? 'lead' : null;
   const marks = [
@@ -1012,7 +1014,13 @@ function RowMarks({
             type="button"
             title={title}
             aria-pressed={Boolean(m.mark)}
-            aria-label={`${m.mark ? 'Unmark' : 'Mark'} ${row.no} ${row.subTopic} as reviewed`}
+            aria-label={t(
+              m.mark ? 'Unmark {no} {subTopic} as reviewed' : 'Mark {no} {subTopic} as reviewed',
+              {
+                no: row.no,
+                subTopic: row.subTopic,
+              },
+            )}
             className={cn(cls, 'cursor-pointer hover:border-primary')}
             onClick={() => void run({ kind: 'markRow', rowId: row.id, on: !m.mark })}
           >

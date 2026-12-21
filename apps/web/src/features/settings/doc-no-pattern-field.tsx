@@ -117,7 +117,7 @@ export function DocNoPatternField({
               variant="secondary"
               className="h-7 px-2 font-mono text-accent-foreground"
               onClick={() => insert(token.token)}
-              aria-label={`Insert ${token.token}`}
+              aria-label={t('Insert {token}', { token: token.token })}
             >
               {token.token}
             </Button>

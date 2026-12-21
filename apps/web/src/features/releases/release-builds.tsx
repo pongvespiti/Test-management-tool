@@ -25,7 +25,10 @@ export function ReleaseBuilds({
 }) {
   const t = useT();
   return (
-    <section aria-label={`Builds of ${releaseName}`} className="flex flex-col gap-1.5">
+    <section
+      aria-label={t('Builds of {releaseName}', { releaseName })}
+      className="flex flex-col gap-1.5"
+    >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {t('Builds ({count})', { count: builds.length })}
@@ -36,7 +39,7 @@ export function ReleaseBuilds({
             variant="outline"
             className="h-7"
             onClick={onAdd}
-            aria-label={`Add build to ${releaseName}`}
+            aria-label={t('Add build to {releaseName}', { releaseName })}
           >
             <Plus />
             {t('Add build')}

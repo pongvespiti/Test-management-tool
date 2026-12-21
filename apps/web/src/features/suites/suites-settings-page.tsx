@@ -72,7 +72,7 @@ function SuitesSettings() {
       <PageHeader
         help="suites"
         title="Suites & fields"
-        subtitle={`${project.name} · custom fields and environment labels per suite${canManage ? '' : ' (read only — leads can edit)'}`}
+        subtitle={`${project.name} · ${t('custom fields and environment labels per suite')}${canManage ? '' : ` (${t('read only — leads can edit')})`}`}
         actions={newButton}
       />
       <QueryState query={suites}>

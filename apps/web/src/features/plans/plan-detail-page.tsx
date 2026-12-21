@@ -297,9 +297,14 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
         }
         title={plan.title}
         subtitle={[
-          plan.release ? `Release ${plan.release.name}` : 'No release',
-          suites ?? 'No test runs yet',
-          `Created ${formatDate(plan.createdAt)}${plan.createdBy ? ` by ${plan.createdBy.displayName}` : ''}`,
+          plan.release ? t('Release {name}', { name: plan.release.name }) : t('No release'),
+          suites ?? t('No test runs yet'),
+          plan.createdBy
+            ? t('Created {date} by {name}', {
+                date: formatDate(plan.createdAt),
+                name: plan.createdBy.displayName,
+              })
+            : t('Created {date}', { date: formatDate(plan.createdAt) }),
         ].join(' · ')}
         actions={actions}
       />
@@ -420,7 +425,7 @@ function PlanTabs({
               : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
-          {tab.label}
+          {t(tab.label)}
         </Link>
       ))}
     </nav>

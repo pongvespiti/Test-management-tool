@@ -100,7 +100,12 @@ export function SuggestInput({
           if (e.target === input.current) e.preventDefault();
         }}
       >
-        <ul id={id} role="listbox" aria-label={`${ariaLabel} suggestions`} className="text-xs">
+        <ul
+          id={id}
+          role="listbox"
+          aria-label={t('{ariaLabel} suggestions', { ariaLabel })}
+          className="text-xs"
+        >
           {matches.length > 0 && (
             <li role="presentation" className="px-2 py-1 text-[11px] text-muted-foreground">
               {caption}

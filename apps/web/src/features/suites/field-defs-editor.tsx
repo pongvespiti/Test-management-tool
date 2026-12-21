@@ -169,7 +169,7 @@ export function FieldDefsEditor({
                 <div className="mt-[26px] flex gap-0.5">
                   <IconButton
                     type="button"
-                    label={`Move ${name} up`}
+                    label={t('Move {name} up', { name })}
                     disabled={index === 0}
                     onClick={() => restructure(() => move(index, index - 1))}
                   >
@@ -177,7 +177,7 @@ export function FieldDefsEditor({
                   </IconButton>
                   <IconButton
                     type="button"
-                    label={`Move ${name} down`}
+                    label={t('Move {name} down', { name })}
                     disabled={index === fields.length - 1}
                     onClick={() => restructure(() => move(index, index + 1))}
                   >
@@ -185,7 +185,7 @@ export function FieldDefsEditor({
                   </IconButton>
                   <IconButton
                     type="button"
-                    label={`Remove ${name}`}
+                    label={t('Remove {name}', { name })}
                     tone="danger"
                     onClick={() => restructure(() => remove(index))}
                   >

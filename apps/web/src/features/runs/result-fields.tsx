@@ -1,6 +1,12 @@
 'use client';
 
-import { suggestStatusFromSteps, type RunCaseDTO } from '@tmt/shared';
+import {
+  EXECUTED_STATUSES,
+  suggestStatusFromSteps,
+  type ExecutedStatus,
+  type ResultStatus,
+  type RunCaseDTO,
+} from '@tmt/shared';
 import { Sparkles } from 'lucide-react';
 import { ResultBadge } from '@/components/common/badges';
 import { ResultButtons } from '@/components/common/result-buttons';
@@ -9,8 +15,12 @@ import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
+import { RESULT_BAR_ORDER } from '@/lib/status';
 import { FIELD_LABEL, FieldLabel } from './run-ui';
 import type { ResultFormState } from './use-result-form';
+
+const isExecuted = (s: ResultStatus): s is ExecutedStatus =>
+  (EXECUTED_STATUSES as readonly string[]).includes(s);
 
 /**
  * Result buttons with the keys hint (and the suggestion once every step is judged), Actual result
@@ -65,11 +75,13 @@ export function ResultFields({
             </AlertDescription>
           </Alert>
         )}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-2">
           <ResultButtons
             value={draft.status === 'untested' ? null : draft.status}
             onChange={setStatus}
             suggested={highlighted}
+            statuses={RESULT_BAR_ORDER.filter(isExecuted)}
+            fill
           />
           {highlighted && (
             <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
@@ -79,8 +91,8 @@ export function ResultFields({
           )}
         </div>
         <p className="text-xs leading-6 text-muted-foreground">
-          {t('Keys:')} <Kbd>O</Kbd> {t('OK ·')} <Kbd>N</Kbd> {t('NG ·')} <Kbd>C</Kbd>{' '}
-          {t('OK w/ cond. ·')} <Kbd>B</Kbd> {t('Blocked ·')} <Kbd>T</Kbd> N/T · <Kbd>A</Kbd> N/A ·{' '}
+          {t('Keys:')} <Kbd>O</Kbd> {t('OK ·')} <Kbd>C</Kbd> {t('OK w/ cond. ·')} <Kbd>N</Kbd>{' '}
+          {t('NG ·')} <Kbd>B</Kbd> {t('Blocked ·')} <Kbd>T</Kbd> N/T · <Kbd>A</Kbd> N/A ·{' '}
           <Kbd>J</Kbd>/<Kbd>K</Kbd> {t('next/previous ·')} <Kbd>Enter</Kbd> {t('save & next')}
         </p>
       </div>

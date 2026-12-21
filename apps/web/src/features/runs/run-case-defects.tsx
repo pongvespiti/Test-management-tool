@@ -177,7 +177,7 @@ function LinkDefectBody({
               key={d.id}
               type="button"
               disabled={busyId !== null}
-              aria-label={`Link ${d.key} ${d.title}`}
+              aria-label={t('Link {key} {title}', { key: d.key, title: d.title })}
               onClick={() => void onLink(d.id, d.key)}
               className="flex items-center gap-2 rounded-lg border border-[#e3e6ea] px-2.5 py-2 text-left hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60"
             >

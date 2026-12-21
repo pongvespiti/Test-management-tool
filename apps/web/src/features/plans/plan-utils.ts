@@ -8,6 +8,7 @@ import {
   type StatusCounts,
   type TemplateDTO,
 } from '@tmt/shared';
+import { translateNow } from '@/lib/i18n';
 import { RESULT_LABELS } from '@/lib/labels';
 
 /** Distinct suite names of a plan's runs, in run order. */
@@ -18,7 +19,9 @@ export function suiteNamesOf(plan: Pick<PlanDTO, 'runs'>): string[] {
 /** `Suite: A` / `Suites: A, B`; null without suites. */
 export function suitesLabel(suites: readonly string[]): string | null {
   if (suites.length === 0) return null;
-  return `${suites.length === 1 ? 'Suite' : 'Suites'}: ${suites.join(', ')}`;
+  return translateNow(suites.length === 1 ? 'Suite: {names}' : 'Suites: {names}', {
+    names: suites.join(', '),
+  });
 }
 
 /** Short environment summary: the first `max` filled values, e.g. `Gen 4 · 3.12.119`. */

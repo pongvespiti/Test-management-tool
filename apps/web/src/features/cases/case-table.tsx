@@ -155,7 +155,7 @@ export function CaseTable({
               {selection && (
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Checkbox
-                    aria-label={`Select ${c.displayId}`}
+                    aria-label={t('Select {displayId}', { displayId: c.displayId })}
                     checked={selection.ids.has(c.id)}
                     onCheckedChange={() => selection.toggle(c.id)}
                   />

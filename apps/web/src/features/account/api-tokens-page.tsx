@@ -192,7 +192,7 @@ export function ApiTokensPage() {
                             variant="ghost"
                             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => onRevoke(token)}
-                            aria-label={`Revoke ${token.name}`}
+                            aria-label={t('Revoke {name}', { name: token.name })}
                           >
                             {t('Revoke')}
                           </Button>

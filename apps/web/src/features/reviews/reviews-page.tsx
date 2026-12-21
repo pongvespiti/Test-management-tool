@@ -295,7 +295,7 @@ function ReviewQueue() {
                   >
                     {isLead && (
                       <Checkbox
-                        aria-label={`Select ${c.displayId}`}
+                        aria-label={t('Select {displayId}', { displayId: c.displayId })}
                         checked={selected.some((s) => s.id === c.id)}
                         onCheckedChange={(on) => toggle(c.id, on === true)}
                       />

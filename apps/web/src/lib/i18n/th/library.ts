@@ -94,7 +94,7 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'Cases assigned to you or to any lead show up here when someone submits them.':
     'เคสที่มอบให้คุณหรือหัวหน้าทีมคนใดก็ได้จะแสดงที่นี่เมื่อมีคนส่งรีวิว',
   'Testers send cases here with “Submit for review” in the case panel or the bulk actions of the test case library.':
-    'Testerส่งเคสมาที่นี่ด้วย “Submit for review” ในแผงของเคส หรือจากการดำเนินการหลายเคสในคลังเทสต์เคส',
+    'Tester ส่งเคสมาที่นี่ด้วย “Submit for review” ในแผงของเคส หรือจากการดำเนินการหลายเคสในคลังเทสต์เคส',
   'Open the test case library': 'เปิดคลังเทสต์เคส',
   'Select all cases in the queue': 'เลือกทุกเคสในคิว',
   Requested: 'ขอรีวิวเมื่อ',
@@ -166,7 +166,7 @@ export const TH_LIBRARY: Readonly<Record<string, string>> = {
   'New cases in this suite start with this template. Each case can still change it.':
     'เคสใหม่ในชุดนี้จะเริ่มด้วยรูปแบบนี้ แต่ละเคสยังเปลี่ยนเองได้',
   'Labels a tester fills in for every test run of this suite (shown in the run header and the exported report).':
-    'ป้ายที่Testerกรอกในทุกรอบทดสอบของชุดนี้ (แสดงในหัวของรอบทดสอบและในรายงานที่ส่งออก)',
+    'ป้ายที่ Tester กรอกในทุกรอบทดสอบของชุดนี้ (แสดงในหัวของรอบทดสอบและในรายงานที่ส่งออก)',
   'All changes saved.': 'บันทึกการเปลี่ยนแปลงทั้งหมดแล้ว',
   'Save suite': 'บันทึกชุดทดสอบ',
   'Create a suite for each family of test cases, or import an Excel workbook to create one.':

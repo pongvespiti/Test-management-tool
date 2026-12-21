@@ -111,7 +111,7 @@ function Reports() {
       <PageHeader
         help="reports"
         title="Reports"
-        subtitle={`${project.name} · release summary, trend, summary report, defects, releases, coverage and traceability`}
+        subtitle={`${project.name} · ${t('release summary, trend, summary report, defects, releases, coverage and traceability')}`}
       />
       <Tabs
         value={tab}
@@ -122,8 +122,7 @@ function Reports() {
           {TAB_ITEMS.map((item) => (
             <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER}>
               {item.icon}
-              {/* Older tab names stay in English in Thai too, as on the approved mockup. */}
-              {item.isNew ? t(item.label) : item.label}
+              {t(item.label)}
               {item.isNew && (
                 <Badge
                   variant="secondary"

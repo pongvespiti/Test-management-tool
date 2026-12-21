@@ -30,7 +30,7 @@ function ProjectCard({ project }: { project: ProjectDTO }) {
   return (
     <Link
       href={routes.project(project.id)}
-      aria-label={`Open project ${project.name}`}
+      aria-label={t('Open project {name}', { name: project.name })}
       className="block rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <Card

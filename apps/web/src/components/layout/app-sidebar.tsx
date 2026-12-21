@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useOptionalProject } from '@/providers/project-provider';
@@ -20,9 +20,16 @@ function SidebarSection({
   onNavigate?: () => void;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   return (
     <div>
-      <div className="px-3 pt-4 pb-1.5 text-[11px] font-bold tracking-[0.06em] text-muted-foreground uppercase">
+      {/* Thai has no capitals and stacked vowel marks need room: larger, no letter spacing. */}
+      <div
+        className={cn(
+          'px-3 pt-4 pb-1.5 font-bold text-muted-foreground',
+          locale === 'th' ? 'text-xs' : 'text-[11px] tracking-[0.06em] uppercase',
+        )}
+      >
         {t(section.title)}
       </div>
       <ul className="flex flex-col gap-0.5">

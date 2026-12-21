@@ -123,7 +123,7 @@ export function MembersPage() {
       <PageHeader
         help="members"
         title="Members"
-        subtitle={`${project.name} · system administrators have lead access to every project.`}
+        subtitle={`${project.name} · ${t('system administrators have lead access to every project.')}`}
       />
       <div className="flex flex-col gap-6">
         {canManage && (
@@ -157,7 +157,7 @@ export function MembersPage() {
                       <SelectTrigger
                         size="sm"
                         className="w-[150px]"
-                        aria-label={`Role of ${m.user.displayName}`}
+                        aria-label={t('Role of {displayName}', { displayName: m.user.displayName })}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -208,7 +208,9 @@ export function MembersPage() {
                                   size="icon-sm"
                                   variant="ghost"
                                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                  aria-label={`Remove ${m.user.displayName}`}
+                                  aria-label={t('Remove {displayName}', {
+                                    displayName: m.user.displayName,
+                                  })}
                                   disabled={lastLead || setMembers.isPending}
                                   onClick={() => remove(m)}
                                 >

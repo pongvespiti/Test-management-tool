@@ -182,7 +182,11 @@ export function PickFromLibraryDialog({
                   <label key={o.id} className="flex items-center gap-1.5 text-sm">
                     <RadioGroupItem
                       value={o.id}
-                      aria-label={`${c.type.label} ${o.value} for ${valueOf(c.ownerId)}`}
+                      aria-label={t('{type} {value} for {owner}', {
+                        type: c.type.label,
+                        value: o.value,
+                        owner: valueOf(c.ownerId),
+                      })}
                     />
                     {o.value}
                   </label>

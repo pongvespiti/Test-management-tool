@@ -179,7 +179,7 @@ export function AttachmentsPanel({
                   href={openUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Open ${a.fileName}`}
+                  aria-label={t('Open {fileName}', { fileName: a.fileName })}
                   className={THUMB}
                 >
                   {isImage ? (
@@ -193,14 +193,18 @@ export function AttachmentsPanel({
                     {a.fileName}
                   </span>
                   <div className="flex shrink-0">
-                    <IconButton label={`Download ${a.fileName}`} className="size-6" asChild>
+                    <IconButton
+                      label={t('Download {fileName}', { fileName: a.fileName })}
+                      className="size-6"
+                      asChild
+                    >
                       <a href={attachmentUrl(projectId, a.id, true)}>
                         <Download className="size-3.5" />
                       </a>
                     </IconButton>
                     {mayDelete && (
                       <IconButton
-                        label={`Delete ${a.fileName}`}
+                        label={t('Delete {fileName}', { fileName: a.fileName })}
                         tone="danger"
                         className="size-6"
                         onClick={() => askDelete(a)}
@@ -212,7 +216,7 @@ export function AttachmentsPanel({
                 </div>
                 <span
                   className="truncate text-xs text-muted-foreground"
-                  title={`${a.createdBy?.displayName ?? 'Unknown'} · ${formatDateTime(a.createdAt)}`}
+                  title={`${a.createdBy?.displayName ?? t('Unknown')} · ${formatDateTime(a.createdAt)}`}
                 >
                   {formatBytes(a.sizeBytes)}
                   {a.createdBy ? ` · ${a.createdBy.displayName}` : ''}
@@ -239,7 +243,7 @@ export function AttachmentsPanel({
               </span>
               <Progress
                 value={p.progress * 100}
-                aria-label={`Uploading ${p.name}`}
+                aria-label={t('Uploading {name}', { name: p.name })}
                 className="h-1.5"
               />
             </li>

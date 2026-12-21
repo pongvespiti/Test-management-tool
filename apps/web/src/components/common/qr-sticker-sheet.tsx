@@ -2,6 +2,7 @@
 
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { QrCode } from './qr-code';
 
 export interface QrSticker {
@@ -24,6 +25,7 @@ export function QrStickerSheet({
   printLabel: string;
   intro?: string;
 }) {
+  const t = useT();
   return (
     <>
       <div className="no-print mb-4 flex flex-wrap items-center gap-3">
@@ -38,7 +40,11 @@ export function QrStickerSheet({
             key={s.id}
             className="flex break-inside-avoid flex-col items-center gap-1 rounded-lg border bg-white p-3 text-center text-black"
           >
-            <QrCode value={s.url} label={`QR code of ${s.title}`} className="size-32" />
+            <QrCode
+              value={s.url}
+              label={t('QR code of {title}', { title: s.title })}
+              className="size-32"
+            />
             <span className="font-mono text-base font-semibold">{s.title}</span>
             {s.subtitle && <span className="text-xs text-neutral-600">{s.subtitle}</span>}
           </li>

@@ -2,6 +2,7 @@
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 import { useId } from 'react';
 
 /** A colour with the preset palette next to a free picker. `value` is `#RRGGBB`. */
@@ -18,6 +19,7 @@ export function ColorField({
   disabled?: boolean;
   onChange: (color: string) => void;
 }) {
+  const t = useT();
   const id = useId();
   return (
     <div className="grid gap-1.5">
@@ -36,7 +38,7 @@ export function ColorField({
             key={p}
             type="button"
             disabled={disabled}
-            aria-label={`${label}: use ${p}`}
+            aria-label={t('{label}: use {p}', { label, p })}
             aria-pressed={p.toLowerCase() === value.toLowerCase()}
             className={cn(
               'size-4 rounded-full border border-black/10 disabled:cursor-not-allowed',

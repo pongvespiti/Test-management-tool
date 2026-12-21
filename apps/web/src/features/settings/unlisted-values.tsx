@@ -226,7 +226,7 @@ export function UnlistedValues({
                   {editable && (
                     <TableCell className="w-8 py-1.5 pr-0 pl-3">
                       <Checkbox
-                        aria-label={`Select ${name}`}
+                        aria-label={t('Select {name}', { name })}
                         checked={selected.has(keyOf(v))}
                         onCheckedChange={(c) =>
                           setSelected((prev) => {
@@ -251,7 +251,7 @@ export function UnlistedValues({
                       <Button
                         size="sm"
                         variant="ghost"
-                        aria-label={`Add ${name} to the library`}
+                        aria-label={t('Add {name} to the library', { name })}
                         onClick={() => setAdding([v])}
                       >
                         {t('Add…')}
@@ -260,7 +260,7 @@ export function UnlistedValues({
                         <Button
                           size="sm"
                           variant="ghost"
-                          aria-label={`Same as… ${name}`}
+                          aria-label={t('Same as… {name}', { name })}
                           onClick={() => setMapping(v)}
                         >
                           {t('Same as…')}

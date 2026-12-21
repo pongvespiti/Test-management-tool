@@ -134,8 +134,8 @@ export function TemplatesPage() {
       <PageHeader
         help="templates"
         title="Report templates"
-        subtitle={`${project.name} · controlled Excel forms that test reports are exported into${
-          canManage ? '' : ' (read only — leads can upload and edit)'
+        subtitle={`${project.name} · ${t('controlled Excel forms that test reports are exported into')}${
+          canManage ? '' : ` (${t('read only — leads can upload and edit')})`
         }`}
         actions={uploadButton}
       />
@@ -227,7 +227,7 @@ export function TemplatesPage() {
                             variant="secondary"
                             className="text-accent-foreground"
                             onClick={() => checker.open(template)}
-                            aria-label={`Check ${template.name}`}
+                            aria-label={t('Check {name}', { name: template.name })}
                           >
                             <ListChecks />
                             {t('Check')}
@@ -238,7 +238,7 @@ export function TemplatesPage() {
                                 size="icon-sm"
                                 variant="ghost"
                                 className="text-muted-foreground"
-                                aria-label={`Download ${template.name}`}
+                                aria-label={t('Download {name}', { name: template.name })}
                                 onClick={() => download(template)}
                               >
                                 <Download />
@@ -254,7 +254,7 @@ export function TemplatesPage() {
                                   size="icon-sm"
                                   variant="ghost"
                                   className="text-muted-foreground"
-                                  aria-label={`More actions for ${template.name}`}
+                                  aria-label={t('More actions for {name}', { name: template.name })}
                                 >
                                   <Ellipsis />
                                 </Button>

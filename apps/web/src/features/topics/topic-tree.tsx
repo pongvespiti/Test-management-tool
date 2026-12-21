@@ -92,7 +92,10 @@ function RunSections({
       return next;
     });
   return (
-    <ul className="flex flex-col gap-1 py-2" aria-label={`Sections of ${run.code}`}>
+    <ul
+      className="flex flex-col gap-1 py-2"
+      aria-label={t('Sections of {code}', { code: run.code })}
+    >
       {groups.map((g) => {
         const isOpen = open.has(g.key);
         return (
@@ -101,7 +104,9 @@ function RunSections({
               <ExpandToggle
                 open={isOpen}
                 onClick={() => toggle(g.key)}
-                label={`${isOpen ? 'Hide' : 'Show'} cases of ${g.path.join(PATH_SEP) || 'no section'}`}
+                label={t(isOpen ? 'Hide cases of {path}' : 'Show cases of {path}', {
+                  path: g.path.join(PATH_SEP) || t('no section'),
+                })}
               />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {g.path.join(PATH_SEP) || t('No section')}
@@ -155,7 +160,9 @@ function RunRow({
           <ExpandToggle
             open={open}
             onClick={() => setOpen((v) => !v)}
-            label={`${open ? 'Hide' : 'Show'} sections of ${run.code}`}
+            label={t(open ? 'Hide sections of {code}' : 'Show sections of {code}', {
+              code: run.code,
+            })}
             className="mt-px size-5"
           />
           <div className="min-w-0">
@@ -215,6 +222,7 @@ function SuiteBlock({
   showTester: boolean;
   action?: (run: TopicRunDTO) => ReactNode;
 }) {
+  const t = useT();
   return (
     <>
       <div className={cn(rowClass(showTester), 'bg-muted py-2')}>
@@ -232,7 +240,7 @@ function SuiteBlock({
           <TopicStatePill state={suite.state} overdue={suite.overdue} />
         </span>
       </div>
-      <ul aria-label={`Runs of ${suite.suite.name}`}>
+      <ul aria-label={t('Runs of {name}', { name: suite.suite.name })}>
         {suite.runs.map((run) => (
           <RunRow
             key={run.id}
@@ -266,6 +274,7 @@ export function TopicTree({
   /** Control at the right of a run row (e.g. "Assign"); null or none = the run's state. */
   action?: (run: TopicRunDTO) => ReactNode;
 }) {
+  const t = useT();
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const toggle = (topic: string) =>
     setFolded((prev) => {
@@ -285,7 +294,9 @@ export function TopicTree({
                 <ExpandToggle
                   open={open}
                   onClick={() => toggle(group.topic)}
-                  label={`${open ? 'Hide' : 'Show'} suites of ${group.topic}`}
+                  label={t(open ? 'Hide suites of {topic}' : 'Show suites of {topic}', {
+                    topic: group.topic,
+                  })}
                   className="size-5"
                 />
                 <h3 className="flex-none text-[13px] font-semibold">{group.topic}</h3>

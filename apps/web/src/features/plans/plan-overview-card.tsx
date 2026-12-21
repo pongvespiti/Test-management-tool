@@ -88,7 +88,7 @@ export function PlanOverviewCard({ plan, projectId, editable, lockedReason }: Pr
       <Pencil />
     </IconButton>
   ) : lockedReason ? (
-    <IconButton label={`Edit test overview: ${lockedReason}`} disabled>
+    <IconButton label={t('Edit test overview: {lockedReason}', { lockedReason })} disabled>
       <Pencil />
     </IconButton>
   ) : null;

@@ -63,7 +63,7 @@ import { useOptions } from '@/services/options';
 import { usePlanReviews } from '@/services/reviews';
 import { ReportComments } from './report-comments';
 import { REVIEW_LABELS, REVIEW_TONES, ReviewBar, reviewState } from './review-bar';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { formatDateTime, formatNumber, pluralize } from '@/lib/format';
 import { toId } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
@@ -537,7 +537,7 @@ function GroupTable({
     <div id={`group-${part.plan.id}-${g.letter}`} className="scroll-mt-20">
       <SectionCard
         title={`${g.letter}. ${g.title}`}
-        subtitle={`${g.rows.length} test run${g.rows.length === 1 ? '' : 's'} · ${g.columns.length} function${g.columns.length === 1 ? '' : 's'}`}
+        subtitle={`${pluralize(g.rows.length, 'test run')} · ${pluralize(g.columns.length, 'function')}`}
         actions={<JudgementPill judgement={g.totals.judgement} />}
         flush
       >
@@ -673,7 +673,7 @@ function NotesDialog({
             <Input
               id={`${formId}-docNo`}
               maxLength={60}
-              placeholder="e.g. 26TR-TEAM-11-047"
+              placeholder={t('e.g. 26TR-TEAM-11-047')}
               value={draft?.docNo ?? ''}
               onChange={(e) => {
                 const value = e.currentTarget.value;

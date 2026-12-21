@@ -190,7 +190,9 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
       <div className="flex flex-wrap items-center gap-3">
         <ExpandToggle
           open={open}
-          label={`${open ? 'Hide' : 'Show'} cases of ${row.reference}`}
+          label={t(open ? 'Hide cases of {reference}' : 'Show cases of {reference}', {
+            reference: row.reference,
+          })}
           onClick={() => setOpen((v) => !v)}
         />
         <span className="min-w-[140px] font-medium">{row.reference}</span>
@@ -251,7 +253,10 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
               })}
             </p>
           )}
-          <ul aria-label={`Cases of ${row.reference}`} className="flex flex-col gap-1.5">
+          <ul
+            aria-label={t('Cases of {reference}', { reference: row.reference })}
+            className="flex flex-col gap-1.5"
+          >
             {row.cases.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-3 text-sm">
                 <Link
@@ -274,7 +279,10 @@ function ReferenceRow({ row, projectId }: { row: TraceabilityRowDTO; projectId: 
             ))}
           </ul>
           {row.defects.length > 0 && (
-            <ul aria-label={`Defects of ${row.reference}`} className="flex flex-col gap-1.5">
+            <ul
+              aria-label={t('Defects of {reference}', { reference: row.reference })}
+              className="flex flex-col gap-1.5"
+            >
               {row.defects.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center gap-3 text-sm">
                   <Link

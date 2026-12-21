@@ -183,11 +183,11 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
             </div>
           </Section>
 
-          <Section title={`Linked results (${d.links.length})`}>
+          <Section title={t('Linked results ({count})', { count: d.links.length })}>
             <DefectLinks defect={d} canEdit={canEdit} />
           </Section>
 
-          <Section title={`Evidence (${d.attachments.length})`}>
+          <Section title={t('Evidence ({count})', { count: d.attachments.length })}>
             <AttachmentsPanel
               entityType="defect"
               entityId={d.id}

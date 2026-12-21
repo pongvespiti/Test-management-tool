@@ -43,7 +43,7 @@ export function UserMenu({ manualUrl = null }: { manualUrl?: string | null }) {
       <SignatureDialog open={signing} onClose={() => setSigning(false)} />
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`Account menu: ${user.displayName}`}
+          aria-label={t('Account menu: {displayName}', { displayName: user.displayName })}
           className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <Avatar className="size-10">

@@ -27,21 +27,26 @@ function Row({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      role="listitem"
-      onClick={onClick}
-      className="flex min-h-14 w-full items-center gap-3 border-b px-4 py-2.5 text-left outline-none last:border-b-0 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-    >
-      <span aria-hidden className="size-[9px] shrink-0 rounded-full" style={{ background: dot }} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{title}</span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={sub}>
-          {sub}
+    <div role="listitem" className="border-b last:border-b-0">
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <span
+          aria-hidden
+          className="size-[9px] shrink-0 rounded-full"
+          style={{ background: dot }}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{title}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={sub}>
+            {sub}
+          </span>
         </span>
-      </span>
-      <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">{when}</span>
-    </button>
+        <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">{when}</span>
+      </button>
+    </div>
   );
 }
 

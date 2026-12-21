@@ -64,6 +64,16 @@ describe('Steps table (normal case panel)', () => {
     expect(screen.getByText('NG needs a note · Blocked note is optional')).toBeInTheDocument();
   });
 
+  it('keeps the layout narrow-safe: one-line heading, labels collapse to icon and key', async () => {
+    openCase(stepCase());
+    const heading = await screen.findByRole('heading', { name: 'Steps (3)' });
+    expect(heading).toHaveClass('whitespace-nowrap');
+    const group = within(step(1)).getByRole('group', { name: 'Result of step 1' });
+    const ok = within(group).getByRole('button', { name: /OK/ });
+    expect(ok).toHaveAttribute('title', 'OK');
+    expect(within(ok).getByText('OK')).toHaveClass('sr-only', '@[40rem]:not-sr-only');
+  });
+
   it('judges the current step with 1 / 2 / 3 and moves to the next untested step', async () => {
     const { user } = openCase(stepCase());
     await screen.findByRole('heading', { name: 'Steps (3)' });

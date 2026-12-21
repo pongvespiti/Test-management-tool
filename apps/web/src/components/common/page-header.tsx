@@ -56,10 +56,14 @@ export function PageHeader({
                 <BreadcrumbItem>
                   {c.href ? (
                     <BreadcrumbLink asChild>
-                      <Link href={c.href}>{c.label}</Link>
+                      <Link href={c.href}>
+                        {typeof c.label === 'string' ? t(c.label) : c.label}
+                      </Link>
                     </BreadcrumbLink>
                   ) : (
-                    <BreadcrumbPage>{c.label}</BreadcrumbPage>
+                    <BreadcrumbPage>
+                      {typeof c.label === 'string' ? t(c.label) : c.label}
+                    </BreadcrumbPage>
                   )}
                 </BreadcrumbItem>
               </Fragment>
@@ -84,7 +88,11 @@ export function PageHeader({
             {help && <PageHelp helpKey={help} />}
             {meta && <span className="ml-1.5 text-sm text-muted-foreground">{meta}</span>}
           </div>
-          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          {subtitle && (
+            <p className="text-sm text-muted-foreground">
+              {typeof subtitle === 'string' ? t(subtitle) : subtitle}
+            </p>
+          )}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
       </div>

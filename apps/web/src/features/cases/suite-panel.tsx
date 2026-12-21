@@ -94,7 +94,7 @@ export function SuitePanel({
               variant="ghost"
               size="icon-sm"
               className="size-7 shrink-0 text-muted-foreground"
-              aria-label={`Actions for section ${node.name}`}
+              aria-label={t('Actions for section {name}', { name: node.name })}
             >
               <Ellipsis />
             </Button>

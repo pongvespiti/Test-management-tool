@@ -65,12 +65,13 @@ export function GeneralSettingsPage() {
   const { project, can } = useProject();
   // PATCH /projects/:id is lead-only on the server (same rule as managing members).
   const canEdit = can('manageMembers');
+  const t = useT();
   return (
     <>
       <PageHeader
         help="settings"
         title="Project settings"
-        subtitle={`${project.name} · name, document numbers and review rules${canEdit ? '' : ' (read only — leads can change them)'}`}
+        subtitle={`${project.name} · ${t('name, document numbers and review rules')}${canEdit ? '' : ` (${t('read only — leads can change them')})`}`}
       />
       <ProjectSettingsForm key={project.id} project={project} readOnly={!canEdit} />
     </>
@@ -266,7 +267,7 @@ function ProjectSettingsForm({ project, readOnly }: { project: ProjectDTO; readO
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   {REVIEW_RULES.map((rule, i) =>
                     rule ? (
-                      <li key={i}>{rule}</li>
+                      <li key={i}>{t(rule)}</li>
                     ) : (
                       <li key={i}>
                         {t(

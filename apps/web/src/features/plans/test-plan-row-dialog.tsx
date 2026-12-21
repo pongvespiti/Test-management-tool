@@ -275,7 +275,10 @@ export function TestPlanRowDialog({
                     <div className="overflow-auto">
                       <DeviceTableView
                         table={table}
-                        label={`Device under test of ${row.no} ${row.subTopic}`}
+                        label={t('Device under test of {no} {subTopic}', {
+                          no: row.no,
+                          subTopic: row.subTopic,
+                        })}
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -358,7 +361,7 @@ export function TestPlanRowDialog({
                     <label key={s.id} className="flex items-center gap-2 text-sm">
                       <Checkbox
                         checked={draft.suiteIds.includes(s.id)}
-                        aria-label={`Link ${s.name}`}
+                        aria-label={t('Link {name}', { name: s.name })}
                         onCheckedChange={(v) =>
                           set({
                             suiteIds:
@@ -425,7 +428,7 @@ function PictureList({
             className="h-16 max-w-32 rounded border object-contain"
           />
           <IconButton
-            label={`Remove picture ${a.fileName}`}
+            label={t('Remove picture {fileName}', { fileName: a.fileName })}
             className="absolute -top-2 -right-2 size-5 rounded-full bg-background"
             onClick={async () => {
               try {

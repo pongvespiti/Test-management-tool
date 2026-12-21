@@ -215,7 +215,7 @@ function ApiReference({ doc }: { doc: ApiDoc }) {
           <EmptyState
             compact
             icon={<Search className="size-6" strokeWidth={1.6} />}
-            title={`No endpoints match “${query}”`}
+            title={t('No endpoints match “{query}”', { query })}
             description={t('Try a path segment (runs, junit), a summary word or an error code.')}
           />
         </Card>

@@ -268,7 +268,7 @@ export function RunSummary({
                   key={s}
                   type="button"
                   aria-pressed={only}
-                  title={only ? t('Show all results') : `Show only ${label}`}
+                  title={only ? t('Show all results') : t('Show only {label}', { label })}
                   onClick={() => onStatusFilter(only ? [] : [s])}
                   className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs text-[#495057] hover:bg-secondary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                 >

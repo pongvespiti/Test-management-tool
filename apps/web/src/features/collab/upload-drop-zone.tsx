@@ -44,7 +44,7 @@ export function UploadDropZone({
     <div
       {...getRootProps({
         role: 'button',
-        'aria-label': imagesOnly ? 'Upload pictures' : 'Upload files',
+        'aria-label': t(imagesOnly ? 'Upload pictures' : 'Upload files'),
       })}
       className={cn(
         'flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed border-input bg-card text-center transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',

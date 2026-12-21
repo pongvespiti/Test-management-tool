@@ -24,7 +24,7 @@ export function JiraKey({
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
-      aria-label={`${issueKey} (opens Jira in a new tab)`}
+      aria-label={t('{issueKey} (opens Jira in a new tab)', { issueKey })}
       className="inline-flex items-center gap-1 font-mono text-sm font-semibold whitespace-nowrap text-primary hover:underline"
     >
       {issueKey}

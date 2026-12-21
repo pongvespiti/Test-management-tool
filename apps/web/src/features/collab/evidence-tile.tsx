@@ -51,6 +51,7 @@ export function EvidenceTile({
   /** Set when the signed-in user may delete the file. */
   onDelete?: () => void;
 }) {
+  const t = useT();
   const isImage = a.mimeType.startsWith('image/');
   const isVideo = a.mimeType.startsWith('video/');
   const [seconds, setSeconds] = useState<number | null>(null);
@@ -61,7 +62,7 @@ export function EvidenceTile({
           href={openUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open ${a.fileName}`}
+          aria-label={t('Open {fileName}', { fileName: a.fileName })}
           className="flex size-full items-center justify-center text-white/80"
         >
           {isImage ? (
@@ -100,14 +101,18 @@ export function EvidenceTile({
           </span>
         )}
         <div className="absolute top-1.5 right-1.5 flex gap-1">
-          <IconButton label={`Download ${a.fileName}`} className={OVERLAY_BUTTON} asChild>
+          <IconButton
+            label={t('Download {fileName}', { fileName: a.fileName })}
+            className={OVERLAY_BUTTON}
+            asChild
+          >
             <a href={downloadUrl}>
               <Download className="size-3" />
             </a>
           </IconButton>
           {onDelete && (
             <IconButton
-              label={`Delete ${a.fileName}`}
+              label={t('Delete {fileName}', { fileName: a.fileName })}
               className={OVERLAY_BUTTON}
               onClick={onDelete}
             >

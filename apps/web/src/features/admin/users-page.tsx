@@ -286,7 +286,9 @@ export function UsersPage() {
                               size="icon-sm"
                               variant="ghost"
                               className="text-muted-foreground"
-                              aria-label={`Actions for ${u.displayName}`}
+                              aria-label={t('Actions for {displayName}', {
+                                displayName: u.displayName,
+                              })}
                             >
                               <Ellipsis />
                             </Button>

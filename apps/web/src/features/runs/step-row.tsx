@@ -281,15 +281,15 @@ export function StepRow(all: Props) {
   return (
     <>
       <tr
-        aria-label={`Step ${index + 1}`}
+        aria-label={t('Step {number}', { number: index + 1 })}
         aria-current={current ? 'step' : undefined}
         data-step-row={index}
         className={cn('border-t align-top', look)}
       >
-        <td className="w-12 px-2 py-3 text-center">
+        <td className="w-10 px-1.5 py-3 text-center">
           <NumberCell n={index + 1} status={result.status} current={current} />
         </td>
-        <td className="px-2 py-3 pr-4 text-sm">
+        <td className="px-2 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <MultilineText value={step.action} rich />
             {current && (

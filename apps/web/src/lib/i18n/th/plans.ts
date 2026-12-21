@@ -142,7 +142,7 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   'Re-run not created': 'สร้างรอบทดสอบซ้ำไม่สำเร็จ',
   'Include cases with result': 'รวมเคสที่มีผล',
   'No case currently has these results.': 'ตอนนี้ไม่มีเคสที่มีผลเหล่านี้',
-  'Build to re-test': 'Buildที่จะทดสอบซ้ำ',
+  'Build to re-test': 'Build ที่จะทดสอบซ้ำ',
   "Keep each case's assignee": 'คงผู้รับผิดชอบของแต่ละเคส',
   'Refresh cases from the library': 'อัปเดตเคสจากคลัง',
   'Off: re-test with the same steps the failure was found with. On: use the current library version.':
@@ -158,7 +158,7 @@ export const TH_PLANS: Readonly<Record<string, string>> = {
   '{open} open': 'เปิดอยู่ {open}',
   // Review and sign-off
   'Review notes for the tester. Name the part (e.g. “Purpose” or a Test ID); paste a screenshot to point at it.':
-    'บันทึกรีวิวถึงTester ระบุส่วนที่เกี่ยวข้อง (เช่น “Purpose” หรือ Test ID) วางภาพหน้าจอเพื่อชี้จุด',
+    'บันทึกรีวิวถึง Tester ระบุส่วนที่เกี่ยวข้อง (เช่น “Purpose” หรือ Test ID) วางภาพหน้าจอเพื่อชี้จุด',
   'Comment threads': 'เธรดความคิดเห็น',
   Reopen: 'เปิดอีกครั้ง',
   'Mark fixed': 'ทำเครื่องหมายว่าแก้แล้ว',

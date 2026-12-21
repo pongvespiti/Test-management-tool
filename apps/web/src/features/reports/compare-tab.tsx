@@ -129,7 +129,10 @@ function CompareResult({ data }: { data: CompareDTO }) {
       </div>
       <SectionCard
         title={`${data.base.label} → ${data.target.label}`}
-        subtitle={`${formatNumber(data.rows.length)} cases · ${formatNumber(data.summary.unchanged)} unchanged`}
+        subtitle={t('{cases} cases · {unchanged} unchanged', {
+          cases: formatNumber(data.rows.length),
+          unchanged: formatNumber(data.summary.unchanged),
+        })}
         flush
         actions={
           <>

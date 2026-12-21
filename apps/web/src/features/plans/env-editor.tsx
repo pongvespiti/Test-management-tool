@@ -82,7 +82,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
           <div key={row.uid} className={ROW}>
             <div>
               <Input
-                aria-label={`Environment item ${index + 1}`}
+                aria-label={t('Environment item {number}', { number: index + 1 })}
                 placeholder={t('Item')}
                 value={row.label}
                 aria-invalid={labelError ? true : undefined}
@@ -93,7 +93,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
             </div>
             <div>
               <Input
-                aria-label={`Value of ${name}`}
+                aria-label={t('Value of {name}', { name })}
                 placeholder={t('Value')}
                 value={row.value}
                 aria-invalid={valueError ? true : undefined}
@@ -110,7 +110,7 @@ export function EnvEditor({ value, onChange, errorOf, emptyText }: EnvEditorProp
               {valueError && <p className="mt-1 text-xs text-destructive">{valueError}</p>}
             </div>
             <IconButton
-              label={`Remove ${name}`}
+              label={t('Remove {name}', { name })}
               tone="danger"
               className="mt-0.5"
               onClick={() => onChange(value.filter((_, i) => i !== index))}

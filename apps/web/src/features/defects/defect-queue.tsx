@@ -67,35 +67,36 @@ function QueueRow({
     .filter(Boolean)
     .join(' · ');
   return (
-    <button
-      type="button"
-      role="listitem"
-      aria-current={current}
-      onClick={() => onPick(defect)}
-      className={cn(
-        'flex min-h-14 w-full items-center gap-3 border-b px-4 py-2.5 text-left outline-none last:border-b-0 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-        current && 'bg-accent hover:bg-accent',
-      )}
-    >
-      <span
-        aria-hidden
-        className="size-[9px] shrink-0 rounded-full"
-        style={{ background: SEVERITY_DOTS[defect.severity] }}
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{defect.title}</span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={sub}>
-          {sub}
-        </span>
-      </span>
-      <AgeBadge defect={defect} clock={clock} />
-      <span
-        className="shrink-0 text-xs whitespace-nowrap text-muted-foreground"
-        title={formatDateTime(defect.updatedAt)}
+    <div role="listitem" className="border-b last:border-b-0">
+      <button
+        type="button"
+        aria-current={current}
+        onClick={() => onPick(defect)}
+        className={cn(
+          'flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          current && 'bg-accent hover:bg-accent',
+        )}
       >
-        {t('changed {when}', { when: formatRelative(defect.updatedAt) })}
-      </span>
-    </button>
+        <span
+          aria-hidden
+          className="size-[9px] shrink-0 rounded-full"
+          style={{ background: SEVERITY_DOTS[defect.severity] }}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{defect.title}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={sub}>
+            {sub}
+          </span>
+        </span>
+        <AgeBadge defect={defect} clock={clock} />
+        <span
+          className="shrink-0 text-xs whitespace-nowrap text-muted-foreground"
+          title={formatDateTime(defect.updatedAt)}
+        >
+          {t('changed {when}', { when: formatRelative(defect.updatedAt) })}
+        </span>
+      </button>
+    </div>
   );
 }
 
@@ -125,12 +126,12 @@ export function DefectQueue({
         return (
           <section key={g.key}>
             {heading && (
-              <h3 className="flex items-baseline gap-2 px-4 pt-3.5 pb-1.5 text-sm font-semibold text-foreground/80">
+              <h2 className="flex items-baseline gap-2 px-4 pt-3.5 pb-1.5 text-sm font-semibold text-foreground/80">
                 {heading}
                 <span className="text-[13px] font-medium text-muted-foreground">
                   {g.items.length}
                 </span>
-              </h3>
+              </h2>
             )}
             <div role="list" aria-label={heading ?? t('Defects')}>
               {g.items.map((d) => (

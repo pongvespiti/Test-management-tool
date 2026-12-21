@@ -14,7 +14,7 @@ import { StackedProgress } from '@/components/common/stacked-progress';
 import { reportLink } from '@/features/reports/report-format';
 import { StatTile } from '@/features/reports/report-ui';
 import { formatNumber } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { translateNow, useT } from '@/lib/i18n';
 import { SEVERITY_DOTS } from '@/lib/status';
 import { planStatusParts } from './dashboard-format';
 
@@ -29,7 +29,7 @@ export function requirementParts(r: DashboardRequirementsDTO): string[] {
     ] as const
   )
     .filter(([n]) => n > 0)
-    .map(([n, label]) => `${formatNumber(n)} ${label}`);
+    .map(([n, label]) => `${formatNumber(n)} ${translateNow(label)}`);
 }
 
 /**
@@ -72,7 +72,10 @@ export function KpiTiles({
         <p className="text-sm text-muted-foreground">
           {total === 0
             ? t('No run cases yet')
-            : `${formatNumber(executed)} of ${formatNumber(total)} run cases executed`}
+            : t('{done} of {total} run cases executed', {
+                done: formatNumber(executed),
+                total: formatNumber(total),
+              })}
         </p>
       </StatTile>
       <StatTile label={t('Pass rate')} value={formatPercent(passRateOf(kpis.counts), 1)}>

@@ -146,7 +146,9 @@ function Thread({
 
   return (
     <li
-      aria-label={`Comment by ${comment.author?.displayName ?? 'Deleted user'}`}
+      aria-label={t('Comment by {name}', {
+        name: comment.author?.displayName ?? t('Deleted user'),
+      })}
       className={cn('rounded-lg border px-3 py-2.5', fixed && 'bg-muted/40')}
     >
       {where && (
@@ -386,8 +388,8 @@ export function Composer({
       <Textarea
         id={`${id}-body`}
         autoFocus={autoFocus}
-        aria-label={label}
-        placeholder={`${label}… (paste a screenshot, Ctrl+Enter to send)`}
+        aria-label={t(label)}
+        placeholder={t('{label}… (paste a screenshot, Ctrl+Enter to send)', { label: t(label) })}
         rows={2}
         maxLength={5000}
         value={body}
@@ -419,14 +421,14 @@ export function Composer({
             >
               {f.name}
               <IconButton
-                label={`Draw on ${f.name}`}
+                label={t('Draw on {name}', { name: f.name })}
                 className="size-5"
                 onClick={() => setDrawing(i)}
               >
                 <Brush className="size-3" />
               </IconButton>
               <IconButton
-                label={`Remove ${f.name}`}
+                label={t('Remove {name}', { name: f.name })}
                 className="size-5"
                 onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
               >

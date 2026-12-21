@@ -92,11 +92,12 @@ function TypeColour({
   color: string | null;
   onPick: (color: string) => void;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <input
       type="color"
-      aria-label={`Colour of ${label}`}
+      aria-label={t('Colour of {label}', { label })}
       className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
       value={draft ?? color ?? '#adb5bd'}
       onChange={(e) => setDraft(e.currentTarget.value)}
@@ -156,7 +157,7 @@ export function AddItemDialog({
             <Input
               id={`${id}-type`}
               list={`${id}-types`}
-              placeholder="e.g. Unit model, Mobile, OS ver"
+              placeholder={t('e.g. Unit model, Mobile, OS ver')}
               value={type}
               onChange={(e) => setType(e.currentTarget.value)}
             />
@@ -584,20 +585,20 @@ export function DeviceLibraryPanel() {
                     {editable && (
                       <span className="ml-auto flex items-center gap-0.5 opacity-70 group-hover:opacity-100">
                         <TypeColour
-                          label={`value ${item.value}`}
+                          label={t('value {value}', { value: item.value })}
                           color={item.color ?? type?.color ?? null}
                           onPick={(c) => void commit(setItemColor(lib, item.id, c))}
                         />
                         {item.color && (
                           <IconButton
-                            label={`Use the type colour for ${item.value}`}
+                            label={t('Use the type colour for {value}', { value: item.value })}
                             onClick={() => void commit(setItemColor(lib, item.id, null))}
                           >
                             <Palette />
                           </IconButton>
                         )}
                         <IconButton
-                          label={`Add under ${item.value}`}
+                          label={t('Add under {value}', { value: item.value })}
                           onClick={() =>
                             setAdding({ parentId: item.id, title: `Add under ${item.value}` })
                           }
@@ -605,7 +606,7 @@ export function DeviceLibraryPanel() {
                           <Plus />
                         </IconButton>
                         <IconButton
-                          label={`Rename ${item.value}`}
+                          label={t('Rename {value}', { value: item.value })}
                           onClick={() =>
                             setRenaming({
                               kind: 'value',
@@ -630,31 +631,31 @@ export function DeviceLibraryPanel() {
                           {retired ? <ArchiveRestore /> : <Archive />}
                         </IconButton>
                         <IconButton
-                          label={`Edit note of ${item.value}`}
+                          label={t('Edit note of {value}', { value: item.value })}
                           onClick={() => setNoting(item)}
                         >
                           <StickyNote />
                         </IconButton>
                         <IconButton
-                          label={`Move ${item.value} up`}
+                          label={t('Move {value} up', { value: item.value })}
                           onClick={() => void commit(moveItem(lib, item.id, 'up'))}
                         >
                           <ArrowUp />
                         </IconButton>
                         <IconButton
-                          label={`Move ${item.value} down`}
+                          label={t('Move {value} down', { value: item.value })}
                           onClick={() => void commit(moveItem(lib, item.id, 'down'))}
                         >
                           <ArrowDown />
                         </IconButton>
                         <IconButton
-                          label={`Move ${item.value} under…`}
+                          label={t('Move {value} under…', { value: item.value })}
                           onClick={() => setMoving(item)}
                         >
                           <CornerDownRight />
                         </IconButton>
                         <IconButton
-                          label={`Delete ${item.value}`}
+                          label={t('Delete {value}', { value: item.value })}
                           tone="danger"
                           disabled={hasChildren}
                           title={hasChildren ? t('Delete or move its items first') : undefined}
@@ -696,13 +697,13 @@ export function DeviceLibraryPanel() {
                   {editable && (
                     <>
                       <IconButton
-                        label={`Rename type ${type.label}`}
+                        label={t('Rename type {label}', { label: type.label })}
                         onClick={() => setRenaming({ kind: 'list', from: type.label })}
                       >
                         <Pencil />
                       </IconButton>
                       <IconButton
-                        label={`Group and header colour of ${type.label}`}
+                        label={t('Group and header colour of {label}', { label: type.label })}
                         onClick={() => setDetailing(type)}
                       >
                         <Palette />

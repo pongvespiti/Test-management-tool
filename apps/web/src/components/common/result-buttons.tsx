@@ -22,6 +22,7 @@ export function ResultButtons({
   compact = false,
   statuses = EXECUTED_STATUSES,
   suggested = null,
+  fill = false,
 }: {
   value: ResultStatus | null;
   onChange: (status: ExecutedStatus) => void;
@@ -31,10 +32,16 @@ export function ResultButtons({
   statuses?: readonly ExecutedStatus[];
   /** Result to point out (the one the steps suggest); the tester still presses it. */
   suggested?: ExecutedStatus | null;
+  /** One row of equal-width buttons (the Result tab) instead of buttons that wrap. */
+  fill?: boolean;
 }) {
   const t = useT();
   return (
-    <div role="group" aria-label={t('Result')} className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label={t('Result')}
+      className={cn(fill ? 'grid grid-cols-6 gap-1.5' : 'flex flex-wrap gap-2')}
+    >
       {statuses.map((s) => {
         const tone = RESULT_TONES[s];
         const selected = value === s;
@@ -45,12 +52,13 @@ export function ResultButtons({
             aria-pressed={selected}
             disabled={disabled}
             onClick={() => onChange(s)}
-            title={`${RESULT_LABELS[s]} (${RESULT_SHORTCUTS[s]})`}
+            title={`${t(RESULT_LABELS[s])} (${RESULT_SHORTCUTS[s]})`}
             data-suggested={suggested === s ? 'true' : undefined}
             className={cn(
               suggested === s && 'ring-2 ring-primary ring-offset-2',
               'inline-flex items-center justify-center gap-2 rounded-lg border font-bold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55',
               compact ? 'h-8 min-w-16 px-2 text-[13px]' : 'h-11 min-w-24 px-3 text-sm',
+              fill && 'min-w-0 gap-1 px-0.5 text-xs whitespace-nowrap',
             )}
             style={{
               background: selected ? tone.solid : tone.bg,
@@ -58,7 +66,14 @@ export function ResultButtons({
               borderColor: selected ? tone.solid : 'transparent',
             }}
           >
-            {!compact && (
+            {!compact && fill && (
+              <span
+                aria-hidden
+                className={cn('size-2 shrink-0 rounded-full', selected && 'bg-primary-foreground')}
+                style={selected ? undefined : { background: tone.solid }}
+              />
+            )}
+            {!compact && !fill && (
               <span
                 aria-hidden
                 className="inline-flex size-[18px] items-center justify-center rounded font-mono text-[11px] font-semibold"

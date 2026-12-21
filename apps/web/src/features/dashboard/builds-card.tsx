@@ -32,7 +32,7 @@ export function BuildsCard({
   return (
     <SectionCard
       title={t('Results by build')}
-      subtitle={`Runs tested on each application build of ${releaseName}`}
+      subtitle={t('Runs tested on each application build of {releaseName}', { releaseName })}
       flush
     >
       {builds.length === 0 ? (

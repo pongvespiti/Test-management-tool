@@ -68,7 +68,7 @@ export function EnvTemplateEditor({
                 <FormItem className="min-w-0 flex-1 gap-1">
                   <FormControl>
                     <Input
-                      aria-label={`Environment label ${index + 1}`}
+                      aria-label={t('Environment label {number}', { number: index + 1 })}
                       readOnly={readOnly}
                       {...field}
                     />
@@ -81,7 +81,7 @@ export function EnvTemplateEditor({
               <div className="mt-0.5 flex shrink-0 gap-0.5">
                 <IconButton
                   type="button"
-                  label={`Move ${name} up`}
+                  label={t('Move {name} up', { name })}
                   disabled={index === 0}
                   onClick={() => restructure(() => move(index, index - 1))}
                 >
@@ -89,7 +89,7 @@ export function EnvTemplateEditor({
                 </IconButton>
                 <IconButton
                   type="button"
-                  label={`Move ${name} down`}
+                  label={t('Move {name} down', { name })}
                   disabled={index === fields.length - 1}
                   onClick={() => restructure(() => move(index, index + 1))}
                 >
@@ -97,7 +97,7 @@ export function EnvTemplateEditor({
                 </IconButton>
                 <IconButton
                   type="button"
-                  label={`Remove ${name}`}
+                  label={t('Remove {name}', { name })}
                   tone="danger"
                   onClick={() => restructure(() => remove(index))}
                 >

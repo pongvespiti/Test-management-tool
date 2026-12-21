@@ -40,7 +40,7 @@ export function ReadinessCard({
       subtitle={t('Untested cases of the open test plans against the release end date.')}
       actions={
         <StatusPill tone={READINESS_TONES[r.state]} size="md">
-          {READINESS_LABELS[r.state]}
+          {t(READINESS_LABELS[r.state])}
         </StatusPill>
       }
     >
@@ -50,23 +50,29 @@ export function ReadinessCard({
           <Figure
             label={t('Untested')}
             value={formatNumber(r.remaining)}
-            hint={`of ${formatNumber(r.total)} cases`}
+            hint={t('of {total} cases', { total: formatNumber(r.total) })}
           />
           <Figure
             label={t('Estimated time left')}
             value={r.remainingMinutes > 0 ? formatDuration(r.remainingMinutes * 60) : '—'}
-            hint={r.remainingMinutes > 0 ? undefined : 'No case estimates'}
+            hint={r.remainingMinutes > 0 ? undefined : t('No case estimates')}
           />
           <Figure
             label={t('Pace')}
-            value={`${r.perDay} / day`}
-            hint={`${formatNumber(r.executedLast7Days)} cases in the last 7 days`}
+            value={t('{count} / day', { count: r.perDay })}
+            hint={t('{count} cases in the last 7 days', {
+              count: formatNumber(r.executedLast7Days),
+            })}
           />
           <Figure
             label={t('Days to the end date')}
             value={r.daysLeft === null ? '—' : String(r.daysLeft)}
             hint={
-              r.daysLeft === null ? 'No end date' : r.daysLeft < 0 ? 'Past the end date' : undefined
+              r.daysLeft === null
+                ? t('No end date')
+                : r.daysLeft < 0
+                  ? t('Past the end date')
+                  : undefined
             }
           />
         </dl>

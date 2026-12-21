@@ -65,14 +65,14 @@ export function SignedCopyNote({ plan, projectId, canWrite }: Props) {
           {formatDateTime(signed.createdAt)}
         </p>
       </div>
-      <IconButton asChild label={`Download ${signed.fileName}`}>
+      <IconButton asChild label={t('Download {fileName}', { fileName: signed.fileName })}>
         <a href={attachmentUrl(projectId, signed.id, true)}>
           <Download />
         </a>
       </IconButton>
       {canWrite && (
         <IconButton
-          label={`Remove ${signed.fileName}`}
+          label={t('Remove {fileName}', { fileName: signed.fileName })}
           tone="danger"
           onClick={onRemove}
           disabled={remove.isPending}

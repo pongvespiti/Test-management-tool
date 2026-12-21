@@ -67,7 +67,7 @@ export function AssignRunDialog({
               value={testerId}
               onChange={setTesterId}
               roles={['tester', 'lead']}
-              placeholder="No one (take the run back)"
+              placeholder={t('No one (take the run back)')}
             />
           </div>
           <div className="flex flex-col gap-1.5">

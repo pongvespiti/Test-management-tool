@@ -123,7 +123,9 @@ function Dashboard() {
       <PageHeader
         help="dashboard"
         eyebrow={project.name}
-        title={release ? `Release overview — ${release.name}` : 'Project overview'}
+        title={
+          release ? t('Release overview — {name}', { name: release.name }) : 'Project overview'
+        }
         badges={release && <ReleaseStatusBadge status={release.status} />}
         subtitle={
           release ? periodOf(release) : t('All test plans of the project (no releases yet)')
@@ -271,7 +273,7 @@ function TrendCard({ projectId, releaseId }: { projectId: number; releaseId: num
   const points = trend.data?.points ?? [];
   return (
     <SectionCard
-      title={`Execution — last ${TREND_DAYS} days`}
+      title={t('Execution — last {days} days', { days: TREND_DAYS })}
       subtitle={t('Results recorded per day and run cases still untested (burndown)')}
       actions={
         <>

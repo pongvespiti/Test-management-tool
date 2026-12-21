@@ -83,7 +83,7 @@ function BuildForm({
             <FormItem>
               <FormLabel>{t('Build')}</FormLabel>
               <FormControl>
-                <Input placeholder="e.g. 1.1.7(2.0.0)" required autoFocus {...field} />
+                <Input placeholder={t('e.g. 1.1.7(2.0.0)')} required autoFocus {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

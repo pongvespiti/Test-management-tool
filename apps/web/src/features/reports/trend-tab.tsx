@@ -56,7 +56,7 @@ function TrendContent({ data, days }: { data: ReportTrendDTO; days: number }) {
         <StatTile label={t('Run cases in scope')} value={formatNumber(data.total)}>
           <p className="text-sm text-muted-foreground">{t('Current runs of the plans in scope')}</p>
         </StatTile>
-        <StatTile label={`Executed in ${days} days`} value={formatNumber(executed)}>
+        <StatTile label={t('Executed in {days} days', { days })} value={formatNumber(executed)}>
           <p className="text-sm text-muted-foreground">
             {t('Results recorded {period}', { period })}
           </p>
@@ -75,7 +75,10 @@ function TrendContent({ data, days }: { data: ReportTrendDTO; days: number }) {
 
       <ChartCard
         title={t('Executed per day')}
-        subtitle={`Results recorded each day, by result · ${period} (${data.timezone})`}
+        subtitle={t('Results recorded each day, by result · {period} ({timezone})', {
+          period,
+          timezone: data.timezone,
+        })}
         legend={<SeriesLegend items={EXECUTED_LEGEND} />}
         chart={<ExecutedPerDayChart points={points} height={280} />}
         table={<TrendTable points={points} remaining={false} passRate={false} />}

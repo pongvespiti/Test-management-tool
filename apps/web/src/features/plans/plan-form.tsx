@@ -177,7 +177,7 @@ export function PlanForm({
                   <Input
                     className="font-mono"
                     required
-                    placeholder="e.g. 26TR-TEAM-11-01"
+                    placeholder={t('e.g. 26TR-TEAM-11-01')}
                     {...field}
                   />
                 </FormControl>
@@ -222,7 +222,7 @@ export function PlanForm({
               <FormLabel>{t('Title')}</FormLabel>
               <FormControl>
                 <Input
-                  placeholder="e.g. Unit operation test — ACU18BV1S"
+                  placeholder={t('e.g. Unit operation test — ACU18BV1S')}
                   required
                   autoFocus
                   {...field}

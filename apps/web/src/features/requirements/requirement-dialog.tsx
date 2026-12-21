@@ -162,7 +162,10 @@ export function RequirementDialog({
                       )}
                     </p>
                   ) : (
-                    <ul aria-label={`Cases of ${r.key}`} className="flex flex-col gap-1.5">
+                    <ul
+                      aria-label={t('Cases of {key}', { key: r.key })}
+                      className="flex flex-col gap-1.5"
+                    >
                       {r.cases.map((c) => (
                         <li key={c.id} className="flex flex-wrap items-center gap-3 text-sm">
                           <Link

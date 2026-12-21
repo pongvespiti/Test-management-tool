@@ -141,7 +141,7 @@ export function AddModelDialog({
           <Input
             id={`${id}-type`}
             list={`${id}-types`}
-            placeholder="e.g. Mobile, Unit model"
+            placeholder={t('e.g. Mobile, Unit model')}
             value={type}
             onChange={(e) => setType(e.currentTarget.value)}
           />

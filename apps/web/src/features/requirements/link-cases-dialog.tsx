@@ -129,7 +129,7 @@ function CasePickerDialog({
                     <MonoId>{c.displayId}</MonoId>
                     <span className="max-w-48 truncate">{c.title}</span>
                     <ClearButton
-                      label={`Unlink ${c.displayId}`}
+                      label={t('Unlink {displayId}', { displayId: c.displayId })}
                       onClick={() => toggle(c, false)}
                       className="size-5 rounded-full"
                     />

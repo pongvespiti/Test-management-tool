@@ -113,7 +113,7 @@ export function DefectTeamForm({
                 <UserSelect
                   projectId={projectId}
                   roles={ROLE_SETS.writeDefects}
-                  placeholder="No lead yet"
+                  placeholder={t('No lead yet')}
                   value={field.value}
                   onChange={pickLead}
                 />

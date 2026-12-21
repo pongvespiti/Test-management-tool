@@ -11,7 +11,7 @@ import { effectiveAssignee } from './run-cases';
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
+    <div className="flex min-w-0 items-center gap-1 text-[13px]">
       <span className="text-muted-foreground">{label}</span>
       <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{children}</span>
     </div>
@@ -34,7 +34,7 @@ export function CaseInfoBar({
   const t = useT();
   const assignee = effectiveAssignee(rc, run);
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg bg-muted px-3 py-1.5 [&>*+*]:border-l [&>*+*]:pl-2.5">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted px-2.5 py-1.5 [&>*+*]:border-l [&>*+*]:pl-2">
       <Item label={t('Assignee')}>
         {assignee.user ? (
           <span
@@ -62,7 +62,7 @@ export function CaseInfoBar({
           '—'
         )}
       </Item>
-      {rc.tags.length > 0 && <TagList tags={rc.tags} max={4} wrap />}
+      {rc.tags.length > 0 && <TagList tags={rc.tags} max={2} />}
     </div>
   );
 }

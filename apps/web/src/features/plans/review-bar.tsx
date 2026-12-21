@@ -81,7 +81,7 @@ function SignBox({
   return (
     <div
       role="group"
-      aria-label={`${label} box`}
+      aria-label={t('{label} box', { label })}
       className="flex w-32 flex-col overflow-hidden rounded-md border text-center"
     >
       <div className="border-b bg-muted/60 py-0.5 text-xs font-semibold">{label}</div>

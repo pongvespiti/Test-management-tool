@@ -413,7 +413,9 @@ function RunRow({
             <TooltipTrigger asChild>
               <div
                 tabIndex={0}
-                aria-label={`Environment: ${filledEnv.map((e) => `${e.label} ${e.value}`).join(', ')}`}
+                aria-label={t('Environment: {items}', {
+                  items: filledEnv.map((e) => `${e.label} ${e.value}`).join(', '),
+                })}
                 className="cursor-help"
               >
                 <p className="line-clamp-2 text-sm underline decoration-[#adb5bd] decoration-dotted underline-offset-[3px]">
@@ -474,7 +476,7 @@ function RunRow({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Actions for run ${run.code}`}
+              aria-label={t('Actions for run {code}', { code: run.code })}
               className="text-muted-foreground"
             >
               <Ellipsis />
@@ -543,7 +545,7 @@ function SummaryLink({ href, topic }: { href: string; topic: string }) {
   return (
     <Link
       href={href}
-      aria-label={`Test report of ${topic}`}
+      aria-label={t('Test report of {topic}', { topic })}
       className="ml-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
     >
       <Sheet aria-hidden className="size-3.5" />

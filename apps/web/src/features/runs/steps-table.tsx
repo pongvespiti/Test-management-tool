@@ -26,7 +26,7 @@ function Progress({ results, current }: { results: StepResultDTO[]; current: num
           : current === i
             ? 'bg-primary'
             : 'bg-border';
-        return <span key={i} className={cn('h-1.5 w-5 shrink rounded-full', fill)} />;
+        return <span key={i} className={cn('h-1.5 w-4 shrink rounded-full @[40rem]:w-5', fill)} />;
       })}
     </span>
   );
@@ -196,13 +196,13 @@ export function StepsTable({
       ref={containerRef}
       className="@container overflow-hidden rounded-xl border bg-card shadow-card"
     >
-      <div className="flex items-center justify-between gap-x-4 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <h3 className="text-base font-bold">
+          <h3 className="shrink-0 text-base font-bold whitespace-nowrap">
             {t('Steps')} ({steps.length})
           </h3>
           <Progress results={results} current={editable ? flow.current : null} />
-          <span className="truncate text-sm text-muted-foreground">
+          <span className="text-sm whitespace-nowrap text-muted-foreground">
             {t('{judged} of {total} steps judged', { judged: judgedCount, total: steps.length })}
           </span>
         </div>
@@ -223,7 +223,7 @@ export function StepsTable({
               >
                 <CheckCheck aria-hidden />
                 {t('Mark all OK')}
-                <span aria-hidden className="inline-flex gap-1">
+                <span aria-hidden className="hidden gap-1 @[40rem]:inline-flex">
                   <Kbd>Shift</Kbd>
                   <Kbd>1</Kbd>
                 </span>
@@ -232,10 +232,10 @@ export function StepsTable({
           <Legend />
         </div>
       </div>
-      <table aria-label={t('Steps')} className="w-full border-collapse text-left">
+      <table aria-label={t('Steps')} className="w-full table-auto border-collapse text-left">
         <thead>
           <tr className="bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            <th scope="col" className="w-12 px-2 py-2 text-center">
+            <th scope="col" className="w-10 px-1.5 py-2 text-center">
               #
             </th>
             <th scope="col" className="px-2 py-2">
@@ -244,7 +244,7 @@ export function StepsTable({
             <th scope="col" className="px-2 py-2">
               {t('Expected')}
             </th>
-            <th scope="col" className="px-2 py-2 text-right">
+            <th scope="col" className="w-px px-2 py-2 text-right whitespace-nowrap">
               {t('Result')}
             </th>
           </tr>

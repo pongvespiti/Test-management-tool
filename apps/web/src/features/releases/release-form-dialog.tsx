@@ -97,7 +97,7 @@ function ReleaseForm({
             <FormItem>
               <FormLabel>{t('Name')}</FormLabel>
               <FormControl>
-                <Input placeholder="e.g. FW 2.4.0" required autoFocus {...field} />
+                <Input placeholder={t('e.g. FW 2.4.0')} required autoFocus {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

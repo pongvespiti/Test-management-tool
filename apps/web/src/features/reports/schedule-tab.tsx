@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/common/empty-state';
 import { SegmentedControl } from '@/components/common/list-controls';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { useT } from '@/lib/i18n';
+import { translateNow, useT } from '@/lib/i18n';
 import { useScheduleReport } from '@/services/reports';
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -161,7 +161,7 @@ function Gridlines({ model, pct }: { model: GanttModel; pct: (day: number) => st
 
 function barTitle(item: ScheduleItemDTO): string {
   const dates = `${item.start ? formatDate(item.start) : '—'} → ${item.due ? formatDate(item.due) : '—'}`;
-  return `${item.code} · ${item.suite} · ${item.planDocNo}\n${dates}\n${item.tester?.displayName ?? 'Not handed out'}\n${Math.round(progressOf(item.counts) * 100)}% executed`;
+  return `${item.code} · ${item.suite} · ${item.planDocNo}\n${dates}\n${item.tester?.displayName ?? translateNow('Not handed out')}\n${translateNow('{percent}% executed', { percent: Math.round(progressOf(item.counts) * 100) })}`;
 }
 
 function BarLink({
@@ -177,13 +177,14 @@ function BarLink({
   width: string;
   projectId: number;
 }) {
+  const t = useT();
   const { item } = bar;
   const done = progressOf(item.counts);
   return (
     <Link
       href={routes.run(projectId, item.runId)}
       title={barTitle(item)}
-      aria-label={`${item.code} ${item.suite}${bar.late ? ', late' : ''}`}
+      aria-label={`${item.code} ${item.suite}${bar.late ? `, ${t('late')}` : ''}`}
       style={{ top, left, width, height: LANE_HEIGHT - 6 }}
       className={cn(
         'absolute min-w-2 overflow-hidden rounded-md text-xs leading-[24px] text-white',

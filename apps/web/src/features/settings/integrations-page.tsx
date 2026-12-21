@@ -179,8 +179,8 @@ export function IntegrationsPage() {
       <PageHeader
         help="integrations"
         title="Integrations"
-        subtitle={`${project.name} · connect TMT to your issue tracker${
-          canManage ? '' : ' (read only — leads can change the connection)'
+        subtitle={`${project.name} · ${t('connect TMT to your issue tracker')}${
+          canManage ? '' : ` (${t('read only — leads can change the connection')})`
         }`}
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

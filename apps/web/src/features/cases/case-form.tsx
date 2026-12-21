@@ -434,7 +434,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                       onChange={field.onChange}
                       suggestions={tagSuggestions}
                       maxTags={30}
-                      placeholder="e.g. smoke, wifi"
+                      placeholder={t('e.g. smoke, wifi')}
                     />
                   </FormControl>
                   <FormDescription>{t('Enter or comma adds a tag')}</FormDescription>
