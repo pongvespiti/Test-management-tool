@@ -16,7 +16,9 @@ Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merg
 
 ## In progress
 
-F3b built, not committed (web only, no API change): defect page `defect-screens.tsx` (Expected vs Actual, Open side by side), `defect-found-in-run.tsx` (Found in run, Open this step in the run), `defect-steps.tsx` (failing step), side pane thumbnails + failing line, role chip on Evidence files; Run page deep link `?case=<id>&step=<n>` (1-based; `useRunUrlState().step`, `useStepFlow({initialStep})`). Web tests 1579 green. Next piece: F4.
+Product catalog (models, classes, SW/EEPROM, app support, function support, server features): read-only review done 2026-12-21, owner answered K1-K8 and L1-L5 (PENDING A36). No code yet; mockup v3 is in the scratchpad only and is out of date. Next: answer the owner's open points in A36, then rewrite `docs/superpowers/plans/2026-12-21-model-catalog.md` (it still puts SW/EEPROM on the family) to the model > class > configuration shape, write ADR-011 (system-wide catalog, projects reference it), redo mockups v4 for approval.
+
+F3b is committed (`a9c7c21`).
 
 ## Next
 
