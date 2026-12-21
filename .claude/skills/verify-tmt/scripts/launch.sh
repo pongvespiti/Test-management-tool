@@ -8,9 +8,18 @@ set -euo pipefail
 export VERIFY_RUN_ID="${VERIFY_RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 check_args "" "$@"
-export_api_env
 cd "$TMT_REPO"
 mkdir -p "$VERIFY_STATE_DIR" "$VERIFY_DATA_DIR" "$VERIFY_EVIDENCE_DIR"
+# Fresh random secrets for every launch, unless the caller exported their own (not loaded from a
+# previous launch's file). The file is readable by this user only.
+if [ -z "${VERIFY_USER_PASSWORD:-}" ] || [ -n "${VERIFY_SECRETS_LOADED:-}" ]; then
+  ( umask 077
+    printf 'VERIFY_USER_PASSWORD=%s\nVERIFY_ADMIN_PASSWORD=%s\nVERIFY_APP_SECRET=%s\n' \
+      "Dv-$(openssl rand -hex 10)-9Z" "Av-$(openssl rand -hex 10)-9Z" "$(openssl rand -hex 32)" >"$VERIFY_SECRETS_FILE" )
+  # shellcheck disable=SC1090
+  . "$VERIFY_SECRETS_FILE"; export VERIFY_USER_PASSWORD VERIFY_ADMIN_PASSWORD VERIFY_APP_SECRET; export VERIFY_SECRETS_LOADED=1
+fi
+export_api_env
 echo "$VERIFY_EVIDENCE_DIR" >"$VERIFY_STATE_DIR/evidence-dir"
 API_PID="$VERIFY_STATE_DIR/api.pid"; WEB_PID="$VERIFY_STATE_DIR/web.pid"
 log() { echo "[launch] $*"; }
@@ -67,7 +76,7 @@ log "API up (pid $(cat "$API_PID"))"
 log "seed: $(grep -m1 '^Seeded' "$VERIFY_STATE_DIR/seed.log" || echo 'no summary line, see seed.log')"
 
 # 6. Web dev server.
-(cd apps/web; export API_URL="$VERIFY_API_URL"; setsid nohup npx next dev -p "$VERIFY_WEB_PORT" >"$VERIFY_STATE_DIR/web.log" 2>&1 </dev/null & echo $! >"$WEB_PID")
+(cd apps/web; export API_URL="$VERIFY_API_URL"; setsid nohup npx next dev -H 127.0.0.1 -p "$VERIFY_WEB_PORT" >"$VERIFY_STATE_DIR/web.log" 2>&1 </dev/null & echo $! >"$WEB_PID")
 wait_url "$VERIFY_WEB_URL/login" 180 || { echo "web did not serve /login" >&2; exit 1; }
 
 # 7. Usable = login works through the web proxy, and the demo project is visible.

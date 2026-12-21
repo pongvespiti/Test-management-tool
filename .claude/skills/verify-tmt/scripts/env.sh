@@ -24,14 +24,19 @@ export VERIFY_RUN_ID="${VERIFY_RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 export VERIFY_EVIDENCE_DIR="${VERIFY_EVIDENCE_DIR:-$VERIFY_RUN_ROOT/$VERIFY_RUN_ID}"
 export VERIFY_PLAYWRIGHT="${VERIFY_PLAYWRIGHT:-/opt/node-tools/node_modules/playwright}"
 
-# Demo accounts (names come from apps/api/src/scripts/demo-data.ts). Passwords are scratch values
-# that only ever live in this scratch database.
-export VERIFY_USER_PASSWORD="${VERIFY_USER_PASSWORD:-Demo-Passw0rd!}"
-export VERIFY_ADMIN_PASSWORD="${VERIFY_ADMIN_PASSWORD:-Admin-Passw0rd!}"
+# Scratch secrets (demo-account passwords and the API signing secret). launch.sh writes new random
+# values to $VERIFY_SECRETS_FILE (mode 600) on every launch; this file is read here when the three
+# variables are not already exported. Nothing fixed is shipped, so a reachable instance cannot be
+# logged into with a published password. Export your own values to override (all three together).
+VERIFY_SECRETS_FILE="${VERIFY_SECRETS_FILE:-$VERIFY_STATE_DIR/secrets.env}"
+if [ -z "${VERIFY_USER_PASSWORD:-}" ] && [ -z "${VERIFY_ADMIN_PASSWORD:-}" ] && [ -z "${VERIFY_APP_SECRET:-}" ] && [ -s "$VERIFY_SECRETS_FILE" ]; then
+  # shellcheck disable=SC1090
+  . "$VERIFY_SECRETS_FILE" && export VERIFY_USER_PASSWORD VERIFY_ADMIN_PASSWORD VERIFY_APP_SECRET VERIFY_SECRETS_LOADED=1
+fi
 
 # Derived values.
 export VERIFY_API_URL="http://127.0.0.1:$VERIFY_API_PORT"
-export VERIFY_WEB_URL="http://localhost:$VERIFY_WEB_PORT"
+export VERIFY_WEB_URL="http://127.0.0.1:$VERIFY_WEB_PORT"   # the web dev server listens on loopback only (launch.sh -H)
 export VERIFY_DATABASE_URL="$VERIFY_DB_URL_BASE/$VERIFY_DB_NAME?schema=public"
 export VERIFY_DATA_DIR="$VERIFY_STATE_DIR/data"
 
@@ -40,12 +45,12 @@ export_api_env() {
   export NODE_ENV=development TURBO_TELEMETRY_DISABLED=1
   export DATABASE_URL="$VERIFY_DATABASE_URL"
   export API_HOST=127.0.0.1 API_PORT="$VERIFY_API_PORT"
-  export WEB_ORIGINS="$VERIFY_WEB_URL,http://127.0.0.1:$VERIFY_WEB_PORT"
+  export WEB_ORIGINS="$VERIFY_WEB_URL,http://localhost:$VERIFY_WEB_PORT"
   export PUBLIC_URL="$VERIFY_WEB_URL" API_URL="$VERIFY_API_URL"
   export DATA_DIR="$VERIFY_DATA_DIR"
   export INITIAL_ADMIN_USERNAME=admin INITIAL_ADMIN_PASSWORD="$VERIFY_ADMIN_PASSWORD"
   export SEED_USER_PASSWORD="$VERIFY_USER_PASSWORD"
-  export APP_SECRET="${APP_SECRET:-verify-only-secret-verify-only-secret-0123}"
+  export APP_SECRET="${VERIFY_APP_SECRET:?VERIFY_APP_SECRET is not set: run launch.sh first (it creates $VERIFY_SECRETS_FILE)}"
   export REMINDER_SWEEP_MINUTES=0 COOKIE_SECURE=false LOG_LEVEL=warn
 }
 
@@ -65,5 +70,5 @@ check_args() {
 pid_alive() { [ -s "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
-  env | grep -E '^(VERIFY_|TMT_REPO)' | grep -v PASSWORD | sort
+  env | grep -E '^(VERIFY_|TMT_REPO)' | grep -vE 'PASSWORD|SECRET' | sort
 fi

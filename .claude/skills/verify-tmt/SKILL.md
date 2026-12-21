@@ -45,7 +45,7 @@ never drives or kills an instance it did not start). Two instances side by side 
 Demo data: project `DEMO`, plan `26TR-DEMO-01-001`, runs `RUN-1`..`RUN-n`; `RUN-4` is the steps run
 (case `AO-007`, four steps, untested). Accounts `demo.lead`, `demo.manager`, `demo.tester`,
 `demo.dev1`, `demo.dev2`, `demo.viewer`, `admin`; passwords come from `VERIFY_USER_PASSWORD` /
-`VERIFY_ADMIN_PASSWORD` (scratch values in `env.sh`). Ids on a fresh database are stable (project 1,
+`VERIFY_ADMIN_PASSWORD`. `launch.sh` makes new random values (and the API signing secret) on every launch and saves them in `$VERIFY_STATE_DIR/secrets.env` (mode 600); `env.sh` reads that file, so source it in the same shell before `drive.cjs`. The web dev server listens on 127.0.0.1 only. Ids on a fresh database are stable (project 1,
 `RUN-4` = run 4) but recipes look them up by code through `drive.cjs findRun`.
 
 ## Doctor
