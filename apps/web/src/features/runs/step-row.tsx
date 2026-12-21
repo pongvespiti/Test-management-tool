@@ -1,7 +1,7 @@
 'use client';
 
 import type { ResultStatus, RunStepDTO, StepResultDTO } from '@tmt/shared';
-import { Camera, Pencil } from 'lucide-react';
+import { Bug, Camera, Pencil } from 'lucide-react';
 import { ResultBadge } from '@/components/common/badges';
 import { MultilineText } from '@/components/common/multiline-text';
 import { Kbd } from '@/components/ui/kbd';
@@ -31,6 +31,8 @@ interface Props {
   onSelect: () => void;
   onNote: (text: string) => void;
   onNoteEnter: () => void;
+  /** Set when the user may log a defect: NG steps get a "Log defect" button. */
+  onLogDefect?: () => void;
 }
 
 /** Round number cell: a status disc once judged, a ring for the current step, else a plain ring. */
@@ -133,9 +135,18 @@ function NoteRow({
   evidence,
   onNote,
   onNoteEnter,
+  onLogDefect,
 }: Pick<
   Props,
-  'index' | 'look' | 'result' | 'editable' | 'attempted' | 'evidence' | 'onNote' | 'onNoteEnter'
+  | 'index'
+  | 'look'
+  | 'result'
+  | 'editable'
+  | 'attempted'
+  | 'evidence'
+  | 'onNote'
+  | 'onNoteEnter'
+  | 'onLogDefect'
 >) {
   const t = useT();
   const ng = result.status === 'ng';
@@ -208,6 +219,17 @@ function NoteRow({
           />
           {ng && evidence.canUpload && (
             <StepAttachButton index={index} evidence={evidence} variant="button" />
+          )}
+          {ng && onLogDefect && (
+            <button
+              type="button"
+              onClick={onLogDefect}
+              aria-label={`${t('Log defect')} ${index + 1}`}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 text-sm font-semibold text-destructive hover:bg-destructive/15 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <Bug aria-hidden className="size-4" />
+              {t('Log defect')}
+            </button>
           )}
         </div>
         {empty && attempted && (

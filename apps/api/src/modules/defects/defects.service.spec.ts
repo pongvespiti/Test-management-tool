@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { createDefectSchema, DEFECT_STATUS_LABELS } from '@tmt/shared';
+import { createDefectRequestSchema, createDefectSchema, DEFECT_STATUS_LABELS } from '@tmt/shared';
 import {
+  attachmentRow,
   authUser,
   defectRow,
   planRow,
@@ -19,7 +20,11 @@ describe('DefectsService', () => {
   const ctx = projectCtx({ id: 10 });
   let mock: PrismaMock;
   let activity: { log: jest.Mock<ActivityService['log']> };
-  let storage: { removeMany: jest.Mock<StorageService['removeMany']> };
+  let storage: {
+    removeMany: jest.Mock<StorageService['removeMany']>;
+    exists: jest.Mock<StorageService['exists']>;
+    copy: jest.Mock<StorageService['copy']>;
+  };
   let service: DefectsService;
 
   const logged = () => activity.log.mock.calls.map((c) => c[1]);
@@ -27,7 +32,11 @@ describe('DefectsService', () => {
   beforeEach(() => {
     mock = createPrismaMock();
     activity = { log: jest.fn<ActivityService['log']>().mockResolvedValue(undefined) };
-    storage = { removeMany: jest.fn<StorageService['removeMany']>().mockResolvedValue(undefined) };
+    storage = {
+      removeMany: jest.fn<StorageService['removeMany']>().mockResolvedValue(undefined),
+      exists: jest.fn<StorageService['exists']>().mockResolvedValue(true),
+      copy: jest.fn<StorageService['copy']>(),
+    };
     service = new DefectsService(
       mock.prisma,
       activity as unknown as ActivityService,
@@ -130,7 +139,7 @@ describe('DefectsService', () => {
       reporterId: 1,
     });
     expect(mock.db.defectLink.create).toHaveBeenCalledWith({
-      data: { defectId: 30, runCaseId: 50, testCaseId: 100 },
+      data: { defectId: 30, runCaseId: 50, testCaseId: 100, sourceStepIndex: null },
     });
     expect(logged()).toEqual([
       expect.objectContaining({
@@ -140,6 +149,141 @@ describe('DefectsService', () => {
         summary: 'Reported BUG-12 Broken from MBS-036 in run KR_01',
       }),
     ]);
+  });
+
+  describe('from a step with copied files', () => {
+    const stepRunCase = () => {
+      const rc = runCaseRow({ id: 50, testCaseId: 100, steps: [{}, {}] as never });
+      mock.db.runCase.findFirst.mockResolvedValue({
+        ...rc,
+        run: { ...runRow({ code: 'KR_01' }), plan: planRow() },
+      } as never);
+      mock.db.$queryRaw.mockResolvedValue([{ seq: 12 }]);
+      mock.db.defect.create.mockResolvedValue(defectRow({ id: 30, seq: 12 }));
+    };
+    const body = (extra: object = {}) =>
+      createDefectRequestSchema.parse({ title: 'Broken', runCaseId: 50, stepIndex: 1, ...extra });
+
+    it('stores the step on the link and copies each file to its own stored file', async () => {
+      stepRunCase();
+      mock.db.attachment.findMany.mockResolvedValueOnce([
+        attachmentRow({
+          id: '00000000-0000-4000-8000-000000000001',
+          entityType: 'test_case',
+          entityId: 100,
+          storageKey: 'files/ref',
+        }),
+        attachmentRow({
+          id: '00000000-0000-4000-8000-000000000002',
+          entityType: 'run_case',
+          entityId: 50,
+          stepIndex: 1,
+          storageKey: 'files/shot',
+        }),
+      ]);
+      storage.copy.mockResolvedValueOnce('files/new1').mockResolvedValueOnce('files/new2');
+      await service.create(
+        ctx,
+        me,
+        body({
+          copyAttachmentIds: [
+            '00000000-0000-4000-8000-000000000001',
+            '00000000-0000-4000-8000-000000000002',
+          ],
+        }),
+      );
+      expect(mock.db.defectLink.create).toHaveBeenCalledWith({
+        data: { defectId: 30, runCaseId: 50, testCaseId: 100, sourceStepIndex: 1 },
+      });
+      const rows = mock.db.attachment.createMany.mock.calls[0]![0]!.data as {
+        role: string | null;
+        storageKey: string;
+        entityType: string;
+        entityId: number;
+        createdById: number;
+      }[];
+      expect(rows.map((r) => [r.role, r.storageKey])).toEqual([
+        ['expected_screen', 'files/new1'],
+        ['actual_screen', 'files/new2'],
+      ]);
+      expect(rows.every((r) => r.entityType === 'defect' && r.entityId === 30)).toBe(true);
+      expect(rows.every((r) => r.createdById === 1)).toBe(true);
+      expect(storage.removeMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses a step the run case does not have', async () => {
+      stepRunCase();
+      await expect(service.create(ctx, me, body({ stepIndex: 2 }))).rejects.toMatchObject({
+        code: 'BAD_STEP',
+      });
+      expect(mock.db.defect.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a file of another run case before copying anything', async () => {
+      stepRunCase();
+      mock.db.attachment.findMany.mockResolvedValueOnce([]);
+      await expect(
+        service.create(
+          ctx,
+          me,
+          body({ copyAttachmentIds: ['00000000-0000-4000-8000-000000000009'] }),
+        ),
+      ).rejects.toMatchObject({ code: 'BAD_ATTACHMENT' });
+      expect(storage.copy).not.toHaveBeenCalled();
+    });
+
+    it('removes the copied files when the defect cannot be saved', async () => {
+      stepRunCase();
+      mock.db.attachment.findMany.mockResolvedValueOnce([
+        attachmentRow({
+          id: '00000000-0000-4000-8000-000000000001',
+          entityType: 'run_case',
+          entityId: 50,
+        }),
+      ]);
+      storage.copy.mockResolvedValueOnce('files/new1');
+      mock.db.defect.create.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.create(
+          ctx,
+          me,
+          body({ copyAttachmentIds: ['00000000-0000-4000-8000-000000000001'] }),
+        ),
+      ).rejects.toThrow('db down');
+      expect(storage.removeMany).toHaveBeenCalledWith(['files/new1']);
+    });
+
+    it('refuses a source file that has lost its stored file and cleans up', async () => {
+      stepRunCase();
+      mock.db.attachment.findMany.mockResolvedValueOnce([
+        attachmentRow({
+          id: '00000000-0000-4000-8000-000000000001',
+          entityType: 'run_case',
+          entityId: 50,
+        }),
+        attachmentRow({
+          id: '00000000-0000-4000-8000-000000000002',
+          entityType: 'run_case',
+          entityId: 50,
+          storageKey: 'files/gone',
+        }),
+      ]);
+      storage.exists.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      storage.copy.mockResolvedValueOnce('files/new1');
+      await expect(
+        service.create(
+          ctx,
+          me,
+          body({
+            copyAttachmentIds: [
+              '00000000-0000-4000-8000-000000000001',
+              '00000000-0000-4000-8000-000000000002',
+            ],
+          }),
+        ),
+      ).rejects.toMatchObject({ code: 'FILE_MISSING' });
+      expect(storage.removeMany).toHaveBeenCalledWith(['files/new1']);
+    });
   });
 
   it('reports a standalone defect and validates references first', async () => {

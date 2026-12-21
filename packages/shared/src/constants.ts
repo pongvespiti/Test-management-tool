@@ -51,6 +51,8 @@ export const MAX_SHARED_STEPS = 100;
 export const RUN_LIST_PERCENT = { min: 25, max: 60, default: 40, step: 5 } as const;
 /** Cases in one case set (the same as one explicit run selection). */
 export const MAX_CASE_SET_CASES = 5000;
+/** Most files that can be copied into a defect when it is logged from a run case. */
+export const MAX_DEFECT_COPY_ATTACHMENTS = 20;
 /** Most API tokens one account may hold at the same time. */
 export const MAX_ACTIVE_TOKENS = 20;
 /** Rows of the full notifications list and of the bell preview. */

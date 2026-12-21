@@ -1,10 +1,20 @@
-import { stepsToText, type RunCaseDTO, type RunDTO } from '@tmt/shared';
+import { stepsToText, type RunCaseDTO, type RunDTO, type StepResultDTO } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
 import type { DefectPrefill } from '../defects/defect-model';
 import type { ResultDraft } from './drafts';
 
 /** Environment labels whose values name the build a defect was found in. */
 const FOUND_IN_LABEL = /(\bfw\b|firmware|version|build)/i;
+
+/** "Step 2 (NG): note" for every NG / Blocked step, the `first` step on top when given. */
+function failedStepLines(results: readonly StepResultDTO[], first?: number): string[] {
+  const order = results.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first));
+  return order.flatMap((i) => {
+    const s = results[i]!;
+    if (s.status !== 'ng' && s.status !== 'blocked') return [];
+    return [`Step ${i + 1} (${RESULT_LABELS[s.status]}): ${s.actual.trim() || '—'}`];
+  });
+}
 
 /** Defect fields from a run case result (steps, expectation, actual incl. failed steps, env). */
 export function defectPrefill(
@@ -22,11 +32,7 @@ export function defectPrefill(
   const actual: string[] = [];
   const caseActual = (draft ? draft.actualResult : rc.actualResult) ?? '';
   if (caseActual.trim()) actual.push(caseActual.trim());
-  const stepResults = draft ? draft.stepResults : (rc.stepResults ?? []);
-  stepResults.forEach((s, i) => {
-    if (s.status === 'ng' || s.status === 'blocked')
-      actual.push(`Step ${i + 1} (${RESULT_LABELS[s.status]}): ${s.actual.trim() || '—'}`);
-  });
+  actual.push(...failedStepLines(draft ? draft.stepResults : (rc.stepResults ?? [])));
   const filled = run.environment.filter((e) => e.value.trim() !== '');
   return {
     title: `[${rc.displayId}] ${rc.title}`.slice(0, 300),
@@ -44,4 +50,37 @@ export function defectPrefill(
       .join(' · ')
       .slice(0, 300),
   };
+}
+
+/** Plain-text marker put in front of the failing step in "Steps to reproduce". */
+const FAILED_MARK = '→';
+
+/**
+ * Defect fields for the NG step `stepIndex` (0-based): the failing step is marked in the steps,
+ * and the actual result is the NG step notes with this step's note first (the case actual result,
+ * if any, comes last). Everything else is as for the whole case.
+ */
+export function stepDefectPrefill(
+  rc: RunCaseDTO,
+  run: Parameters<typeof defectPrefill>[1],
+  draft: ResultDraft | null,
+  stepIndex: number,
+): DefectPrefill {
+  const base = defectPrefill(rc, run, draft);
+  const numbered = rc.steps.map((s, i) => {
+    const line = `${i + 1}. ${s.action.trim()}`;
+    return i === stepIndex ? `${FAILED_MARK} ${line}  [FAILED]` : line;
+  });
+  const steps = [
+    rc.precondition ? `Precondition:\n${rc.precondition.trim()}` : '',
+    numbered.join('\n'),
+  ]
+    .filter((x) => x.trim() !== '')
+    .join('\n\n');
+  const caseActual = ((draft ? draft.actualResult : rc.actualResult) ?? '').trim();
+  const actual = [
+    ...failedStepLines(draft ? draft.stepResults : (rc.stepResults ?? []), stepIndex),
+    ...(caseActual ? [caseActual] : []),
+  ].join('\n');
+  return { ...base, steps: steps.slice(0, 20000), actual: actual.slice(0, 20000) };
 }

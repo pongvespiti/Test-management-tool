@@ -27,7 +27,7 @@ import { useProject } from '@/providers/project-provider';
 import { AttachmentsPanel } from '../collab/attachments-panel';
 import { CommentsPanel } from '../collab/comments-panel';
 import { UserAvatar } from '../collab/user-avatar';
-import { WIDE_DIALOG } from '../runs/run-case-defects';
+import { WIDE_DIALOG } from '../runs/create-defect-dialog';
 import { FieldLabel, Property, TextBlock } from '../runs/run-ui';
 import { DefectForm } from './defect-form';
 import { DefectLinks } from './defect-links';

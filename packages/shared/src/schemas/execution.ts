@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_ENV_ROWS, MAX_LIBRARY_NOTE } from '../constants';
+import { MAX_DEFECT_COPY_ATTACHMENTS, MAX_ENV_ROWS, MAX_LIBRARY_NOTE } from '../constants';
 import {
   CASE_PRIORITIES,
   COMMENT_ENTITY_TYPES,
@@ -282,8 +282,24 @@ export const createDefectSchema = z.object({
   priority: defectFields.priority.default('medium'),
   /** Link the new defect to this run case (NG result). */
   runCaseId: idSchema.optional(),
+  /** Step (0-based) of that run case the defect is logged from (an NG step). */
+  stepIndex: z.number().int().min(0).optional(),
+  /** Files of the run case (case or step level) or of its test case to copy into the defect. */
+  copyAttachmentIds: z.array(z.string().uuid()).max(MAX_DEFECT_COPY_ATTACHMENTS).optional(),
 });
-export type CreateDefectInput = z.infer<typeof createDefectSchema>;
+
+/** The request the API accepts: `createDefectSchema` plus the rules that tie its fields together. */
+export const createDefectRequestSchema = createDefectSchema.superRefine((v, ctx) => {
+  for (const key of ['stepIndex', 'copyAttachmentIds'] as const) {
+    if (v[key] !== undefined && v.runCaseId === undefined) {
+      ctx.addIssue({ code: 'custom', path: [key], message: 'Needs runCaseId' });
+    }
+  }
+  if (v.copyAttachmentIds && new Set(v.copyAttachmentIds).size !== v.copyAttachmentIds.length) {
+    ctx.addIssue({ code: 'custom', path: ['copyAttachmentIds'], message: 'Duplicate files' });
+  }
+});
+export type CreateDefectInput = z.infer<typeof createDefectRequestSchema>;
 
 /** No defaults here: a PATCH must never reset fields it does not mention. */
 export const updateDefectSchema = z.object(defectFields).partial();

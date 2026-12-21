@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
-  createDefectSchema,
+  createDefectRequestSchema,
   defectFacetsQuerySchema,
   linkDefectSchema,
   listDefectsQuerySchema,
@@ -56,7 +56,7 @@ export class DefectsController {
   create(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
-    @Body({ schema: createDefectSchema }) body: CreateDefectInput,
+    @Body({ schema: createDefectRequestSchema }) body: CreateDefectInput,
   ): Promise<DefectDTO> {
     return this.defects.create(ctx, me, body);
   }

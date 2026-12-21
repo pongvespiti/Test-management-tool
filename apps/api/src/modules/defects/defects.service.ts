@@ -46,6 +46,7 @@ import {
   getDefectInProject,
 } from './defects.queries.js';
 import { notifyUsers } from '../notifications/notify.js';
+import { loadCopySources, planCopies, type PlannedCopy } from './defect-attachment-copy.js';
 import { assertTeamInProject } from '../defect-teams/defect-teams.queries.js';
 
 /**
@@ -145,28 +146,93 @@ export class DefectsService {
     await assertReleaseInProject(db, ctx.id, body.releaseId);
     await assertBuildsInProject(db, ctx.id, [body.foundInBuildId, body.fixedInBuildId]);
     const source = body.runCaseId ? await getRunCaseInProject(db, ctx.id, body.runCaseId) : null;
-    const created = await db.$transaction(async (tx) => {
-      const seq = await allocateDefectSeq(tx, ctx.id);
-      const d = await tx.defect.create({
-        data: newDefectData(ctx.id, seq, me.id, { ...body, assigneeId }, source),
-      });
-      if (source) {
-        await tx.defectLink.create({
-          data: { defectId: d.id, runCaseId: source.rc.id, testCaseId: source.rc.testCaseId },
-        });
+    if (source && body.stepIndex !== undefined) {
+      const stepCount = Array.isArray(source.rc.steps) ? source.rc.steps.length : 0;
+      if (body.stepIndex >= stepCount) {
+        throw unprocessable('BAD_STEP', `The run case has no step ${body.stepIndex + 1}`);
       }
-      const origin = source ? ` from ${source.rc.displayId} in run ${source.run.code}` : '';
-      await this.activity.log(tx, {
-        projectId: ctx.id,
-        userId: me.id,
-        entityType: 'defect',
-        entityId: d.id,
-        action: 'created',
-        summary: `Reported ${defectKey(seq)} ${d.title}${origin}`,
+    }
+    const copies = source
+      ? planCopies(
+          await loadCopySources(db, ctx.id, source.rc, body.copyAttachmentIds ?? []),
+          body.stepIndex,
+        )
+      : [];
+    // Each copy gets its own stored file; they are removed again if the defect is not saved.
+    const copiedKeys: string[] = [];
+    try {
+      const stored: { copy: PlannedCopy; storageKey: string }[] = [];
+      for (const copy of copies) {
+        if (!(await this.storage.exists(copy.source.storageKey))) {
+          throw unprocessable(
+            'FILE_MISSING',
+            `The stored file ${copy.source.fileName} is missing and cannot be copied`,
+          );
+        }
+        const storageKey = await this.storage.copy(copy.source.storageKey);
+        copiedKeys.push(storageKey);
+        stored.push({ copy, storageKey });
+      }
+      const created = await db.$transaction(async (tx) => {
+        const seq = await allocateDefectSeq(tx, ctx.id);
+        const d = await tx.defect.create({
+          data: newDefectData(ctx.id, seq, me.id, { ...body, assigneeId }, source),
+        });
+        if (source) {
+          await tx.defectLink.create({
+            data: {
+              defectId: d.id,
+              runCaseId: source.rc.id,
+              testCaseId: source.rc.testCaseId,
+              sourceStepIndex: body.stepIndex ?? null,
+            },
+          });
+        }
+        if (stored.length > 0) {
+          // Staggered times keep the order the tester ticked the files in (lists sort by time).
+          const start = Date.now();
+          await tx.attachment.createMany({
+            data: stored.map(({ copy: { source: a, role }, storageKey }, i) => ({
+              createdAt: new Date(start + i),
+              projectId: ctx.id,
+              entityType: 'defect' as const,
+              entityId: d.id,
+              role,
+              fileName: a.fileName,
+              mimeType: a.mimeType,
+              sizeBytes: a.sizeBytes,
+              sha256: a.sha256,
+              storageKey,
+              createdById: me.id,
+            })),
+          });
+        }
+        const origin = source ? ` from ${source.rc.displayId} in run ${source.run.code}` : '';
+        await this.activity.log(tx, {
+          projectId: ctx.id,
+          userId: me.id,
+          entityType: 'defect',
+          entityId: d.id,
+          action: 'created',
+          summary: `Reported ${defectKey(seq)} ${d.title}${origin}`,
+        });
+        if (stored.length > 0) {
+          await this.activity.log(tx, {
+            projectId: ctx.id,
+            userId: me.id,
+            entityType: 'defect',
+            entityId: d.id,
+            action: 'attachment_added',
+            summary: `Copied ${stored.length} file${stored.length === 1 ? '' : 's'} into ${defectKey(seq)}`,
+          });
+        }
+        return d;
       });
-      return d;
-    });
-    return buildDefectDTO(db, created);
+      return buildDefectDTO(db, created);
+    } catch (e) {
+      await this.storage.removeMany(copiedKeys);
+      throw e;
+    }
   }
 
   /** Changes the fields present in the body (PATCH semantics). */

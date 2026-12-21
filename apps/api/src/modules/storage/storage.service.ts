@@ -113,6 +113,18 @@ export class StorageService implements OnModuleInit {
     );
   }
 
+  /**
+   * Copies a stored file to a new key and returns it. Rows must never share one stored file:
+   * deleting one row would break the other.
+   */
+  async copy(storageKey: string): Promise<string> {
+    const newKey = this.newKey();
+    const target = this.resolve(newKey);
+    await fsp.mkdir(path.dirname(target), { recursive: true });
+    await fsp.copyFile(this.resolve(storageKey), target, fs.constants.COPYFILE_EXCL);
+    return newKey;
+  }
+
   /** Directory for temporary files of one feature (e.g. pending imports), created on demand. */
   async tempDir(name: string): Promise<string> {
     const dir = this.resolve(path.join('tmp', name));

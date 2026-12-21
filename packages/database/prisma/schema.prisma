@@ -714,6 +714,8 @@ model Attachment {
   entityId    Int?                 @map("entity_id")
   /// Run-case attachments only: 0-based index of the step the picture or video belongs to; null = the whole case.
   stepIndex   Int?                 @map("step_index")
+  /// Defect files only: `expected_screen` / `actual_screen` (shown side by side on the defect page); null = plain file.
+  role        String?
   fileName    String               @map("file_name")
   mimeType    String               @map("mime_type")
   sizeBytes   BigInt               @map("size_bytes")
@@ -1174,6 +1176,8 @@ model DefectLink {
   defectId   Int      @map("defect_id")
   runCaseId  Int?     @map("run_case_id")
   testCaseId Int?     @map("test_case_id")
+  /// 0-based step of the run case the defect was logged from (NG step); null = the whole case.
+  sourceStepIndex Int?     @map("source_step_index")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   defect   Defect    @relation(fields: [defectId], references: [id], onDelete: Cascade)

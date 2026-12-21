@@ -41,7 +41,7 @@ import { routes } from '@/lib/routes';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { LoadingOverlay, SearchInput } from '@/components/common/list-controls';
-import { WIDE_DIALOG } from '../runs/run-case-defects';
+import { WIDE_DIALOG } from '../runs/create-defect-dialog';
 import { DefectForm } from './defect-form';
 import {
   activeDefectView,

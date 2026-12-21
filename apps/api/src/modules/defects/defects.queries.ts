@@ -81,6 +81,7 @@ export async function loadDefectLinks(
       defectId: true,
       runCaseId: true,
       testCaseId: true,
+      sourceStepIndex: true,
       runCase: {
         select: {
           displayId: true,
@@ -107,6 +108,7 @@ export async function loadDefectLinks(
       caseCode: rc?.code ?? null,
       caseTitle: rc?.title ?? null,
       resultStatus: rc?.status ?? null,
+      sourceStepIndex: l.sourceStepIndex,
     });
     map.set(l.defectId, list);
   }
@@ -241,6 +243,7 @@ export async function buildDefectDTO(db: Db, d: Defect): Promise<DefectDTO> {
     resolvedAt: iso(d.resolvedAt),
     closedAt: iso(d.closedAt),
     links,
+    sourceStepIndex: links.find((l) => l.sourceStepIndex !== null)?.sourceStepIndex ?? null,
     attachments: attachments.map((a) => toAttachmentDTO(a, users)),
     allowedTransitions: [...DEFECT_TRANSITIONS[d.status]],
   };

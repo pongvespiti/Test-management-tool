@@ -251,6 +251,7 @@ export function attachmentRow(overrides: Partial<Attachment> = {}): Attachment {
     entityType: 'defect',
     entityId: 30,
     stepIndex: null,
+    role: null,
     fileName: 'screen.png',
     mimeType: 'image/png',
     sizeBytes: 2048n,

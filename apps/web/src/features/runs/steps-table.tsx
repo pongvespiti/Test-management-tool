@@ -170,6 +170,7 @@ export function StepsTable({
   containerRef,
   evidence,
   onNote,
+  onLogDefect,
   onGoToResult,
 }: {
   steps: RunStepDTO[];
@@ -183,6 +184,8 @@ export function StepsTable({
   /** Pictures and videos of the steps (upload, tiles, delete). */
   evidence: StepEvidence;
   onNote: (index: number, text: string) => void;
+  /** Set when the user may log a defect: NG steps get a "Log defect" button. */
+  onLogDefect?: (index: number) => void;
   onGoToResult: () => void;
 }) {
   const t = useT();
@@ -261,6 +264,7 @@ export function StepsTable({
               onSelect={() => flow.setCurrent(i)}
               onNote={(text) => onNote(i, text)}
               onNoteEnter={() => flow.finishNote(i)}
+              onLogDefect={onLogDefect && (() => onLogDefect(i))}
             />
           ))}
         </tbody>

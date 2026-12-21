@@ -13,6 +13,7 @@ import type { EnvDimension } from './logic/env-dimensions';
 import type { NotificationMessage } from './logic/messages';
 import type {
   AttachmentEntityType,
+  AttachmentRole,
   CasePriority,
   CaseStatus,
   CaseTemplate,
@@ -389,6 +390,8 @@ export interface AttachmentDTO {
   entityId: number | null;
   /** Run-case files only: 0-based step the file belongs to; null = the whole case. */
   stepIndex: number | null;
+  /** Defect files only: which screen the picture shows; null = plain file. */
+  role: AttachmentRole | null;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
@@ -644,6 +647,8 @@ export interface DefectLinkDTO {
   caseCode: string | null;
   caseTitle: string | null;
   resultStatus: ResultStatus | null;
+  /** 0-based step of the run case the defect was logged from; null = the whole case. */
+  sourceStepIndex: number | null;
 }
 
 export interface DefectListItem {
@@ -682,6 +687,8 @@ export interface DefectDTO extends DefectListItem {
   resolvedAt: string | null;
   closedAt: string | null;
   links: DefectLinkDTO[];
+  /** Step (0-based) of the first linked run case the defect was logged from; null = none. */
+  sourceStepIndex: number | null;
   attachments: AttachmentDTO[];
   allowedTransitions: DefectStatus[];
 }
@@ -2272,6 +2279,7 @@ export interface OptionsDTO {
     maxSuiteFields: number;
     maxCaseSteps: number;
     maxSharedSteps: number;
+    maxDefectCopyAttachments: number;
     maxActiveTokens: number;
     maxUploadBytes: number;
     maxAttachmentBytes: number;

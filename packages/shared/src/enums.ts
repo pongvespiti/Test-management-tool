@@ -157,6 +157,10 @@ export const ATTACHMENT_ENTITY_TYPES = [
 ] as const;
 export type AttachmentEntityType = (typeof ATTACHMENT_ENTITY_TYPES)[number];
 
+/** What a file on a defect shows: the expected screen or the actual (failing) screen; null = plain file. */
+export const ATTACHMENT_ROLES = ['expected_screen', 'actual_screen'] as const;
+export type AttachmentRole = (typeof ATTACHMENT_ROLES)[number];
+
 export const COMMENT_ENTITY_TYPES = [
   'defect',
   'run_case',

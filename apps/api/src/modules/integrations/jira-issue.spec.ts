@@ -33,6 +33,7 @@ const defect = (over: Partial<DefectDTO> = {}): DefectDTO => ({
   resolvedAt: null,
   closedAt: null,
   links: [],
+  sourceStepIndex: null,
   attachments: [],
   allowedTransitions: [],
   ...over,
@@ -93,6 +94,7 @@ describe('Jira issue content', () => {
             caseCode: null,
             caseTitle: 'Pair | app',
             resultStatus: 'ng',
+            sourceStepIndex: 2,
           },
           {
             id: 2,
@@ -106,6 +108,7 @@ describe('Jira issue content', () => {
             caseCode: null,
             caseTitle: null,
             resultStatus: null,
+            sourceStepIndex: null,
           },
         ],
       }),

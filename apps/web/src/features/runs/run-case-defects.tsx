@@ -17,21 +17,14 @@ import {
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { translateNow, useT } from '@/lib/i18n';
 import { useDefects, useLinkDefect } from '@/services/defects';
-import { useIntegrationsStatus } from '@/services/integrations';
-import { usePlan } from '@/services/plans';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { SearchInput } from '@/components/common/list-controls';
-import { DefectForm } from '../defects/defect-form';
-import type { DefectPrefill } from '../defects/defect-model';
+import { CreateDefectDialog, type NewDefectStart } from './create-defect-dialog';
 import { defectPrefill } from './defect-prefill';
 import type { ResultDraft } from './drafts';
-
-/** Dialog classes: wide on desktop, full screen on phones. */
-export const WIDE_DIALOG =
-  'max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-full max-sm:rounded-none sm:max-w-[780px]';
 
 /** Linked defects of a run case with "Create defect" (prefilled) and "Link existing defect". */
 export function RunCaseDefects({
@@ -51,9 +44,7 @@ export function RunCaseDefects({
 }) {
   const t = useT();
   const { projectId } = useProject();
-  const integrations = useIntegrationsStatus(projectId);
-  const jiraEnabled = Boolean(integrations.data?.jira?.enabled);
-  const [creating, setCreating] = useState<DefectPrefill | null>(null);
+  const [creating, setCreating] = useState<NewDefectStart | null>(null);
   const [linking, setLinking] = useState(false);
   const failed = rc.status === 'ng' || rc.status === 'blocked';
   const list = defects ?? [];
@@ -91,7 +82,9 @@ export function RunCaseDefects({
             size="sm"
             variant={failed ? 'secondary' : 'outline'}
             className={cn(failed && 'bg-[#fff5f5] text-destructive hover:bg-[#ffe3e3]')}
-            onClick={() => setCreating(defectPrefill(rc, run, getDraft()))}
+            onClick={() =>
+              setCreating({ prefill: defectPrefill(rc, run, getDraft()), stepIndex: null })
+            }
           >
             <Plus />
             {failed ? t('Create defect from this result') : t('Create defect')}
@@ -104,24 +97,7 @@ export function RunCaseDefects({
         </div>
       )}
 
-      <Dialog open={creating !== null} onOpenChange={(o) => !o && setCreating(null)}>
-        <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle>
-              {t('New defect from {displayId}', { displayId: rc.displayId })}
-            </DialogTitle>
-          </DialogHeader>
-          {creating && (
-            <CreateDefectBody
-              rc={rc}
-              run={run}
-              prefill={creating}
-              showExternalKey={!jiraEnabled}
-              onDone={() => setCreating(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <CreateDefectDialog rc={rc} run={run} start={creating} onClose={() => setCreating(null)} />
       <Dialog open={linking} onOpenChange={setLinking}>
         <DialogContent className="sm:max-w-[620px]">
           <DialogHeader>
@@ -139,36 +115,6 @@ export function RunCaseDefects({
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function CreateDefectBody({
-  rc,
-  run,
-  prefill,
-  showExternalKey,
-  onDone,
-}: {
-  rc: RunCaseDTO;
-  run: RunDTO;
-  prefill: DefectPrefill;
-  showExternalKey: boolean;
-  onDone: () => void;
-}) {
-  const { projectId } = useProject();
-  // The release comes from the plan; wait for it so the form starts with it selected.
-  const plan = usePlan(projectId, run.planId);
-  if (plan.isPending) return <Spinner />;
-  return (
-    <DefectForm
-      projectId={projectId}
-      defect={null}
-      prefill={{ ...prefill, releaseId: plan.data?.release?.id ?? null }}
-      runCaseId={rc.id}
-      linkLabel={`${rc.displayId} in run ${run.code}`}
-      showExternalKey={showExternalKey}
-      onDone={onDone}
-    />
   );
 }
 

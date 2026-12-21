@@ -27,8 +27,12 @@ export interface DefectPrefill {
   environment?: string;
 }
 
-/** Fields of the defect form (the run case link is added when a result creates the defect). */
-export const defectFormSchema = createDefectSchema.omit({ runCaseId: true });
+/** Fields of the defect form (the run case link, step and copied files are added by the caller). */
+export const defectFormSchema = createDefectSchema.omit({
+  runCaseId: true,
+  stepIndex: true,
+  copyAttachmentIds: true,
+});
 export type DefectFormValues = z.input<typeof defectFormSchema>;
 
 /**

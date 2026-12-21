@@ -21,6 +21,7 @@ const linked = makeDefect({
       caseCode: '2-1',
       caseTitle: 'Wi-Fi pairing',
       resultStatus: 'ng',
+      sourceStepIndex: null,
     },
   ],
   attachments: [

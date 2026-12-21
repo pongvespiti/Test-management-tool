@@ -13,6 +13,8 @@ import { ResultFields } from './result-fields';
 import { ResultReadOnlyFields } from './result-readonly';
 import { ResultSaveBar } from './result-save-bar';
 import type { RunCaseBodyProps } from './run-case-panel-props';
+import { CreateDefectDialog, type NewDefectStart } from './create-defect-dialog';
+import { stepDefectPrefill } from './defect-prefill';
 import { StepsTable } from './steps-table';
 import { UnsavedStrip } from './unsaved-strip';
 import { useResultForm, type ResultFormHandle } from './use-result-form';
@@ -41,6 +43,7 @@ export function RunCaseWork({
   caseAuthorId?: number | null;
 }) {
   const [tab, setTab] = useState<CaseTab>('result');
+  const [logging, setLogging] = useState<NewDefectStart | null>(null);
   const formHandle = useRef<ResultFormHandle>(null);
   const stepsRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReturnType<typeof useStepFlow>>(null);
@@ -102,6 +105,15 @@ export function RunCaseWork({
           containerRef={stepsRef}
           evidence={stepEvidence}
           onNote={(i, actual) => flow.setNote(i, actual)}
+          onLogDefect={
+            editable && canDefects
+              ? (i) =>
+                  setLogging({
+                    prefill: stepDefectPrefill(rc, run, getDraft(), i),
+                    stepIndex: i,
+                  })
+              : undefined
+          }
           onGoToResult={goToResult}
         />
       )}
@@ -144,6 +156,7 @@ export function RunCaseWork({
       </Tabs>
 
       {editable && <ResultSaveBar form={form} rc={rc} />}
+      <CreateDefectDialog rc={rc} run={run} start={logging} onClose={() => setLogging(null)} />
     </>
   );
 }
