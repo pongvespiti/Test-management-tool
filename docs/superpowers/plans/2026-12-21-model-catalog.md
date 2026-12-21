@@ -1,6 +1,6 @@
 # Plan: central model catalog (spec library phase 1a) and the road to the pilot
 
-Status: proposal, waiting for owner approval (2026-12-21). No code yet.
+Status: proposal, waiting for owner approval (2026-12-21). No code yet. Update 2026-12-21: the owner cancelled the pilot for now, so the dates in the work-order table below no longer apply; the phases and sizes still do.
 
 ## Why
 

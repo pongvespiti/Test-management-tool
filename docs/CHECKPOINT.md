@@ -22,7 +22,7 @@ Nothing uncommitted. Next piece to start: F3b.
 
 1. F3b: defect page shows "Expected screen vs Actual screen" (attachment `role`), the failing step highlighted in the steps, a "Found in run" card with "Open this step in the run" (uses `sourceStepIndex`). Mockup `docs/mockups/approved-queue/A23-F3-defect-detail-EN.png`.
 2. F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, text/API case views (A25), environment display (A27), item 8 (R7).
-3. Spec library phases 1-2 before the pilot (2027-01-04) after the owner sends the model-capabilities Excel and approves the plan.
+3. Spec library phases 1-2 (no pilot deadline any more) after the owner sends the model-capabilities Excel and approves the plan.
 
 ## Waiting for the owner
 
@@ -31,10 +31,11 @@ Nothing uncommitted. Next piece to start: F3b.
 - F3a is done; F3b (defect page) is next unless the owner redirects.
 - Manuals/slides outside the repo need the new Run page text and screenshots by hand.
 
-Group A: A7 install B8-B11 before 2027-01-04; A12 on hold; A13 after the pilot; A15 later.
+Group A: A7 install B8-B11 on hold (the pilot was cancelled by the owner on 2026-12-21, no new date); A12 on hold; A13 later; A15 later.
 
 ## Working rules for checkpoints
 
 After each finished piece (or when little budget is left) commit, push and rewrite this file so the next session does not re-read the chat.
 - UI review batch 1 (A29): steps table fits 1280/1024 px, Thai root causes (t() bypass, tab/breadcrumb arrays, aria-labels, ~250 keys in `th/accessibility.ts`), skip link, focus returns after Esc (`components/ui/restore-focus.tsx`), step-button contrast, role=listitem wrappers. Left open: info box still 2 lines at 1280, Thai Esc focus not checked, X-TH-03/09 and some pass-through aria-labels, axe leftovers (Run 4 label + nested-interactive, Defects colour-contrast).
 - 2026-12-21: model catalog plan (spec library phase 1a) proposed in `docs/superpowers/plans/2026-12-21-model-catalog.md`; waiting for the owner to approve the order (mockups, UI batch 2, phase 1a, freeze 28 Dec, merge decision) before any code.
+- 2026-12-21: the owner cancelled the pilot for now. No 2027-01-04 deadline and no 28 Dec freeze; the order of the next work is open (see PENDING A32). The merge into `main` is still the owner's call.
