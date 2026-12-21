@@ -32,7 +32,7 @@ Data (system-wide, not per project; new migration, ADR because it is the first c
 
 - `Capability`: group, name, sort order. Created and matched from the workbook header, never a
   frontend list.
-- `ModelFamily`: code pattern (`FTKF**ZVMV` style), market, gen, fitment (built in / option /
+- `ModelFamily`: code pattern (`ACU**X` style), market, gen, fitment (built in / option /
   unknown), lifecycle (CUR / NEW), SW ID and EEPROM ID (empty + "not found yet" flag), remark,
   remote-control code, manual link, optional list of sizes, optional "used since app version"
   (not in the workbook, typed in by hand), retired flag, "missing from last import" flag.

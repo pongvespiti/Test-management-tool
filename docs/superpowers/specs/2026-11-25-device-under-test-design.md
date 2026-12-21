@@ -20,7 +20,7 @@ already keeps in **Environment lists**.
 The owner wants:
 
 - a **device library** where users decide freely what sits under what
-  (RA → FTKF17 → SW ID, SW OD; iOS → iPhone 17 → OS 26, resolution 500 × 837;
+  (RA → ACU-01 → SW ID, SW OD; iOS → Phone A → OS 26, resolution 500 × 837;
   Adapter type → Gen 2 / 3 / 4 → firmware versions of that gen);
 - to **pick the environment of a test run from the library** instead of typing row by row;
 - the **Device under test cell as a table** that is filled from the library or the runs **and
@@ -61,7 +61,7 @@ The owner wants:
 ## Constraints
 
 - Repo, seed, fixtures and tests use neutral names only (ACU-xx, Phone A …), never real product,
-  model or company names. The owner's examples (RA, FTKF17, iPhone 17) are data the team enters.
+  model or company names. The owner's examples (RA, ACU-01, Phone A) are data the team enters.
 - Editing a row's Device under test is a test plan edit: it goes through the existing
   `edit()` wrapper (`lockEditablePlan`, `markReviewsChanged`), so signatures are cleared.
 - Cell comments keep the anchor `row:<id>:device` (the whole cell).
@@ -71,7 +71,7 @@ The owner wants:
 **Library**
 
 1. _Keep Environment lists (one parent list per list)._ Works today for Adapter type → Adapter FW,
-   but a list can have only one parent list, so "SW ID under FTKF17" and "FW version under
+   but a list can have only one parent list, so "SW ID under ACU-01" and "FW version under
    adapter" cannot both be expressed per item. Rejected.
 2. _Free tree of plain text items._ Most freedom, but the system cannot tell that "26" is an OS
    version, so no table columns, no filtering, no reports. Rejected.
@@ -94,7 +94,7 @@ pages** with user-controlled page setup.
   any item, at any depth; drag to move; order is kept.
 - **Types** are a project list (label, colour). A type is picked from the list or typed new when an
   item is added; the editor suggests the types already used at the same place in the tree.
-- Several children of one item may have different types (FTKF17 → SW ID 1.2.3, SW OD 2.0).
+- Several children of one item may have different types (ACU-01 → SW ID 1.2.3, SW OD 2.0).
 - Example the owner gave, which must work: Adapter type Gen 2 → FW 3.4.3, 5.0.0; Gen 3 → 1.13.12,
   1.16.0; Gen 4 → 3.12.3, 3.12.119.
 
@@ -105,7 +105,7 @@ pages** with user-controlled page setup.
 - Picking an item fills that item **and its ancestors** as rows (type → label, value → value).
   Its children: if a type has one child value it is filled; if several, the user picks one
   (e.g. two OS versions under one phone).
-- Several items can be picked at once (FTKF17 and iPhone 17).
+- Several items can be picked at once (ACU-01 and Phone A).
 - Rows stay editable; free typing stays allowed. Existing per-row suggestions keep working,
   now filtered by the tree (values under the value chosen in an ancestor row).
 
