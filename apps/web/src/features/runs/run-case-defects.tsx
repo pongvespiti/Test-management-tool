@@ -81,7 +81,7 @@ export function RunCaseDefects({
           <Button
             size="sm"
             variant={failed ? 'secondary' : 'outline'}
-            className={cn(failed && 'bg-[#fff5f5] text-destructive hover:bg-[#ffe3e3]')}
+            className={cn(failed && 'bg-destructive/5 text-destructive hover:bg-destructive/10')}
             onClick={() =>
               setCreating({ prefill: defectPrefill(rc, run, getDraft()), stepIndex: null })
             }

@@ -28,6 +28,29 @@ describe('translateApiMessage', () => {
     );
   });
 
+  it('words the refusals of step files and copied files in Thai', () => {
+    const th = (m: string) => translateApiMessage('th', m);
+    expect(th('A step can only be set for files on a run case')).toBe(
+      'กำหนดขั้นตอนได้เฉพาะไฟล์ของเคสในรอบทดสอบ',
+    );
+    expect(th('The run case has no step 4')).toBe('เคสในรอบนี้ไม่มีขั้นตอนที่ 4');
+    expect(th('Only files of the run case or its test case can be copied into the defect')).toBe(
+      'คัดลอกเข้า defect ได้เฉพาะไฟล์ของเคสในรอบนี้หรือเคสทดสอบของมัน',
+    );
+    expect(th('The stored file is missing — ask an administrator to restore it')).toBe(
+      'ไฟล์ที่เก็บไว้หายไป — ให้ผู้ดูแลระบบกู้คืน',
+    );
+    expect(th('The stored file rec.mp4 is missing and cannot be copied')).toBe(
+      'ไฟล์ rec.mp4 ที่เก็บไว้หายไปและคัดลอกไม่ได้',
+    );
+  });
+
+  it('leaves these messages as they came in English', () => {
+    expect(translateApiMessage('en', 'The run case has no step 4')).toBe(
+      'The run case has no step 4',
+    );
+  });
+
   it('keeps a message it does not know', () => {
     expect(translateApiMessage('th', 'Something odd happened')).toBe('Something odd happened');
   });

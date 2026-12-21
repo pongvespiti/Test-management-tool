@@ -9,6 +9,11 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'A suite does not belong to this project': 'ชุดทดสอบนี้ไม่ได้อยู่ในโปรเจกต์นี้',
   'A user cannot be both administrator and technician':
     'ผู้ใช้เป็นทั้งผู้ดูแลระบบและช่างพร้อมกันไม่ได้',
+  'A step can only be set for files on a run case': 'กำหนดขั้นตอนได้เฉพาะไฟล์ของเคสในรอบทดสอบ',
+  'Only files of the run case or its test case can be copied into the defect':
+    'คัดลอกเข้า defect ได้เฉพาะไฟล์ของเคสในรอบนี้หรือเคสทดสอบของมัน',
+  'The stored file is missing — ask an administrator to restore it':
+    'ไฟล์ที่เก็บไว้หายไป — ให้ผู้ดูแลระบบกู้คืน',
   'Administrator access required': 'ต้องเป็นผู้ดูแลระบบ',
   'Approve is already signed': 'ช่อง Approve เซ็นแล้ว',
   'Check is already signed': 'ช่อง Check เซ็นแล้ว',

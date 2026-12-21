@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { formatClock } from './time';
 
 /** One compact tile: 64 px square, so a row of them does not make a step row much taller. */
-const TILE = 'relative size-16 shrink-0';
+export const TILE = 'relative size-16 shrink-0';
 const ACTION =
   'size-6 rounded-full bg-black/60 text-white hover:bg-black/80 hover:text-white focus-visible:bg-black/80';
 
@@ -26,6 +26,61 @@ function describe(a: AttachmentDTO): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/**
+ * The picture of a step file tile: the image or first video frame (cover) with a play badge and the
+ * length once known, a file icon for anything else. The parent decides what the tile does on click
+ * (it must be a `group/thumb` for the badge to hide on hover).
+ */
+export function ThumbFace({ attachment: a, src }: { attachment: AttachmentDTO; src: string }) {
+  const isImage = a.mimeType.startsWith('image/');
+  const isVideo = a.mimeType.startsWith('video/');
+  const [seconds, setSeconds] = useState<number | null>(null);
+  return (
+    <span
+      className={cn(
+        'relative flex size-full items-center justify-center overflow-hidden rounded-lg border',
+        isImage ? 'bg-muted' : 'bg-foreground text-white/80',
+      )}
+    >
+      {isImage ? (
+        <img src={src} alt="" loading="lazy" className="size-full object-cover" />
+      ) : isVideo ? (
+        <>
+          <video
+            src={`${src}#t=0.1`}
+            preload="metadata"
+            muted
+            playsInline
+            aria-hidden
+            tabIndex={-1}
+            className="size-full object-cover"
+            onLoadedMetadata={(e) => {
+              const d = e.currentTarget.duration;
+              if (Number.isFinite(d) && d > 0) setSeconds(d);
+            }}
+          />
+          <span
+            data-testid="play-badge"
+            className="absolute flex size-6 items-center justify-center rounded-full bg-white text-foreground transition-opacity group-hover/thumb:opacity-0 group-focus-within/thumb:opacity-0"
+          >
+            <Play className="size-3 fill-current" aria-hidden />
+          </span>
+          {seconds !== null && (
+            <span
+              data-testid="video-duration"
+              className="absolute right-0.5 bottom-0.5 rounded bg-black/60 px-1 font-mono text-[10px] leading-4 text-white"
+            >
+              {formatClock(seconds)}
+            </span>
+          )}
+        </>
+      ) : (
+        <FileGeneric className="size-6" strokeWidth={1.6} aria-hidden />
+      )}
+    </span>
+  );
 }
 
 /**
@@ -46,9 +101,6 @@ export function StepThumb({
   onDelete?: () => void;
 }) {
   const t = useT();
-  const isImage = a.mimeType.startsWith('image/');
-  const isVideo = a.mimeType.startsWith('video/');
-  const [seconds, setSeconds] = useState<number | null>(null);
   return (
     <li className={cn(TILE, 'group/thumb')}>
       <Tooltip>
@@ -60,48 +112,7 @@ export function StepThumb({
             aria-label={t('Open {name}', { name: describe(a) })}
             className="block size-full rounded-lg focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
           >
-            <span
-              className={cn(
-                'relative flex size-full items-center justify-center overflow-hidden rounded-lg border',
-                isImage ? 'bg-muted' : 'bg-foreground text-white/80',
-              )}
-            >
-              {isImage ? (
-                <img src={openUrl} alt="" loading="lazy" className="size-full object-cover" />
-              ) : isVideo ? (
-                <>
-                  <video
-                    src={`${openUrl}#t=0.1`}
-                    preload="metadata"
-                    muted
-                    playsInline
-                    aria-hidden
-                    tabIndex={-1}
-                    className="size-full object-cover"
-                    onLoadedMetadata={(e) => {
-                      const d = e.currentTarget.duration;
-                      if (Number.isFinite(d) && d > 0) setSeconds(d);
-                    }}
-                  />
-                  <span
-                    data-testid="play-badge"
-                    className="absolute flex size-6 items-center justify-center rounded-full bg-white text-foreground transition-opacity group-hover/thumb:opacity-0 group-focus-within/thumb:opacity-0"
-                  >
-                    <Play className="size-3 fill-current" aria-hidden />
-                  </span>
-                  {seconds !== null && (
-                    <span
-                      data-testid="video-duration"
-                      className="absolute right-0.5 bottom-0.5 rounded bg-black/60 px-1 font-mono text-[10px] leading-4 text-white"
-                    >
-                      {formatClock(seconds)}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <FileGeneric className="size-6" strokeWidth={1.6} aria-hidden />
-              )}
-            </span>
+            <ThumbFace attachment={a} src={openUrl} />
           </a>
         </TooltipTrigger>
         <TooltipContent side="bottom" collisionPadding={8} className="max-w-64 break-words">

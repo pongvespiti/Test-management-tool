@@ -358,4 +358,18 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Up to {max} files are copied.': 'คัดลอกได้สูงสุด {max} ไฟล์',
   'Copied to the defect so the developer sees the expected screen, the actual screen and the recording.':
     'คัดลอกไปที่ defect เพื่อให้นักพัฒนาเห็นหน้าจอที่คาดไว้ หน้าจอที่เกิดจริง และวิดีโอ',
+  'Failed here': 'ไม่ผ่านที่ขั้นตอนนี้',
+  'Tip: make the title say what is wrong, e.g. {example}':
+    'เคล็ดลับ: ตั้งชื่อเรื่องให้บอกว่าผิดตรงไหน เช่น {example}',
+  'Set point shows 25° instead of 25.5°': 'ค่าตั้งแสดง 25° แทนที่จะเป็น 25.5°',
+  Keep: 'เก็บไว้',
+  'Also saved as evidence of Step {n}': 'ไฟล์นี้ถูกบันทึกเป็นหลักฐานของขั้นตอนที่ {n} ด้วย',
+  'File is missing': 'ไฟล์หาย',
+  'Keep {files} as evidence of Step {n}?': 'เก็บ {files} ไว้เป็นหลักฐานของขั้นตอนที่ {n} หรือไม่?',
+  'They were saved to the run case when you added them. Remove deletes them again.':
+    'ไฟล์ถูกบันทึกในเคสของรอบนี้ตั้งแต่ตอนที่เพิ่ม ปุ่ม เอาออก จะลบไฟล์เหล่านั้นทิ้ง',
+  '{names} is no longer available and was unticked. The rest is kept.':
+    '{names} ใช้ไม่ได้แล้วและถูกเอาเครื่องหมายออก ส่วนที่เหลือยังอยู่ครบ',
+  'A selected file is no longer available. The file list was reloaded; check the ticks and try again.':
+    'ไฟล์ที่เลือกไว้ใช้ไม่ได้แล้ว โหลดรายการไฟล์ใหม่แล้ว ตรวจเครื่องหมายแล้วลองอีกครั้ง',
 };

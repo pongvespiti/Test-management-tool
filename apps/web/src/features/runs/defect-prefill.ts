@@ -1,6 +1,7 @@
 import { stepsToText, type RunCaseDTO, type RunDTO, type StepResultDTO } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
 import type { DefectPrefill } from '../defects/defect-model';
+import { markFailedLine } from '../defects/failing-step';
 import type { ResultDraft } from './drafts';
 
 /** Environment labels whose values name the build a defect was found in. */
@@ -52,9 +53,6 @@ export function defectPrefill(
   };
 }
 
-/** Plain-text marker put in front of the failing step in "Steps to reproduce". */
-const FAILED_MARK = '→';
-
 /**
  * Defect fields for the NG step `stepIndex` (0-based): the failing step is marked in the steps,
  * and the actual result is the NG step notes with this step's note first (the case actual result,
@@ -69,7 +67,7 @@ export function stepDefectPrefill(
   const base = defectPrefill(rc, run, draft);
   const numbered = rc.steps.map((s, i) => {
     const line = `${i + 1}. ${s.action.trim()}`;
-    return i === stepIndex ? `${FAILED_MARK} ${line}  [FAILED]` : line;
+    return i === stepIndex ? markFailedLine(line) : line;
   });
   const steps = [
     rc.precondition ? `Precondition:\n${rc.precondition.trim()}` : '',

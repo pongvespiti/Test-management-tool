@@ -7,8 +7,7 @@ import {
   type DefectTeamDTO,
 } from '@tmt/shared';
 import { DEFECT_PRIORITY_LABELS, DEFECT_SEVERITY_LABELS } from '@/lib/labels';
-import { Link2, X } from 'lucide-react';
-import { useState } from 'react';
+import { Lightbulb, Link2 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { BuildSelect } from '@/components/common/build-select';
 import { AssigneeSelect } from '@/components/common/assignee-select';
@@ -39,7 +38,9 @@ import { useDefectTeams } from '@/services/defect-teams';
 import { useCreateDefect, useUpdateDefect } from '@/services/defects';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
-import { DefectCopyPicker, type CopySelection } from '../runs/defect-copy-picker';
+import { DefectCopyPicker } from '../runs/defect-copy-picker';
+import type { DefectEvidence } from '../runs/use-defect-evidence';
+import { DefectStepsField } from './defect-steps-field';
 import {
   defectFormSchema,
   defectFormValues,
@@ -66,6 +67,8 @@ interface Props {
   linkLabel?: string;
   /** Set when the defect is logged from an NG step. */
   fromStep?: DefectStepSource;
+  /** The files of that step (owned by the dialog, which needs them when it closes). */
+  evidence?: DefectEvidence;
   /** Manual Jira key field (hidden when the Jira integration manages the key). */
   showExternalKey: boolean;
   onDone: (saved?: DefectDTO) => void;
@@ -81,6 +84,7 @@ export function DefectForm({
   runCaseId,
   linkLabel,
   fromStep,
+  evidence,
   showExternalKey,
   onDone,
 }: Props) {
@@ -92,7 +96,6 @@ export function DefectForm({
     defaultValues: defectFormValues(defect, prefill, showExternalKey),
   });
 
-  const [copy, setCopy] = useState<CopySelection>({ ids: [], ready: false });
   const releaseId = useWatch({ control: form.control, name: 'releaseId' });
   const teams = useDefectTeams(projectId);
   const teamId = useWatch({ control: form.control, name: 'fixingTeamId' });
@@ -118,7 +121,7 @@ export function DefectForm({
         : await create.mutateAsync({
             ...values,
             ...(runCaseId !== undefined && { runCaseId }),
-            ...(fromStep && { stepIndex: fromStep.index, copyAttachmentIds: copy.ids }),
+            ...(fromStep && { stepIndex: fromStep.index, copyAttachmentIds: evidence?.ids ?? [] }),
           });
       notifySuccess(
         defect
@@ -127,6 +130,8 @@ export function DefectForm({
       );
       onDone(saved);
     } catch (err) {
+      // A ticked file that is gone: the dialog reloads the lists, unticks it and keeps the rest.
+      if (evidence && (await evidence.recoverFromCopyError(err))) return;
       notifyError(err, defect ? 'Could not save the defect' : 'Could not create the defect');
     }
   });
@@ -135,17 +140,13 @@ export function DefectForm({
     name: 'description' | 'steps' | 'expected' | 'actual' | 'environment',
     label: string,
     rows: number,
-    chip?: React.ReactNode,
   ) => (
     <FormField
       control={form.control}
       name={name}
       render={({ field }) => (
         <FormItem>
-          <div className="flex items-center justify-between gap-2">
-            <FormLabel>{label}</FormLabel>
-            {chip}
-          </div>
+          <FormLabel>{label}</FormLabel>
           <FormControl>
             <Textarea rows={rows} {...field} value={field.value ?? ''} />
           </FormControl>
@@ -175,6 +176,14 @@ export function DefectForm({
               <FormControl>
                 <Input required autoFocus {...field} />
               </FormControl>
+              {fromStep && (
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Lightbulb aria-hidden className="size-3.5 shrink-0" />
+                  {t('Tip: make the title say what is wrong, e.g. {example}', {
+                    example: `"[${fromStep.rc.displayId}] ${t('Set point shows 25° instead of 25.5°')}"`,
+                  })}
+                </p>
+              )}
               <FormMessage />
             </FormItem>
           )}
@@ -318,16 +327,10 @@ export function DefectForm({
           ))}
         </div>
         {text('description', 'Description', 2)}
-        {text(
-          'steps',
-          'Steps to reproduce',
-          fromStep ? 8 : 3,
-          fromStep && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
-              <X aria-hidden className="size-3" />
-              {t('Failed at step {n}', { n: fromStep.index + 1 })}
-            </span>
-          ),
+        {fromStep ? (
+          <DefectStepsField control={form.control} failedStep={fromStep.index} />
+        ) : (
+          text('steps', 'Steps to reproduce', 3)
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           {text('expected', 'Expected result', 2)}
@@ -364,12 +367,12 @@ export function DefectForm({
           />
         </div>
         {text('environment', 'Environment', 2)}
-        {fromStep && (
+        {fromStep && evidence && (
           <DefectCopyPicker
             rc={fromStep.rc}
             runCode={fromStep.runCode}
             stepIndex={fromStep.index}
-            onChange={setCopy}
+            evidence={evidence}
           />
         )}
         {showExternalKey && (
@@ -397,7 +400,7 @@ export function DefectForm({
           <Button
             type="submit"
             loading={create.isPending || update.isPending}
-            disabled={Boolean(fromStep) && !copy.ready}
+            disabled={Boolean(fromStep) && !evidence?.ready}
           >
             {defect ? t('Save') : t('Create defect')}
           </Button>

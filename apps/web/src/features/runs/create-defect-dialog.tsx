@@ -1,7 +1,8 @@
 'use client';
 
-import type { RunCaseDTO, RunDTO } from '@tmt/shared';
+import type { DefectDTO, RunCaseDTO, RunDTO } from '@tmt/shared';
 import { Bug, X } from 'lucide-react';
+import { useState } from 'react';
 import { Spinner } from '@/components/common/error-alert';
 import {
   Dialog,
@@ -15,6 +16,8 @@ import { useProject } from '@/providers/project-provider';
 import { useIntegrationsStatus } from '@/services/integrations';
 import { usePlan } from '@/services/plans';
 import { DefectForm } from '../defects/defect-form';
+import { KeepEvidencePrompt } from './keep-evidence-prompt';
+import { useDefectEvidence } from './use-defect-evidence';
 import type { DefectPrefill } from '../defects/defect-model';
 
 /** Dialog classes: wide on desktop, full screen on phones. */
@@ -42,15 +45,40 @@ export function CreateDefectDialog({
   start: NewDefectStart | null;
   onClose: () => void;
 }) {
+  // Mounted only while open, so every opening starts with fresh ticks and no uploads.
+  return start && <OpenDialog rc={rc} run={run} start={start} onClose={onClose} />;
+}
+
+function OpenDialog({
+  rc,
+  run,
+  start,
+  onClose,
+}: {
+  rc: RunCaseDTO;
+  run: RunDTO;
+  start: NewDefectStart;
+  onClose: () => void;
+}) {
   const t = useT();
   const { projectId } = useProject();
   const integrations = useIntegrationsStatus(projectId);
   const jiraEnabled = Boolean(integrations.data?.jira?.enabled);
   // The release comes from the plan; wait for it so the form starts with it selected.
   const plan = usePlan(projectId, run.planId);
-  const step = start?.stepIndex ?? null;
+  const step = start.stepIndex;
+  const evidence = useDefectEvidence(rc, step);
+  const [asking, setAsking] = useState(false);
+  /**
+   * Every way out. A saved defect closes at once; any other way out asks what to do with the files
+   * added in this dialog, which were already saved as evidence of the step.
+   */
+  const requestClose = (saved?: DefectDTO) => {
+    if (saved || evidence.addedCount === 0) onClose();
+    else setAsking(true);
+  };
   return (
-    <Dialog open={start !== null} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           {step === null ? (
@@ -80,23 +108,31 @@ export function CreateDefectDialog({
             </>
           )}
         </DialogHeader>
-        {start &&
-          (plan.isPending ? (
-            <Spinner />
-          ) : (
-            <DefectForm
-              projectId={projectId}
-              defect={null}
-              prefill={{ ...start.prefill, releaseId: plan.data?.release?.id ?? null }}
-              runCaseId={rc.id}
-              linkLabel={`${rc.displayId} in run ${run.code}`}
-              fromStep={
-                step === null ? undefined : { index: step, rc: { ...rc }, runCode: run.code }
-              }
-              showExternalKey={!jiraEnabled}
-              onDone={onClose}
-            />
-          ))}
+        {plan.isPending ? (
+          <Spinner />
+        ) : (
+          <DefectForm
+            projectId={projectId}
+            defect={null}
+            prefill={{ ...start.prefill, releaseId: plan.data?.release?.id ?? null }}
+            runCaseId={rc.id}
+            linkLabel={`${rc.displayId} in run ${run.code}`}
+            fromStep={step === null ? undefined : { index: step, rc: { ...rc }, runCode: run.code }}
+            evidence={step === null ? undefined : evidence}
+            showExternalKey={!jiraEnabled}
+            onDone={requestClose}
+          />
+        )}
+        {step !== null && (
+          <KeepEvidencePrompt
+            open={asking}
+            count={evidence.addedCount}
+            step={step + 1}
+            onStay={() => setAsking(false)}
+            onKeep={onClose}
+            onRemove={() => evidence.removeUploaded().finally(onClose)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

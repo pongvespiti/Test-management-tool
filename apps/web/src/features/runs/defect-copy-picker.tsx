@@ -1,55 +1,21 @@
 'use client';
 
-import type { AttachmentDTO, RunCaseDTO } from '@tmt/shared';
-import { File as FileIcon, Paperclip, Play, Plus, Video } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RunCaseDTO } from '@tmt/shared';
+import { Paperclip, Plus, Video } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { formatUploadStamp } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { notifyError } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
-import { attachmentUrl, useAttachments, useUploadAttachment } from '@/services/collab';
-import { useOptions } from '@/services/options';
-import { pastedImageName } from '../collab/dom';
-import {
-  actualScreenId,
-  copyFileOptions,
-  selectedCopyIds,
-  type CopyFileOption,
-} from './defect-copy-files';
-
-/** What the picker tells the form: the ticked ids, and whether the file lists have loaded. */
-export interface CopySelection {
-  ids: string[];
-  ready: boolean;
-}
+import { attachmentUrl } from '@/services/collab';
+import type { CopyFileOption } from './defect-copy-files';
+import { ThumbFace, TILE } from './step-thumb';
+import type { DefectEvidence } from './use-defect-evidence';
 
 /** Files the picker accepts: pictures and videos, like the step evidence. */
 const ACCEPT = 'image/*,video/*';
-
-function Thumb({ a, projectId }: { a: AttachmentDTO; projectId: number }) {
-  const box =
-    'flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted';
-  if (a.mimeType.startsWith('image/'))
-    return (
-      <span className={box}>
-        <img
-          src={attachmentUrl(projectId, a.id)}
-          alt=""
-          className="size-full object-cover"
-          loading="lazy"
-        />
-      </span>
-    );
-  const Icon = a.mimeType.startsWith('video/') ? Play : FileIcon;
-  return (
-    <span className={box}>
-      <Icon aria-hidden className="size-5 text-muted-foreground" />
-    </span>
-  );
-}
 
 function Tag({
   tone,
@@ -85,11 +51,14 @@ function OptionCard({
   runCode,
   stepIndex,
   projectId,
+  unavailable,
 }: {
   option: CopyFileOption;
   screen: CopyFileOption['screen'];
   checked: boolean;
   disabled: boolean;
+  /** The API said the stored file is gone. */
+  unavailable: boolean;
   onToggle: (on: boolean) => void;
   rc: Pick<RunCaseDTO, 'displayId'>;
   runCode: string;
@@ -105,6 +74,7 @@ function OptionCard({
       : option.kind === 'step' && !video && a.mimeType.startsWith('image/')
         ? t('Evidence screenshot')
         : a.fileName;
+  // Reference pictures belong to the test case, not to a step.
   const where =
     option.kind === 'reference'
       ? t('From {displayId}', { displayId: rc.displayId })
@@ -116,30 +86,33 @@ function OptionCard({
             n: a.stepIndex + 1,
           });
   const stamp = [a.createdBy?.displayName, formatUploadStamp(a.createdAt)].filter(Boolean);
+  const off = disabled && !checked;
   return (
     <li>
       <label
         className={cn(
           'flex cursor-pointer items-center gap-3 rounded-lg border bg-card p-2.5',
           checked && 'border-primary/40 bg-accent/30',
-          disabled && !checked && 'cursor-not-allowed opacity-60',
+          (off || unavailable) && 'cursor-not-allowed opacity-60',
         )}
       >
         <Checkbox
           checked={checked}
-          disabled={disabled && !checked}
+          disabled={off || unavailable}
           onCheckedChange={(v) => onToggle(v === true)}
           aria-label={`${title} · ${a.fileName}`}
         />
-        <Thumb a={a} projectId={projectId} />
+        <span className={cn(TILE, 'group/thumb')}>
+          <ThumbFace attachment={a} src={attachmentUrl(projectId, a.id)} />
+        </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-sm font-semibold" title={a.fileName}>
             {title}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
-            {[where, ...stamp].join(' · ')}
-          </span>
+          <span className="text-xs break-words text-muted-foreground">{where}</span>
+          <span className="text-xs break-words text-muted-foreground">{stamp.join(' · ')}</span>
           <span className="flex flex-wrap gap-1.5">
+            {unavailable && <Tag tone="destructive">{t('File is missing')}</Tag>}
             {screen === 'expected' && <Tag tone="success">{t('Expected screen')}</Tag>}
             {screen === 'actual' && <Tag tone="destructive">{t('Actual screen')}</Tag>}
             {video && (
@@ -158,60 +131,24 @@ function OptionCard({
 /**
  * "Attachments (n selected)" of a defect logged from an NG step: the reference pictures of the case
  * and the files of the run case as checkboxes (the case pictures and the failing step's files are
- * ticked), Add file and pasted pictures (saved as evidence of the failing step). Reports the ticked
- * ids to the form through `onChange`.
+ * ticked), Add file and pasted pictures (saved as evidence of the failing step at once). The state
+ * lives in `useDefectEvidence`, owned by the dialog.
  */
 export function DefectCopyPicker({
   rc,
   runCode,
   stepIndex,
-  onChange,
+  evidence,
 }: {
-  rc: Pick<RunCaseDTO, 'id' | 'displayId' | 'testCaseId'>;
+  rc: Pick<RunCaseDTO, 'displayId'>;
   runCode: string;
   stepIndex: number;
-  onChange: (selection: CopySelection) => void;
+  evidence: DefectEvidence;
 }) {
   const t = useT();
   const { projectId } = useProject();
-  const options = useOptions();
-  const max = options.data?.limits.maxDefectCopyAttachments ?? 0;
-  const runFiles = useAttachments(projectId, 'run_case', rc.id);
-  const references = useAttachments(projectId, 'test_case', rc.testCaseId);
-  const { mutateAsync: uploadFile, isPending: uploading } = useUploadAttachment(projectId);
   const input = useRef<HTMLInputElement>(null);
-  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-
-  const list = useMemo(
-    () => copyFileOptions(references.data ?? [], runFiles.data ?? [], stepIndex),
-    [references.data, runFiles.data, stepIndex],
-  );
-  const ids = useMemo(
-    () => selectedCopyIds(list, unticked, ticked, max),
-    [list, unticked, ticked, max],
-  );
-  const actualId = actualScreenId(list, ids);
-  // The form must not submit before the lists are in, or nothing would be copied.
-  const ready = !runFiles.isPending && !references.isPending && options.data !== undefined;
-  const key = ids.join(',');
-  useEffect(() => {
-    onChange({ ids: key === '' ? [] : key.split(','), ready });
-  }, [key, ready, onChange]);
-
-  const add = useCallback(
-    (files: File[], pasted = false) =>
-      files.forEach((f) =>
-        uploadFile({
-          entityType: 'run_case',
-          entityId: rc.id,
-          stepIndex,
-          file: f,
-          fileName: pasted && (!f.name || f.name === 'image.png') ? pastedImageName(f) : f.name,
-        }).catch((err) => notifyError(err, 'Could not upload the file')),
-      ),
-    [uploadFile, rc.id, stepIndex],
-  );
+  const { list, ids, actualId, full, max, missing, add } = evidence;
 
   // Pasting a picture anywhere in the dialog adds it as evidence of the failing step.
   useEffect(() => {
@@ -228,18 +165,6 @@ export function DefectCopyPicker({
     return () => document.removeEventListener('paste', onPaste);
   }, [add]);
 
-  const toggle = (o: CopyFileOption, on: boolean) => {
-    const id = o.attachment.id;
-    const flip = (s: ReadonlySet<string>, on: boolean) => {
-      const next = new Set(s);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    };
-    if (o.defaultOn) setUnticked((s) => flip(s, !on));
-    else setTicked((s) => flip(s, on));
-  };
-  const full = ids.length >= max;
   return (
     <section aria-label={t('Attachments')} className="flex flex-col gap-2">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -262,7 +187,8 @@ export function DefectCopyPicker({
                 }
                 checked={ids.includes(o.attachment.id)}
                 disabled={full}
-                onToggle={(on) => toggle(o, on)}
+                unavailable={missing.has(o.attachment.id)}
+                onToggle={(on) => evidence.toggle(o, on)}
                 rc={rc}
                 runCode={runCode}
                 stepIndex={stepIndex}
@@ -271,7 +197,7 @@ export function DefectCopyPicker({
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm text-muted-foreground">
           <input
             ref={input}
             type="file"
@@ -288,13 +214,18 @@ export function DefectCopyPicker({
             type="button"
             variant="outline"
             size="sm"
-            loading={uploading}
+            loading={evidence.uploading}
             onClick={() => input.current?.click()}
           >
             <Plus aria-hidden />
             {t('Add file')}
           </Button>
-          <span>{t('or paste a picture (Ctrl+V)')}</span>
+          <span className="flex flex-col gap-0.5 self-center">
+            <span>{t('or paste a picture (Ctrl+V)')}</span>
+            <span className="text-xs">
+              {t('Also saved as evidence of Step {n}', { n: stepIndex + 1 })}
+            </span>
+          </span>
           <span className="min-w-0 flex-1">
             {full
               ? t('Up to {max} files are copied.', { max })

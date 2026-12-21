@@ -6,6 +6,11 @@ const NAMED: readonly [RegExp, (name: string) => string][] = [
     /^Steps? (.+) (?:is|are) NG: write what was different before saving$/,
     (n) => `ขั้นตอนที่ ${n} เป็น NG: เขียนสิ่งที่ต่างไปก่อนบันทึก`,
   ],
+  [/^The run case has no step (\d+)$/, (n) => `เคสในรอบนี้ไม่มีขั้นตอนที่ ${n}`],
+  [
+    /^The stored file (.+) is missing and cannot be copied$/,
+    (n) => `ไฟล์ ${n} ที่เก็บไว้หายไปและคัดลอกไม่ได้`,
+  ],
   [/^(.+) not found$/, (what) => `ไม่พบ${TH_API_THINGS[what] ?? what}`],
   [/^Build (.+) already exists in this release$/, (n) => `Build ${n} มีอยู่แล้วในรุ่นปล่อยนี้`],
   [/^Case code (.*) is already used in this suite$/, (n) => `รหัสเคส ${n} ถูกใช้แล้วในชุดทดสอบนี้`],
