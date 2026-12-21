@@ -16,7 +16,7 @@ Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merg
 
 ## In progress
 
-Product catalog: plan (`docs/superpowers/plans/2026-12-21-model-catalog.md`), ADR-011 and mockups v4 (`docs/mockups/drafts/product-catalog-v4/`, 14 screens TH/EN) are done and pushed. Waiting for the owner to approve the mockups and answer the plan's section 15 (defaults apply if no objection). After approval: move the PNGs to `docs/mockups/approved-queue/`, then build round 1 of the plan (rights, history, models and classes, menu). No code yet. The design review (`REVIEW.md` in the same folder) found 4 critical and 26 major points, so the next step is mockup v4.1 after the owner approves the fix list; round 1 of the build comes after that.
+Product catalog: plan (`docs/superpowers/plans/2026-12-21-model-catalog.md`), ADR-011 and mockups v4 (`docs/mockups/drafts/product-catalog-v4/`, 14 screens TH/EN) are done and pushed. Waiting for the owner to approve the mockups and answer the plan's section 15 (defaults apply if no objection). After approval: move the PNGs to `docs/mockups/approved-queue/`, then build round 1 of the plan (rights, history, models and classes, menu). No code yet. The design review (`REVIEW.md` in the same folder) found 4 critical and 26 major points, and the owner answered the open questions on 2026-12-21 (PENDING A36), so mockup v4.1 and the matching plan update are being made; round 1 of the build comes after that.
 
 ## Next
 
