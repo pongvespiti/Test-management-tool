@@ -11,7 +11,11 @@ export const TH_REPORTS: Readonly<Record<string, string>> = {
   'READY to release': 'พร้อมปล่อย',
   'NOT READY': 'ยังไม่พร้อมปล่อย',
   '{met} of {total} criteria met': 'ผ่าน {met} จาก {total} เกณฑ์',
-  'last build {name}': 'Build ล่าสุด {name}',
+  '{shown} of {count} builds': '{shown} จาก {count} Build',
+  '{scope}, newest {name}': '{scope}, ล่าสุดคือ {name}',
+  'OK + OK w/ cond. · {passed} of {verdicts} tested cases':
+    'OK + OK w/ cond. · {passed} จาก {verdicts} เคสที่ทดสอบแล้ว',
+  'OK (incl. OK w/ cond.)': 'OK (รวม OK w/ cond.)',
   'Set the criteria': 'ตั้งเกณฑ์',
   'Open Critical': 'วิกฤตที่ยังเปิด',
   'Open Major': 'ร้ายแรงที่ยังเปิด',

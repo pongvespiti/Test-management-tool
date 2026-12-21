@@ -6,6 +6,7 @@ import {
   type ReleaseDTO,
   type ReleaseGateCriterion,
   type ReleaseSummaryDTO,
+  type StatusCounts,
 } from '@tmt/shared';
 import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { SEVERITY_DOTS } from '@/lib/status';
@@ -100,4 +101,23 @@ export function progressParts(
     [data.counts.blocked, labels.blocked],
   ];
   return parts.filter(([n]) => n > 0).map(([n, label]) => `${pct(n)}% ${label}`);
+}
+
+/**
+ * The cases behind the gate pass rate: `passed` = OK + OK w/ cond., `verdicts` = passed + NG + Blocked
+ * (cases with a verdict; Not tested, N/T and N/A are left out). Same bases as `passRateOf`.
+ */
+export function verdictCounts(counts: StatusCounts): { passed: number; verdicts: number } {
+  const passed = counts.ok + counts.ok_cond;
+  return { passed, verdicts: passed + counts.ng + counts.blocked };
+}
+
+/** Builds the figures cover: every build of the release, or the chosen ones. */
+export function buildScope(
+  data: Pick<ReleaseSummaryDTO, 'builds' | 'selectedBuildIds'>,
+): { all: true; count: number } | { all: false; shown: number; count: number } {
+  const count = data.builds.length;
+  return data.selectedBuildIds.length === 0
+    ? { all: true, count }
+    : { all: false, shown: data.selectedBuildIds.length, count };
 }

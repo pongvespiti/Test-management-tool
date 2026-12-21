@@ -60,6 +60,21 @@ describe('run URL state', () => {
     expect(patch('case=5', {})).toEqual({ case: '5' });
   });
 
+  it('reads the 1-based step as a 0-based index and drops it when the case changes', () => {
+    openUrl('/projects/3/runs/7?case=12&step=2');
+    const { result } = renderHook(() => useRunUrlState());
+    expect(result.current.step).toBe(1);
+    expect(patch('case=12&step=2', { caseId: 13 })).toEqual({ case: '13' });
+    expect(patch('case=12&step=2', { caseId: null })).toEqual({});
+    expect(patch('case=12&step=2', { status: ['ng'] })).toEqual({
+      case: '12',
+      step: '2',
+      status: 'ng',
+    });
+    openUrl('/projects/3/runs/7?case=12&step=zero');
+    expect(renderHook(() => useRunUrlState()).result.current.step).toBeNull();
+  });
+
   it('reads and replaces the URL; the filters stay stable when only the case changes', () => {
     openUrl('/projects/3/runs/7?status=ng');
     const { result, rerender } = renderHook(() => useRunUrlState());

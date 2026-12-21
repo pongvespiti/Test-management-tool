@@ -63,7 +63,11 @@ export function applyRunPatch(prev: URLSearchParams, patch: RunUrlPatch): URLSea
     if (value === null || value === undefined || value === '') next.delete(key);
     else next.set(key, value);
   };
-  if ('caseId' in patch) set('case', patch.caseId ? String(patch.caseId) : null);
+  if ('caseId' in patch) {
+    set('case', patch.caseId ? String(patch.caseId) : null);
+    // A step number belongs to the case it was given with.
+    next.delete('step');
+  }
   if ('q' in patch) set('q', patch.q?.trim());
   if ('status' in patch) set('status', patch.status?.join(','));
   if ('assignee' in patch) set('assignee', patch.assignee === null ? null : String(patch.assignee));
@@ -75,7 +79,7 @@ export function applyRunPatch(prev: URLSearchParams, patch: RunUrlPatch): URLSea
 
 /**
  * Run page state in the URL: `?case=<runCaseId>` (deep-linkable from defects, dashboards and
- * history) and the filters. All updates replace the history entry (moving through hundreds of cases
+ * history), `&step=<n>` (1-based; `step` below is the 0-based index, or null) and the filters. All updates replace the history entry (moving through hundreds of cases
  * must not flood "back"). `filters` is stable while only the selected case changes.
  */
 export function useRunUrlState() {
@@ -89,5 +93,11 @@ export function useRunUrlState() {
     (patch: RunUrlPatch) => setParams((prev) => applyRunPatch(prev, patch)),
     [setParams],
   );
-  return { caseId: toId(params.get('case')), filters, update };
+  const step = toId(params.get('step'));
+  return {
+    caseId: toId(params.get('case')),
+    step: step === null ? null : step - 1,
+    filters,
+    update,
+  };
 }

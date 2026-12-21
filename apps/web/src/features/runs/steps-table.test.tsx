@@ -24,8 +24,11 @@ const stepCase = (patch: Partial<RunCaseDTO> = {}) =>
     ...patch,
   });
 
-function openCase(rc: RunCaseDTO, opts: { role?: 'tester' | 'viewer'; runDto?: RunDTO } = {}) {
-  return renderRun(`/projects/3/runs/7?case=${rc.id}`, {
+function openCase(
+  rc: RunCaseDTO,
+  opts: { role?: 'tester' | 'viewer'; runDto?: RunDTO; query?: string } = {},
+) {
+  return renderRun(`/projects/3/runs/7?case=${rc.id}${opts.query ?? ''}`, {
     ...opts,
     handlers: {
       'GET /projects/3/runs/7/cases': [rc],
@@ -86,6 +89,27 @@ describe('Steps table (normal case panel)', () => {
     expect(within(step(3)).getByText('Current')).toBeInTheDocument();
     // The hint goes away once a step is judged.
     expect(screen.queryByText(/Hint: step results are optional/)).not.toBeInTheDocument();
+  });
+
+  it('starts on the step named in the link (from a defect) and scrolls to it', async () => {
+    const scroll = jest.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      openCase(stepCase(), { query: '&step=2' });
+      await screen.findByRole('heading', { name: 'Steps (3)' });
+      expect(within(step(2)).getByText('Current')).toBeInTheDocument();
+      expect(within(step(1)).queryByText('Current')).not.toBeInTheDocument();
+      expect(scroll).toHaveBeenCalled();
+      expect(scroll.mock.contexts[0]).toBe(step(2));
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
+  it('starts on the first untested step when the linked step does not exist', async () => {
+    openCase(stepCase(), { query: '&step=9' });
+    await screen.findByRole('heading', { name: 'Steps (3)' });
+    expect(within(step(1)).getByText('Current')).toBeInTheDocument();
   });
 
   it('works with a Thai keyboard layout (physical keys)', async () => {

@@ -28,6 +28,7 @@ export function FieldLabel({
 const TONES = {
   gray: 'border-[#edf0f2] bg-[#f8f9fa]',
   red: 'border-[#ffe3e3] bg-[#fff5f5]',
+  green: 'border-success/25 bg-success/5',
 } as const;
 
 /** Labelled read-only text block on a light background (test texts keep their line breaks). */

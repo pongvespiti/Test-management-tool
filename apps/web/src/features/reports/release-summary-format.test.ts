@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { makeRelease } from '@/features/plans/test-fixtures';
 import {
+  buildScope,
   chartRows,
   excludeValue,
   gateActual,
@@ -9,6 +10,7 @@ import {
   pickRelease,
   progressParts,
   severitySeries,
+  verdictCounts,
   wholePercent,
 } from './release-summary-format';
 import { makeReleaseSummary } from './test-fixtures';
@@ -62,5 +64,24 @@ describe('release summary format', () => {
     const labels = { ok: 'OK', ng: 'NG', blocked: 'Blocked' };
     expect(progressParts(makeReleaseSummary().progress, labels)).toEqual(['75% OK', '25% NG']);
     expect(progressParts({ ...makeReleaseSummary().progress, total: 0 }, labels)).toEqual([]);
+  });
+
+  it('counts the cases behind the pass rate like passRateOf', () => {
+    const counts = { untested: 2, ok: 3, ng: 1, ok_cond: 1, blocked: 2, nt: 1, na: 4 };
+    expect(verdictCounts(counts)).toEqual({ passed: 4, verdicts: 7 });
+    expect(verdictCounts({ ...counts, ok: 0, ok_cond: 0, ng: 0, blocked: 0 })).toEqual({
+      passed: 0,
+      verdicts: 0,
+    });
+  });
+
+  it('tells all builds from a chosen few', () => {
+    const builds = makeReleaseSummary().builds;
+    expect(buildScope({ builds, selectedBuildIds: [] })).toEqual({ all: true, count: 2 });
+    expect(buildScope({ builds, selectedBuildIds: [2] })).toEqual({
+      all: false,
+      shown: 1,
+      count: 2,
+    });
   });
 });

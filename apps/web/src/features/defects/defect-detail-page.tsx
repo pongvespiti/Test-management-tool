@@ -29,6 +29,9 @@ import { CommentsPanel } from '../collab/comments-panel';
 import { UserAvatar } from '../collab/user-avatar';
 import { WIDE_DIALOG } from '../runs/create-defect-dialog';
 import { FieldLabel, Property, TextBlock } from '../runs/run-ui';
+import { ExpectedActualScreens } from './defect-screens';
+import { FoundInRunCard } from './defect-found-in-run';
+import { DefectSteps } from './defect-steps';
 import { DefectForm } from './defect-form';
 import { DefectLinks } from './defect-links';
 import { DefectWorkflow } from './defect-workflow';
@@ -171,21 +174,19 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
           <Section title={t('Reproduction')}>
             <div className="flex flex-col gap-4">
               {d.description && <TextBlock label={t('Description')} value={d.description} />}
-              <TextBlock
-                label={t('Steps to reproduce')}
-                value={d.steps}
-                empty={t('Not described')}
-              />
+              <DefectSteps defect={d} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextBlock label={t('Expected')} value={d.expected} />
+                <TextBlock
+                  label={t('Expected')}
+                  value={d.expected}
+                  tone={d.expected ? 'green' : 'gray'}
+                />
                 <TextBlock label={t('Actual')} value={d.actual} tone={d.actual ? 'red' : 'gray'} />
               </div>
             </div>
           </Section>
 
-          <Section title={t('Linked results ({count})', { count: d.links.length })}>
-            <DefectLinks defect={d} canEdit={canEdit} />
-          </Section>
+          <ExpectedActualScreens defect={d} />
 
           <Section title={t('Evidence ({count})', { count: d.attachments.length })}>
             <AttachmentsPanel
@@ -195,6 +196,12 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
               canUpload={canEdit}
               pasteToUpload
             />
+          </Section>
+
+          <FoundInRunCard defect={d} />
+
+          <Section title={t('Linked results ({count})', { count: d.links.length })}>
+            <DefectLinks defect={d} canEdit={canEdit} />
           </Section>
 
           <Card className="px-5">

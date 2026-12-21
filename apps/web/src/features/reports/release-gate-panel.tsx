@@ -8,7 +8,14 @@ import { Card } from '@/components/ui/card';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { gateActual, gateSign, gateThreshold } from './release-summary-format';
+import { formatNumber } from '@/lib/format';
+import {
+  buildScope,
+  gateActual,
+  gateSign,
+  gateThreshold,
+  verdictCounts,
+} from './release-summary-format';
 
 /** Name of a criterion in the language in use. */
 function criterionName(key: ReleaseGateKey, t: ReturnType<typeof useT>): string {
@@ -18,10 +25,37 @@ function criterionName(key: ReleaseGateKey, t: ReturnType<typeof useT>): string 
   return t('Pass rate');
 }
 
+/** "All builds" or "1 of 3 builds": which builds the figures cover. */
+function scopeText(data: ReleaseSummaryDTO, t: ReturnType<typeof useT>): string {
+  const scope = buildScope(data);
+  return scope.all
+    ? t('All builds')
+    : t('{shown} of {count} builds', {
+        shown: formatNumber(scope.shown),
+        count: formatNumber(scope.count),
+      });
+}
+
 const PASS = 'border-[#b2f2bb] bg-[#ebfbee] text-[#2b8a3e]';
 const FAIL = 'border-[#ffc9c9] bg-[#fff5f5] text-[#c92a2a]';
 
-function Criterion({ c }: { c: ReleaseGateCriterion }) {
+/** What the pass rate is made of, in plain words (only when it has a figure). */
+function PassRateBasis({ data }: { data: ReleaseSummaryDTO }) {
+  const t = useT();
+  const { passed, verdicts } = verdictCounts(data.progress.counts);
+  if (verdicts === 0) return null;
+  return (
+    <p className="mt-1 text-xs text-foreground/70">
+      {scopeText(data, t)} ·{' '}
+      {t('OK + OK w/ cond. · {passed} of {verdicts} tested cases', {
+        passed: formatNumber(passed),
+        verdicts: formatNumber(verdicts),
+      })}
+    </p>
+  );
+}
+
+function Criterion({ c, data }: { c: ReleaseGateCriterion; data: ReleaseSummaryDTO }) {
   const t = useT();
   return (
     <li className={cn('rounded-lg border px-4 py-3', c.passed ? PASS : FAIL)}>
@@ -39,6 +73,7 @@ function Criterion({ c }: { c: ReleaseGateCriterion }) {
           {c.passed ? t('passed') : t('failed')}
         </span>
       </p>
+      {c.key === 'passRatePct' && c.actual !== null && <PassRateBasis data={data} />}
     </li>
   );
 }
@@ -76,7 +111,8 @@ export function ReleaseGatePanel({
         </Badge>
         <p className="text-sm text-muted-foreground">
           {t('{met} of {total} criteria met', { met: gate.met, total: gate.criteria.length })}
-          {data.lastBuild && ` · ${t('last build {name}', { name: data.lastBuild.name })}`}
+          {data.lastBuild &&
+            ` · ${t('{scope}, newest {name}', { scope: scopeText(data, t), name: data.lastBuild.name })}`}
         </p>
         {canEdit && (
           <Link
@@ -90,7 +126,7 @@ export function ReleaseGatePanel({
       </div>
       <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 min-[576px]:grid-cols-2 xl:grid-cols-4">
         {gate.criteria.map((c) => (
-          <Criterion key={c.key} c={c} />
+          <Criterion key={c.key} c={c} data={data} />
         ))}
       </ul>
     </Card>

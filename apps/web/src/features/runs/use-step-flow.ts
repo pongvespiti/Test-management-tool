@@ -19,6 +19,8 @@ export interface StepFlowOptions {
   setStepResults: (results: StepResultDTO[]) => void;
   /** The element that holds the steps table (to find a note box or a row). */
   containerRef: RefObject<HTMLElement | null>;
+  /** 0-based step to start on and scroll to (a link from a defect); null = the first untested. */
+  initialStep?: number | null;
 }
 
 /**
@@ -32,25 +34,30 @@ export function useStepFlow({
   setStepResult,
   setStepResults,
   containerRef,
+  initialStep = null,
 }: StepFlowOptions) {
   const count = results.length;
-  const [current, setCurrent] = useState<number | null>(() => nextUntested(results, -1));
+  const linked =
+    initialStep !== null && initialStep >= 0 && initialStep < count ? initialStep : null;
+  const [current, setCurrent] = useState<number | null>(() => linked ?? nextUntested(results, -1));
   /** Step results from before the last Mark all OK; null once anything else changes them. */
   const [undoTo, setUndoTo] = useState<StepResultDTO[] | null>(null);
   /** A save was refused because an NG step has no note: show the required message. */
   const [attempted, setAttempted] = useState(false);
 
-  const shown = useRef(false);
+  // The first run scrolls only when a link named the step (to the middle, so the step and its
+  // neighbours show); otherwise the page stays where it is. Later changes keep the step in view.
+  const first = useRef(true);
   useEffect(() => {
-    if (!shown.current) {
-      shown.current = true;
+    const row = () => containerRef.current?.querySelector(`[data-step-row="${current}"]`);
+    if (first.current) {
+      first.current = false;
+      if (linked !== null) row()?.scrollIntoView?.({ block: 'center' });
       return;
     }
     if (current === null) return;
-    containerRef.current
-      ?.querySelector(`[data-step-row="${current}"]`)
-      ?.scrollIntoView?.({ block: 'nearest' });
-  }, [current, containerRef]);
+    row()?.scrollIntoView?.({ block: 'nearest' });
+  }, [current, containerRef, linked]);
 
   const focusNote = (index: number) =>
     window.setTimeout(() => {

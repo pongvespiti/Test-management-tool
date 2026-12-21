@@ -356,8 +356,8 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Attachments ({n} selected)': 'ไฟล์แนบ (เลือก {n})',
   'Reference picture': 'รูปอ้างอิง',
   'Evidence screenshot': 'รูปหลักฐาน',
-  'Expected screen': 'หน้าจอที่คาดไว้',
-  'Actual screen': 'หน้าจอที่เกิดจริง',
+  'Expected screen': 'หน้าจอที่คาดหวัง',
+  'Actual screen': 'หน้าจอจริง',
   'Video · Step {n}': 'วิดีโอ · ขั้นตอนที่ {n}',
   'From {displayId}': 'จาก {displayId}',
   'From {run} › {displayId}': 'จาก {run} › {displayId}',
@@ -366,7 +366,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'or paste a picture (Ctrl+V)': 'หรือวางรูป (Ctrl+V)',
   'Up to {max} files are copied.': 'คัดลอกได้สูงสุด {max} ไฟล์',
   'Copied to the defect so the developer sees the expected screen, the actual screen and the recording.':
-    'คัดลอกไปที่ defect เพื่อให้นักพัฒนาเห็นหน้าจอที่คาดไว้ หน้าจอที่เกิดจริง และวิดีโอ',
+    'คัดลอกไปที่ defect เพื่อให้นักพัฒนาเห็นหน้าจอที่คาดหวัง หน้าจอจริง และวิดีโอ',
   'Failed here': 'ไม่ผ่านที่ขั้นตอนนี้',
   'Tip: make the title say what is wrong, e.g. {example}':
     'เคล็ดลับ: ตั้งชื่อเรื่องให้บอกว่าผิดตรงไหน เช่น {example}',

@@ -13,6 +13,10 @@ import { routes } from '@/lib/routes';
 import { SEVERITY_DOTS } from '@/lib/status';
 import { useDefect } from '@/services/defects';
 import { AssignDialog } from './assign-dialog';
+import { OpenInRunButton, useRunStepHref } from './defect-found-in-run';
+import { ExpectedActualThumbs } from './defect-screens';
+import { failingLineText, sourceLink } from './defect-screens-model';
+import { FailingStepText } from './failing-step-text';
 import { DefectWorkflow } from './defect-workflow';
 
 /**
@@ -64,6 +68,28 @@ function AssignButton({ defect }: { defect: DefectDTO }) {
       <AssignDialog defect={defect} open={open} onOpenChange={setOpen} />
     </>
   );
+}
+
+/** The failing step line of the steps text, with the chip; nothing when no step is marked. */
+function FailingStep({ steps, stepIndex }: { steps: string | null; stepIndex: number | null }) {
+  const t = useT();
+  const line = failingLineText(steps);
+  if (!line) return null;
+  return (
+    <Field
+      label={stepIndex === null ? 'Failing step' : t('Failed at step {n}', { n: stepIndex + 1 })}
+    >
+      <FailingStepText text={line} />
+    </Field>
+  );
+}
+
+/** "Open this step in the run" for the pane's actions; nothing when the run case is gone. */
+function OpenInRun({ defect }: { defect: DefectDTO }) {
+  const link = sourceLink(defect);
+  const stepIndex = link?.sourceStepIndex ?? null;
+  const href = useRunStepHref(link, stepIndex);
+  return href ? <OpenInRunButton href={href} step={stepIndex !== null} /> : null;
 }
 
 /**
@@ -145,8 +171,10 @@ export function DefectInspector({
               </div>
             )}
           </div>
+          <FailingStep steps={d.steps} stepIndex={d.sourceStepIndex} />
           <Text label="Expected" value={d.expected} />
           <Text label="Actual" value={d.actual} />
+          <ExpectedActualThumbs defect={d} />
           <Field label="Evidence">
             {d.attachments.length ? (
               <ul className="m-0 list-none space-y-1 p-0">
@@ -162,6 +190,7 @@ export function DefectInspector({
           </Field>
           <div className="mt-auto flex flex-wrap gap-2 border-t pt-4">
             {canEdit && <AssignButton defect={d} />}
+            <OpenInRun defect={d} />
             <Button asChild variant="outline" size="sm">
               <Link href={routes.defect(projectId, d.id)}>{t('Open full page')}</Link>
             </Button>

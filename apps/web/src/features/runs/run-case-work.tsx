@@ -18,6 +18,7 @@ import { stepDefectPrefill } from './defect-prefill';
 import { StepsTable } from './steps-table';
 import { UnsavedStrip } from './unsaved-strip';
 import { useResultForm, type ResultFormHandle } from './use-result-form';
+import { useRunUrlState } from './use-run-url-state';
 import { useStepFlow } from './use-step-flow';
 
 /**
@@ -59,7 +60,9 @@ export function RunCaseWork({
     },
     formHandle,
   );
+  const { step: linkedStep } = useRunUrlState();
   const flow = useStepFlow({
+    initialStep: linkedStep,
     results: form.draft.stepResults,
     editable,
     setStepResult: form.setStepResult,

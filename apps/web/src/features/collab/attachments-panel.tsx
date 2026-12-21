@@ -16,6 +16,8 @@ import { confirmDelete } from '@/components/common/confirm-host';
 import { IconButton } from '@/components/common/icon-button';
 import { Progress } from '@/components/ui/progress';
 import { translateNow, useT } from '@/lib/i18n';
+import { attachmentRoleLabel } from '@/lib/labels';
+import { cn } from '@/lib/utils';
 import {
   attachmentUrl,
   useDeleteAttachment,
@@ -221,6 +223,18 @@ export function AttachmentsPanel({
                   {formatBytes(a.sizeBytes)}
                   {a.createdBy ? ` · ${a.createdBy.displayName}` : ''}
                 </span>
+                {a.role && (
+                  <span
+                    className={cn(
+                      'w-fit rounded-full px-2 py-0.5 text-xs font-semibold',
+                      a.role === 'expected_screen'
+                        ? 'bg-success/10 text-success'
+                        : 'bg-destructive/10 text-destructive',
+                    )}
+                  >
+                    {attachmentRoleLabel(a.role)}
+                  </span>
+                )}
                 {showUploadTime && (
                   <time
                     dateTime={a.createdAt}

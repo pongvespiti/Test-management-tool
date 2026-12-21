@@ -15,6 +15,8 @@ describe('routes', () => {
       '/projects/3/cases?suite=2&q=power+on',
     );
     expect(routes.run(3, 7, { case: 11 })).toBe('/projects/3/runs/7?case=11');
+    expect(routes.run(3, 7, { case: 11, step: 2 })).toBe('/projects/3/runs/7?case=11&step=2');
+    expect(routes.run(3, 7, { case: 11, step: null })).toBe('/projects/3/runs/7?case=11');
   });
 
   it('keeps the login back-link except for the start page', () => {

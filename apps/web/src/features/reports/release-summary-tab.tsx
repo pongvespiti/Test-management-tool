@@ -112,7 +112,7 @@ function SummaryContent({
   const t = useT();
   const { progress, defects, gate } = data;
   const parts = progressParts(progress, {
-    ok: RESULT_LABELS.ok,
+    ok: t('OK (incl. OK w/ cond.)'),
     ng: RESULT_LABELS.ng,
     blocked: RESULT_LABELS.blocked,
   });

@@ -55,8 +55,12 @@ export const routes = {
   topicSummary: (projectId: Id, planId: Id, topic?: string) =>
     `${project(projectId)}/plans/${planId}/summary${toQueryString({ topic })}`,
   runs: (projectId: Id) => `${project(projectId)}/runs`,
-  run: (projectId: Id, runId: Id, query?: { case?: Id | null }) =>
-    `${project(projectId)}/runs/${runId}${toQueryString({ case: query?.case ?? undefined })}`,
+  /** `step` is the 1-based step number to bring into view in the open case (`?case=…&step=2`). */
+  run: (projectId: Id, runId: Id, query?: { case?: Id | null; step?: number | null }) =>
+    `${project(projectId)}/runs/${runId}${toQueryString({
+      case: query?.case ?? undefined,
+      step: query?.step ?? undefined,
+    })}`,
   runReport: (projectId: Id, runId: Id) => `${project(projectId)}/runs/${runId}/report`,
   cases: (
     projectId: Id,

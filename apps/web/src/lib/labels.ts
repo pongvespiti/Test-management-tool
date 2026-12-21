@@ -48,3 +48,10 @@ export const CASE_TEMPLATE_LABELS = localised({
   text: 'Text|template',
   steps: 'Steps|template',
 } satisfies Record<shared.CaseTemplate, string>);
+
+/** What a defect picture shows (the roles come from the API; the words are the web's). */
+export function attachmentRoleLabel(role: shared.AttachmentRole): string {
+  return role === 'expected_screen'
+    ? translateNow('Expected screen')
+    : translateNow('Actual screen');
+}
