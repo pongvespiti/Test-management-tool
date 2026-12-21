@@ -41,7 +41,7 @@ export function StepResultButtons({
             aria-pressed={selected}
             onClick={() => onPick(s)}
             className={cn(
-              'inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-1.5 text-[13px] font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+              'inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-1 text-[13px] font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
               selected ? `${tone.tint} ${tone.text} border-current` : `${tone.text} hover:bg-muted`,
             )}
           >

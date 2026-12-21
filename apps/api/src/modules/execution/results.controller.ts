@@ -43,10 +43,14 @@ export class ResultsController {
     return this.results.detail(ctx.id, runCaseId);
   }
 
-  /** Records a result; requests with an API token are stored with source `api`. */
+  /**
+   * Records a result; requests with an API token are stored with source `api`. Saved in the app
+   * (not with a token), every NG step needs a note (422 STEP_NOTE_REQUIRED, `details.steps` lists
+   * the 1-based step numbers).
+   */
   @Put('run-cases/:runCaseId/result')
   @ProjectPermission('execute')
-  @ApiErrorCodes('RUN_CASE_NOT_FOUND', 'PLAN_LOCKED', 'STEP_COUNT_MISMATCH')
+  @ApiErrorCodes('RUN_CASE_NOT_FOUND', 'PLAN_LOCKED', 'STEP_COUNT_MISMATCH', 'STEP_NOTE_REQUIRED')
   setResult(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,

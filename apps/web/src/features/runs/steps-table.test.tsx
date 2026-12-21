@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { RunCaseDTO, RunDTO } from '@tmt/shared';
 import { toast } from 'sonner';
-import { urlParams } from '../cases/test-utils';
+import { apiError, urlParams } from '../cases/test-utils';
 import { cases, renderRun, run as baseRun, savedRow, wideScreen } from './run-test-setup';
 import { alice, makeDetail, makeRun, makeRunCase } from './test-fixtures';
 
@@ -197,6 +197,37 @@ describe('Steps table (normal case panel)', () => {
         { status: 'untested', actual: '' },
       ],
     });
+  });
+
+  it('shows the server message when the API refuses an NG step without a note', async () => {
+    const rc = stepCase();
+    const { user, api } = renderRun('/projects/3/runs/7?case=105', {
+      handlers: {
+        'GET /projects/3/runs/7/cases': [rc],
+        'GET /projects/3/run-cases/105': makeDetail(rc, { caseCreatedBy: alice }),
+        'PUT /projects/3/run-cases/105/result': () =>
+          apiError(
+            422,
+            'STEP_NOTE_REQUIRED',
+            'Step 1 is NG: write what was different before saving',
+            { steps: [1] },
+          ),
+      },
+    });
+    const error = jest.spyOn(toast, 'error');
+    await screen.findByRole('heading', { name: 'Steps (3)' });
+    await user.click(within(step(1)).getByRole('button', { name: 'NG' }));
+    await user.type(screen.getByLabelText(/What was different/), 'Shows 25');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        'Could not save UOT-005',
+        expect.objectContaining({
+          description: 'Step 1 is NG: write what was different before saving',
+        }),
+      ),
+    );
+    expect(api.find('PUT', '/projects/3/run-cases/105/result')).toHaveLength(1);
   });
 
   it('keeps the note of a Blocked step optional', async () => {

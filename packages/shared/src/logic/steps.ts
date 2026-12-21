@@ -80,3 +80,22 @@ export function formatMinutes(minutes: number | null | undefined): string {
   if (h === 0) return `${m}m`;
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
+
+/** True for an NG step result whose note is empty (spaces only count as empty). */
+export function isNgStepWithoutNote(r: { status: ResultStatus; actual?: string } | undefined) {
+  return r?.status === 'ng' && (r.actual ?? '').trim() === '';
+}
+
+/**
+ * 1-based numbers of the NG steps that have no note. A person saving a result in the app must
+ * say what was different for every NG step (422 STEP_NOTE_REQUIRED otherwise).
+ */
+export function ngStepsWithoutNote(
+  results: readonly { status: ResultStatus; actual?: string }[] | null | undefined,
+): number[] {
+  const out: number[] = [];
+  (results ?? []).forEach((r, i) => {
+    if (isNgStepWithoutNote(r)) out.push(i + 1);
+  });
+  return out;
+}

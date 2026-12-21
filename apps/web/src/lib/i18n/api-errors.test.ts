@@ -12,6 +12,15 @@ describe('translateApiMessage', () => {
     );
   });
 
+  it('words the missing NG step note message in Thai with the step numbers', () => {
+    expect(translateApiMessage('th', 'Step 2 is NG: write what was different before saving')).toBe(
+      'ขั้นตอนที่ 2 เป็น NG: เขียนสิ่งที่ต่างไปก่อนบันทึก',
+    );
+    expect(
+      translateApiMessage('th', 'Steps 2, 5 are NG: write what was different before saving'),
+    ).toBe('ขั้นตอนที่ 2, 5 เป็น NG: เขียนสิ่งที่ต่างไปก่อนบันทึก');
+  });
+
   it('words a "not found" and a taken name in Thai, and keeps the name', () => {
     expect(translateApiMessage('th', 'Test plan not found')).toBe('ไม่พบแผนทดสอบ');
     expect(translateApiMessage('th', 'Username somchai is already used')).toBe(

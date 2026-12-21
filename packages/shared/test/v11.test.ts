@@ -12,6 +12,8 @@ import {
   jiraLinkSchema,
   junitImportQuerySchema,
   listCasesQuerySchema,
+  ngStepsWithoutNote,
+  isNgStepWithoutNote,
   rerunSchema,
   setResultSchema,
   stepsToText,
@@ -192,6 +194,21 @@ describe('step helpers', () => {
     expect(suggestStatusFromSteps(['ok', 'untested'])).toBeNull();
     expect(suggestStatusFromSteps(['na', 'na'])).toBe('na');
     expect(suggestStatusFromSteps(['ok', 'na'])).toBe('ok');
+  });
+
+  it('finds NG steps without a note (spaces count as empty)', () => {
+    expect(
+      ngStepsWithoutNote([
+        { status: 'ok', actual: '' },
+        { status: 'ng', actual: '  \n ' },
+        { status: 'ng', actual: 'Shows 25' },
+        { status: 'blocked', actual: '' },
+        { status: 'ng' },
+      ]),
+    ).toEqual([2, 5]);
+    expect(ngStepsWithoutNote(null)).toEqual([]);
+    expect(isNgStepWithoutNote(undefined)).toBe(false);
+    expect(isNgStepWithoutNote({ status: 'ng', actual: 'x' })).toBe(false);
   });
 
   it('formats minutes', () => {

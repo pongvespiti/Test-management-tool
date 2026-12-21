@@ -221,7 +221,7 @@ function NoteRow({
             {t('new line')}
           </span>
           {evidence.canUpload && (
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <Camera aria-hidden className="size-3.5" />
               {t('Pictures and videos are saved with')}
               <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-semibold text-destructive">
@@ -264,7 +264,7 @@ export function StepRow(all: Props) {
         data-step-row={index}
         className={cn('border-t align-top', look)}
       >
-        <td className="w-14 px-2 py-3 text-center">
+        <td className="w-12 px-2 py-3 text-center">
           <NumberCell n={index + 1} status={result.status} current={current} />
         </td>
         <td className="px-2 py-3 pr-4 text-sm">
@@ -286,12 +286,11 @@ export function StepRow(all: Props) {
             </span>
           )}
         </td>
-        <td className="px-2 py-3 pr-4 text-sm">
+        <td className="px-2 py-3 text-sm">
           <MultilineText value={step.expected} rich />
           {showAttachLink && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="mt-2">
               <StepAttachButton index={index} evidence={evidence} variant="link" />
-              <span className="text-xs text-muted-foreground">· {t('saved with this step')}</span>
             </div>
           )}
         </td>

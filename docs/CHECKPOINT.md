@@ -2,26 +2,25 @@
 
 Read this first when resuming; it replaces re-reading the long chat. Longer notes: `PENDING.md`, `docs/handoff-2026-12-17.md`.
 
-Updated: 2026-12-20. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
+Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
 
-## Done and pushed (last commit `6091eb1`)
+## Done and pushed
 
 - Run page normal view for non-GUI suites: chunks 0-6, unsaved strip, 5 tabs, evidence, theme tokens.
-- A3a steps table (Mark all OK, step keys, NG note check in the web), A3b pictures/videos tied to a step (`attachments.step_index`).
-- Spec library design (A28) decided with the owner; mockups in `docs/mockups/drafts/spec-library/`; no code yet.
-- Tests at last green: shared 211, API unit 745, API e2e 447, web 1449.
+- A3a steps table (Mark all OK, step keys), A3b pictures/videos tied to a step (`attachments.step_index`).
+- Polish (2026-12-21): compact 64 px step thumbnails, attach hint without wrapping, steps header on one row, NG note required in the API for manual saves (422 `STEP_NOTE_REQUIRED`; not for import, bulk, automation).
+- Spec library design (A28) decided with the owner; draft mockups in `docs/mockups/drafts/spec-library/`; no code yet.
+- Tests at last green: shared 212, API unit 747, API e2e 448, web 1457.
 
-## In progress (uncommitted in the working tree)
+## In progress
 
-Polish after A3b: compact step thumbnails (~64 px, actions on hover/focus), attach hint never wraps (container query), NG note required in the API for manual saves only (not import/automation/Jira), steps header one row (check top of panel in a screenshot EN+TH).
-A first workflow run was cut off by the usage limit; partial API changes exist (`results.controller.ts`, `results.service.ts`, `packages/shared/src/logic/steps.ts`, `v11.test.ts`).
+Nothing uncommitted. Next piece to start: F3.
 
 ## Next
 
-1. Finish/verify the polish above, commit, push.
-2. F3: Defect from an NG step (copy step evidence and reference pictures into the defect, fill actual result from the note).
-3. F2 compare dialog, F4 root cause + modify point, expanded view v7, text/API case views (A25), environment display (A27), item 8 (R7).
-4. Spec library phase 1-2 before the pilot (2027-01-04) once the owner sends the model-capabilities Excel (fictional names) and the plan is approved.
+1. F3: "Log defect" on an NG step: defect form prefilled from that step (steps up to it, expected, actual from the NG note); copy the step evidence and the case reference pictures into the defect automatically (API); show the source step on the defect page. Mockups `docs/mockups/approved-queue/A23-F3-*`.
+2. F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, text/API case views (A25), environment display (A27), item 8 (R7).
+3. Spec library phases 1-2 before the pilot (2027-01-04) after the owner sends the model-capabilities Excel and approves the plan.
 
 ## Waiting for the owner
 

@@ -93,19 +93,19 @@ describe('Step pictures and videos', () => {
     openCase([caseFile, stepFile('s1', 1, 'step2-a.png'), stepFile('s2', 1, 'step2-b.png')]);
     await screen.findByRole('heading', { name: 'Steps (3)' });
     const tiles = await screen.findByRole('list', { name: 'Step 2 evidence' });
-    expect(within(tiles).getByRole('link', { name: 'Open step2-a.png' })).toBeInTheDocument();
-    expect(within(tiles).getByRole('link', { name: 'Open step2-b.png' })).toBeInTheDocument();
+    expect(within(tiles).getByRole('link', { name: /^Open step2-a\.png/ })).toBeInTheDocument();
+    expect(within(tiles).getByRole('link', { name: /^Open step2-b\.png/ })).toBeInTheDocument();
     expect(within(step(2)).getByLabelText('2 files')).toBeInTheDocument();
     expect(within(step(1)).queryByLabelText(/files/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Open whole-case.png' })).toHaveLength(1);
-    expect(screen.getAllByRole('link', { name: 'Open step2-a.png' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /^Open step2-a\.png/ })).toHaveLength(1);
     expect(screen.getByText('Evidence (1)')).toBeInTheDocument();
   });
 
   it('shows tiles without upload or delete when the run is read-only', async () => {
     openCase([stepFile('s1', 0, 'step1.png')], 'viewer');
     await screen.findByRole('heading', { name: 'Steps (3)' });
-    expect(await screen.findByRole('link', { name: 'Open step1.png' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /^Open step1\.png/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete step1.png' })).not.toBeInTheDocument();
     expect(screen.queryByText('Attach picture or video')).not.toBeInTheDocument();
     expect(document.querySelector('[data-step-file]')).toBeNull();

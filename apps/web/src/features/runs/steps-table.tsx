@@ -232,7 +232,7 @@ export function StepsTable({
       <table aria-label={t('Steps')} className="w-full border-collapse text-left">
         <thead>
           <tr className="bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            <th scope="col" className="w-14 px-2 py-2 text-center">
+            <th scope="col" className="w-12 px-2 py-2 text-center">
               #
             </th>
             <th scope="col" className="px-2 py-2">

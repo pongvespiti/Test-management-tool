@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { RunCase } from '@tmt/database';
 import {
+  ngStepsWithoutNote,
   normalizeText,
   RESULT_LABELS,
   type BulkResultInput,
@@ -77,6 +78,22 @@ export function nextResultValues(
   };
 }
 
+/**
+ * A person saving a result in the app must write what was different for every NG step. Results
+ * sent with an API token (automation) and bulk / JUnit updates, which keep the stored step
+ * results, are not checked.
+ */
+export function assertNgStepNotes(input: SetResultInput): void {
+  const missing = ngStepsWithoutNote(input.stepResults);
+  if (missing.length === 0) return;
+  const list = missing.join(', ');
+  throw unprocessable(
+    'STEP_NOTE_REQUIRED',
+    `${missing.length === 1 ? 'Step' : 'Steps'} ${list} ${missing.length === 1 ? 'is' : 'are'} NG: write what was different before saving`,
+    { steps: missing },
+  );
+}
+
 /** Run cases of a run, their detail and results (single and bulk). */
 @Injectable()
 export class ResultsService {
@@ -149,6 +166,7 @@ export class ResultsService {
         { expected: stepCount, received: input.stepResults.length },
       );
     }
+    if (source === 'ui') assertNgStepNotes(input);
     await db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);
       await tx.$queryRaw`SELECT id FROM run_cases WHERE id = ${rc.id} FOR UPDATE`;

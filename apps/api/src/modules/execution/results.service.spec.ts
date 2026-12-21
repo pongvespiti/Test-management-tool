@@ -110,6 +110,55 @@ describe('ResultsService', () => {
     });
   });
 
+  it('refuses an NG step without a note when a person saves in the app', async () => {
+    withRunCase();
+    await expect(
+      service.setResult(
+        ctx,
+        me,
+        50,
+        {
+          status: 'ng',
+          stepResults: [
+            { status: 'ng', actual: ' \n' },
+            { status: 'ng', actual: '' },
+          ],
+        },
+        'ui',
+      ),
+    ).rejects.toMatchObject({
+      code: 'STEP_NOTE_REQUIRED',
+      message: 'Steps 1, 2 are NG: write what was different before saving',
+      details: { steps: [1, 2] },
+    });
+    expect(mock.db.runCase.update).not.toHaveBeenCalled();
+  });
+
+  it('names a single step, lets Blocked and notes through, and skips API tokens', async () => {
+    withRunCase();
+    await expect(
+      service.setResult(
+        ctx,
+        me,
+        50,
+        {
+          status: 'ng',
+          stepResults: [
+            { status: 'blocked', actual: '' },
+            { status: 'ng', actual: '' },
+          ],
+        },
+        'ui',
+      ),
+    ).rejects.toMatchObject({ message: 'Step 2 is NG: write what was different before saving' });
+    const noNote = [
+      { status: 'ng' as const, actual: '' },
+      { status: 'ok' as const, actual: '' },
+    ];
+    await service.setResult(ctx, me, 50, { status: 'ng', stepResults: noNote }, 'api');
+    expect(mock.db.runCase.update).toHaveBeenCalledTimes(1);
+  });
+
   it('records a result with its history row and moves the plan to in progress', async () => {
     withRunCase();
     await service.setResult(

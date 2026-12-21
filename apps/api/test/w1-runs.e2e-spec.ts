@@ -26,6 +26,8 @@ import {
   createSuite,
   createTestApp,
   createUser,
+  anon,
+  API,
   errorCode,
   expectBody,
   login,
@@ -382,6 +384,53 @@ describe('step results', () => {
         200,
       ).stepResults,
     ).toBeNull();
+  });
+
+  it('asks a person for a note on every NG step, but not automation or bulk updates', async () => {
+    const plan = await newPlan();
+    const run = await newRun(plan.id, 'NOTE', { caseIds: [c.beta!.id] });
+    const [beta] = await runCases(run.id);
+    // A person saving in the app must write a note for every NG step (spaces do not count).
+    const noNote = await setResult(tester, beta!.id, {
+      status: 'ng',
+      stepResults: [{ status: 'ng', actual: '  ' }, { status: 'ok' }, { status: 'ng' }],
+    });
+    expect(noNote.status).toBe(422);
+    expect(noNote.body).toMatchObject({
+      error: {
+        code: 'STEP_NOTE_REQUIRED',
+        message: 'Steps 1, 3 are NG: write what was different before saving',
+        details: { steps: [1, 3] },
+      },
+    });
+    // Nothing was stored by the refused save, and Blocked steps may stay without a note.
+    expect(
+      (
+        await setResult(tester, beta!.id, {
+          status: 'blocked',
+          stepResults: [{ status: 'blocked' }, { status: 'ok' }, { status: 'untested' }],
+        })
+      ).status,
+    ).toBe(200);
+    // Results sent with an API token (automation) are not checked.
+    const created = await tester.post('/auth/tokens', {
+      name: 'step note rule',
+      expiresInDays: 30,
+    });
+    const viaToken = await anon(t)
+      .put(`${API}${P}/run-cases/${beta!.id}/result`)
+      .set('Authorization', `Bearer ${created.body.token as string}`)
+      .send({ status: 'ng', stepResults: [{ status: 'ng' }, { status: 'ok' }, { status: 'ok' }] });
+    expect(viaToken.status).toBe(200);
+    // Bulk updates keep the stored step results and are not checked.
+    expect(
+      (
+        await tester.post(`${P}/runs/${run.id}/results/bulk`, {
+          runCaseIds: [beta!.id],
+          status: 'ng',
+        })
+      ).status,
+    ).toBe(200);
   });
 });
 

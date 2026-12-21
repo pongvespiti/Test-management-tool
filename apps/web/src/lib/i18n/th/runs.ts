@@ -16,6 +16,9 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Step {n}': 'ขั้นตอนที่ {n}',
   'Step {n} evidence': 'หลักฐานของขั้นตอนที่ {n}',
   'Pictures and videos are saved with': 'รูปและวิดีโอจะบันทึกไว้กับ',
+  'Open {name}': 'เปิด {name}',
+  'Download {name}': 'ดาวน์โหลด {name}',
+  'Delete {name}': 'ลบ {name}',
   'Pictures and videos of this step': 'รูปและวิดีโอของขั้นตอนนี้',
   files: 'ไฟล์',
   'Hint: step results are optional — you can also set the case result directly below':
