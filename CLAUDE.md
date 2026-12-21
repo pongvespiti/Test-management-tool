@@ -71,7 +71,7 @@ skill and follow it (they point to the docs instead of repeating them):
 | Scripted real-app check (generate once, then reuse)          | `pstack-create-verification-skill`                                                    |
 | Non-trivial feature, refactor, redesign (principles)         | `pstack-poteto-mode`                                                                  |
 
-The `pstack-*` skills are reviewed copies of pstack (MIT, `cursor/plugins`) so the team does not depend on
+`landing-page-design` and `figma-designer` are reviewed copies of elayadesign/ai-design-skills (MIT) that only run when typed by name, because they impose their own visual system; theme B wins for the app. The `pstack-*` skills are reviewed copies of pstack (MIT, `cursor/plugins`) so the team does not depend on
 a third-party marketplace; the originals only run when typed by name.
 
 A `UserPromptSubmit` hook (`.claude/hooks/route-skills.mjs`, wired in `.claude/settings.json`) reads each
