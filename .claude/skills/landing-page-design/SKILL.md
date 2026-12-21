@@ -1,10 +1,9 @@
 ---
 name: landing-page-design
-description: 'Complete system for building high converting landing pages: intake questions, page structure, layout selection, conversion copywriting, SEO, plus strict visual rules for typography, spacing, corner radius, backgrounds, hero layout, icons, and motion. Use this skill whenever building, editing, styling, reviewing, or writing copy for ANY landing page, marketing site, web UI, page section, component, or prototype, even when the user does not mention design, conversion, tokens, or a design system. Always consult it before choosing page sections, headlines, CTAs, fonts, font sizes, spacing values, border radii, background colors, icons, or transitions.'
-disable-model-invocation: true
+description: 'For marketing sites and landing pages outside the TMT application. Complete system for building high converting landing pages: intake questions, page structure, layout selection, conversion copywriting, SEO, plus strict visual rules for typography, spacing, corner radius, backgrounds, hero layout, icons, and motion. Use this skill when building, editing, styling, reviewing, or writing copy for a landing page, marketing site or campaign page, even when the user does not mention design or conversion. Do NOT use it for screens of the TMT application itself: there the approved theme B and the approved mockups win.'
 ---
 
-<!-- Copied from https://github.com/elayadesign/ai-design-skills (skills/landing-page-design, commit 456d9e0), MIT License, Copyright (c) 2026 Elaya. Reviewed: markdown only, no scripts or commands. Model invocation is disabled here on purpose: the skill fixes its own visual system, which must not override the approved TMT theme B. Run it by typing /landing-page-design. -->
+<!-- Copied from https://github.com/elayadesign/ai-design-skills (skills/landing-page-design, commit 456d9e0), MIT License, Copyright (c) 2026 Elaya. Reviewed: markdown only, no scripts or commands. Model invocation is enabled at the owner's request. The skill fixes its own visual system, which must not override the approved TMT theme B, so the description below is narrowed to marketing and landing pages and Figma work; it can also be run by typing /landing-page-design. -->
 
 > **TMT note.** For screens of this application the approved theme B (`docs/mockups/theme-b/`, shadcn tokens) and the approved mockups win over every visual rule below. Use this skill for marketing or landing pages, slides and Figma work outside the app, not for the TMT UI.
 

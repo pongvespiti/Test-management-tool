@@ -1,10 +1,9 @@
 ---
 name: figma-designer
 description: "Design inside Figma the way this designer does: real variables, text styles, auto layout and components, on a fixed visual system (Tailwind type and radius scale, spacing tokens, two-layer color tokens, button and state rules). Use this skill whenever you create, edit or review anything in a Figma file through the Figma MCP: screens, landing pages, components, mockups, design systems, tokens, or any UI. Use it even when the user doesn't name the skill and only says things like 'design a page in Figma', 'make a button component', 'mock this up' or shares a figma.com link. Load it before writing any use_figma code."
-disable-model-invocation: true
 ---
 
-<!-- Copied from https://github.com/elayadesign/ai-design-skills (skills/figma-designer, commit 456d9e0), MIT License, Copyright (c) 2026 Elaya. Reviewed: markdown only, no scripts or commands. Model invocation is disabled here on purpose: the skill fixes its own visual system, which must not override the approved TMT theme B. Run it by typing /figma-designer. -->
+<!-- Copied from https://github.com/elayadesign/ai-design-skills (skills/figma-designer, commit 456d9e0), MIT License, Copyright (c) 2026 Elaya. Reviewed: markdown only, no scripts or commands. Model invocation is enabled at the owner's request. The skill fixes its own visual system, which must not override the approved TMT theme B, so the description below is narrowed to marketing and landing pages and Figma work; it can also be run by typing /figma-designer. -->
 
 > **TMT note.** For screens of this application the approved theme B (`docs/mockups/theme-b/`, shadcn tokens) and the approved mockups win over every visual rule below. Use this skill for marketing or landing pages, slides and Figma work outside the app, not for the TMT UI.
 
