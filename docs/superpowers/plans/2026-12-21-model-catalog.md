@@ -672,6 +672,8 @@ Sizes compare rounds with each other: S = one screen or rule, no new table; M = 
 
 Rounds 5 and 6 can move up if the owner wants them first; the server columns of the matrix then come with round 3. Change points are recorded from round 4 on; their effect on results shows in round 8. Choosing units cannot come earlier: the suggestion needs the app versions, server values, run links, results and change points of rounds 4 to 8.
 
+**Status 2026-12-22:** rounds 0 to 3 are done; round 4 is next.
+
 With each round: update `docs/architecture.md` (module table, data model), the manuals and `PENDING.md`.
 
 ## 14. Out of scope

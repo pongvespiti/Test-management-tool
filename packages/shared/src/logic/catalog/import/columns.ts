@@ -41,7 +41,8 @@ function headerQuestion(column: CatalogWorkbookColumn): CatalogImportHeaderDTO {
 /**
  * A function whose own group and name it is comes first, also a retired one; then the header as it
  * is remembered; then the person says it. Every column that was decided is remembered, so a later
- * rename of the function does not make it unknown again.
+ * rename of the function does not make it unknown again. Only a column that was ignored while it
+ * was empty is asked about once more, when it has marks.
  */
 export function resolveCatalogColumns(
   columns: readonly CatalogWorkbookColumn[],
@@ -50,7 +51,7 @@ export function resolveCatalogColumns(
 ): CatalogImportColumns {
   const byName = new Map(state.functions.map((f) => [catalogFunctionKey(f.groupName, f.name), f]));
   const byId = new Map(state.functions.map((f) => [f.id, f]));
-  const remembered = new Map(state.headers.map((h) => [h.headerKey, h.functionId]));
+  const remembered = new Map(state.headers.map((h) => [h.headerKey, h]));
   const answers = new CatalogImportAnswers('headers', decisions, (d) => d.headerKey);
 
   const found: CatalogImportColumns = {
@@ -89,7 +90,7 @@ export function resolveCatalogColumns(
     }
     readFor.set(fn.id, column);
     found.read.set(headerKey, { headerKey, functionId: fn.id, functionName: fn.name });
-    if (remembered.get(headerKey) !== fn.id) {
+    if (remembered.get(headerKey)?.functionId !== fn.id) {
       found.writes.headers.push({ headerKey, target: 'function', functionId: fn.id });
     }
   };
@@ -98,11 +99,13 @@ export function resolveCatalogColumns(
   const known: { column: CatalogWorkbookColumn; fn: StoredFunction }[] = [];
   for (const column of columns) {
     const own = byName.get(column.headerKey);
-    const functionId = remembered.get(column.headerKey);
-    const fn = functionId === undefined || functionId === null ? undefined : byId.get(functionId);
+    const header = remembered.get(column.headerKey);
+    const fn = header?.functionId ? byId.get(header.functionId) : undefined;
+    // Ignored while it was empty is no decision about the marks it has now.
+    const ignored = header?.functionId === null && !(header.ignoredEmpty && column.markCount > 0);
     if (own) read(column, own);
     else if (fn) known.push({ column, fn });
-    else if (functionId !== null) unknown.push(column);
+    else if (!ignored) unknown.push(column);
   }
   for (const { column, fn } of known) read(column, fn);
   found.functionIdsInFile = [...readFor.keys()];
@@ -110,7 +113,7 @@ export function resolveCatalogColumns(
   /** All functions with those added so far, for the place of the next one. */
   const placed: Parameters<typeof placeCatalogFunction>[0][number][] = [...state.functions];
   for (const column of unknown) {
-    const { headerKey, groupName, name } = column;
+    const { headerKey, groupName, name, markCount } = column;
     const question = headerQuestion(column);
     found.headers.push(question);
     const answer = answers.take(headerKey);
@@ -118,8 +121,9 @@ export function resolveCatalogColumns(
       found.problems.push({ list: 'headers', key: headerKey, problem });
     if (!answer) refuse('missing');
     const action = answer?.action ?? question.suggestion;
-    if (action === 'ignore') found.writes.headers.push({ headerKey, target: 'ignored' });
-    else if (action === 'add') {
+    if (action === 'ignore') {
+      found.writes.headers.push({ headerKey, target: 'ignored', empty: markCount === 0 });
+    } else if (action === 'add') {
       if (!question.canAdd) {
         refuse('not_possible');
         continue;

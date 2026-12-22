@@ -65,6 +65,7 @@ from the others.
 | `modules/notifications`                            | in-app notifications: assignment, calendar reminders (sweep), retest, changed requirement                                             |
 | `modules/devices`                                  | test device registry (units, phones, routers) with check-out / return                                                                 |
 | `modules/stands`                                   | lab test stands (not per project): zones, stands, bookings, install requests, stand sheet import                                      |
+| `modules/catalog`                                  | product catalog (not per project): AC models, classes, SW/EEPROM sets and periods, functions and declared spec, history, Excel import |
 | `modules/collab`                                   | comments, attachments                                                                                                                 |
 | `modules/integrations`                             | Jira settings and client                                                                                                              |
 | `modules/automation`                               | JUnit XML upload for CI                                                                                                               |
@@ -207,6 +208,11 @@ Reports added later, all computed on request (no stored aggregates):
   exactly when it is `in_use` (database check constraint); taking one is a conditional update, so
   two people cannot both get it; the holder or a lead returns it; a held device cannot be sent to
   repair.
+- **Product catalog** (`catalog_*`, ADR-011) belongs to all projects: `catalog_models` (code with `**`), `catalog_classes`
+  (one size of a model, one may be the reference class), `catalog_configurations` (a set of four SW/EEPROM IDs) used in
+  periods by `catalog_class_configurations`, `catalog_functions` and `catalog_specs` (declared spec per model and
+  control path), `catalog_function_headers` and `catalog_imports` (Excel import; the file itself is not kept) and
+  `catalog_changes` (history). Every write takes one lock; leads and managers edit, everyone signed in reads.
 - **Test stands** (`stand_zones`, `stands`, `stand_bookings`, `stand_requests`, `stand_issues`) belong to the lab,
   not to a project. Bookings of one stand may not overlap (checked under a row lock on the stand,
   409 `STAND_BOOKED`). A request goes requested → accepted (with the day the technician will do it)

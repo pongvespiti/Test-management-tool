@@ -68,8 +68,11 @@ export interface CatalogImportState {
   latestDate: string;
   sizes: { size: number; retired: boolean }[];
   functions: (CatalogFunctionRefDTO & { retired: boolean })[];
-  /** `catalog_function_headers`; `functionId` null = ignored. */
-  headers: { headerKey: string; functionId: number | null }[];
+  /**
+   * `catalog_function_headers`; `functionId` null = ignored, `ignoredEmpty` = while the column had
+   * no mark.
+   */
+  headers: { headerKey: string; functionId: number | null; ignoredEmpty: boolean }[];
   /** Every set, also those that no class uses. */
   sets: CatalogSetDTO[];
   models: CatalogImportStoredModel[];
@@ -93,7 +96,9 @@ export interface CatalogImportReadColumn {
 
 /** What a header stands for from now on; `added` = the new function with the same key. */
 export type CatalogImportHeaderWrite = { headerKey: string } & (
-  { target: 'function'; functionId: number } | { target: 'added' | 'ignored' }
+  | { target: 'function'; functionId: number }
+  | { target: 'added' }
+  | { target: 'ignored'; empty: boolean }
 );
 
 /** A change of the set of a class: for `setClassConfiguration` or `correctClassConfigurations`. */

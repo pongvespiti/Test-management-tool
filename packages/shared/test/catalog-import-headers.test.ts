@@ -30,21 +30,21 @@ describe('which function a column stands for', () => {
 
   it('its own name comes before a header remembered for another function', () => {
     const state = setup();
-    state.headers.push({ headerKey: keyOf('Eco'), functionId: 1 });
+    state.headers.push({ headerKey: keyOf('Eco'), functionId: 1, ignoredEmpty: false });
     const next = runImport(fileWith({ marks: { Eco: [RW] } }), state);
     expect([specOf(next, 'ACU**X', 3), specOf(next, 'ACU**X', 1)]).toEqual([RW, 'unknown']);
-    expect(next.headers).toEqual([{ headerKey: keyOf('Eco'), functionId: 3 }]);
+    expect(next.headers).toEqual([{ headerKey: keyOf('Eco'), functionId: 3, ignoredEmpty: false }]);
   });
 
   it('a function made later takes a header that was ignored', () => {
     const state = setup();
-    state.headers.push({ headerKey: keyOf('Dry'), functionId: null });
+    state.headers.push({ headerKey: keyOf('Dry'), functionId: null, ignoredEmpty: false });
     expect(specOf(runImport(fileWith({ marks: { Dry: [NO] } }), state), 'ACU**X', 2)).toBe(NO);
   });
 
   it('a remembered header needs no answer', () => {
     const state = setup();
-    state.headers.push({ headerKey: keyOf('Economy'), functionId: 3 });
+    state.headers.push({ headerKey: keyOf('Economy'), functionId: 3, ignoredEmpty: false });
     const file = fileWith({ marks: { Economy: [RO] } });
     expect(compare(file, state).headers).toEqual([]);
     expect(specOf(runImport(file, state), 'ACU**X', 3)).toBe(RO);
@@ -96,6 +96,25 @@ describe('an unknown header', () => {
     ]);
     expect(next.functions).toHaveLength(4);
     expect(news(compare(file, next))).toEqual(NOTHING);
+  });
+
+  it('ignored while it was empty is asked again when it has marks, and only then', () => {
+    const answered = runImport(file, setup(), {
+      headers: [
+        { headerKey: keyOf('Turbo'), action: 'ignore' },
+        { headerKey: keyOf('GPS'), action: 'ignore' },
+      ],
+    });
+    expect(news(compare(file, answered))).toEqual(NOTHING);
+
+    const filled = fileWith({ marks: { Turbo: [NO, NO], GPS: [RW] } });
+    // Turbo had marks when it was ignored: that was a decision.
+    expect(compare(filled, answered).headers).toEqual([
+      expect.objectContaining({ name: 'GPS', markCount: 1, suggestion: 'add' }),
+    ]);
+
+    const decisions = { headers: [{ headerKey: keyOf('GPS'), action: 'ignore' as const }] };
+    expect(news(compare(filled, runImport(filled, answered, decisions)))).toEqual(NOTHING);
   });
 
   it('two new functions of a new group get places one after the other', () => {
@@ -177,7 +196,7 @@ describe('columns that are not read', () => {
 
   it('of two columns for one function the one with its own name is read', () => {
     const state = setup();
-    state.headers.push({ headerKey: keyOf('Economy'), functionId: 3 });
+    state.headers.push({ headerKey: keyOf('Economy'), functionId: 3, ignoredEmpty: false });
     const file = fileWith({ marks: { Economy: [NO], Eco: [RW] } });
     expect(specOf(runImport(file, state), 'ACU**X', 3)).toBe(RW);
     expect(compare(file, state).warnings).toEqual([

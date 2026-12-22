@@ -249,6 +249,7 @@ export function runImport(
     next.headers.push({
       headerKey: h.headerKey,
       functionId: h.target === 'ignored' ? null : functionId,
+      ignoredEmpty: h.target === 'ignored' && h.empty,
     });
   }
   next.lastFunctionIds = writes.readColumns.map((c) => c.functionId ?? added.get(c.headerKey)!);

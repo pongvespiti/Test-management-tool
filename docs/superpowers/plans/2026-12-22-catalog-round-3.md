@@ -5,7 +5,7 @@ this file is more exact, it wins. Pictures: `docs/mockups/approved-queue/product
 11b, 11c, 14, 14b. Built on rounds 1 and 2; their rules for rights, locking, history and 409 stay.
 
 The round ships in two pushed slices: **3a** (functions, spec, Function support, Manage lists) and **3b** (reference
-class and Excel import).
+class and Excel import). **Both are done (2026-12-22).**
 
 ## Not in round 3 (do not show empty places for it)
 
@@ -117,7 +117,9 @@ catalog writes take.
   then `catalog_function_headers`, then it is unknown and asked. So a new function named like an old header takes it.
 - A column with no O, X or triangle at all is offered as **Ignore** by default; an unknown header can be Add,
   "same as" an existing function, or Ignore. The choice is remembered in `catalog_function_headers`, so it is asked
-  once.
+  once. Exception (added after review): a column ignored while it had no mark (`ignored_empty`, migration
+  `20261225010000_catalog_header_ignored_empty`) is asked again when it gets marks, else later marks would be
+  skipped without a word.
 - File limits as for the case import (size, zip guard).
 
 ### Compare and confirm

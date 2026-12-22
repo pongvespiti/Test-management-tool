@@ -55,7 +55,11 @@ export async function writeFunctions(
     where: { headerKey: { in: headers.map((h) => h.headerKey) } },
   });
   await tx.catalogFunctionHeader.createMany({
-    data: headers.map((h) => ({ headerKey: h.headerKey, functionId: functionOf(h, added) })),
+    data: headers.map((h) => ({
+      headerKey: h.headerKey,
+      functionId: functionOf(h, added),
+      ignoredEmpty: h.target === 'ignored' && h.empty,
+    })),
   });
   return {
     rows: created.map((f) => createdRow(functionSubject(f), functionValues(f))),

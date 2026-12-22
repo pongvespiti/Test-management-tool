@@ -390,3 +390,20 @@ describe('retired things over three files', () => {
     await nothingNew(second);
   });
 });
+
+describe('a column that was empty in the first file', () => {
+  it('is asked about when it gets marks, although it was ignored before', async () => {
+    const first = await workbook([ACU]);
+    // Turbo has no mark in this file, so `leaveOut` ignores it.
+    await imports.run(first, leaveOut);
+    await nothingNew(first);
+
+    const second = await workbook([{ ...ACU, app: { ...MARKS.app, Turbo: 'O' } }]);
+    expect((await imports.preview(second)).headers).toMatchObject([
+      { name: 'Turbo', markCount: 1, suggestion: 'add' },
+    ]);
+    await imports.run(second, leaveOut);
+    expect(await specOf((await imports.modelByCode('ACU**X')).id, 'Turbo')).toBe('read_write');
+    await nothingNew(second);
+  });
+});

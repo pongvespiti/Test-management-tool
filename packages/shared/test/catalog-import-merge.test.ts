@@ -48,7 +48,7 @@ function mergeIntoEco(state: ReturnType<typeof runImport>, value: CatalogSpecVal
   next.functions = next.functions.filter((f) => f !== duplicate);
   next.headers = [
     ...next.headers.filter((h) => h.headerKey !== keyOf('Economy')),
-    { headerKey: keyOf('Economy'), functionId: ECO },
+    { headerKey: keyOf('Economy'), functionId: ECO, ignoredEmpty: false },
   ];
   return next;
 }

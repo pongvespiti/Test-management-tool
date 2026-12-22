@@ -1958,9 +1958,11 @@ model CatalogFunction {
 /// A function as a workbook writes it, so that the import asks only once.
 model CatalogFunctionHeader {
   /// `catalogFunctionKey(group, name)` of the workbook.
-  headerKey  String @id @map("header_key")
+  headerKey    String  @id @map("header_key")
   /// Null = the column is ignored.
-  functionId Int?   @map("function_id")
+  functionId   Int?    @map("function_id")
+  /// Ignored while no cell of the column had a mark: asked again when one has.
+  ignoredEmpty Boolean @default(false) @map("ignored_empty")
 
   function CatalogFunction? @relation(fields: [functionId], references: [id], onDelete: Cascade)
 
