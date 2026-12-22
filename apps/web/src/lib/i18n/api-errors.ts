@@ -35,6 +35,13 @@ const NAMED: readonly [RegExp, (name: string) => string][] = [
   [/^Prefix (.+) is already used in this project$/, (n) => `คำนำหน้า ${n} ถูกใช้แล้วในโปรเจกต์นี้`],
   [/^Username (.+) is already used$/, (n) => `ชื่อผู้ใช้ ${n} ถูกใช้แล้ว`],
   [/^You already have a view named "(.+)"$/, (n) => `คุณมีมุมมองชื่อ "${n}" อยู่แล้ว`],
+  [/^The code (.+) exists already$/, (n) => `มีรหัส ${n} อยู่แล้ว`],
+  [/^Size (.+) is already in the list$/, (n) => `มีขนาด ${n} ในรายการแล้ว`],
+  [/^Size (.+) is retired: restore it first$/, (n) => `ขนาด ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`],
+  [
+    /^.+ is used by (\d+) model\(s\): retire it instead$/,
+    (n) => `มี ${n} รุ่นใช้อยู่ ให้เลิกใช้แทนการลบ`,
+  ],
   [/^"(.+)" is already used$/, (n) => `"${n}" ถูกใช้แล้ว`],
   [/^(.+) is not held by anyone$/, (n) => `${n} ไม่มีใครถืออยู่`],
   [/^(.+) changed hands, look again$/, (n) => `${n} เปลี่ยนผู้ถือแล้ว ดูอีกครั้ง`],

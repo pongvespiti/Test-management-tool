@@ -45,6 +45,20 @@ describe('translateApiMessage', () => {
     );
   });
 
+  it('words the refusals of the product catalog in Thai', () => {
+    const th = (m: string) => translateApiMessage('th', m);
+    expect(th('Model not found')).toBe('ไม่พบรุ่น');
+    expect(th('The code ACU25X exists already')).toBe('มีรหัส ACU25X อยู่แล้ว');
+    expect(th('Size 71 is already in the list')).toBe('มีขนาด 71 ในรายการแล้ว');
+    expect(th('Size 71 is retired: restore it first')).toBe(
+      'ขนาด 71 เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน',
+    );
+    expect(th('Size 71 is used by 3 model(s): retire it instead')).toBe(
+      'มี 3 รุ่นใช้อยู่ ให้เลิกใช้แทนการลบ',
+    );
+    expect(th('Someone else changed this record first')).toBe('มีคนอื่นแก้ข้อมูลนี้ก่อน');
+  });
+
   it('leaves these messages as they came in English', () => {
     expect(translateApiMessage('en', 'The run case has no step 4')).toBe(
       'The run case has no step 4',

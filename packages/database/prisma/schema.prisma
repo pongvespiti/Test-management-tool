@@ -272,6 +272,8 @@ model User {
   isAdmin            Boolean      @default(false) @map("is_admin")
   /// Lab technician: sees and works only on test stands (install / uninstall requests).
   isTechnician       Boolean      @default(false) @map("is_technician")
+  /// Member of the server team, set by an administrator. Never together with isTechnician.
+  isServerTeam       Boolean      @default(false) @map("is_server_team")
   isActive           Boolean      @default(true) @map("is_active")
   /// Signature picture (PNG / JPEG, ≤ 200 KB) used to sign test plans and reports.
   signature          Bytes?

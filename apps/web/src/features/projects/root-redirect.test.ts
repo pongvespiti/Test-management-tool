@@ -21,6 +21,11 @@ describe('startPath', () => {
     expect(startPath([a, archived], null)).toBe('/projects/1');
     expect(startPath([], null)).toBe('/projects');
   });
+
+  it('uses the page for people without a project only when there is none at all', () => {
+    expect(startPath([], 2, '/catalog')).toBe('/catalog');
+    expect(startPath([archived], null, '/catalog')).toBe('/projects');
+  });
 });
 
 describe('parseProjectId', () => {

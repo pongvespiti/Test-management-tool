@@ -1,5 +1,10 @@
 /** Thai wording of the fixed messages the API sends in its error envelope. */
 export const TH_API_ERRORS: Readonly<Record<string, string>> = {
+  'A chosen size does not exist': 'ไม่มีคลาส (ขนาด) ที่เลือก',
+  'Someone else changed this record first': 'มีคนอื่นแก้ข้อมูลนี้ก่อน',
+  'Technician accounts cannot open the product catalog': 'บัญชีช่างเปิดรายการผลิตภัณฑ์ไม่ได้',
+  'Only administrators and the leads and managers of a project can change the product catalog':
+    'เฉพาะผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์เท่านั้นที่แก้รายการผลิตภัณฑ์ได้',
   'A plan cannot copy itself': 'แผนทดสอบคัดลอกตัวเองไม่ได้',
   'A project needs at least one lead': 'โปรเจกต์ต้องมี lead อย่างน้อยหนึ่งคน',
   'A requirement was added meanwhile — try again': 'มีคนเพิ่มข้อกำหนดระหว่างนี้ — ลองอีกครั้ง',
@@ -9,6 +14,8 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'A suite does not belong to this project': 'ชุดทดสอบนี้ไม่ได้อยู่ในโปรเจกต์นี้',
   'A user cannot be both administrator and technician':
     'ผู้ใช้เป็นทั้งผู้ดูแลระบบและช่างพร้อมกันไม่ได้',
+  'A user cannot be both in the server team and technician':
+    'ผู้ใช้อยู่ทีม Server และเป็นช่างพร้อมกันไม่ได้',
   'A step can only be set for files on a run case': 'กำหนดขั้นตอนได้เฉพาะไฟล์ของเคสในรอบทดสอบ',
   'Only files of the run case or its test case can be copied into the defect':
     'คัดลอกเข้า defect ได้เฉพาะไฟล์ของเคสในรอบนี้หรือเคสทดสอบของมัน',
@@ -122,6 +129,9 @@ export const TH_API_THINGS: Readonly<Record<string, string>> = {
   'Environment list': 'รายการสภาพแวดล้อม',
   'Environment value': 'ค่าสภาพแวดล้อม',
   Link: 'ลิงก์',
+  Model: 'รุ่น',
+  Class: 'คลาส',
+  Size: 'ขนาด',
   Note: 'บันทึก',
   Notification: 'การแจ้งเตือน',
   Project: 'โปรเจกต์',

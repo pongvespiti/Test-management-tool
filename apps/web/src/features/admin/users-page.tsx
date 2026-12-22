@@ -49,7 +49,7 @@ import { translateNow, useT } from '@/lib/i18n';
 import { useRevokeUserTokens, useUpdateUser, useUsers } from '@/services/users';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
-import { GRAY, GREEN, ORANGE, VIOLET, type Tone } from '@/lib/status';
+import { GRAY, GREEN, ORANGE, TEAL, VIOLET, type Tone } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { SearchInput } from '@/components/common/list-controls';
@@ -252,13 +252,18 @@ export function UsersPage() {
                       </TableCell>
                       <TableCell>{u.email ?? '—'}</TableCell>
                       <TableCell>
-                        {u.isAdmin ? (
-                          <StatusPill tone={VIOLET}>{t('Administrator')}</StatusPill>
-                        ) : u.isTechnician ? (
-                          <StatusPill tone={GRAY}>{t('Technician · test stands')}</StatusPill>
-                        ) : (
-                          <span className="text-muted-foreground">{t('Project roles')}</span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {u.isAdmin ? (
+                            <StatusPill tone={VIOLET}>{t('Administrator')}</StatusPill>
+                          ) : u.isTechnician ? (
+                            <StatusPill tone={GRAY}>{t('Technician · test stands')}</StatusPill>
+                          ) : (
+                            <span className="text-muted-foreground">{t('Project roles')}</span>
+                          )}
+                          {u.isServerTeam && (
+                            <StatusPill tone={TEAL}>{t('Server team')}</StatusPill>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1.5">
@@ -349,7 +354,7 @@ export function UsersPage() {
         <Dialog open={dialog.opened} onOpenChange={(o) => !o && dialog.close()}>
           <DialogContent className="sm:max-w-[620px]">
             <DialogHeader>
-              <DialogTitle>{DIALOG_TITLES[dialog.target.kind]}</DialogTitle>
+              <DialogTitle>{t(DIALOG_TITLES[dialog.target.kind])}</DialogTitle>
               <DialogDescription className="sr-only">
                 {dialog.target.kind === 'create'
                   ? t('Create a local account with an initial password.')

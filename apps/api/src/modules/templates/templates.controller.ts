@@ -17,6 +17,7 @@ import { ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { PlaceholderReference } from '@tmt/excel';
 import {
   exportQuerySchema,
+  MAX_ID,
   testPlanExportQuerySchema,
   templateFieldsSchema,
   updateTemplateSchema,
@@ -38,7 +39,7 @@ import { PlanExportService } from './plan-export.service.js';
 import { TemplatesService } from './templates.service.js';
 
 /** `:templateId` of download/check: 0 is the built-in template. */
-const TEMPLATE_ID = { schema: z.coerce.number().int().min(0).max(2_147_483_647) } as const;
+const TEMPLATE_ID = { schema: z.coerce.number().int().min(0).max(MAX_ID) } as const;
 const UPLOAD_ERRORS = [
   'MULTIPART_REQUIRED',
   'FILE_REQUIRED',

@@ -62,10 +62,7 @@ describe('navigation config', () => {
   });
 
   it('shows the products first, then the workspace outside projects, and the admin section to admins only', () => {
-    expect(navSections(null, false, ALL).map((s) => s.title)).toEqual([
-      'Products',
-      'Workspace',
-    ]);
+    expect(navSections(null, false, ALL).map((s) => s.title)).toEqual(['Products', 'Workspace']);
     expect(navSections(null, true, ALL).map((s) => s.title)).toEqual([
       'Products',
       'Workspace',

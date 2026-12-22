@@ -15,6 +15,7 @@ export function toUserDTO(u: User): UserDTO {
     email: u.email,
     isAdmin: u.isAdmin,
     isTechnician: u.isTechnician,
+    isServerTeam: u.isServerTeam,
     isActive: u.isActive,
     mustChangePassword: u.mustChangePassword,
     lastLoginAt: iso(u.lastLoginAt),

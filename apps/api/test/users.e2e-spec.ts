@@ -55,6 +55,49 @@ describe('users', () => {
     expect((await alice.get('/auth/me')).status).toBe(401);
   });
 
+  it('lets only an administrator say who is in the server team', async () => {
+    const bob = await createUser(t.prisma, 'bob');
+    const url = `/users/${bob.id}`;
+    const own = await login(t, 'bob');
+    expect((await own.patch(url, { isServerTeam: true })).status).toBe(403);
+    expect((await own.get('/auth/me')).body.user.isServerTeam).toBe(false);
+    expect((await root.patch(url, { isServerTeam: true })).body.isServerTeam).toBe(true);
+    expect((await own.get('/auth/me')).body.user.isServerTeam).toBe(true);
+    // A change of something else keeps it.
+    expect((await root.patch(url, { displayName: 'Bob B' })).body.isServerTeam).toBe(true);
+    const log = await t.prisma.db.activityLog.findFirst({
+      where: {
+        entityType: 'user',
+        entityId: bob.id,
+        data: { path: ['isServerTeam'], equals: true },
+      },
+    });
+    expect(log).toMatchObject({ projectId: null, action: 'updated' });
+
+    const technician = await root.patch(url, { isTechnician: true });
+    expect([technician.status, technician.body.error.code]).toEqual([
+      422,
+      'SERVER_TEAM_TECHNICIAN',
+    ]);
+    // Swapping one for the other in a single change is fine.
+    const swapped = await root.patch(url, { isTechnician: true, isServerTeam: false });
+    expect(swapped.body).toMatchObject({ isTechnician: true, isServerTeam: false });
+  });
+
+  it('creates a member of the server team, but not one who is a technician', async () => {
+    const body = {
+      username: 'sam',
+      displayName: 'Sam',
+      password: 'Initial#2026',
+      isServerTeam: true,
+    };
+    const both = await root.post('/users', { ...body, isTechnician: true });
+    expect([both.status, both.body.error.code]).toEqual([422, 'SERVER_TEAM_TECHNICIAN']);
+    const created = await root.post('/users', body);
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ isServerTeam: true, isTechnician: false });
+  });
+
   it('serves the health check without authentication', async () => {
     const res = await anon(t).get('/api/health');
     expect(res.status).toBe(200);

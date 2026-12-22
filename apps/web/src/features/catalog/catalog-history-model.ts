@@ -35,7 +35,7 @@ export function historySubject(entry: CatalogHistoryEntryDTO, t: TFunction): str
 export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): string {
   switch (entry.action) {
     case 'created':
-      return t('Added');
+      return t('Added|history');
     case 'retired':
       return t('Retired');
     case 'restored':
@@ -66,7 +66,7 @@ function valueText(
   }
   if (key === 'retired') {
     if (values.retired === undefined) return null;
-    return values.retired ? t('Retired') : t('In use');
+    return values.retired ? t('Retired') : t('In use|catalog');
   }
   if (key === 'markets') return values.markets?.join(', ') || null;
   // The size of a class is already in the subject of the row.
@@ -105,6 +105,15 @@ export function historySentence(entry: CatalogHistoryEntryDTO, t: TFunction): st
       return t('{name} changed', { name });
   }
 }
+
+/** What a saved operation did: the action of its first row, or "Changed" for any edit. */
+export const operationAction = (
+  entries: readonly CatalogHistoryEntryDTO[],
+  t: TFunction,
+): string => {
+  const first = entries[0]!;
+  return first.action === 'updated' ? t('Changed') : historyAction(first, t);
+};
 
 /** The things one saved operation touched, each once, for its closed row. */
 export const operationSubjects = (

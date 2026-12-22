@@ -57,6 +57,7 @@ describe('UsersService', () => {
       password: 'Initial123',
       isAdmin: false,
       isTechnician: false,
+      isServerTeam: false,
     });
     const data = mock.db.user.create.mock.calls[0]![0].data as {
       username: string;
@@ -81,6 +82,7 @@ describe('UsersService', () => {
         password: 'Initial123',
         isAdmin: false,
         isTechnician: false,
+        isServerTeam: false,
       }),
     ).rejects.toMatchObject({ code: 'USERNAME_TAKEN' });
   });
@@ -98,6 +100,7 @@ describe('UsersService', () => {
     mock.db.user.findUnique.mockResolvedValue({
       isAdmin: false,
       isTechnician: false,
+      isServerTeam: false,
       _count: { memberships: 0 },
     } as never);
     mock.db.user.update.mockResolvedValue(userRow({ id: 2, isActive: false }));
@@ -114,16 +117,42 @@ describe('UsersService', () => {
         password: 'Initial123',
         isAdmin: true,
         isTechnician: true,
+        isServerTeam: false,
       }),
     ).rejects.toMatchObject({ code: 'ADMIN_TECHNICIAN' });
     mock.db.user.findUnique.mockResolvedValue({
       isAdmin: false,
       isTechnician: false,
+      isServerTeam: false,
       _count: { memberships: 2 },
     } as never);
     await expect(service.update(admin, 2, { isTechnician: true })).rejects.toMatchObject({
       code: 'USER_HAS_PROJECTS',
     });
+  });
+
+  it('refuses server team + technician, also when one of the two is already set', async () => {
+    await expect(
+      service.create(admin, {
+        username: 'tech',
+        displayName: 'Tech',
+        password: 'Initial123',
+        isAdmin: false,
+        isTechnician: true,
+        isServerTeam: true,
+      }),
+    ).rejects.toMatchObject({ code: 'SERVER_TEAM_TECHNICIAN' });
+    const stored = { isAdmin: false, isTechnician: false, isServerTeam: false };
+    const _count = { memberships: 0 };
+    mock.db.user.findUnique.mockResolvedValue({ ...stored, isServerTeam: true, _count } as never);
+    await expect(service.update(admin, 2, { isTechnician: true })).rejects.toMatchObject({
+      code: 'SERVER_TEAM_TECHNICIAN',
+    });
+    mock.db.user.findUnique.mockResolvedValue({ ...stored, isTechnician: true, _count } as never);
+    await expect(service.update(admin, 2, { isServerTeam: true })).rejects.toMatchObject({
+      code: 'SERVER_TEAM_TECHNICIAN',
+    });
+    expect(mock.db.user.update).not.toHaveBeenCalled();
   });
 
   it('answers USER_NOT_FOUND for unknown users', async () => {

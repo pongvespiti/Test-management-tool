@@ -195,3 +195,6 @@ export const CATALOG_MARKET_STATUS_TONES: Record<CatalogMarketStatus, Tone> = {
   current: GRAY,
   discontinued: { ...OUTLINE, dashed: false },
 };
+
+/** A retired catalog record: kept, but out of the pick lists. */
+export const CATALOG_RETIRED_TONE: Tone = OUTLINE;

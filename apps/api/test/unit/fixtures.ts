@@ -53,6 +53,7 @@ export function userRow(overrides: Partial<User> = {}): User {
     authProvider: 'local',
     isAdmin: false,
     isTechnician: false,
+    isServerTeam: false,
     isActive: true,
     signature: null,
     deviceTableView: null,

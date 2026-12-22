@@ -66,6 +66,59 @@ describe('project scope', () => {
     });
   });
 
+  describe('ProjectScope on the product catalog', () => {
+    const open = (pathname: string) => {
+      setNavigation({ pathname });
+      return renderWithProviders(
+        <ProjectScope>
+          <Current />
+        </ProjectScope>,
+      );
+    };
+
+    it('keeps the last opened project, on the list and on the page of a model', async () => {
+      for (const pathname of ['/catalog', '/catalog/7']) {
+        setLastProjectId(3);
+        fetchMock.mockImplementation(async () => jsonResponse(makeProject({ myRole: 'viewer' })));
+        const { unmount } = open(pathname);
+        expect(await screen.findByText('ACS:viewer')).toBeInTheDocument();
+        unmount();
+      }
+    });
+
+    it('has no project when none was opened before, and asks the server nothing', () => {
+      open('/catalog');
+      expect(screen.getByTestId('current')).toHaveTextContent('none');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([403, 404])('quietly forgets a project answered with %s', async (status) => {
+      setLastProjectId(3);
+      fetchMock.mockResolvedValue(apiError(status, 'PROJECT_NOT_FOUND', 'Project not found'));
+      open('/catalog');
+      await waitFor(() => expect(getLastProjectId()).toBeNull());
+      expect(screen.getByTestId('current')).toHaveTextContent('none');
+      expect(screen.queryByText('Project not found')).not.toBeInTheDocument();
+    });
+
+    it('remembers the project when the server merely fails', async () => {
+      setLastProjectId(3);
+      fetchMock.mockResolvedValue(apiError(503, 'DB_UNAVAILABLE', 'Database is not reachable'));
+      const { queryClient } = open('/catalog');
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(fetchMock).toHaveBeenCalled();
+      expect(getLastProjectId()).toBe(3);
+      expect(screen.getByTestId('current')).toHaveTextContent('none');
+    });
+
+    it('does not use it on other pages without a project', () => {
+      setLastProjectId(3);
+      open('/stands');
+      expect(screen.getByTestId('current')).toHaveTextContent('none');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
   describe('ProjectGate', () => {
     const gate = () =>
       renderWithProviders(

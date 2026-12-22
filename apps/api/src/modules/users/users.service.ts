@@ -16,10 +16,18 @@ import { ApiTokenService } from '../auth/api-token.service.js';
 import { hashPassword } from '../auth/password.js';
 import { SessionService } from '../auth/session.service.js';
 
-/** An administrator manages everything; a technician sees only the stands. Not both. */
-function assertRoles(isAdmin: boolean, isTechnician: boolean): void {
+type AccountFlags = Pick<UserDTO, 'isAdmin' | 'isTechnician' | 'isServerTeam'>;
+
+/** A technician sees only the stands, so cannot be administrator or in the server team as well. */
+function assertRoles({ isAdmin, isTechnician, isServerTeam }: AccountFlags): void {
   if (isAdmin && isTechnician) {
     throw unprocessable('ADMIN_TECHNICIAN', 'A user cannot be both administrator and technician');
+  }
+  if (isServerTeam && isTechnician) {
+    throw unprocessable(
+      'SERVER_TEAM_TECHNICIAN',
+      'A user cannot be both in the server team and technician',
+    );
   }
 }
 
@@ -60,7 +68,7 @@ export class UsersService {
   }
 
   async create(me: AuthUser, input: CreateUserInput): Promise<UserDTO> {
-    assertRoles(input.isAdmin, input.isTechnician);
+    assertRoles(input);
     const username = input.username.toLowerCase();
     const passwordHash = await hashPassword(input.password);
     try {
@@ -72,6 +80,7 @@ export class UsersService {
             email: input.email ?? null,
             isAdmin: input.isAdmin,
             isTechnician: input.isTechnician,
+            isServerTeam: input.isServerTeam,
             passwordHash,
             mustChangePassword: true,
           },
@@ -104,11 +113,20 @@ export class UsersService {
     return this.prisma.db.$transaction(async (tx) => {
       const current = await tx.user.findUnique({
         where: { id: userId },
-        select: { isAdmin: true, isTechnician: true, _count: { select: { memberships: true } } },
+        select: {
+          isAdmin: true,
+          isTechnician: true,
+          isServerTeam: true,
+          _count: { select: { memberships: true } },
+        },
       });
       if (!current) throw notFound('User', 'USER_NOT_FOUND');
       const isTechnician = input.isTechnician ?? current.isTechnician;
-      assertRoles(input.isAdmin ?? current.isAdmin, isTechnician);
+      assertRoles({
+        isAdmin: input.isAdmin ?? current.isAdmin,
+        isTechnician,
+        isServerTeam: input.isServerTeam ?? current.isServerTeam,
+      });
       if (isTechnician && !current.isTechnician && current._count.memberships > 0) {
         throw unprocessable(
           'USER_HAS_PROJECTS',
@@ -122,6 +140,7 @@ export class UsersService {
           ...(input.email !== undefined && { email: input.email }),
           ...(input.isAdmin !== undefined && { isAdmin: input.isAdmin }),
           ...(input.isTechnician !== undefined && { isTechnician: input.isTechnician }),
+          ...(input.isServerTeam !== undefined && { isServerTeam: input.isServerTeam }),
           ...(input.isActive !== undefined && { isActive: input.isActive }),
         },
       });

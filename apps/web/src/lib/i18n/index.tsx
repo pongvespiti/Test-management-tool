@@ -118,8 +118,11 @@ export function useRelativeTime(): (iso: string) => string {
   );
 }
 
+/** What `useT()` gives: for plain helpers that are handed `t` by a component. */
+export type TFunction = (text: string, values?: TextValues) => string;
+
 /** `t('Defects')` → "ข้อบกพร่อง" in Thai. */
-export function useT(): (text: string, values?: TextValues) => string {
+export function useT(): TFunction {
   const { locale } = useLocale();
   return useCallback(
     (text: string, values?: TextValues) => translate(locale, text, values),

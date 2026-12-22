@@ -36,9 +36,7 @@ export function RootRedirect() {
   useEffect(() => {
     if (projects.isPending) return;
     const emptyPath = catalogFirst ? routes.catalog : routes.projects;
-    router.replace(
-      startPath(projects.data ?? [], getLastProjectId(), emptyPath),
-    );
+    router.replace(startPath(projects.data ?? [], getLastProjectId(), emptyPath));
   }, [projects.isPending, projects.data, catalogFirst, router]);
 
   return <FullPageSpinner />;

@@ -25,6 +25,7 @@ export function makeUser(overrides: Partial<UserDTO> = {}): UserDTO {
     email: null,
     isAdmin: false,
     isTechnician: false,
+    isServerTeam: false,
     isActive: true,
     mustChangePassword: false,
     lastLoginAt: null,

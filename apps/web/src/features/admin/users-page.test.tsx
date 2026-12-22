@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { UserDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
+import { setCurrentLocale } from '@/lib/i18n/current';
 import { makeUser, renderWithProviders } from '@/test/render';
 import { apiError, mockApi, type ApiCall } from '../cases/test-utils';
 import { filterUsers, UsersPage } from './users-page';
@@ -80,6 +81,7 @@ describe('UsersPage', () => {
       email: null,
       isAdmin: true,
       isTechnician: false,
+      isServerTeam: false,
       password: password.value,
     });
     expect(within(dialog).getByText('dan.t')).toBeInTheDocument();
@@ -125,6 +127,7 @@ describe('UsersPage', () => {
       email: 'bob@example.com',
       isAdmin: true,
       isTechnician: false,
+      isServerTeam: false,
       isActive: true,
     });
 
@@ -133,6 +136,82 @@ describe('UsersPage', () => {
     expect(within(own).getByRole('switch', { name: 'Administrator' })).toBeDisabled();
     expect(within(own).getByRole('switch', { name: 'Active' })).toBeDisabled();
     expect(within(own).getByText('You cannot deactivate your own account')).toBeInTheDocument();
+  });
+
+  it('puts a user in the server team, also an administrator, and shows it in the list', async () => {
+    const { user, api } = renderPage({
+      'GET /users': [bob, { ...me, isServerTeam: true }],
+      'PATCH /users/1': me,
+    });
+    const meRow = (await screen.findByText('Ada Admin')).closest('tr')!;
+    expect(within(meRow).getByText('Administrator')).toBeInTheDocument();
+    expect(within(meRow).getByText('Server team')).toBeInTheDocument();
+    const bobRow = screen.getByText('Bob Tester').closest('tr')!;
+    expect(within(bobRow).queryByText('Server team')).not.toBeInTheDocument();
+
+    await openMenu(user, 'Bob Tester', 'Edit details');
+    await user.click(await screen.findByRole('switch', { name: 'Server team' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.find('PATCH', '/users/2')[0]?.body).toMatchObject({ isServerTeam: true }),
+    );
+
+    await openMenu(user, 'Ada Admin', 'Edit details');
+    const own = await screen.findByRole('switch', { name: 'Server team' });
+    expect(own).toBeChecked();
+    await user.click(own);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.find('PATCH', '/users/1')[0]?.body).toMatchObject({ isServerTeam: false }),
+    );
+  });
+
+  it('has the edit dialog in Thai', async () => {
+    setCurrentLocale('th');
+    localStorage.setItem('tmt.locale', 'th');
+    try {
+      const { user } = renderPage();
+      const row = (await screen.findByText('Bob Tester')).closest('tr')!;
+      await user.click(within(row).getByRole('button'));
+      await user.click(await screen.findByRole('menuitem', { name: 'แก้ไขข้อมูล' }));
+      const dialog = await screen.findByRole('dialog', { name: 'แก้ไขผู้ใช้' });
+      const names = within(dialog)
+        .getAllByRole('switch')
+        .map((x) => x.parentElement!.textContent);
+      expect(names).toHaveLength(4);
+      for (const name of names) expect(name).toMatch(/^[ก-๙]/);
+    } finally {
+      setCurrentLocale('en');
+      localStorage.removeItem('tmt.locale');
+    }
+  });
+
+  it('says at the server team field that a technician cannot be in it', async () => {
+    const refused = () =>
+      apiError(
+        422,
+        'SERVER_TEAM_TECHNICIAN',
+        'A user cannot be both in the server team and technician',
+      );
+    const { user, api } = renderPage({ 'PATCH /users/2': refused, 'POST /users': refused });
+    await openMenu(user, 'Bob Tester', 'Edit details');
+    const edit = within(await screen.findByRole('dialog', { name: 'Edit user' }));
+    await user.click(edit.getByRole('switch', { name: 'Technician' }));
+    await user.click(edit.getByRole('switch', { name: 'Server team' }));
+    await user.click(edit.getByRole('button', { name: 'Save' }));
+    expect(await edit.findByText(/both in the server team and technician/)).toBeInTheDocument();
+    expect(edit.getByRole('switch', { name: 'Server team' })).toBeInvalid();
+    await user.click(edit.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'New user' }));
+    const create = within(await screen.findByRole('dialog', { name: 'New user' }));
+    await user.type(create.getByLabelText('Username'), 'dan.t');
+    await user.type(create.getByLabelText('Display name'), 'Dan Tester');
+    await user.click(create.getByRole('checkbox', { name: 'Technician' }));
+    await user.click(create.getByRole('checkbox', { name: 'Server team' }));
+    await user.click(create.getByRole('button', { name: 'Create user' }));
+    expect(await create.findByText(/both in the server team and technician/)).toBeInTheDocument();
+    expect(api.find('POST', '/users')[0]!.body).toMatchObject({ isServerTeam: true });
   });
 
   it('resets a password', async () => {

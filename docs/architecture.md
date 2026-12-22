@@ -219,7 +219,8 @@ Reports added later, all computed on request (no stored aggregates):
   technician's year (`GET /stands/work`).
   Each step notifies the other side with a lab-wide notification (`notifications.project_id`
   null). Users with `is_technician` pass the auth guard only on routes marked `@TechnicianAllowed`
-  and cannot be project members, so they never see test cases.
+  and cannot be project members, so they never see test cases. `users.is_server_team`, also set by an
+  admin and never together with technician, limits nothing; it gives no right of its own yet.
 - **Notifications in the reader's language.** A notification stores its title and body as a
   message key with values (`notifications.message`, templates in `packages/shared/src/logic/messages.ts`);
   the web renders them in English or Thai, older rows keep their English text.

@@ -85,6 +85,7 @@ export async function createUser(
   opts: {
     isAdmin?: boolean;
     isTechnician?: boolean;
+    isServerTeam?: boolean;
     mustChangePassword?: boolean;
     isActive?: boolean;
   } = {},
@@ -97,6 +98,7 @@ export async function createUser(
       passwordHash: await passwordHash,
       isAdmin: opts.isAdmin ?? false,
       isTechnician: opts.isTechnician ?? false,
+      isServerTeam: opts.isServerTeam ?? false,
       isActive: opts.isActive ?? true,
       mustChangePassword: opts.mustChangePassword ?? false,
     },

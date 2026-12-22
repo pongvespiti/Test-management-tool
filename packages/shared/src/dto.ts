@@ -84,6 +84,8 @@ export interface UserDTO extends UserRef {
   isAdmin: boolean;
   /** Lab technician: sees only the test stands. */
   isTechnician: boolean;
+  /** Member of the server team, set by an administrator; gives no right of its own yet. */
+  isServerTeam: boolean;
   isActive: boolean;
   mustChangePassword: boolean;
   lastLoginAt: string | null;

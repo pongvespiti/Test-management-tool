@@ -13,6 +13,9 @@ export const CSRF_HEADER_VALUE = 'tmt';
 /** Personal API tokens start with this prefix (`Authorization: Bearer tmt_…`). */
 export const API_TOKEN_PREFIX = 'tmt_';
 
+/** Largest record id: ids are 32-bit integers in the database. */
+export const MAX_ID = 2_147_483_647;
+
 /** Default page size of paged lists (`?page&pageSize`). */
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 500;

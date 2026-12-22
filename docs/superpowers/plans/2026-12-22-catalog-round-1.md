@@ -8,7 +8,7 @@ belongs to round 1 and fixes the contract, so that API and web can be built side
 
 ## Not in round 1 (do not show empty places for it)
 
-SW/EEPROM sets, functions, import, app support, server features, server team flag, approvals, results,
+SW/EEPROM sets, functions, import, app support, server features, approvals, results,
 "needs attention", the summary strip and the other four menu entries. Columns, tabs, filters and buttons
 come with the round that fills them.
 
@@ -25,6 +25,7 @@ come with the round that fills them.
 - `ref_no` comes from a PostgreSQL sequence, so a number is never used twice: `FAM-01`, `FAM-02`, …, `FAM-100`.
 - The columns for the workbook, imports and proposals come with their rounds. That includes the reference class,
   `fitment`, `remote_code` and `manual_url`: only the import (round 3) fills or needs them.
+- `users.is_server_team` (boolean, default false), in its own migration `20261222010000_server_team`.
 
 ## Rules (pure functions in `packages/shared/src/logic/catalog/`, each with tests)
 
@@ -60,6 +61,10 @@ come with the round that fills them.
 | `PATCH`, `DELETE /catalog/classes/:id`, `POST …/retire`, `…/restore`                         | edit  |
 | `GET /catalog/history?modelId=&entityType=&entityId=` (newest first; each filter also alone) | read  |
 
+- **Server team.** The owner approved it for round 1 (the parent plan had it in round 6). An admin sets `isServerTeam` with
+  the existing `POST /users` and `PATCH /users/:id`; `UserDTO` returns it. Not together with `isTechnician`: 422
+  `SERVER_TEAM_TECHNICIAN`. In round 1 it gives no right: `catalogRights` does not know it, and the right to edit server
+  features comes with those features.
 - `PATCH` sends `updatedAt`; an older one gets 409 `CATALOG_CHANGED` with who changed it and when. The row is locked
   or the check is part of the update, so two editors can never both win.
 - On a class, `marketStatus: null` means "as the model"; a field that is not sent does not change.
@@ -91,10 +96,12 @@ come with the round that fills them.
 - Empty lists as in picture 3c, without the import button. 409: the typed values stay, with "Show the new value" and
   "Apply mine again". ⓘ help and Thai for everything.
 
+- User administration: the switch "Server team" when adding and editing a user, and a mark in the list.
+
 ## Acceptance
 
 1. A lead and a manager of any one project can edit; developer, tester and viewer read only and get 403 on every write;
-   a technician gets 403 on every catalog route.
+   a technician gets 403 on every catalog route. Only an admin sets the server team, and it adds no edit right yet.
 2. Two models with the same code in other letter case are refused, and so are two classes with the same code.
    The first model can be created on a migrated database without seed data.
 3. Every write leaves history rows with who, when, before and after; a failed write leaves none.

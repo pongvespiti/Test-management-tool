@@ -6,7 +6,7 @@ const caseIds = z.array(idSchema).max(MAX_CASE_SET_CASES);
 
 /** `GET …/case-sets?suiteId=` — all sets of the project, or those of one suite. */
 export const listCaseSetsQuerySchema = z.object({
-  suiteId: z.coerce.number().int().positive().optional(),
+  suiteId: idSchema.optional(),
 });
 export type ListCaseSetsQuery = z.infer<typeof listCaseSetsQuerySchema>;
 

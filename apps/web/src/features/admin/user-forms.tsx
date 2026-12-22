@@ -44,6 +44,9 @@ import { formResolver, generatePassword } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 
+const SERVER_TEAM_TEXT =
+  'Marks a member of the server team. It gives no extra rights yet. A technician cannot be in it.';
+
 /** Password field with a "Generate" button next to it. */
 function GeneratedPasswordField<V extends FieldValues>({
   form,
@@ -179,6 +182,7 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
       email: '',
       isAdmin: false,
       isTechnician: false,
+      isServerTeam: false,
       password: initialPassword,
     },
   });
@@ -196,6 +200,8 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
         form.setError('username', { message: 'This username is already taken' });
       else if (err instanceof ApiError && err.code === 'ADMIN_TECHNICIAN')
         form.setError('isTechnician', { message: err.message });
+      else if (err instanceof ApiError && err.code === 'SERVER_TEAM_TECHNICIAN')
+        form.setError('isServerTeam', { message: err.message });
       else notifyError(err, 'Could not create the user');
     }
   });
@@ -302,6 +308,26 @@ export function CreateUserForm({ onDone }: { onDone: () => void }) {
             </FormItem>
           )}
         />
+        <FormField
+          control={form.control}
+          name="isServerTeam"
+          render={({ field }) => (
+            <FormItem className="flex items-start gap-3">
+              <FormControl>
+                <Checkbox
+                  checked={field.value === true}
+                  onCheckedChange={(c) => field.onChange(c === true)}
+                  className="mt-0.5"
+                />
+              </FormControl>
+              <div className="grid gap-1">
+                <FormLabel>{t('Server team')}</FormLabel>
+                <FormDescription>{t(SERVER_TEAM_TEXT)}</FormDescription>
+                <FormMessage />
+              </div>
+            </FormItem>
+          )}
+        />
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={onDone}>
             {t('Cancel')}
@@ -328,6 +354,7 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
       email: user.email ?? '',
       isAdmin: user.isAdmin,
       isTechnician: user.isTechnician,
+      isServerTeam: user.isServerTeam,
       isActive: user.isActive,
     },
   });
@@ -343,6 +370,8 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
         (err.code === 'ADMIN_TECHNICIAN' || err.code === 'USER_HAS_PROJECTS')
       )
         form.setError('isTechnician', { message: err.message });
+      else if (err instanceof ApiError && err.code === 'SERVER_TEAM_TECHNICIAN')
+        form.setError('isServerTeam', { message: err.message });
       else notifyError(err, 'Could not update the user');
     }
   });
@@ -397,6 +426,7 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
                 ? 'You cannot change this for your own account'
                 : 'Sees only the test stands; cannot be in projects',
             },
+            { name: 'isServerTeam', label: 'Server team', description: SERVER_TEAM_TEXT },
             {
               name: 'isActive',
               label: 'Active',
@@ -416,13 +446,13 @@ export function EditUserForm({ user, onDone }: { user: UserDTO; onDone: () => vo
                   <Switch
                     checked={field.value === true}
                     onCheckedChange={field.onChange}
-                    disabled={isSelf}
+                    disabled={isSelf && s.name !== 'isServerTeam'}
                     className="mt-0.5"
                   />
                 </FormControl>
                 <div className="grid gap-1">
-                  <FormLabel>{s.label}</FormLabel>
-                  <FormDescription>{s.description}</FormDescription>
+                  <FormLabel>{t(s.label)}</FormLabel>
+                  <FormDescription>{t(s.description)}</FormDescription>
                   <FormMessage />
                 </div>
               </FormItem>

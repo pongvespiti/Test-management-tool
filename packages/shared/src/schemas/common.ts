@@ -1,8 +1,21 @@
 import { z } from 'zod';
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, NO_ASSIGNEE, NO_FIXING_TEAM } from '../constants';
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_ID,
+  MAX_PAGE_SIZE,
+  NO_ASSIGNEE,
+  NO_FIXING_TEAM,
+} from '../constants';
 
-/** Positive integer id from a path param or JSON body. */
-export const idSchema = z.coerce.number().int().positive();
+/** Record id from a path param, query string or JSON body; one the database cannot hold is refused. */
+export const idSchema = z.coerce.number().int().positive().max(MAX_ID);
+
+/** One id of a comma separated list: digits only. */
+const idText = z
+  .string()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .pipe(z.number().int().positive().max(MAX_ID));
 
 /** Optional free text; empty strings become null so "cleared" fields are stored as NULL. */
 export const optionalText = (max: number) =>
@@ -53,9 +66,7 @@ export const idCsv = z
       .map((x) => x.trim())
       .filter(Boolean),
   )
-  .pipe(
-    z.array(z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive())).min(1),
-  );
+  .pipe(z.array(idText).min(1));
 
 /** Comma separated list in a query string (`?status=new,open`). */
 export const csvList = <T extends z.ZodType<unknown, string>>(item: T) =>
@@ -71,12 +82,9 @@ export const csvList = <T extends z.ZodType<unknown, string>>(item: T) =>
 
 /** Ids and/or one "nobody" word in a query string (`?fixingTeamId=none,3`). */
 const idOrNoneCsv = <N extends string>(none: N) =>
-  csvList(
-    z.union([
-      z.literal(none),
-      z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),
-    ]),
-  ).pipe(z.array(z.union([z.literal(none), z.number()])).min(1));
+  csvList(z.union([z.literal(none), idText])).pipe(
+    z.array(z.union([z.literal(none), z.number()])).min(1),
+  );
 
 /** Fixing teams in a query string: team ids and/or `none` (`?fixingTeamId=none,3`). */
 export const teamCsv = idOrNoneCsv(NO_FIXING_TEAM);

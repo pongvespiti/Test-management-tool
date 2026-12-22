@@ -19,6 +19,16 @@ export const TH_ADMIN: Readonly<Record<string, string>> = {
   Technician: 'ช่าง',
   'Sees only the test stands and handles install / uninstall requests; no projects or test cases':
     'เห็นเฉพาะสแตนด์ทดสอบและรับคำขอติดตั้ง / ถอดแอร์ ไม่เห็นโปรเจกต์หรือเทสต์เคส',
+  'Server team': 'ทีม Server',
+  'Marks a member of the server team. It gives no extra rights yet. A technician cannot be in it.':
+    'ระบุว่าอยู่ทีม Server ตอนนี้ยังไม่ได้สิทธิ์เพิ่ม และบัญชีช่างอยู่ทีมนี้ไม่ได้',
+  'You cannot remove your own administrator rights': 'ถอนสิทธิ์ผู้ดูแลระบบของตัวเองไม่ได้',
+  'You cannot change this for your own account': 'เปลี่ยนค่านี้ในบัญชีของตัวเองไม่ได้',
+  'Sees only the test stands; cannot be in projects':
+    'เห็นเฉพาะสแตนด์ทดสอบ และอยู่ในโปรเจกต์ไม่ได้',
+  'You cannot deactivate your own account': 'ปิดบัญชีของตัวเองไม่ได้',
+  'Inactive users cannot sign in; their history is kept':
+    'บัญชีที่ปิดเข้าสู่ระบบไม่ได้ แต่ประวัติยังอยู่',
   'Create user': 'สร้างผู้ใช้',
   'Usernames cannot be changed': 'เปลี่ยนชื่อผู้ใช้ไม่ได้',
   'Password reset': 'รีเซ็ตรหัสผ่าน',
@@ -29,6 +39,7 @@ export const TH_ADMIN: Readonly<Record<string, string>> = {
   "Local accounts. Project roles are given on each project's Members page.":
     'บัญชีในระบบ บทบาทในแต่ละโปรเจกต์กำหนดที่หน้าสมาชิกของโปรเจกต์นั้น',
   'New user': 'ผู้ใช้ใหม่',
+  'Edit user': 'แก้ไขผู้ใช้',
   'Search users': 'ค้นหาผู้ใช้',
   'Search name, username or email': 'ค้นหาชื่อ ชื่อผู้ใช้ หรืออีเมล',
   'Show inactive ({inactiveCount})': 'แสดงบัญชีที่ปิด ({inactiveCount})',

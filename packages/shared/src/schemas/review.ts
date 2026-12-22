@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ID } from '../constants';
 
 /** Topic key of the test plan document's own review (suite names cannot start with `@`). */
 export const PLAN_REVIEW_TOPIC = '@plan';
@@ -9,7 +10,7 @@ export type ReviewTopicInput = z.infer<typeof reviewTopicSchema>;
 
 export const approveReviewSchema = reviewTopicSchema.extend({
   /** Admins approving for a manager who agreed outside TMT. */
-  forUserId: z.number().int().positive().optional(),
+  forUserId: z.number().int().positive().max(MAX_ID).optional(),
 });
 export type ApproveReviewInput = z.infer<typeof approveReviewSchema>;
 

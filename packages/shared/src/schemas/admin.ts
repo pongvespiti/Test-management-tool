@@ -40,6 +40,8 @@ export const createUserSchema = z.object({
   isAdmin: z.boolean().default(false),
   /** Lab technician: works only on test stands; cannot be an admin or a project member. */
   isTechnician: z.boolean().default(false),
+  /** Member of the server team; cannot be a technician. */
+  isServerTeam: z.boolean().default(false),
   password: passwordSchema,
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
@@ -53,6 +55,7 @@ export const updateUserSchema = z.object({
     .optional(),
   isAdmin: z.boolean().optional(),
   isTechnician: z.boolean().optional(),
+  isServerTeam: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

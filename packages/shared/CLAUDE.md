@@ -23,6 +23,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   (`isCatalogModelCode`, `catalogCodeKey` = what counts as the same code, `catalogClassCode`, `catalogRefNo`),
   `markets.ts`, `rights.ts` (`catalogRights`: exactly lead or manager, never by rank), `status.ts`,
   `list-filter.ts` (list and quick view counts), `history.ts` (one row per changed value, grouped by operation).
+- Record ids: use `idSchema` / `idCsv` (up to `MAX_ID`, the 32-bit limit of the database), never a bare positive number.
 - Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
 

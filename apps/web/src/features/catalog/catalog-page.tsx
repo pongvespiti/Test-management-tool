@@ -1,0 +1,128 @@
+'use client';
+
+import { filterCatalogModels, type CatalogMarketStatus } from '@tmt/shared';
+import { AirVent, ListTree, Plus } from 'lucide-react';
+import { useMemo } from 'react';
+import { EmptyState } from '@/components/common/empty-state';
+import { QueryState } from '@/components/common/error-alert';
+import { PageHeader } from '@/components/common/page-header';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { useDisclosure } from '@/hooks/use-disclosure';
+import { useModalTarget } from '@/hooks/use-modal-target';
+import { pluralize } from '@/lib/format';
+import { useT } from '@/lib/i18n';
+import { useCatalogModels } from '@/services/catalog';
+import { useOptions } from '@/services/options';
+import { CatalogFilterBar } from './catalog-filter-bar';
+import { isFilteringCatalog, sortCatalogModels } from './catalog-list-model';
+import { CatalogTable } from './catalog-table';
+import { ManageListsDialog } from './manage-lists-dialog';
+import { ModelFormDialog } from './model-form-dialog';
+import { useCanEditCatalog } from './use-catalog-rights';
+import { useCatalogUrlState } from './use-catalog-url-state';
+
+const NO_STATUSES: CatalogMarketStatus[] = [];
+const ICON = <AirVent className="size-6" strokeWidth={1.6} />;
+
+/** Route `/catalog`: the AC models all projects share. */
+export function CatalogPage() {
+  const t = useT();
+  const canEdit = useCanEditCatalog();
+  const statuses = useOptions().data?.values.catalogMarketStatuses ?? NO_STATUSES;
+  const query = useCatalogModels();
+  const state = useCatalogUrlState(statuses);
+  const adding = useModalTarget<null>();
+  const [listsOpen, lists] = useDisclosure();
+
+  const { filter, sort } = state;
+  const all = query.data;
+  const visible = useMemo(
+    () => sortCatalogModels(filterCatalogModels(all ?? [], filter), sort, statuses),
+    [all, filter, sort, statuses],
+  );
+  const empty = all?.length === 0;
+  /** Without filters the list holds the models in use; the filter "Retired models" the others. */
+  const listed = (all ?? []).filter((m) => (m.retiredAt !== null) === filter.retired).length;
+
+  return (
+    <>
+      <PageHeader
+        title="AC models"
+        help="catalog"
+        subtitle={
+          empty
+            ? t('One list for all projects. No AC models yet.')
+            : t('One list for all projects.')
+        }
+        actions={
+          canEdit && (
+            <>
+              <Button variant="outline" onClick={lists.open}>
+                <ListTree /> {t('Manage lists')}
+              </Button>
+              <Button onClick={() => adding.open(null)}>
+                <Plus /> {t('Add model')}
+              </Button>
+            </>
+          )
+        }
+      />
+      <Card className="gap-0 overflow-hidden py-0">
+        {!empty && <CatalogFilterBar models={all} statuses={statuses} state={state} />}
+        <div className={empty ? undefined : 'border-t'}>
+          <QueryState query={query}>
+            {empty ? (
+              <EmptyState
+                icon={ICON}
+                title="No AC models yet"
+                description={
+                  canEdit
+                    ? t('Add the first model. Every project can then use it.')
+                    : t('A lead or manager adds the models.')
+                }
+                action={
+                  canEdit && (
+                    <Button variant="outline" onClick={() => adding.open(null)}>
+                      <Plus /> {t('Add model')}
+                    </Button>
+                  )
+                }
+              />
+            ) : visible.length === 0 ? (
+              <EmptyState
+                compact
+                icon={ICON}
+                title={t('No models match')}
+                action={
+                  isFilteringCatalog(filter) && (
+                    <Button variant="outline" onClick={state.clearFilters}>
+                      {t('Clear filters')}
+                    </Button>
+                  )
+                }
+              />
+            ) : (
+              <CatalogTable models={visible} sort={sort} onSort={state.setSort} />
+            )}
+          </QueryState>
+        </div>
+        <p
+          role="status"
+          className={
+            all && !empty ? 'border-t px-5 py-3 text-[13px] text-muted-foreground' : 'sr-only'
+          }
+        >
+          {all &&
+            !empty &&
+            t('{shown} of {models}', {
+              shown: visible.length,
+              models: pluralize(listed, 'model'),
+            })}
+        </p>
+      </Card>
+      {adding.opened && <ModelFormDialog key={adding.key} model={null} onClose={adding.close} />}
+      {listsOpen && <ManageListsDialog onClose={lists.close} />}
+    </>
+  );
+}

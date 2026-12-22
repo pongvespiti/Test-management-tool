@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_ID } from '../constants';
 import { idSchema, optionalLine, optionalText, queryBool, requiredLine } from './common';
 
 /** Multipart text fields sent with a template upload. */
@@ -27,17 +28,17 @@ export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
 
 export const exportQuerySchema = z.object({
   /** 0 or omitted = plan's template, else project default, else built-in. */
-  templateId: z.coerce.number().int().min(0).optional(),
+  templateId: z.coerce.number().int().min(0).max(MAX_ID).optional(),
   /** Only the runs of this topic or sub-topic (one report per sub-topic, a sheet per run). */
   topic: z.string().trim().min(1).max(200).optional(),
   /** Only this test run (one report per run). */
-  runId: z.coerce.number().int().positive().optional(),
+  runId: idSchema.optional(),
 });
 export type ExportQuery = z.infer<typeof exportQuerySchema>;
 
 /** Test plan form: `templateId` 0/omitted = built-in layout, else that template. */
 export const testPlanExportQuerySchema = z.object({
-  templateId: z.coerce.number().int().min(0).optional(),
+  templateId: z.coerce.number().int().min(0).max(MAX_ID).optional(),
   /** Leave the Approve / Check / Make boxes empty, to sign by hand. */
   blank: queryBool.optional(),
 });
@@ -62,7 +63,7 @@ export type AttachmentTargetInput = z.infer<typeof listAttachmentsQuerySchema>;
 
 /** Upload fields: the target plus, for run cases, the step (0-based) the file belongs to. */
 export const attachmentFieldsSchema = listAttachmentsQuerySchema.extend({
-  stepIndex: z.coerce.number().int().min(0).optional(),
+  stepIndex: z.coerce.number().int().min(0).max(MAX_ID).optional(),
 });
 export type AttachmentFieldsInput = z.infer<typeof attachmentFieldsSchema>;
 

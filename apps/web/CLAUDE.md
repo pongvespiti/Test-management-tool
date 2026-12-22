@@ -158,6 +158,31 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
+## Product catalog (round 1)
+
+- Routes `/catalog` (`catalog-page.tsx`) and `/catalog/<id>?tab=classes|status|history`
+  (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
+  refused one, refreshes `qk.catalog`). The pages belong to no project: the shell keeps the last
+  opened project there (`project-scope.tsx`), and a person without a project starts on `/catalog`.
+- Rights come from the server: `useCanEditCatalog()` reads `me.catalog.edit`. Never use
+  `useProject().can()` here.
+- Filters, sort, counts and history grouping are pure functions of `@tmt/shared`; the web keeps
+  their state in the address (`use-catalog-url-state.ts`). Markets and gens to choose from are the
+  values the models already use, plus what is typed in `AddValue`.
+- 409 `CATALOG_CHANGED`: the form keeps its values and shows `ChangedNotice`. "Apply mine again"
+  sends only the person's own changes on top of the newest record (`applyMine` in
+  `model-form-model.ts`). A new catalog form must do the same.
+- Server team: the administrator sets `isServerTeam` on the Users page (`user-forms.tsx`; pill in the
+  Access column). It gives no right yet; never with technician (422 `SERVER_TEAM_TECHNICIAN`).
+- Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and
+  `RetiredPill`. Thai in `lib/i18n/th/catalog.ts` (`New|market`, `Added|history` …).
+
+## Focus after a dialog
+
+- `components/ui/restore-focus.tsx` gives the focus back for every Dialog, AlertDialog and Sheet: to
+  the opener, for a menu item to the button of its menu, and to `<main>` when the opener is gone.
+  Do not add `onCloseAutoFocus` in features for this.
+
 ## Pending here
 
 - Manuals and slides already mention "Other work" (B16 done). Stands: request kind `other` (free title, stand optional) is in `stand-forms.tsx`, `stand-requests.tsx`, `stand-history.tsx`.

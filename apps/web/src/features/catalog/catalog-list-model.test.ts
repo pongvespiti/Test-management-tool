@@ -1,0 +1,81 @@
+import { describe, expect, it } from '@jest/globals';
+import { CATALOG_MARKET_STATUSES, DEFAULT_CATALOG_MODEL_FILTER } from '@tmt/shared';
+import {
+  catalogFilterOf,
+  catalogFilterParams,
+  catalogQuickViews,
+  catalogSortOf,
+  isFilteringCatalog,
+  sortCatalogModels,
+} from './catalog-list-model';
+import { makeModel } from './test-fixtures';
+
+const filterOf = (query: string) =>
+  catalogFilterOf(new URLSearchParams(query), CATALOG_MARKET_STATUSES);
+
+describe('filters in the address', () => {
+  it('reads every filter and ignores a status the server does not know', () => {
+    expect(filterOf('q=acu&view=new&market=TH,VN,TH&gen=Gen+4&retired=true')).toEqual({
+      q: 'acu',
+      view: 'new',
+      markets: ['TH', 'VN'],
+      gen: 'Gen 4',
+      retired: true,
+    });
+    expect(filterOf('view=sold')).toEqual(DEFAULT_CATALOG_MODEL_FILTER);
+  });
+
+  it('writes only what changed and removes empty values', () => {
+    expect(catalogFilterParams({ markets: ['TH', 'VN'] })).toEqual({ market: 'TH,VN' });
+    expect(catalogFilterParams({ view: 'new' })).toEqual({ view: 'new' });
+    expect(catalogFilterParams({ view: 'all', markets: [], gen: null, retired: false })).toEqual({
+      view: null,
+      market: null,
+      gen: null,
+      retired: null,
+    });
+    expect(catalogFilterParams({ retired: true })).toEqual({ retired: 'true' });
+  });
+
+  it('knows whether anything is filtered', () => {
+    expect(isFilteringCatalog(DEFAULT_CATALOG_MODEL_FILTER)).toBe(false);
+    for (const query of ['q=a', 'view=new', 'market=TH', 'gen=Gen+4', 'retired=true'])
+      expect([query, isFilteringCatalog(filterOf(query))]).toEqual([query, true]);
+  });
+
+  it('has a quick view per status after All', () => {
+    expect(catalogQuickViews(CATALOG_MARKET_STATUSES)).toEqual([
+      'all',
+      'new',
+      'current',
+      'discontinued',
+    ]);
+  });
+});
+
+describe('sorting', () => {
+  const a = makeModel({ id: 1, code: 'ACK**A', refNo: 'FAM-10', gen: 'Gen 10' });
+  const b = makeModel({
+    id: 2,
+    code: 'ACN**F',
+    refNo: 'FAM-02',
+    gen: 'Gen 4',
+    marketStatus: 'new',
+  });
+  const c = makeModel({ id: 3, code: 'ACU**X', refNo: 'FAM-07', gen: 'Gen 4' });
+  const order = (query: string) =>
+    sortCatalogModels(
+      [c, a, b],
+      catalogSortOf(new URLSearchParams(query)),
+      CATALOG_MARKET_STATUSES,
+    ).map((m) => m.id);
+
+  it('sorts by code without a choice, and by each column with numbers in reading order', () => {
+    expect(order('')).toEqual([1, 2, 3]);
+    expect(order('sort=nothing')).toEqual([1, 2, 3]);
+    expect(order('sort=code&dir=desc')).toEqual([3, 2, 1]);
+    expect(order('sort=ref')).toEqual([2, 3, 1]);
+    expect(order('sort=gen&dir=desc')).toEqual([1, 2, 3]);
+    expect(order('sort=status')).toEqual([2, 1, 3]);
+  });
+});

@@ -96,8 +96,8 @@ export type UpdateStandBookingInput = z.infer<typeof updateStandBookingSchema>;
 export const listStandBookingsQuerySchema = z.object({
   from: isoDate.optional(),
   to: isoDate.optional(),
-  standId: z.coerce.number().int().positive().optional(),
-  projectId: z.coerce.number().int().positive().optional(),
+  standId: idSchema.optional(),
+  projectId: idSchema.optional(),
   /** Matches the model, the stand code or the project key. */
   q: z.string().trim().max(80).optional(),
 });
@@ -133,7 +133,7 @@ export const listStandRequestsQuerySchema = z.object({
   /** `mine` = assigned to me (technician) or made by me. */
   scope: z.enum(['mine', 'all']).default('mine'),
   status: z.enum([...STAND_REQUEST_STATUSES, 'open']).optional(),
-  standId: z.coerce.number().int().positive().optional(),
+  standId: idSchema.optional(),
 });
 export type ListStandRequestsQuery = z.infer<typeof listStandRequestsQuerySchema>;
 
@@ -163,8 +163,8 @@ export type StandImportFields = z.infer<typeof standImportFieldsSchema>;
 export const listStandEventsQuerySchema = z.object({
   /** Matches the model before or after, the stand code or the project key. */
   q: z.string().trim().max(80).optional(),
-  standId: z.coerce.number().int().positive().optional(),
-  actorId: z.coerce.number().int().positive().optional(),
+  standId: idSchema.optional(),
+  actorId: idSchema.optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),
   limit: z.coerce.number().int().min(1).max(1000).default(300),
@@ -172,7 +172,7 @@ export const listStandEventsQuerySchema = z.object({
 export type ListStandEventsQuery = z.infer<typeof listStandEventsQuerySchema>;
 
 export const technicianWorkQuerySchema = z.object({
-  technicianId: z.coerce.number().int().positive(),
+  technicianId: idSchema,
   year: z.coerce.number().int().min(2000).max(2100),
 });
 export type TechnicianWorkQuery = z.infer<typeof technicianWorkQuerySchema>;
@@ -185,7 +185,7 @@ export const resolveStandIssueSchema = z.object({ note: optionalLine(1000) });
 export type ResolveStandIssueInput = z.infer<typeof resolveStandIssueSchema>;
 
 export const listStandIssuesQuerySchema = z.object({
-  standId: z.coerce.number().int().positive().optional(),
+  standId: idSchema.optional(),
   status: z.enum(['open', 'resolved', 'all']).default('open'),
 });
 export type ListStandIssuesQuery = z.infer<typeof listStandIssuesQuerySchema>;

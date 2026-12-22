@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_MATRIX_BUILDS } from '../constants';
-import { requiredLine } from './common';
+import { idSchema, requiredLine } from './common';
 import { reportScopeSchema } from './execution';
 
 /** Built-in dimensions next to the environment labels (they start with "@" so no label clashes). */
@@ -88,6 +88,6 @@ export const reportBuildMatrixQuerySchema = z.object({
     .regex(/^[1-9]\d{0,9}(,[1-9]\d{0,9})*$/, 'Use a list of build ids, e.g. 3,5')
     .transform((v) => [...new Set(v.split(',').map(Number))])
     .pipe(z.array(z.number().int()).min(2).max(MAX_MATRIX_BUILDS)),
-  suiteId: z.coerce.number().int().positive().optional(),
+  suiteId: idSchema.optional(),
 });
 export type ReportBuildMatrixQuery = z.infer<typeof reportBuildMatrixQuerySchema>;
