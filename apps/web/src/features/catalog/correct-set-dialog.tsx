@@ -20,6 +20,7 @@ import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { ChangedNotice } from './changed-notice';
 import { FieldLabel } from './field-label';
+import { NOTICE_FOCUS } from './focus-notice';
 import { IdFields, RecordedIds } from './id-grid';
 import { OtherClassesField } from './other-classes-field';
 import { periodDifferences } from './set-differences';
@@ -130,13 +131,22 @@ export function CorrectSetDialog({
               )}
             />
             {refused && <LabelNotice details={refused} />}
-            {lookAgain && !save.conflict && (
-              <Alert variant="warning">
+            {lookAgain && set.data && !save.conflict && (
+              <Alert variant="warning" {...NOTICE_FOCUS} className="outline-none">
                 <TriangleAlert />
-                <AlertTitle>{t('Check the other classes again')}</AlertTitle>
+                <AlertTitle>
+                  {t(
+                    others.length > 0
+                      ? 'Check the other classes again'
+                      : 'Only {code} is corrected now',
+                    { code: opened.code },
+                  )}
+                </AlertTitle>
                 <AlertDescription>
                   {t(
-                    'The classes that share this record changed, so some of your ticks were removed. Nothing is saved yet.',
+                    others.length > 0
+                      ? 'The classes that share this record changed, so some of your ticks were removed. Nothing is saved yet.'
+                      : 'The other classes you ticked do not have this record any more. Nothing is saved yet.',
                   )}
                 </AlertDescription>
               </Alert>
@@ -150,7 +160,7 @@ export function CorrectSetDialog({
                   onApply={applyMine}
                 />
               ) : (
-                <Alert variant="warning">
+                <Alert variant="warning" {...NOTICE_FOCUS} className="outline-none">
                   <TriangleAlert />
                   <AlertTitle>{t('Somebody else changed this record')}</AlertTitle>
                   <AlertDescription>

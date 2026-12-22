@@ -193,8 +193,8 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
 
   // Tab "Classes and SW/EEPROM"
   'Classes and SW/EEPROM': 'คลาสและ SW/EEPROM',
-  'SW ID': 'เลข SW',
-  'EEPROM ID': 'เลข EEPROM',
+  'SW ID': 'SW ID',
+  'EEPROM ID': 'EEPROM ID',
   'Used, label': 'ช่วงที่ใช้และป้าย',
   'Typed by {name}': '{name} กรอก',
   'now|period': 'ปัจจุบัน',
@@ -263,6 +263,9 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'The class was retired meanwhile. Restore it first.':
     'คลาสหรือรุ่นนี้เพิ่งถูกเลิกใช้ ให้นำกลับมาใช้ก่อน',
   'Check the other classes again': 'ตรวจคลาสอื่นอีกครั้ง',
+  'Only {code} is corrected now': 'ตอนนี้จะแก้เฉพาะ {code}',
+  'The other classes you ticked do not have this record any more. Nothing is saved yet.':
+    'คลาสอื่นที่คุณติ๊กไว้ไม่ได้ใช้เลขชุดนี้แล้ว ยังไม่มีอะไรถูกบันทึก',
   'The classes that share this record changed, so some of your ticks were removed. Nothing is saved yet.':
     'คลาสที่ใช้ข้อมูลเดียวกันเปลี่ยนไปแล้ว บางคลาสที่เลือกไว้จึงถูกยกเลิก ยังไม่ได้บันทึก',
   'The period you were correcting is no longer there. Nothing was saved. Close this and look at the class again.':

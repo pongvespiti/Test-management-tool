@@ -183,12 +183,17 @@ function OpenedRows({
   const t = useT();
   const previous = cls.periods.filter((p) => p.validTo !== null);
   const columns = canEdit ? 8 : 7;
+  /** A reader has nothing to add: no empty row below the previous sets. */
+  const hasFooter = onAdd !== undefined || previous.length === 0;
   return (
     <>
-      {previous.map((period) => {
+      {previous.map((period, i) => {
         const next = cls.periods[cls.periods.indexOf(period) - 1];
         return (
-          <TableRow key={period.id} className="border-b-0">
+          <TableRow
+            key={period.id}
+            className={hasFooter || i < previous.length - 1 ? 'border-b-0' : undefined}
+          >
             <TableCell className="py-3 pr-2 pl-10 align-top text-[13px] font-semibold whitespace-normal">
               {t('Previous set')}
             </TableCell>
@@ -209,27 +214,29 @@ function OpenedRows({
           </TableRow>
         );
       })}
-      <TableRow>
-        <TableCell colSpan={columns} className="pt-1 pr-5 pb-3.5 pl-10 whitespace-normal">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
-            {previous.length === 0 && <span>{t('No previous sets.')}</span>}
-            {onAdd && (
-              <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-foreground"
-                  aria-label={t('Add new set: {code}', { code: cls.code })}
-                  onClick={onAdd}
-                >
-                  <Plus /> {t('Add new set')}
-                </Button>
-                <span>{t('For a unit that now has other IDs.')}</span>
-              </>
-            )}
-          </div>
-        </TableCell>
-      </TableRow>
+      {hasFooter && (
+        <TableRow>
+          <TableCell colSpan={columns} className="pt-1 pr-5 pb-3.5 pl-10 whitespace-normal">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
+              {previous.length === 0 && <span>{t('No previous sets.')}</span>}
+              {onAdd && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-foreground"
+                    aria-label={t('Add new set: {code}', { code: cls.code })}
+                    onClick={onAdd}
+                  >
+                    <Plus /> {t('Add new set')}
+                  </Button>
+                  <span>{t('For a unit that now has other IDs.')}</span>
+                </>
+              )}
+            </div>
+          </TableCell>
+        </TableRow>
+      )}
     </>
   );
 }

@@ -545,6 +545,7 @@ describe('Correct an ID', () => {
     await user.type(reason(), 'Typed wrong');
     await press(user, 'Save correction');
     const notice = await screen.findByRole('alert');
+    expect(notice).toHaveFocus();
     await press(user, 'Show the new value');
     expect(notice).toHaveTextContent('SW outdoorSW-3309');
     expect(field('EEPROM indoor')).toHaveValue('EE-2241');
@@ -565,7 +566,7 @@ describe('Correct an ID', () => {
     await press(user, 'Save correction');
     await screen.findByRole('alert');
     await press(user, 'Apply mine again');
-    expect(await screen.findByText('Check the other classes again')).toBeInTheDocument();
+    expect(await screen.findByText('Only ACU25X is corrected now')).toBeInTheDocument();
     expect(posts(calls)).toHaveLength(1);
   });
 
@@ -589,7 +590,7 @@ describe('Correct an ID', () => {
     await press(user, 'Save correction');
     await screen.findByRole('alert');
     await press(user, 'Apply mine again');
-    expect(await screen.findByText('Check the other classes again')).toBeInTheDocument();
+    expect(await screen.findByText('Only ACU25X is corrected now')).toBeInTheDocument();
     expect(posts(calls)).toHaveLength(1);
   });
 

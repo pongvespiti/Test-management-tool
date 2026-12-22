@@ -157,10 +157,10 @@ function ClassesHead({ canEdit }: { canEdit: boolean }) {
         <TableHead colSpan={2} scope="colgroup" className={GROUP}>
           {t('EEPROM ID')}
         </TableHead>
-        <TableHead rowSpan={2} className={cn(TALL, 'w-[176px] px-2')}>
+        <TableHead rowSpan={2} className={cn(TALL, 'w-[184px] px-2')}>
           {t('Used, label')}
         </TableHead>
-        <TableHead rowSpan={2} className={cn(TALL, 'w-[150px] px-2')}>
+        <TableHead rowSpan={2} className={cn(TALL, 'w-[176px] px-2')}>
           {t('Source')}
         </TableHead>
         {canEdit && (

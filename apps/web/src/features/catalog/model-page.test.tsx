@@ -172,6 +172,27 @@ describe('AC model page', () => {
     expect(screen.getByRole('main')).toHaveFocus();
   });
 
+  it('keeps the focus on the page when the menu leads to the history of a class', async () => {
+    openUrl('/catalog/7');
+    mockApi({ 'GET /catalog/models/7': model, 'GET /catalog/history': [] });
+    const page = () => (
+      <main tabIndex={-1}>
+        <ModelPage modelId={7} />
+      </main>
+    );
+    const { user, rerender } = renderWithProviders(page(), { auth: editorAuth() });
+    await title();
+    await user.click(screen.getByRole('button', { name: `Actions for ${model.classes[0]!.code}` }));
+    await user.click(await screen.findByRole('menuitem', { name: 'History of this class' }));
+    const href = `/catalog/${model.id}?tab=history&class=${model.classes[0]!.id}`;
+    expect(mockRouter.push).toHaveBeenCalledWith(href);
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    openUrl(href);
+    rerender(page());
+    await screen.findByText('No changes yet');
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+  });
+
   it('goes back to the list after a delete', async () => {
     const { user } = open('', { editor: true, api: { 'DELETE /catalog/models/7': undefined } });
     await title();

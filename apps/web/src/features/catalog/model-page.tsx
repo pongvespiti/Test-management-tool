@@ -3,6 +3,7 @@
 import type { CatalogModelDetailDTO } from '@tmt/shared';
 import { AirVent, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
@@ -69,6 +70,11 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
   const editor = useModalTarget<CatalogModelDetailDTO>();
   const adding = useModalTarget<null>();
   const edit = () => editor.open(model);
+  // "History of this class" is chosen in a menu that is gone on the next tab: the focus would be lost.
+  useEffect(() => {
+    if (document.activeElement === document.body)
+      document.querySelector('main')?.focus({ preventScroll: true });
+  }, [tab]);
   const addClass = () => adding.open(null);
 
   return (

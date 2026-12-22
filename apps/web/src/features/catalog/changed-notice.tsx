@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { NOTICE_FOCUS } from './focus-notice';
 
 /**
  * Answer to a 409: who saved first and when. The form around it keeps what the person typed;
@@ -29,7 +30,7 @@ export function ChangedNotice({
   const [shown, setShown] = useState(false);
   const { changedBy, changedAt } = details;
   return (
-    <Alert variant="warning">
+    <Alert variant="warning" {...NOTICE_FOCUS} className="outline-none">
       <UserRoundPen />
       <AlertTitle>{t('Somebody else changed this record')}</AlertTitle>
       <AlertDescription className="gap-2">

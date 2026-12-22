@@ -5,6 +5,7 @@ import { Tag } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useT } from '@/lib/i18n';
 import { CATALOG_SET_LABELS } from '@/lib/labels';
+import { NOTICE_FOCUS } from './focus-notice';
 
 /**
  * Answer to "these IDs have another label": says which label they have and who uses them. The
@@ -18,7 +19,7 @@ export function LabelNotice({ details }: { details: Partial<CatalogSetLabelDetai
   const more = classCount - classCodes.length;
   const codes = classCodes.join(', ');
   return (
-    <Alert variant="warning">
+    <Alert variant="warning" {...NOTICE_FOCUS} className="outline-none">
       <Tag />
       <AlertTitle>{t('These four IDs have the label {label}', { label: word })}</AlertTitle>
       <AlertDescription>
