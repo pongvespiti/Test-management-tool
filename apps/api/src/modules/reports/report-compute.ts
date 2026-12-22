@@ -178,16 +178,14 @@ export function trendReportFromDays(
 
 export interface DefectTrendRow {
   createdDay: string;
-  /** Day the defect was resolved (null when not resolved now). */
-  resolvedDay: string | null;
   /** Day the defect was closed or rejected (null when not closed now). */
   closedDay: string | null;
 }
 
 /**
  * Defects opened and closed per day, and open at the end of each day. A defect counts as open from
- * its creation until it is resolved or closed (defects keep no status history; a reopen clears
- * those dates, so a reopened defect counts as open since its creation).
+ * its creation until it is closed or rejected (defects keep no status history; a reopen clears
+ * that date, so a reopened defect counts as open since its creation).
  */
 export function buildDefectTrend(
   rows: readonly DefectTrendRow[],
@@ -200,9 +198,7 @@ export function buildDefectTrend(
     for (const r of rows) {
       if (r.createdDay === day) opened += 1;
       if (r.closedDay === day) closed += 1;
-      const ended =
-        (r.closedDay !== null && r.closedDay <= day) ||
-        (r.resolvedDay !== null && r.resolvedDay <= day);
+      const ended = r.closedDay !== null && r.closedDay <= day;
       if (r.createdDay <= day && !ended) open += 1;
     }
     return { date: day, opened, closed, open };
@@ -231,7 +227,6 @@ export interface DefectFacts {
   severity: DefectSeverity;
   assigneeId: number | null;
   createdAt: Date;
-  resolvedAt: Date | null;
   closedAt: Date | null;
 }
 
@@ -267,7 +262,6 @@ export function summarizeDefects(
   const trend = buildDefectTrend(
     rows.map((d) => ({
       createdDay: localDate(d.createdAt, tz),
-      resolvedDay: d.resolvedAt ? localDate(d.resolvedAt, tz) : null,
       closedDay: d.closedAt ? localDate(d.closedAt, tz) : null,
     })),
     window,

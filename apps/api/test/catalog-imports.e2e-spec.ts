@@ -473,7 +473,7 @@ describe('IDs of a new file', () => {
     const file = await workbook([next]);
     const p = await imports.preview(file);
     expect(p.ids).toMatchObject([
-      { code: 'ACU**X', required: true, classes: [{ actions: ['new_set', 'correct'] }] },
+      { code: 'ACU**X', required: true, classes: [{ actions: ['keep', 'new_set', 'correct'] }] },
     ]);
     const answer = { code: 'ACU**X', action: 'new_set', validFrom: '2026-12-01' } as const;
     const done = await imports.run(file, { ids: [answer] });

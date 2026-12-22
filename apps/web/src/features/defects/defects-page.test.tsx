@@ -154,7 +154,9 @@ describe('DefectsPage', () => {
     const open = api
       .find('GET', '/projects/3/defects')
       .find((c) => c.query.get('pageSize') === '1')!;
-    expect(open.query.get('status')).toBe('new,open,assigned,in_progress,reopened');
+    expect(open.query.get('status')).toBe(
+      'new,open,assigned,in_progress,resolved,ready_for_verification,reopened',
+    );
   });
 
   it('shows the first defect in the pane and the picked one after a click on a wide screen', async () => {

@@ -52,9 +52,9 @@ describe('defect workflow', () => {
     }
   });
 
-  it('counts New to In progress and Reopened as open, not Resolved or later', () => {
+  it('counts every status but Closed and Rejected as open', () => {
     expect([...OPEN_DEFECT_STATUSES].toSorted()).toEqual(
-      ['assigned', 'in_progress', 'new', 'open', 'reopened'].toSorted(),
+      DEFECT_STATUSES.filter((s) => s !== 'closed' && s !== 'rejected').toSorted(),
     );
   });
 

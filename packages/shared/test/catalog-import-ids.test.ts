@@ -292,11 +292,17 @@ describe('the file has another ID than the reference class', () => {
     expect(q!.classes[0]!.correction!.otherClassCodes).toEqual(['ACK35D']);
   });
 
-  it('an ID that came from the last file cannot be kept', () => {
+  it('an ID that came from the last file can be kept when the new file is wrong', () => {
     const state = typed({ swIndoor: 'SW-4190', eepromIndoor: 'EE-2290' });
-    expect(compare(file, state).ids[0]!.classes[0]!.actions).toEqual(['new_set', 'correct']);
-    const { problems } = compare(file, state, answer({ code: CODE, action: 'keep' }));
-    expect(problems).toEqual([{ list: 'ids', key: CODE, problem: 'not_possible' }]);
+    expect(compare(file, state).ids[0]!.classes[0]!.actions).toEqual([
+      'keep',
+      'new_set',
+      'correct',
+    ]);
+    const next = runImport(file, state, answer({ code: CODE, action: 'keep' }));
+    expect(currentSet(next, 'ACW18H')).toMatchObject({ swIndoor: 'SW-4190' });
+    // Neither the same wrong file nor the corrected one asks again.
+    expect(news(compare(file, next))).toEqual(NOTHING);
   });
 
   it('an ID corrected in TMT after the import stays with the same file', () => {

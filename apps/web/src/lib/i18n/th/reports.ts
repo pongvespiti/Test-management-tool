@@ -110,7 +110,7 @@ export const TH_REPORTS: Readonly<Record<string, string>> = {
   'No defects in this scope': 'ไม่มี defect ในขอบเขตนี้',
   'Defects reported against this release (or the project) appear here.':
     'defect ที่แจ้งในรุ่นที่ปล่อยนี้ (หรือในโปรเจกต์) จะแสดงที่นี่',
-  'New, open, in progress or reopened': 'ใหม่ เปิดอยู่ กำลังทำ หรือเปิดซ้ำ',
+  'Not closed or rejected yet': 'ยังไม่ปิดหรือถูกปฏิเสธ',
   'All defects': 'defect ทั้งหมด',
   'Any status, in this scope': 'ทุกสถานะในขอบเขตนี้',
   'Opened and closed per day': 'เปิดและปิดต่อวัน',

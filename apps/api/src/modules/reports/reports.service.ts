@@ -173,7 +173,6 @@ export class ReportsService {
         severity: true,
         assigneeId: true,
         createdAt: true,
-        resolvedAt: true,
         closedAt: true,
       },
     });

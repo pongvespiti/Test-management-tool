@@ -40,7 +40,7 @@ export interface CatalogClassIdEffect {
  * Each ID on its own: what the last file said already, and a blank, keep what TMT has, also when
  * that is no ID. So the IDs of a new set can be one of the file and one of TMT. A class without a
  * set has nothing to keep: with anything new it gets all IDs of the file, also one left out before.
- * IDs that came from the last file cannot be kept: TMT never said them.
+ * What TMT has can always be kept, also when it came from the last file: the new file may be wrong.
  */
 export function catalogClassIdEffect(
   cls: Pick<CatalogImportStoredClass, 'periods'> | null,
@@ -74,8 +74,7 @@ export function catalogClassIdEffect(
     if (changed.length === 0) return ['keep'];
     if (!cls || cls.periods.length === 0) return ['fill'];
     if (!current) return ['keep', 'new_set'];
-    const fromLastFile = news.every((p) => now[p] !== '' && now[p] === last[p]);
-    return fromLastFile ? ['new_set', 'correct'] : ['keep', 'new_set', 'correct'];
+    return ['keep', 'new_set', 'correct'];
   }
 }
 

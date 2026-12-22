@@ -22,15 +22,13 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 ## Next
 
+0. Function support redesign (PENDING B24, prototype A approved by the owner's answers of 2026-12-22): class-code search, link to the function, Back position, one-line pinned "Where it was found", compact rows, only visible rows drawn, heading filter/sort with counts, Columns menu with user-chosen pins (also Test runs and Test cases), Excel export. Bulk edit of specs: mockup first.
 1. Product catalog round 4 (Compare SW/EEPROM, Compare functions, Change to Final with change points): write the contract `docs/superpowers/plans/…-catalog-round-4.md` first, from plan section 13 and the v4.1 pictures. Then rounds 5 to 9.
 2. Approved, not built: F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, stand photo attach (A31), spec library phase 1 (A28). Undecided: A25, A26, A27.
 
 ## Waiting for the owner
 
 - Try the real Excel file in `/catalog/import`: first only up to the Check step (nothing is saved there), then Confirm after a backup or on a test database.
-- PENDING B22: add "Keep" for an ID that came from the last file? (recommended: yes)
-- PENDING B23: one meaning of "open defects" (Release summary counts Ready for Verification, Dashboard and Defects do not)?
-- PENDING B24: approve the Function support redesign (prototype A as base) and the fixed columns on Test runs and Test cases. Review only so far, no code changed.
 - Verdict on the screens of rounds 1 to 3 and on the new Defect page (A33).
 - Merge `panupong/test-management` into `main`: the owner said not yet (2026-12-22).
 - Manuals/slides outside the repo need the new pages by hand.

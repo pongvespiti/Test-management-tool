@@ -61,16 +61,16 @@ describe('trend replay (port of the v1 cases)', () => {
   it('counts defects opened, closed and open per day', () => {
     const trend = buildDefectTrend(
       [
-        { createdDay: '2026-10-19', resolvedDay: null, closedDay: '2026-10-21' },
-        { createdDay: '2026-10-20', resolvedDay: '2026-10-22', closedDay: null },
-        { createdDay: '2026-10-22', resolvedDay: null, closedDay: null },
+        { createdDay: '2026-10-19', closedDay: '2026-10-21' },
+        { createdDay: '2026-10-20', closedDay: null },
+        { createdDay: '2026-10-22', closedDay: null },
       ],
       days,
     );
     expect(trend).toEqual([
       { date: '2026-10-20', opened: 1, closed: 0, open: 2 },
       { date: '2026-10-21', opened: 0, closed: 1, open: 1 },
-      { date: '2026-10-22', opened: 1, closed: 0, open: 1 },
+      { date: '2026-10-22', opened: 1, closed: 0, open: 2 },
     ]);
   });
 });
@@ -108,7 +108,6 @@ describe('defect summary', () => {
           severity: 'critical',
           assigneeId: 2,
           createdAt: at('2026-10-19T18:00:00Z'), // 20th in Bangkok
-          resolvedAt: null,
           closedAt: null,
         },
         {
@@ -116,7 +115,6 @@ describe('defect summary', () => {
           severity: 'minor',
           assigneeId: 2,
           createdAt: at('2026-10-20T03:00:00Z'),
-          resolvedAt: at('2026-10-21T03:00:00Z'),
           closedAt: at('2026-10-22T03:00:00Z'),
         },
         {
@@ -124,7 +122,6 @@ describe('defect summary', () => {
           severity: 'critical',
           assigneeId: null,
           createdAt: at('2026-10-21T03:00:00Z'),
-          resolvedAt: null,
           closedAt: null,
         },
       ],
@@ -150,16 +147,17 @@ describe('defect summary', () => {
     ]);
     expect(s.trend).toEqual([
       { date: '2026-10-20', opened: 2, closed: 0, open: 2 },
-      { date: '2026-10-21', opened: 1, closed: 0, open: 2 },
+      { date: '2026-10-21', opened: 1, closed: 0, open: 3 },
       { date: '2026-10-22', opened: 0, closed: 1, open: 2 },
     ]);
   });
 
   it('knows open statuses and ignores unknown result statuses', () => {
-    expect(['new', 'open', 'assigned', 'in_progress', 'reopened'].every(isOpenDefect)).toBe(true);
-    expect(['resolved', 'ready_for_verification', 'closed', 'rejected'].some(isOpenDefect)).toBe(
-      false,
-    );
+    const open = ['new', 'open', 'assigned', 'in_progress', 'reopened'];
+    // Nobody has confirmed the fix yet.
+    const toVerify = ['resolved', 'ready_for_verification'];
+    expect([...open, ...toVerify].every(isOpenDefect)).toBe(true);
+    expect(['closed', 'rejected'].some(isOpenDefect)).toBe(false);
     const c = emptyCounts();
     bump(c, 'ok', 2);
     bump(c, 'bogus');
@@ -248,7 +246,7 @@ describe('release comparison rows', () => {
       passRate: 0.75,
       progress: 1,
       defectsTotal: 3,
-      defectsOpen: 2,
+      defectsOpen: 3,
       judgements: { pass: 0, pass_with_condition: 1, not_pass: 0, none: 2 },
     });
     expect(a!.counts).toMatchObject({ ok: 2, ng: 1, ok_cond: 1, untested: 0 });

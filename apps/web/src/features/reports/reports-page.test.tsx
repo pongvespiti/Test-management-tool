@@ -195,7 +195,7 @@ describe('ReportsPage', () => {
     const { user } = renderWithProviders(<ReportsPage />, as());
     expect(await screen.findByText('Open by severity')).toBeInTheDocument();
     expect(lastQuery(api, 'defects')).toBe('days=30');
-    expect(tile('Open defects')).toHaveTextContent('3New, open, in progress or reopened');
+    expect(tile('Open defects')).toHaveTextContent('3Not closed or rejected yet');
     expect(tile('Opened in 30 days')).toHaveTextContent('3');
     expect(tile('Closed in 30 days')).toHaveTextContent('2');
     expect(tile('All defects')).toHaveTextContent('7');

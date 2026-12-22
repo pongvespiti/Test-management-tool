@@ -91,7 +91,7 @@ function DefectsContent({
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 min-[576px]:grid-cols-2 lg:grid-cols-4">
         <StatTile label={t('Open defects')} value={formatNumber(open)}>
-          <p className="text-sm text-muted-foreground">{t('New, open, in progress or reopened')}</p>
+          <p className="text-sm text-muted-foreground">{t('Not closed or rejected yet')}</p>
         </StatTile>
         <StatTile label={t('Opened in {days} days', { days })} value={formatNumber(opened)} />
         <StatTile label={t('Closed in {days} days', { days })} value={formatNumber(closed)} />

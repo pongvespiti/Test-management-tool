@@ -100,8 +100,19 @@ export const NOT_STUCK_DEFECT_STATUSES = [
   'rejected',
 ] as const satisfies readonly DefectStatus[];
 
-/** Statuses that count as "open" on dashboards. */
-export const OPEN_DEFECT_STATUSES = ['new', 'open', 'assigned', 'in_progress', 'reopened'] as const;
+/**
+ * Statuses that count as "open" on every page: all but Closed and Rejected, because nobody has
+ * confirmed the fix of a Resolved or Ready for Verification defect yet (owner's choice 2026-12-22).
+ */
+export const OPEN_DEFECT_STATUSES = [
+  'new',
+  'open',
+  'assigned',
+  'in_progress',
+  'resolved',
+  'ready_for_verification',
+  'reopened',
+] as const satisfies readonly DefectStatus[];
 
 /**
  * Quick views of the defects list (status pills in front of the filter bar): the statuses each

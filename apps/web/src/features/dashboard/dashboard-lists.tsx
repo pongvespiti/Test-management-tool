@@ -143,7 +143,7 @@ export function OpenDefectsList({
           compact
           icon={<CheckCheck className="size-6" strokeWidth={1.6} />}
           title={t('No open defects')}
-          description={t('Open defects of {scope} show up here until they are resolved.', {
+          description={t('Open defects of {scope} show up here until they are closed.', {
             scope,
           })}
         />

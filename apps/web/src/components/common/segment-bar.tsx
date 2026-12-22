@@ -7,8 +7,7 @@ export interface BarSegment {
 }
 
 /**
- * Thin horizontal bar of coloured segments with a small gap between them, so two neighbours stay
- * apart for readers who see the colours alike. `rest` is the part not done yet (light grey).
+ * Thin horizontal bar of coloured segments without gaps (owner's choice 2026-12-22). `rest` is the part not done yet (light grey).
  */
 export function SegmentBar({
   segments,
@@ -31,7 +30,7 @@ export function SegmentBar({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       title={title}
-      className="flex min-w-[40px] flex-1 gap-0.5 overflow-hidden rounded-full"
+      className="flex min-w-[40px] flex-1 overflow-hidden rounded-full"
       style={{ height }}
     >
       {shown.map((s) => (

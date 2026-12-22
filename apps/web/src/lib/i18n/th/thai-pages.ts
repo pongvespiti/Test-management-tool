@@ -50,8 +50,8 @@ export const TH_THAI_PAGES: Readonly<Record<string, string>> = {
   'this release': 'release นี้',
   'the project': 'โปรเจกต์',
   'No NG or OK-with-condition results in {scope}.': 'ไม่มีผล NG หรือ OK แบบมีเงื่อนไขใน {scope}',
-  'Open defects of {scope} show up here until they are resolved.':
-    'defect ที่ยังเปิดอยู่ของ {scope} จะแสดงที่นี่จนกว่าจะแก้แล้ว',
+  'Open defects of {scope} show up here until they are closed.':
+    'defect ที่ยังเปิดอยู่ของ {scope} จะแสดงที่นี่จนกว่าจะปิด',
   'Test period {from} – {to}': 'ช่วงทดสอบ {from} – {to}',
   'Started {date}': 'เริ่ม {date}',
   'Ends {date}': 'สิ้นสุด {date}',

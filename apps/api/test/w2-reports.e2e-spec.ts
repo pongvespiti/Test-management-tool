@@ -358,16 +358,17 @@ describe('GET reports/defects', () => {
       closed: 0,
     });
     expect(r.bySeverity).toEqual({ critical: 1, major: 1, minor: 1, trivial: 1 });
-    expect(r.openBySeverity).toEqual({ critical: 1, major: 0, minor: 0, trivial: 1 });
+    expect(r.openBySeverity).toEqual({ critical: 1, major: 1, minor: 0, trivial: 1 });
     expect(r.trend).toEqual([
       { date: addDays(today, -4), opened: 1, closed: 0, open: 2 },
       { date: addDays(today, -3), opened: 1, closed: 0, open: 3 },
       { date: addDays(today, -2), opened: 0, closed: 1, open: 2 },
-      { date: addDays(today, -1), opened: 0, closed: 0, open: 1 },
-      { date: today, opened: 1, closed: 0, open: 2 },
+      { date: addDays(today, -1), opened: 0, closed: 0, open: 2 },
+      { date: today, opened: 1, closed: 0, open: 3 },
     ]);
     expect(r.byAssignee).toEqual([
       { user: { id: tina, username: 'tina', displayName: 'Tina' }, open: 2 },
+      { user: null, open: 1 },
     ]);
     expect(r.topCases).toEqual([
       { testCaseId: cases.a3!.id, displayId: cases.a3!.displayId, title: 'a3', defectCount: 2 },
@@ -381,7 +382,7 @@ describe('GET reports/defects', () => {
       200,
     );
     expect(r.byStatus).toMatchObject({ new: 0, assigned: 1, resolved: 1, open: 0, rejected: 0 });
-    expect(r.trend.map((p) => p.open)).toEqual([1, 2, 2, 1, 1]);
+    expect(r.trend.map((p) => p.open)).toEqual([1, 2, 2, 2, 2]);
     expect(r.topCases.map((c) => [c.title, c.defectCount])).toEqual([['a3', 2]]);
     expect(
       errorCode(await viewer.get(`${P}/reports/defects?releaseId=${otherProjectRelease.id}`)),
@@ -413,7 +414,7 @@ describe('GET reports/releases', () => {
       passRate: 0.75,
       progress: 1,
       defectsTotal: 2,
-      defectsOpen: 1,
+      defectsOpen: 2,
       judgements: { pass_with_condition: 1, none: 0 },
     });
     expect(a!.counts).toMatchObject({ ok: 2, ng: 1, ok_cond: 1, untested: 0 });

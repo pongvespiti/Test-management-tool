@@ -125,8 +125,9 @@ shared pieces above.
 - Colours come from `src/lib/status.ts`: results `RESULT_TONES.bar`, severity `SEVERITY_DOTS`, defects
   open/closed `DEFECT_FLOW_COLORS` (blue/green). Red means NG or a failed check only; Critical is
   dark red. One series, or a plain count, uses `--chart-1`.
-- Result bars use `SegmentBar` / `StackedProgress`: a gap keeps OK and Blocked apart for
-  colour-blind readers. A bar needs its numbers in text or a legend near it.
+- Result bars use `SegmentBar` / `StackedProgress`, without gaps between the colours. A bar needs its
+  numbers in text or a legend near it (OK and Blocked look alike to colour-blind readers).
+- "Open" defects are `OPEN_DEFECT_STATUSES` everywhere: all but Closed and Rejected.
 - One y-axis. No dot on every day (`dotIndexes`), no 0 for days before there was data (`null`).
 - Two counts per build stand side by side as bars; numbers are in the text colour, not the series colour.
 - Every recharts chart has the same numbers in a table.
