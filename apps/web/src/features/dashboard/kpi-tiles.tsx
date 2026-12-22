@@ -68,7 +68,7 @@ export function KpiTiles({
         label={t('Execution progress')}
         value={total === 0 ? '—' : formatPercent(progressOf(kpis.counts))}
       >
-        <StackedProgress counts={kpis.counts} height={6} />
+        <StackedProgress counts={kpis.counts} height={6} showSummary />
         <p className="text-sm text-muted-foreground">
           {total === 0
             ? t('No run cases yet')

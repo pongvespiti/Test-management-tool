@@ -28,7 +28,9 @@ import {
   executedRows,
   formatDay,
   GRID_COLOR,
+  dotIndexes,
   passRateRows,
+  remainingPerDay,
   PRIMARY,
 } from './report-format';
 import { HEAD_ROW, TH, type LegendItem } from './report-ui';
@@ -62,7 +64,9 @@ export function ExecutedPerDayChart({
             <ChartTooltipContent
               hideZero
               labelFormatter={(label, payload) =>
-                payload.some((p) => Number(p.value) > 0) ? label : `${String(label)} · no results`
+                payload.some((p) => Number(p.value) > 0)
+                  ? label
+                  : `${String(label)} · ${t('no results')}`
               }
             />
           }
@@ -84,6 +88,17 @@ export function ExecutedPerDayChart({
       </BarChart>
     </ChartContainer>
   );
+}
+
+/** Draws the dots of `dotIndexes`: filled, with a ring in the card colour. */
+function endDot(values: (number | null)[], color: string) {
+  const shown = dotIndexes(values);
+  return function EndDot({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) {
+    if (index === undefined || !shown.has(index)) return <g key={index} />;
+    return (
+      <circle key={index} cx={cx} cy={cy} r={4} fill={color} stroke="var(--card)" strokeWidth={2} />
+    );
+  };
 }
 
 /** One series as a line with a light wash below (burndown, open defects). */
@@ -116,7 +131,11 @@ export function AreaTrend({
           strokeWidth={2}
           fill={color}
           fillOpacity={0.1}
-          dot={data.length <= 31 ? { r: 3, fill: color, stroke: color } : false}
+          dot={endDot(
+            data.map((d) => d[dataKey] as number | null),
+            color,
+          )}
+          activeDot={{ r: 4 }}
           isAnimationActive={false}
         />
       </AreaChart>
@@ -149,9 +168,14 @@ export function PassRateChart({
   points: TrendPointDTO[];
   height?: number;
 }) {
+  const t = useT();
+  const rows = passRateRows(points);
   return (
-    <ChartContainer config={{ passRate: { label: 'Pass rate', color: PRIMARY } }} height={height}>
-      <LineChart data={passRateRows(points)} margin={MARGIN}>
+    <ChartContainer
+      config={{ passRate: { label: t('Pass rate'), color: PRIMARY } }}
+      height={height}
+    >
+      <LineChart data={rows} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID_COLOR} />
         <XAxis dataKey="date" minTickGap={18} {...AXIS} />
         <YAxis domain={[0, 100]} width={44} tickFormatter={(v: number) => `${v}%`} {...AXIS} />
@@ -166,7 +190,11 @@ export function PassRateChart({
           stroke={PRIMARY}
           strokeWidth={2}
           connectNulls
-          dot={points.length <= 31 ? { r: 3, fill: PRIMARY, stroke: PRIMARY } : false}
+          dot={endDot(
+            rows.map((r) => r.passRate),
+            PRIMARY,
+          )}
+          activeDot={{ r: 4 }}
           isAnimationActive={false}
         />
       </LineChart>
@@ -187,7 +215,8 @@ export function TrendTable({
   passRate?: boolean;
 }) {
   const t = useT();
-  const rows = points.toReversed();
+  const left = remainingPerDay(points);
+  const rows = points.map((p, i) => ({ ...p, left: left[i]! })).toReversed();
   const head = cn(TH, 'sticky top-0 z-[1] text-right');
   return (
     <div className="max-h-[380px] overflow-auto">
@@ -204,7 +233,7 @@ export function TrendTable({
             {statuses &&
               EXECUTED_SERIES.map((s) => (
                 <TableHead key={s.key} className={head}>
-                  {s.label}
+                  {t(s.label)}
                 </TableHead>
               ))}
             {remaining && <TableHead className={head}>{t('Remaining')}</TableHead>}
@@ -229,7 +258,9 @@ export function TrendTable({
                   </TableCell>
                 ))}
               {remaining && (
-                <TableCell className="py-1.5 text-right">{formatNumber(p.remaining)}</TableCell>
+                <TableCell className="py-1.5 text-right">
+                  {p.left === null ? '—' : formatNumber(p.left)}
+                </TableCell>
               )}
               {passRate && (
                 <TableCell className="py-1.5 text-right">{formatPercent(p.passRate, 1)}</TableCell>

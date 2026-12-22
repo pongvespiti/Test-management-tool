@@ -68,7 +68,7 @@ export function ReleaseBuildTable({ data }: { data: ReleaseSummaryDTO }) {
                 <Count n={b.found} strong />
               </TableCell>
               <TableCell className={NUM}>{b.closed}</TableCell>
-              <TableCell className={cn(NUM, 'font-semibold text-primary')}>{b.stillOpen}</TableCell>
+              <TableCell className={cn(NUM, 'font-semibold')}>{b.stillOpen}</TableCell>
               <TableCell className={NUM}>{formatPercent(b.closureRate)}</TableCell>
               <TableCell className={cn(NUM, 'pr-5')}>{formatPercent(b.passRate)}</TableCell>
             </TableRow>
@@ -86,9 +86,7 @@ export function ReleaseBuildTable({ data }: { data: ReleaseSummaryDTO }) {
               ))}
               <TableCell className={NUM}>{totals.found}</TableCell>
               <TableCell className={NUM}>{totals.closed}</TableCell>
-              <TableCell
-                className={cn(NUM, totals.stillOpen === 0 ? 'text-[#2b8a3e]' : 'text-primary')}
-              >
+              <TableCell className={cn(NUM, totals.stillOpen === 0 && 'text-[#2b8a3e]')}>
                 {totals.stillOpen}
               </TableCell>
               <TableCell className={NUM}>{formatPercent(totals.closureRate)}</TableCell>

@@ -30,8 +30,8 @@ export const TH_REPORTS: Readonly<Record<string, string>> = {
   'Closure rate': 'อัตราปิด',
   '{closed} of {found} closed': 'ปิดแล้ว {closed} จาก {found}',
   'Defects per build': 'defect ต่อ Build',
-  'New defects of each build by severity; the line is what was still open after it':
-    'defect ใหม่ของแต่ละ Build แยกตามความรุนแรง · เส้นคือที่ยังเปิดอยู่หลัง Build นั้น',
+  'New defects of each build by severity; the blue bar is what was still open after it':
+    'defect ใหม่ของแต่ละ Build แยกตามความรุนแรง · แท่งสีน้ำเงินคือที่ยังเปิดอยู่หลัง Build นั้น',
   'Still open after the build': 'ยังเปิดอยู่หลัง Build นั้น',
   'This release has no builds yet.': 'release นี้ยังไม่มี Build',
   'Still open': 'ยังเปิด',
@@ -256,4 +256,13 @@ export const TH_REPORTS: Readonly<Record<string, string>> = {
   'Results recorded in the last 7 days': 'ผลที่บันทึกใน 7 วันที่ผ่านมา',
   '7 days': '7 วัน',
   'Last 7 days': '7 วันที่ผ่านมา',
+  today: 'วันนี้',
+  'no results': 'ไม่มีผล',
+  // Schedule legend
+  'Planned dates': 'ช่วงเวลาตามแผน',
+  'Executed share': 'สัดส่วนที่ทดสอบแล้ว',
+  Late: 'ล่าช้า',
+  // Dashboard: due runs
+  'No tester': 'ยังไม่มีผู้ทดสอบ',
+  '{percent} done': 'ทดสอบแล้ว {percent}',
 };

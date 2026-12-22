@@ -63,7 +63,7 @@ function TrendContent({ data, days }: { data: ReportTrendDTO; days: number }) {
         </StatTile>
         <StatTile label={t('Remaining untested')} value={formatNumber(last?.remaining ?? 0)}>
           <p className="text-sm text-muted-foreground">
-            {t('At the end of')} {last ? formatDay(last.date) : 'today'}
+            {t('At the end of')} {last ? formatDay(last.date) : t('today')}
           </p>
         </StatTile>
         <StatTile label={t('Pass rate')} value={formatPercent(last?.passRate ?? null, 1)}>

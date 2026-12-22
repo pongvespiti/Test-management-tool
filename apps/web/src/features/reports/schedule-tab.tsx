@@ -12,7 +12,7 @@ import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { buildGantt, type GanttBar, type GanttGroup, type GanttModel } from './gantt';
-import { ReportState, SectionCard } from './report-ui';
+import { ReportState, SectionCard, SeriesLegend, type LegendItem } from './report-ui';
 
 const GROUPS: { value: GanttGroup; label: string }[] = [
   { value: 'topic', label: 'By topic' },
@@ -22,6 +22,14 @@ const LANE_HEIGHT = 30;
 const LABEL_WIDTH = 180;
 /** Pixels per day below which the chart scrolls sideways instead of squeezing the bars. */
 const MIN_DAY_WIDTH = 22;
+
+/** The strip at the foot of a bar is the executed share; the bar itself is the planned time. */
+const SCHEDULE_LEGEND: LegendItem[] = [
+  { label: 'Planned dates', color: 'color-mix(in srgb, var(--primary) 18%, var(--card))' },
+  { label: 'Executed share', color: 'var(--primary)' },
+  { label: 'Late', color: 'var(--destructive)' },
+  { label: 'Today', color: 'var(--foreground)', line: true },
+];
 
 /** Plans and runs on a calendar: one row per topic or person, one bar per run. */
 export function ScheduleTab({
@@ -74,6 +82,9 @@ export function ScheduleTab({
             />
           }
         >
+          <div className="px-5 pb-2">
+            <SeriesLegend items={SCHEDULE_LEGEND} />
+          </div>
           <Gantt model={model} projectId={projectId} />
           {model.unscheduled.length > 0 && (
             <Unscheduled items={model.unscheduled} projectId={projectId} />
@@ -135,6 +146,13 @@ function Gantt({ model, projectId }: { model: GanttModel; projectId: number }) {
                   />
                 )),
               )}
+              {model.today !== null && (
+                <span
+                  aria-hidden
+                  style={{ left: pct(model.today + 0.5) }}
+                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-foreground/70"
+                />
+              )}
             </div>
           </div>
         ))}
@@ -153,12 +171,6 @@ function Gridlines({ model, pct }: { model: GanttModel; pct: (day: number) => st
           className="absolute inset-y-0 w-px bg-border/70"
         />
       ))}
-      {model.today !== null && (
-        <span
-          style={{ left: pct(model.today + 0.5) }}
-          className="absolute inset-y-0 w-0.5 bg-primary/60"
-        />
-      )}
     </div>
   );
 }
@@ -191,16 +203,19 @@ function BarLink({
       aria-label={`${item.code} ${item.suite}${bar.late ? `, ${t('late')}` : ''}`}
       style={{ top, left, width, height: LANE_HEIGHT - 6 }}
       className={cn(
-        'absolute min-w-2 overflow-hidden rounded-md text-xs leading-[24px] text-white',
-        bar.late ? 'bg-destructive/80' : 'bg-primary/70',
+        'absolute min-w-2 overflow-hidden rounded-md text-xs leading-[20px] text-foreground',
+        bar.late
+          ? 'bg-[color-mix(in_srgb,var(--destructive)_18%,var(--card))]'
+          : 'bg-[color-mix(in_srgb,var(--primary)_18%,var(--card))]',
       )}
     >
       <span
         aria-hidden
         style={{ width: `${done * 100}%` }}
-        className={cn('absolute inset-y-0 left-0', bar.late ? 'bg-destructive' : 'bg-primary')}
+        className={cn('absolute bottom-0 left-0 h-1', bar.late ? 'bg-destructive' : 'bg-primary')}
       />
       <span className="relative block truncate px-1.5">
+        {bar.late && <strong className="font-semibold">{t('Late')} · </strong>}
         {item.code} · {item.suite}
       </span>
     </Link>

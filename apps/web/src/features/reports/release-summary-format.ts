@@ -12,12 +12,6 @@ import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
 import { SEVERITY_DOTS } from '@/lib/status';
 import type { Series } from './report-format';
 
-/** Line colour of "still open after the build" (the primary blue). */
-export const STILL_OPEN_COLOR = 'var(--chart-1)';
-/** Bar colours of "Where defects come from". */
-export const CLOSED_COLOR = '#2F9E44';
-export const OPEN_COLOR = '#C92A2A';
-
 /** Severity bars of "Defects per build", most severe at the bottom of the stack. */
 export function severitySeries(): Series<DefectSeverity>[] {
   return DEFECT_SEVERITIES.map((s) => ({

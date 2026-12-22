@@ -176,10 +176,20 @@ describe('Reports › Release summary', () => {
     const tracks = within(list)
       .getAllByRole('listitem')
       .map((li) => li.querySelector('[aria-hidden]')!);
-    const widths = (el: Element) => [...el.children].map((c) => (c as HTMLElement).style.width);
-    expect(widths(tracks[0]!)).toEqual(['75%', '25%']);
-    expect(widths(tracks[1]!)).toEqual(['0%', '25%']);
-    expect(tracks[1]).toHaveClass('bg-secondary');
+    // Each segment grows by its count; the grey rest fills up to the largest group.
+    const parts = (el: Element) =>
+      [...el.children].map((c) => [
+        c.getAttribute('data-segment'),
+        (c as HTMLElement).style.flexGrow,
+      ]);
+    expect(parts(tracks[0]!)).toEqual([
+      ['closed', '3'],
+      ['open', '1'],
+    ]);
+    expect(parts(tracks[1]!)).toEqual([
+      ['open', '1'],
+      ['rest', '3'],
+    ]);
   });
 
   it('hides the criteria link from non-leads and the Excel button from nobody who may export', async () => {

@@ -61,7 +61,7 @@ export const RESULT_TONES: Record<ResultStatus, ResultTone> = {
   ng: { ...RED, solid: '#C92A2A', bar: '#C92A2A' },
   ok_cond: { ...TEAL, solid: '#0B7285', bar: '#0C8599' },
   blocked: { ...ORANGE, solid: '#B45309', bar: '#F08C00' },
-  nt: { ...GRAY, solid: '#495057', bar: '#868E96' },
+  nt: { ...GRAY, solid: '#495057', bar: '#495057' },
   na: { ...GRAY, solid: '#495057', bar: '#ADB5BD' },
 };
 
@@ -129,7 +129,7 @@ export const DEFECT_STATUS_TONES: Record<DefectStatus, Tone> = {
 
 /** Case priority: coloured dot + text, same visual language as defect severity. */
 export const CASE_PRIORITY_DOTS: Record<CasePriority, string> = {
-  critical: '#C92A2A',
+  critical: '#9B1C1C',
   high: '#E8590C',
   medium: '#1C7ED6',
   low: '#ADB5BD',
@@ -137,11 +137,14 @@ export const CASE_PRIORITY_DOTS: Record<CasePriority, string> = {
 
 /** Severity is shown as a coloured dot + dark text (different visual language from statuses). */
 export const SEVERITY_DOTS: Record<DefectSeverity, string> = {
-  critical: '#C92A2A',
+  critical: '#9B1C1C',
   major: '#E8590C',
   minor: '#FAB005',
   trivial: '#ADB5BD',
 };
+
+/** Defects over time and by source: blue = open or opened, green = closed (red stays for NG and Critical). */
+export const DEFECT_FLOW_COLORS = { open: 'var(--chart-1)', closed: '#2F9E44' } as const;
 
 export const PRIORITY_COLORS: Record<DefectPriority, string> = {
   high: '#C92A2A',

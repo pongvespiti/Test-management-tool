@@ -1,7 +1,7 @@
 'use client';
 
 import { DEFECT_SEVERITIES, type ReleaseSummaryDTO } from '@tmt/shared';
-import { Bar, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import {
   Table,
@@ -13,10 +13,16 @@ import {
 } from '@/components/ui/table';
 import { useT } from '@/lib/i18n';
 import { DEFECT_SEVERITY_LABELS } from '@/lib/labels';
+import { DEFECT_FLOW_COLORS } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { chartConfig, formatDay, GRID_COLOR } from './report-format';
 import { ChartCard, HEAD_ROW, SeriesLegend, TH } from './report-ui';
-import { chartRows, severitySeries, STILL_OPEN_COLOR, topLabelKey } from './release-summary-format';
+import { chartRows, severitySeries, topLabelKey } from './release-summary-format';
+
+/** Widest bar in px; two bars stand side by side for each build. */
+const BAR_SIZE = 32;
+/** Width in px a build name needs; more builds than fit make the chart scroll sideways. */
+const BUILD_WIDTH = 100;
 
 /** Build name with its date under it. */
 function BuildTick({
@@ -45,77 +51,89 @@ function BuildTick({
   );
 }
 
-/** New defects of each build by severity (stacked) and the line of what was still open after it. */
+/** New defects of each build by severity (stacked), beside a bar of what was still open after it. */
 export function ReleaseDefectsChart({ data }: { data: ReleaseSummaryDTO }) {
   const t = useT();
   const series = severitySeries();
   const stillOpen = {
     key: 'stillOpen',
     label: t('Still open after the build'),
-    color: STILL_OPEN_COLOR,
+    color: DEFECT_FLOW_COLORS.open,
   };
-  const config = chartConfig([...series, stillOpen]);
+  const config = chartConfig([...series, stillOpen], t);
   const rows = chartRows(data);
   const dates = rows.map((r) => r.builtDate);
   return (
     <ChartCard
       title={t('Defects per build')}
       subtitle={t(
-        'New defects of each build by severity; the line is what was still open after it',
+        'New defects of each build by severity; the blue bar is what was still open after it',
       )}
-      legend={<SeriesLegend items={[...series, { ...stillOpen, line: true }]} />}
+      legend={<SeriesLegend items={[...series, stillOpen]} />}
       chart={
         rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('This release has no builds yet.')}</p>
         ) : (
-          <ChartContainer config={config} height={320}>
-            <ComposedChart data={rows} margin={{ top: 24, right: 16, bottom: 16, left: 0 }}>
-              <CartesianGrid vertical={false} stroke={GRID_COLOR} />
-              <XAxis
-                dataKey="name"
-                interval={0}
-                tickLine={false}
-                axisLine={false}
-                height={40}
-                tick={<BuildTick dates={dates} />}
-              />
-              <YAxis allowDecimals={false} width={32} tickLine={false} axisLine={false} />
-              <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent />} />
-              {series.map((s) => (
-                <Bar
-                  key={s.key}
-                  dataKey={s.key}
-                  name={s.key}
-                  stackId="severity"
-                  fill={s.color}
-                  maxBarSize={72}
-                  isAnimationActive={false}
+          <div className="overflow-x-auto">
+            <div style={{ minWidth: rows.length * BUILD_WIDTH }}>
+              <ChartContainer config={config} height={320}>
+                <BarChart
+                  data={rows}
+                  margin={{ top: 24, right: 16, bottom: 16, left: 0 }}
+                  barGap={4}
                 >
-                  <LabelList
-                    dataKey={topLabelKey(s.key)}
-                    position="top"
-                    className="fill-foreground text-sm font-semibold"
+                  <CartesianGrid vertical={false} stroke={GRID_COLOR} />
+                  <XAxis
+                    dataKey="name"
+                    interval={0}
+                    tickLine={false}
+                    axisLine={false}
+                    height={40}
+                    tick={<BuildTick dates={dates} />}
                   />
-                </Bar>
-              ))}
-              <Line
-                dataKey="stillOpen"
-                name="stillOpen"
-                stroke={STILL_OPEN_COLOR}
-                strokeWidth={2}
-                dot={{ r: 5, fill: 'var(--card)', strokeWidth: 2 }}
-                isAnimationActive={false}
-              >
-                <LabelList
-                  dataKey="stillOpen"
-                  position="right"
-                  offset={8}
-                  dy={-12}
-                  className="fill-primary text-xs font-semibold"
-                />
-              </Line>
-            </ComposedChart>
-          </ChartContainer>
+                  <YAxis allowDecimals={false} width={32} tickLine={false} axisLine={false} />
+                  <ChartTooltip
+                    isAnimationActive={false}
+                    content={<ChartTooltipContent hideZero />}
+                  />
+                  {series.map((s) => (
+                    <Bar
+                      key={s.key}
+                      dataKey={s.key}
+                      name={s.key}
+                      stackId="severity"
+                      fill={s.color}
+                      stroke="var(--card)"
+                      strokeWidth={1}
+                      maxBarSize={BAR_SIZE}
+                      isAnimationActive={false}
+                    >
+                      <LabelList
+                        dataKey={topLabelKey(s.key)}
+                        position="top"
+                        className="fill-foreground text-sm font-semibold"
+                      />
+                    </Bar>
+                  ))}
+                  <Bar
+                    dataKey="stillOpen"
+                    name="stillOpen"
+                    fill={DEFECT_FLOW_COLORS.open}
+                    stroke="var(--card)"
+                    strokeWidth={1}
+                    maxBarSize={BAR_SIZE}
+                    isAnimationActive={false}
+                  >
+                    <LabelList
+                      dataKey="stillOpen"
+                      position="top"
+                      className="fill-foreground text-sm font-semibold"
+                    />
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            </div>
+          </div>
         )
       }
       table={<DefectsPerBuildTable data={data} />}

@@ -15,6 +15,7 @@ import {
   meterPercent,
   parseDays,
   parseTab,
+  dotIndexes,
   passRateRows,
   personName,
   releasePassRateRows,
@@ -51,6 +52,20 @@ describe('report formatting', () => {
     expect(chartConfig(EXECUTED_SERIES.slice(0, 1))).toEqual({
       ok: { label: 'OK', color: '#40C057' },
     });
+  });
+
+  it('leaves the burndown empty before the first run case exists', () => {
+    const [p] = makeTrend().points;
+    const none = { ...p!, executed: 0, remaining: 0, passRate: null };
+    const points = [none, none, { ...none, remaining: 6 }, { ...none, executed: 6, passRate: 1 }];
+    expect(burndownRows(points).map((r) => r.remaining)).toEqual([null, null, 6, 0]);
+    expect(burndownRows([none]).map((r) => r.remaining)).toEqual([null]);
+  });
+
+  it('puts dots on the last value and on lonely values only', () => {
+    expect([...dotIndexes([1, 2, 3])]).toEqual([2]);
+    expect([...dotIndexes([4, null, 5, 6, null])]).toEqual([0, 3]);
+    expect([...dotIndexes([null, null])]).toEqual([]);
   });
 
   it('shapes the trend', () => {

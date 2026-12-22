@@ -48,6 +48,11 @@ const COVERAGE_LEGEND: LegendItem[] = COVERAGE_SERIES.map((s) => ({
   bordered: s.key === 'notExecuted',
 }));
 
+const PRIORITY_LEGEND: LegendItem[] = CASE_PRIORITIES.map((p) => ({
+  label: CASE_PRIORITY_LABELS[p],
+  color: CASE_PRIORITY_DOTS[p],
+}));
+
 /** Per suite: how much of the library ran in the scope, and with which latest results. */
 export function CoverageTab({
   projectId,
@@ -160,7 +165,7 @@ function CoverageContent({ rows, projectId }: { rows: CoverageRowDTO[]; projectI
         </ChartContainer>
       </SectionCard>
 
-      <SectionCard title={t('Suites')} flush>
+      <SectionCard title={t('Suites')} actions={<SeriesLegend items={PRIORITY_LEGEND} />} flush>
         <Table className="min-w-[980px]">
           <TableHeader>
             <TableRow className={HEAD_ROW}>

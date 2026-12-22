@@ -22,7 +22,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { formatDate } from '@/lib/format';
 import { translateNow } from '@/lib/i18n';
 import { routes, toQueryString } from '@/lib/routes';
-import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
+import { RESULT_BAR_ORDER, DEFECT_FLOW_COLORS, RESULT_TONES } from '@/lib/status';
 
 /** Primary blue of the charts (`--chart-1` in globals.css). */
 export const PRIMARY = 'var(--chart-1)';
@@ -87,8 +87,30 @@ export function executedRows(points: readonly TrendPointDTO[]): ExecutedRow[] {
   });
 }
 
+/**
+ * Untested run cases per day; `null` before the first run case existed. A 0 there would read as
+ * "everything is tested" and then jump up.
+ */
+export function remainingPerDay(points: readonly TrendPointDTO[]): (number | null)[] {
+  const start = points.findIndex((p) => p.remaining > 0 || p.executed > 0 || p.passRate !== null);
+  return points.map((p, i) => (start === -1 || i < start ? null : p.remaining));
+}
+
 export function burndownRows(points: readonly TrendPointDTO[]) {
-  return points.map((p) => ({ date: formatDay(p.date), remaining: p.remaining }));
+  const remaining = remainingPerDay(points);
+  return points.map((p, i) => ({ date: formatDay(p.date), remaining: remaining[i]! }));
+}
+
+/**
+ * Days that get a dot on a line: the last value, and a value with no value beside it (a line needs
+ * two points to show). A dot on every day only hides the line.
+ */
+export function dotIndexes(values: readonly (number | null)[]): Set<number> {
+  const has = (i: number) => values[i] !== null && values[i] !== undefined;
+  const last = values.findLastIndex((v) => v !== null);
+  return new Set(
+    values.flatMap((_, i) => (has(i) && (i === last || (!has(i - 1) && !has(i + 1))) ? [i] : [])),
+  );
 }
 
 export function passRateRows(points: readonly TrendPointDTO[]) {
@@ -221,8 +243,8 @@ export function meterPercent(value: number, total: number): number {
 // ------------------------------------------------------------------ defects
 
 export const FLOW_SERIES: Series<'opened' | 'closed'>[] = [
-  { key: 'opened', label: 'Opened', color: RESULT_TONES.ng.bar },
-  { key: 'closed', label: 'Closed', color: RESULT_TONES.ok.bar },
+  { key: 'opened', label: 'Opened', color: DEFECT_FLOW_COLORS.open },
+  { key: 'closed', label: 'Closed', color: DEFECT_FLOW_COLORS.closed },
 ];
 
 export function defectTotals(data: DefectReportDTO) {

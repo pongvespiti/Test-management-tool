@@ -13,11 +13,12 @@ import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ChartCard, HEAD_ROW, SeriesLegend, TH } from './report-ui';
-import { CLOSED_COLOR, OPEN_COLOR } from './release-summary-format';
+import { DEFECT_FLOW_COLORS } from '@/lib/status';
+import { SegmentBar } from '@/components/common/segment-bar';
 
 type Source = ReleaseSummaryDTO['bySource'][number];
 
-/** One row: closed in green, still open in red, on a track scaled to the largest group. */
+/** One row: closed in green, still open in blue, on a track scaled to the largest group. */
 function SourceBar({ s, max }: { s: Source; max: number }) {
   const total = s.closed + s.open;
   return (
@@ -25,10 +26,13 @@ function SourceBar({ s, max }: { s: Source; max: number }) {
       <span className="text-sm leading-snug">
         {s.suite} › {s.section}
       </span>
-      <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-secondary">
-        <span style={{ width: `${(s.closed / max) * 100}%`, background: CLOSED_COLOR }} />
-        <span style={{ width: `${(s.open / max) * 100}%`, background: OPEN_COLOR }} />
-      </span>
+      <SegmentBar
+        segments={[
+          { key: 'closed', value: s.closed, color: DEFECT_FLOW_COLORS.closed },
+          { key: 'open', value: s.open, color: DEFECT_FLOW_COLORS.open },
+        ]}
+        rest={max - total}
+      />
       <span className="min-w-6 text-right text-sm font-semibold tabular-nums">{total}</span>
     </li>
   );
@@ -53,8 +57,8 @@ export function ReleaseSourceCard({ data }: { data: ReleaseSummaryDTO }) {
       legend={
         <SeriesLegend
           items={[
-            { label: t('Closed'), color: CLOSED_COLOR },
-            { label: t('Still open'), color: OPEN_COLOR },
+            { label: t('Closed'), color: DEFECT_FLOW_COLORS.closed },
+            { label: t('Still open'), color: DEFECT_FLOW_COLORS.open },
           ]}
         />
       }

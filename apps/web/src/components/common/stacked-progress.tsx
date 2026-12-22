@@ -6,6 +6,7 @@ import {
   type ResultStatus,
   type StatusCounts,
 } from '@tmt/shared';
+import { SegmentBar } from '@/components/common/segment-bar';
 import { RESULT_LABELS } from '@/lib/labels';
 import { translateNow, useT } from '@/lib/i18n';
 import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
@@ -43,36 +44,23 @@ export function StackedProgress({
   const total = totalOf(counts);
   const segments = RESULT_BAR_ORDER.filter(
     (s): s is Exclude<ResultStatus, 'untested'> => s !== 'untested',
-  )
-    .filter((s) => counts[s] > 0)
-    .map((s) => ({ status: s, width: (counts[s] / Math.max(total, 1)) * 100 }));
+  ).map((s) => ({ key: s, value: counts[s], color: RESULT_TONES[s].bar }));
   const summary = countsSummary(counts);
   const tested = t('{executed} of {total} cases tested', { executed: executedOf(counts), total });
   return (
     <div>
       <div className="flex items-center gap-2.5">
-        <div
-          role="img"
-          aria-label={t('{executed} of {total} executed: {summary}', {
+        <SegmentBar
+          segments={segments}
+          rest={counts.untested}
+          height={height}
+          title={summary}
+          label={t('{executed} of {total} executed: {summary}', {
             executed: executedOf(counts),
             total,
             summary,
           })}
-          title={summary}
-          className="flex min-w-[60px] flex-1 overflow-hidden rounded-full"
-          style={{ height, background: RESULT_TONES.untested.bar }}
-        >
-          {segments.map((seg) => (
-            <div
-              key={seg.status}
-              style={{
-                width: `${seg.width}%`,
-                minWidth: 3,
-                background: RESULT_TONES[seg.status].bar,
-              }}
-            />
-          ))}
-        </div>
+        />
         {showPercent && (
           <span
             className="min-w-10 text-right text-sm font-semibold"

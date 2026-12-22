@@ -120,6 +120,17 @@ element is allowed only in these cases:
 Anything else (text actions, icon actions, links that act, toggles) uses `Button` or one of the
 shared pieces above.
 
+## Charts
+
+- Colours come from `src/lib/status.ts`: results `RESULT_TONES.bar`, severity `SEVERITY_DOTS`, defects
+  open/closed `DEFECT_FLOW_COLORS` (blue/green). Red means NG or a failed check only; Critical is
+  dark red. One series, or a plain count, uses `--chart-1`.
+- Result bars use `SegmentBar` / `StackedProgress`: a gap keeps OK and Blocked apart for
+  colour-blind readers. A bar needs its numbers in text or a legend near it.
+- One y-axis. No dot on every day (`dotIndexes`), no 0 for days before there was data (`null`).
+- Two counts per build stand side by side as bars; numbers are in the text colour, not the series colour.
+- Every recharts chart has the same numbers in a table.
+
 ## Tests (Jest everywhere)
 
 | Workspace    | Command                           | Kind                                                 |

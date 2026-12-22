@@ -3,7 +3,6 @@
 import {
   formatPercent,
   progressOf,
-  totalOf,
   type DashboardDueRunDTO,
   type DashboardTopicDTO,
 } from '@tmt/shared';
@@ -106,15 +105,8 @@ export function TopicsCard({
                     {pluralize(topic.suites, 'suite')} · {pluralize(topic.runs, 'run')}
                   </span>
                 </TableHead>
-                <TableCell className="min-w-[180px] px-3 py-3 align-top">
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1">
-                      <StackedProgress counts={topic.counts} height={8} />
-                    </div>
-                    <span className="w-10 text-right text-[13px] font-semibold">
-                      {totalOf(topic.counts) === 0 ? '—' : formatPercent(progressOf(topic.counts))}
-                    </span>
-                  </div>
+                <TableCell className="min-w-[180px] px-3 py-3 align-top whitespace-normal">
+                  <StackedProgress counts={topic.counts} showPercent showSummary />
                 </TableCell>
                 <TableCell className="px-3 py-3 align-top">
                   <TopicStatePill state={topic.state} overdue={topic.overdue} />
@@ -176,8 +168,8 @@ export function DueRunsCard({
                   {[
                     r.planDocNo,
                     r.scenario,
-                    r.tester ? r.tester.displayName : 'No tester',
-                    `${formatPercent(progressOf(r.counts))} done`,
+                    r.tester ? r.tester.displayName : t('No tester'),
+                    t('{percent} done', { percent: formatPercent(progressOf(r.counts)) }),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
