@@ -3,7 +3,7 @@ import type { CatalogMatrixModelDTO, CatalogSpecCellDTO } from '../../dto';
 import type { CatalogControlPath, CatalogSpecValue } from '../../enums';
 import type { UpdateCatalogSpecsInput } from '../../schemas/catalog-functions';
 import { matchCatalogIds, normalizeCatalogId } from './ids';
-import { matchesCatalogCode } from './list-filter';
+import { matchesCatalogModelCode } from './list-filter';
 
 /** Stands for one cell of one model. */
 export function catalogSpecKey(functionId: number, controlPath: CatalogControlPath): string {
@@ -52,7 +52,7 @@ export function planCatalogSpecChanges(
 }
 
 export interface CatalogMatrixModelFilter {
-  /** Model code. */
+  /** Model code or class code. */
   q: string;
   /** A model fits when it is sold in one of these; empty = every market. */
   markets: readonly string[];
@@ -65,7 +65,7 @@ export function filterCatalogMatrixModels<
 >(models: readonly M[], { q, markets, ids }: CatalogMatrixModelFilter): M[] {
   return models.filter(
     (m) =>
-      matchesCatalogCode(m.code, q) &&
+      matchesCatalogModelCode(m, q) &&
       (markets.length === 0 || markets.some((market) => m.markets.includes(market))) &&
       (normalizeCatalogId(ids) === '' || matchCatalogIds(m, ids).length > 0),
   );

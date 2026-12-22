@@ -1,14 +1,21 @@
 import type { CatalogMarketStatus } from '../../enums';
 import type { CatalogModelDTO } from '../../dto';
-import { catalogCodeKey } from './codes';
-import { matchCatalogIds, modelMissesIds, normalizeCatalogId, type CatalogModelIds } from './ids';
+import { catalogCodeKey, CATALOG_SIZE_MARK } from './codes';
+import {
+  classesInUse,
+  matchCatalogIds,
+  modelMissesIds,
+  normalizeCatalogId,
+  type CatalogClassIds,
+  type CatalogModelIds,
+} from './ids';
 
 /** Quick views of the AC model list: everything, or the models that miss an SW or EEPROM ID. */
 export const CATALOG_QUICK_VIEWS = ['all', 'ids_missing'] as const;
 export type CatalogQuickView = (typeof CATALOG_QUICK_VIEWS)[number];
 
 export interface CatalogModelFilter {
-  /** Matches the model code (with or without `-` and `/`) and the remark. */
+  /** Matches the model code, the codes of its classes in use and the remark. */
   q: string;
   view: CatalogQuickView;
   /** Market status of the model; empty = every status. */
@@ -37,7 +44,7 @@ export type CatalogFilterRow = Pick<
   CatalogModelDTO,
   'code' | 'remark' | 'markets' | 'gen' | 'marketStatus' | 'retiredAt'
 > &
-  CatalogModelIds;
+  CatalogModelIds<CatalogClassIds & { code: string }>;
 
 /** A search of model codes, with or without `-` and `/`; an empty text matches every code. */
 export function matchesCatalogCode(code: string, q: string): boolean {
@@ -48,8 +55,23 @@ export function matchesCatalogCode(code: string, q: string): boolean {
   return key !== '' && catalogCodeKey(code).includes(key);
 }
 
+/**
+ * The model code (`acu**x`, or `acux` without the size mark) or the code of a class in use, which is
+ * what the label of a unit says (`ACU25X`).
+ */
+export function matchesCatalogModelCode(
+  model: Pick<CatalogModelDTO, 'code'> & CatalogModelIds<CatalogClassIds & { code: string }>,
+  q: string,
+): boolean {
+  return (
+    matchesCatalogCode(model.code, q) ||
+    matchesCatalogCode(model.code.replace(CATALOG_SIZE_MARK, ''), q) ||
+    classesInUse(model).some((cls) => matchesCatalogCode(cls.code, q))
+  );
+}
+
 function matchesText(model: CatalogFilterRow, q: string): boolean {
-  if (matchesCatalogCode(model.code, q)) return true;
+  if (matchesCatalogModelCode(model, q)) return true;
   return model.remark?.toLowerCase().includes(q.trim().toLowerCase()) ?? false;
 }
 

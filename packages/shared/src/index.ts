@@ -55,6 +55,7 @@ export * from './logic/catalog/history';
 export * from './schemas/catalog-functions';
 export * from './logic/catalog/functions';
 export * from './logic/catalog/specs';
+export * from './logic/catalog/matrix-view';
 export * from './logic/catalog/merge';
 export * from './logic/catalog/manual-url';
 export * from './dto-catalog-import';

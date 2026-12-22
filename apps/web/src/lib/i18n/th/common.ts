@@ -24,6 +24,7 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
   '{n} more filters in use': 'มีตัวกรองที่ใช้อยู่อีก {n} ตัว',
   'View options': 'ตัวเลือกการแสดงผล',
   'Always shown': 'แสดงเสมอ',
+  'Pinned columns': 'คอลัมน์ที่ตรึงไว้',
   'Reset to default': 'คืนค่าเริ่มต้น',
   'Kept in this browser. Printed and exported reports are not affected.':
     'จำไว้ในเบราว์เซอร์นี้ ไม่กระทบรายงานที่พิมพ์หรือส่งออก',

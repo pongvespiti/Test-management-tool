@@ -217,7 +217,14 @@ describe('the matrix filter', () => {
   };
   const models = [
     { code: 'ACU**X', markets: ['TH'], classes: [{ ...cls, currentSet: set }] },
-    { code: 'ACK**A', markets: ['TW', 'VN'], classes: [{ ...cls, currentSet: null }] },
+    {
+      code: 'ACK**A',
+      markets: ['TW', 'VN'],
+      classes: [
+        { ...cls, code: 'ACK25A', currentSet: null },
+        { ...cls, code: 'ACK50A', currentSet: null, retiredAt: '2026-12-01T00:00:00.000Z' },
+      ],
+    },
   ];
   const all = { q: '', markets: [] as string[], ids: '' };
 
@@ -226,8 +233,16 @@ describe('the matrix filter', () => {
       filterCatalogMatrixModels(models, { ...all, ...filter }).map((m) => m.code);
     expect(codes({})).toEqual(['ACU**X', 'ACK**A']);
     expect(codes({ q: 'ack' })).toEqual(['ACK**A']);
+    expect(codes({ q: 'acux' })).toEqual(['ACU**X']);
+    expect(codes({ q: 'acu25x' })).toEqual(['ACU**X']);
+    expect(codes({ q: 'acu35x' })).toEqual([]);
     expect(codes({ markets: ['VN', 'MY'] })).toEqual(['ACK**A']);
     expect(codes({ ids: 'sw-1' })).toEqual(['ACU**X']);
+  });
+
+  it('does not find a model by a class that is retired', () => {
+    expect(filterCatalogMatrixModels(models, { ...all, q: 'ack25a' })).toHaveLength(1);
+    expect(filterCatalogMatrixModels(models, { ...all, q: 'ack50a' })).toHaveLength(0);
   });
 
   it('finds no code with a lone separator', () => {

@@ -56,7 +56,7 @@ export interface CatalogClassIds {
   currentSet: CatalogIds | null;
 }
 
-const classesInUse = <C extends CatalogClassIds>(model: CatalogModelIds<C>): C[] =>
+export const classesInUse = <C extends CatalogClassIds>(model: CatalogModelIds<C>): C[] =>
   model.classes.filter((c) => c.retiredAt === null);
 
 /** "3 of 4": the classes in use, those with all four IDs and those without any. */

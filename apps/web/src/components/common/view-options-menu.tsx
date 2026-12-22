@@ -37,9 +37,19 @@ export interface ViewDensity {
   onChange: (compact: boolean) => void;
 }
 
+/** "Pinned columns": which columns stay in place while the table scrolls sideways. */
+export interface ViewPins {
+  columns: readonly ViewColumn[];
+  pinned: readonly string[];
+  /** The choice differs from the default (`usePinnedColumns().changed`). */
+  changed: boolean;
+  onToggle: (id: string) => void;
+}
+
 /**
  * "View options" of a list: tick the columns to show. Screen only; printed and exported reports
- * are not affected. The hidden set is kept by the caller (`useHiddenColumns`).
+ * are not affected. The caller keeps the hidden set (`useHiddenColumns`) and the pins
+ * (`usePinnedColumns`); `onReset` puts both back.
  */
 export function ViewOptionsMenu({
   columns,
@@ -48,6 +58,7 @@ export function ViewOptionsMenu({
   onReset,
   grouping,
   density,
+  pins,
 }: {
   columns: readonly ViewColumn[];
   hidden: ReadonlySet<string>;
@@ -55,6 +66,7 @@ export function ViewOptionsMenu({
   onReset: () => void;
   grouping?: ViewGrouping;
   density?: ViewDensity;
+  pins?: ViewPins;
 }) {
   const t = useT();
   return (
@@ -117,8 +129,26 @@ export function ViewOptionsMenu({
             )}
           </DropdownMenuCheckboxItem>
         ))}
+        {pins && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{t('Pinned columns')}</DropdownMenuLabel>
+            {pins.columns
+              .filter((c) => c.locked || !hidden.has(c.id))
+              .map((c) => (
+                <DropdownMenuCheckboxItem
+                  key={c.id}
+                  checked={pins.pinned.includes(c.id)}
+                  onCheckedChange={() => pins.onToggle(c.id)}
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  {t(c.label)}
+                </DropdownMenuCheckboxItem>
+              ))}
+          </>
+        )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={hidden.size === 0} onSelect={onReset}>
+        <DropdownMenuItem disabled={hidden.size === 0 && !pins?.changed} onSelect={onReset}>
           {t('Reset to default')}
         </DropdownMenuItem>
         <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">

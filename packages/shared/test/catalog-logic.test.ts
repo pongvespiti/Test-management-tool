@@ -137,6 +137,7 @@ describe('catalog list filter', () => {
     ...values,
   });
   const cls = (swIndoor: string, eepromOutdoor = 'EE-3310') => ({
+    code: 'ACZ25Z',
     retiredAt: null,
     currentSet: { swIndoor, swOutdoor: 'SW-5120', eepromIndoor: 'EE-2214', eepromOutdoor },
   });
@@ -171,6 +172,7 @@ describe('catalog list filter', () => {
   it('searches code and remark', () => {
     expect(codes({ q: ' ack ' })).toEqual(['ACK**A']);
     expect(codes({ q: 'acu1' })).toEqual(['ACU-1**X']);
+    expect(codes({ q: 'acz25' })).toEqual(['ACK**A', 'ACU-1**X']);
     expect(codes({ q: 'hotel' })).toEqual(['ACL**C']);
     expect(codes({ q: '-' })).toEqual(['ACU-1**X']);
     expect(codes({ q: 'zzz' })).toEqual([]);
