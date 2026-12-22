@@ -83,7 +83,7 @@ export const COLOR_PRESETS = [
   '#F1F3F5',
 ] as const;
 
-/** Limits of the product catalog (AC models, classes, sizes). */
+/** Limits of the product catalog (AC models, classes, sizes, SW/EEPROM sets). */
 export const CATALOG_LIMITS = {
   /** Longest model code, the two stars included. */
   maxModelCode: 40,
@@ -95,7 +95,16 @@ export const CATALOG_LIMITS = {
   maxMarketCode: 10,
   minSize: 1,
   maxSize: 999,
+  /** Longest SW or EEPROM ID. */
+  maxUnitId: 40,
+  /** Longest reason of a correction. */
+  maxReason: 500,
+  /** Earliest start of a set; an older date is a typing mistake. */
+  minStartDate: '1990-01-01',
 } as const;
+
+/** Most class codes named in `CatalogSetLabelDetails`. */
+export const CATALOG_SET_LABEL_CLASSES = 5;
 
 /** Stable error codes of the catalog the web acts on; the shape of `details` is in `dto.ts`. */
 export const CATALOG_ERRORS = {
@@ -109,4 +118,16 @@ export const CATALOG_ERRORS = {
   inUse: 'CATALOG_IN_USE',
   /** 422: a retired size cannot be chosen for a new class. */
   sizeRetired: 'CATALOG_SIZE_RETIRED',
+  /** 422: only the first set of a class may have an unknown start. */
+  startRequired: 'CATALOG_START_REQUIRED',
+  /** 422: the class uses these four IDs already. */
+  sameSet: 'CATALOG_SAME_SET',
+  /** 409: the start does not fit between the other periods (`CatalogPeriodOverlapDetails`). */
+  periodOverlap: 'CATALOG_PERIOD_OVERLAP',
+  /** 409: the set exists, or would be made, with another label (`CatalogSetLabelDetails`). */
+  setLabel: 'CATALOG_SET_LABEL',
+  /** 422: a retired class, or one of a retired model, gets no new set. */
+  classRetired: 'CATALOG_CLASS_RETIRED',
+  /** 422: a correction that changes neither an ID nor the start. */
+  nothingToCorrect: 'CATALOG_NOTHING_TO_CORRECT',
 } as const;

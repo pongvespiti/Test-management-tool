@@ -17,7 +17,10 @@ import type {
   CatalogAction,
   CatalogChangeSource,
   CatalogEntityType,
+  CatalogIdPlace,
   CatalogMarketStatus,
+  CatalogPeriodSource,
+  CatalogSetLabel,
   CasePriority,
   CaseStatus,
   CaseTemplate,
@@ -2257,6 +2260,15 @@ export interface DefectFacetsDTO {
 
 // ---------------------------------------------------------------- product catalog (all projects)
 
+/** The four IDs of a unit; `''` = not recorded. */
+export type CatalogIds = Record<CatalogIdPlace, string>;
+
+/** An SW/EEPROM set. No two sets have the same four IDs. */
+export interface CatalogSetDTO extends CatalogIds {
+  id: number;
+  label: CatalogSetLabel;
+}
+
 /** A class (one size) as the model list shows it; `marketStatus` null = as the model. */
 export interface CatalogClassRefDTO {
   id: number;
@@ -2266,6 +2278,25 @@ export interface CatalogClassRefDTO {
   code: string;
   marketStatus: CatalogMarketStatus | null;
   retiredAt: string | null;
+  /** The set the class uses now; null = nothing recorded. */
+  currentSet: CatalogSetDTO | null;
+}
+
+/**
+ * The time a class uses a set. `id` stands for this set from this start: when one of them changes,
+ * the period gets another id, so an id someone saw tells whether it is still true.
+ */
+export interface CatalogPeriodDTO {
+  id: number;
+  set: CatalogSetDTO;
+  /** Calendar date `YYYY-MM-DD`; null = start not known (always before the other periods). */
+  validFrom: string | null;
+  /** First day that no longer counts; null = in use now. */
+  validTo: string | null;
+  source: CatalogPeriodSource;
+  /** Who typed the set or put it right, and when. */
+  recordedBy: UserRef | null;
+  recordedAt: string;
 }
 
 /** A row of the AC model list (retired models included; the web filters). */
@@ -2288,6 +2319,8 @@ export interface CatalogModelDTO {
 
 export interface CatalogClassDTO extends CatalogClassRefDTO {
   modelId: number;
+  /** Newest first; the first one holds `currentSet` when its `validTo` is null. */
+  periods: CatalogPeriodDTO[];
   createdAt: string;
   updatedBy: UserRef | null;
   /** Send it back with a PATCH. */
@@ -2302,6 +2335,25 @@ export interface CatalogModelDetailDTO extends Omit<CatalogModelDTO, 'classes'> 
   updatedBy: UserRef | null;
 }
 
+/** A class that uses or used a set. */
+export interface CatalogSetClassDTO {
+  id: number;
+  code: string;
+  size: number;
+  modelId: number;
+  modelCode: string;
+  /** The class or its model is retired. */
+  retired: boolean;
+}
+
+/** A set with the classes of all models that have it, by code. */
+export interface CatalogSetDetailDTO extends CatalogSetDTO {
+  /** Classes that use it now. */
+  currentClasses: CatalogSetClassDTO[];
+  /** Classes that used it and use another one now; none of `currentClasses` is repeated here. */
+  pastClasses: CatalogSetClassDTO[];
+}
+
 /** A size of the shared list that classes are made of. */
 export interface CatalogSizeDTO {
   id: number;
@@ -2312,7 +2364,7 @@ export interface CatalogSizeDTO {
 }
 
 /** Values a history row holds; which keys are there depends on the row (`CatalogHistoryEntryDTO`). */
-export interface CatalogHistoryValues {
+export interface CatalogHistoryValues extends Partial<CatalogIds> {
   code?: string;
   markets?: string[];
   marketStatus?: CatalogMarketStatus | null;
@@ -2320,11 +2372,16 @@ export interface CatalogHistoryValues {
   remark?: string | null;
   size?: number;
   retired?: boolean;
+  label?: CatalogSetLabel;
+  /** Start of the set; null = not known. */
+  validFrom?: string | null;
 }
 
 /**
  * One changed value. `created`: `before` null, `after` all values. `deleted`: the other way round.
  * `updated`: both hold the one key that changed. `retired` / `restored`: both hold `retired`.
+ * `recorded` / `corrected`: one row per class, both hold the four IDs, `label` and `validFrom`
+ * (`catalogSetValues`); `before` is null for the first set of the class.
  */
 export interface CatalogHistoryEntryDTO {
   id: number;
@@ -2368,8 +2425,24 @@ export interface CatalogSizeTakenDetails {
 
 /** `details` of 409 `CATALOG_IN_USE`. */
 export interface CatalogInUseDetails {
-  /** How many models use it. */
+  /** A size: the models that use it. A model: its classes with a set. A class: its periods. */
   count: number;
+}
+
+/** `details` of 409 `CATALOG_PERIOD_OVERLAP`: the starts that are possible, both included. */
+export interface CatalogPeriodOverlapDetails {
+  /** For a new set: the start of the current one. Null = no earliest day. */
+  earliestStart: string | null;
+  latestStart: string;
+}
+
+/** `details` of 409 `CATALOG_SET_LABEL`: send this label to accept it. */
+export interface CatalogSetLabelDetails {
+  label: CatalogSetLabel;
+  /** Up to `CATALOG_SET_LABEL_CLASSES` classes that use the set now. */
+  classCodes: string[];
+  /** How many classes use it now. */
+  classCount: number;
 }
 
 /** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
@@ -2422,7 +2495,7 @@ export interface OptionsDTO {
     maxDefectStuckDays: number;
     /** Share (percent) of the Test run page the case list takes: range, default and arrow-key step. */
     runListPercent: { min: number; max: number; default: number; step: number };
-    /** Product catalog: lengths of codes and texts, markets of one model, range of a size. */
+    /** Product catalog: lengths of codes and texts, markets of one model, range of a size and a start. */
     catalog: {
       maxModelCode: number;
       maxGen: number;
@@ -2432,6 +2505,9 @@ export interface OptionsDTO {
       maxMarketCode: number;
       minSize: number;
       maxSize: number;
+      maxUnitId: number;
+      maxReason: number;
+      minStartDate: string;
     };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
@@ -2459,6 +2535,8 @@ export interface OptionValuesDTO {
   deviceKinds: DeviceKind[];
   deviceStatuses: DeviceStatus[];
   sessionStatuses: SessionStatus[];
-  /** Market statuses of AC models and classes; the quick views of the model list follow them. */
+  /** Market statuses of AC models and classes. */
   catalogMarketStatuses: CatalogMarketStatus[];
+  /** Labels of an SW/EEPROM set. */
+  catalogSetLabels: CatalogSetLabel[];
 }

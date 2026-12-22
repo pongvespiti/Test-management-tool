@@ -33,6 +33,8 @@ export function makeClass(overrides: Partial<CatalogClassDTO> = {}): CatalogClas
     code: `ACU${size}X`,
     marketStatus: null,
     retiredAt: null,
+    currentSet: null,
+    periods: [],
     createdAt: T0,
     updatedBy: LEAD,
     updatedAt: T0,

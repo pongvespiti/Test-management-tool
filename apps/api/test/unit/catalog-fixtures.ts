@@ -67,6 +67,7 @@ export function catalogClassRow(
     ...AUDIT,
     size: { size },
     model: { code: modelCode },
+    periods: [],
     updatedBy: BOB,
     ...overrides,
   };

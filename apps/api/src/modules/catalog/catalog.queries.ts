@@ -13,12 +13,23 @@ const USER = { select: { id: true, username: true, displayName: true } } as cons
 const CLASS_ORDER = SIZE_ORDER.map((size) => ({ size }));
 
 export const MODEL_ROW_INCLUDE = {
-  classes: { include: { size: { select: { size: true } } }, orderBy: CLASS_ORDER },
+  classes: {
+    include: {
+      size: { select: { size: true } },
+      periods: { where: { validTo: null }, include: { configuration: true } },
+    },
+    orderBy: CLASS_ORDER,
+  },
 } satisfies Prisma.CatalogModelInclude;
 
 const CLASS_INCLUDE = {
   size: { select: { size: true } },
   updatedBy: USER,
+  periods: {
+    include: { configuration: true, createdBy: USER },
+    // Newest first; an unknown start is before every date.
+    orderBy: { validFrom: { sort: 'desc', nulls: 'last' } },
+  },
 } satisfies Prisma.CatalogClassInclude;
 
 const MODEL_DETAIL_INCLUDE = {
@@ -41,6 +52,7 @@ export type ModelRow = Prisma.CatalogModelGetPayload<{ include: typeof MODEL_ROW
 export type ModelDetailRow = Prisma.CatalogModelGetPayload<{
   include: typeof MODEL_DETAIL_INCLUDE;
 }>;
+export type PeriodRow = ClassRow['periods'][number];
 export type ClassRow = Prisma.CatalogClassGetPayload<{ include: typeof CLASS_INCLUDE }>;
 /** A class with the code of its model. */
 export type ClassOfModelRow = Prisma.CatalogClassGetPayload<{

@@ -288,8 +288,32 @@ export type CatalogMarketStatus = (typeof CATALOG_MARKET_STATUSES)[number];
 export const CATALOG_ENTITY_TYPES = ['model', 'class', 'size'] as const;
 export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
 
-/** What happened to it. */
-export const CATALOG_ACTIONS = ['created', 'updated', 'retired', 'restored', 'deleted'] as const;
+/** Four IDs make an SW/EEPROM set; always in this order. */
+export const CATALOG_ID_PLACES = [
+  'swIndoor',
+  'swOutdoor',
+  'eepromIndoor',
+  'eepromOutdoor',
+] as const;
+export type CatalogIdPlace = (typeof CATALOG_ID_PLACES)[number];
+
+export const CATALOG_SET_LABEL_VALUES = ['develop', 'final'] as const;
+export type CatalogSetLabel = (typeof CATALOG_SET_LABEL_VALUES)[number];
+
+/** Where the record that a class uses a set came from. */
+export const CATALOG_PERIOD_SOURCES = ['manual'] as const;
+export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
+
+/** What happened to it. `recorded`: a class got a set. `corrected`: a wrong ID or start was put right. */
+export const CATALOG_ACTIONS = [
+  'created',
+  'updated',
+  'retired',
+  'restored',
+  'deleted',
+  'recorded',
+  'corrected',
+] as const;
 export type CatalogAction = (typeof CATALOG_ACTIONS)[number];
 
 /** Where a change of the product catalog came from. */

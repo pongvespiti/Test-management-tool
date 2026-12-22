@@ -1,14 +1,20 @@
-import { CATALOG_MARKET_STATUSES, type CatalogMarketStatus } from '../../enums';
+import type { CatalogMarketStatus } from '../../enums';
 import type { CatalogModelDTO } from '../../dto';
 import { catalogCodeKey } from './codes';
+import { matchCatalogIds, modelMissesIds, normalizeCatalogId, type CatalogModelIds } from './ids';
 
-/** Quick views of the AC model list: everything, or the models of one market status. */
-export type CatalogQuickView = 'all' | CatalogMarketStatus;
+/** Quick views of the AC model list: everything, or the models that miss an SW or EEPROM ID. */
+export const CATALOG_QUICK_VIEWS = ['all', 'ids_missing'] as const;
+export type CatalogQuickView = (typeof CATALOG_QUICK_VIEWS)[number];
 
 export interface CatalogModelFilter {
   /** Matches the model code (with or without `-` and `/`) and the remark. */
   q: string;
   view: CatalogQuickView;
+  /** Market status of the model; empty = every status. */
+  marketStatuses: readonly CatalogMarketStatus[];
+  /** Part of an SW or EEPROM ID of a current set (`matchCatalogIds`); empty = no filter. */
+  ids: string;
   /** A model fits when it is sold in one of these; empty = every market. */
   markets: readonly string[];
   /** Null = every gen. */
@@ -20,6 +26,8 @@ export interface CatalogModelFilter {
 export const DEFAULT_CATALOG_MODEL_FILTER: CatalogModelFilter = {
   q: '',
   view: 'all',
+  marketStatuses: [],
+  ids: '',
   markets: [],
   gen: null,
   retired: false,
@@ -28,7 +36,8 @@ export const DEFAULT_CATALOG_MODEL_FILTER: CatalogModelFilter = {
 export type CatalogFilterRow = Pick<
   CatalogModelDTO,
   'code' | 'remark' | 'markets' | 'gen' | 'marketStatus' | 'retiredAt'
->;
+> &
+  CatalogModelIds;
 
 function matchesText(model: CatalogFilterRow, q: string): boolean {
   const text = q.trim().toLowerCase();
@@ -46,6 +55,8 @@ function matchesFilters(model: CatalogFilterRow, filter: CatalogModelFilter): bo
     (model.retiredAt !== null) === filter.retired &&
     (filter.gen === null || model.gen === filter.gen) &&
     (filter.markets.length === 0 || filter.markets.some((m) => model.markets.includes(m))) &&
+    (filter.marketStatuses.length === 0 || filter.marketStatuses.includes(model.marketStatus)) &&
+    (normalizeCatalogId(filter.ids) === '' || matchCatalogIds(model, filter.ids).length > 0) &&
     matchesText(model, filter.q)
   );
 }
@@ -55,7 +66,7 @@ export function filterCatalogModels<M extends CatalogFilterRow>(
   filter: CatalogModelFilter,
 ): M[] {
   return models.filter(
-    (m) => (filter.view === 'all' || m.marketStatus === filter.view) && matchesFilters(m, filter),
+    (m) => (filter.view === 'all' || modelMissesIds(m)) && matchesFilters(m, filter),
   );
 }
 
@@ -65,9 +76,5 @@ export function catalogQuickViewCounts(
   filter: CatalogModelFilter,
 ): Record<CatalogQuickView, number> {
   const rows = models.filter((m) => matchesFilters(m, filter));
-  const counts = { all: rows.length } as Record<CatalogQuickView, number>;
-  for (const status of CATALOG_MARKET_STATUSES) {
-    counts[status] = rows.filter((m) => m.marketStatus === status).length;
-  }
-  return counts;
+  return { all: rows.length, ids_missing: rows.filter(modelMissesIds).length };
 }

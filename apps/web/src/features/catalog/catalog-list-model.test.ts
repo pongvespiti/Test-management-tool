@@ -3,7 +3,6 @@ import { CATALOG_MARKET_STATUSES, DEFAULT_CATALOG_MODEL_FILTER } from '@tmt/shar
 import {
   catalogFilterOf,
   catalogFilterParams,
-  catalogQuickViews,
   catalogSortOf,
   isFilteringCatalog,
   sortCatalogModels,
@@ -15,19 +14,30 @@ const filterOf = (query: string) =>
 
 describe('filters in the address', () => {
   it('reads every filter and ignores a status the server does not know', () => {
-    expect(filterOf('q=acu&view=new&market=TH,VN,TH&gen=Gen+4&retired=true')).toEqual({
+    expect(
+      filterOf(
+        'q=acu&view=ids_missing&status=sold,current,new&market=TH,VN,TH&gen=Gen+4&retired=true',
+      ),
+    ).toEqual({
+      ...DEFAULT_CATALOG_MODEL_FILTER,
       q: 'acu',
-      view: 'new',
+      view: 'ids_missing',
+      marketStatuses: ['new', 'current'],
       markets: ['TH', 'VN'],
       gen: 'Gen 4',
       retired: true,
     });
-    expect(filterOf('view=sold')).toEqual(DEFAULT_CATALOG_MODEL_FILTER);
+    // `view=new` is an address of before the statuses became a filter.
+    expect(filterOf('view=new')).toEqual(DEFAULT_CATALOG_MODEL_FILTER);
   });
 
   it('writes only what changed and removes empty values', () => {
     expect(catalogFilterParams({ markets: ['TH', 'VN'] })).toEqual({ market: 'TH,VN' });
-    expect(catalogFilterParams({ view: 'new' })).toEqual({ view: 'new' });
+    expect(catalogFilterParams({ view: 'ids_missing' })).toEqual({ view: 'ids_missing' });
+    expect(catalogFilterParams({ marketStatuses: ['new', 'current'] })).toEqual({
+      status: 'new,current',
+    });
+    expect(catalogFilterParams({ marketStatuses: [] })).toEqual({ status: null });
     expect(catalogFilterParams({ view: 'all', markets: [], gen: null, retired: false })).toEqual({
       view: null,
       market: null,
@@ -39,17 +49,15 @@ describe('filters in the address', () => {
 
   it('knows whether anything is filtered', () => {
     expect(isFilteringCatalog(DEFAULT_CATALOG_MODEL_FILTER)).toBe(false);
-    for (const query of ['q=a', 'view=new', 'market=TH', 'gen=Gen+4', 'retired=true'])
+    for (const query of [
+      'q=a',
+      'view=ids_missing',
+      'status=new',
+      'market=TH',
+      'gen=Gen+4',
+      'retired=true',
+    ])
       expect([query, isFilteringCatalog(filterOf(query))]).toEqual([query, true]);
-  });
-
-  it('has a quick view per status after All', () => {
-    expect(catalogQuickViews(CATALOG_MARKET_STATUSES)).toEqual([
-      'all',
-      'new',
-      'current',
-      'discontinued',
-    ]);
   });
 });
 

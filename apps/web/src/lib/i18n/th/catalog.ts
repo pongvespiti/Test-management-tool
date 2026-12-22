@@ -20,6 +20,9 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'No models match': 'ไม่มีรุ่นที่ตรงกับตัวกรอง',
   '{shown} of {models}': 'แสดง {shown} จาก {models}',
   'Retired models': 'รุ่นที่เลิกใช้แล้ว',
+  'IDs missing': 'ID ไม่ครบ',
+  'Set recorded': 'บันทึกชุด',
+  'Set corrected': 'แก้ชุดที่บันทึกผิด',
   'Only retired models': 'เฉพาะรุ่นที่เลิกใช้แล้ว',
   Yes: 'ใช่',
 

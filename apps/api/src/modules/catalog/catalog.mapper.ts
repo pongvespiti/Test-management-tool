@@ -1,5 +1,6 @@
-import type { CatalogClass, CatalogModel } from '@tmt/database';
+import type { CatalogClass, CatalogConfiguration, CatalogModel } from '@tmt/database';
 import {
+  catalogIdsOf,
   catalogRefNo,
   type CatalogClassDTO,
   type CatalogClassRefDTO,
@@ -7,13 +8,37 @@ import {
   type CatalogHistoryValues,
   type CatalogModelDetailDTO,
   type CatalogModelDTO,
+  type CatalogPeriodDTO,
+  type CatalogSetDTO,
   type CatalogSizeDTO,
 } from '@tmt/shared';
-import { iso } from '../../common/users/user-refs.js';
+import { dateOnly, iso } from '../../common/users/user-refs.js';
 import type { HistoryRow } from './catalog-history.queries.js';
-import type { ClassRow, ModelDetailRow, ModelRow, SizeRow } from './catalog.queries.js';
+import type { ClassRow, ModelDetailRow, ModelRow, PeriodRow, SizeRow } from './catalog.queries.js';
 
-function toClassRef(c: CatalogClass & { size: { size: number } }): CatalogClassRefDTO {
+export function toCatalogSetDTO(set: CatalogConfiguration): CatalogSetDTO {
+  return { id: set.id, ...catalogIdsOf(set), label: set.label };
+}
+
+export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {
+  return {
+    id: p.id,
+    set: toCatalogSetDTO(p.configuration),
+    validFrom: dateOnly(p.validFrom),
+    validTo: dateOnly(p.validTo),
+    source: p.source,
+    recordedBy: p.createdBy,
+    recordedAt: p.createdAt.toISOString(),
+  };
+}
+
+type ClassWithSets = CatalogClass & {
+  size: { size: number };
+  periods: readonly Pick<PeriodRow, 'validTo' | 'configuration'>[];
+};
+
+function toClassRef(c: ClassWithSets): CatalogClassRefDTO {
+  const current = c.periods.find((p) => p.validTo === null);
   return {
     id: c.id,
     sizeId: c.sizeId,
@@ -21,6 +46,7 @@ function toClassRef(c: CatalogClass & { size: { size: number } }): CatalogClassR
     code: c.code,
     marketStatus: c.marketStatus,
     retiredAt: iso(c.retiredAt),
+    currentSet: current ? toCatalogSetDTO(current.configuration) : null,
   };
 }
 
@@ -46,6 +72,7 @@ export function toCatalogClassDTO(c: ClassRow): CatalogClassDTO {
   return {
     ...toClassRef(c),
     modelId: c.modelId,
+    periods: c.periods.map(toCatalogPeriodDTO),
     createdAt: c.createdAt.toISOString(),
     updatedBy: c.updatedBy,
     updatedAt: c.updatedAt.toISOString(),

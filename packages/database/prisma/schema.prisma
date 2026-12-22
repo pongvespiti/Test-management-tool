@@ -352,6 +352,10 @@ model User {
   catalogClassesCreated CatalogClass[]       @relation("CatalogClassCreatedBy")
   catalogClassesUpdated CatalogClass[]       @relation("CatalogClassUpdatedBy")
   catalogChanges        CatalogChange[]
+  catalogSetsCreated    CatalogConfiguration[]      @relation("CatalogConfigurationCreatedBy")
+  catalogSetsUpdated    CatalogConfiguration[]      @relation("CatalogConfigurationUpdatedBy")
+  catalogPeriodsCreated CatalogClassConfiguration[] @relation("CatalogClassConfigurationCreatedBy")
+  catalogPeriodsUpdated CatalogClassConfiguration[] @relation("CatalogClassConfigurationUpdatedBy")
 
   @@map("users")
 }
@@ -1702,8 +1706,23 @@ enum CatalogAction {
   retired
   restored
   deleted
+  recorded
+  corrected
 
   @@map("catalog_action")
+}
+
+enum CatalogSetLabel {
+  develop
+  final
+
+  @@map("catalog_set_label")
+}
+
+enum CatalogPeriodSource {
+  manual
+
+  @@map("catalog_period_source")
 }
 
 enum CatalogChangeSource {
@@ -1782,11 +1801,67 @@ model CatalogClass {
 
   model   CatalogModel    @relation(fields: [modelId], references: [id], onDelete: Restrict)
   size    CatalogSize     @relation(fields: [sizeId], references: [id], onDelete: Restrict)
+  periods CatalogClassConfiguration[]
   changes CatalogChange[]
 
   @@unique([modelId, sizeId])
   @@index([sizeId])
   @@map("catalog_classes")
+}
+
+/// An SW/EEPROM set: four IDs in the form of `normalizeCatalogId`, "" = not recorded. The migration
+/// adds a check that at least one is filled.
+model CatalogConfiguration {
+  id            Int             @id @default(autoincrement())
+  swIndoor      String          @default("") @map("sw_indoor")
+  swOutdoor     String          @default("") @map("sw_outdoor")
+  eepromIndoor  String          @default("") @map("eeprom_indoor")
+  eepromOutdoor String          @default("") @map("eeprom_outdoor")
+  label         CatalogSetLabel
+  /// The right set, when this one was a wrong record and nothing uses it any more.
+  correctedToId Int?            @map("corrected_to_id")
+  createdById   Int?            @map("created_by_id")
+  updatedById   Int?            @map("updated_by_id")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogConfigurationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogConfigurationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  correctedTo   CatalogConfiguration?       @relation("CatalogConfigurationCorrection", fields: [correctedToId], references: [id], onDelete: SetNull)
+  correctedFrom CatalogConfiguration[]      @relation("CatalogConfigurationCorrection")
+  periods       CatalogClassConfiguration[]
+
+  @@unique([swIndoor, swOutdoor, eepromIndoor, eepromOutdoor], map: "catalog_configurations_ids_key")
+  @@index([swIndoor])
+  @@map("catalog_configurations")
+}
+
+/// The time a class uses a set. The migration adds what Prisma cannot say: periods of a class never
+/// overlap (exclusion constraint) and hold at least one day (check).
+model CatalogClassConfiguration {
+  id              Int                 @id @default(autoincrement())
+  classId         Int                 @map("class_id")
+  configurationId Int                 @map("configuration_id")
+  /// Null = start not known.
+  validFrom       DateTime?           @map("valid_from") @db.Date
+  /// The first day that no longer counts; null = in use now.
+  validTo         DateTime?           @map("valid_to") @db.Date
+  source          CatalogPeriodSource @default(manual)
+  createdById     Int?                @map("created_by_id")
+  updatedById     Int?                @map("updated_by_id")
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogClassConfigurationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogClassConfigurationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  class         CatalogClass         @relation(fields: [classId], references: [id], onDelete: Restrict)
+  configuration CatalogConfiguration @relation(fields: [configurationId], references: [id], onDelete: Restrict)
+
+  @@unique([classId], map: "catalog_class_configurations_current_key", where: raw("valid_to IS NULL"))
+  @@index([configurationId])
+  @@map("catalog_class_configurations")
 }
 
 /// History of the catalog, one row per changed value. Only ever added to.

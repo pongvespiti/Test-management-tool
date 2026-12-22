@@ -22,7 +22,11 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 - Product catalog (`logic/catalog/`, `schemas/catalog.ts`, `CATALOG_LIMITS`, `CATALOG_ERRORS`): `codes.ts`
   (`isCatalogModelCode`, `catalogCodeKey` = what counts as the same code, `catalogClassCode`, `catalogRefNo`),
   `markets.ts`, `rights.ts` (`catalogRights`: exactly lead or manager, never by rank), `status.ts`,
-  `list-filter.ts` (list and quick view counts), `history.ts` (one row per changed value, grouped by operation).
+  `list-filter.ts` (list and quick view counts: All, IDs missing), `history.ts` (one row per changed value, grouped by operation).
+- SW/EEPROM sets of a class (`schemas/catalog-sets.ts`, `logic/catalog/`): `ids.ts` (one way to write an ID, missing IDs,
+  `changedIds`, `matchCatalogIds`), `dates.ts` (calendar dates as text, `latestCalendarDate` = UTC+14), `periods.ts`
+  (`recordCatalogPeriod`, `correctCatalogPeriods` return the wanted periods of a class; `catalogPeriodWrites` the writes in
+  an order in which periods never overlap; a changed set or start gets a new period id).
 - Record ids: use `idSchema` / `idCsv` (up to `MAX_ID`, the 32-bit limit of the database), never a bare positive number.
 - Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).

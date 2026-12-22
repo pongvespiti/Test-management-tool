@@ -32,13 +32,16 @@ the Wi-Fi adapter and is never part of a set.
 ## Rules (pure functions in `packages/shared/src/logic/catalog/`, each with tests)
 
 - One function normalises an ID: trimmed, upper case, white space inside made one space. Allowed: letters, digits,
-  space, `-`, `_`, `.`, `/`; the longest length comes from the limits. Empty = not recorded.
+  space, `-`, `_`, `.`, `/`; the longest length comes from the limits. Empty = not
+  recorded. At least one letter or digit, so a lone "-" is refused with its own message.
 - `catalogIdState(set | null)`: `complete` (four IDs), `partial`, `none`. Retired classes are never counted. `modelMissesIds(model)`: true when any class in use is not `complete`; a model without a class in use is not missing IDs. One function for the quick view, its count and the "3 of 4".
 - `changedIds(older, newer)`: which of the four differ, for the marks on a previous set.
 - `matchCatalogIds(model, text)`: the classes in use whose **current** set contains the text in any of the four IDs, and
   the place of each match. Used by the filter and by the line in the row.
 
 ## API
+
+A period whose set or start changes becomes a new row, so its id works as a version token (`currentPeriodId`).
 
 | Route                                                                                                               | Right |
 | ------------------------------------------------------------------------------------------------------------------- | ----- |

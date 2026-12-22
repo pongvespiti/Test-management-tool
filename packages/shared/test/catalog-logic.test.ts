@@ -133,11 +133,21 @@ describe('catalog list filter', () => {
     gen: 'Gen 3',
     marketStatus: 'current',
     retiredAt: null,
+    classes: [],
     ...values,
   });
+  const cls = (swIndoor: string, eepromOutdoor = 'EE-3310') => ({
+    retiredAt: null,
+    currentSet: { swIndoor, swOutdoor: 'SW-5120', eepromIndoor: 'EE-2214', eepromOutdoor },
+  });
   const models = [
-    row('ACK**A'),
-    row('ACU-1**X', { markets: ['VN'], gen: 'Gen 4', marketStatus: 'new' }),
+    row('ACK**A', { classes: [cls('SW-4120')] }),
+    row('ACU-1**X', {
+      markets: ['VN'],
+      gen: 'Gen 4',
+      marketStatus: 'new',
+      classes: [cls('SW-4120'), cls('SW-4121', '')],
+    }),
     row('ACL**C', {
       markets: ['TW', 'VN'],
       remark: 'Hotel projects',
@@ -166,15 +176,26 @@ describe('catalog list filter', () => {
     expect(codes({ q: 'zzz' })).toEqual([]);
   });
 
-  it('combines gen and quick view', () => {
-    expect(codes({ gen: 'Gen 4' })).toEqual(['ACU-1**X']);
-    expect(codes({ gen: 'Gen 4', view: 'current' })).toEqual([]);
+  it('several market statuses list the models of either one', () => {
+    expect(codes({ marketStatuses: ['new', 'discontinued'] })).toEqual(['ACU-1**X', 'ACL**C']);
+    expect(codes({ gen: 'Gen 4', marketStatuses: ['current'] })).toEqual([]);
+  });
+
+  it('finds the models with an ID, apart from the plain search', () => {
+    expect(codes({ ids: ' sw-4120 ' })).toEqual(['ACK**A', 'ACU-1**X']);
+    expect(codes({ ids: '4121' })).toEqual(['ACU-1**X']);
+    expect(codes({ ids: ' ' })).toHaveLength(3);
+    expect(codes({ q: 'SW-4120' })).toEqual([]);
+  });
+
+  it('shows the models that miss an ID', () => {
+    expect(codes({ view: 'ids_missing' })).toEqual(['ACU-1**X']);
   });
 
   it('counts each view with the other filters, not with the open view', () => {
     const count = (filter: Partial<CatalogModelFilter>) =>
       catalogQuickViewCounts(models, { ...DEFAULT_CATALOG_MODEL_FILTER, ...filter });
-    expect(count({ view: 'new' })).toEqual({ all: 3, new: 1, current: 1, discontinued: 1 });
-    expect(count({ markets: ['VN'] })).toEqual({ all: 2, new: 1, current: 0, discontinued: 1 });
+    expect(count({ view: 'ids_missing' })).toEqual({ all: 3, ids_missing: 1 });
+    expect(count({ marketStatuses: ['current'] })).toEqual({ all: 1, ids_missing: 0 });
   });
 });

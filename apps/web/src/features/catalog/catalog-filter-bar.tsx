@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CATALOG_QUICK_VIEWS,
   catalogGenChoices,
   catalogMarketChoices,
   catalogQuickViewCounts,
@@ -16,12 +17,13 @@ import { QuickViews } from '@/components/common/quick-views';
 import { chipText, ValueMenu } from '@/components/common/value-menu';
 import { useT } from '@/lib/i18n';
 import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
-import { catalogQuickViews } from './catalog-list-model';
 import type { CatalogUrlState } from './use-catalog-url-state';
 
 const RETIRED = 'retired';
 
-/** Search, quick views by market status, and the filters Market, Gen and Retired models. */
+const VIEW_LABELS: Record<CatalogQuickView, string> = { all: 'All', ids_missing: 'IDs missing' };
+
+/** Search, quick views, and the filters Market, Market status, Gen and Retired models. */
 export function CatalogFilterBar({
   models,
   statuses,
@@ -59,6 +61,26 @@ export function CatalogFilterBar({
           }))}
           selected={filter.markets}
           onChange={(values) => setFilter({ markets: values })}
+        />
+      ),
+    },
+    {
+      id: 'status',
+      label: 'Market status',
+      chip: chipText(filter.marketStatuses.map((s) => CATALOG_MARKET_STATUS_LABELS[s])),
+      onRemove: () => setFilter({ marketStatuses: [] }),
+      menu: (
+        <ValueMenu
+          name="Market status"
+          options={statuses.map((s) => ({
+            value: s,
+            label: CATALOG_MARKET_STATUS_LABELS[s],
+            count: countWith({ marketStatuses: [s] }),
+          }))}
+          selected={filter.marketStatuses}
+          onChange={(values) =>
+            setFilter({ marketStatuses: statuses.filter((s) => values.includes(s)) })
+          }
         />
       ),
     },
@@ -117,9 +139,9 @@ export function CatalogFilterBar({
           label="Quick views"
           active={filter.view}
           onSelect={(id) => setFilter({ view: id as CatalogQuickView })}
-          views={catalogQuickViews(statuses).map((view) => ({
+          views={CATALOG_QUICK_VIEWS.map((view) => ({
             id: view,
-            label: view === 'all' ? 'All' : CATALOG_MARKET_STATUS_LABELS[view],
+            label: VIEW_LABELS[view],
             count: counts?.[view],
           }))}
         />

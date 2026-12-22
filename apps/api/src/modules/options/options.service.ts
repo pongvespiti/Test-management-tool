@@ -6,6 +6,7 @@ import {
   CASE_TYPES,
   CATALOG_LIMITS,
   CATALOG_MARKET_STATUSES,
+  CATALOG_SET_LABEL_VALUES,
   DEFECT_PRIORITIES,
   CASE_SORTS,
   DEFECT_QUICK_VIEWS,
@@ -120,6 +121,7 @@ export class OptionsService {
         deviceStatuses: [...DEVICE_STATUSES],
         sessionStatuses: [...SESSION_STATUSES],
         catalogMarketStatuses: [...CATALOG_MARKET_STATUSES],
+        catalogSetLabels: [...CATALOG_SET_LABEL_VALUES],
       },
       defectViews: DEFECT_QUICK_VIEWS.map((v) => ({ id: v.id, statuses: [...v.statuses] })),
     };

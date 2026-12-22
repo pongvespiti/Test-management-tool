@@ -65,7 +65,7 @@ export function useCatalogUrlState(statuses: readonly CatalogMarketStatus[]) {
     clearFilters: () => {
       commitText.cancel();
       setText('');
-      set({ q: null, view: null, market: null, gen: null, retired: null });
+      set({ q: null, view: null, status: null, market: null, gen: null, retired: null });
     },
   };
 }

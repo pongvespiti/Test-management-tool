@@ -91,6 +91,9 @@ describe('GET /options', () => {
           maxMarketCode: 10,
           minSize: 1,
           maxSize: 999,
+          maxUnitId: 40,
+          maxReason: 500,
+          minStartDate: '1990-01-01',
         },
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
@@ -119,6 +122,7 @@ describe('GET /options', () => {
         deviceStatuses: ['available', 'in_use', 'repair'],
         sessionStatuses: ['planned', 'in_progress', 'completed'],
         catalogMarketStatuses: ['new', 'current', 'discontinued'],
+        catalogSetLabels: ['develop', 'final'],
       },
       defectViews: [
         { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },

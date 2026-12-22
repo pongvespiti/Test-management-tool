@@ -42,6 +42,10 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
       return t('Restored');
     case 'deleted':
       return t('Deleted|history');
+    case 'recorded':
+      return t('Set recorded');
+    case 'corrected':
+      return t('Set corrected');
     case 'updated': {
       const key = VALUE_ORDER.find(
         (k) => entry.after?.[k] !== undefined || entry.before?.[k] !== undefined,
@@ -101,6 +105,8 @@ export function historySentence(entry: CatalogHistoryEntryDTO, t: TFunction): st
       return t('{name} restored', { name });
     case 'deleted':
       return t('{name} deleted', { name });
+    case 'recorded':
+    case 'corrected':
     case 'updated':
       return t('{name} changed', { name });
   }

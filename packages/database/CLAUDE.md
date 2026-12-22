@@ -16,7 +16,10 @@
   `20261215000001_release_gate` (`projects.release_gate`, quality gate of Reports › Release summary),
   `20261222000000_catalog_models` (product catalog round 1, no project: `catalog_models` with `ref_no` from its own sequence,
   `catalog_sizes`, `catalog_classes`, `catalog_changes` = history, only ever added to),
-  `20261222010000_server_team` (`users.is_server_team`).
+  `20261222010000_server_team` (`users.is_server_team`),
+  `20261223000000_catalog_configurations` (round 2: `catalog_configurations` = SW/EEPROM sets, one per four IDs;
+  `catalog_class_configurations` = periods of a class). It needs the extension `btree_gist`. Prisma does not know the
+  exclusion constraint and the two checks: they live in the SQL and are tested in `apps/api/test/catalog-sets-db.e2e-spec.ts`.
 - JSON columns used for presentation data: `projects.device_table_settings`, `projects.release_gate`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`

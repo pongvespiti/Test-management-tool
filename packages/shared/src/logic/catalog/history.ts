@@ -1,4 +1,5 @@
-import type { CatalogHistoryEntryDTO, CatalogHistoryValues } from '../../dto';
+import type { CatalogHistoryEntryDTO, CatalogHistoryValues, CatalogSetDTO } from '../../dto';
+import { catalogIdsOf } from './ids';
 
 /** One change of the history screen: everything saved together. */
 export interface CatalogHistoryGroup {
@@ -56,6 +57,14 @@ export function catalogValueChanges(
   return (Object.keys(next) as (keyof CatalogHistoryValues)[])
     .filter((key) => next[key] !== undefined && !sameValue(current[key], next[key]))
     .map((key) => ({ before: { [key]: current[key] }, after: { [key]: next[key] } }));
+}
+
+/** Values of a `recorded` or `corrected` row: the four IDs, the label and the start. */
+export function catalogSetValues(
+  set: Omit<CatalogSetDTO, 'id'>,
+  validFrom: string | null,
+): CatalogHistoryValues {
+  return { ...catalogIdsOf(set), label: set.label, validFrom };
 }
 
 /** True for a row that gives a market status; a class made "as the model" gives none. */

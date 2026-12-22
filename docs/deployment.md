@@ -101,6 +101,13 @@ into it. Practise it once on a spare server before you need
 it. A backup made by an older version restores into a newer one; start the stack afterwards and the
 migrate step brings the schema up to date.
 
+The database uses the extension `btree_gist` (since migration `20261223000000_catalog_configurations`;
+it keeps the SW/EEPROM periods of a class from overlapping). The migration creates it by itself: it
+comes with PostgreSQL 16 and is a trusted extension, so the owner of the database may create it and
+no superuser is needed. On a database server of your own, let the user in `DATABASE_URL` own the
+database, install the contrib modules (`postgresql-contrib`) if your packages split them off, and do
+not create the extension as another user: the restore replaces it and needs to own it.
+
 ### Behind a corporate proxy
 
 The image build pulls base images from Docker Hub, installs `openssl` from `deb.debian.org` (plain

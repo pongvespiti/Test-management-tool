@@ -11,6 +11,8 @@ import {
   CATALOG_CHANGE_SOURCES,
   CATALOG_ENTITY_TYPES,
   CATALOG_MARKET_STATUSES,
+  CATALOG_PERIOD_SOURCES,
+  CATALOG_SET_LABEL_VALUES,
   COMMENT_ENTITY_TYPES,
   DEFECT_PRIORITIES,
   DEFECT_SEVERITIES,
@@ -79,6 +81,8 @@ describe('database schema contract', () => {
     ['CatalogEntityType', CATALOG_ENTITY_TYPES],
     ['CatalogAction', CATALOG_ACTIONS],
     ['CatalogChangeSource', CATALOG_CHANGE_SOURCES],
+    ['CatalogSetLabel', CATALOG_SET_LABEL_VALUES],
+    ['CatalogPeriodSource', CATALOG_PERIOD_SOURCES],
   ])('database enum %s mirrors the shared contract', (name, values) => {
     const dbEnum = (Enums as Record<string, Record<string, string>>)[name];
     expect(dbEnum).toBeDefined();

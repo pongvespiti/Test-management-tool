@@ -97,13 +97,27 @@ describe('AC models list', () => {
     expect(urlParams()['market']).toBe('TW,VN');
   });
 
+  it('lists the models of any chosen market status', async () => {
+    const { user, sync } = open();
+    await screen.findByRole('link', { name: 'ACU**X' });
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Market status' }));
+    await user.click(await screen.findByRole('checkbox', { name: /New/ }));
+    sync();
+    await waitFor(() => expect(codes()).toEqual(['ACN**F']));
+    await user.click(screen.getByRole('checkbox', { name: /Current/ }));
+    sync();
+    await waitFor(() => expect(codes()).toEqual(['ACN**F', 'ACU**X']));
+    expect(urlParams()['status']).toBe('new,current');
+  });
+
   it('chooses a quick view and the retired models, and puts them in the address', async () => {
     const { user, sync } = open();
     await screen.findByRole('link', { name: 'ACU**X' });
-    await user.click(screen.getByRole('button', { name: /^New/ }));
+    await user.click(screen.getByRole('button', { name: /^IDs missing/ }));
     sync();
-    expect(urlParams()['view']).toBe('new');
-    await waitFor(() => expect(codes()).toEqual(['ACN**F']));
+    expect(urlParams()['view']).toBe('ids_missing');
+    await waitFor(() => expect(codes()).toEqual(['ACU**X']));
     await user.click(screen.getByRole('button', { name: /^All/ }));
     sync();
 

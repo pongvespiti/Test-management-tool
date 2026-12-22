@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@tmt/database';
-import { catalogClassCode, catalogCodeKey, type CatalogHistoryValues } from '@tmt/shared';
+import {
+  catalogClassCode,
+  catalogCodeKey,
+  catalogSetValues,
+  type CatalogHistoryValues,
+} from '@tmt/shared';
+import { parseDateOnly } from '../common/users/user-refs.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
-import { DEMO_MODELS, DEMO_SIZES, type DemoModel } from './demo-catalog.js';
+import { DEMO_MODELS, DEMO_SIZES, type DemoModel, type DemoSet } from './demo-catalog.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -32,14 +38,55 @@ async function seedSizes(tx: Tx, userId: number): Promise<Map<number, number>> {
   return ids;
 }
 
-/** One model with its classes, saved as one operation of the history. */
+/** The sets of one class, each saved as an operation of its own. */
+async function seedSets(
+  tx: Tx,
+  cls: { id: number; modelId: number; modelCode: string },
+  sets: readonly DemoSet[],
+  userId: number,
+): Promise<void> {
+  const audit = { createdById: userId, updatedById: userId };
+  for (const [i, { validFrom, ...set }] of sets.entries()) {
+    const { id: configurationId } = await tx.catalogConfiguration.create({
+      data: { ...set, ...audit },
+    });
+    await tx.catalogClassConfiguration.create({
+      data: {
+        classId: cls.id,
+        configurationId,
+        validFrom: parseDateOnly(validFrom),
+        validTo: parseDateOnly(sets[i + 1]?.validFrom ?? null),
+        ...audit,
+      },
+    });
+    const previous = sets[i - 1];
+    await tx.catalogChange.create({
+      data: {
+        operationId: randomUUID(),
+        modelId: cls.modelId,
+        modelCode: cls.modelCode,
+        classId: cls.id,
+        entityType: 'class',
+        entityId: cls.id,
+        action: 'recorded',
+        ...(previous && {
+          before: catalogSetValues(previous, previous.validFrom) as Prisma.InputJsonValue,
+        }),
+        after: catalogSetValues(set, validFrom) as Prisma.InputJsonValue,
+        userId,
+      },
+    });
+  }
+}
+
+/** One model with its classes, saved as one operation of the history, and then their sets. */
 async function seedModel(
   tx: Tx,
   demo: DemoModel,
   sizeIds: ReadonlyMap<number, number>,
   userId: number,
 ): Promise<void> {
-  const { sizes, classStatus, ...fields } = demo;
+  const { sizes, classStatus, classSets, ...fields } = demo;
   const values = { ...fields, remark: fields.remark ?? null };
   const audit = { createdById: userId, updatedById: userId };
   const model = await tx.catalogModel.create({
@@ -54,6 +101,7 @@ async function seedModel(
   await tx.catalogChange.create({
     data: created({ ...row, entityType: 'model', entityId: model.id }, values),
   });
+  const withSets: { id: number; sets: readonly DemoSet[] }[] = [];
   for (const size of sizes) {
     const code = catalogClassCode(model.code, size);
     const marketStatus = classStatus?.[size] ?? null;
@@ -73,7 +121,10 @@ async function seedModel(
         { code, size, marketStatus },
       ),
     });
+    withSets.push({ id: cls.id, sets: classSets?.[size] ?? [] });
   }
+  for (const { id, sets } of withSets)
+    await seedSets(tx, { id, modelId: model.id, modelCode: model.code }, sets, userId);
 }
 
 /**
