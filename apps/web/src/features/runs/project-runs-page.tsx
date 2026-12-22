@@ -13,7 +13,7 @@ import { DateRangeMenu, standardPresets } from '@/components/common/date-range-m
 import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { PagingFooter, pageSizeOf } from '@/components/common/paging-footer';
 import { chipText, ValueMenu } from '@/components/common/value-menu';
-import { ViewOptionsMenu, type ViewColumn } from '@/components/common/view-options-menu';
+import { ViewOptionsMenu } from '@/components/common/view-options-menu';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { LoadingOverlay, SearchInput } from '@/components/common/list-controls';
@@ -21,10 +21,10 @@ import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Table, TableBody } from '@/components/ui/table';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useHiddenColumns } from '@/hooks/use-hidden-columns';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { usePinnedColumns } from '@/hooks/use-pinned-columns';
 import { useStoredChoice } from '@/hooks/use-stored-choice';
 import { formatDate, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -41,19 +41,13 @@ import { runsCsv } from './runs-csv';
 import { NewRunDialog } from './new-run-dialog';
 import { layoutRuns } from './run-group-layout';
 import { allClosed, allOpen, RunGroupsTable, type GroupOpenState } from './run-groups-table';
-import { RunRow, RunsTableHead } from './run-table-parts';
+import { RunRow } from './run-table-parts';
+import { RUN_COLUMNS, RUN_DEFAULT_PINS, RUN_PIN_COLUMNS, RunsTable } from './runs-table';
 import { useProjectRunsUrlState, type TesterPick } from './use-project-runs-url-state';
 
-/** Columns of the table; the first always stays. The hidden ones are kept per browser. */
-const COLUMNS: readonly ViewColumn[] = [
-  { id: 'test', label: 'Test ID', locked: true },
-  { id: 'plan', label: 'Plan' },
-  { id: 'tester', label: 'Tester · date' },
-  { id: 'results', label: 'Results' },
-  { id: 'passRate', label: 'Pass rate' },
-  { id: 'judgement', label: 'Judgement' },
-];
+/** Hidden and pinned columns of the table (kept per browser). */
 const HIDDEN_COLUMNS_KEY = 'tmt:runsHiddenColumns';
+const PINNED_COLUMNS_KEY = 'tmt:runsPinnedColumns';
 /** How the list is grouped (kept per browser): by Topic → Sub topic, or one flat list. */
 const GROUP_BY_KEY = 'tmt:runsGroupBy';
 const GROUP_BY_VALUES = ['topic', 'none'] as const;
@@ -94,6 +88,7 @@ function ProjectRuns() {
   const releases = useReleases(projectId);
   const options = useOptions();
   const columns = useHiddenColumns(HIDDEN_COLUMNS_KEY);
+  const pins = usePinnedColumns(PINNED_COLUMNS_KEY, RUN_DEFAULT_PINS);
   const show = (columnId: string) => !columns.hidden.has(columnId);
   const creator = useModalTarget<true>();
 
@@ -385,10 +380,19 @@ function ProjectRuns() {
                 {t('Export CSV')}
               </Button>
               <ViewOptionsMenu
-                columns={COLUMNS}
+                columns={RUN_COLUMNS}
                 hidden={columns.hidden}
                 onToggle={columns.toggle}
-                onReset={columns.showAll}
+                onReset={() => {
+                  columns.showAll();
+                  pins.reset();
+                }}
+                pins={{
+                  columns: RUN_PIN_COLUMNS,
+                  pinned: pins.pinned,
+                  changed: pins.changed,
+                  onToggle: pins.toggle,
+                }}
                 density={{ compact, onChange: (c) => setDensity(c ? 'compact' : 'comfortable') }}
               />
             </>
@@ -497,25 +501,26 @@ function ProjectRuns() {
               projectId={projectId}
               entries={entries}
               show={show}
+              pinned={pins.pinned}
               compact={compact}
               open={open}
               onOpenChange={setOpen}
             />
           ) : (
-            <Table className="min-w-[1040px]">
-              <RunsTableHead show={show} />
-              <TableBody>
-                {items.map((run) => (
+            <RunsTable show={show} pinned={pins.pinned}>
+              {(cells) =>
+                items.map((run) => (
                   <RunRow
                     key={run.id}
                     projectId={projectId}
                     run={run}
                     show={show}
+                    pins={cells}
                     compact={compact}
                   />
-                ))}
-              </TableBody>
-            </Table>
+                ))
+              }
+            </RunsTable>
           )}
         </div>
         {page && total > 0 && (

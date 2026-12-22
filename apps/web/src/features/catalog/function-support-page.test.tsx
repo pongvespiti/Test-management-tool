@@ -1,7 +1,7 @@
-import { describe, expect, it } from '@jest/globals';
-import { screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { CatalogFunctionMatrixDTO, CatalogMatrixModelDTO } from '@tmt/shared';
-import { mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
+import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
 import { renderWithProviders } from '@/test/render';
 import { FunctionSupportPage } from './function-support-page';
 import { makeFunction } from './test-fixtures';
@@ -57,6 +57,15 @@ function open(query = '') {
 const table = () => screen.findByRole('grid');
 const cell = (name: string) => screen.getByRole('button', { name });
 
+beforeEach(() => {
+  // jsdom has no layout; without a height the table draws no rows.
+  jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  window.history.replaceState(null, '');
+});
+
+const heading = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: `) });
+const menu = async () => within(await screen.findByRole('dialog'));
+
 describe('page "Function support"', () => {
   it('shows every model by function for one control path, with the key in words', async () => {
     const { user } = open();
@@ -75,14 +84,15 @@ describe('page "Function support"', () => {
     await table();
     expect(cell('ACU**X, Eco via remote: Read only')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'ACK**D' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Swing' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /^Swing/ })).not.toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Where it was found' })).toBeInTheDocument();
     expect(screen.getByText('1 of 2 models are sold in TH.')).toBeInTheDocument();
     expect(screen.getByText('1 class in 1 model uses 4121.')).toBeInTheDocument();
     expect(
       screen.getByText('1 class has no IDs recorded, so this filter cannot find it.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('1 of 2 classes')).toBeInTheDocument();
+    // One line in the cell, everything for screen readers.
+    expect(screen.getByText('Class 25: SW indoor SW-4121; 1 of 2 classes')).toBeInTheDocument();
     expect(screen.getByText(/^Each value is about all classes of the model/)).toBeInTheDocument();
   });
 
@@ -101,40 +111,31 @@ describe('page "Function support"', () => {
     expect(stops()).toHaveLength(1);
     const first = cell('ACU**X, Eco via app: Read/Write');
     expect(stops()[0]).toBe(first);
-    first.focus();
+    act(() => first.focus());
     await user.keyboard('{ArrowRight}{ArrowDown}');
     const next = cell('ACK**D, Sleep via app: Spec not known');
     expect(next).toHaveFocus();
     expect(stops()).toHaveLength(1);
     await user.keyboard('{Home}');
     expect(screen.getByRole('link', { name: 'ACK**D' })).toHaveFocus();
+    // The headings are the first row of the same grid.
     await user.keyboard('{End}{Control>}{Home}{/Control}');
-    expect(screen.getByRole('link', { name: 'ACU**X' })).toHaveFocus();
-    await user.keyboard('{ArrowRight}{Enter}');
+    expect(screen.getByRole('button', { name: /^Model/ })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(heading('Eco')).toHaveFocus();
+    expect(stops()).toHaveLength(1);
+    await user.keyboard('{ArrowDown}{Enter}');
     const panel = within(await screen.findByRole('dialog'));
     expect(panel.getByText('Spec via app')).toBeInTheDocument();
     expect(panel.getByText('Spec via remote')).toBeInTheDocument();
     expect(panel.getByText('Read only')).toBeInTheDocument();
     expect(panel.getByRole('link', { name: 'Open on the ACU**X page' })).toHaveAttribute(
       'href',
-      '/catalog/7',
+      '/catalog/7?function=1',
     );
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(first).toHaveFocus());
-  });
-
-  it('keeps the focused cell clear of a header row that long names made tall', async () => {
-    const { user } = open();
-    const grid = await table();
-    const head = grid.querySelector('thead')!;
-    Object.defineProperty(head, 'offsetHeight', { value: 180 });
-    cell('ACU**X, Eco via app: Read/Write').focus();
-    await user.keyboard('{ArrowDown}');
-    expect(grid.parentElement!.style.scrollPaddingTop).toBe('180px');
-    // A long name gets room of its own instead of one narrow column of letters.
-    expect(within(head).getByText('Eco').parentElement).toHaveClass('w-max', 'max-w-28');
-    expect(within(head).getByText('Comfort')).toHaveClass('w-max');
   });
 
   it('moves the panel to another cell with one press', async () => {
@@ -154,5 +155,250 @@ describe('page "Function support"', () => {
     mockApi({ 'GET /catalog/function-matrix': { functions: [], models } });
     renderWithProviders(<FunctionSupportPage />);
     expect(await screen.findByText('No functions yet')).toBeInTheDocument();
+  });
+
+  it('shows only some values from the menu of a heading, with counts, and says so in a chip', async () => {
+    const { user } = open();
+    await table();
+    expect(heading('Eco')).toHaveAccessibleName('Eco: 1 of 2 models have it');
+    await user.click(heading('Eco'));
+    const group = within((await menu()).getByRole('group', { name: 'Show only' }));
+    expect(group.getAllByRole('checkbox')).toHaveLength(4);
+    await user.click(group.getByRole('checkbox', { name: 'Not supported' }));
+    // Nothing fits: the heading and its menu stay, so that another value can be ticked.
+    await waitFor(() => expect(urlParams().values).toBe('1.app.not_supported'));
+  });
+
+  it('names function, control path and values in a chip that can be removed', async () => {
+    const { user } = open('?values=1.app.not_supported.unknown&group=Air flow');
+    await table();
+    // The column is outside the group, the filter still shows.
+    expect(screen.queryByRole('columnheader', { name: /^Eco/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change filter Eco via app' })).toHaveTextContent(
+      'Eco via app: Not supported, Spec not known',
+    );
+    expect(screen.queryByRole('link', { name: 'ACU**X' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ACK**D' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove filter Eco via app' }));
+    await waitFor(() => expect(urlParams()).toEqual({ group: 'Air flow' }));
+  });
+
+  it('leaves the own filter out of the counts of a function', async () => {
+    open('?values=1.app.unknown');
+    await table();
+    expect(heading('Eco')).toHaveAccessibleName('Eco: 1 of 2 models have it, filtered');
+    expect(heading('Sleep')).toHaveAccessibleName('Sleep: 0 of 1 model have it');
+  });
+
+  it('keeps the headings when no model fits, and clears all of it', async () => {
+    const { user } = open('?values=1.app.not_supported&sort=1.app.desc');
+    await screen.findByText('No models match');
+    expect(heading('Eco')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => expect(urlParams()).toEqual({}));
+  });
+
+  it('ignores a filter and an order of a function that is not there', async () => {
+    open('?values=99.app.read_write&sort=99.app.asc');
+    await table();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /^Remove filter/ })).not.toBeInTheDocument();
+  });
+
+  it('orders the models by a value and says it on the heading', async () => {
+    const first = open('?sort=1.app.desc');
+    await table();
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['ACK**D', 'ACU**X']);
+    expect(screen.getByRole('columnheader', { name: /^Eco/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Change filter Sorted by Eco via app' }),
+    ).toHaveTextContent('Spec not known first');
+    first.unmount();
+    const { user } = open();
+    await table();
+    await user.click(heading('Eco'));
+    await user.click((await menu()).getByRole('button', { name: 'Read/Write first' }));
+    await waitFor(() => expect(urlParams().sort).toBe('1.app.asc'));
+  });
+
+  it('pins a function next to the model, remembers it, and unpins the model', async () => {
+    const first = open();
+    await table();
+    const { user } = first;
+    await user.click(heading('Swing'));
+    await user.click((await menu()).getByRole('button', { name: 'Pin' }));
+    const names = () =>
+      screen.getAllByRole('columnheader').map((th) => th.textContent?.replace(/\d.*/, '').trim());
+    expect(names().slice(0, 4)).toEqual(['ModelModels that have it', 'Pinned', 'Comfort', 'Swing']);
+    await waitFor(() => expect(heading('Swing')).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: /^Model/ }));
+    await user.click((await menu()).getByRole('button', { name: 'Unpin' }));
+    expect(screen.getByRole('columnheader', { name: /^Model/ })).not.toHaveAttribute('data-pin');
+    first.unmount();
+    open();
+    await table();
+    expect(screen.getByRole('columnheader', { name: /^Swing/ })).toHaveStyle({ left: '0px' });
+  });
+
+  it('hides and shows columns, one or a whole group, and has two row heights', async () => {
+    const { user } = open();
+    await table();
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    const view = await menu();
+    await user.click(view.getByRole('checkbox', { name: 'Show all of Comfort' }));
+    expect(screen.queryByRole('columnheader', { name: /^Eco/, hidden: true })).toBeNull();
+    await user.click(view.getByRole('button', { name: 'Expand Comfort' }));
+    await user.click(view.getByRole('checkbox', { name: 'Sleep' }));
+    expect(view.getByText('2 of 3 functions shown')).toBeInTheDocument();
+    const row = () => screen.getAllByRole('row', { hidden: true })[2]!;
+    expect(row()).toHaveStyle({ height: '34px' });
+    await user.click(view.getByRole('radio', { name: 'Comfortable' }));
+    expect(row()).toHaveStyle({ height: '50px' });
+    await user.click(view.getByRole('button', { name: 'Reset to default' }));
+    expect(row()).toHaveStyle({ height: '34px' });
+    expect(screen.getByRole('button', { name: /^Eco: /, hidden: true })).toBeInTheDocument();
+  });
+
+  it('shows only one group from the View menu, and all of them again', async () => {
+    const { user, rerender } = open();
+    await table();
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click((await menu()).getByRole('button', { name: 'Only Air flow' }));
+    await waitFor(() => expect(urlParams().group).toBe('Air flow'));
+    followUrl();
+    rerender(<FunctionSupportPage />);
+    await user.click((await menu()).getByRole('button', { name: 'All groups' }));
+    await waitFor(() => expect(urlParams().group).toBeUndefined());
+  });
+
+  it('says when the columns that match are all hidden', async () => {
+    localStorage.setItem('tmt:matrixHiddenColumns', '["1"]');
+    const { user } = open('?fq=eco');
+    await user.click(await screen.findByRole('button', { name: 'Show these columns' }));
+    await table();
+    expect(heading('Eco')).toBeInTheDocument();
+  });
+
+  it('keeps the focus when the last column is hidden from its heading', async () => {
+    const { user } = open('?fq=eco');
+    await table();
+    await user.click(heading('Eco'));
+    await user.click((await menu()).getByRole('button', { name: 'Hide this column' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Show these columns' })).toHaveFocus(),
+    );
+  });
+
+  it('takes no longer search than its Excel export does', async () => {
+    open();
+    await table();
+    for (const name of ['Find a model', 'Find a function'])
+      expect(screen.getByRole('textbox', { name })).toHaveAttribute('maxlength', '200');
+  });
+
+  describe('with many models', () => {
+    const many: CatalogFunctionMatrixDTO = {
+      functions,
+      models: Array.from({ length: 300 }, (_, i) => ({
+        ...models[1]!,
+        id: i + 1,
+        code: `ACU${String(i + 1).padStart(3, '0')}**X`,
+      })),
+    };
+    const openMany = ({ back = false } = {}) => {
+      // Back keeps the state that the page left in the history entry.
+      if (!back) openUrl('/catalog/functions');
+      mockApi({ 'GET /catalog/function-matrix': many });
+      return renderWithProviders(<FunctionSupportPage />);
+    };
+    const link = (n: string) => screen.queryByRole('link', { name: `ACU${n}**X` });
+
+    it('draws only the rows near the view, and says how many there are', async () => {
+      openMany();
+      expect(await table()).toHaveAttribute('aria-rowcount', '302');
+      expect(screen.getAllByRole('link').length).toBeLessThan(40);
+      expect(link('001')!.closest('tr')).toHaveAttribute('aria-rowindex', '3');
+      expect(link('300')).not.toBeInTheDocument();
+    });
+
+    it('moves the focus to rows that are not drawn yet', async () => {
+      const { user } = openMany();
+      await table();
+      act(() => link('001')!.focus());
+      await user.keyboard('{Control>}{End}{/Control}');
+      expect(cell('ACU300**X, Swing via app: Spec not known')).toHaveFocus();
+      await user.keyboard('{Home}{PageUp}');
+      expect(document.activeElement).toHaveTextContent(/^ACU28\d\*\*X$/);
+      expect(screen.getByRole('grid').querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+      await user.keyboard('{Control>}{Home}{/Control}{ArrowDown}{PageDown}');
+      expect(document.activeElement).toHaveTextContent(/^ACU01\d\*\*X$/);
+    });
+
+    it('moves a page of the taller rows in Comfortable', async () => {
+      localStorage.setItem('tmt:matrixDensity', 'comfortable');
+      const { user } = openMany();
+      await table();
+      act(() => link('001')!.focus());
+      // 600 px less the headings holds ten rows; one of them stays in view.
+      await user.keyboard('{PageDown}');
+      expect(link('010')).toHaveFocus();
+    });
+
+    it('gives the focus back to the cell when a page change left it on the landmark', async () => {
+      const first = openMany();
+      await table();
+      const model = link('002')!;
+      model.addEventListener('click', (e) => e.preventDefault());
+      await first.user.click(model);
+      first.unmount();
+      const main = document.body.appendChild(document.createElement('main'));
+      main.tabIndex = -1;
+      main.focus();
+      mockApi({ 'GET /catalog/function-matrix': many });
+      renderWithProviders(<FunctionSupportPage />, { container: main });
+      await table();
+      expect(link('002')).toHaveFocus();
+    });
+
+    it('closes the panel when its cell scrolls out of view', async () => {
+      const { user } = openMany();
+      const box = (await table()).parentElement!;
+      const pressed = cell('ACU004**X, Sleep via app: Spec not known');
+      await user.click(pressed);
+      await menu();
+      const at = (left: number) =>
+        jest
+          .spyOn(pressed, 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(left, 200, 80, 30));
+      jest.spyOn(box, 'clientWidth', 'get').mockReturnValue(900);
+      jest.spyOn(box, 'clientHeight', 'get').mockReturnValue(600);
+      at(150);
+      fireEvent.scroll(box);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      at(90);
+      fireEvent.scroll(box);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(pressed).toHaveFocus();
+    });
+
+    it('returns to the cell and the scroll position after a link and Back', async () => {
+      const first = openMany();
+      const box = (await table()).parentElement!;
+      await first.user.click(cell('ACU004**X, Sleep via app: Spec not known'));
+      box.scrollTop = 90;
+      box.scrollLeft = 40;
+      const away = (await menu()).getByRole('link');
+      away.addEventListener('click', (e) => e.preventDefault());
+      await first.user.click(away);
+      first.unmount();
+      openMany({ back: true });
+      const again = (await table()).parentElement!;
+      expect(again.scrollTop).toBe(90);
+      expect(again.scrollLeft).toBe(40);
+      expect(cell('ACU004**X, Sleep via app: Spec not known')).toHaveFocus();
+    });
   });
 });

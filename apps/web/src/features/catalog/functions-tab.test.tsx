@@ -30,8 +30,9 @@ const SPECS = '/catalog/models/7/specs';
 function open({
   editor = true,
   api = {},
-}: { editor?: boolean; api?: Record<string, unknown> } = {}) {
-  openUrl('/catalog/7');
+  query = '',
+}: { editor?: boolean; api?: Record<string, unknown>; query?: string } = {}) {
+  openUrl(`/catalog/7${query}`);
   const { calls } = mockApi({
     'GET /catalog/models/7': model,
     [`GET ${SPECS}`]: specs,
@@ -166,5 +167,15 @@ describe('tab "Functions" of a model', () => {
     expect(puts(calls)[1]).toEqual({
       changes: [{ functionId: 2, controlPath: 'app', value: 'not_supported', seen: 'read_write' }],
     });
+  });
+
+  it('marks the function a link points at and brings it into view', async () => {
+    const scroll = jest.spyOn(Element.prototype, 'scrollIntoView');
+    open({ query: '?function=2' });
+    await eco();
+    expect(row('Sleep')).toHaveAttribute('aria-current', 'true');
+    expect(row('Sleep')).toHaveFocus();
+    expect(scroll.mock.contexts).toContain(row('Sleep'));
+    expect(row('Eco')).not.toHaveAttribute('aria-current');
   });
 });

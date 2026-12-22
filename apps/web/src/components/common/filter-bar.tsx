@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'rea
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { ClearButton } from './clear-button';
 
 /** One filter of a list: the text of its chip and the menu that sets it. */
@@ -18,6 +19,8 @@ export interface FilterField {
   /** The value menu (`ValueMenu`, `DateRangeMenu` …) opened from "+ Filter" or the chip. A
    * function gets `close`, for a menu that is done after one step. */
   menu: ReactNode | ((close: () => void) => ReactNode);
+  /** Set somewhere else on the page: it has a chip, but is not offered under "+ Filter". */
+  chipOnly?: boolean;
 }
 
 const menuOf = ({ menu }: FilterField, close: () => void) =>
@@ -29,6 +32,8 @@ const menuOf = ({ menu }: FilterField, close: () => void) =>
  * (pick what to filter by, then its values), "Clear all", and the View menu at the right.
  * `quick` (quick views, `QuickViews`) sits right after the search box.
  * `below` is the line under the bar (count, grouping controls).
+ * `chipsBelow` is for a page that needs its height for rows: less space around, and the chips get a
+ * line of their own (all of them), so that the controls stay in one line and in their place.
  */
 export function FilterBar({
   search,
@@ -39,6 +44,7 @@ export function FilterBar({
   below,
   maxChips = 2,
   addable = true,
+  chipsBelow = false,
 }: {
   search: ReactNode;
   quick?: ReactNode;
@@ -53,36 +59,45 @@ export function FilterBar({
    * still show and can be removed.
    */
   addable?: boolean;
+  chipsBelow?: boolean;
 }) {
   const t = useT();
   const active = filters.filter((f) => f.chip !== null);
-  const shown = active.slice(0, maxChips);
-  const folded = active.slice(maxChips);
+  const shown = chipsBelow ? active : active.slice(0, maxChips);
+  const folded = active.slice(shown.length);
   const addButton = useRef<HTMLButtonElement>(null);
+  const chips = shown.map((f) => (
+    <FilterChip key={f.id} field={f} wide={chipsBelow} onGone={() => addButton.current?.focus()} />
+  ));
+  const clearAll = active.length > 0 && (
+    <Button
+      size="sm"
+      variant="ghost"
+      className="h-8 px-2 text-[13px] text-primary hover:bg-accent"
+      onClick={onClearAll}
+    >
+      {t('Clear all')}
+    </Button>
+  );
 
   return (
-    <div className="flex flex-col gap-3 px-4 pt-3.5 pb-3">
+    <div className={cn('flex flex-col px-4', chipsBelow ? 'gap-2 py-2' : 'gap-3 pt-3.5 pb-3')}>
       <div className="flex flex-wrap items-center gap-2">
         {search}
         {quick}
-        {shown.map((f) => (
-          <FilterChip key={f.id} field={f} onGone={() => addButton.current?.focus()} />
-        ))}
+        {!chipsBelow && chips}
         {folded.length > 0 && <MoreFilters fields={folded} />}
-        {addable && <AddFilter fields={filters} buttonRef={addButton} />}
-        {active.length > 0 && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 px-2 text-[13px] text-primary hover:bg-accent"
-            onClick={onClearAll}
-          >
-            {t('Clear all')}
-          </Button>
-        )}
+        {addable && <AddFilter fields={filters.filter((f) => !f.chipOnly)} buttonRef={addButton} />}
+        {!chipsBelow && clearAll}
         <span className="flex-1" />
         {view}
       </div>
+      {chipsBelow && active.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {chips}
+          {clearAll}
+        </div>
+      )}
       {below}
     </div>
   );
@@ -92,7 +107,16 @@ export function FilterBar({
  * `Plan: 26TR-…  ×`; the text opens the filter's own menu. `onGone` runs when the chip leaves while
  * it or its menu has the focus, which would otherwise be lost.
  */
-function FilterChip({ field, onGone }: { field: FilterField; onGone: () => void }) {
+function FilterChip({
+  field,
+  wide,
+  onGone,
+}: {
+  field: FilterField;
+  /** Room for a longer text. */
+  wide: boolean;
+  onGone: () => void;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const chip = useRef<HTMLSpanElement>(null);
@@ -117,7 +141,10 @@ function FilterChip({ field, onGone }: { field: FilterField; onGone: () => void 
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="max-w-[260px] truncate rounded-full py-1 pr-1 pl-2.5 font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              'truncate rounded-full py-1 pr-1 pl-2.5 font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
+              wide ? 'max-w-[480px]' : 'max-w-[260px]',
+            )}
             aria-label={t('Change filter {name}', { name: t(field.label) })}
           >
             {t(field.label)}: <b className="font-semibold">{field.chip}</b>

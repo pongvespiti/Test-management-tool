@@ -707,7 +707,9 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'Choose Via app or Via remote to see that control path.',
         'Find models by code, Market or an SW/EEPROM ID, and functions by group or name.',
-        'Press a cell to read both control paths and to open the model page.',
+        'Press a function heading to show only some values, to sort by them, or to pin or hide the column. The number under the name says how many of the models shown have the function (Read/Write or Read only).',
+        'View has the row height and the list of columns. The choice is kept in this browser.',
+        'Press a cell to read both control paths and to open the function on the model page. Back returns to the same place in the table.',
         'With the keyboard: Tab enters the table, the arrow keys move, Enter opens a cell and Esc closes it.',
       ],
       note: 'The values are what the spec says, not test results. Edit them on the model page.',
@@ -717,7 +719,9 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'เลือก ผ่านแอป หรือ ผ่านรีโมต เพื่อดูช่องทางนั้น',
         'ค้นหารุ่นด้วยรหัส ตลาด หรือเลข SW/EEPROM และค้นหาฟังก์ชันด้วยกลุ่มหรือชื่อ',
-        'กดช่องเพื่ออ่านค่าทั้งสองช่องทาง และเปิดหน้ารุ่น',
+        'กดหัวคอลัมน์ฟังก์ชันเพื่อแสดงเฉพาะบางค่า เรียงตามค่า ตรึงหรือซ่อนคอลัมน์ ตัวเลขใต้ชื่อคือจำนวนรุ่นที่แสดงอยู่ซึ่งมีฟังก์ชันนี้ (อ่านและสั่งได้ หรืออ่านได้อย่างเดียว)',
+        'ปุ่ม มุมมอง มีความสูงของแถวและรายการคอลัมน์ ค่าที่เลือกจำไว้ในเบราว์เซอร์นี้',
+        'กดช่องเพื่ออ่านค่าทั้งสองช่องทาง และเปิดฟังก์ชันนั้นในหน้ารุ่น กด Back แล้วกลับมาที่เดิมในตาราง',
         'ใช้คีย์บอร์ด: กด Tab เข้าตาราง ปุ่มลูกศรเลื่อน กด Enter เปิดช่อง และ Esc ปิด',
       ],
       note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ไขได้ที่หน้ารุ่น',

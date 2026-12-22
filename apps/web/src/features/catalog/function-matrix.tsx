@@ -1,189 +1,275 @@
 'use client';
 
-import {
-  catalogIdCounts,
-  catalogSpecMap,
-  catalogSpecValue,
-  matchCatalogIds,
-  type CatalogControlPath,
-  type CatalogFunctionGroup,
-  type CatalogFunctionRefDTO,
-  type CatalogMatrixModelDTO,
+import type {
+  CatalogControlPath,
+  CatalogMatrixModelDTO,
+  CatalogSpecValue,
+  CatalogValueFilter,
+  CatalogValueSort,
 } from '@tmt/shared';
-import { AirVent } from 'lucide-react';
-import Link from 'next/link';
-import { useId, useRef, useState } from 'react';
-import { MonoId } from '@/components/common/mono-id';
+import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
+import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ScrollEdges } from '@/components/common/scroll-edges';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
-import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { FunctionName } from './function-name';
-import { MatchLines } from './match-lines';
-import { MatrixCellPanel } from './matrix-cell-panel';
+import type { MatrixLayout } from './matrix-columns';
+import { HEAD_HEIGHT, MatrixHead } from './matrix-head';
+import type { PinState } from './matrix-heading-menu';
+import { MatrixPanelContent } from './matrix-panel-content';
+import { readMatrixPlace, saveMatrixPlace } from './matrix-place';
+import { MatrixRow } from './matrix-row';
+import type { FunctionCount } from './matrix-rows';
 import { matchLines } from './set-text';
-import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
-import { SpecChip } from './spec-value';
-import { useGridFocus } from './use-grid-focus';
+import { CONTROL_PATH_TEXTS } from './spec-texts';
+import { isScrolledAway, useGridFocus } from './use-grid-focus';
 
-const HEAD = 'border-b bg-muted px-2 py-2 text-xs font-semibold text-muted-foreground';
-/** The fixed first column. */
-const FIRST = 'sticky left-0 w-[132px] min-w-[132px] border-r border-b pr-3 pl-5 text-left';
-/** A name takes its own width up to a limit: the longest must not make the header row fill the box. */
-const NAME = 'mx-auto block w-max break-words';
-const CELL_RING =
-  'rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
+const COMPACT_ROW = 34;
+const COMFORTABLE_ROW = 50;
+/** A comfortable row grows with the places where the ID was found (px per line, and around them). */
+const FOUND_LINE = 18;
+const FOUND_SPACE = 14;
+/** Rows drawn above and below the visible ones. */
+const OVERSCAN = 8;
+/** Rows of the grid before the first model, and for assistive technology (two heading rows). */
+const HEAD_ROWS = 1;
+const ARIA_HEAD_ROWS = 2;
+/** Stands for the headings among the row ids, and for the model among the column ids. */
+const HEADING = 0;
+
+type Opened = { modelId: number; functionId: number };
 
 /**
- * Models by functions, one control path at a time. A plain table with a fixed header row and model
- * column; it is one Tab stop (`useGridFocus`), and a press on a cell opens its panel.
+ * Models by functions, one control path at a time. A plain table with fixed column widths that
+ * scrolls in its own box under fixed headings; only the rows near the visible part are drawn. It is
+ * one Tab stop, headings included (`useGridFocus`). A press on a cell opens its panel, a press on a
+ * heading its menu; both are one popover that moves along.
  */
 export function FunctionMatrix({
   models,
-  groups,
+  layout,
+  counts,
   path,
   paths,
-  oneGroup,
+  specValues,
   ids,
+  compact,
+  filters,
+  sort,
+  pinned,
+  onToggleValue,
+  onSort,
+  onTogglePin,
+  onHide,
 }: {
   models: readonly CatalogMatrixModelDTO[];
-  groups: readonly CatalogFunctionGroup<CatalogFunctionRefDTO>[];
+  layout: MatrixLayout;
+  counts: ReadonlyMap<number, FunctionCount>;
   path: CatalogControlPath;
   paths: readonly CatalogControlPath[];
-  /** A single group is chosen: the heading says what the columns are, not their group. */
-  oneGroup: boolean;
-  /** Text of the SW/EEPROM filter; adds the column "Where it was found". */
+  specValues: readonly CatalogSpecValue[];
+  /** Text of the SW/EEPROM filter. */
   ids: string;
+  compact: boolean;
+  filters: readonly CatalogValueFilter[];
+  sort: CatalogValueSort | null;
+  /** Ids of the columns the person keeps in place. */
+  pinned: readonly string[];
+  onToggleValue: (functionId: number, path: CatalogControlPath, value: CatalogSpecValue) => void;
+  onSort: (sort: CatalogValueSort | null) => void;
+  onTogglePin: (columnId: string) => void;
+  onHide: (columnId: string) => void;
 }) {
   const t = useT();
-  const functions = groups.flatMap((g) => g.functions);
-  // Column 0 is the model; function ids start at 1.
-  const grid = useGridFocus(
-    models.map((m) => m.id),
-    [0, ...functions.map((f) => f.id)],
+  const functions = useMemo(
+    () => layout.columns.flatMap((c) => (c.fn ? [c.fn] : [])),
+    [layout.columns],
   );
-  const [open, setOpen] = useState<{ modelId: number; functionId: number } | null>(null);
+  // Where a link of this page led away from; only read when the page opens.
+  const [place] = useState(readMatrixPlace);
+  const inset = { top: HEAD_HEIGHT, left: layout.pinnedWidth };
+  const grid = useGridFocus({
+    // Ids of models and functions start at 1.
+    rowIds: [HEADING, ...models.map((m) => m.id)],
+    colIds: [HEADING, ...functions.map((f) => f.id)],
+    start: place && { row: place.modelId, col: place.functionId },
+    inset,
+    page: () => {
+      const shown = (box.current?.clientHeight ?? 0) - HEAD_HEIGHT;
+      // Comfortable rows differ in height.
+      const average = (virtualizer.getTotalSize() - HEAD_HEIGHT) / models.length;
+      return Math.max(1, Math.floor(shown / average) - 1);
+    },
+  });
+  const { box } = grid;
+
+  const [open, setOpen] = useState<Opened | null>(null);
   const anchor = useRef<HTMLElement>(null!);
   const titleId = useId();
-  const openModel = models.find((m) => m.id === open?.modelId);
+  const openRow = models.findIndex((m) => m.id === open?.modelId);
+  const openModel = models[openRow];
   const openFunction = functions.find((f) => f.id === open?.functionId);
-  const header = t(CONTROL_PATH_TEXTS[path].header);
+  const openHeading = open?.modelId === HEADING ? open.functionId : null;
+  const close = () => setOpen(null);
+  // A panel whose cell is out of view would stand beside the wrong one.
+  const closeWhenAway = () => {
+    const cell = open && anchor.current;
+    if (cell?.isConnected && isScrolledAway(cell, box.current!, inset)) close();
+  };
+
+  // The rows of the Tab stop and of the open panel stay drawn: the focus and the panel hang on them.
+  const kept = [grid.row - HEAD_ROWS, openRow].filter((i) => i >= 0);
+  const rowHeight = (model: CatalogMatrixModelDTO) => {
+    if (compact) return COMPACT_ROW;
+    const lines = ids ? matchLines(model, ids).length + 1 : 0;
+    return Math.max(COMFORTABLE_ROW, lines * FOUND_LINE + FOUND_SPACE);
+  };
+  // As in the case list of a run: nothing of the virtualizer goes to a memoised child.
+  // oxlint-disable-next-line react/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: models.length,
+    getScrollElement: () => box.current,
+    estimateSize: (i) => rowHeight(models[i]!),
+    getItemKey: (i) => models[i]!.id,
+    overscan: OVERSCAN,
+    paddingStart: HEAD_HEIGHT,
+    scrollPaddingStart: HEAD_HEIGHT,
+    rangeExtractor: (range: Range) =>
+      [...new Set([...defaultRangeExtractor(range), ...kept])].toSorted((a, b) => a - b),
+  });
+  const rows = virtualizer.getVirtualItems();
+  const end = virtualizer.getTotalSize();
+
+  // Back from another page: the same cell and scroll position. Once, as soon as there are rows.
+  const goBackTo = useRef(place);
+  const drawn = rows.length > 0;
+  useLayoutEffect(() => {
+    const to = goBackTo.current;
+    if (!to || !drawn || !box.current) return;
+    goBackTo.current = null;
+    // The focus may rest on the main landmark after a page change; a control that has it keeps it.
+    if (document.activeElement?.contains(box.current))
+      box.current
+        .querySelector<HTMLElement>('tbody [tabindex="0"]')
+        ?.focus({ preventScroll: true });
+    // After the focus, which may bring the cell into view.
+    box.current.scrollTop = to.top;
+    box.current.scrollLeft = to.left;
+  }, [drawn, box]);
+
+  const openCell = useCallback((modelId: number, functionId: number, cell: HTMLElement) => {
+    anchor.current = cell;
+    setOpen({ modelId, functionId });
+  }, []);
+  const openHead = useCallback(
+    (functionId: number, heading: HTMLElement) => openCell(HEADING, functionId, heading),
+    [openCell],
+  );
+  const leave = useCallback(
+    (modelId: number, functionId: number) =>
+      saveMatrixPlace({
+        modelId,
+        functionId,
+        top: box.current?.scrollTop ?? 0,
+        left: box.current?.scrollLeft ?? 0,
+      }),
+    [box],
+  );
+
+  const pinState = (id: string): PinState => ({
+    pinned: pinned.includes(id),
+    room: layout.canPin(id),
+    onToggle: () => {
+      onTogglePin(id);
+      close();
+      grid.focusActive();
+    },
+  });
+  const width = { minWidth: layout.width };
 
   return (
     <>
-      <div className="max-h-[max(320px,calc(100dvh-330px))] scroll-pt-24 scroll-pl-[140px] overflow-auto border-t">
-        <table
-          role="grid"
-          aria-label={header}
-          className="min-w-full border-separate border-spacing-0 text-sm"
-          onKeyDown={grid.onKeyDown}
-          onFocus={grid.onFocus}
+      <ScrollEdges className="flex min-h-0 flex-col">
+        <div
+          ref={box}
+          data-scroll
+          onScroll={closeWhenAway}
+          // `isolate`: the fades at the edges lie over the fixed headings too.
+          className="isolate min-h-0 overflow-auto border-t"
         >
-          <thead className="sticky top-0 z-20">
-            <tr>
-              <th scope="col" rowSpan={2} className={cn(HEAD, FIRST, 'z-10')}>
-                {t('Model')}
-              </th>
-              {ids && (
-                <th scope="col" rowSpan={2} className={cn(HEAD, 'border-r pl-4 text-left')}>
-                  {t('Where it was found')}
-                </th>
-              )}
-              {oneGroup ? (
-                <th scope="colgroup" colSpan={functions.length} className={cn(HEAD, 'text-sm')}>
-                  <AirVent aria-hidden className="mr-2 inline size-4 align-text-bottom" />
-                  {header}
-                </th>
-              ) : (
-                groups.map((g) => (
-                  <th
-                    key={g.groupName}
-                    scope="colgroup"
-                    colSpan={g.functions.length}
-                    className={cn(HEAD, 'border-r text-sm')}
-                  >
-                    <span className={cn(NAME, 'max-w-56')}>{g.groupName}</span>
-                  </th>
-                ))
-              )}
-            </tr>
-            <tr>
-              {functions.map((f) => (
-                <th key={f.id} scope="col" className={cn(HEAD, 'min-w-[76px]')}>
-                  <span className={cn(NAME, 'max-w-28')}>
-                    <FunctionName fn={f} withThai={false} />
-                  </span>
-                </th>
+          <table
+            role="grid"
+            aria-label={t(CONTROL_PATH_TEXTS[path].header)}
+            aria-rowcount={models.length + ARIA_HEAD_ROWS}
+            className="w-full table-fixed border-separate border-spacing-0 text-sm"
+            style={width}
+            onKeyDown={grid.onKeyDown}
+            onFocus={grid.onFocus}
+          >
+            <colgroup>
+              {layout.columns.map((c) => (
+                <col key={c.id} style={{ width: c.width }} />
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {models.map((model, row) => {
-              const specs = catalogSpecMap(model.specs);
-              return (
-                <tr key={model.id}>
-                  <th scope="row" className={cn(FIRST, 'z-10 bg-card py-1.5 font-normal')}>
-                    <Link
-                      href={routes.catalogModel(model.id)}
-                      className={cn('inline-flex min-h-6 items-center text-primary', CELL_RING)}
-                      {...grid.cellProps(row, 0)}
-                    >
-                      <MonoId>{model.code}</MonoId>
-                    </Link>
-                    <span className="block text-[13px] text-muted-foreground">
-                      {model.markets.join(', ')}
-                    </span>
-                  </th>
-                  {ids && <FoundCell model={model} ids={ids} />}
-                  {functions.map((fn, col) => {
-                    const value = catalogSpecValue(specs, fn.id, path);
-                    const name = t('{model}, {cell}: {value}', {
-                      model: model.code,
-                      cell: t(CONTROL_PATH_TEXTS[path].cell, { name: fn.name }),
-                      value: t(SPEC_VALUE_TEXTS[value].label),
-                    });
-                    const shown = open?.modelId === model.id && open.functionId === fn.id;
-                    return (
-                      <td key={fn.id} className="border-b px-1 py-1 text-center">
-                        <button
-                          type="button"
-                          aria-label={name}
-                          title={name}
-                          aria-haspopup="dialog"
-                          aria-expanded={shown}
-                          className={cn(
-                            'inline-flex min-h-9 w-full items-center justify-center hover:bg-muted',
-                            CELL_RING,
-                            shown && 'ring-2 ring-primary',
-                          )}
-                          onClick={(e) => {
-                            anchor.current = e.currentTarget;
-                            setOpen({ modelId: model.id, functionId: fn.id });
-                          }}
-                          {...grid.cellProps(row, col + 1)}
-                        >
-                          <SpecChip value={value} />
-                        </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              {/* Takes the room that is left, so that the widths above are what they say. */}
+              <col />
+            </colgroup>
+            <MatrixHead
+              layout={layout}
+              counts={counts}
+              path={path}
+              filters={filters}
+              sort={sort}
+              activeCol={grid.row < HEAD_ROWS ? grid.col : null}
+              openHeading={openHeading}
+              onOpen={openHead}
+            />
+            <tbody>
+              {rows.map((item, i) => {
+                const model = models[item.index]!;
+                const gap = item.start - (rows[i - 1]?.end ?? HEAD_HEIGHT);
+                const row = item.index + HEAD_ROWS;
+                return (
+                  <Fragment key={item.key}>
+                    {gap > 0 && <Spacer height={gap} />}
+                    <MatrixRow
+                      model={model}
+                      row={row}
+                      ariaRow={item.index + ARIA_HEAD_ROWS + 1}
+                      height={item.size}
+                      layout={layout}
+                      path={path}
+                      ids={ids}
+                      compact={compact}
+                      activeCol={grid.row === row ? grid.col : null}
+                      openFunctionId={open?.modelId === model.id ? open.functionId : null}
+                      onOpen={openCell}
+                      onLeave={leave}
+                    />
+                  </Fragment>
+                );
+              })}
+              {rows.length > 0 && end > rows.at(-1)!.end && (
+                <Spacer height={end - rows.at(-1)!.end} />
+              )}
+            </tbody>
+          </table>
+        </div>
+      </ScrollEdges>
       <Popover
-        open={Boolean(openModel && openFunction)}
-        onOpenChange={(next) => !next && setOpen(null)}
+        open={openHeading === HEADING || Boolean(openFunction && (openModel || openHeading))}
+        onOpenChange={(next) => !next && close()}
       >
         <PopoverAnchor virtualRef={anchor} />
         <PopoverContent
           // A new panel for another cell, so that it takes the focus again.
           key={open && `${open.modelId}:${open.functionId}`}
-          className="w-80"
+          // A small window scrolls the menu instead of cutting its last lines off.
+          className={cn(
+            'max-h-(--radix-popover-content-available-height) overflow-y-auto',
+            openHeading === null ? 'w-80' : 'w-72 p-0',
+          )}
           align="start"
+          collisionPadding={8}
           aria-labelledby={titleId}
           // A press on another cell moves the panel there; closing it first would swallow it.
           onInteractOutside={(e) => {
@@ -193,37 +279,40 @@ export function FunctionMatrix({
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             // Back to the cell, unless the person has gone somewhere else meanwhile.
-            if (!document.activeElement || document.activeElement === document.body)
-              anchor.current?.focus();
+            if (document.activeElement && document.activeElement !== document.body) return;
+            if (anchor.current?.isConnected) anchor.current.focus({ preventScroll: true });
+            else grid.focusActive();
           }}
         >
-          {openModel && openFunction && (
-            <MatrixCellPanel
-              titleId={titleId}
-              model={openModel}
-              fn={openFunction}
-              paths={paths}
-              onClose={() => setOpen(null)}
-            />
-          )}
+          <MatrixPanelContent
+            titleId={titleId}
+            heading={openHeading !== null}
+            model={openModel}
+            fn={openFunction}
+            count={openFunction && counts.get(openFunction.id)}
+            path={path}
+            paths={paths}
+            specValues={specValues}
+            filters={filters}
+            sort={sort}
+            pinState={pinState}
+            onToggleValue={onToggleValue}
+            onSort={onSort}
+            onHide={onHide}
+            onLeave={leave}
+            onClose={close}
+          />
         </PopoverContent>
       </Popover>
     </>
   );
 }
 
-/** Which classes have the ID and where, and how many of the model's classes that is. */
-function FoundCell({ model, ids }: { model: CatalogMatrixModelDTO; ids: string }) {
-  const t = useT();
+/** Stands for the rows that are not drawn. */
+function Spacer({ height }: { height: number }) {
   return (
-    <td className="min-w-[210px] border-r border-b py-1.5 pr-3 pl-4">
-      <MatchLines lines={matchLines(model, ids)} />
-      <span className="text-[13px] text-muted-foreground">
-        {t('{n} of {classes}', {
-          n: matchCatalogIds(model, ids).length,
-          classes: pluralize(catalogIdCounts(model).total, 'class', 'classes'),
-        })}
-      </span>
-    </td>
+    <tr aria-hidden style={{ height }}>
+      <td className="p-0" />
+    </tr>
   );
 }

@@ -7,6 +7,14 @@ import { SPEC_VALUE_TEXTS } from './spec-texts';
 
 const SAYS_NOTHING: readonly CatalogSpecValue[] = ['not_supported', 'unknown'];
 
+/** Weight of each value; all of them keep at least 4.5:1 on white and on the hover grey. */
+const CHIP_TONES: Record<CatalogSpecValue, string> = {
+  read_write: 'border-muted-foreground/70 font-semibold text-foreground',
+  read_only: 'border-muted-foreground/50 font-semibold text-muted-foreground',
+  not_supported: 'border-input font-normal text-muted-foreground',
+  unknown: 'border-input font-normal text-muted-foreground',
+};
+
 /** A spec value as icon and words; never colour alone. */
 export function SpecValueText({ value }: { value: CatalogSpecValue }) {
   const t = useT();
@@ -24,14 +32,18 @@ export function SpecValueText({ value }: { value: CatalogSpecValue }) {
   );
 }
 
-/** The dashed chip of the matrix and its key: icon and short word. */
+/**
+ * The chip of the matrix and its key: icon and short word. Read/Write stands out, so that a glance
+ * along a row or column finds it; the values that say "no" or nothing are lighter.
+ */
 export function SpecChip({ value, className }: { value: CatalogSpecValue; className?: string }) {
   const t = useT();
   const { short, icon: Icon } = SPEC_VALUE_TEXTS[value];
   return (
     <span
       className={cn(
-        'inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-[#adb5bd] px-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground',
+        'inline-flex h-6 items-center gap-1 rounded-md border border-dashed px-1.5 text-xs whitespace-nowrap',
+        CHIP_TONES[value],
         className,
       )}
     >

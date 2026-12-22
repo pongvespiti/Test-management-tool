@@ -8,7 +8,7 @@ import {
   type CatalogFunctionRefDTO,
   type CatalogSpecValue,
 } from '@tmt/shared';
-import { Fragment } from 'react';
+import { Fragment, type Ref } from 'react';
 import { GroupHeaderRow } from '@/components/common/group-header-row';
 import {
   Select,
@@ -46,11 +46,16 @@ export function SpecTable({
   edit,
   paths,
   values,
+  marked = null,
+  markedRow,
 }: ColumnLists & {
   groups: readonly CatalogFunctionGroup<CatalogFunctionRefDTO>[];
   isOpen: (groupName: string) => boolean;
   onToggle: (groupName: string) => void;
   edit: SpecEdit;
+  /** Function a link points at. */
+  marked?: number | null;
+  markedRow?: Ref<HTMLTableRowElement>;
 }) {
   const t = useT();
   return (
@@ -77,9 +82,21 @@ export function SpecTable({
             />
             {isOpen(group.groupName) &&
               group.functions.map((fn) => (
-                <TableRow key={fn.id}>
+                <TableRow
+                  key={fn.id}
+                  {...(fn.id === marked && {
+                    ref: markedRow,
+                    tabIndex: -1,
+                    'aria-current': true,
+                    className:
+                      'bg-accent shadow-[inset_3px_0_0_var(--primary)] outline-none hover:bg-accent',
+                  })}
+                >
                   <TableCell className="py-2.5 pl-12 whitespace-normal">
                     <FunctionName fn={fn} />
+                    {fn.id === marked && (
+                      <span className="sr-only"> {t('You came from this function.')}</span>
+                    )}
                   </TableCell>
                   {paths.map((path) => (
                     <SpecCell key={path} fn={fn} path={path} values={values} edit={edit} />

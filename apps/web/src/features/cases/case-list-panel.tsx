@@ -8,10 +8,12 @@ import { ErrorAlert } from '@/components/common/error-alert';
 import { Card } from '@/components/ui/card';
 import { pluralize } from '@/lib/format';
 import { BulkActionsBar } from './bulk-actions-bar';
+import { useCaseColumns } from './case-columns';
 import { CaseTable, type TableSelection } from './case-table';
 import { CaseToolbar } from './case-toolbar';
 import { LoadingOverlay } from '@/components/common/list-controls';
 import { PagingFooter } from '@/components/common/paging-footer';
+import { ViewOptionsMenu } from '@/components/common/view-options-menu';
 import { useT } from '@/lib/i18n';
 import type { CasesUrlPatch, CasesUrlState } from './use-cases-url-state';
 
@@ -61,7 +63,8 @@ export function CaseListPanel({
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
   // The server decides the page size and reports it with every page.
-  const columns = useMemo(() => suite.fieldDefs.filter((f) => f.showInTable), [suite.fieldDefs]);
+  const fields = useMemo(() => suite.fieldDefs.filter((f) => f.showInTable), [suite.fieldDefs]);
+  const columns = useCaseColumns(fields);
   const filtered = Boolean(
     url.q ||
     url.types.length > 0 ||
@@ -94,6 +97,12 @@ export function CaseListPanel({
         counts={counts}
         onChange={onFilter}
         onClearAll={onClearAll}
+        view={
+          // Stays at the right when the bar wraps to a second line.
+          <div className="ml-auto">
+            <ViewOptionsMenu {...columns.menu} />
+          </div>
+        }
         below={
           <>
             <p className="text-[13px] font-medium text-muted-foreground" aria-live="polite">
@@ -132,7 +141,9 @@ export function CaseListPanel({
         ) : (
           <CaseTable
             cases={items}
-            columns={columns}
+            fields={fields}
+            shown={columns.shown}
+            pinned={columns.pinned}
             showSection={showSection}
             activeId={url.caseId}
             onOpen={onOpen}

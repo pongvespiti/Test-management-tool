@@ -27,4 +27,13 @@ describe('useHiddenColumns', () => {
     const { result } = renderHook(() => useHiddenColumns('k'));
     expect([...result.current.hidden]).toEqual([]);
   });
+
+  it('hides and shows several columns at once', () => {
+    const { result } = renderHook(() => useHiddenColumns('k'));
+    act(() => result.current.toggle('a'));
+    act(() => result.current.setMany(['a', 'b', 'c'], true));
+    expect([...result.current.hidden].sort()).toEqual(['a', 'b', 'c']);
+    act(() => result.current.setMany(['a', 'c'], false));
+    expect([...result.current.hidden]).toEqual(['b']);
+  });
 });

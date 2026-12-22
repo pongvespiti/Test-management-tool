@@ -24,7 +24,7 @@ import {
   START_MISSING_OR_UNKNOWN,
 } from './set-form-model';
 import { PLACE_NAMES } from './set-text';
-import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
+import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS, VALUE_SORT_TEXTS } from './spec-texts';
 import { ACTION_TEXTS } from './use-catalog-actions';
 
 const THAI = /[ก-๙]/;
@@ -54,6 +54,7 @@ describe('Thai of the catalog messages', () => {
     for (const text of [
       ...Object.values(SPEC_VALUE_TEXTS).flatMap(({ label, short }) => [label, short]),
       ...Object.values(CONTROL_PATH_TEXTS).flatMap((texts) => Object.values(texts)),
+      ...Object.values(VALUE_SORT_TEXTS),
       'English name',
       'Thai name',
       'New group name',

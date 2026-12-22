@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { screen, waitFor, within } from '@testing-library/react';
 import { mockRouter } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
+import { mockTableLayout } from '@/test/table-layout';
 import { followUrl, member, mockApi, openUrl, paged, urlParams } from '../cases/test-utils';
 import { makePlan } from '../plans/test-fixtures';
 import { counts, makeRun } from './test-fixtures';
@@ -294,11 +295,10 @@ describe('ProjectRunsPage', () => {
     expect(screen.getByRole('columnheader', { name: 'Pass rate' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View' }));
     // The Test ID column always stays.
-    expect(await screen.findByRole('menuitemcheckbox', { name: /Test ID/ })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Pass rate' }));
+    expect(
+      await screen.findByRole('menuitemcheckbox', { name: /Test ID.*Always shown/ }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getAllByRole('menuitemcheckbox', { name: 'Pass rate' })[0]!);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('columnheader', { name: 'Pass rate' })).not.toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Judgement' })).toBeInTheDocument();
@@ -311,6 +311,48 @@ describe('ProjectRunsPage', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Reset to default' }));
     await user.keyboard('{Escape}');
     expect(screen.getByRole('columnheader', { name: 'Pass rate' })).toBeInTheDocument();
+  });
+
+  describe('pinned columns', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+    const head = (name: string) => screen.getByRole('columnheader', { name });
+    const pin = (name: string) =>
+      within(screen.getByRole('group', { name: 'Pinned columns' })).getByRole('menuitemcheckbox', {
+        name,
+      });
+
+    it('holds Test ID and Actions by default; the View menu changes, remembers and resets it', async () => {
+      mockTableLayout(600, 100);
+      const { user, unmount } = renderPage();
+      const row = await screen.findByRole('row', { name: /KR_01/ });
+      expect(head('Test ID')).toHaveStyle({ left: '0px' });
+      expect(head('Actions')).toHaveStyle({ right: '0px' });
+      expect(within(row).getAllByRole('cell')[0]).toHaveAttribute('data-pin', 'left');
+      expect(within(row).getAllByRole('cell').at(-1)).toHaveAttribute('data-pin', 'right');
+      expect(row).toHaveClass('bg-card');
+
+      await user.click(screen.getByRole('button', { name: 'View' }));
+      await user.click(pin('Results'));
+      await user.click(pin('Actions'));
+      await user.keyboard('{Escape}');
+      expect(head('Results')).toHaveStyle({ left: '100px' });
+      expect(head('Actions')).not.toHaveAttribute('data-pin');
+      expect(JSON.parse(window.localStorage.getItem('tmt:runsPinnedColumns')!)).toEqual([
+        'test',
+        'results',
+      ]);
+      unmount();
+
+      renderPage();
+      await screen.findByRole('row', { name: /KR_01/ });
+      expect(head('Results')).toHaveAttribute('data-pin', 'left');
+      await user.click(screen.getByRole('button', { name: 'View' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Reset to default' }));
+      expect(head('Results')).not.toHaveAttribute('data-pin');
+      expect(head('Actions')).toHaveAttribute('data-pin', 'right');
+    });
   });
 
   it('turns "Assigned to me" into the signed-in user id', async () => {
@@ -459,6 +501,31 @@ describe('ProjectRunsPage grouped by Topic → Sub topic', () => {
     expect(await screen.findByRole('row', { name: /System integration/ })).not.toHaveTextContent(
       '(cont.)',
     );
+  });
+
+  it('keeps a group name to the pinned part of its row while the table scrolls', async () => {
+    const cellsOf = (name: RegExp) =>
+      within(screen.getByRole('row', { name })).getAllByRole<HTMLTableCellElement>('cell');
+    try {
+      mockTableLayout(600, 100);
+      renderGrouped();
+      await screen.findByRole('row', { name: /Pairing/ });
+      const cells = cellsOf(/Pairing/);
+      // Test ID alone holds the name; Plan and Tester scroll by as one empty cell.
+      expect(cells.map((c) => c.colSpan)).toEqual([1, 2, 1, 1, 1, 1]);
+      expect(cells[0]).toHaveTextContent('Pairing');
+      expect(cells[0]).toHaveAttribute('data-pin', 'left');
+      expect(cells[1]).not.toHaveAttribute('data-pin');
+      expect(cells.at(-1)).toHaveAttribute('data-pin', 'right');
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('spans a group name over the columns before the results while the table fits', async () => {
+    renderGrouped();
+    const row = await screen.findByRole('row', { name: /Pairing/ });
+    expect(within(row).getAllByRole<HTMLTableCellElement>('cell')[0]!.colSpan).toBe(3);
   });
 
   it('folds a topic or a sub topic and opens or closes everything', async () => {

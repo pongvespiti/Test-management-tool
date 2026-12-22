@@ -17,18 +17,21 @@ import { FunctionName } from './function-name';
 import { CONTROL_PATH_TEXTS } from './spec-texts';
 import { SpecValueText } from './spec-value';
 
-/** One function of one model: both control paths in words, and the way to the model page. */
+/** One function of one model: both control paths in words, and the way to it on the model page. */
 export function MatrixCellPanel({
   titleId,
   model,
   fn,
   paths,
+  onLeave,
   onClose,
 }: {
   titleId: string;
   model: CatalogMatrixModelDTO;
   fn: CatalogFunctionRefDTO;
   paths: readonly CatalogControlPath[];
+  /** The link was pressed. */
+  onLeave: () => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -63,7 +66,8 @@ export function MatrixCellPanel({
       </dl>
       <div className="flex border-t pt-2">
         <Link
-          href={routes.catalogModel(model.id)}
+          href={routes.catalogModelFunction(model.id, fn.id)}
+          onClick={onLeave}
           className="inline-flex min-h-6 items-center gap-2 self-start rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ExternalLink aria-hidden className="size-4" />

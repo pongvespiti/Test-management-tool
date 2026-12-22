@@ -3,13 +3,15 @@
 import { formatPercent, passRateOf, type RunGroupsDTO, type StatusCounts } from '@tmt/shared';
 import { Fragment } from 'react';
 import { ExpandToggle } from '@/components/common/expand-toggle';
+import type { PinnedCells } from '@/components/common/pinned-cells';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { RunEntry } from './run-group-layout';
-import { RunRow, RunsTableHead, type ShowColumn } from './run-table-parts';
+import { RUN_CELL, RunRow, type ShowColumn } from './run-table-parts';
+import { RunsTable } from './runs-table';
 
 /** Which groups are folded; everything starts open. */
 export interface GroupOpenState {
@@ -41,6 +43,7 @@ export function RunGroupsTable({
   projectId,
   entries,
   show,
+  pinned,
   open,
   onOpenChange,
   compact = false,
@@ -48,18 +51,17 @@ export function RunGroupsTable({
   projectId: number;
   entries: readonly RunEntry[];
   show: ShowColumn;
+  /** Columns that stay in place while the table scrolls sideways. */
+  pinned: readonly string[];
   /** Compact rows (one line per run). */
   compact?: boolean;
   open: GroupOpenState;
   onOpenChange: (next: GroupOpenState) => void;
 }) {
-  // The name cell spans the columns before the result columns.
-  const nameSpan = 1 + Number(show('plan')) + Number(show('tester'));
   return (
-    <Table className="min-w-[1040px]">
-      <RunsTableHead show={show} />
-      <TableBody>
-        {entries.map((entry) => {
+    <RunsTable show={show} pinned={pinned}>
+      {(pins) =>
+        entries.map((entry) => {
           if (entry.kind === 'topic') {
             return (
               <GroupHeaderRow
@@ -70,8 +72,8 @@ export function RunGroupsTable({
                 counts={entry.counts}
                 cont={entry.cont}
                 open={!open.closedTopics.has(entry.key)}
-                nameSpan={nameSpan}
                 show={show}
+                pins={pins}
                 onToggle={() =>
                   onOpenChange({ ...open, closedTopics: toggled(open.closedTopics, entry.key) })
                 }
@@ -91,8 +93,8 @@ export function RunGroupsTable({
                 counts={entry.counts}
                 cont={entry.cont}
                 open={!open.closedSuites.has(entry.suiteId)}
-                nameSpan={nameSpan}
                 show={show}
+                pins={pins}
                 onToggle={() =>
                   onOpenChange({ ...open, closedSuites: toggled(open.closedSuites, entry.suiteId) })
                 }
@@ -106,17 +108,38 @@ export function RunGroupsTable({
                 projectId={projectId}
                 run={entry.run}
                 show={show}
+                pins={pins}
                 indent
                 grouped
                 compact={compact}
               />
             </Fragment>
           );
-        })}
-      </TableBody>
-    </Table>
+        })
+      }
+    </RunsTable>
   );
 }
+
+/**
+ * The columns a group name spans (those before the results), cut where pinned columns meet scrolling
+ * ones: the name keeps to the pinned part instead of covering the results that scroll under it.
+ */
+function nameSpans(show: ShowColumn, pins: PinnedCells): string[][] {
+  const spans: string[][] = [];
+  for (const id of ['test', 'plan', 'tester'].filter((c) => c === 'test' || show(c))) {
+    const last = spans.at(-1);
+    if (last && pins.isPinned(last[0]!) === pins.isPinned(id)) last.push(id);
+    else spans.push([id]);
+  }
+  return spans;
+}
+
+/** Opaque mixes of the muted tint: pinned cells take the row's background over what scrolls by. */
+const LEVEL_BG = {
+  1: 'bg-[color-mix(in_srgb,var(--muted)_60%,var(--card))] hover:bg-muted',
+  2: 'bg-[color-mix(in_srgb,var(--muted)_25%,var(--card))]',
+} as const;
 
 function GroupHeaderRow({
   level,
@@ -125,8 +148,8 @@ function GroupHeaderRow({
   counts,
   cont,
   open,
-  nameSpan,
   show,
+  pins,
   onToggle,
 }: {
   level: 1 | 2;
@@ -136,17 +159,19 @@ function GroupHeaderRow({
   counts: StatusCounts | null;
   cont: boolean;
   open: boolean;
-  nameSpan: number;
   show: ShowColumn;
+  pins: PinnedCells;
   onToggle: () => void;
 }) {
   const t = useT();
+  const cell = cn(RUN_CELL, 'py-2.5');
+  const [nameSpan = [], ...restSpans] = nameSpans(show, pins);
   return (
-    <TableRow
-      className={cn('cursor-pointer', level === 1 ? 'bg-muted/60 hover:bg-muted' : 'bg-muted/25')}
-      onClick={onToggle}
-    >
-      <TableCell colSpan={nameSpan} className={cn('py-2.5', level === 1 ? 'pl-3' : 'pl-9')}>
+    <TableRow className={cn('cursor-pointer', LEVEL_BG[level])} onClick={onToggle}>
+      <TableCell
+        colSpan={nameSpan.length}
+        {...pins.cell('test', cn(cell, level === 1 ? 'pl-3' : 'pl-9'), nameSpan.at(-1))}
+      >
         <div className="flex items-center gap-2">
           <ExpandToggle
             open={open}
@@ -156,23 +181,30 @@ function GroupHeaderRow({
               onToggle();
             }}
           />
-          <span className={level === 1 ? 'font-semibold' : 'font-medium'}>{name}</span>
+          <span className={cn('break-words', level === 1 ? 'font-semibold' : 'font-medium')}>
+            {name}
+          </span>
           {cont && <span className="text-xs text-muted-foreground">{t('(cont.)')}</span>}
           <Badge variant="outline" className="rounded-full bg-background px-2">
             {count}
           </Badge>
         </div>
       </TableCell>
+      {restSpans.map((ids) => (
+        <TableCell key={ids[0]} colSpan={ids.length} {...pins.cell(ids[0]!, cell, ids.at(-1))} />
+      ))}
       {show('results') && (
-        <TableCell className="py-2.5">{counts && <StackedProgress counts={counts} />}</TableCell>
+        <TableCell {...pins.cell('results', cell)}>
+          {counts && <StackedProgress counts={counts} />}
+        </TableCell>
       )}
       {show('passRate') && (
-        <TableCell className="py-2.5 text-right text-sm font-semibold">
+        <TableCell {...pins.cell('passRate', cn(cell, 'text-right text-sm font-semibold'))}>
           {counts && formatPercent(passRateOf(counts), 1)}
         </TableCell>
       )}
-      {show('judgement') && <TableCell />}
-      <TableCell />
+      {show('judgement') && <TableCell {...pins.cell('judgement', cell)} />}
+      <TableCell {...pins.cell('actions', cell)} />
     </TableRow>
   );
 }

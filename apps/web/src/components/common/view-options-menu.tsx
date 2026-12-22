@@ -6,6 +6,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -21,6 +22,8 @@ export interface ViewColumn {
   label: string;
   /** A column that always stays (it cannot be unticked). */
   locked?: boolean;
+  /** The label was typed by a person (a custom field): shown as it is, not translated. */
+  literal?: boolean;
 }
 
 /** A "Group by" choice shown above the columns. */
@@ -121,7 +124,7 @@ export function ViewOptionsMenu({
             onCheckedChange={() => onToggle(c.id)}
             onSelect={(e) => e.preventDefault()}
           >
-            {t(c.label)}
+            {c.literal ? c.label : t(c.label)}
             {c.locked && (
               <span className="ml-auto pl-2 text-xs text-muted-foreground">
                 {t('Always shown')}
@@ -130,7 +133,7 @@ export function ViewOptionsMenu({
           </DropdownMenuCheckboxItem>
         ))}
         {pins && (
-          <>
+          <DropdownMenuGroup aria-label={t('Pinned columns')}>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t('Pinned columns')}</DropdownMenuLabel>
             {pins.columns
@@ -142,10 +145,10 @@ export function ViewOptionsMenu({
                   onCheckedChange={() => pins.onToggle(c.id)}
                   onSelect={(e) => e.preventDefault()}
                 >
-                  {t(c.label)}
+                  {c.literal ? c.label : t(c.label)}
                 </DropdownMenuCheckboxItem>
               ))}
-          </>
+          </DropdownMenuGroup>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={hidden.size === 0 && !pins?.changed} onSelect={onReset}>

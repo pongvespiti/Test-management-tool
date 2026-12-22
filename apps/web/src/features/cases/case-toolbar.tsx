@@ -27,6 +27,8 @@ interface CaseToolbarProps {
   below: React.ReactNode;
   /** Controls in front of the search box (Sections button, suite picker). */
   leading?: React.ReactNode;
+  /** The View menu at the right end of the bar. */
+  view?: React.ReactNode;
 }
 
 /**
@@ -40,6 +42,7 @@ export function CaseToolbar({
   onClearAll,
   below,
   leading,
+  view,
 }: CaseToolbarProps) {
   const t = useT();
   const { user } = useAuth();
@@ -178,7 +181,7 @@ export function CaseToolbar({
           <SearchInput
             placeholder={t('Search this suite: id, code, title, steps…')}
             aria-label={t('Search cases in this suite')}
-            className="max-w-[460px] min-w-[200px] flex-[1_1_340px]"
+            className="max-w-[460px] min-w-[200px] flex-[4_1_240px]"
             value={text}
             onValueChange={(value) => {
               setText(value);
@@ -213,6 +216,7 @@ export function CaseToolbar({
         setText('');
         onClearAll();
       }}
+      view={view}
       below={below}
     />
   );

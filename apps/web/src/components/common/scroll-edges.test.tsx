@@ -41,4 +41,28 @@ describe('ScrollEdges', () => {
     expect(screen.getByTestId('scroll-fade-right')).toHaveClass('opacity-0');
     expect(screen.getByTestId('scroll-fade-left')).toHaveClass('opacity-100');
   });
+
+  it('leaves the scrollbars clear', () => {
+    render(
+      <ScrollEdges>
+        <div data-scroll>wide</div>
+      </ScrollEdges>,
+    );
+    const scroller = screen.getByText('wide');
+    const sizes = {
+      scrollWidth: 500,
+      offsetWidth: 215,
+      clientWidth: 200,
+      offsetHeight: 116,
+      clientHeight: 100,
+      clientTop: 1,
+    };
+    for (const [name, value] of Object.entries(sizes))
+      Object.defineProperty(scroller, name, { value, configurable: true });
+    act(() => {
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.getByTestId('scroll-fade-right')).toHaveStyle({ right: '15px', bottom: '15px' });
+    expect(screen.getByTestId('scroll-fade-left')).toHaveStyle({ left: '0px', bottom: '15px' });
+  });
 });

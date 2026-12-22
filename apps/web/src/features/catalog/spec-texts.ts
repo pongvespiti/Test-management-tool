@@ -1,4 +1,4 @@
-import type { CatalogControlPath, CatalogSpecValue } from '@tmt/shared';
+import type { CatalogControlPath, CatalogSpecValue, CatalogValueSort } from '@tmt/shared';
 import { Ban, CircleHelp, Eye, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 
 /**
@@ -13,6 +13,12 @@ export const SPEC_VALUE_TEXTS: Record<
   read_only: { label: 'Read only', short: 'Read|spec', icon: Eye },
   not_supported: { label: 'Not supported', short: 'None|spec', icon: Ban },
   unknown: { label: 'Spec not known', short: 'Blank|spec', icon: CircleHelp },
+};
+
+/** The two orders of the matrix by the values of a function. */
+export const VALUE_SORT_TEXTS: Record<CatalogValueSort['dir'], string> = {
+  asc: 'Read/Write first',
+  desc: 'Spec not known first',
 };
 
 /** Words of each control path, as they stand in headings, buttons and the names of cells. */

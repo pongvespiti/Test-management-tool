@@ -56,6 +56,9 @@ export const routes = {
   catalogImports: (importId?: Id) => `/catalog/imports${toQueryString({ import: importId })}`,
   catalogModel: (modelId: Id, tab?: 'functions' | 'classes' | 'status' | 'history') =>
     `/catalog/${modelId}${toQueryString({ tab: tab === 'functions' ? undefined : tab })}`,
+  /** The tab Functions with one function marked. */
+  catalogModelFunction: (modelId: Id, functionId: Id) =>
+    `/catalog/${modelId}${toQueryString({ function: functionId })}`,
   /** History of a model, only the changes of one class. */
   catalogClassHistory: (modelId: Id, classId: Id) =>
     `/catalog/${modelId}${toQueryString({ tab: 'history', class: classId })}`,

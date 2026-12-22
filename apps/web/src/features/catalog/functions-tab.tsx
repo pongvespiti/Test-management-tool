@@ -13,6 +13,7 @@ import { QueryState } from '@/components/common/error-alert';
 import { SearchInput } from '@/components/common/list-controls';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useCatalogModelSpecs } from '@/services/catalog-functions';
@@ -77,6 +78,17 @@ function SpecView({
     wasEditing.current = edit.editing;
   }, [edit.editing]);
 
+  // The link of a cell of Function support names its function: show that row.
+  const [params] = useUrlSearchParams();
+  const linked = Number(params.get('function'));
+  const markedRow = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    const row = markedRow.current;
+    if (!row) return;
+    row.scrollIntoView({ block: 'center' });
+    row.focus({ preventScroll: true });
+  }, [linked]);
+
   if (data.functions.length === 0)
     return (
       <Card className="py-0">
@@ -128,6 +140,8 @@ function SpecView({
             edit={edit}
             paths={lists.catalogControlPaths}
             values={lists.catalogSpecValues}
+            marked={linked}
+            markedRow={markedRow}
           />
         )}
         <p role="status" className="border-t px-5 py-3 text-[13px] text-muted-foreground">

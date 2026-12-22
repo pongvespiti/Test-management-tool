@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { UserAvatar } from '@/features/collab/user-avatar';
 import { JudgementBadge } from '@/components/common/badges';
+import type { PinnedCells } from '@/components/common/pinned-cells';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { IconButton } from '@/components/common/icon-button';
 import {
@@ -21,24 +22,48 @@ import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import { runDue } from './due';
 import { runPath } from './run-group-layout';
 
 /** Whether a column of the Test runs table is shown (`test` always is). */
 export type ShowColumn = (columnId: string) => boolean;
 
-export function RunsTableHead({ show }: { show: ShowColumn }) {
+/** Tighter side padding than other tables, so every column fits a 1280 px wide screen. */
+export const RUN_CELL = 'px-3';
+
+export function RunsTableHead({ show, pins }: { show: ShowColumn; pins: PinnedCells }) {
   const t = useT();
   return (
     <TableHeader>
-      <TableRow>
-        <TableHead className="pl-5">{t('Test ID')}</TableHead>
-        {show('plan') && <TableHead>{t('Plan')}</TableHead>}
-        {show('tester') && <TableHead>{t('Tester · date')}</TableHead>}
-        {show('results') && <TableHead className="min-w-[190px]">{t('Results')}</TableHead>}
-        {show('passRate') && <TableHead className="text-right">{t('Pass rate')}</TableHead>}
-        {show('judgement') && <TableHead>{t('Judgement')}</TableHead>}
-        <TableHead className="w-12 pr-3">
+      <TableRow className="bg-muted hover:bg-muted">
+        <TableHead {...pins.cell('test', cn(RUN_CELL, 'min-w-[170px] pl-5'))}>
+          {t('Test ID')}
+        </TableHead>
+        {show('plan') && (
+          <TableHead {...pins.cell('plan', cn(RUN_CELL, 'min-w-[170px]'))}>{t('Plan')}</TableHead>
+        )}
+        {show('tester') && (
+          <TableHead {...pins.cell('tester', cn(RUN_CELL, 'min-w-[145px]'))}>
+            {t('Tester · date')}
+          </TableHead>
+        )}
+        {show('results') && (
+          <TableHead {...pins.cell('results', cn(RUN_CELL, 'min-w-[140px]'))}>
+            {t('Results')}
+          </TableHead>
+        )}
+        {show('passRate') && (
+          <TableHead {...pins.cell('passRate', cn(RUN_CELL, 'text-right'))}>
+            {t('Pass rate')}
+          </TableHead>
+        )}
+        {show('judgement') && (
+          <TableHead {...pins.cell('judgement', cn(RUN_CELL, 'min-w-[104px]'))}>
+            {t('Judgement')}
+          </TableHead>
+        )}
+        <TableHead {...pins.cell('actions', cn(RUN_CELL, 'w-12'))}>
           <span className="sr-only">{t('Actions')}</span>
         </TableHead>
       </TableRow>
@@ -51,6 +76,7 @@ export function RunRow({
   projectId,
   run,
   show,
+  pins,
   indent = false,
   grouped = false,
   compact = false,
@@ -58,6 +84,7 @@ export function RunRow({
   projectId: number;
   run: RunDTO;
   show: ShowColumn;
+  pins: PinnedCells;
   /** Sits under a group header (a deeper left margin). */
   indent?: boolean;
   /** The group headers already say "Topic › Sub topic", so the row does not repeat it. */
@@ -68,12 +95,15 @@ export function RunRow({
   const t = useT();
   const router = useRouter();
   const to = routes.run(projectId, run.id);
-  const pad = compact ? 'py-1.5' : 'py-3';
+  const cell = cn(RUN_CELL, compact ? 'py-1.5' : 'py-3', 'align-top');
   const due = runDue(run);
   return (
-    <TableRow className="cursor-pointer" onClick={() => router.push(to)}>
+    <TableRow className="cursor-pointer bg-card" onClick={() => router.push(to)}>
       <TableCell
-        className={`max-w-[240px] ${pad} align-top whitespace-normal ${indent ? 'pl-16' : 'pl-5'}`}
+        {...pins.cell(
+          'test',
+          cn(cell, 'max-w-[240px] whitespace-normal', indent ? 'pl-16' : 'pl-5'),
+        )}
       >
         <Link
           href={to}
@@ -98,7 +128,7 @@ export function RunRow({
         )}
       </TableCell>
       {show('plan') && (
-        <TableCell className={`max-w-[260px] ${pad} align-top whitespace-normal`}>
+        <TableCell {...pins.cell('plan', cn(cell, 'max-w-[260px] whitespace-normal'))}>
           <Link
             href={routes.plan(projectId, run.planId)}
             onClick={(e) => e.stopPropagation()}
@@ -117,10 +147,13 @@ export function RunRow({
         </TableCell>
       )}
       {show('tester') && (
-        <TableCell className={`${pad} align-top whitespace-nowrap`}>
+        <TableCell {...pins.cell('tester', cn(cell, 'whitespace-nowrap'))}>
           <div className="flex items-center gap-1.5 text-sm">
             {run.tester && <UserAvatar user={run.tester} size={24} />}
-            {run.tester?.displayName ?? '—'}
+            {/* Two lines for a long name, except in one-line rows. */}
+            <span className={compact ? undefined : 'whitespace-normal'}>
+              {run.tester?.displayName ?? '—'}
+            </span>
             {compact && (
               <span className="text-xs text-muted-foreground">
                 · {run.testedDate ? formatDate(run.testedDate) : t('No date')}
@@ -147,22 +180,22 @@ export function RunRow({
         </TableCell>
       )}
       {show('results') && (
-        <TableCell className={`min-w-[190px] ${pad} align-top`}>
+        <TableCell {...pins.cell('results', cn(cell, 'min-w-[140px]'))}>
           <StackedProgress counts={run.counts} showSummary={!compact} />
         </TableCell>
       )}
       {show('passRate') && (
-        <TableCell className={`${pad} text-right align-top text-sm font-semibold`}>
+        <TableCell {...pins.cell('passRate', cn(cell, 'text-right text-sm font-semibold'))}>
           {formatPercent(passRateOf(run.counts), 1)}
         </TableCell>
       )}
       {show('judgement') && (
-        <TableCell className={`${pad} align-top`}>
+        <TableCell {...pins.cell('judgement', cell)}>
           <JudgementBadge judgement={run.judgement} />
         </TableCell>
       )}
       <TableCell
-        className={`${compact ? 'py-0' : 'py-2.5'} pr-3 text-right align-top`}
+        {...pins.cell('actions', cn(cell, 'text-right', compact ? 'py-0' : 'py-2.5'))}
         onClick={(e) => e.stopPropagation()}
       >
         <RunRowMenu projectId={projectId} run={run} />

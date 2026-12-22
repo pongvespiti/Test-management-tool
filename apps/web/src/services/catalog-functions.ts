@@ -1,16 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-  CatalogFunctionDTO,
-  CatalogFunctionMatrixDTO,
-  CatalogMergePreviewDTO,
-  CatalogModelSpecsDTO,
-  CreateCatalogFunctionInput,
-  MergeCatalogFunctionInput,
-  UpdateCatalogFunctionInput,
-  UpdateCatalogSpecsInput,
+import {
+  writeCatalogValueFilters,
+  writeCatalogValueSort,
+  type CatalogControlPath,
+  type CatalogFunctionDTO,
+  type CatalogFunctionMatrixDTO,
+  type CatalogMatrixModelFilter,
+  type CatalogMergePreviewDTO,
+  type CatalogModelSpecsDTO,
+  type CatalogValueFilter,
+  type CatalogValueSort,
+  type CreateCatalogFunctionInput,
+  type MergeCatalogFunctionInput,
+  type UpdateCatalogFunctionInput,
+  type UpdateCatalogSpecsInput,
 } from '@tmt/shared';
 import { useCatalogMutation } from './catalog';
-import { api } from './client';
+import { api, downloadFile } from './client';
 import { exceptUnder, qk } from './keys';
 
 /** Unit functions of the catalog and the declared spec of each model. */
@@ -39,6 +45,36 @@ export function useCatalogFunctionMatrix() {
     queryKey: qk.catalogFunctionMatrix,
     queryFn: () => api.get<CatalogFunctionMatrixDTO>('/catalog/function-matrix'),
   });
+}
+
+/** What Function support shows: filters, order and control path. */
+export interface CatalogMatrixView extends CatalogMatrixModelFilter {
+  /** Null = every group. */
+  groupName: string | null;
+  /** Search in the function names. */
+  functionQ: string;
+  values: readonly CatalogValueFilter[];
+  /** Null = by model code. */
+  sort: CatalogValueSort | null;
+  path: CatalogControlPath;
+}
+
+/** Saves the models and functions of the view as a workbook, one sheet per control path. */
+export function downloadCatalogFunctionMatrix(view: CatalogMatrixView) {
+  return downloadFile(
+    '/catalog/function-matrix/export.xlsx',
+    {
+      q: view.q.trim(),
+      markets: view.markets.join(','),
+      ids: view.ids,
+      group: view.groupName,
+      fq: view.functionQ.trim(),
+      values: writeCatalogValueFilters(view.values),
+      sort: writeCatalogValueSort(view.sort),
+      path: view.path,
+    },
+    'Function support.xlsx',
+  );
 }
 
 export function useSaveCatalogSpecs(modelId: number) {

@@ -1,184 +1,259 @@
 'use client';
 
 import {
+  filterCatalogByValues,
   filterCatalogFunctions,
   filterCatalogMatrixModels,
   groupCatalogFunctions,
+  ofKnownCatalogFunctions,
+  sortCatalogByValue,
   type CatalogFunctionMatrixDTO,
 } from '@tmt/shared';
 import { Grid3x3 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
-import { SearchInput, SegmentedControl } from '@/components/common/list-controls';
+import { SegmentedControl } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { pluralize } from '@/lib/format';
+import { useElementWidth } from '@/hooks/use-element-width';
 import { useT } from '@/lib/i18n';
 import { useCatalogFunctionMatrix } from '@/services/catalog-functions';
 import { useOptions } from '@/services/options';
 import { FunctionMatrix } from './function-matrix';
+import { functionColumnId, matrixLayout } from './matrix-columns';
+import { MatrixExportButton } from './matrix-export-button';
 import { MatrixFilterBar } from './matrix-filter-bar';
-import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
-import { SpecChip } from './spec-value';
+import { MatrixKey } from './matrix-key';
+import { functionCounts } from './matrix-rows';
+import { MatrixViewMenu } from './matrix-view-menu';
+import { CONTROL_PATH_TEXTS } from './spec-texts';
 import { useMatrixUrlState } from './use-matrix-url-state';
+import { useMatrixView } from './use-matrix-view';
+
+type Lists = NonNullable<ReturnType<typeof useOptions>['data']>['values'];
 
 const ICON = <Grid3x3 className="size-6" strokeWidth={1.6} />;
-const ALL_GROUPS = 'all';
-const GROUP = 'group:';
 
-/** Route `/catalog/functions`: the declared spec of all models (pictures 7, 7b, 7c). */
+/**
+ * Route `/catalog/functions`: the declared spec of all models. The page keeps to the height of the
+ * window from `lg` up (the space of the shell is taken back with the negative margins), so that
+ * only the table scrolls.
+ */
 export function FunctionSupportPage() {
   const matrix = useCatalogFunctionMatrix();
   const options = useOptions();
+  const t = useT();
   return (
-    <>
+    <div className="lg:-mt-4 lg:-mb-9">
       <PageHeader
         title="Function support"
         help="catalog-functions"
-        subtitle="One list for all projects."
+        meta={t('One list for all projects.')}
       />
       {matrix.data && options.data ? (
-        <MatrixCard data={matrix.data} lists={options.data.values} />
+        <MatrixData data={matrix.data} lists={options.data.values} />
       ) : (
         <QueryState query={matrix.data ? options : matrix}>{null}</QueryState>
       )}
-    </>
+    </div>
   );
 }
 
-function MatrixCard({
-  data,
-  lists,
-}: {
-  data: CatalogFunctionMatrixDTO;
-  lists: NonNullable<ReturnType<typeof useOptions>['data']>['values'];
-}) {
+function MatrixData({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Lists }) {
+  const t = useT();
+  if (data.models.length > 0 && data.functions.length > 0)
+    return <MatrixCard data={data} lists={lists} />;
+  const [title, description] =
+    data.models.length === 0
+      ? [t('No AC models yet'), t('A lead or manager adds the models.')]
+      : [t('No functions yet'), t('A lead or manager adds the functions.')];
+  return (
+    <Card className="py-0">
+      <EmptyState icon={ICON} title={title} description={description} />
+    </Card>
+  );
+}
+
+function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Lists }) {
   const t = useT();
   const state = useMatrixUrlState();
+  const view = useMatrixView();
+  const card = useRef<HTMLDivElement>(null);
+  const boxWidth = useElementWidth(card);
   const paths = lists.catalogControlPaths;
   const path = paths.find((p) => p === state.path) ?? paths[0]!;
   const allGroups = useMemo(() => groupCatalogFunctions(data.functions), [data.functions]);
   // A group in the address that is not there (any more) means all of them.
-  const groupName = allGroups.find((g) => g.groupName === state.group)?.groupName ?? null;
-  const functions = filterCatalogFunctions(data.functions, { q: state.fn.text, groupName });
-  const models = filterCatalogMatrixModels(data.models, {
-    q: state.model.text,
-    markets: state.markets,
-    ids: state.ids,
-  });
+  const group = allGroups.find((g) => g.groupName === state.group)?.groupName ?? null;
 
-  if (data.models.length === 0 || data.functions.length === 0)
-    return (
-      <Card className="py-0">
-        <EmptyState
-          icon={ICON}
-          title={data.models.length === 0 ? t('No AC models yet') : t('No functions yet')}
-          description={
-            data.models.length === 0
-              ? t('A lead or manager adds the models.')
-              : t('A lead or manager adds the functions.')
-          }
-        />
-      </Card>
-    );
+  // A filter or order of a function that is gone would hide models without a column that says why.
+  const filters = useMemo(
+    () => ofKnownCatalogFunctions(state.values, data.functions),
+    [state.values, data.functions],
+  );
+  const sort = useMemo(
+    () => ofKnownCatalogFunctions(state.sort ? [state.sort] : [], data.functions)[0] ?? null,
+    [state.sort, data.functions],
+  );
+  const { model, markets, ids, fn } = state;
+  const candidates = useMemo(
+    () => filterCatalogMatrixModels(data.models, { q: model.text, markets, ids }),
+    [data.models, model.text, markets, ids],
+  );
+  const models = useMemo(
+    () => sortCatalogByValue(filterCatalogByValues(candidates, filters), sort),
+    [candidates, filters, sort],
+  );
+  const counts = useMemo(
+    () =>
+      functionCounts(
+        candidates,
+        filters,
+        data.functions.map((f) => f.id),
+        path,
+      ),
+    [candidates, filters, data.functions, path],
+  );
+
+  const matching = useMemo(
+    () => filterCatalogFunctions(data.functions, { q: fn.text, groupName: group }),
+    [data.functions, fn.text, group],
+  );
+  const showFound = ids !== '';
+  const { hidden, pinned } = view;
+  const layout = useMemo(
+    () =>
+      matrixLayout({
+        groups: groupCatalogFunctions(matching.filter((f) => !hidden.has(functionColumnId(f.id)))),
+        pinned,
+        showFound,
+        boxWidth,
+        total: data.models.length,
+      }),
+    [matching, hidden, pinned, showFound, boxWidth, data.models.length],
+  );
+  const noColumns = layout.groups.length === 0;
+
+  // Hiding the last column from its heading takes the table away, and the focus with it.
+  const hidLast = useRef(false);
+  const hideColumn = (columnId: string) => {
+    hidLast.current = layout.columns.filter((c) => c.fn).length === 1;
+    view.toggleHidden(columnId);
+  };
+  const focusAfterLast = (button: HTMLButtonElement | null) => {
+    if (button && hidLast.current) button.focus();
+    hidLast.current = false;
+  };
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <MatrixFilterBar models={data.models} state={state} />
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-        <Select
-          value={groupName === null ? ALL_GROUPS : `${GROUP}${groupName}`}
-          onValueChange={(v) => state.setGroup(v === ALL_GROUPS ? null : v.slice(GROUP.length))}
-        >
-          <SelectTrigger aria-label={t('Function group')} className="min-w-[240px]">
-            <span>
-              {t('Function group')}: <SelectValue />
-            </span>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_GROUPS}>
-              {t('All')} ({data.functions.length})
-            </SelectItem>
-            {allGroups.map((g) => (
-              <SelectItem key={g.groupName} value={`${GROUP}${g.groupName}`}>
-                {g.groupName} ({g.functions.length})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <SearchInput
-          aria-label={t('Find a function')}
-          placeholder={t('Find a function…')}
-          value={state.fn.text}
-          onValueChange={state.fn.set}
-          onClear={state.fn.clear}
-          className="max-w-[260px] min-w-0 flex-[1_1_200px]"
-        />
-        <SegmentedControl
-          aria-label={t('Control path')}
-          size="default"
-          className="ml-auto"
-          value={path}
-          onChange={state.setPath}
-          options={paths.map((p) => ({ value: p, label: CONTROL_PATH_TEXTS[p].toggle }))}
-        />
-      </div>
-      {models.length === 0 || functions.length === 0 ? (
-        <div className="border-t">
-          <EmptyState
-            compact
-            icon={ICON}
-            title={models.length === 0 ? t('No models match') : t('No functions match')}
-            action={
-              <Button variant="outline" onClick={state.clearFilters}>
-                {t('Clear filters')}
-              </Button>
-            }
-          />
-        </div>
-      ) : (
+    <Card
+      ref={card}
+      className="-mt-3 gap-0 overflow-hidden py-0 lg:max-h-[max(420px,calc(100dvh-132px))]"
+    >
+      <MatrixFilterBar
+        models={data.models}
+        groups={allGroups}
+        group={group}
+        filters={filters}
+        sort={sort}
+        specValues={lists.catalogSpecValues}
+        state={state}
+        actions={
+          <>
+            <MatrixViewMenu
+              view={view}
+              groups={allGroups}
+              layout={layout}
+              showFound={showFound}
+              group={group}
+              onGroup={state.setGroup}
+            />
+            <MatrixExportButton
+              disabled={models.length === 0 || matching.length === 0}
+              view={{
+                q: model.text,
+                markets,
+                ids,
+                groupName: group,
+                functionQ: fn.text,
+                values: filters,
+                sort,
+                path,
+              }}
+            />
+            <SegmentedControl
+              aria-label={t('Control path')}
+              size="default"
+              value={path}
+              onChange={state.setPath}
+              options={paths.map((p) => ({ value: p, label: CONTROL_PATH_TEXTS[p].toggle }))}
+            />
+          </>
+        }
+      />
+      {view.ready && !noColumns && (
         <FunctionMatrix
           models={models}
-          groups={groupCatalogFunctions(functions)}
+          layout={layout}
+          counts={counts}
           path={path}
           paths={paths}
-          oneGroup={groupName !== null}
-          ids={state.ids}
+          specValues={lists.catalogSpecValues}
+          ids={ids}
+          compact={view.density === 'compact'}
+          filters={filters}
+          sort={sort}
+          pinned={pinned}
+          onToggleValue={state.toggleValue}
+          onSort={state.setSort}
+          onTogglePin={view.togglePin}
+          onHide={hideColumn}
         />
       )}
-      {state.ids && (
-        <p className="border-t px-5 py-3 text-[13px] text-muted-foreground">
-          {t('Each value is about all classes of the model, not only the classes that match.')}
-        </p>
+      {(models.length === 0 || noColumns) && (
+        <div className="border-t">
+          {noColumns && matching.length > 0 ? (
+            <EmptyState
+              compact
+              icon={ICON}
+              title={t('All columns that match are hidden')}
+              action={
+                <Button
+                  ref={focusAfterLast}
+                  variant="outline"
+                  onClick={() =>
+                    view.setHidden(
+                      matching.map((f) => functionColumnId(f.id)),
+                      false,
+                    )
+                  }
+                >
+                  {t('Show these columns')}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              compact
+              icon={ICON}
+              title={noColumns ? t('No functions match') : t('No models match')}
+              action={
+                <Button variant="outline" onClick={state.clearFilters}>
+                  {t('Clear filters')}
+                </Button>
+              }
+            />
+          )}
+        </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t px-5 py-3 text-[13px]">
-        <ul aria-label={t('Key|legend')} className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <li className="font-semibold">{t('Spec')}</li>
-          {lists.catalogSpecValues.map((value) => (
-            <li key={value} className="flex items-center gap-2">
-              <span aria-hidden>
-                <SpecChip value={value} />
-              </span>
-              {t(SPEC_VALUE_TEXTS[value].label)}
-            </li>
-          ))}
-        </ul>
-        <p role="status" className="text-muted-foreground">
-          {t('{shown} of {models}', {
-            shown: models.length,
-            models: pluralize(data.models.length, 'model'),
-          })}
-        </p>
-      </div>
+      <MatrixKey
+        values={lists.catalogSpecValues}
+        shown={models.length}
+        total={data.models.length}
+        byId={showFound}
+      />
     </Card>
   );
 }

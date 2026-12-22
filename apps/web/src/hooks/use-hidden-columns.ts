@@ -34,6 +34,15 @@ export function useHiddenColumns(storageKey: string) {
       if (!next.delete(id)) next.add(id);
       save(next);
     },
+    /** Several at once, e.g. a whole group. */
+    setMany: (ids: readonly string[], hide: boolean) => {
+      const next = new Set(hidden);
+      for (const id of ids) {
+        if (hide) next.add(id);
+        else next.delete(id);
+      }
+      save(next);
+    },
     showAll: () => save(new Set()),
   };
 }

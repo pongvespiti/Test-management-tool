@@ -106,4 +106,14 @@ describe('FilterBar', () => {
     await user.click(screen.getByRole('button', { name: 'Change filter a' }));
     expect(screen.getByRole('textbox', { name: 'pick a' })).toBeInTheDocument();
   });
+
+  it('puts the chips in a line of their own, and leaves out of the list what is chosen elsewhere', async () => {
+    const chosen = { ...filter('Eco', 'Read only'), chipOnly: true };
+    const { user } = setup([chosen, filter('b', null)], { chipsBelow: true });
+    expect(screen.getByRole('button', { name: 'Change filter Eco' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    const list = within(await screen.findByRole('dialog'));
+    expect(list.getByRole('menuitem', { name: 'b' })).toBeInTheDocument();
+    expect(list.queryByRole('menuitem', { name: /^Eco/ })).not.toBeInTheDocument();
+  });
 });
