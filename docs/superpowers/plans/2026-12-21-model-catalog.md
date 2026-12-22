@@ -691,6 +691,8 @@ With each round: update `docs/architecture.md` (module table, data model), the m
 
 Each has a default; work continues with it unless the owner says otherwise.
 
+**Decided by the owner on 2026-12-22: points 16 to 20, all as the default says.** Points 1 to 15 keep their defaults.
+
 | #   | Question                                                                                                                                                                                | Default                                                                                                                                                                                                                             | Before round |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | 1   | When a class gets another SW/EEPROM set, may results of the old set be used again?                                                                                                      | No. The new set starts as not tested                                                                                                                                                                                                | 8            |

@@ -144,6 +144,15 @@ it was.
   version, date, suite, run code and suggestion, but no project name, plan, document number or link.
   This also holds for the details kept with the decision.
 
+Added by the owner on 2026-12-22:
+
+- The four SW/EEPROM IDs of a unit are catalog data, so everybody may see and compare them, also when the
+  unit was tested in another project.
+- The plan remembers every market that was in the filter when a decision was saved. That is how it knows
+  how many units are not decided yet.
+- After "Check again", _Keep left out_ is a new decision and needs a newly typed reason.
+- When several units are ticked, one reason is enough. It is saved with each unit.
+
 ## 7. Calls made while writing, for the owner to check
 
 1. OK with condition and N/T in the earlier test give "Please consider", like NG and Blocked.
