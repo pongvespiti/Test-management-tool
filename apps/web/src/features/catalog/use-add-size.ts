@@ -22,6 +22,7 @@ export function useAddSize() {
   const add = async (text: string): Promise<{ size: CatalogSizeDTO } | { error: string }> => {
     const body = sizeBody(text);
     const invalid = schemaErrors(createCatalogSizeSchema, body).size;
+    if (Number.isNaN(body.size)) return { error: t('Enter a whole number, for example 25.') };
     if (invalid) return { error: invalid };
     try {
       return { size: await create.mutateAsync(createCatalogSizeSchema.parse(body)) };

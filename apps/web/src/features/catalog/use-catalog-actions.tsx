@@ -46,7 +46,7 @@ async function run(action: Action, name: string, send: () => Promise<unknown>): 
     const inUse = inUseDetails(error);
     if (inUse?.count !== undefined)
       notifyWarning(
-        translateNow('{models} use it. Retire it instead.', {
+        translateNow('Used by {models}. Retire it instead.', {
           models: pluralize(inUse.count, 'model'),
         }),
       );

@@ -333,9 +333,24 @@ describe('status and history', () => {
     const toggle = screen.getByRole('button', { name: 'Show 2 changes' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // Saved together: the model first, then its classes.
-    expect(toggle.closest('tr')).toHaveTextContent('ACU**XAddedACU**X, Class 25');
+    expect(toggle.closest('tr')).toHaveTextContent('ACU**XAdded—ACU**X, Class 25');
     await user.click(toggle);
     expect(screen.getByRole('cell', { name: 'ACU25X' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide 2 changes' })).toBeInTheDocument();
+  });
+
+  it('shows the values of a small edit without a click', async () => {
+    const edit = (id: number, before: object, after: object) =>
+      makeEntry({ id, operationId: 'op-9', action: 'updated', before, after });
+    open('history', {
+      api: {
+        'GET /catalog/history': [
+          edit(9, { gen: 'Gen 4' }, { gen: 'Gen 5' }),
+          edit(8, { marketStatus: 'new' }, { marketStatus: 'current' }),
+        ],
+      },
+    });
+    expect(await screen.findByRole('button', { name: 'Hide 2 changes' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Gen 5' })).toBeInTheDocument();
   });
 });

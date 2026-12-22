@@ -29,7 +29,7 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'Discontinued|market': 'เลิกขาย',
   'Market status': 'สถานะในตลาด',
   'Same as the model': 'ตามสถานะของรุ่น',
-  'Same as the model ({status})': 'เหมือนทั้งรุ่น ({status})',
+  'Same as the model ({status})': 'ตามสถานะของรุ่น ({status})',
   'Set for this class only': 'กำหนดเฉพาะคลาสนี้',
 
   // Fields
@@ -126,16 +126,17 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'Its {classes} are deleted too. The history stays.':
     'คลาสของรุ่นนี้ ({classes}) จะถูกลบด้วย ประวัติยังอยู่',
   'The history stays.': 'ประวัติยังอยู่',
-  '{models} use it. Retire it instead.': 'มี {models} ใช้อยู่ ให้เลิกใช้แทนการลบ',
+  'Used by {models}. Retire it instead.': 'มี {models} ใช้อยู่ ให้เลิกใช้แทนการลบ',
   model: 'รุ่น',
   class: 'คลาส',
 
   // Manage lists
   'Manage lists': 'จัดการรายการ',
   'All models in all projects use these lists.': 'ทุกรุ่นในทุกโปรเจกต์ใช้รายการเหล่านี้ร่วมกัน',
+  'Enter a whole number, for example 25.': 'ใส่จำนวนเต็ม เช่น 25',
   'Recorded in': 'บันทึกไว้ใน',
   'No model': 'ยังไม่มีรุ่นใช้',
-  '{models} use it. They keep it with its history, but it leaves the pick lists. You can restore it later.':
+  'Used by {models}. It stays there with its history, but it leaves the pick lists. You can restore it later.':
     'มี {models} ใช้อยู่ รุ่นเหล่านั้นและประวัติยังอยู่ แต่จะไม่มีให้เลือกในรายการ นำกลับมาใช้ภายหลังได้',
   'No model uses it. It leaves the pick lists. You can restore it later.':
     'ยังไม่มีรุ่นใช้ จะไม่มีให้เลือกในรายการ นำกลับมาใช้ภายหลังได้',
@@ -151,7 +152,7 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'In use|catalog': 'ใช้อยู่',
   '{name} added': 'เพิ่ม{name}',
   '{name} retired': 'เลิกใช้{name}',
-  '{name} restored': 'นำ{name}กลับมาใช้',
+  '{name} restored': 'นำ{name} กลับมาใช้',
   '{name} deleted': 'ลบ{name}',
   '{name} changed': 'แก้ไข{name}',
   'Show {changes}': 'ดู {changes}',

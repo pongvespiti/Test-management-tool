@@ -3,6 +3,7 @@
 import { Globe } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -79,10 +80,17 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
     (permission) => project?.can(permission as never) ?? false,
     isTechnician,
   );
+  const nav = useRef<HTMLElement>(null);
+  const projectId = project?.projectId ?? null;
+
+  // The menu can be longer than the window: keep the entry of the open page in sight.
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [pathname, projectId]);
 
   return (
     <ScrollArea className="h-full">
-      <nav aria-label={t('Main')} className="flex flex-col gap-1 p-3 pb-8">
+      <nav ref={nav} aria-label={t('Main')} className="flex flex-col gap-1 p-3 pb-8">
         {sections.map((section) => (
           <SidebarSection
             key={section.title}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { screen, within } from '@testing-library/react';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, makeUser, renderWithProviders } from '@/test/render';
@@ -16,6 +16,18 @@ describe('Products in the menu', () => {
     const shown = titles();
     expect(shown.indexOf('Productsall projects')).toBe(shown.indexOf('Library') + 1);
     expect(screen.getByRole('link', { name: 'AC models' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('scrolls the entry of the open page into sight', () => {
+    const scroll = jest.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      setNavigation({ pathname: '/catalog' });
+      renderWithProviders(<AppSidebar />, { project: makeProject() });
+      expect(scroll.mock.contexts).toEqual([screen.getByRole('link', { name: 'AC models' })]);
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it('is first without a project, and hidden from technicians', () => {

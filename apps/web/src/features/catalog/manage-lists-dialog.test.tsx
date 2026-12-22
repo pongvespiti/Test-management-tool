@@ -55,11 +55,11 @@ describe('Manage lists', () => {
   it('asks in the row before it retires a size', async () => {
     const { user, calls } = await open({ 'POST /catalog/sizes/1/retire': makeSize(1, 25) });
     await user.click(screen.getByRole('button', { name: 'Retire Class 25' }));
-    expect(screen.getByText(/3 models use it/)).toBeInTheDocument();
+    expect(screen.getByText(/Used by 3 models/)).toBeInTheDocument();
     expect(sent(calls)).toEqual([]);
     await user.click(screen.getAllByRole('button', { name: 'Retire Class 25' })[1]!);
     await waitFor(() => expect(sent(calls)).toEqual(['POST /catalog/sizes/1/retire']));
-    await waitFor(() => expect(screen.queryByText(/3 models use it/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Used by 3 models/)).not.toBeInTheDocument());
     expect(screen.getByRole('group', { name: 'Classes (sizes)' })).toHaveFocus();
   });
 
@@ -89,7 +89,7 @@ describe('Manage lists', () => {
     );
     await waitFor(() =>
       expect(warning).toHaveBeenCalledWith(
-        '2 models use it. Retire it instead.',
+        'Used by 2 models. Retire it instead.',
         expect.anything(),
       ),
     );

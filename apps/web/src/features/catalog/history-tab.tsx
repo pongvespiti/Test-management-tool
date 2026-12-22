@@ -32,6 +32,8 @@ import {
   operationSubjects,
 } from './catalog-history-model';
 
+/** Saved together, up to this many changes stand open (a rename of a large model stays folded). */
+const OPEN_UP_TO = 3;
 const CELL = 'py-3 align-top whitespace-normal';
 
 /** Every change of a model and its classes, newest first; what was saved together is one row. */
@@ -81,10 +83,13 @@ export function HistoryTab({ modelId }: { modelId: number }) {
 /** One saved operation: a single change in full, several folded behind "Show 5 changes". */
 function OperationRows({ group }: { group: CatalogHistoryGroup }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   // Within one operation in the order it was saved: a new model comes before its classes.
   const entries = [...group.entries].sort((a, b) => a.id - b.id);
   const single = entries.length === 1 ? entries[0]! : null;
+  // Everything in it is new: nothing stood there before.
+  const added = entries.every((e) => e.action === 'created');
+  // The old and new values of a small edit are what people come for: show them at once.
+  const [open, setOpen] = useState(!added && entries.length <= OPEN_UP_TO);
   const changes = pluralize(entries.length, 'change');
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
@@ -103,19 +108,25 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
         {single ? (
           <Values entry={single} />
         ) : (
-          <TableCell colSpan={2} className={cn(CELL, 'pr-5 text-sm [overflow-wrap:anywhere]')}>
-            <span className="block">{operationSubjects(entries, t)}</span>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="-ml-2 h-7 px-2 text-primary"
-              aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
+          <>
+            {added && <TableCell className={cn(CELL, 'text-sm')}>—</TableCell>}
+            <TableCell
+              colSpan={added ? 1 : 2}
+              className={cn(CELL, 'pr-5 text-sm [overflow-wrap:anywhere]')}
             >
-              <Chevron aria-hidden />
-              {t(open ? 'Hide {changes}' : 'Show {changes}', { changes })}
-            </Button>
-          </TableCell>
+              <span className="block">{operationSubjects(entries, t)}</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="-ml-2 h-7 px-2 text-primary"
+                aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}
+              >
+                <Chevron aria-hidden />
+                {t(open ? 'Hide {changes}' : 'Show {changes}', { changes })}
+              </Button>
+            </TableCell>
+          </>
         )}
       </TableRow>
       {!single &&

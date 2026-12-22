@@ -177,7 +177,7 @@ function RetireQuestion({
         <b>{t('Retire {name}?', { name })}</b>{' '}
         {size.modelCount > 0
           ? t(
-              '{models} use it. They keep it with its history, but it leaves the pick lists. You can restore it later.',
+              'Used by {models}. It stays there with its history, but it leaves the pick lists. You can restore it later.',
               { models: pluralize(size.modelCount, 'model') },
             )
           : t('No model uses it. It leaves the pick lists. You can restore it later.')}
