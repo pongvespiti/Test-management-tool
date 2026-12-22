@@ -2,7 +2,7 @@
 
 Read this first when resuming; it replaces re-reading the long chat. Longer notes: `PENDING.md`, `docs/handoff-2026-12-17.md`.
 
-Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
+Updated: 2026-12-22. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
 
 ## Done and pushed
 
@@ -16,7 +16,7 @@ Updated: 2026-12-21. Branch: `panupong/test-management` (never push `main`; merg
 
 ## In progress
 
-Product catalog: plan (`docs/superpowers/plans/2026-12-21-model-catalog.md`), ADR-011 and mockups v4 (`docs/mockups/drafts/product-catalog-v4/`, 14 screens TH/EN) are done and pushed. Waiting for the owner to approve the mockups and answer the plan's section 15 (defaults apply if no objection). After approval: move the PNGs to `docs/mockups/approved-queue/`, then build round 1 of the plan (rights, history, models and classes, menu). No code yet. The design review (`REVIEW.md` in the same folder) found 4 critical and 26 major points, and the owner answered the open questions on 2026-12-21 (PENDING A36), so mockup v4.1 and the matching plan update are being made; round 1 of the build comes after that. Design for choosing units and leaving out tested ones: `docs/superpowers/specs/2026-12-21-choose-units-to-test-design.md` (approved 2026-12-21); plan and ADR-011 are updated from it (21 tables, build rounds 0 to 9, 16 open points with defaults in section 15). Mockups v4.1 are being drawn; the shared parts are ready.
+Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in `docs/mockups/drafts/product-catalog-v4.1/` (41 pictures, TH/EN, list in its README). Waiting for the owner to approve them and to answer open points 16-20 in section 15 of the plan (defaults apply if no objection). Plan `docs/superpowers/plans/2026-12-21-model-catalog.md`, ADR-011 and the approved design `docs/superpowers/specs/2026-12-21-choose-units-to-test-design.md` match the pictures. After approval: move the PNGs to `docs/mockups/approved-queue/`, then build round 1 (rights, history, models and classes, menu). No code yet. v4 and its `REVIEW.md` are kept only as history.
 
 ## Next
 

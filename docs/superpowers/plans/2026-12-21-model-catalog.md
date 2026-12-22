@@ -31,17 +31,17 @@ One list of AC models, shared by every project, that answers what the team looks
 | Model                         | The code with `**`, one row pair in the workbook                                                                                               | ACU\*\*X                              |
 | Class (คลาส)                  | One size inside a model                                                                                                                        | ACU25X, ACU35X, ACU50X                |
 | SW/EEPROM set (ชุด SW/EEPROM) | One set of four IDs: SW indoor, SW outdoor, EEPROM indoor, EEPROM outdoor, labelled Develop or Final. `configuration` in code and in this plan | SW-4120 / SW-5120 / EE-2214 / EE-3310 |
-| Change point                  | Something that changed in the unit between Develop and Final of the same set, with a decision to test it again or not                          | Econo: read only, now read and set    |
+| Change point                  | Something that changed in the unit between Develop and Final of the same set, with a decision to test it again or not                          | Eco: read only, now Read/Write        |
 | Function                      | A unit function: a mode, special mode, swing ...                                                                                               | Cool, Dry                             |
 | Control path                  | How the function is used: App or Remote. Always kept apart                                                                                     |                                       |
 | Declared spec                 | What the workbook says about a function                                                                                                        | Read/Write                            |
-| Seen value                    | What a tester saw in a run                                                                                                                     | Read and set                          |
+| Seen value                    | What a tester saw in a run, in the words of the spec                                                                                           | Read/Write                            |
 | App version                   | A version of the app in one system-level list for all projects. Not a project Release                                                          | 1.1.8                                 |
 | Firmware                      | Only the firmware of the Wi-Fi adapter. Part of the run environment, never of the SW/EEPROM set                                                | Adapter firmware 3.6.0                |
 
 Three sources are never mixed: **unit** functions, **app** support of the model and **server** features. Each has its own tables, words and page area.
 
-**Adapter.** Adapter generation and adapter firmware stay in the free fields of the run environment. They are shown there and beside the run code where evidence is opened, apart from the four IDs, to people who may open the run. A new adapter firmware never creates a set, closes a period or marks a function for testing. It has no catalog table.
+**Adapter.** Adapter generation and adapter firmware stay in the free fields of the run environment. They are shown there and beside the run code where evidence is opened, apart from the four IDs, only to people who may open the run. A new adapter firmware never creates a set, closes a period or marks a function for testing. It has no catalog table.
 
 ## 3. Data model
 
@@ -115,7 +115,7 @@ New tables in `packages/database/prisma/schema.prisma`. Usual audit columns (`cr
 | `run_configurations` | `run_id` (primary key, `Cascade`), `class_id` (`Restrict`), `configuration_id` (`Restrict`, null = no set known), `proposal_id`, `source` (at_test, copied, later), `label` (the one that counts); **snapshot**: `model_code`, `class_code`, the four IDs as read, `label_read`; `linked_by_id`, `linked_at`                                                                                                                                                                                                                                                                 | index `configuration_id`; index `class_id`; check: `later` has the indoor SW as read and no proposal                  |
 | `test_plan_units`    | `plan_id` (`Cascade`), `class_id` (`Restrict`), `configuration_id` (`Restrict`; null when the class has none), `class_code`, `sw_indoor` and `app_version_name` (copied at the decision), `decision` (test, left_out), `suggestion` (must_test, consider, can_leave_out) and `reasons` (JSON of codes and values) at that moment; evidence as in 3.2 plus copies of its class code, SW number, app version, test date and suite; `stands_in_unit_id` (a unit of the same plan, `SetNull`) with `stands_in_class_code`; `reason`, `decided_by_id`, `decided_at`, `sort_order` | unique (`plan_id`, `class_id`); index `run_id`; check: left_out has a `reason`                                        |
 
-Also two columns on existing tables: `users.is_server_team` (boolean, default false), next to `is_technician`, and `releases.app_version_id` (3.3).
+Also three columns on existing tables: `users.is_server_team` (boolean, default false), next to `is_technician`; `releases.app_version_id` (3.3); and `test_plans.unit_markets` (text array, empty by default), every market that was in the filter when a decision was saved. A decision made without a market filter adds nothing. It is needed to say how many units are not decided yet (8.3, open point 17).
 
 That is **21 new tables**: 7 in 3.1, 4 in 3.2, 2 in 3.3, 3 in 3.4 and 5 here.
 
@@ -165,13 +165,14 @@ A function that was named by one point as Test again and by another as No new te
   - A proposal writes a row when it is made; the screen reads "waiting" from the proposal itself.
 - **A reason is required** for: an ID correction, a rejected proposal, a moved app version, a corrected spec, a withdrawn result or check, every change point decision, a later edit of change points, Back to Develop, and leaving out a unit (filled in when the suggestion is Can be left out).
 - **Delete or retire.** A model, class, size, set, function, app version or server feature that anything uses cannot be deleted (409 with a stable code), only retired. The dialog names how many models or releases use it. Retired records leave the pick lists but stay in runs, reports and history, are listed in a closed group "Retired" and can be restored. An unused one may be deleted by an editor; its history rows stay, with the copied model code. Retired is housekeeping; Discontinued is a market fact. They are separate.
-- **A new set** closes the current period and opens a new one. The old set and its results stay.
+- **A new set** closes the current period and opens a new one. The old set and its results stay. While a proposal waits for the class, the Classes tab offers Review as its action; New set stays in the menu and first says that a request is waiting.
 - **Wrong ID record.** One operation, used both by an approved proposal and by an admin, lead or manager directly. A direct correction needs only a reason, no second person.
   1. The class in the proposal, its period, runs and results are selected from the start. Only when other classes use the same wrong record does the dialog open a list, where the person ticks which of those were also a wrong reading. Classes that really have those IDs stay.
   2. The server finds the set with the right four IDs or creates it with the same label.
-  3. The selected class periods, run links and results move to the right set. Results keep their `label_at_test`. The run **snapshot is not touched**, so the run still shows what the tester read.
+  3. The selected class periods, run links and results move to the right set. Results keep their `label_at_test`. The run **snapshot is not touched**, so the run still shows what was recorded in it.
   4. If nothing uses the wrong set any more, `corrected_to_id` is set and it leaves the pick lists. It is never deleted.
-  5. The run page shows "Read as EE-2261, corrected to EE-2216 by Demo Lead" with the date.
+  5. The run page shows "Recorded as EE-2261, corrected to EE-2216 by Demo Lead" with the date.
+- **A rejected request.** A correction that was asked for on the Classes tab and is rejected changes nothing: the record, its runs and their results stay as they are. A reading typed in a run is different: when it is rejected, the results of that run do not count until the unit is read again (8.1).
 - **Filling in a missing ID** later is the same operation. A class that shares the incomplete record is not changed unless it is ticked.
 
 ## 4. Rules for what a screen shows
@@ -180,9 +181,9 @@ Written as pure functions in `packages/shared/src/logic/catalog/` and used by bo
 
 ### 4.1 Function: declared spec against what was seen
 
-The tester records one of three values: **Read and set** (อ่านและสั่งได้), **Read only** (อ่านได้อย่างเดียว) or **Does not work** (ใช้ไม่ได้). The first two are the owner's status Supported, the third is Not supported.
+The tester records one of three values: **Read/Write** (อ่านและสั่งได้), **Read only** (อ่านได้อย่างเดียว) or **Does not work** (ใช้ไม่ได้). The first two are the owner's status Supported, the third is Not supported. The spec and the seen value use the same words, so they can be read side by side.
 
-| Workbook mark | Declared spec | Seen: Read and set     | Seen: Read only        | Seen: Does not work        | Nothing counts yet           |
+| Workbook mark | Declared spec | Seen: Read/Write       | Seen: Read only        | Seen: Does not work        | Nothing counts yet           |
 | ------------- | ------------- | ---------------------- | ---------------------- | -------------------------- | ---------------------------- |
 | O             | Read/Write    | Confirmed              | **Differs from spec**  | **Differs from spec**      | Not verified                 |
 | triangle      | Read only     | **Differs from spec**  | Confirmed              | **Differs from spec**      | Not verified                 |
@@ -190,7 +191,8 @@ The tester records one of three values: **Read and set** (อ่านและ�
 | blank         | Not known yet | Supported, no spec yet | Supported, no spec yet | Not supported, no spec yet | Not verified, spec not known |
 
 - Not verified always shows the spec beside it. "Confirmed: not supported" is not green, on any screen.
-- **One press.** "As the spec says" records the matching value: Read and set, Read only or Does not work. With an unknown spec there is no such button; the tester picks one of the three. The screen shows the value that will be saved.
+- **Counting.** A group row or header says how many results count now: "10 of 13 tested". A result that differs is counted there and named again as "To review 1". A function that is Test again is **not** counted, although its older result can be read; it stands beside as "Test again 1", so a closed group never hides it.
+- **One press.** "As the spec says" records the matching value: Read/Write, Read only or Does not work. With an unknown spec there is no such button; the tester picks one of the three. The screen shows the value that will be saved.
 - An unknown spec is information, not a difference: it is not in the review list. A lead or manager can take the seen value over as the spec.
 - **Which result counts.** Key: set + model + control path + function. A Final result beats a Develop one; within the same label the newest test date wins, then the one recorded last. A withdrawn result, or one whose proposal waits or was rejected, does not count. Older ones stay visible.
 - **Label.** On a set that is still Develop, the status is shown with the label Develop and is not in the final count. On a Final set, Develop results count as described in 3.6.
@@ -210,17 +212,17 @@ A test never changes the spec by itself.
 
 **One cell for a whole model** (Function support, one model + control path + function). It uses the current set of every class that is not retired. The first line that fits is shown:
 
-| Order | Shown                     | When                                                                                      |
-| ----- | ------------------------- | ----------------------------------------------------------------------------------------- |
-| 1     | Differs from spec         | The result that counts differs for any class, also when it is already decided as Unit bug |
-| 2     | Test again (n of m)       | Any class is Test again                                                                   |
-| 3     | Confirmed, all classes    | Every class is confirmed on a Final set, also by a carried-over result                    |
-| 4     | Confirmed, n of m classes | At least one class is confirmed on a Final set                                            |
-| 5     | Planned in the unit       | Any class is planned                                                                      |
-| 6     | Tested, spec not known    | Any class has a result, but the spec is blank                                             |
-| 7     | Not verified              | Everything else, also a class that was only confirmed on a Develop set                    |
+| Order | Shown                      | When                                                                                      |
+| ----- | -------------------------- | ----------------------------------------------------------------------------------------- |
+| 1     | Differs from spec (n of m) | The result that counts differs for any class, also when it is already decided as Unit bug |
+| 2     | Test again (n of m)        | Any class is Test again                                                                   |
+| 3     | Confirmed, all classes     | Every class is confirmed on a Final set, also by a carried-over result                    |
+| 4     | Confirmed, n of m classes  | At least one class is confirmed on a Final set                                            |
+| 5     | Planned in the unit        | Any class is planned                                                                      |
+| 6     | Tested, spec not known     | Any class has a result, but the spec is blank                                             |
+| 7     | Not verified               | Everything else, also a class that was only confirmed on a Develop set                    |
 
-When the spec is Not supported, lines 3 and 4 read "Confirmed: not supported". Lines 3 and 4 must look different from each other, not only by a small detail.
+When the spec is Not supported, lines 3 and 4 read "Confirmed: not supported". Lines 3 and 4 must look different from each other, not only by a small detail. In the matrix the tested answer has its own icon and words (ban with a tick, "Confirmed none" / "ยืนยันแล้วว่าไม่มี"); a spec that says Not supported and was not tested reads "None" / "ไม่มี" in a dashed frame. Every mark on the page is in the key below the table.
 
 ### 4.2 App support and market status
 
@@ -272,7 +274,9 @@ The rules, the order of the suggestions, "clean" and "Check again" are in sectio
 - **Results compared:** the unit being chosen with its current set, the tested unit with the set of that run. A function that is Test again has no result that counts, so only its spec is compared; it is named as a notice.
 - Line 10 of the table (Final after the test) applies when the evidence run is labelled Develop and its set is Final now: "not reviewed" is a Final set without `finalised_at`, "Test again" is any such point on the set. A run linked later without a set and labelled Develop counts as not reviewed (open point 5).
 - This is about leaving out a unit for one plan, so the same indoor SW with another EEPROM can be enough. The function results in the catalog still belong to their own set and are never copied to another one.
-- **Check again** is worked out when an open plan is read: the suggestion is now lower than at the decision, a new reason was added, the evidence run is deleted, or the unit that stands in is no longer tested. It never changes the decision.
+- **Check again** is worked out when an open plan is read: only when the suggestion would now be worse than at the decision, for example after a new NG, when the evidence run is deleted, or when the unit that stands in is no longer tested. A new reason that leaves the suggestion as it was does not count. It never changes the decision.
+- **After "Check again"** the lead has two buttons. _Put back_ turns the unit into Test it. _Keep left out_ is a new decision: it needs a typed reason, which is never filled in, stores the suggestion and the evidence of that moment, and clears the mark until the suggestion gets worse once more (open point 18).
+- **Release without an app version:** no unit can read Can be left out, but the lead can still leave one out with a typed reason.
 
 ## 5. Who may do what
 
@@ -296,14 +300,18 @@ The Server team column is an account with only that flag. Project roles add thei
 
 **Evidence from another project.** One shared mapper, `catalog-evidence.mapper.ts`, applies this to every route that returns evidence: sets, results, differences, proposals, server checks, history, compare, unit choices and the saved unit decisions with their text copies.
 
-| Reader                                                                                        | Sees                                                                                                 |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Members of the run's project, admins                                                          | Everything                                                                                           |
-| Who must decide: leads and managers of other projects; the server team only for server checks | Run code, test date, class, result, evidence number, **and** the proposer or tester, note and reason |
-| Everybody else                                                                                | Run code, test date, class, result, evidence number                                                  |
+| What                                                             | Members of the run's project, admins | Those who must decide, outside the project | Everybody else |
+| ---------------------------------------------------------------- | ------------------------------------ | ------------------------------------------ | -------------- |
+| Run code, evidence number, test date, class, result, app version | yes                                  | yes                                        | yes            |
+| Market of a server check                                         | yes                                  | yes                                        | yes            |
+| Indoor SW number and suite, on Choose units to test and Compare  | yes                                  | yes                                        | yes            |
+| Proposer or tester, note, reason                                 | yes                                  | yes                                        | no             |
+| Wi-Fi adapter and the rest of the run environment                | yes                                  | no                                         | no             |
+| Project, plan, document number, defect key, link to the run      | yes                                  | no                                         | no             |
 
-- Nobody outside the project gets the project name or key, plan, document number, defect key, run environment or a link to the run. The evidence number is the id of the row, so two runs called RUN-11 can be told apart.
-- In Choose units and Compare, everybody outside the project, deciders too, gets the third line plus model, SW number, app version and suite.
+- Those who must decide are the leads and managers of other projects for sets, corrections and differences, and the server team for server checks only. On Choose units and Compare nobody decides about the run itself, so there they are "everybody else".
+- The app version is shown to all, because a result or a server check cannot be judged without it. The evidence number is the id of the row, so two runs called RUN-11 can be told apart. For a run of another project it stands beside the run code on Compare, in result panels and in opened evidence; a row of Choose units shows it in the evidence that opens.
+- **The four IDs of a unit are catalog data** and open to everybody. An earlier test in another project therefore shows the IDs of the set that the catalog has for it, with the normal comparison, never a lock. An ID that is not recorded reads Not recorded and is not compared (open point 20).
 - Membership is checked with `run_project_id`, also after the run is deleted, never with the copied key. When the project itself is deleted, only admins see everything.
 - The note fields say that approvers of other projects can read them.
 
@@ -354,7 +362,7 @@ New module `apps/api/src/modules/catalog/`, one controller and service per area.
 
 - Catalog lists are loaded whole and filtered with shared logic; about 50 models and a few hundred classes do not need paging. `unit-choices` is worked out on the server, with its page size from the backend.
 - `correct`, `finalise`, `change-points` and a spec change accept `dryRun=true`, which returns what would change and saves nothing. The dialogs show it as the effect.
-- `PUT .../units` works out the suggestion again. If it is not the one the lead saw, nothing is saved and the answer is 409 with the new one. A unit that stands in for another must be on the "to test" list.
+- `PUT .../units` works out the suggestion again and adds the markets of the page filter to `unit_markets`. If it is not the one the lead saw, nothing is saved and the answer is 409 with the new one. A unit that stands in for another must be on the "to test" list.
 - A run form with a unit is saved in one transaction: run, snapshot and, when needed, the proposal. If one part fails, nothing is saved.
 - Two people editing the same record: the client sends `updatedAt`, and an older one gets 409. A proposal that no longer matches the current period of its class gets 409 on approval.
 - Status lists and limits reach the web through `GET /options` (`OptionsDTO`). Markets, gens, sizes, functions, features and versions come from the data.
@@ -424,8 +432,8 @@ A class without IDs gets `new_configuration` without the question. Run, snapshot
 | Known set            | Class, four IDs, Develop or Final                                                | Change (open plan)                       |
 | Not confirmed        | Class only, after a copy or a re-run; the earlier IDs are offered, not filled in | Confirm or type the IDs                  |
 | Waiting for approval | IDs as read, who proposed, "results count after approval"                        | Withdraw (own)                           |
-| Rejected             | IDs as read and the reason                                                       | Read again (open plan)                   |
-| Corrected later      | "Read as EE-2261, corrected to EE-2216", who and when                            | None                                     |
+| Reading rejected     | IDs as read and the reason                                                       | Read again (open plan)                   |
+| Corrected later      | "Recorded as EE-2261, corrected to EE-2216", who and when                        | None                                     |
 | The set became Final | "This run started on Develop. To test again, make a re-run"                      | Re-run                                   |
 | Linked later         | Class and the IDs that were typed, name and date                                 | Change or remove (lead)                  |
 | Not recorded         | Old run or suite without an AC unit                                              | Record it (open plan), or link it (lead) |
@@ -440,7 +448,7 @@ A class without IDs gets `new_configuration` without the question. Run, snapshot
 Recorded on a page of their own, `/projects/:projectId/runs/:runId/functions`, because one run can hold 74 function results (37 functions, two paths) and the server features. The run page shows a closed row with the counts and the differences; it opens a read-only summary with a button to the page.
 
 - The counts are named: "Test cases 20 / 32" apart from "Functions 20 of 74, server 0 of 4", with a line that the two are recorded separately.
-- Each function and path has the three values, with "As the spec says" as the one press for the usual case. Functions marked Test again are listed first, with the older result beside them.
+- Each function and path has the three values, with "As the spec says" as the one press for the usual case. Functions marked Test again are listed first, with the older result beside them ("Before: Read only, RUN-5 on Develop").
 - **Clear.** Pressing the chosen value again, or its clear button, makes the row empty before saving. After saving, testers can clear their own results while the plan is open. A clear is a soft withdrawal: the row stays in the history. In a completed plan only the review can withdraw a result.
 - **Note.** One line per path. Required when the value differs from the spec, otherwise optional.
 - Server checks need the app version, and the market when markets differ.
@@ -448,7 +456,8 @@ Recorded on a page of their own, `/projects/:projectId/runs/:runId/functions`, b
 ### 8.3 Old runs and choosing units
 
 - **Link an old run.** The lead of the project or an admin can link a run that has no unit, also in a completed plan. They choose the class and type what was read in that test: the indoor SW number and Develop or Final are required, the other IDs optional. Nothing is filled in from today's record. When all four typed IDs match a set of that class, the run is linked to the set; otherwise only the typed IDs are kept. Linking never creates a set or a proposal. This is the one write that a completed plan allows; it goes to `run_configurations` and the activity log only, and the run, its report and its signatures do not change.
-- **Decisions of a plan** use `lockEditablePlan`, so a completed plan answers `PLAN_LOCKED`. The list is not part of the controlled form, so signatures are not marked as changed. Each decision also writes the project activity log. "Put back" turns Leave out into Test it. Completing a plan with a "Check again" gives a warning, not a stop.
+- **Decisions of a plan** use `lockEditablePlan`, so a completed plan answers `PLAN_LOCKED`. The list is not part of the controlled form, so signatures are not marked as changed. Each decision also writes the project activity log. "Put back" turns Leave out into Test it; "Keep left out" after Check again saves a new decision (4.5). When several units are ticked, one typed reason is saved with each of them, and each keeps its own suggestion and evidence (open point 19). Only when all of them read Can be left out does the lead not have to type: each unit then gets its own filled-in reason.
+- **Not decided.** The list on the plan page also counts the units that are sold in the markets of the plan (`unit_markets`) and have no decision, names them and links to Choose units to test. Without a market in the plan there is no such count and no warning, because every class of the catalog would be in it. Completing a plan with a "Check again" or with such units gives a warning, not a stop.
 - After an ID correction a unit keeps its place in the list, points to the corrected set and shows "IDs corrected" with the date.
 
 ### 8.4 Environment and reports
@@ -466,32 +475,36 @@ Routes sit outside projects, like `/stands` (helpers in `apps/web/src/lib/routes
 - Inside a project, Products stands after Library, so that daily work stays in view; without a project it is first. Menu items get an optional count and sections an optional tag ("All projects").
 - The count on Model data approvals (waiting proposals + differences to review) is shown only to people who can decide. It is repeated as a quick view on AC models.
 
-| Route                                   | Content                                                                                                                                                             | Mockup v4.1 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `/catalog`                              | AC models: summary strip that filters, quick views Needs attention and IDs missing, Add model, Import                                                               | 1, 1b       |
-| `/catalog/[modelId]?tab=functions`      | Declared spec, results, Test again, decision panel                                                                                                                  | 2, 15       |
-| `/catalog/[modelId]?tab=classes`        | Classes and sets, correct or propose, Change to Final                                                                                                               | 3, 3b       |
-| `/catalog/[modelId]?tab=app`            | Status and app plan: market status and app support                                                                                                                  | 5           |
-| `/catalog/[modelId]?tab=server`         | Server features and the edit panel                                                                                                                                  | 6, 6b       |
-| `/catalog/[modelId]?tab=history`        | History of the model                                                                                                                                                | 12          |
-| `/catalog/functions`                    | Function support: matrix, cell panel, filters                                                                                                                       | 7, 7b, 7c   |
-| `/catalog/app-support`                  | App support plan, the day a version is released; App versions opens the version list                                                                                | 4, 4b       |
-| `/catalog/compare`                      | Groups by SW number, Compare functions                                                                                                                              | 8, 8b       |
-| `/catalog/approvals`                    | Model data approvals; My proposals for testers                                                                                                                      | 9, 9b       |
-| `/catalog/import`, `/catalog/imports`   | Steps Upload, Check, Done; past imports                                                                                                                             | 11, 11b     |
-| Dialog Manage lists                     | Functions, sizes and server features: names, retire, restore, history. Opens from AC models; server features also from Function support and the Server features tab | 14          |
-| Run page (existing)                     | Unit tested and the row of results                                                                                                                                  | 10, 10b     |
-| `/projects/[id]/runs/[runId]/functions` | Function and server results                                                                                                                                         | 13          |
-| `/projects/[id]/plans/[planId]/units`   | Choose units to test                                                                                                                                                | 16, 16b     |
-| Test plan page (existing)               | The saved list of units                                                                                                                                             | 16c         |
+| Route                                   | Content                                                                                                                                                             | Mockup v4.1  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `/catalog`                              | AC models: summary strip that filters, quick views Needs attention and IDs missing, Add model, Import                                                               | 1, 1b        |
+| `/catalog/[modelId]?tab=functions`      | Declared spec, results, Test again, decision panel, Set as planned                                                                                                  | 2, 15        |
+| `/catalog/[modelId]?tab=classes`        | Classes and sets, correct or propose, Change to Final                                                                                                               | 3, 3b, 3c    |
+| `/catalog/[modelId]?tab=app`            | Status and app plan: market status and app support                                                                                                                  | 5            |
+| `/catalog/[modelId]?tab=server`         | Server features and the edit panel                                                                                                                                  | 6, 6b        |
+| `/catalog/[modelId]?tab=history`        | History of the model                                                                                                                                                | 12           |
+| `/catalog/functions`                    | Function support: matrix, cell panel, filters, Manage server features                                                                                               | 7, 7b, 7c    |
+| `/catalog/app-support`                  | App support plan, the day a version is released; App versions opens the version list                                                                                | 4, 4b        |
+| `/catalog/compare`                      | Groups by SW number, Compare functions                                                                                                                              | 8, 8b        |
+| `/catalog/approvals`                    | Model data approvals; My proposals for testers                                                                                                                      | 9, 9b        |
+| `/catalog/import`, `/catalog/imports`   | Steps Upload, Check, Done; past imports                                                                                                                             | 11, 11b, 11c |
+| Dialog Manage lists                     | Functions, sizes and server features: names, retire, restore, history. Opens from AC models; server features also from Function support and the Server features tab | 14, 14b      |
+| Run page (existing)                     | Unit tested and the row of results                                                                                                                                  | 10, 10b, 10c |
+| `/projects/[id]/runs/[runId]/functions` | Function and server results                                                                                                                                         | 13, 13b      |
+| `/projects/[id]/plans/[planId]/units`   | Choose units to test                                                                                                                                                | 16, 16b, 16d |
+| Test plan page (existing)               | The saved list of units                                                                                                                                             | 16c          |
 
-**Not drawn, needs a picture at the start of its round:** the correction dialog when several classes share the wrong record (round 2) and the App versions list (round 5). Described here in words, built with existing patterns: past imports, Edit before approving, Add size in the Add class dialog, and the Server team switch in user administration.
+Picture 3c holds the Add class dialogs, the empty lists and Propose a correction; 10c the opened set picker; 11c the Upload step and the Done page; 13b functions to test again; 14b the Functions tab with a merge; 16d the SW/EEPROM filter, several units ticked, and lines 1, 2 and 10 of the design's table.
+
+**Not drawn, needs a picture at the start of its round:** the correction dialog when several classes share the wrong record (round 2) and the App versions list (round 5). Described here in words, built with existing patterns: past imports; Edit before approving; the Server team switch in user administration; the Classes (sizes) tab of Manage lists, which works like the Functions tab without groups and merge; the second step of a merge, which checks the spec values that differ; and on Choose units to test lines 8 (outdoor SW differs) and 9 (server feature differs) of the design's table, which look like the other reasons, and the message when the suggestion changed before saving (9.3).
+
+**Several models at once.** For the first filling, App support plan and Function support get tick boxes and the selection bar of picture 16d: set the app support, or one server feature, for all ticked models. The API already takes lists. The effect is shown before saving.
 
 ### 9.2 Filters, tables and the matrix
 
-- **Filters.** The shared `FilterBar` and `QuickViews` inside the card, as on every other list, with the filters in the URL. AC models and Function support both have:
+- **Filters.** The shared `FilterBar` and `QuickViews` inside the card, as on every other list, with the filters in the URL. AC models, Function support and Choose units to test all have:
   - **Market**, one or several. A model fits when it is sold in one of them. On Function support the server columns then show those markets.
-  - **SW/EEPROM**, typed or picked. It searches the current indoor and outdoor SW and EEPROM IDs. Each row then says which classes match and where the ID sits ("Class 25, 35, SW indoor"). A removable chip shows the filter, and a line says how many classes have no IDs recorded and so cannot be found. The plain search box looks only at model codes and remarks.
+  - **SW/EEPROM**, typed or picked. It searches the current indoor and outdoor SW and EEPROM IDs. Each row then says which classes match and where the ID sits ("Class 25, 35, SW indoor"). A removable chip shows the filter, and a line says how many classes have no IDs recorded and so cannot be found. The plain search box looks only at model codes and remarks. With this filter on, the quick view counts are those of the matching classes.
   - AC models also: market status, gen, app support, function + path, server feature, retired. Function support also: function search, app version, differences from the server.
 - **Columns.** From 1280 px every page works without scrolling the page itself. A wide table scrolls in its own card, with the first column fixed (`ScrollEdges`). Below 1024 px two columns become one.
 
@@ -521,6 +534,7 @@ Routes sit outside projects, like `/stands` (helpers in `apps/web/src/lib/routes
   | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
   | Someone else saved first (409)             | Who changed it and when; the typed values stay; "Show the new value" or "Apply mine again" |
   | The catalog changed during an import (409) | "Check again" builds the preview anew; choices that still fit are kept                     |
+  | The suggestion for a unit changed (409)    | Nothing is saved; the new suggestion and its reasons, and the decision to make again       |
   | A proposal is out of date (409)            | What the class uses now; approve again after a look, or reject                             |
   | Save failed                                | `ErrorAlert` above the button; the values stay                                             |
   | Nothing found, nothing yet                 | `EmptyState`: Clear filters, or the first action for people who may do it                  |
@@ -541,7 +555,7 @@ Routes sit outside projects, like `/stands` (helpers in `apps/web/src/lib/routes
 
 ## 10. Migration
 
-- One migration per round. The existing tables get only the two nullable or defaulted columns of 3.5; no existing row changes. Constraints that Prisma cannot express (checks, partial unique indexes, the exclusion constraint) are written in SQL, like the check on `devices`.
+- One migration per round. The existing tables get only the three nullable or defaulted columns of 3.5; no existing row changes. Constraints that Prisma cannot express (checks, partial unique indexes, the exclusion constraint) are written in SQL, like the check on `devices`.
 - New notification kinds (`catalog_proposal`, `catalog_proposal_decided`) go in their own migration before they are used. Lead and manager of the run's project are notified of a proposal; the proposer is notified of the decision. A proposal without a run only shows on the approvals page.
 - **Old free-text environments are not converted.** Labels differ in spelling (`SW ID`, `EPPROM ID`, `SW OD` ...; see `packages/excel/src/import/synonyms.ts`) and nobody can check them now. Old runs keep their text and show "SW/EEPROM not recorded". In an open plan the form offers the values it recognises and a person confirms. In a completed plan only the later link of 8.3 is possible.
 - The per-project device library, `devices.model`, `stands.current_model` and QR stickers do not change.
@@ -586,14 +600,14 @@ Sets, corrections and proposals
 1. The unique constraint refuses a second set with the same four IDs, also when some are not recorded. The database refuses overlapping periods, two waiting proposals for the same class and IDs, two planned rows for the same function and the same server check twice.
 2. Recording another set for ACU35X from a date closes the old period on that date; both are listed, ACU25X is unchanged, and the functions of the new set read Not verified. No change points are asked.
 3. A run with IDs that differ from the record asks why. "Another set" and "record is wrong" create one waiting proposal of the matching kind; "I mistyped" creates nothing. The class keeps its current set until approval. The same tester gets 403 on approve; an approver can change the kind.
-4. After the correction EE-2261 to EE-2216 on ACU50X, a run in a completed plan still shows EE-2261 as read, links to the corrected set and shows who corrected it. Its `test_runs` row and Excel report are unchanged. A lead's own correction works without a second person but not without a reason.
+4. After the correction EE-2261 to EE-2216 on ACU50X, a run in a completed plan still shows EE-2261 as recorded, links to the corrected set and shows who corrected it. Its `test_runs` row and Excel report are unchanged. A lead's own correction works without a second person but not without a reason.
 5. A correction for ACK35D only does not change another class on the same set.
 6. A re-run and a copied run have the class but no confirmed IDs until the tester confirms them.
 7. Two runs that differ only in adapter firmware are linked to the same set; no period closes.
 
 Results
 
-8. Every cell of the table in 4.1 has a test. Seen Read and set against spec Read only is Differs from spec; seen Read only against Read/Write too. "As the spec says" stores the seen value, and correcting the spec later changes the status, not the result.
+8. Every cell of the table in 4.1 has a test. Seen Read/Write against spec Read only is Differs from spec; seen Read only against Read/Write too. "As the spec says" stores the seen value, and correcting the spec later changes the status, not the result.
 9. A difference shows the run code and is in the review list; the spec in the database is unchanged. _Test was wrong_ withdraws the result and the older one counts again. _Spec is wrong_ asks for the new value and lists the classes that will differ.
 10. A tester can clear an own saved result while the plan is open, gets 409 after it is completed, and can then record the function again. The history shows both.
 11. The same set with different seen values in ACU\*\*X and ACK\*\*D shows an information line on both and keeps both results.
@@ -601,7 +615,7 @@ Results
 
 Develop to Final
 
-13. ACU35X goes from Develop to Final with the same four IDs, change point "Econo: read only, now read and set" = Test again, and "Indoor fan speed" = No new test. Econo reads Test again with the Develop result beside it; every other tested function keeps its result, labelled as carried over with its run and Develop, and is in the final count. No period closes.
+13. ACU35X goes from Develop to Final with the same four IDs, change point "Eco: read only, now Read/Write" = Test again, and "Indoor fan speed" = No new test. Eco reads Test again with the Develop result beside it; every other tested function keeps its result, labelled as carried over with its run and Develop, and is in the final count. No period closes.
 14. The change is refused without a change point or "Nothing changed", without a reason, and for Test again without a function. If saving fails, the set is still Develop. A tester gets 403.
 15. A result typed late in the Develop run does not clear Test again, nor does a proposal read as Develop that is approved after the set became Final. A result of a re-run confirmed as Final does. With two models on the set, it clears only for the tested model.
 16. An open difference on a function marked Test again leaves the review count. One that is not marked stays there after the change.
@@ -618,7 +632,7 @@ App and server
 Rights and masking
 
 23. A lead and a manager of any one project can edit; a developer, tester and viewer cannot; a technician gets 403 on every catalog route.
-24. On every route that returns evidence, a tester outside the project gets the run code, date, class, result and evidence number; a lead outside also gets proposer and note; the server team gets them for server checks only. None of them gets project, plan, document number, link, environment or defect key. Two runs called RUN-11 in different plans stay two separate results, also after both runs are deleted. A `run_id` of a project where the caller is not a tester gives 404.
+24. On every route that returns evidence, a tester outside the project gets the run code, evidence number, date, class, result and app version, for a server check also the market, and on Choose units and Compare also the indoor SW number and the suite; a lead outside also gets proposer and note; the server team gets those two for server checks only. None of them gets project, plan, document number, link, run environment with the Wi-Fi adapter, or defect key. Two runs called RUN-11 in different plans stay two separate results, also after both runs are deleted. A `run_id` of a project where the caller is not a tester gives 404.
 
 Import, lists and pages
 
@@ -634,7 +648,7 @@ Choosing units
 
 32. All acceptance lines in section 10 of the design, and one unit test per line of its table.
 33. An old run in a completed plan can be linked by the lead only with the indoor SW number; it then counts as an earlier test. Its report, signatures and `test_runs` row do not change, and no set or proposal is created. A tester gets 403.
-34. Leaving out a unit that is not "Can be left out" without a reason is refused. A completed plan refuses every decision. When the evidence run gets an NG or is deleted, an open plan shows Check again and the decision stays.
+34. Leaving out a unit that is not "Can be left out" without a reason is refused. A completed plan refuses every decision. When the evidence run gets an NG or is deleted, an open plan shows Check again and the decision stays; a new reason that does not make the suggestion worse shows nothing. Keep left out without a typed reason is refused; with one, the mark is gone until the suggestion gets worse again.
 35. If the suggestion changed since the lead opened the page, nothing is saved and the new one is shown.
 
 Tests: pure rules in `packages/shared`, the reader in `packages/excel`, services as unit tests, and one e2e file per area with each allowed and refused role (like `apps/api/test/manager-role.e2e-spec.ts`).
@@ -677,21 +691,25 @@ With each round: update `docs/architecture.md` (module table, data model), the m
 
 Each has a default; work continues with it unless the owner says otherwise.
 
-| #   | Question                                                                                                                                                                                | Default                                                                                                                                                              | Before round |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| 1   | When a class gets another SW/EEPROM set, may results of the old set be used again?                                                                                                      | No. The new set starts as not tested                                                                                                                                 | 8            |
-| 2   | Can a Develop and a Final set be current at the same time for one class?                                                                                                                | No, one at a time                                                                                                                                                    | 2            |
-| 3   | Does a change point touch App and Remote alike?                                                                                                                                         | Both are ticked; the person can untick one                                                                                                                           | 4            |
-| 4   | Does every class have all four IDs?                                                                                                                                                     | Yes. A missing one reads Not recorded. If some never have one, a "does not exist" value is added                                                                     | 2            |
-| 5   | An earlier test was made on a set that is **still** Develop. Does that change the suggestion when choosing units? And an old Develop run that was linked later with only its SW number? | Still Develop: no, as in the approved table; the label is shown as a notice. Linked later without a set: Please consider, because nobody can check its change points | 9            |
-| 6   | What does the state Planned of a function mean?                                                                                                                                         | It comes in a later version of the unit; set by a lead or manager with a note                                                                                        | 8            |
-| 7   | Must a run name its unit before the plan can be completed?                                                                                                                              | No, only a warning                                                                                                                                                   | 7            |
-| 8   | May technicians read the catalog? They install units on stands                                                                                                                          | No, stands only as today                                                                                                                                             | 1            |
-| 9   | The GPS Interlock column of the workbook holds manual links, but it is also a server feature                                                                                            | Links go to the manual link; the server team sets on or off                                                                                                          | 3            |
-| 10  | A manager cannot create defects today. May a manager do it from "Unit bug"?                                                                                                             | Yes, only there and only in own projects                                                                                                                             | 8            |
-| 11  | May testers also propose corrections of other data than IDs, for example the spec?                                                                                                      | No. A wrong spec shows up as Differs from spec                                                                                                                       | 7            |
-| 12  | What may developers do?                                                                                                                                                                 | Read only                                                                                                                                                            | 1            |
-| 13  | Who gets a notice when a proposal waits?                                                                                                                                                | Lead and manager of the project of the run, and the count in the menu                                                                                                | 7            |
-| 14  | Can one model be sold in several markets?                                                                                                                                               | Yes, a list per model; the workbook adds its one market                                                                                                              | 1            |
-| 15  | Is a reference number such as FAM-07 useful beside the model code?                                                                                                                      | Yes, given by the system. If not, it is removed from the screens                                                                                                     | 1            |
-| 16  | What may a tester, developer or viewer of another project see of a run?                                                                                                                 | Run code, date, class, result and evidence number; when choosing units and on Compare also SW number, app version and suite                                          | 7            |
+| #   | Question                                                                                                                                                                                | Default                                                                                                                                                                                                                             | Before round |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | When a class gets another SW/EEPROM set, may results of the old set be used again?                                                                                                      | No. The new set starts as not tested                                                                                                                                                                                                | 8            |
+| 2   | Can a Develop and a Final set be current at the same time for one class?                                                                                                                | No, one at a time                                                                                                                                                                                                                   | 2            |
+| 3   | Does a change point touch App and Remote alike?                                                                                                                                         | Both are ticked; the person can untick one                                                                                                                                                                                          | 4            |
+| 4   | Does every class have all four IDs?                                                                                                                                                     | Yes. A missing one reads Not recorded. If some never have one, a "does not exist" value is added                                                                                                                                    | 2            |
+| 5   | An earlier test was made on a set that is **still** Develop. Does that change the suggestion when choosing units? And an old Develop run that was linked later with only its SW number? | Still Develop: no, as in the approved table; the label is shown as a notice. Linked later without a set: Please consider, because nobody can check its change points                                                                | 9            |
+| 6   | What does the state Planned of a function mean?                                                                                                                                         | It comes in a later version of the unit; set by a lead or manager with a note                                                                                                                                                       | 8            |
+| 7   | Must a run name its unit before the plan can be completed?                                                                                                                              | No, only a warning                                                                                                                                                                                                                  | 7            |
+| 8   | May technicians read the catalog? They install units on stands                                                                                                                          | No, stands only as today                                                                                                                                                                                                            | 1            |
+| 9   | The GPS Interlock column of the workbook holds manual links, but it is also a server feature                                                                                            | Links go to the manual link; the server team sets on or off                                                                                                                                                                         | 3            |
+| 10  | A manager cannot create defects today. May a manager do it from "Unit bug"?                                                                                                             | Yes, only there and only in own projects                                                                                                                                                                                            | 8            |
+| 11  | May testers also propose corrections of other data than IDs, for example the spec?                                                                                                      | No. A wrong spec shows up as Differs from spec                                                                                                                                                                                      | 7            |
+| 12  | What may developers do?                                                                                                                                                                 | Read only                                                                                                                                                                                                                           | 1            |
+| 13  | Who gets a notice when a proposal waits?                                                                                                                                                | Lead and manager of the project of the run, and the count in the menu                                                                                                                                                               | 7            |
+| 14  | Can one model be sold in several markets?                                                                                                                                               | Yes, a list per model; the workbook adds its one market                                                                                                                                                                             | 1            |
+| 15  | Is a reference number such as FAM-07 useful beside the model code?                                                                                                                      | Yes, given by the system. If not, it is removed from the screens                                                                                                                                                                    | 1            |
+| 16  | What may a tester, developer or viewer of another project see of a run?                                                                                                                 | Run code, evidence number, date, class, result and app version; for a server check also the market; when choosing units and on Compare also SW number and suite. The approved design names the app version only for those two pages | 7            |
+| 17  | Does a test plan remember the markets that were chosen on Choose units to test? The count "not decided" needs it                                                                        | Yes, every market that was in the filter when a decision was saved, so VN first and TW later counts both; completing with undecided units is only a warning                                                                         | 9            |
+| 18  | "Keep left out" after Check again: is it a new decision with a typed reason? The approved design does not name this button                                                              | Yes. If not, only Put back stays                                                                                                                                                                                                    | 9            |
+| 19  | Several units ticked: one reason for all, or a reason per unit?                                                                                                                         | One, saved with each unit                                                                                                                                                                                                           | 9            |
+| 20  | An earlier test in another project: may the EEPROM of its unit be shown and compared? Section 6 of the design lists only the SW number                                                  | Yes, the IDs of a unit are catalog data that everybody can read                                                                                                                                                                     | 9            |
