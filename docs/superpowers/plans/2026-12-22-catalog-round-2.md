@@ -33,20 +33,20 @@ the Wi-Fi adapter and is never part of a set.
 
 - One function normalises an ID: trimmed, upper case, white space inside made one space. Allowed: letters, digits,
   space, `-`, `_`, `.`, `/`; the longest length comes from the limits. Empty = not recorded.
-- `catalogIdState(set | null)`: `complete` (four IDs), `partial`, `none`. Retired classes are never counted.
+- `catalogIdState(set | null)`: `complete` (four IDs), `partial`, `none`. Retired classes are never counted. `modelMissesIds(model)`: true when any class in use is not `complete`; a model without a class in use is not missing IDs. One function for the quick view, its count and the "3 of 4".
 - `changedIds(older, newer)`: which of the four differ, for the marks on a previous set.
 - `matchCatalogIds(model, text)`: the classes in use whose **current** set contains the text in any of the four IDs, and
   the place of each match. Used by the filter and by the line in the row.
 
 ## API
 
-| Route                                                                                           | Right |
-| ----------------------------------------------------------------------------------------------- | ----- |
-| `GET /catalog/models`: each class also has its current set (four IDs, label) or null            | read  |
-| `GET /catalog/models/:id`: each class also has its periods, newest first, each with the set     | read  |
-| `GET /catalog/configurations/:id`: the set and every class that uses or used it, with its model | read  |
-| `POST /catalog/classes/:id/configurations`: record the first set, or a new one                  | edit  |
-| `POST /catalog/configurations/:id/correct`: put a wrong ID right                                | edit  |
+| Route                                                                                                               | Right |
+| ------------------------------------------------------------------------------------------------------------------- | ----- |
+| `GET /catalog/models`: each class also has its current set (four IDs, label) or null                                | read  |
+| `GET /catalog/models/:id`: each class also has its periods, newest first, each with the set                         | read  |
+| `GET /catalog/configurations/:id`: the set, the classes that use it now and, apart, those that used it, with models | read  |
+| `POST /catalog/classes/:id/configurations`: record the first set, or a new one                                      | edit  |
+| `POST /catalog/configurations/:id/correct`: put a wrong ID right                                                    | edit  |
 
 **Record.** Body: four IDs, `label`, `validFrom` (date or null), `currentPeriodId` (what the person saw, null = none).
 
@@ -61,22 +61,21 @@ the Wi-Fi adapter and is never part of a set.
 - The four IDs already exist: that set is used. When its label is not the one sent: 409 `CATALOG_SET_LABEL` with the
   existing label and up to a few class codes that use it. Nothing is saved; the dialog explains, takes over the label and
   the person presses again. So no one changes a label without seeing it.
-- A set that was marked as corrected and is recorded again loses that mark.
+- A set that is recorded, or is the target of a correction, loses `corrected_to_id`. So A to B and later B to A leaves no loop.
 - A retired class or a class of a retired model cannot get a set: 422 `CATALOG_CLASS_RETIRED`.
 
-**Correct.** Body: four IDs, `classIds` (at least one), `reason` (required), `label` (optional, see below).
+**Correct.** Body: four IDs, `classIds` (at least one), `reason` (required), `label` (optional, see below), `period` (optional: `{ id, validFrom }`, puts a wrong start date right for one period of a chosen class that has this set).
 
 - Every period of the chosen classes that has the wrong set moves to the right one; other classes keep the record. A
   chosen class without the wrong set: 409 `CATALOG_CHANGED`.
-- The right set is found or created with the label of the wrong one. If it exists with another label: 409
-  `CATALOG_SET_LABEL`, as above; sending that `label` accepts it.
-- Two neighbouring periods of a class that now have the same set become one period.
+- Neither an ID nor the start date changes: 422 `CATALOG_NOTHING_TO_CORRECT`.
+- The right set is found, or created with the label of the wrong one. The label it has or would get is the only one possible: when the request sends none and it differs from that of the wrong set, or sends another one, the answer is 409 `CATALOG_SET_LABEL` with the possible label. Sending that `label` accepts it.
+- A new start date also moves the end of the period before it. It must stay after the start of that period and before the end of its own period, and not in the future: otherwise 409 `CATALOG_PERIOD_OVERLAP`. `null` (start not known) only when no period stands before it.
 - When no period uses the wrong set any more, `corrected_to_id` is set. Filling in a missing ID is the same operation.
 - Retired classes can be corrected.
 
 **Both** go through one function `setClassConfiguration(tx, ...)` or its helper for moved periods, in one transaction,
-after locking the class rows in the order of their ids. Constraint errors from a race become the same stable 409, never
-a 500.
+after one advisory lock for all set writes (like `lockCodes`), then the models and the classes in the order of their ids. So finding or creating a set and "nothing uses it any more" cannot race. Close or remove the old period before the other one is opened or made longer. After every write, neighbouring periods of a class with the same set become one period. Two people who record the same new IDs for **different** classes both succeed and share one set. Constraint errors that still happen become the same stable 409, never a 500. Dates are plain calendar dates; no time zone may move them.
 
 **In use.** A class with a period, and a model with such a class, cannot be deleted: 409 `CATALOG_IN_USE`. They can be
 retired. The check is in `catalog-usage.ts`; the web does not offer Delete then.
@@ -93,7 +92,7 @@ of the seed behave as in round 1.
 
 - **List** as in picture 1, only what this round has: the class column shows each class as a chip, solid with four IDs,
   dashed otherwise, with "3 of 4" and the key below the table. Quick views are **All** and **IDs missing**; Market status
-  becomes a filter (several), as in the picture. New filter **SW/EEPROM**: typed text, shown as a removable chip, kept in
+  becomes a filter (several), as in the picture; an old `view=` address quietly shows All. New filter **SW/EEPROM**: typed text, shown as a removable chip, kept in
   the address. Each row then says which classes match and where ("Class 25, 35: SW indoor"), and one line says how many
   classes have no IDs and so cannot be found. The plain search looks at codes and remarks only.
 - **Model page**: the tab is "Classes and SW/EEPROM", with the table of picture 3: class (with its own market status when
@@ -103,8 +102,8 @@ of the seed behave as in round 1.
 - **Menu of a class**: Record IDs or Add new set, Correct an ID, Change market status, History of this class, Retire or
   Restore, Delete when unused.
 - **Record / Add new set dialog**: four fields in the grid of picture 3c (indoor and outdoor as columns), Develop or
-  Final (nothing preselected), start date (first set: or "Start not known"). It says what happens to the current set.
-- **Correct dialog**: "Recorded now" beside the four fields, changed fields marked and named in words, reason, and, only
+  Final (nothing preselected; a note says the label can be changed only later, with Change to Final), start date (first set: or "Start not known"). It says what happens to the current set.
+- **Correct dialog**, for the current set and for each previous one: "Recorded now" beside the four fields, changed fields marked and named in words, the start date of this period, reason, and, only
   when other classes use the same record, a list to tick (nothing ticked besides this class).
 - **History**: new sets and corrections readable with the four IDs named; the Reason column of picture 12 is now shown;
   `?class=` shows one class with a removable chip.
@@ -116,9 +115,9 @@ of the seed behave as in round 1.
 1. ACU35X gets another set from a date: the old period ends on that date, both are listed, ACU25X does not change.
 2. The database refuses overlapping periods, a second current period and a second set with the same four IDs, also with
    missing IDs.
-3. Two people record a set for one class at once: one wins, the other gets 409, no 500.
+3. Two people record a set for one class at once: one wins, the other gets 409, no 500. Two people record the same new IDs for two classes at once: both succeed and share one set.
 4. Correcting a set shared by two classes changes only the ticked class; correcting to IDs that exist makes no duplicate.
-5. A correction without a reason is refused. Tester, developer and viewer get 403 on both writes, a technician on all.
+5. A correction without a reason or without a change is refused. A wrong start date can be put right. Tester, developer and viewer get 403 on both writes, a technician on all.
 6. No label changes silently: an existing set with another label asks first.
 7. The SW/EEPROM filter finds a model by each of the four IDs of a current set, not by a previous one.
 8. Every write has its history row per class; a failed write leaves none.
