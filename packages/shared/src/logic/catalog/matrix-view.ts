@@ -73,6 +73,15 @@ export function readCatalogValueSort(text: string | null | undefined): CatalogVa
   return { functionId, controlPath: path, dir };
 }
 
+/** Filters and an order may name a function that is gone or was never there: those are ignored. */
+export function ofKnownCatalogFunctions<T extends { functionId: number }>(
+  items: readonly T[],
+  functions: readonly { id: number }[],
+): T[] {
+  const ids = new Set(functions.map((f) => f.id));
+  return items.filter((item) => ids.has(item.functionId));
+}
+
 type SpecRow = Pick<CatalogMatrixModelDTO, 'code' | 'specs'>;
 
 /** The models that fit every value filter. */

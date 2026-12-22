@@ -28,6 +28,12 @@ taken for a blank. Tests, also those of the API, make their file with `catalogWo
 `quirkyCatalogWorkbook()` from `@tmt/excel/testing` (`test/fixtures/catalog*.ts`, made-up names).
 Known limit: a formula without a saved result reads as blank (ExcelJS does not tell them apart).
 
+## Function support of the product catalog
+
+`functionMatrixWorkbook` (`src/export/function-matrix.ts`) writes one sheet per control path and a
+sheet "Filters" from rows and columns that the API has already filtered. Texts of the database go in as
+plain strings (never as a formula object), so `=1+1` stays text.
+
 ## Device under test in Excel (R4, done)
 
 The built-in test plan workbook (no template chosen) is written by the API, not by this package:

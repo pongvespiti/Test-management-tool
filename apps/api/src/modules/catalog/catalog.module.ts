@@ -8,6 +8,8 @@ import { CatalogHistoryController } from './catalog-history.controller.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { CatalogImportsController } from './catalog-imports.controller.js';
 import { CatalogImportsService } from './catalog-imports.service.js';
+import { CatalogMatrixExportController } from './catalog-matrix-export.controller.js';
+import { CatalogMatrixExportService } from './catalog-matrix-export.service.js';
 import { CatalogModelsController } from './catalog-models.controller.js';
 import { CatalogModelsService } from './catalog-models.service.js';
 import { CatalogSetsController } from './catalog-sets.controller.js';
@@ -29,6 +31,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogSizesController,
     CatalogFunctionsController,
     CatalogSpecsController,
+    CatalogMatrixExportController,
     CatalogImportsController,
     CatalogHistoryController,
   ],
@@ -40,6 +43,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogFunctionsService,
     CatalogFunctionMergeService,
     CatalogSpecsService,
+    CatalogMatrixExportService,
     CatalogImportsService,
     CatalogHistoryService,
   ],

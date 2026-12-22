@@ -311,6 +311,7 @@ describe('rights', () => {
     '/catalog/functions',
     `/catalog/models/${target.model.id}/specs`,
     '/catalog/function-matrix',
+    '/catalog/function-matrix/export.xlsx',
   ];
   /** Writes nothing, but belongs to a merge: editors only. */
   const previewUrl = () =>

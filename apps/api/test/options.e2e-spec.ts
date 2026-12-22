@@ -98,6 +98,7 @@ describe('GET /options', () => {
           maxFunctionGroup: 60,
           maxRemoteCode: 80,
           maxManualUrl: 1000,
+          maxSearch: 200,
         },
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },

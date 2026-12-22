@@ -1,8 +1,14 @@
 import { z } from 'zod';
-import { CATALOG_LIMITS, MAX_CATALOG_MERGE_CHOICES, MAX_CATALOG_SPEC_CHANGES } from '../constants';
+import {
+  CATALOG_LIMITS,
+  MAX_CATALOG_MERGE_CHOICES,
+  MAX_CATALOG_SPEC_CHANGES,
+  MAX_CATALOG_VALUE_FILTERS_TEXT,
+} from '../constants';
 import { CATALOG_CONTROL_PATHS, CATALOG_FUNCTION_MOVES, CATALOG_SPEC_VALUES } from '../enums';
 import { normalizeCatalogName } from '../logic/catalog/functions';
-import { idSchema } from './common';
+import { readCatalogValueFilters, readCatalogValueSort } from '../logic/catalog/matrix-view';
+import { csvList, idSchema } from './common';
 
 /** A name in its stored form; the length is that of the stored form. */
 const line = (max: number) => z.string().transform(normalizeCatalogName).pipe(z.string().max(max));
@@ -69,3 +75,30 @@ export const updateCatalogSpecsSchema = z.object({
     }),
 });
 export type UpdateCatalogSpecsInput = z.infer<typeof updateCatalogSpecsSchema>;
+
+const searchText = (max: number) => z.string().trim().max(max).default('');
+
+/**
+ * `GET /catalog/function-matrix/export.xlsx`: the filters of the screen. `values` and `sort` are in
+ * the text form of the address (`readCatalogValueFilters`, `readCatalogValueSort`); like there,
+ * parts that make no sense are left out.
+ */
+export const catalogMatrixExportQuerySchema = z.object({
+  /** Model code or class code. */
+  q: searchText(CATALOG_LIMITS.maxSearch),
+  markets: csvList(z.string().max(CATALOG_LIMITS.maxMarketCode))
+    .pipe(z.array(z.string()).max(CATALOG_LIMITS.maxMarkets))
+    .default([]),
+  /** Part of an SW or EEPROM ID in use now. */
+  ids: searchText(CATALOG_LIMITS.maxUnitId),
+  /** Function group; one that is not there means all of them. */
+  group: searchText(CATALOG_LIMITS.maxFunctionGroup),
+  /** Function name, English or Thai. */
+  fq: searchText(CATALOG_LIMITS.maxSearch),
+  values: searchText(MAX_CATALOG_VALUE_FILTERS_TEXT).transform(readCatalogValueFilters),
+  /** Models in the order of one function's values; without it by code. */
+  sort: searchText(CATALOG_LIMITS.maxSearch).transform(readCatalogValueSort),
+  /** The sheet that opens first; the file has one for every control path. */
+  path: controlPath.default('app'),
+});
+export type CatalogMatrixExportQuery = z.infer<typeof catalogMatrixExportQuerySchema>;

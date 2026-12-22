@@ -29,3 +29,5 @@ export type {
   CellScalar,
   TableItem,
 } from './report-data';
+export { functionMatrixWorkbook } from './function-matrix';
+export type { FunctionMatrixFilters, FunctionMatrixSheetData } from './function-matrix';

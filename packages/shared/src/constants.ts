@@ -106,6 +106,8 @@ export const CATALOG_LIMITS = {
   maxFunctionGroup: 60,
   maxRemoteCode: 80,
   maxManualUrl: 1000,
+  /** Longest search text of Function support; its Excel export takes no more. */
+  maxSearch: 200,
 } as const;
 
 /** Most class codes named in `CatalogSetLabelDetails`. */
@@ -116,6 +118,9 @@ export const MAX_CATALOG_CORRECTION_CLASSES = 1000;
 
 /** Most cells one save of a model's spec may change. */
 export const MAX_CATALOG_SPEC_CHANGES = 2000;
+
+/** Longest text of the value filters of one export of Function support. */
+export const MAX_CATALOG_VALUE_FILTERS_TEXT = 4000;
 
 /** Most choices one merge of two functions may send (one per model and control path). */
 export const MAX_CATALOG_MERGE_CHOICES = 10_000;

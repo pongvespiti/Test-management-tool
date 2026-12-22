@@ -2001,6 +2001,15 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'CatalogFunctionMatrixDTO',
   },
+  'GET /api/v1/catalog/function-matrix/export.xlsx': {
+    tag: 'Product catalog',
+    summary: 'Function support as an Excel workbook',
+    notes:
+      'One sheet per control path and one with the filters. The rows and their order are those of the screen with the same filters. `values` = `functionId.path.value[.value]`, comma-separated; `sort` = `functionId.path.asc|desc` (`asc` = Read/Write first); both may look at either path, whatever the sheet. `path` only chooses the sheet that opens first. A `group` that does not exist means every group; a filter or order of a function that does not exist is ignored.',
+    success: 200,
+    response: 'xlsx workbook',
+    produces: 'xlsx',
+  },
   'POST /api/v1/catalog/imports/preview': {
     tag: 'Product catalog',
     summary: 'Compare a model workbook with the catalog',

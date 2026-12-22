@@ -2656,6 +2656,7 @@ export interface OptionsDTO {
       maxFunctionGroup: number;
       maxRemoteCode: number;
       maxManualUrl: number;
+      maxSearch: number;
     };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */

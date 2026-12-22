@@ -3,6 +3,7 @@ import {
   catalogSupportedCount,
   catalogValueCounts,
   filterCatalogByValues,
+  ofKnownCatalogFunctions,
   readCatalogValueFilters,
   readCatalogValueSort,
   setCatalogValueFilter,
@@ -63,6 +64,11 @@ describe('value filters of the function matrix', () => {
     expect(setCatalogValueFilter([a, b], next)).toEqual([next, b]);
     expect(setCatalogValueFilter([a], b)).toEqual([a, b]);
     expect(setCatalogValueFilter([a, b], filter(1, 'app'))).toEqual([b]);
+  });
+
+  it('drops what names a function that is not there', () => {
+    const items = [filter(1, 'app', 'unknown'), filter(9, 'app', 'unknown')];
+    expect(ofKnownCatalogFunctions(items, [{ id: 1 }, { id: 2 }])).toEqual([items[0]]);
   });
 });
 
