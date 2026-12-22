@@ -42,6 +42,8 @@ export const HELP_KEYS = [
   'catalog',
   'catalog-model',
   'catalog-functions',
+  'catalog-import',
+  'catalog-imports',
   'notifications',
   'api-tokens',
   'api-docs',
@@ -679,6 +681,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'A solid class has all four IDs, a dashed one does not. IDs missing lists those models.',
         'Click a model code to see its classes, its status and its history.',
         'Leads and managers add models, and keep the functions and sizes in Manage lists. Function support shows the spec of all models.',
+        'Import from Excel reads the spec workbook and shows every change first. A model the last file did not have keeps its data and gets a flag.',
         'Retired models are hidden. Show them with + Filter › Retired models.',
       ],
       note: 'Administrators and the leads and managers of any project can change the list. Everybody else reads it.',
@@ -692,6 +695,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'กรอบทึบคือคลาสที่มีครบ 4 เลข กรอบเส้นประคือยังขาดเลข ดูเฉพาะรุ่นเหล่านั้นได้ที่ ยังขาดเลข',
         'คลิกรหัสรุ่นเพื่อดูคลาส สถานะ และประวัติ',
         'หัวหน้าทีมและผู้จัดการเพิ่มรุ่น และดูแลรายการฟังก์ชันกับขนาดได้ที่จัดการรายการ หน้าการรองรับฟังก์ชันแสดงสเปคของทุกรุ่น',
+        'นำเข้าจาก Excel อ่านไฟล์สเปคและแสดงทุกการเปลี่ยนแปลงก่อน รุ่นที่ไม่มีในไฟล์ล่าสุดยังเก็บข้อมูลไว้และมีเครื่องหมายบอก',
         'รุ่นที่เลิกใช้แล้วจะถูกซ่อนไว้ ดูได้ที่ + ตัวกรอง › รุ่นที่เลิกใช้แล้ว',
       ],
       note: 'ผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์ใดก็ได้แก้รายการนี้ได้ คนอื่นอ่านได้อย่างเดียว',
@@ -719,6 +723,56 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ไขได้ที่หน้ารุ่น',
     },
   },
+  'catalog-import': {
+    en: {
+      about:
+        'Reads the AC spec workbook and shows what it changes before anything is saved: models, spec and the indoor SW and EEPROM IDs.',
+      steps: [
+        'Upload: drop the .xlsx file. TMT compares it with the catalog and keeps no copy.',
+        'Check: answer what is still open. Confirm import waits until every question has an answer, and says how many are open.',
+        'A first import asks which class the IDs of each model belong to. Tick several models and use Fill in, or leave the IDs out.',
+        'An ID that differs: keep it, record a new set from a date, or correct a wrong record with a reason.',
+        'A column TMT does not know: Add makes a new function, Same as reads it as a function you have, Ignore leaves it out. The next import remembers it.',
+        'Read the warnings. A blank cell keeps the value there is; Set to not known clears it.',
+        'Done: see what was imported. Every change is in History with the file name.',
+      ],
+      note: 'Your choices stay in this browser until you confirm or cancel. After a reload, choose the same file again. If somebody changes the catalog meanwhile, the file is checked again and only what no longer fits is asked again.',
+    },
+    th: {
+      about:
+        'อ่านไฟล์สเปคแอร์ แล้วแสดงว่ามีอะไรเปลี่ยนก่อนบันทึก ทั้งรุ่น สเปค และเลข SW กับ EEPROM ของคอยล์เย็น',
+      steps: [
+        'อัปโหลด: ลากไฟล์ .xlsx มาวาง TMT จะเทียบกับข้อมูลในระบบ และไม่เก็บสำเนาไฟล์',
+        'ตรวจสอบ: ตอบข้อที่ยังค้าง ปุ่มยืนยันนำเข้ากดได้เมื่อตอบครบ และบอกว่าเหลือกี่ข้อ',
+        'การนำเข้าครั้งแรกจะถามว่าเลขของแต่ละรุ่นเป็นของคลาสไหน ติ๊กหลายรุ่นแล้วกดใส่คลาสได้ หรือเลือกไม่นำเลขเข้า',
+        'เลขที่ต่างจากเดิม: ใช้เลขเดิม เพิ่มเป็นชุดใหม่ตามวันที่เริ่มใช้ หรือแก้เลขที่บันทึกผิดพร้อมเหตุผล',
+        'คอลัมน์ที่ TMT ไม่รู้จัก: เพิ่ม คือสร้างฟังก์ชันใหม่ เหมือนกับ คืออ่านเป็นฟังก์ชันที่มีอยู่ ไม่ใช้ คือไม่นำเข้า ครั้งต่อไประบบจะจำไว้',
+        'อ่านคำเตือน ช่องที่ว่างในไฟล์จะใช้ค่าเดิม ถ้าต้องการล้างค่าให้กดเปลี่ยนเป็นไม่ทราบ',
+        'เสร็จ: ดูสิ่งที่นำเข้า ทุกการเปลี่ยนแปลงอยู่ในประวัติพร้อมชื่อไฟล์',
+      ],
+      note: 'ตัวเลือกของคุณเก็บไว้ในเบราว์เซอร์นี้จนกว่าจะยืนยันหรือยกเลิก ถ้าโหลดหน้าใหม่ให้เลือกไฟล์เดิมอีกครั้ง ถ้ามีคนแก้ข้อมูลระหว่างนั้น ระบบจะตรวจไฟล์ใหม่และถามเฉพาะข้อที่ใช้ไม่ได้แล้ว',
+    },
+  },
+  'catalog-imports': {
+    en: {
+      about: 'Every confirmed import of the AC spec workbook, newest first.',
+      steps: [
+        'Click a file name to see what that import changed, its warnings and who confirmed it.',
+        'Open a model from there to see its History with the same file name.',
+        'Leads and managers start a new one with Import from Excel.',
+      ],
+      note: 'TMT keeps the name of the file and what changed, not the file. An import cannot be undone as a whole.',
+    },
+    th: {
+      about: 'การนำเข้าไฟล์สเปคแอร์ทุกครั้งที่ยืนยันแล้ว ใหม่ที่สุดอยู่บนสุด',
+      steps: [
+        'คลิกชื่อไฟล์เพื่อดูว่าครั้งนั้นเปลี่ยนอะไร มีคำเตือนอะไร และใครยืนยัน',
+        'เปิดหน้ารุ่นจากตรงนั้นเพื่อดูประวัติที่มีชื่อไฟล์เดียวกัน',
+        'หัวหน้าทีมและผู้จัดการเริ่มนำเข้าใหม่ได้ที่นำเข้าจาก Excel',
+      ],
+      note: 'TMT เก็บชื่อไฟล์และสิ่งที่เปลี่ยน ไม่เก็บตัวไฟล์ และย้อนการนำเข้าทั้งไฟล์ไม่ได้',
+    },
+  },
   'catalog-model': {
     en: {
       about:
@@ -729,6 +783,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Classes: add a class for each size. A class has the market status of the model unless you set its own.',
         'Record IDs saves the four IDs of a class. When the unit gets other IDs, Add new set keeps the old set as the previous one.',
         'Correct an ID is only for a wrong record, also of a previous set. It needs a reason and stays in History.',
+        'The reference class is the one whose indoor IDs the workbook has. An import compares its IDs with it. Set or change it in the menu of a class.',
         'Status: see which classes differ from the model, and who changed the status last.',
         'History: who changed what and when, with the values before and after and the reason of a correction. Filter it by class.',
         'Retire takes a model or class out of the pick lists. Its data stays and it can be restored.',
@@ -743,6 +798,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'คลาส: เพิ่มคลาสตามขนาด คลาสใช้สถานะในตลาดตามรุ่น เว้นแต่จะกำหนดเฉพาะคลาส',
         'บันทึกเลข ใช้บันทึก 4 เลขของคลาส เมื่อเครื่องเปลี่ยนไปใช้เลขอื่น ให้เพิ่มชุดใหม่ ชุดเดิมจะเป็นชุดก่อนหน้า',
         'แก้เลขที่ผิด ใช้เมื่อบันทึกผิดเท่านั้น แก้ชุดก่อนหน้าได้ด้วย ต้องใส่เหตุผล และเก็บไว้ในประวัติ',
+        'คลาสอ้างอิง คือคลาสที่ไฟล์ Excel มีเลขคอยล์เย็น ตอนนำเข้าจะเทียบเลขกับคลาสนี้ ตั้งหรือเปลี่ยนได้ที่เมนูของคลาส',
         'สถานะ: ดูว่าคลาสไหนต่างจากรุ่น และใครแก้สถานะล่าสุด',
         'ประวัติ: ใครแก้อะไร เมื่อไหร่ พร้อมค่าก่อนและหลัง และเหตุผลของการแก้เลขที่ผิด กรองตามคลาสได้',
         'เลิกใช้ คือนำรุ่นหรือคลาสออกจากรายการให้เลือก ข้อมูลยังอยู่และนำกลับมาใช้ได้',

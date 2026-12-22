@@ -11,11 +11,10 @@ import {
   type ImportWarningDTO,
 } from '@tmt/shared';
 import { tableShape } from './detect';
-import { columnLetter, type Grid, type MergeRange } from './grid';
+import { columnLetter, MAX_IMPORT_COLS, MAX_IMPORT_ROWS, type Grid, type MergeRange } from './grid';
 import { canon } from './synonyms';
 import { parseEstimate, parsePriority, parseTags } from './values';
 import type { SourceWorkbook } from './workbook';
-import { MAX_IMPORT_COLS, MAX_IMPORT_ROWS } from './workbook';
 
 export interface ParseOptions {
   sheet: string;

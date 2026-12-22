@@ -35,8 +35,30 @@ describe('model form', () => {
       marketStatus: 'current',
       gen: 'Gen 4',
       remark: null,
+      fitment: 'unknown',
+      remoteCode: null,
+      manualUrl: null,
       sizeIds: [3],
     });
+  });
+
+  it('keeps the remote and the manual only as they were typed, and refuses other links', () => {
+    const filled = makeModel({ remoteCode: 'RC-10', manualUrl: 'https://example.com/m' });
+    expect(modelChanges(filled, modelFormValues(filled))).toEqual({});
+    const values = {
+      ...modelFormValues(filled),
+      remoteCode: ' ',
+      manualUrl: '',
+      fitment: 'option',
+    };
+    expect(modelChanges(filled, values as ReturnType<typeof modelFormValues>)).toEqual({
+      remoteCode: null,
+      manualUrl: null,
+      fitment: 'option',
+    });
+    expect(Object.keys(modelFormErrors(typed({ manualUrl: 'javascript:alert(1)' })))).toEqual([
+      'manualUrl',
+    ]);
   });
 
   it('sends only what the person changed', () => {

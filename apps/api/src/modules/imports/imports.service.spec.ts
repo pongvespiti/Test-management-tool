@@ -37,6 +37,11 @@ describe('import file checks', () => {
       415,
     );
     expect(importFormatError({ code: 'CORRUPT_FILE', message: 'x' }).getStatus()).toBe(422);
+    const details = { sheet: 'Models', headers: ['Name'] };
+    expect(importFormatError({ code: 'NO_COLUMN', message: 'x', details })).toMatchObject({
+      code: 'NO_COLUMN',
+      details,
+    });
   });
 });
 

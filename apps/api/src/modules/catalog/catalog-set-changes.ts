@@ -13,7 +13,12 @@ import {
 } from '@tmt/shared';
 import { dateOnly } from '../../common/users/user-refs.js';
 import type { Tx } from '../../prisma/prisma.service.js';
-import { type CatalogChangeRow, classSubject } from './catalog-change-rows.js';
+import {
+  type CatalogChangeRow,
+  type CatalogOrigin,
+  classSubject,
+  TYPED,
+} from './catalog-change-rows.js';
 import { savePeriods, storedPeriods } from './catalog-periods.js';
 import { labelRefused, planRefused, setsChanged } from './catalog-set-conflicts.js';
 import { findSetByIds } from './catalog-sets.queries.js';
@@ -36,6 +41,7 @@ export async function setClassConfiguration(
   userId: number,
   cls: ClassOfModelRow,
   { validFrom, label, ...ids }: NewClassSet,
+  origin: CatalogOrigin = TYPED,
 ): Promise<CatalogChangeRow> {
   const existing = await findSetByIds(tx, ids);
   const plan = recordCatalogPeriod(
@@ -47,7 +53,7 @@ export async function setClassConfiguration(
   if (!plan.ok) throw await planRefused(tx, cls, plan);
   if (existing && existing.label !== label) throw await labelRefused(tx, existing.label, existing);
   const set = await prepareSet(tx, userId, existing, ids, label);
-  await savePeriods(tx, userId, cls, plan.periods, set.id);
+  await savePeriods(tx, userId, cls, plan.periods, set.id, origin);
   const old = cls.periods.find((p) => p.validTo === null);
   return {
     ...classSubject(cls, cls.model.code),
@@ -69,6 +75,7 @@ export async function correctClassConfigurations(
   classes: readonly ClassOfModelRow[],
   wrong: CatalogConfiguration,
   { reason, label, period, ...typed }: Correction,
+  origin: CatalogOrigin = TYPED,
 ): Promise<{ right: CatalogConfiguration; rows: CatalogChangeRow[] }> {
   const ids = catalogIdsOf(typed);
   const existing = await findSetByIds(tx, ids);
@@ -87,7 +94,9 @@ export async function correctClassConfigurations(
   const possible = existing?.label ?? wrong.label;
   if (possible !== (label ?? wrong.label)) throw await labelRefused(tx, possible, existing);
   const right = await prepareSet(tx, userId, existing, ids, possible);
-  for (const { cls, periods } of changes) await savePeriods(tx, userId, cls, periods, right.id);
+  for (const { cls, periods } of changes) {
+    await savePeriods(tx, userId, cls, periods, right.id, origin);
+  }
   if (right.id !== wrong.id) await linkWhenUnused(tx, userId, wrong.id, right.id);
   return {
     right,

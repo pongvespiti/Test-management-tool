@@ -1,14 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@tmt/database';
+import { type CatalogImport, Prisma } from '@tmt/database';
 import type {
   CatalogHistoryEntryDTO,
   CatalogHistoryQuery,
   CatalogHistoryValues,
 } from '@tmt/shared';
+import { chunked } from '../../common/lists/chunked.js';
 import { PrismaService, type Tx } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
-import type { CatalogChangeRow } from './catalog-change-rows.js';
+import {
+  fromImport,
+  TYPED,
+  type CatalogChangeRow,
+  type CatalogOrigin,
+} from './catalog-change-rows.js';
 import { loadHistory, loadHistorySizes } from './catalog-history.queries.js';
 import { toCatalogHistoryEntryDTO } from './catalog.mapper.js';
 
@@ -33,19 +39,7 @@ export class CatalogHistoryService {
     summary: string,
     rows: readonly [CatalogChangeRow, ...CatalogChangeRow[]],
   ): Promise<void> {
-    const operationId = randomUUID();
-    // Not the default of the column: that is the start of the transaction, before it waited.
-    const at = new Date();
-    await tx.catalogChange.createMany({
-      data: rows.map((r) => ({
-        ...r,
-        operationId,
-        before: json(r.before),
-        after: json(r.after),
-        userId,
-        at,
-      })),
-    });
+    const operationId = await insertRows(tx, userId, rows, TYPED);
     const { entityType, entityId, action } = rows[0];
     await this.activity.log(tx, {
       projectId: null,
@@ -58,9 +52,54 @@ export class CatalogHistoryService {
     });
   }
 
+  /** The history of an import, which can be empty, and its line in the activity log. */
+  async recordImport(
+    tx: Tx,
+    userId: number,
+    { id, fileName }: Pick<CatalogImport, 'id' | 'fileName'>,
+    rows: readonly CatalogChangeRow[],
+  ): Promise<void> {
+    const operationId = await insertRows(tx, userId, rows, fromImport(id));
+    await this.activity.log(tx, {
+      projectId: null,
+      userId,
+      entityType: 'catalog_import',
+      entityId: id,
+      action: 'imported',
+      summary: `Imported AC models from ${fileName}`,
+      data: { operationId },
+    });
+  }
+
   async list(q: CatalogHistoryQuery): Promise<CatalogHistoryEntryDTO[]> {
     const rows = await loadHistory(this.prisma.db, q);
     const sizeOf = await loadHistorySizes(this.prisma.db, rows);
     return rows.map((r) => toCatalogHistoryEntryDTO(r, sizeOf(r)));
   }
+}
+
+/** Saves the rows as one operation and returns its id. */
+async function insertRows(
+  tx: Tx,
+  userId: number,
+  rows: readonly CatalogChangeRow[],
+  origin: CatalogOrigin,
+): Promise<string> {
+  const operationId = randomUUID();
+  // Not the default of the column: that is the start of the transaction, before it waited.
+  const at = new Date();
+  for (const part of chunked(rows)) {
+    await tx.catalogChange.createMany({
+      data: part.map((r) => ({
+        ...r,
+        ...origin,
+        operationId,
+        before: json(r.before),
+        after: json(r.after),
+        userId,
+        at,
+      })),
+    });
+  }
+  return operationId;
 }

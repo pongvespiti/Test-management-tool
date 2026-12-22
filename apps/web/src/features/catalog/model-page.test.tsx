@@ -356,7 +356,7 @@ describe('status and history', () => {
     ).toEqual(['ACU**XMarket status', 'New', 'Current', '—']);
     expect(single).toHaveTextContent('Demo Lead');
     expect(screen.getByText('3 changes, newest first')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Reason' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Reason or source' })).toBeInTheDocument();
     const toggle = screen.getByRole('button', { name: 'Show 2 changes' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // Saved together: the model first, then its classes.

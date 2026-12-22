@@ -41,6 +41,10 @@ describe('history wording', () => {
       'Class code',
     );
     expect(historyAction(makeEntry({ before: null, after: null }), t)).toBe('Changed');
+    const after = { remoteCode: 'RC-100', gen: 'Gen 5' };
+    expect(historyAction(makeEntry({ before: { gen: 'Gen 4', remoteCode: null }, after }), t)).toBe(
+      'Gen, Remote control code',
+    );
   });
 
   it('words the values before and after', () => {

@@ -3,14 +3,7 @@
  * {@link analyzeSheet} for the wizard, then {@link parseImport} with the user's column mapping and
  * decides what to create/update in one transaction.
  */
-export {
-  readUpload,
-  listSheets,
-  getGrid,
-  SourceWorkbook,
-  MAX_IMPORT_ROWS,
-  MAX_IMPORT_COLS,
-} from './workbook';
+export { readUpload, listSheets, getGrid, SourceWorkbook } from './workbook';
 export type { SheetState } from './workbook';
 export { analyzeSheet, pickSheet, mappingFromAnalysis } from './analyze';
 export type { AnalyzeOptions, SheetAnalysis } from './analyze';
@@ -35,10 +28,19 @@ export {
   LIBRARY_SECTION_SEPARATOR,
   canon,
 } from './synonyms';
-export { Grid, columnLetter, columnNumber, parseAddress, parseRange } from './grid';
-export type { GridInit, MergeInfo, MergeRange } from './grid';
+export {
+  Grid,
+  columnLetter,
+  columnNumber,
+  MAX_IMPORT_COLS,
+  MAX_IMPORT_ROWS,
+  parseAddress,
+  parseRange,
+} from './grid';
+export type { GridInit, MergeInfo, MergeRange, RawCell } from './grid';
 export { cellText, formatNumber } from './cell-text';
 export { parseCsv, detectDelimiter } from './csv';
 export { assertSafeZip, looksLikeZip, DEFAULT_ZIP_LIMITS } from './zip-guard';
 export type { ZipLimits } from './zip-guard';
 export { ImportFormatError } from './errors';
+export { CatalogNoModelsError, readCatalogWorkbook } from './catalog';

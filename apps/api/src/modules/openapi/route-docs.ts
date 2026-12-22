@@ -1839,7 +1839,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Change the market status of a class',
     notes:
-      '`marketStatus` null = as the model. Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first.',
+      '`marketStatus` null = as the model. `isReference` true makes it the reference class instead of the one there is, false takes it away; both forget the workbook IDs of the model. Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first.',
     success: 200,
     response: 'CatalogClassDTO',
   },
@@ -2000,6 +2000,34 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     notes: 'With the functions in use, and the classes of each model with their current set.',
     success: 200,
     response: 'CatalogFunctionMatrixDTO',
+  },
+  'POST /api/v1/catalog/imports/preview': {
+    tag: 'Product catalog',
+    summary: 'Compare a model workbook with the catalog',
+    notes:
+      'Writes nothing. Send the answers so far as `decisions` to see their effect; `problems` lists what is still open or does not fit. Send `fingerprint` back to confirm. 422 `CATALOG_IMPORT_NO_MODELS` names the headers found when there is no column for the model code.',
+    success: 200,
+    response: 'CatalogImportPreviewDTO',
+  },
+  'POST /api/v1/catalog/imports': {
+    tag: 'Product catalog',
+    summary: 'Import the workbook of a preview',
+    notes:
+      'Send the same file again with every answer. All or nothing: 409 `CATALOG_IMPORT_CHANGED` when the file or the catalog is not the one of the preview, 422 `CATALOG_IMPORT_DECISIONS` with `problems` when an answer is missing or does not fit. The file is not kept.',
+    success: 201,
+    response: 'CatalogImportDetailDTO',
+  },
+  'GET /api/v1/catalog/imports': {
+    tag: 'Product catalog',
+    summary: 'Confirmed imports, newest first',
+    success: 200,
+    response: 'CatalogImportDTO[]',
+  },
+  'GET /api/v1/catalog/imports/{importId}': {
+    tag: 'Product catalog',
+    summary: 'One import with its changes and warnings',
+    success: 200,
+    response: 'CatalogImportDetailDTO',
   },
   'GET /api/v1/catalog/history': {
     tag: 'Product catalog',

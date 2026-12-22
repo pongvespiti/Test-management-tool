@@ -20,6 +20,8 @@ export interface DemoModel {
   classStatus?: Readonly<Record<number, CatalogMarketStatus>>;
   /** SW/EEPROM sets by size, the oldest first; a class that is not named has none. */
   classSets?: Readonly<Record<number, readonly DemoSet[]>>;
+  /** Size of the class that the IDs of the workbook belong to; an import asks when there is none. */
+  referenceSize?: number;
 }
 
 const demoSet = (
@@ -57,6 +59,7 @@ export const DEMO_MODELS: readonly DemoModel[] = [
     marketStatus: 'current',
     gen: 'Gen 4',
     sizes: [20, 25, 35, 50, 60],
+    referenceSize: 35,
     classSets: {
       // The same indoor SW as ACU35X.
       35: [demoSet(['SW-4120', 'SW-5118', 'EE-2207', 'EE-3305'], 'final', null)],
@@ -70,6 +73,7 @@ export const DEMO_MODELS: readonly DemoModel[] = [
     marketStatus: 'current',
     gen: 'Gen 4',
     sizes: [25, 35, 50, 60],
+    referenceSize: 35,
     classStatus: { 60: 'new' },
     // Class 60 has none.
     classSets: {

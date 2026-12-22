@@ -56,6 +56,13 @@ export const CATALOG_MARKET_STATUS_LABELS = localised({
   discontinued: 'Discontinued|market',
 } satisfies Record<shared.CatalogMarketStatus, string>);
 
+/** Built in or an option, as the workbook says it of a model. */
+export const CATALOG_FITMENT_LABELS = localised({
+  built_in: 'Built in',
+  option: 'Option|fitment',
+  unknown: 'Not known',
+} satisfies Record<shared.CatalogFitment, string>);
+
 /** Label of an SW/EEPROM set; the team says these two words in English in Thai too. */
 export const CATALOG_SET_LABELS = {
   develop: 'Develop',

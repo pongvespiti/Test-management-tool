@@ -29,18 +29,34 @@ export interface CatalogMergePlan {
   movedCount: number;
 }
 
+/**
+ * Which of the two functions had a column in the last imported file; `functionIds` =
+ * `catalog_imports.function_ids`. The target first, as its own name is read first.
+ */
+export function catalogMergeLastFile(
+  functionIds: readonly number[],
+  targetId: number,
+  duplicateId: number,
+): 'target' | 'duplicate' | null {
+  if (functionIds.includes(targetId)) return 'target';
+  return functionIds.includes(duplicateId) ? 'duplicate' : null;
+}
+
 const cellKey = (c: Pick<CatalogMergeSpec, 'modelId' | 'controlPath'>) =>
   `${c.modelId}:${c.controlPath}`;
 
 /**
- * A known value beats `unknown`; two known values that differ need a choice. The cell takes value,
- * source and workbook value from the side that wins (the workbook value of the other side when the
- * winner has none). Without choices, `unresolved` is every conflict (the preview).
+ * A known value beats `unknown`; two known values that differ need a choice. The cell takes value
+ * and source from the side that wins. Its workbook value is the one of the function in the last
+ * file (`lastFile`, null = neither: the side that wins), so that the same file does not undo the
+ * merge; the one of the other side when there is none. Without choices, `unresolved` is every
+ * conflict (the preview).
  */
 export function planCatalogMerge(
   target: readonly CatalogMergeSpec[],
   duplicate: readonly CatalogMergeSpec[],
   choices: MergeCatalogFunctionInput['choices'] = [],
+  lastFile: ReturnType<typeof catalogMergeLastFile> = null,
 ): CatalogMergePlan {
   const kept = new Map(target.map((s) => [cellKey(s), s]));
   const chosen = new Map(choices.map((c) => [cellKey(c), c.value]));
@@ -71,7 +87,9 @@ export function planCatalogMerge(
       }
     }
     const loser = winner === ours ? theirs : ours;
-    const cell = { ...winner, workbookValue: winner.workbookValue ?? loser.workbookValue };
+    const [first, second] =
+      lastFile === null ? [winner, loser] : lastFile === 'target' ? [ours, theirs] : [theirs, ours];
+    const cell = { ...winner, workbookValue: first.workbookValue ?? second.workbookValue };
     if (winner !== ours || cell.workbookValue !== ours.workbookValue) plan.writes.push(cell);
   }
   plan.unresolved.sort(

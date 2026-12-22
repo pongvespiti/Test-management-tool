@@ -21,6 +21,7 @@ import { ClassRows } from './class-rows';
 import { classesInUse, retiredClasses } from './class-status-model';
 import { ClassStatusDialog } from './class-status-dialog';
 import { CorrectSetDialog } from './correct-set-dialog';
+import { ReferenceClassDialog, referenceClassOf } from './reference-class-dialog';
 import { RecordSetDialog } from './record-set-dialog';
 import { ChangedMark } from './set-cells';
 
@@ -38,6 +39,9 @@ export function ClassesTab({
   const [retiredOpen, setRetiredOpen] = useState(false);
   const editing = useModalTarget<CatalogClassDTO>();
   const recording = useModalTarget<CatalogClassDTO>();
+  /** Null = the class there is, for "Change" below the table. */
+  const referring = useModalTarget<CatalogClassDTO | null>();
+  const reference = referenceClassOf(model);
   const correcting = useModalTarget<{ cls: CatalogClassDTO; period: CatalogPeriodDTO }>();
   const retired = retiredClasses(model.classes);
   const { total, complete } = catalogIdCounts(model);
@@ -51,6 +55,7 @@ export function ClassesTab({
       dialogs={{
         changeStatus: editing.open,
         record: recording.open,
+        makeReference: referring.open,
         correct: (c, period) => correcting.open({ cls: c, period }),
       }}
     />
@@ -109,6 +114,26 @@ export function ClassesTab({
             {t('changed in the next set')}
           </span>
         )}
+        {(reference || canEdit) && (
+          <span className="ml-auto flex items-center gap-1 text-muted-foreground">
+            {reference
+              ? t('Reference class {size}: the workbook has the indoor IDs of this class only.', {
+                  size: reference.size,
+                })
+              : t('No reference class yet. An import asks which class its IDs belong to.')}
+            {canEdit && (
+              <Button
+                size="sm"
+                variant="link"
+                className="h-6 px-1"
+                aria-label={t('Change the reference class')}
+                onClick={() => referring.open(reference)}
+              >
+                {t(reference ? 'Change|class' : 'Choose|class')}
+              </Button>
+            )}
+          </span>
+        )}
       </div>
       {editing.opened && editing.target && (
         <ClassStatusDialog
@@ -124,6 +149,14 @@ export function ClassesTab({
           opened={recording.target}
           model={model}
           onClose={recording.close}
+        />
+      )}
+      {referring.opened && (
+        <ReferenceClassDialog
+          key={referring.key}
+          model={model}
+          chosen={referring.target}
+          onClose={referring.close}
         />
       )}
       {correcting.opened && correcting.target && (

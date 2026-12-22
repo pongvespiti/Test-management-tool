@@ -4,6 +4,7 @@ import type { Db } from '../../prisma/prisma.service.js';
 
 const HISTORY_INCLUDE = {
   user: { select: { id: true, username: true, displayName: true } },
+  import: { select: { id: true, fileName: true } },
   class: { select: { size: { select: { size: true } } } },
 } satisfies Prisma.CatalogChangeInclude;
 

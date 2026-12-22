@@ -3,6 +3,7 @@ import {
   type CatalogChangedDetails,
   type CatalogCodeTakenDetails,
   type CatalogFunctionNameTakenDetails,
+  type CatalogImportDecisionsDetails,
   type CatalogInUseDetails,
   type CatalogMergeChoicesDetails,
   type CatalogPeriodOverlapDetails,
@@ -20,6 +21,7 @@ export const CATALOG_NOT_FOUND = {
   size: 'CATALOG_SIZE_NOT_FOUND',
   set: 'CATALOG_SET_NOT_FOUND',
   function: 'CATALOG_FUNCTION_NOT_FOUND',
+  import: 'CATALOG_IMPORT_NOT_FOUND',
 } as const;
 /** 422: a size id in the body that does not exist. */
 export const BAD_CATALOG_SIZE = 'BAD_CATALOG_SIZE';
@@ -120,3 +122,24 @@ export const classRetired = (code: string) =>
 
 export const nothingToCorrect = () =>
   unprocessable(CATALOG_ERRORS.nothingToCorrect, 'Neither an ID nor the start date changes');
+
+export const importNotFound = () => notFound('Import', CATALOG_NOT_FOUND.import);
+
+/** Without this check, an empty file would mark every model as missing. */
+export const importEmpty = (sheet: string) =>
+  unprocessable(CATALOG_ERRORS.importEmpty, `Sheet ${sheet} has no model that can be read`);
+
+/** `changedBy` null: the file is another one than that of the preview. */
+export const importChanged = (changedBy: UserRef | null, changedAt: Date) =>
+  conflict(
+    CATALOG_ERRORS.importChanged,
+    'The file or the catalog changed since the preview: check the file again',
+    { changedBy, changedAt: changedAt.toISOString() } satisfies CatalogChangedDetails,
+  );
+
+export const importDecisions = (details: CatalogImportDecisionsDetails) =>
+  unprocessable(
+    CATALOG_ERRORS.importDecisions,
+    'An answer is missing or does not fit any more',
+    details,
+  );

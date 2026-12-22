@@ -104,7 +104,7 @@ export function AddValue({
           aria-describedby={messageId}
           placeholder={name}
           inputMode={inputMode}
-          className="h-8 w-32"
+          className="h-8 w-40"
           value={text}
           onChange={(e) => {
             setText(e.target.value);

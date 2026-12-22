@@ -413,6 +413,7 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'Use letters, digits, - and /, with ** once in the place of the size':
     'ใช้ตัวอักษรอังกฤษ ตัวเลข - และ / โดยมี ** หนึ่งครั้งตรงตำแหน่งของขนาด',
   'Use 2 to 10 letters or digits': 'ใช้ตัวอักษรอังกฤษหรือตัวเลข 2 ถึง 10 ตัว',
+  'Use a link that starts with http:// or https://': 'ใช้ลิงก์ที่ขึ้นต้นด้วย http:// หรือ https://',
   'Choose at least one market': 'เลือกอย่างน้อยหนึ่งตลาด',
   'A market is listed twice': 'มีตลาดซ้ำกัน',
   'A class is chosen twice': 'เลือกคลาสซ้ำกัน',

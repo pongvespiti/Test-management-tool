@@ -194,6 +194,7 @@ describe('recording a set', () => {
         validFrom: SECOND,
         validTo: null,
         source: 'manual',
+        import: null,
         recordedBy: { id: expect.any(Number), username: 'lead', displayName: 'Lead' },
         recordedAt: expect.any(String),
       },

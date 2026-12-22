@@ -33,6 +33,7 @@ import {
   historyAction,
   historySubject,
   historyValues,
+  importSource,
   isSetEntry,
   operationAction,
   operationSubjects,
@@ -111,7 +112,9 @@ export function HistoryTab({ model }: { model: CatalogModelDetailDTO }) {
                   <TableHead className={cn(TH, 'w-[17%]')}>{t('What')}</TableHead>
                   <TableHead className={TH}>{t('Before')}</TableHead>
                   <TableHead className={TH}>{t('After')}</TableHead>
-                  <TableHead className={cn(TH, 'w-[190px] pr-5')}>{t('Reason')}</TableHead>
+                  <TableHead className={cn(TH, 'w-[190px] pr-5')}>
+                    {t('Reason or source')}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -143,6 +146,7 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
   // The old and new values of a small edit are what people come for: show them at once.
   const [open, setOpen] = useState(!added && entries.length <= OPEN_UP_TO);
   const changes = pluralize(entries.length, 'change');
+  const source = importSource(entries[0]!, t);
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <>
@@ -154,8 +158,8 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
           </span>
         </TableCell>
         <What
-          subject={historySubject(entries[0]!, t)}
-          action={single ? historyAction(single, t) : operationAction(entries, t)}
+          subject={source && !single ? t('Import from Excel') : historySubject(entries[0]!, t)}
+          action={single ? historyAction(single, t) : source ? '' : operationAction(entries, t)}
         />
         {single ? (
           <Values entry={single} />
@@ -180,7 +184,7 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
             </TableCell>
           </>
         )}
-        <Reason text={groupReason(group, t)} />
+        <Reason text={groupReason(group, t)} source={source} />
       </TableRow>
       {!single &&
         open &&
@@ -206,10 +210,12 @@ function What({ subject, action }: { subject: string; action: string }) {
   );
 }
 
-function Reason({ text }: { text: string | null }) {
+/** `source`: the Excel file, for what an import wrote. */
+function Reason({ text, source }: { text: string | null; source?: string | null }) {
   return (
     <TableCell className={cn(CELL, 'pr-5 text-[13px] [overflow-wrap:anywhere]')}>
-      {text ?? '—'}
+      {source && <span className="block">{source}</span>}
+      {text ?? (source ? null : '—')}
     </TableCell>
   );
 }

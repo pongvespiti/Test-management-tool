@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import {
-  CATALOG_CONTROL_PATHS,
   catalogSpecKey,
   compareCatalogFunctions,
   planCatalogSpecChanges,
@@ -12,7 +11,6 @@ import {
 } from '@tmt/shared';
 import type { AuthUser } from '../../common/types/auth.js';
 import { PrismaService, type Db, type Tx } from '../../prisma/prisma.service.js';
-import { specRow } from './catalog-change-rows.js';
 import {
   toCatalogFunctionRefDTO,
   toCatalogMatrixModelDTO,
@@ -20,6 +18,7 @@ import {
 } from './catalog-function.mapper.js';
 import { loadFunctionsInUse, loadSpecs } from './catalog-function.queries.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+import { specChangeRow } from './catalog-spec-history.js';
 import { badFunction, functionRetired, modelNotFound, recordChanged } from './catalog.errors.js';
 import {
   lockFunctions,
@@ -66,7 +65,7 @@ export class CatalogSpecsService {
       if (writes.length > 0) {
         await writeCells(tx, me.id, modelId, stored, writes);
         await this.history.recordChange(tx, me.id, `Changed the spec of ${model.code}`, [
-          historyOf(model, names, writes),
+          specChangeRow(model, names, writes),
         ]);
       }
       return modelSpecs(tx, modelId);
@@ -172,29 +171,4 @@ async function writeCells(
       data: { value, source: 'manual', updatedById: userId },
     });
   }
-}
-
-/** One history row with every changed cell, in the order of the functions, app before remote. */
-function historyOf(
-  model: ModelDetailRow,
-  names: ReadonlyMap<number, string>,
-  writes: readonly CatalogSpecWrite[],
-) {
-  const order = [...names.keys()];
-  const place = (w: CatalogSpecWrite) =>
-    order.indexOf(w.functionId) * CATALOG_CONTROL_PATHS.length +
-    CATALOG_CONTROL_PATHS.indexOf(w.controlPath);
-  const sorted = writes.toSorted((a, b) => place(a) - place(b));
-  const cells = (valueOf: (w: CatalogSpecWrite) => CatalogSpecWrite['value']) =>
-    sorted.map((w) => ({
-      functionId: w.functionId,
-      name: names.get(w.functionId)!,
-      controlPath: w.controlPath,
-      value: valueOf(w),
-    }));
-  return specRow(
-    model,
-    cells((w) => w.before),
-    cells((w) => w.value),
-  );
 }

@@ -27,6 +27,8 @@ export const qk = {
   catalogMergePreview: (targetId: number, fromId: number) =>
     ['catalog', 'merge-preview', targetId, fromId] as const,
   catalogHistory: (params: object) => ['catalog', 'history', params] as const,
+  catalogImports: ['catalog', 'imports'] as const,
+  catalogImport: (importId: number) => ['catalog', 'imports', importId] as const,
 
   projects: ['projects'] as const,
   project: (projectId: number) => ['projects', projectId] as const,

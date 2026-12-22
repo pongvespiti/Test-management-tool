@@ -360,6 +360,7 @@ model User {
   catalogFunctionsUpdated CatalogFunction[] @relation("CatalogFunctionUpdatedBy")
   catalogSpecsCreated     CatalogSpec[]     @relation("CatalogSpecCreatedBy")
   catalogSpecsUpdated     CatalogSpec[]     @relation("CatalogSpecUpdatedBy")
+  catalogImports          CatalogImport[]
 
   @@map("users")
 }
@@ -1719,6 +1720,15 @@ enum CatalogAction {
   @@map("catalog_action")
 }
 
+/// As the workbook says it of a model. `unknown` = nobody said.
+enum CatalogFitment {
+  built_in
+  option
+  unknown
+
+  @@map("catalog_fitment")
+}
+
 enum CatalogControlPath {
   app
   remote
@@ -1751,12 +1761,14 @@ enum CatalogSetLabel {
 
 enum CatalogPeriodSource {
   manual
+  workbook
 
   @@map("catalog_period_source")
 }
 
 enum CatalogChangeSource {
   manual
+  workbook
 
   @@map("catalog_change_source")
 }
@@ -1773,6 +1785,18 @@ model CatalogModel {
   marketStatus CatalogMarketStatus @map("market_status")
   gen          String
   remark       String?
+  fitment              CatalogFitment      @default(unknown)
+  /// Code of the remote control.
+  remoteCode           String?             @map("remote_code")
+  /// http or https only (`isCatalogManualUrl`).
+  manualUrl            String?             @map("manual_url")
+  /// What the last file said for the reference class: "" = no ID, null = no file said anything.
+  workbookSwId         String?             @map("workbook_sw_id")
+  workbookEepromId     String?             @map("workbook_eeprom_id")
+  /// What the last file said for the other values (`CatalogLastFileFields` of @tmt/shared).
+  workbookFields       Json?               @map("workbook_fields")
+  /// The first import whose file did not have the model; null = it was in the last file.
+  missingSinceImportId Int?                @map("missing_since_import_id")
   /// Out of the pick lists, still readable. Not the same as discontinued, which is a market fact.
   retiredAt    DateTime?           @map("retired_at") @db.Timestamptz(6)
   createdById  Int?                @map("created_by_id")
@@ -1783,11 +1807,14 @@ model CatalogModel {
   createdBy User? @relation("CatalogModelCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("CatalogModelUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  missingSinceImport CatalogImport? @relation(fields: [missingSinceImportId], references: [id], onDelete: SetNull)
+
   classes CatalogClass[]
   changes CatalogChange[]
   specs   CatalogSpec[]
 
   @@index([marketStatus])
+  @@index([missingSinceImportId])
   @@map("catalog_models")
 }
 
@@ -1821,6 +1848,8 @@ model CatalogClass {
   codeKey      String               @unique @map("code_key")
   /// Null = as the model.
   marketStatus CatalogMarketStatus? @map("market_status")
+  /// The class the IDs of the workbook belong to; at most one per model.
+  isReference  Boolean              @default(false) @map("is_reference")
   retiredAt    DateTime?            @map("retired_at") @db.Timestamptz(6)
   createdById  Int?                @map("created_by_id")
   updatedById  Int?                @map("updated_by_id")
@@ -1836,6 +1865,7 @@ model CatalogClass {
   changes CatalogChange[]
 
   @@unique([modelId, sizeId])
+  @@unique([modelId], map: "catalog_classes_reference_key", where: raw("is_reference"))
   @@index([sizeId])
   @@map("catalog_classes")
 }
@@ -1879,6 +1909,7 @@ model CatalogClassConfiguration {
   /// The first day that no longer counts; null = in use now.
   validTo         DateTime?           @map("valid_to") @db.Date
   source          CatalogPeriodSource @default(manual)
+  importId        Int?                @map("import_id")
   createdById     Int?                @map("created_by_id")
   updatedById     Int?                @map("updated_by_id")
   createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1889,9 +1920,11 @@ model CatalogClassConfiguration {
 
   class         CatalogClass         @relation(fields: [classId], references: [id], onDelete: Restrict)
   configuration CatalogConfiguration @relation(fields: [configurationId], references: [id], onDelete: Restrict)
+  import        CatalogImport?       @relation(fields: [importId], references: [id], onDelete: SetNull)
 
   @@unique([classId], map: "catalog_class_configurations_current_key", where: raw("valid_to IS NULL"))
   @@index([configurationId])
+  @@index([importId])
   @@map("catalog_class_configurations")
 }
 
@@ -1977,16 +2010,46 @@ model CatalogChange {
   after       Json?
   reason      String?
   source      CatalogChangeSource @default(manual)
+  importId    Int?                @map("import_id")
   userId      Int?                @map("user_id")
   at          DateTime            @default(now()) @db.Timestamptz(6)
 
   model CatalogModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
   class CatalogClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
   user  User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  import CatalogImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
 
   @@index([modelId, at])
   @@index([classId])
   @@index([operationId])
+  @@index([importId])
   @@index([entityType, entityId, at])
   @@map("catalog_changes")
+}
+
+/// One confirmed Excel import. The file itself is not kept.
+model CatalogImport {
+  id          Int      @id @default(autoincrement())
+  fileName    String   @map("file_name")
+  sha256      String
+  sheet       String
+  /// Functions with a column in the file: a merge has to know which side the last file had.
+  functionIds Int[]    @map("function_ids")
+  /// `CatalogImportStatsDTO` of @tmt/shared.
+  stats       Json
+  /// `CatalogImportDecisions` of @tmt/shared, as they were sent.
+  decisions   Json
+  /// `CatalogImportDiffDTO` of @tmt/shared: what was imported, the changes and the warnings.
+  diff        Json
+  createdById Int?     @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  missingModels CatalogModel[]
+  periods       CatalogClassConfiguration[]
+  changes       CatalogChange[]
+
+  @@index([createdAt])
+  @@map("catalog_imports")
 }

@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useT, type TFunction } from '@/lib/i18n';
-import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
+import { CATALOG_FITMENT_LABELS, CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import { useOptions } from '@/services/options';
 import { keepDialogOpenWhileAdding } from './add-value';
 import { ChangedNotice } from './changed-notice';
@@ -30,6 +30,7 @@ import { ClassSizesField } from './class-sizes-field';
 import { FieldLabel } from './field-label';
 import { GenField } from './gen-field';
 import { MarketField } from './market-field';
+import { ModelExtraFields } from './model-extra-fields';
 import { fieldsChangedByOthers, type ModelField } from './model-form-model';
 import { useModelForm } from './use-model-form';
 
@@ -47,6 +48,12 @@ function newValueOf(field: ModelField, model: CatalogModelDTO, t: TFunction) {
         label: t('Market status'),
         value: CATALOG_MARKET_STATUS_LABELS[model.marketStatus],
       };
+    case 'fitment':
+      return { label: t('Built in or option'), value: CATALOG_FITMENT_LABELS[model.fitment] };
+    case 'remoteCode':
+      return { label: t('Remote control code'), value: model.remoteCode ?? '—' };
+    case 'manualUrl':
+      return { label: t('Manual link'), value: model.manualUrl ?? '—' };
     case 'remark':
       return { label: t('Note'), value: model.remark ?? '—' };
   }
@@ -149,6 +156,7 @@ export function ModelFormDialog({
               />
             </div>
             {!model && <ClassSizesField />}
+            <ModelExtraFields />
             <FormField
               control={form.control}
               name="remark"

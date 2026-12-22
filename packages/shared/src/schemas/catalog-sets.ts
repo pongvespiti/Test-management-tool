@@ -36,19 +36,29 @@ const startSchema = z.iso
   .refine((v) => v >= CATALOG_LIMITS.minStartDate, { message: 'The date is too long ago' })
   .nullable();
 
+/** Start of a new set: not before the earliest date, and not in the future anywhere on earth. */
+export const catalogRecordStartSchema = startSchema.refine(
+  (v) => v === null || v <= latestCalendarDate(new Date()),
+  { message: 'The date cannot be in the future' },
+);
+
 /** `POST /catalog/classes/:id/configurations`: the first set of a class, or a new one. */
 export const recordCatalogSetSchema = z
   .object({
     ...ids,
     label: labelSchema,
-    validFrom: startSchema.refine((v) => v === null || v <= latestCalendarDate(new Date()), {
-      message: 'The date cannot be in the future',
-    }),
+    validFrom: catalogRecordStartSchema,
     /** The current period the person saw; null = none. */
     currentPeriodId: idSchema.nullable(),
   })
   .refine(hasAnyId, NO_ID);
 export type RecordCatalogSetInput = z.infer<typeof recordCatalogSetSchema>;
+
+/** Why a set is corrected, without characters that the database refuses (NUL, half an emoji). */
+export const catalogReasonSchema = requiredLine(CATALOG_LIMITS.maxReason).refine(
+  (v) => !/[\0\p{Surrogate}]/u.test(v),
+  { message: 'The text has a character that cannot be saved' },
+);
 
 /** `POST /catalog/configurations/:id/correct`: what the wrong set should have been. */
 export const correctCatalogSetSchema = z
@@ -59,7 +69,7 @@ export const correctCatalogSetSchema = z
       .min(1, 'Choose at least one class')
       .max(MAX_CATALOG_CORRECTION_CLASSES)
       .refine((v) => new Set(v).size === v.length, { message: 'A class is chosen twice' }),
-    reason: requiredLine(CATALOG_LIMITS.maxReason),
+    reason: catalogReasonSchema,
     /** Accepts the label of the right set when it is not the label of the wrong one. */
     label: labelSchema.optional(),
     /** The right start of one period of a chosen class that has this set. */

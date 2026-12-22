@@ -104,6 +104,8 @@ export const CATALOG_LIMITS = {
   /** Longest name of a function, English and Thai each. */
   maxFunctionName: 80,
   maxFunctionGroup: 60,
+  maxRemoteCode: 80,
+  maxManualUrl: 1000,
 } as const;
 
 /** Most class codes named in `CatalogSetLabelDetails`. */
@@ -117,6 +119,14 @@ export const MAX_CATALOG_SPEC_CHANGES = 2000;
 
 /** Most choices one merge of two functions may send (one per model and control path). */
 export const MAX_CATALOG_MERGE_CHOICES = 10_000;
+
+/** Most models, function columns and spec cells the decisions of one Excel import may name. */
+export const MAX_CATALOG_IMPORT_MODELS = 2000;
+export const MAX_CATALOG_IMPORT_COLUMNS = 200;
+export const MAX_CATALOG_IMPORT_CELLS = 10_000;
+
+/** Longest key of a workbook header, group and name together; a longer one is not read. */
+export const MAX_CATALOG_HEADER_KEY = 500;
 
 /** Stable error codes of the catalog the web acts on; the shape of `details` is in `dto.ts`. */
 export const CATALOG_ERRORS = {
@@ -150,4 +160,12 @@ export const CATALOG_ERRORS = {
   mergeChoices: 'CATALOG_MERGE_CHOICES',
   /** 422: a function cannot be merged into itself. */
   mergeSelf: 'CATALOG_MERGE_SELF',
+  /** 422: the workbook has no column for the model code (`CatalogImportNoModelsDetails`). */
+  importNoModels: 'CATALOG_IMPORT_NO_MODELS',
+  /** 422: the workbook has the columns, but no model that can be read. */
+  importEmpty: 'CATALOG_IMPORT_EMPTY',
+  /** 409: the file or the catalog is not the one of the preview (`CatalogChangedDetails`). */
+  importChanged: 'CATALOG_IMPORT_CHANGED',
+  /** 422: an answer is missing or does not fit (`CatalogImportDecisionsDetails`). */
+  importDecisions: 'CATALOG_IMPORT_DECISIONS',
 } as const;

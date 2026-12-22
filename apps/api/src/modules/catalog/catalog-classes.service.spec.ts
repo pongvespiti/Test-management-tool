@@ -103,6 +103,40 @@ describe('CatalogClassesService', () => {
       expect(changes.recordChange).not.toHaveBeenCalled();
     });
 
+    it('makes it the reference class after the old one was cleared', async () => {
+      stored(catalogClassRow(35));
+      const cleared = [{ id: 25, modelId: 1, model: { code: 'ACU**X' } }];
+      mock.db.catalogClass.updateManyAndReturn.mockResolvedValue(cleared as never);
+      await service.update(me, 35, { updatedAt, isReference: true });
+      expect(mock.db.catalogModel.updateMany.mock.calls[0]![0].data).toEqual({
+        workbookSwId: null,
+        workbookEepromId: null,
+        updatedById: 1,
+      });
+      expect(changes.recorded().rows).toMatchObject([
+        { classId: 35, before: { isReference: false }, after: { isReference: true } },
+        { classId: 25, before: { isReference: true }, after: { isReference: false } },
+      ]);
+      const order = [
+        mock.db.catalogClass.updateManyAndReturn.mock,
+        mock.db.catalogClass.update.mock,
+      ].map((m) => m.invocationCallOrder[0]!);
+      expect(order[0]).toBeLessThan(order[1]!);
+    });
+
+    it.each([
+      ['class', { retiredAt: new Date() }],
+      ['model', { model: { code: 'ACU**X', retiredAt: new Date() } }],
+    ])('refuses a retired %s as reference class', async (_, row) => {
+      stored(catalogClassRow(25, row));
+      await expect(service.update(me, 25, { updatedAt, isReference: true })).rejects.toMatchObject({
+        status: 422,
+        code: 'CATALOG_CLASS_RETIRED',
+      });
+      expect(mock.db.catalogModel.updateMany).not.toHaveBeenCalled();
+      expect(changes.recordChange).not.toHaveBeenCalled();
+    });
+
     it('refuses an old updatedAt', async () => {
       stored(catalogClassRow(25));
       await expect(

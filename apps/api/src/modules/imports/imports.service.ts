@@ -49,9 +49,13 @@ export interface UploadResult {
 }
 
 /** Maps engine format errors to API errors (413 / 415 / 422). */
-export function importFormatError(e: { code: string; message: string }): AppException {
+export function importFormatError(e: {
+  code: string;
+  message: string;
+  details?: unknown;
+}): AppException {
   const status = e.code === 'FILE_TOO_LARGE' ? 413 : e.code === 'UNSUPPORTED_FILE_TYPE' ? 415 : 422;
-  return new AppException(status, e.code, e.message);
+  return new AppException(status, e.code, e.message, e.details);
 }
 
 /** Runs engine code, turning format errors (corrupt file, missing sheet …) into API errors. */

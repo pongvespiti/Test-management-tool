@@ -17,8 +17,17 @@ import { SizesTab } from './sizes-tab';
 const TAB =
   'h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-3 py-2 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:shadow-none';
 
+export type CatalogListTab = 'functions' | 'sizes';
+
 /** The lists every model uses (pictures 14 and 14b): the unit functions and the class sizes. */
-export function ManageListsDialog({ onClose }: { onClose: () => void }) {
+export function ManageListsDialog({
+  tab = 'functions',
+  onClose,
+}: {
+  /** The list to open with. */
+  tab?: CatalogListTab;
+  onClose: () => void;
+}) {
   const t = useT();
   const functions = useCatalogFunctions().data?.filter((f) => !f.retiredAt).length;
   const sizes = useCatalogSizes().data?.filter((s) => !s.retiredAt).length;
@@ -33,7 +42,7 @@ export function ManageListsDialog({ onClose }: { onClose: () => void }) {
             )}
           </DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="functions" className="min-w-0 gap-4">
+        <Tabs defaultValue={tab} className="min-w-0 gap-4">
           <TabsList className="h-auto w-full justify-start rounded-none border-b bg-transparent p-0">
             <TabsTrigger value="functions" className={TAB}>
               {t('Functions')} {functions}

@@ -21,7 +21,7 @@ export class CatalogClassesController {
 
   @Patch(':classId')
   @CatalogPermission('edit')
-  @ApiErrorCodes(CATALOG_NOT_FOUND.class, CATALOG_ERRORS.changed)
+  @ApiErrorCodes(CATALOG_NOT_FOUND.class, CATALOG_ERRORS.changed, CATALOG_ERRORS.classRetired)
   update(
     @CurrentUser() me: AuthUser,
     @Param('classId', ID) classId: number,

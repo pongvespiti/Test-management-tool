@@ -18,6 +18,7 @@ import type {
   CatalogChangeSource,
   CatalogControlPath,
   CatalogEntityType,
+  CatalogFitment,
   CatalogIdPlace,
   CatalogMarketStatus,
   CatalogPeriodSource,
@@ -60,6 +61,7 @@ import type {
   DeviceTableView,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
+import type { CatalogImportRefDTO } from './dto-catalog-import';
 import type { CatalogRights } from './logic/catalog/rights';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
 
@@ -2280,6 +2282,8 @@ export interface CatalogClassRefDTO {
   code: string;
   marketStatus: CatalogMarketStatus | null;
   retiredAt: string | null;
+  /** The class the IDs of the workbook belong to; at most one per model. */
+  isReference: boolean;
   /** The set the class uses now; null = nothing recorded. */
   currentSet: CatalogSetDTO | null;
 }
@@ -2296,9 +2300,16 @@ export interface CatalogPeriodDTO {
   /** First day that no longer counts; null = in use now. */
   validTo: string | null;
   source: CatalogPeriodSource;
+  /** The import that recorded it; null = typed, or the import is gone. */
+  import: CatalogImportRefDTO | null;
   /** Who typed the set or put it right, and when. */
   recordedBy: UserRef | null;
   recordedAt: string;
+}
+
+/** The import a model is missing since ("Not in the last file"). */
+export interface CatalogMissingSinceDTO extends CatalogImportRefDTO {
+  importedAt: string;
 }
 
 /** A row of the AC model list (retired models included; the web filters). */
@@ -2312,6 +2323,16 @@ export interface CatalogModelDTO {
   marketStatus: CatalogMarketStatus;
   gen: string;
   remark: string | null;
+  fitment: CatalogFitment;
+  /** Code of the remote control. */
+  remoteCode: string | null;
+  /** http or https (`isCatalogManualUrl`). */
+  manualUrl: string | null;
+  /** What the last file said for the reference class; '' = no ID, null = no file said anything. */
+  workbookSwId: string | null;
+  workbookEepromId: string | null;
+  /** The first import whose file did not have the model; null = it was in the last file. */
+  missingSince: CatalogMissingSinceDTO | null;
   retiredAt: string | null;
   /** By size, retired ones included. */
   classes: CatalogClassRefDTO[];
@@ -2372,8 +2393,13 @@ export interface CatalogHistoryValues extends Partial<CatalogIds> {
   marketStatus?: CatalogMarketStatus | null;
   gen?: string;
   remark?: string | null;
+  fitment?: CatalogFitment;
+  remoteCode?: string | null;
+  manualUrl?: string | null;
   size?: number;
   retired?: boolean;
+  /** A class row: whether it is the reference class. */
+  isReference?: boolean;
   label?: CatalogSetLabel;
   /** Start of the set; null = not known. */
   validFrom?: string | null;
@@ -2407,6 +2433,9 @@ export interface CatalogHistoryCell {
  *
  * `entityType` `spec`: one `updated` row per save, `entityId` = `modelId`, both hold `cells`. A
  * merge of functions adds one per changed model: the duplicate goes from its value to `unknown`.
+ *
+ * Rows of an Excel import have `source` `workbook` and `import`; all rows of one import have one
+ * `operationId`, and the spec cells of a model are in one row.
  */
 export interface CatalogHistoryEntryDTO {
   id: number;
@@ -2427,6 +2456,8 @@ export interface CatalogHistoryEntryDTO {
   after: CatalogHistoryValues | null;
   reason: string | null;
   source: CatalogChangeSource;
+  /** The import it came from; null = typed. */
+  import: CatalogImportRefDTO | null;
   user: UserRef | null;
   at: string;
 }
@@ -2623,6 +2654,8 @@ export interface OptionsDTO {
       minStartDate: string;
       maxFunctionName: number;
       maxFunctionGroup: number;
+      maxRemoteCode: number;
+      maxManualUrl: number;
     };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
@@ -2652,6 +2685,8 @@ export interface OptionValuesDTO {
   sessionStatuses: SessionStatus[];
   /** Market statuses of AC models and classes. */
   catalogMarketStatuses: CatalogMarketStatus[];
+  /** Built in or an option. */
+  catalogFitments: CatalogFitment[];
   /** Labels of an SW/EEPROM set. */
   catalogSetLabels: CatalogSetLabel[];
   /** Spec values and control paths of a unit function, in display order. */

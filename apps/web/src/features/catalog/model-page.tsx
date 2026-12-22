@@ -23,6 +23,8 @@ import { ClassesTab } from './classes-tab';
 import { FunctionsTab } from './functions-tab';
 import { HistoryTab } from './history-tab';
 import { MarketStatusPill } from './market-status-pill';
+import { MissingPill } from './missing-pill';
+import { ModelFacts } from './model-facts';
 import { ModelFormDialog } from './model-form-dialog';
 import { RetiredPill } from './retired-pill';
 import { StatusTab } from './status-tab';
@@ -146,6 +148,7 @@ function ModelHeader({
           <MonoId>{model.refNo}</MonoId>
           <MarketStatusPill status={model.marketStatus} />
           {model.retiredAt && <RetiredPill />}
+          {model.missingSince && <MissingPill since={model.missingSince} />}
         </span>
       }
       subtitle={
@@ -157,6 +160,7 @@ function ModelHeader({
               {t('Classes')} <b className="font-semibold text-foreground">{sizes}</b>
             </span>
           )}
+          <ModelFacts model={model} />
         </span>
       }
       actions={

@@ -1,7 +1,8 @@
 'use client';
 
 import { filterCatalogModels, type CatalogMarketStatus } from '@tmt/shared';
-import { AirVent, ListTree, Plus } from 'lucide-react';
+import { AirVent, FileUp, ListTree, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
@@ -12,12 +13,14 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { routes } from '@/lib/routes';
 import { useCatalogModels } from '@/services/catalog';
 import { useOptions } from '@/services/options';
 import { ClassChipsKey } from './class-chips';
 import { CatalogFilterBar } from './catalog-filter-bar';
 import { isFilteringCatalog, sortCatalogModels } from './catalog-list-model';
 import { CatalogTable } from './catalog-table';
+import { LastImport } from './last-import';
 import { ManageListsDialog } from './manage-lists-dialog';
 import { ModelFormDialog } from './model-form-dialog';
 import { useCanEditCatalog } from './use-catalog-rights';
@@ -52,15 +55,25 @@ export function CatalogPage() {
         title="AC models"
         help="catalog"
         subtitle={
-          empty
-            ? t('One list for all projects. No AC models yet.')
-            : t('One list for all projects.')
+          empty ? (
+            t('One list for all projects. No AC models yet.')
+          ) : (
+            <>
+              {t('One list for all projects.')}
+              <LastImport />
+            </>
+          )
         }
         actions={
           canEdit && (
             <>
               <Button variant="outline" onClick={lists.open}>
                 <ListTree /> {t('Manage lists')}
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={routes.catalogImport}>
+                  <FileUp /> {t('Import from Excel')}
+                </Link>
               </Button>
               <Button onClick={() => adding.open(null)}>
                 <Plus /> {t('Add model')}

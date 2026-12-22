@@ -181,6 +181,20 @@ describe('planCatalogMerge', () => {
     );
     expect(plan.writes).toEqual([spec(1, 'read_only', { workbookValue: 'read_write' })]);
   });
+
+  it('keeps the workbook value of the side that was in the last file, whatever was chosen', () => {
+    const ours = spec(1, 'read_only', { workbookValue: 'read_only' });
+    const theirs = spec(1, 'read_write', { workbookValue: 'read_write' });
+    const after = (lastFile: 'target' | 'duplicate', value: 'read_only' | 'read_write') => {
+      const choices = [{ modelId: 1, controlPath: 'app' as const, value }];
+      const [cell = ours] = planCatalogMerge([ours], [theirs], choices, lastFile).writes;
+      return [cell.value, cell.workbookValue];
+    };
+    expect(after('target', 'read_write')).toEqual(['read_write', 'read_only']);
+    expect(after('target', 'read_only')).toEqual(['read_only', 'read_only']);
+    expect(after('duplicate', 'read_write')).toEqual(['read_write', 'read_write']);
+    expect(after('duplicate', 'read_only')).toEqual(['read_only', 'read_write']);
+  });
 });
 
 describe('the matrix filter', () => {
@@ -192,7 +206,15 @@ describe('the matrix filter', () => {
     eepromIndoor: '',
     eepromOutdoor: '',
   } as const;
-  const cls = { id: 1, sizeId: 1, size: 25, code: 'ACU25X', marketStatus: null, retiredAt: null };
+  const cls = {
+    id: 1,
+    sizeId: 1,
+    size: 25,
+    code: 'ACU25X',
+    marketStatus: null,
+    isReference: false,
+    retiredAt: null,
+  };
   const models = [
     { code: 'ACU**X', markets: ['TH'], classes: [{ ...cls, currentSet: set }] },
     { code: 'ACK**A', markets: ['TW', 'VN'], classes: [{ ...cls, currentSet: null }] },

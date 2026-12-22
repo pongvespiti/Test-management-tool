@@ -2,12 +2,22 @@ import type * as React from 'react';
 import { ScrollEdges } from '@/components/common/scroll-edges';
 import { cn } from '@/lib/utils';
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+function Table({
+  className,
+  containerClassName,
+  ...props
+}: React.ComponentProps<'table'> & {
+  /** For the scrolling box, e.g. a height with a sticky `TableHeader`. */
+  containerClassName?: string;
+}) {
   return (
     // A wide table scrolls sideways inside its container; ScrollEdges fades the edge that still
     // has columns behind it so the table does not look cut off.
     <ScrollEdges>
-      <div data-slot="table-container" className="relative w-full overflow-x-auto">
+      <div
+        data-slot="table-container"
+        className={cn('relative w-full overflow-x-auto', containerClassName)}
+      >
         <table
           data-slot="table"
           className={cn('w-full caption-bottom text-sm', className)}

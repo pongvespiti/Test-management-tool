@@ -158,7 +158,7 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
-## Product catalog (rounds 1, 2 and 3a)
+## Product catalog (rounds 1, 2 and 3)
 
 - Routes `/catalog` (`catalog-page.tsx`), `/catalog/functions` (`function-support-page.tsx`) and
   `/catalog/<id>` with `?tab=classes|status|history`, no tab = Functions (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
@@ -196,6 +196,21 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   one Tab stop (`use-grid-focus.ts`). Its cell panel is a popover without tooltips, so that the
   first Esc closes it.
 - Manage lists: `functions-list-tab.tsx` and `sizes-tab.tsx`, both with `list-history.tsx`.
+- Excel import (round 3b): `/catalog/import` and `/catalog/imports` (`?import=<id>` = one of them) in
+  `features/catalog/import`; services in `services/catalog-imports.ts`. `use-catalog-import.ts` holds
+  the file, the preview and the answers. The server keeps no file: every preview and Confirm sends it
+  again with the answers. The answers are also in `localStorage` per user, without the file, so a
+  reload asks for the file again.
+  - `import-questions.ts` says what is asked and what is still open; `import-answers.ts` holds the
+    answers. Each answer keeps what the question looked like (`seen`): after a new preview (409, or
+    another file) an answer to a changed question is dropped and counted, never sent.
+  - A preselected answer (`suggestion`) is sent like a chosen one. A set label is sent only when a
+    person chose it.
+  - A long first import: `headers-card.tsx` folds preselected columns after the sixth (never an open
+    or touched one), and the class table scrolls in its own box (`containerClassName` of `Table`).
+  - Tests use the real `compareCatalogImport` as the server (`import/test-utils.tsx`).
+- Reference class: badge and menu in `class-rows.tsx`, `reference-class-dialog.tsx`. Built in or
+  option, remote control code and manual link: `model-facts.tsx` and `model-extra-fields.tsx`.
 - Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and
   `RetiredPill`. Thai in `lib/i18n/th/catalog.ts` (`New|market`, `Added|history` …).
 

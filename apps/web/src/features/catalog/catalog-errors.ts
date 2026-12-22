@@ -3,6 +3,7 @@ import {
   type CatalogChangedDetails,
   type CatalogCodeTakenDetails,
   type CatalogFunctionNameTakenDetails,
+  type CatalogImportNoModelsDetails,
   type CatalogInUseDetails,
   type CatalogPeriodOverlapDetails,
   type CatalogSetLabelDetails,
@@ -91,3 +92,14 @@ export const isSameSet = (error: unknown) => isCode(error, CATALOG_ERRORS.sameSe
 export const isNothingToCorrect = (error: unknown) =>
   isCode(error, CATALOG_ERRORS.nothingToCorrect);
 export const isClassRetired = (error: unknown) => isCode(error, CATALOG_ERRORS.classRetired);
+
+/** Somebody changed the catalog after the preview of an import. */
+export const importChangedDetails = (error: unknown) =>
+  detailsOf<CatalogChangedDetails>(error, CATALOG_ERRORS.importChanged);
+/** An answer of the import no longer fits. */
+export const isImportRefused = (error: unknown) => isCode(error, CATALOG_ERRORS.importDecisions);
+/** The workbook has no column for the model code; the headers that were found. */
+export const noModelsDetails = (error: unknown) =>
+  detailsOf<CatalogImportNoModelsDetails>(error, CATALOG_ERRORS.importNoModels);
+/** The sheet has the column, and no model in it. */
+export const isImportEmpty = (error: unknown) => isCode(error, CATALOG_ERRORS.importEmpty);

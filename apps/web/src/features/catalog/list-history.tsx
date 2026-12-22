@@ -5,7 +5,7 @@ import { QueryState } from '@/components/common/error-alert';
 import { formatDateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useCatalogHistory } from '@/services/catalog';
-import { functionNames, historySentence } from './catalog-history-model';
+import { functionNames, historySentence, importSource } from './catalog-history-model';
 
 /** Changes of one of the shared lists, newest first, beside it in Manage lists. */
 export function ListHistory({
@@ -39,6 +39,11 @@ export function ListHistory({
                   {entry.user?.displayName ?? t('Unknown')}
                 </span>
                 <span className="block text-muted-foreground">{formatDateTime(entry.at)}</span>
+                {entry.source === 'workbook' && (
+                  <span className="block text-muted-foreground [overflow-wrap:anywhere]">
+                    {importSource(entry, t)}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

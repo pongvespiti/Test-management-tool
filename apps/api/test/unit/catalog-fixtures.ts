@@ -50,6 +50,14 @@ export function catalogModelRow(
     marketStatus: 'current',
     gen: 'G1',
     remark: null,
+    fitment: 'unknown',
+    remoteCode: null,
+    manualUrl: null,
+    workbookSwId: null,
+    workbookEepromId: null,
+    workbookFields: null,
+    missingSinceImportId: null,
+    missingSinceImport: null,
     retiredAt: null,
     ...AUDIT,
     createdBy: null,
@@ -72,6 +80,7 @@ export function catalogClassRow(
     code,
     codeKey: catalogCodeKey(code),
     marketStatus: null,
+    isReference: false,
     retiredAt: null,
     ...AUDIT,
     size: { size },
@@ -114,6 +123,8 @@ export function catalogPeriodRow(
     validFrom: parseDateOnly(validFrom)!,
     validTo: parseDateOnly(validTo)!,
     source: 'manual',
+    importId: null,
+    import: null,
     ...AUDIT,
     createdBy: BOB,
     configuration: catalogSetRow(setId),
@@ -166,6 +177,7 @@ export function catalogSpecRow(
 interface CatalogHistoryMock {
   history: CatalogHistoryService;
   recordChange: jest.Mock<CatalogHistoryService['recordChange']>;
+  recordImport: jest.Mock<CatalogHistoryService['recordImport']>;
   /** User, summary and rows of the only change recorded. */
   recorded(): { userId: number; summary: string; rows: readonly CatalogChangeRow[] };
 }
@@ -175,9 +187,13 @@ export function catalogHistoryMock(): CatalogHistoryMock {
   const recordChange = jest
     .fn<CatalogHistoryService['recordChange']>()
     .mockResolvedValue(undefined);
+  const recordImport = jest
+    .fn<CatalogHistoryService['recordImport']>()
+    .mockResolvedValue(undefined);
   return {
-    history: { recordChange } as unknown as CatalogHistoryService,
+    history: { recordChange, recordImport } as unknown as CatalogHistoryService,
     recordChange,
+    recordImport,
     recorded: () => {
       if (recordChange.mock.calls.length !== 1) {
         throw new Error(`${recordChange.mock.calls.length} changes recorded, expected 1`);

@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import type { CatalogSort } from './catalog-list-model';
 import { ClassChips } from './class-chips';
 import { MarketStatusPill } from './market-status-pill';
+import { MissingPill } from './missing-pill';
 import { RetiredPill } from './retired-pill';
 
 /** The AC models: code with its markets, market status, classes, gen and reference number. */
@@ -79,6 +80,7 @@ function ModelRow({ model, ids }: { model: CatalogModelDTO; ids: string }) {
         <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
           {model.markets.join(', ')}
           {model.retiredAt && <RetiredPill />}
+          {model.missingSince && <MissingPill since={model.missingSince} />}
         </span>
       </TableCell>
       <TableCell className="py-2.5">

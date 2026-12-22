@@ -39,7 +39,7 @@ export function unescapeXml(s: string): string {
       default: {
         const code =
           ent[1] === 'x' ? Number.parseInt(ent.slice(2), 16) : Number.parseInt(ent.slice(1), 10);
-        return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+        return code <= 0x10ffff ? String.fromCodePoint(code) : m;
       }
     }
   });

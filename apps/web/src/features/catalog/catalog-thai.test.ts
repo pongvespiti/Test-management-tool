@@ -11,6 +11,12 @@ import {
 import { schemaErrors } from '@/lib/form-errors';
 import { formMessageText } from '@/lib/forms';
 import { translate } from '@/lib/i18n';
+import { ASSIGN_VIEW_LABELS } from './import/assign-card';
+import { CHANGE_VIEW_LABELS } from './import/change-model';
+import { FIELD_TEXTS } from './import/field-texts';
+import { HEADER_ACTIONS } from './import/headers-card';
+import { NOTICE_TITLES } from './import/import-notice';
+import { MISSING_ACTIONS } from './import/missing-card';
 import {
   NOTHING_TO_CORRECT,
   SAME_SET,
@@ -62,6 +68,40 @@ describe('Thai of the catalog messages', () => {
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
   });
 
+  it('has Thai for the texts of the import', () => {
+    for (const text of [
+      ...Object.values(ASSIGN_VIEW_LABELS),
+      ...Object.values(CHANGE_VIEW_LABELS),
+      ...Object.values(FIELD_TEXTS).filter((label) => label !== 'Gen'),
+      ...Object.values(NOTICE_TITLES),
+      ...[...HEADER_ACTIONS, ...MISSING_ACTIONS].map((a) => a.label),
+      'blank|mark',
+      '{models} of TMT is not in this file.',
+      '{models} of TMT are not in this file.',
+      'The file was checked again. {choices} no longer fits and is open again. The others are kept.',
+      'The file was checked again. {choices} no longer fit and are open again. The others are kept.',
+      '{code} {place}: not recorded. The file has {id}.',
+      '{code} {place}: {old} came from an Excel file on {date}. The file has {id}.',
+      '{code} {place}: {name} typed {old} on {date}. The file has {id}.',
+      'Keep {ids}',
+      '{ids} is a new set',
+      '{ids} corrects a wrong ID',
+      'Class that is not in the list',
+      'New class (size)',
+      'The import adds it to the list when you confirm.',
+      'Which models',
+      'Kind of change',
+      'Could not read the file',
+      'Could not check the file',
+      'Could not confirm the import',
+      'Past import',
+      'Use as reference class',
+      'Other changes',
+      'Changes',
+    ])
+      expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
+  });
+
   it('has Thai for how an action went', () => {
     for (const text of ACTION_TEXTS)
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
@@ -78,6 +118,8 @@ describe('Thai of the catalog messages', () => {
           gen: 'g'.repeat(500),
           remark: 'r'.repeat(5000),
           sizeIds: [1, 1],
+          remoteCode: 'c'.repeat(500),
+          manualUrl: 'ftp://x',
         }),
       ),
       ...Object.values(

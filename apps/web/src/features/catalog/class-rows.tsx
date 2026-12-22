@@ -7,7 +7,7 @@ import {
   type CatalogModelDetailDTO,
   type CatalogPeriodDTO,
 } from '@tmt/shared';
-import { ChevronDown, ChevronRight, CircleDashed, Pencil, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleDashed, Pencil, Pin, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { IconButton } from '@/components/common/icon-button';
@@ -26,6 +26,7 @@ import { useClassActions } from './use-catalog-actions';
 export interface ClassDialogs {
   changeStatus: (cls: CatalogClassDTO) => void;
   record: (cls: CatalogClassDTO) => void;
+  makeReference: (cls: CatalogClassDTO) => void;
   correct: (cls: CatalogClassDTO, period: CatalogPeriodDTO) => void;
 }
 
@@ -70,6 +71,12 @@ export function ClassRows({
             </Button>
           ) : (
             <span className="flex min-h-8 items-center py-1 pl-7">{name}</span>
+          )}
+          {cls.isReference && (
+            <span className="mt-0.5 flex items-center gap-1.5 pl-7 text-[13px] text-muted-foreground">
+              <Pin aria-hidden className="size-3.5 flex-none" />
+              {t('Reference|class')}
+            </span>
           )}
           {status !== model.marketStatus && (
             <span className="mt-0.5 block pl-7">
@@ -150,6 +157,11 @@ function ClassMenu({
           label: 'Change market status',
           visible: !retired,
           onSelect: () => dialogs.changeStatus(cls),
+        },
+        {
+          label: 'Use as reference class',
+          visible: !retired && !cls.isReference,
+          onSelect: () => dialogs.makeReference(cls),
         },
         {
           label: 'History of this class',

@@ -64,6 +64,18 @@ function joinNeighbours(periods: readonly CatalogPeriodSpan[]): CatalogPeriodSpa
   return joined;
 }
 
+/** The starts a new set can have: from the start of the last period to `latestDate`. */
+export function catalogStartRange(
+  stored: readonly CatalogPeriodSpan[],
+  latestDate: string,
+): CatalogPeriodOverlapDetails {
+  const last = stored.toSorted(byStart).at(-1);
+  return {
+    earliestStart: last ? (last.validTo ?? last.validFrom) : null,
+    latestStart: latestDate,
+  };
+}
+
 /**
  * The class gets a set from `validFrom` on. A later start closes the current period; the same start
  * replaces its set. `latestDate` = `latestCalendarDate(now)`.
@@ -81,7 +93,7 @@ export function recordCatalogPeriod(
   }
   if (last && next.validFrom === null) return { ok: false, problem: 'start_required' };
 
-  const earliest = last ? (last.validTo ?? last.validFrom) : null;
+  const { earliestStart: earliest } = catalogStartRange(stored, latestDate);
   if (next.validFrom !== null && isOutside(next.validFrom, earliest, latestDate)) {
     return overlap(earliest, latestDate);
   }

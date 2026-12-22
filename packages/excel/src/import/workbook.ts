@@ -1,14 +1,11 @@
 import type { ImportSheetInfo } from '@tmt/shared';
-import { ExcelJS, type Worksheet } from '../cjs';
+import type { Worksheet } from '../cjs';
 import { cellText } from './cell-text';
 import { parseCsv } from './csv';
 import { ImportFormatError } from './errors';
-import { Grid, parseRange, type MergeRange } from './grid';
-import { assertSafeZip, looksLikeZip } from './zip-guard';
-
-/** Import limits: larger sheets are cut and reported as truncated. */
-export const MAX_IMPORT_ROWS = 20_000;
-export const MAX_IMPORT_COLS = 200;
+import { cellsOf, Grid, MAX_IMPORT_COLS, MAX_IMPORT_ROWS, type MergeRange } from './grid';
+import { loadXlsx } from './load-xlsx';
+import { looksLikeZip } from './zip-guard';
 
 export type SheetState = ImportSheetInfo['state'];
 
@@ -90,27 +87,10 @@ export function getGrid(wb: SourceWorkbook, sheetName: string): Grid {
 }
 
 async function readXlsx(buffer: Buffer, fileName: string): Promise<SourceWorkbook> {
-  if (!looksLikeZip(buffer)) {
-    throw new ImportFormatError('CORRUPT_FILE', 'The file is not a valid .xlsx workbook');
-  }
-  const entries = assertSafeZip(buffer);
-  if (!entries.some((name) => name.toLowerCase() === 'xl/workbook.xml')) {
-    throw new ImportFormatError('CORRUPT_FILE', 'The file is not a valid .xlsx workbook');
-  }
-  const wb = new ExcelJS.Workbook();
-  try {
-    // ExcelJS's typings expect its own Buffer type; a Node Buffer is what it actually reads.
-    await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
-  } catch {
-    throw new ImportFormatError(
-      'CORRUPT_FILE',
-      'The workbook could not be read — is it a valid .xlsx file?',
-    );
-  }
-  const sources: SheetSource[] = wb.worksheets.map((ws) => ({
+  const sources = (await loadXlsx(buffer)).map(({ ws, merges }): SheetSource => ({
     name: ws.name,
     state: normaliseState(ws.state),
-    build: () => gridFromWorksheet(ws),
+    build: () => gridFromWorksheet(ws, merges),
   }));
   if (sources.length === 0) throw new ImportFormatError('EMPTY_FILE', 'The workbook has no sheets');
   return new SourceWorkbook(fileName, 'xlsx', sources);
@@ -174,31 +154,11 @@ function decodeText(buffer: Buffer): string {
   }
 }
 
-function worksheetMerges(ws: Worksheet): MergeRange[] {
-  const internal = (ws as unknown as { _merges?: Record<string, { model?: MergeRange }> })._merges;
-  if (internal && typeof internal === 'object') {
-    const out: MergeRange[] = [];
-    for (const range of Object.values(internal)) {
-      const m = range?.model;
-      if (m && m.top && m.left && m.bottom && m.right) {
-        out.push({ top: m.top, left: m.left, bottom: m.bottom, right: m.right });
-      }
-    }
-    return out;
-  }
-  const model = (ws as unknown as { model?: { merges?: string[] } }).model;
-  return (model?.merges ?? []).map(parseRange);
-}
-
-function gridFromWorksheet(ws: Worksheet): Grid {
-  const merges = worksheetMerges(ws);
-  const slave = new Set<number>();
+function gridFromWorksheet(ws: Worksheet, merges: MergeRange[]): Grid {
+  // The cells of a merged range besides its first one may still have a text that Excel hides.
+  const hidden = new Set<number>();
   for (const m of merges) {
-    for (let r = m.top; r <= m.bottom; r++) {
-      for (let c = m.left; c <= m.right; c++) {
-        if (r !== m.top || c !== m.left) slave.add(Grid.key(r, c));
-      }
-    }
+    for (const [r, c] of cellsOf(m)) if (r !== m.top || c !== m.left) hidden.add(Grid.key(r, c));
   }
   const values = new Map<number, string>();
   let rowCount = 0;
@@ -214,7 +174,7 @@ function gridFromWorksheet(ws: Worksheet): Grid {
         truncated = true;
         return;
       }
-      if (slave.has(Grid.key(r, c))) return;
+      if (hidden.has(Grid.key(r, c))) return;
       const text = cellText(cell.value, cell.numFmt);
       if (text.trim() === '') return;
       values.set(Grid.key(r, c), text);
@@ -222,6 +182,9 @@ function gridFromWorksheet(ws: Worksheet): Grid {
       if (c > colCount) colCount = c;
     });
   });
-  const kept = merges.filter((m) => m.top <= MAX_IMPORT_ROWS && m.left <= MAX_IMPORT_COLS);
-  return new Grid({ values, merges: kept, rowCount, colCount, truncated });
+  const raw = (r: number, c: number) => {
+    const cell = ws.findCell(r, c);
+    return cell ? { value: cell.value, numFmt: cell.numFmt } : null;
+  };
+  return new Grid({ values, merges, rowCount, colCount, truncated, raw });
 }

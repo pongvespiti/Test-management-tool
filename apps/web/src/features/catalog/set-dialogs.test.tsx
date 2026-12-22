@@ -158,7 +158,12 @@ describe('tab "Classes and SW/EEPROM"', () => {
       await user.keyboard('{Escape}');
       return names;
     };
-    const common = ['Change market status', 'History of this class', 'Retire'];
+    const common = [
+      'Change market status',
+      'Use as reference class',
+      'History of this class',
+      'Retire',
+    ];
     expect(await items('ACU25X')).toEqual(['Add new set', 'Correct an ID', ...common]);
     expect(await items('ACU60X')).toEqual(['Record IDs', ...common, 'Delete']);
     await user.click(screen.getByRole('button', { name: /^Expand Retired/ }));

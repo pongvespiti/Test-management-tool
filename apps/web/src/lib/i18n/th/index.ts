@@ -3,6 +3,7 @@ import { TH_ACCESSIBILITY } from './accessibility';
 import { TH_ADMIN } from './admin';
 import { TH_CASES } from './cases';
 import { TH_CATALOG } from './catalog';
+import { TH_CATALOG_IMPORT } from './catalog-import';
 import { TH_CASE_SETS } from './case-sets';
 import { TH_COMMON } from './common';
 import { TH_COUNTS } from './counts';
@@ -35,6 +36,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_CASES,
   TH_CASE_SETS,
   TH_CATALOG,
+  TH_CATALOG_IMPORT,
   TH_DASHBOARD,
   TH_DEFECTS,
   TH_FRAGMENTS,

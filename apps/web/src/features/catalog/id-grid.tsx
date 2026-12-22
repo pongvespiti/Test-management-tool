@@ -1,6 +1,7 @@
 'use client';
 
 import type { CatalogIdPlace, CatalogIds } from '@tmt/shared';
+import { ArrowRight, CircleDashed } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
@@ -72,6 +73,50 @@ export function RecordedIds({ label, ids }: { label: string; ids: CatalogIds }) 
           )}
         </span>
       )}
+    />
+  );
+}
+
+/** The four IDs as they become; an ID that is replaced stands struck out before the new one. */
+export function ReplacedIds({
+  label,
+  before,
+  after,
+}: {
+  label: string;
+  before: CatalogIds | null;
+  after: CatalogIds;
+}) {
+  const t = useT();
+  return (
+    <Grid
+      label={label}
+      renderCell={(place) => {
+        const [old, next] = [before?.[place] ?? '', after[place]];
+        return (
+          <span className="flex min-h-6 flex-wrap items-center gap-1.5">
+            <span className="sr-only">{t(PLACE_NAMES[place])}: </span>
+            {next === '' ? (
+              <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                <CircleDashed aria-hidden className="size-3.5" />
+                {t('Not recorded|catalog')}
+              </span>
+            ) : old === '' || old === next ? (
+              <MonoId className="font-semibold">{next}</MonoId>
+            ) : (
+              <>
+                <MonoId className="text-muted-foreground">
+                  <s>{old}</s>
+                </MonoId>
+                <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" />
+                <MonoId className="rounded-md border border-primary bg-accent px-1.5 py-0.5 font-semibold">
+                  {next}
+                </MonoId>
+              </>
+            )}
+          </span>
+        );
+      }}
     />
   );
 }

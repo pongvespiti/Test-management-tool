@@ -156,6 +156,14 @@ export function useUpdateCatalogClass(classId: number) {
   );
 }
 
+/** Makes a class the reference class of its model, or takes that away. */
+export function useSetReferenceClass() {
+  return useCatalogMutation(
+    ({ classId, body }: { classId: number; body: UpdateCatalogClassInput }) =>
+      api.patch<CatalogClassDTO>(classPath(classId), body),
+  );
+}
+
 export function useRetireCatalogClass() {
   return useCatalogMutation((classId: number) =>
     api.post<CatalogClassDTO>(`${classPath(classId)}/retire`),

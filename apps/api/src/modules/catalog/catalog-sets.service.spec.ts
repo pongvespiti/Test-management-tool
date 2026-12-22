@@ -68,6 +68,8 @@ describe('CatalogSetsService', () => {
             configurationId: 3,
             validFrom: start,
             validTo: null,
+            source: 'manual',
+            importId: null,
             createdById: 1,
             updatedById: 1,
           },

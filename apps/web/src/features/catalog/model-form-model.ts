@@ -1,5 +1,6 @@
 import {
   createCatalogModelSchema,
+  type CatalogFitment,
   type CatalogMarketStatus,
   type CatalogModelDTO,
   type CreateCatalogModelInput,
@@ -13,6 +14,9 @@ export interface ModelFormValues {
   marketStatus: CatalogMarketStatus | '';
   gen: string;
   remark: string;
+  fitment: CatalogFitment;
+  remoteCode: string;
+  manualUrl: string;
   /** Only when adding: the classes to create with the model. */
   sizeIds: number[];
 }
@@ -23,6 +27,9 @@ export const EMPTY_MODEL: ModelFormValues = {
   marketStatus: '',
   gen: '',
   remark: '',
+  fitment: 'unknown',
+  remoteCode: '',
+  manualUrl: '',
   sizeIds: [],
 };
 
@@ -32,6 +39,9 @@ export const modelFormValues = (model: CatalogModelDTO): ModelFormValues => ({
   marketStatus: model.marketStatus,
   gen: model.gen,
   remark: model.remark ?? '',
+  fitment: model.fitment,
+  remoteCode: model.remoteCode ?? '',
+  manualUrl: model.manualUrl ?? '',
   sizeIds: [],
 });
 
@@ -49,15 +59,18 @@ export const toCreateBody = (values: ModelFormValues): CreateCatalogModelInput =
   createCatalogModelSchema.parse(bodyOf(values));
 
 export type ModelChanges = Omit<UpdateCatalogModelInput, 'updatedAt'>;
-export type ModelField = keyof ModelChanges;
 /** In the order of the form. */
-export const MODEL_FIELDS: readonly ModelField[] = [
+export const MODEL_FIELDS = [
   'code',
   'gen',
   'markets',
   'marketStatus',
+  'fitment',
+  'remoteCode',
+  'manualUrl',
   'remark',
-];
+] as const satisfies readonly (keyof ModelChanges)[];
+export type ModelField = (typeof MODEL_FIELDS)[number];
 
 const sameValue = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -74,7 +87,9 @@ function changesFrom(model: CatalogModelDTO, next: ModelChanges): ModelChanges {
  */
 export function modelChanges(opened: CatalogModelDTO, values: ModelFormValues): ModelChanges {
   const { sizeIds: _sizeIds, ...body } = toCreateBody(values);
-  return changesFrom(opened, { ...body, remark: body.remark ?? null });
+  // A field that was cleared is sent as null, not left out.
+  const { remark = null, remoteCode = null, manualUrl = null } = body;
+  return changesFrom(opened, { ...body, remark, remoteCode, manualUrl });
 }
 
 /** The fields somebody else changed since the form was opened. */

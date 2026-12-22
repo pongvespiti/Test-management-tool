@@ -1,4 +1,4 @@
-import type { CatalogClass, CatalogConfiguration, CatalogModel } from '@tmt/database';
+import type { CatalogClass, CatalogConfiguration } from '@tmt/database';
 import {
   catalogIdsOf,
   catalogRefNo,
@@ -6,6 +6,7 @@ import {
   type CatalogClassRefDTO,
   type CatalogHistoryEntryDTO,
   type CatalogHistoryValues,
+  type CatalogImportRefDTO,
   type CatalogModelDetailDTO,
   type CatalogModelDTO,
   type CatalogPeriodDTO,
@@ -47,6 +48,10 @@ export function toCatalogSetDetailDTO(
   };
 }
 
+/** Only what the web shows of an import that a row names. */
+const toImportRef = (i: CatalogImportRefDTO | null): CatalogImportRefDTO | null =>
+  i && { id: i.id, fileName: i.fileName };
+
 export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {
   return {
     id: p.id,
@@ -54,6 +59,7 @@ export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {
     validFrom: dateOnly(p.validFrom),
     validTo: dateOnly(p.validTo),
     source: p.source,
+    import: toImportRef(p.import),
     recordedBy: p.createdBy,
     recordedAt: p.createdAt.toISOString(),
   };
@@ -73,11 +79,12 @@ function toClassRef(c: ClassWithSets): CatalogClassRefDTO {
     code: c.code,
     marketStatus: c.marketStatus,
     retiredAt: iso(c.retiredAt),
+    isReference: c.isReference,
     currentSet: current ? toCatalogSetDTO(current.configuration) : null,
   };
 }
 
-function modelFields(m: CatalogModel): Omit<CatalogModelDTO, 'classes'> {
+function modelFields(m: Omit<ModelRow, 'classes'>): Omit<CatalogModelDTO, 'classes'> {
   return {
     id: m.id,
     refNo: catalogRefNo(m.refNo),
@@ -86,6 +93,16 @@ function modelFields(m: CatalogModel): Omit<CatalogModelDTO, 'classes'> {
     marketStatus: m.marketStatus,
     gen: m.gen,
     remark: m.remark,
+    fitment: m.fitment,
+    remoteCode: m.remoteCode,
+    manualUrl: m.manualUrl,
+    workbookSwId: m.workbookSwId,
+    workbookEepromId: m.workbookEepromId,
+    missingSince: m.missingSinceImport && {
+      id: m.missingSinceImport.id,
+      fileName: m.missingSinceImport.fileName,
+      importedAt: m.missingSinceImport.createdAt.toISOString(),
+    },
     retiredAt: iso(m.retiredAt),
     updatedAt: m.updatedAt.toISOString(),
   };
@@ -139,6 +156,7 @@ export function toCatalogHistoryEntryDTO(
     after: r.after as CatalogHistoryValues | null,
     reason: r.reason,
     source: r.source,
+    import: r.import,
     user: r.user,
     at: r.at.toISOString(),
   };

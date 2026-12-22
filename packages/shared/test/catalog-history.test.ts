@@ -23,6 +23,7 @@ const entry = (
   after: { gen: 'Gen 4' },
   reason: null,
   source: 'manual',
+  import: null,
   user: null,
   at: '2026-12-22T08:00:00.000Z',
   ...values,

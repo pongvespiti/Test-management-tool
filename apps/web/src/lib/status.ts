@@ -203,5 +203,8 @@ export const CATALOG_SET_LABEL_TONES: Record<CatalogSetLabel, Tone> = {
   final: GRAY,
 };
 
+/** Something of the catalog a person should look at: a question of the import, a model the last file misses. */
+export const CATALOG_ATTENTION_TONE: Tone = ORANGE;
+
 /** A retired catalog record: kept, but out of the pick lists. */
 export const CATALOG_RETIRED_TONE: Tone = OUTLINE;

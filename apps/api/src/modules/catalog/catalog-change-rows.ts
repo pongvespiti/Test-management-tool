@@ -16,6 +16,13 @@ export interface CatalogSubject {
   classId: number | null;
 }
 
+/** Where a change comes from: typed in TMT, or an Excel import. */
+export type CatalogOrigin =
+  { source: 'manual'; importId: null } | { source: 'workbook'; importId: number };
+
+export const TYPED: CatalogOrigin = { source: 'manual', importId: null };
+export const fromImport = (importId: number): CatalogOrigin => ({ source: 'workbook', importId });
+
 /** One history row; what it holds per action is described at `CatalogHistoryEntryDTO`. */
 export interface CatalogChangeRow extends CatalogSubject {
   action: CatalogAction;
@@ -85,7 +92,10 @@ export function mergedRow(
 }
 
 export function modelValues(
-  m: Pick<CatalogModel, 'code' | 'markets' | 'marketStatus' | 'gen' | 'remark'>,
+  m: Pick<
+    CatalogModel,
+    'code' | 'markets' | 'marketStatus' | 'gen' | 'remark' | 'fitment' | 'remoteCode' | 'manualUrl'
+  >,
 ): CatalogHistoryValues {
   return {
     code: m.code,
@@ -93,13 +103,22 @@ export function modelValues(
     marketStatus: m.marketStatus,
     gen: m.gen,
     remark: m.remark,
+    fitment: m.fitment,
+    remoteCode: m.remoteCode,
+    manualUrl: m.manualUrl,
   };
 }
 
 export function classValues(
-  c: Pick<CatalogClass, 'code' | 'marketStatus'> & { size: { size: number } },
+  c: Pick<CatalogClass, 'code' | 'marketStatus' | 'isReference'> & { size: { size: number } },
 ): CatalogHistoryValues {
-  return { code: c.code, size: c.size.size, marketStatus: c.marketStatus };
+  return {
+    code: c.code,
+    size: c.size.size,
+    marketStatus: c.marketStatus,
+    // Told only of the one class that is.
+    ...(c.isReference && { isReference: true }),
+  };
 }
 
 export function createdRow(

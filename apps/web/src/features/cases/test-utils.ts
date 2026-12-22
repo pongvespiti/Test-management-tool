@@ -7,6 +7,7 @@ import {
   CASE_STATUSES,
   CASE_TEMPLATES,
   CASE_TYPES,
+  CATALOG_FITMENTS,
   CATALOG_LIMITS,
   CATALOG_MARKET_STATUSES,
   CATALOG_SET_LABEL_VALUES,
@@ -75,6 +76,8 @@ export interface ApiCall {
   path: string;
   query: URLSearchParams;
   body: unknown;
+  /** The fields of a request that sends a file. */
+  form?: FormData;
 }
 
 type Handler = unknown;
@@ -141,6 +144,7 @@ export const testOptions = (): OptionsDTO => ({
     deviceStatuses: [...DEVICE_STATUSES],
     sessionStatuses: [...SESSION_STATUSES],
     catalogMarketStatuses: [...CATALOG_MARKET_STATUSES],
+    catalogFitments: [...CATALOG_FITMENTS],
     catalogSetLabels: [...CATALOG_SET_LABEL_VALUES],
     catalogSpecValues: [...CATALOG_SPEC_VALUES],
     catalogControlPaths: [...CATALOG_CONTROL_PATHS],
@@ -164,6 +168,7 @@ export function mockApi(stubs: Record<string, Handler>) {
       path: url.pathname.replace(/^\/api\/v1/, ''),
       query: url.searchParams,
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      ...(init?.body instanceof FormData && { form: init.body }),
     };
     calls.push(call);
     const key = `${call.method} ${call.path}`;

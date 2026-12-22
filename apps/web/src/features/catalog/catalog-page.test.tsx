@@ -82,6 +82,38 @@ describe('AC models list', () => {
     await screen.findByRole('link', { name: 'ACU**X' });
     expect(screen.queryByRole('button', { name: 'Add model' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage lists' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Import from Excel' })).not.toBeInTheDocument();
+  });
+
+  it('gives editors the import, also for an empty list', async () => {
+    const { unmount } = open('/catalog', { editor: true });
+    const link = await screen.findByRole('link', { name: 'Import from Excel' });
+    expect(link).toHaveAttribute('href', '/catalog/import');
+    unmount();
+    open('/catalog', { editor: true, api: routesWith({ 'GET /catalog/models': [] }) });
+    expect(await screen.findByText('No AC models yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Import from Excel' })).toBeInTheDocument();
+  });
+
+  it('names the last import and flags the models it did not have', async () => {
+    const last = { id: 3, fileName: 'spec.xlsx', importedAt: '2026-12-18T04:00:00.000Z' };
+    open('/catalog', {
+      api: routesWith({
+        'GET /catalog/imports': [last],
+        'GET /catalog/models': [
+          makeModel(),
+          makeModel({ id: 8, code: 'ACN**F', missingSince: last }),
+        ],
+      }),
+    });
+    expect(await screen.findByText(/Last import Dec 18, 2026/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See what changed' })).toHaveAttribute(
+      'href',
+      '/catalog/imports?import=3',
+    );
+    const row = screen.getByRole('link', { name: 'ACN**F' }).closest('tr')!;
+    expect(within(row).getByText('Not in the last file')).toBeInTheDocument();
+    expect(screen.getAllByText('Not in the last file')).toHaveLength(1);
   });
 
   it('filters by the market in the address and counts what is left', async () => {
@@ -332,6 +364,9 @@ describe('Add model', () => {
           marketStatus: 'new',
           gen: 'Gen 6',
           remark: null,
+          fitment: 'unknown',
+          remoteCode: null,
+          manualUrl: null,
           sizeIds: [1, 9],
         },
       ]),

@@ -1,7 +1,7 @@
 'use client';
 
 import { CATALOG_ID_PLACES, type CatalogIdPlace, type CatalogPeriodDTO } from '@tmt/shared';
-import { Keyboard, Replace } from 'lucide-react';
+import { FileSpreadsheet, Keyboard, Replace } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { TableCell } from '@/components/ui/table';
@@ -41,12 +41,29 @@ export function SetCells({
         <SetLabelPill label={period.set.label} />
       </TableCell>
       <TableCell className={`${CELL} px-2 text-[13px] text-muted-foreground`}>
-        <span className="flex items-start gap-1.5">
-          <Keyboard aria-hidden className="mt-0.5 size-4 flex-none" />
-          {t('Typed by {name}', { name: period.recordedBy?.displayName ?? t('Unknown') })}
-        </span>
+        <SetSource period={period} />
       </TableCell>
     </>
+  );
+}
+
+/** Who typed the set, or the Excel file it came from. */
+function SetSource({ period }: { period: CatalogPeriodDTO }) {
+  const t = useT();
+  const name = period.recordedBy?.displayName ?? t('Unknown');
+  const fromFile = period.source === 'workbook';
+  const Icon = fromFile ? FileSpreadsheet : Keyboard;
+  return (
+    <span className="flex items-start gap-1.5">
+      <Icon aria-hidden className="mt-0.5 size-4 flex-none" />
+      <span className="[overflow-wrap:anywhere]">
+        {!fromFile
+          ? t('Typed by {name}', { name })
+          : period.import
+            ? t('Excel file {file}, imported by {name}', { file: period.import.fileName, name })
+            : t('Excel file, imported by {name}', { name })}
+      </span>
+    </span>
   );
 }
 

@@ -9,6 +9,7 @@ export const ALL_TABLES = [
   'catalog_classes',
   'catalog_sizes',
   'catalog_models',
+  'catalog_imports',
   'stand_issues',
   'stand_events',
   'stand_requests',

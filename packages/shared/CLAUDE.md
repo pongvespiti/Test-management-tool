@@ -30,6 +30,13 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).
+- Excel import of the catalog (`schemas/catalog-import.ts`, `dto-catalog-import.ts`, `logic/catalog/import/`):
+  `workbook.ts` (what the reader returns), `types.ts` (state of the catalog, writes), `compare.ts`
+  (`compareCatalogImport(file, state, decisions)`, the only comparison; preview and confirm both call it), one file per
+  part: `columns.ts`, `models.ts`, `fields.ts`, `cells.ts`, `id-options.ts` (choices) and `id-answers.ts` (answers,
+  labels), `statuses.ts`; `summary.ts` (what was imported, fingerprint). First rule everywhere: what the last file said
+  already changes nothing and asks nothing, so `test/catalog-import-random.test.ts` must stay green after any change.
+  That includes the model code: a model with a new code in TMT is found by `workbookFields.code`.
 - Record ids: use `idSchema` / `idCsv` (up to `MAX_ID`, the 32-bit limit of the database), never a bare positive number.
 - Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).

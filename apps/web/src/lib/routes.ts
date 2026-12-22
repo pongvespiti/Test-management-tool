@@ -50,6 +50,10 @@ export const routes = {
   catalog: '/catalog',
   /** Function support: the declared spec of all models. */
   catalogFunctions: '/catalog/functions',
+  /** Import the model workbook: Upload, Check, Done. */
+  catalogImport: '/catalog/import',
+  /** Past imports, or what one of them changed. */
+  catalogImports: (importId?: Id) => `/catalog/imports${toQueryString({ import: importId })}`,
   catalogModel: (modelId: Id, tab?: 'functions' | 'classes' | 'status' | 'history') =>
     `/catalog/${modelId}${toQueryString({ tab: tab === 'functions' ? undefined : tab })}`,
   /** History of a model, only the changes of one class. */

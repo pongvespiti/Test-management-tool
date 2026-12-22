@@ -33,6 +33,11 @@ export function catalogIdsOf({
   return { swIndoor, swOutdoor, eepromIndoor, eepromOutdoor };
 }
 
+/** Two sets with the same key are the same set; an ID never holds a tab. */
+export function catalogIdsKey(ids: CatalogIds): string {
+  return CATALOG_ID_PLACES.map((place) => ids[place]).join('\t');
+}
+
 /** `complete`: four IDs; `partial`: at least one is missing; `none`: no set. */
 export type CatalogIdState = 'complete' | 'partial' | 'none';
 

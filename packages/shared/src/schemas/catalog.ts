@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { CATALOG_LIMITS } from '../constants';
-import { CATALOG_ENTITY_TYPES, CATALOG_MARKET_STATUSES } from '../enums';
+import { CATALOG_ENTITY_TYPES, CATALOG_FITMENTS, CATALOG_MARKET_STATUSES } from '../enums';
 import { isCatalogModelCode, normalizeCatalogCode } from '../logic/catalog/codes';
+import { isCatalogManualUrl } from '../logic/catalog/manual-url';
 import {
   hasDuplicateMarkets,
   isMarketCode,
@@ -35,12 +36,27 @@ const marketsSchema = z
 
 const marketStatusSchema = z.enum(CATALOG_MARKET_STATUSES);
 
+/** Empty = no link. */
+const manualUrlSchema = z
+  .string()
+  .trim()
+  .max(CATALOG_LIMITS.maxManualUrl)
+  .refine((v) => v === '' || isCatalogManualUrl(v), {
+    message: 'Use a link that starts with http:// or https://',
+  })
+  .transform((v) => (v === '' ? null : v))
+  .nullable()
+  .optional();
+
 const modelFields = {
   code: catalogModelCodeSchema,
   markets: marketsSchema,
   marketStatus: marketStatusSchema,
   gen: requiredLine(CATALOG_LIMITS.maxGen),
   remark: optionalLine(CATALOG_LIMITS.maxRemark),
+  fitment: z.enum(CATALOG_FITMENTS).optional(),
+  remoteCode: optionalLine(CATALOG_LIMITS.maxRemoteCode),
+  manualUrl: manualUrlSchema,
 };
 
 export const createCatalogModelSchema = z.object({
@@ -80,7 +96,12 @@ export const createCatalogClassSchema = z.object({
 export type CreateCatalogClassInput = z.infer<typeof createCatalogClassSchema>;
 
 export const updateCatalogClassSchema = z
-  .object({ marketStatus: marketStatusSchema.nullable().optional(), updatedAt })
+  .object({
+    marketStatus: marketStatusSchema.nullable().optional(),
+    /** True: the reference class of the model, instead of the one there is. False: not any more. */
+    isReference: z.boolean().optional(),
+    updatedAt,
+  })
   .refine(hasChange, { message: 'Nothing to change' });
 export type UpdateCatalogClassInput = z.infer<typeof updateCatalogClassSchema>;
 

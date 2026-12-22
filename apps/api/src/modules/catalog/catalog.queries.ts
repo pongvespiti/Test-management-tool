@@ -12,7 +12,11 @@ const USER = { select: { id: true, username: true, displayName: true } } as cons
 
 const CLASS_ORDER = SIZE_ORDER.map((size) => ({ size }));
 
+/** The import a row names: a period, or a model that is missing since. */
+export const IMPORT_REF = { select: { id: true, fileName: true, createdAt: true } } as const;
+
 export const MODEL_ROW_INCLUDE = {
+  missingSinceImport: IMPORT_REF,
   classes: {
     include: {
       size: { select: { size: true } },
@@ -26,13 +30,14 @@ const CLASS_INCLUDE = {
   size: { select: { size: true } },
   updatedBy: USER,
   periods: {
-    include: { configuration: true, createdBy: USER },
+    include: { configuration: true, createdBy: USER, import: IMPORT_REF },
     // Newest first; an unknown start is before every date.
     orderBy: { validFrom: { sort: 'desc', nulls: 'last' } },
   },
 } satisfies Prisma.CatalogClassInclude;
 
 const MODEL_DETAIL_INCLUDE = {
+  missingSinceImport: IMPORT_REF,
   createdBy: USER,
   updatedBy: USER,
   classes: { include: CLASS_INCLUDE, orderBy: CLASS_ORDER },
@@ -147,4 +152,17 @@ export async function lockClasses(tx: Tx, ids: readonly number[]): Promise<Class
 export async function lockSize(tx: Tx, id: number): Promise<SizeRow> {
   await tx.$queryRaw`SELECT id FROM catalog_sizes WHERE id = ${id} FOR UPDATE`;
   return loadSize(tx, id);
+}
+
+/**
+ * For the Excel import, which reads and writes everything: waits for the changes that are under
+ * way and keeps every new one out until the end. Reading stays possible.
+ */
+export async function lockCatalog(tx: Tx): Promise<void> {
+  await lockCodes(tx);
+  await lockSets(tx);
+  await lockFunctions(tx);
+  await tx.$executeRaw`SELECT id FROM catalog_models ORDER BY id FOR UPDATE`;
+  // The whole table: a size is added without any other lock.
+  await tx.$executeRaw`LOCK TABLE catalog_sizes IN EXCLUSIVE MODE`;
 }

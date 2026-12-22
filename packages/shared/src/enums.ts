@@ -284,6 +284,10 @@ export type DeviceTableView = (typeof DEVICE_TABLE_VIEWS)[number];
 export const CATALOG_MARKET_STATUSES = ['new', 'current', 'discontinued'] as const;
 export type CatalogMarketStatus = (typeof CATALOG_MARKET_STATUSES)[number];
 
+/** Built in or an option, as the workbook says it of a model. `unknown` = nobody said. */
+export const CATALOG_FITMENTS = ['built_in', 'option', 'unknown'] as const;
+export type CatalogFitment = (typeof CATALOG_FITMENTS)[number];
+
 /** What a history row of the product catalog is about. */
 export const CATALOG_ENTITY_TYPES = ['model', 'class', 'size', 'function', 'spec'] as const;
 export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
@@ -301,7 +305,7 @@ export const CATALOG_SET_LABEL_VALUES = ['develop', 'final'] as const;
 export type CatalogSetLabel = (typeof CATALOG_SET_LABEL_VALUES)[number];
 
 /** Where the record that a class uses a set came from. */
-export const CATALOG_PERIOD_SOURCES = ['manual'] as const;
+export const CATALOG_PERIOD_SOURCES = ['manual', 'workbook'] as const;
 export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
 
 /**
@@ -321,7 +325,7 @@ export const CATALOG_ACTIONS = [
 export type CatalogAction = (typeof CATALOG_ACTIONS)[number];
 
 /** Where a change of the product catalog came from. */
-export const CATALOG_CHANGE_SOURCES = ['manual'] as const;
+export const CATALOG_CHANGE_SOURCES = ['manual', 'workbook'] as const;
 export type CatalogChangeSource = (typeof CATALOG_CHANGE_SOURCES)[number];
 
 /** How a unit function is used. Always kept apart. */

@@ -326,7 +326,8 @@ describe('rights', () => {
       200,
     );
     const writes = Object.entries(doc.paths)
-      .filter(([url]) => url.startsWith(`${API}/catalog/`))
+      // The import sends a file: its rights are in catalog-imports.e2e-spec.ts.
+      .filter(([url]) => /\/catalog\/(?!imports)/.test(url))
       .flatMap(([, methods]) => Object.keys(methods).filter((m) => m !== 'get'));
     expect(writes).toHaveLength(WRITES.length);
   });
@@ -424,12 +425,36 @@ describe('models', () => {
           marketStatus: 'current',
           gen: 'G1',
           remark: 'Keep me',
+          fitment: 'unknown',
+          remoteCode: null,
+          manualUrl: null,
         },
         'lead',
       ],
     ]);
     expect(rows[1]!.operationId).toBe(rows[2]!.operationId);
     expect(new Set(rows.map((r) => r.operationId)).size).toBe(3);
+  });
+
+  it('keeps fitment, remote code and manual link', async () => {
+    const extra = {
+      fitment: 'option',
+      remoteCode: 'RC-12',
+      manualUrl: 'https://manuals.example.test/rc-12.pdf',
+    };
+    const model = await addModel(`${prefix()}**X`);
+    expect(model).toMatchObject({ fitment: 'unknown', remoteCode: null, manualUrl: null });
+    const url = `/catalog/models/${model.id}`;
+    const changed = expectBody<CatalogModelDetailDTO>(
+      await lead.patch(url, { updatedAt: model.updatedAt, ...extra }),
+      200,
+    );
+    expect(changed).toMatchObject({ ...extra, missingSince: null, workbookSwId: null });
+    const rows = (await history(`modelId=${model.id}`)).filter((r) => r.action === 'updated');
+    expect(Object.assign({}, ...rows.map((r) => r.after))).toEqual(extra);
+    expect(rows.map((r) => r.import)).toEqual([null, null, null]);
+    const script = { updatedAt: changed.updatedAt, manualUrl: 'javascript:alert(1)' };
+    await refused(() => lead.patch(url, script), 400, 'VALIDATION_ERROR');
   });
 
   it('writes nothing when the values are the same', async () => {

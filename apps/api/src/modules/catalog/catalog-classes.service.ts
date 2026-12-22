@@ -22,8 +22,9 @@ import {
   withCodeConflicts,
 } from './catalog-codes.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+import { clearReference, forgetWorkbookIds } from './catalog-reference.js';
 import { assertClassUnused } from './catalog-usage.js';
-import { badSize, recordChanged } from './catalog.errors.js';
+import { badSize, classRetired, recordChanged } from './catalog.errors.js';
 import { toCatalogClassDTO } from './catalog.mapper.js';
 import { loadClass, lockClass, lockCodes, lockModel } from './catalog.queries.js';
 
@@ -67,26 +68,36 @@ export class CatalogClassesService {
     });
   }
 
-  /** `marketStatus` null = as the model; not sent = no change. */
+  /**
+   * `marketStatus` null = as the model; not sent = no change. A change of the reference class also
+   * forgets the workbook IDs of the model, so that the next file is compared anew.
+   */
   async update(
     me: AuthUser,
     id: number,
-    { updatedAt, marketStatus }: UpdateCatalogClassInput,
+    { updatedAt, ...next }: UpdateCatalogClassInput,
   ): Promise<CatalogClassDTO> {
     return this.prisma.db.$transaction(async (tx) => {
       const cls = await lockClass(tx, id);
       if (cls.updatedAt.getTime() !== Date.parse(updatedAt)) {
         throw recordChanged(cls.updatedBy, cls.updatedAt);
       }
-      const [change] = updatedRows(classSubject(cls, cls.model.code), classValues(cls), {
-        marketStatus,
-      });
-      if (!change) return toCatalogClassDTO(cls);
-      await tx.catalogClass.update({
-        where: { id },
-        data: { marketStatus, updatedById: me.id },
-      });
-      await this.history.recordChange(tx, me.id, `Changed class ${cls.code}`, [change]);
+      const { isReference } = cls;
+      const [first, ...others] = updatedRows(
+        classSubject(cls, cls.model.code),
+        { ...classValues(cls), isReference },
+        next,
+      );
+      if (!first) return toCatalogClassDTO(cls);
+      if (next.isReference !== undefined && next.isReference !== isReference) {
+        if (next.isReference && (cls.retiredAt !== null || cls.model.retiredAt !== null)) {
+          throw classRetired(cls.code);
+        }
+        if (next.isReference) others.push(...(await clearReference(tx, me.id, cls.modelId)));
+        await forgetWorkbookIds(tx, me.id, cls.modelId);
+      }
+      await tx.catalogClass.update({ where: { id }, data: { ...next, updatedById: me.id } });
+      await this.history.recordChange(tx, me.id, `Changed class ${cls.code}`, [first, ...others]);
       return toCatalogClassDTO(await loadClass(tx, id));
     });
   }
@@ -116,6 +127,7 @@ export class CatalogClassesService {
       await this.history.recordChange(tx, me.id, `Deleted class ${cls.code}`, [
         deletedRow(classSubject(cls, cls.model.code), classValues(cls)),
       ]);
+      if (cls.isReference) await forgetWorkbookIds(tx, me.id, cls.modelId);
       await tx.catalogClass.delete({ where: { id } });
     });
   }

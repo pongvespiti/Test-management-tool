@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  catalogMergeLastFile,
   planCatalogMerge,
   type CatalogFunctionDTO,
   type CatalogMergeConflictDTO,
@@ -67,7 +68,14 @@ export class CatalogFunctionMergeService {
       const { target, duplicate } = await loadPair(tx, targetId, fromId);
       await lockModelsWithSpecs(tx, [targetId, fromId]);
       const specs = await loadPairSpecs(tx, targetId, fromId);
-      const { writes, unresolved } = planCatalogMerge(specs.target, specs.duplicate, choices);
+      const lastImport = await loadLastImport(tx);
+      const lastFile = catalogMergeLastFile(lastImport?.functionIds ?? [], targetId, fromId);
+      const { writes, unresolved } = planCatalogMerge(
+        specs.target,
+        specs.duplicate,
+        choices,
+        lastFile,
+      );
       if (unresolved.length > 0) {
         throw mergeChoices({ conflicts: await withModelCodes(tx, unresolved) });
       }
@@ -89,12 +97,23 @@ export class CatalogFunctionMergeService {
       await writeSpecs(tx, me.id, targetId, specs.target, writes);
       await tx.catalogSpec.deleteMany({ where: { functionId: fromId } });
       await moveHeaders(tx, duplicate, targetId);
+      if (lastImport && lastFile === 'duplicate') {
+        const functionIds = lastImport.functionIds.map((id) => (id === fromId ? targetId : id));
+        await tx.catalogImport.update({ where: { id: lastImport.id }, data: { functionIds } });
+      }
       await tx.catalogFunction.delete({ where: { id: fromId } });
       const merged = await findFunction(tx, targetId);
       return toCatalogFunctionDTO(merged!);
     });
   }
 }
+
+/** The last import, with the functions its file had a column for. */
+const loadLastImport = (db: Db) =>
+  db.catalogImport.findFirst({
+    orderBy: { id: 'desc' },
+    select: { id: true, functionIds: true },
+  });
 
 /** The two functions of a merge; only the duplicate may be retired. */
 async function loadPair(db: Db, targetId: number, fromId: number) {

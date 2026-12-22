@@ -6,7 +6,7 @@ import {
   type CatalogSetLabel,
 } from '@tmt/shared';
 import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
-import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
+import { CATALOG_FITMENT_LABELS, CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import type { TFunction } from '@/lib/i18n';
 import { PLACE_NAMES, startText } from './set-text';
 
@@ -21,7 +21,11 @@ const VALUE_ORDER = [
   'markets',
   'marketStatus',
   'gen',
+  'fitment',
+  'remoteCode',
+  'manualUrl',
   'remark',
+  'isReference',
   'retired',
 ] as const satisfies readonly (keyof CatalogHistoryValues)[];
 
@@ -37,7 +41,11 @@ const FIELD_NAMES = {
   markets: 'Markets',
   marketStatus: 'Market status',
   gen: 'Gen',
+  fitment: 'Built in or option',
+  remoteCode: 'Remote control code',
+  manualUrl: 'Manual link',
   remark: 'Note',
+  isReference: 'Reference class',
   retired: 'In use or retired',
 } as const satisfies Record<ValueKey, string>;
 
@@ -94,10 +102,11 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
         ? t('ID corrected')
         : t('Start date corrected');
     case 'updated': {
-      const key = VALUE_ORDER.find(
+      // An import and "Edit details" can change several values at once.
+      const keys = VALUE_ORDER.filter(
         (k) => entry.after?.[k] !== undefined || entry.before?.[k] !== undefined,
       );
-      return key ? fieldName(entry, key, t) : t('Changed');
+      return keys.map((key) => fieldName(entry, key, t)).join(', ') || t('Changed');
     }
   }
 }
@@ -118,6 +127,12 @@ function valueText(
   if (key === 'retired') {
     if (values.retired === undefined) return null;
     return values.retired ? t('Retired') : t('In use|catalog');
+  }
+  if (key === 'fitment') return values.fitment ? CATALOG_FITMENT_LABELS[values.fitment] : null;
+  if (key === 'isReference') {
+    // A new class is not one; only the change of it is told.
+    if (values.isReference === undefined || entry.action === 'created') return null;
+    return values.isReference ? t('Reference class') : t('Not the reference class');
   }
   if (key === 'markets') return values.markets?.join(', ') || null;
   // The size of a class is already in the subject of the row.
@@ -175,6 +190,15 @@ export function setHistoryValues(
         : null,
   };
 }
+
+/** "Excel file spec-check.xlsx" of a row an import wrote; null = typed. */
+export const importSource = (
+  { source, import: file }: Pick<CatalogHistoryEntryDTO, 'source' | 'import'>,
+  t: TFunction,
+): string | null => {
+  if (file) return t('Excel file {file}', { file: file.fileName });
+  return source === 'workbook' ? t('Import from Excel') : null;
+};
 
 /** Reason of a saved operation: the one of all its rows, or where to find the different ones. */
 export function groupReason(group: CatalogHistoryGroup, t: TFunction): string | null {

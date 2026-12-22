@@ -14,6 +14,23 @@ export interface MergeInfo extends MergeRange {
   isMaster: boolean;
 }
 
+/** A cell as ExcelJS gives it, for what its text does not tell: a formula, a date, a number format. */
+export interface RawCell {
+  value: unknown;
+  numFmt: string | undefined;
+}
+
+/** Import limits: larger sheets are cut and reported as truncated. */
+export const MAX_IMPORT_ROWS = 20_000;
+export const MAX_IMPORT_COLS = 200;
+
+/** Row and column of each cell of a range, within the rows and columns that are read. */
+export function* cellsOf(range: MergeRange): Generator<[row: number, col: number]> {
+  for (let r = range.top; r <= Math.min(range.bottom, MAX_IMPORT_ROWS); r++) {
+    for (let c = range.left; c <= Math.min(range.right, MAX_IMPORT_COLS); c++) yield [r, c];
+  }
+}
+
 const KEY_STRIDE = 16_385; // > max Excel column count
 
 function key(r: number, c: number): number {
@@ -27,6 +44,8 @@ export interface GridInit {
   rowCount: number;
   colCount: number;
   truncated: boolean;
+  /** Left out for a source that has only text (CSV). */
+  raw?: (r: number, c: number) => RawCell | null;
 }
 
 /**
@@ -42,6 +61,7 @@ export class Grid {
   readonly merges: readonly MergeRange[];
   private readonly values: Map<number, string>;
   private readonly mergeIndex: Map<number, MergeRange>;
+  private readonly rawCell: GridInit['raw'];
 
   constructor(init: GridInit) {
     this.values = init.values;
@@ -49,11 +69,10 @@ export class Grid {
     this.rowCount = init.rowCount;
     this.colCount = init.colCount;
     this.truncated = init.truncated;
+    this.rawCell = init.raw;
     this.mergeIndex = new Map();
     for (const m of init.merges) {
-      for (let r = m.top; r <= m.bottom; r++) {
-        for (let c = m.left; c <= m.right; c++) this.mergeIndex.set(key(r, c), m);
-      }
+      for (const [r, c] of cellsOf(m)) this.mergeIndex.set(key(r, c), m);
     }
   }
 
@@ -91,6 +110,12 @@ export class Grid {
     const m = this.mergeIndex.get(key(r, c));
     if (m && (m.top !== r || m.left !== c)) return '';
     return this.values.get(key(r, c)) ?? '';
+  }
+
+  /** The cell behind the text; inside a merged range the master cell. Null = nothing is known. */
+  raw(r: number, c: number): RawCell | null {
+    const m = this.merge(r, c);
+    return this.rawCell?.(m?.top ?? r, m?.left ?? c) ?? null;
   }
 
   /** The merged range containing the cell, or null. */

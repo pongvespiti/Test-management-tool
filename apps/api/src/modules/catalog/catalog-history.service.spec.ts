@@ -21,6 +21,8 @@ function historyRow(overrides: Partial<HistoryRow> = {}): HistoryRow {
     after: { gen: 'G2' },
     reason: null,
     source: 'manual',
+    importId: null,
+    import: null,
     userId: 1,
     at: new Date('2026-01-15T08:00:00.000Z'),
     user: null,
@@ -67,6 +69,24 @@ describe('CatalogHistoryService', () => {
         },
       ],
     ]);
+  });
+
+  it('writes the rows of an import with it, and its line also without a row', async () => {
+    const file = { id: 7, fileName: 'models.xlsx' };
+    const row = deletedRow(classSubject(catalogClassRow(25), 'ACU**X'), { size: 25 });
+    await service.recordImport(mock.db, 4, file, [row]);
+    await service.recordImport(mock.db, 4, file, []);
+    expect(mock.db.catalogChange.createMany).toHaveBeenCalledTimes(1);
+    expect(mock.db.catalogChange.createMany.mock.calls[0]![0]!.data).toMatchObject([
+      { source: 'workbook', importId: 7, userId: 4 },
+    ]);
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(log.mock.calls[1]![1]).toMatchObject({
+      entityType: 'catalog_import',
+      entityId: 7,
+      action: 'imported',
+      summary: 'Imported AC models from models.xlsx',
+    });
   });
 
   it('filters by what is given only, newest first', async () => {

@@ -87,7 +87,7 @@ async function seedModel(
   sizeIds: ReadonlyMap<number, number>,
   userId: number,
 ): Promise<void> {
-  const { sizes, classStatus, classSets, ...fields } = demo;
+  const { sizes, classStatus, classSets, referenceSize, ...fields } = demo;
   const values = { ...fields, remark: fields.remark ?? null };
   const audit = { createdById: userId, updatedById: userId };
   const model = await tx.catalogModel.create({
@@ -106,6 +106,7 @@ async function seedModel(
   for (const size of sizes) {
     const code = catalogClassCode(model.code, size);
     const marketStatus = classStatus?.[size] ?? null;
+    const isReference = size === referenceSize;
     const cls = await tx.catalogClass.create({
       data: {
         modelId: model.id,
@@ -113,13 +114,14 @@ async function seedModel(
         code,
         codeKey: catalogCodeKey(code),
         marketStatus,
+        isReference,
         ...audit,
       },
     });
     await tx.catalogChange.create({
       data: created(
         { ...row, classId: cls.id, entityType: 'class', entityId: cls.id },
-        { code, size, marketStatus },
+        { code, size, marketStatus, ...(isReference && { isReference }) },
       ),
     });
     withSets.push({ id: cls.id, sets: classSets?.[size] ?? [] });

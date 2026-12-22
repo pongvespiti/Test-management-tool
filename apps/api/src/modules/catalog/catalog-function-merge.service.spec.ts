@@ -135,6 +135,34 @@ describe('CatalogFunctionMergeService', () => {
   });
 
   it.each([
+    ['the target', [1, 2], 'read_write', null],
+    ['only the duplicate', [2, 7], 'read_only', [1, 7]],
+  ] as const)(
+    'when the last file had %s, its workbook value stays and the import is kept right',
+    async (_side, functionIds, workbookValue, updated) => {
+      mock.db.catalogImport.findFirst.mockResolvedValue({
+        id: 9,
+        functionIds: [...functionIds],
+      } as never);
+      specs(
+        catalogSpecRow(1, 1, 'app', 'read_write', { workbookValue: 'read_write' }),
+        catalogSpecRow(2, 2, 'app', 'read_only', { workbookValue: 'read_only' }),
+      );
+      // The value that is chosen is the one of the other side.
+      const value = workbookValue === 'read_only' ? 'read_write' : 'read_only';
+      const choices = [{ modelId: 1, controlPath: 'app' as const, value } as const];
+      await service.merge(me, 1, { fromId: 2, choices });
+      expect(mock.db.catalogSpec.updateMany.mock.calls[0]![0]!.data).toMatchObject({
+        value,
+        workbookValue,
+      });
+      expect(mock.db.catalogImport.update.mock.calls.map(([a]) => a)).toEqual(
+        updated ? [{ where: { id: 9 }, data: { functionIds: updated } }] : [],
+      );
+    },
+  );
+
+  it.each([
     ['itself', 1, 1, CATALOG_ERRORS.mergeSelf],
     ['an unknown duplicate', 1, 9, 'BAD_CATALOG_FUNCTION'],
     ['an unknown target', 9, 2, 'CATALOG_FUNCTION_NOT_FOUND'],

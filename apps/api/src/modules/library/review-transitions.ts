@@ -4,19 +4,12 @@
  */
 import type { Prisma, TestCase } from '@tmt/database';
 import { displayId, type ReviewDecision } from '@tmt/shared';
+import { chunked } from '../../common/lists/chunked.js';
 import type { Db } from '../../prisma/prisma.service.js';
 import { versionData } from './library.mapper.js';
 
-/** Rows per multi-row insert (keeps statements far below PostgreSQL's parameter limit). */
-const CHUNK = 500;
 /** Same cap as ActivityService. */
 const MAX_SUMMARY = 1000;
-
-function chunked<T>(rows: readonly T[]): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < rows.length; i += CHUNK) out.push(rows.slice(i, i + CHUNK));
-  return out;
-}
 
 /** Stores one `test_case_versions` row per changed case (with the case's current version). */
 export async function insertVersions(

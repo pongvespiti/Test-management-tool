@@ -21,7 +21,12 @@
   `catalog_class_configurations` = periods of a class). It needs the extension `btree_gist`. Prisma does not know the
   exclusion constraint and the two checks: they live in the SQL and are tested in `apps/api/test/catalog-sets-db.e2e-spec.ts`.
   `20261224000000_catalog_functions` (round 3a: `catalog_functions`, `catalog_function_headers`, `catalog_specs` = declared
-  spec of a model per function and control path; a missing row means `unknown`).
+  spec of a model per function and control path; a missing row means `unknown`),
+  `20261225000000_catalog_imports` (round 3b: `catalog_imports` = one row per confirmed Excel import with file name, sha256,
+  counts, decisions, changes and `function_ids` (a merge reads it); the file itself is not stored. What the last file said, next to the value of TMT:
+  `catalog_models.workbook_sw_id|workbook_eeprom_id|workbook_fields` and `catalog_specs.workbook_value`;
+  `catalog_models.missing_since_import_id`; `catalog_classes.is_reference`, at most one per model by the partial unique
+  index `catalog_classes_reference_key`; `import_id` on periods and history rows).
 - JSON columns used for presentation data: `projects.device_table_settings`, `projects.release_gate`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`

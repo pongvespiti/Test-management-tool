@@ -6,6 +6,8 @@ import { CatalogFunctionsController } from './catalog-functions.controller.js';
 import { CatalogFunctionsService } from './catalog-functions.service.js';
 import { CatalogHistoryController } from './catalog-history.controller.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+import { CatalogImportsController } from './catalog-imports.controller.js';
+import { CatalogImportsService } from './catalog-imports.service.js';
 import { CatalogModelsController } from './catalog-models.controller.js';
 import { CatalogModelsService } from './catalog-models.service.js';
 import { CatalogSetsController } from './catalog-sets.controller.js';
@@ -17,7 +19,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
 
 /**
  * Product catalog: AC models, their classes, sizes and SW/EEPROM sets, unit functions with the
- * declared spec, and the history of every change.
+ * declared spec, their Excel import, and the history of every change.
  */
 @Module({
   controllers: [
@@ -27,6 +29,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogSizesController,
     CatalogFunctionsController,
     CatalogSpecsController,
+    CatalogImportsController,
     CatalogHistoryController,
   ],
   providers: [
@@ -37,6 +40,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogFunctionsService,
     CatalogFunctionMergeService,
     CatalogSpecsService,
+    CatalogImportsService,
     CatalogHistoryService,
   ],
 })
