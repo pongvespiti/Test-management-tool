@@ -14,6 +14,12 @@ export const qk = {
     ['device-library-rename-preview', projectId, target] as const,
   unlistedValues: (projectId: number) => ['device-library-unlisted', projectId] as const,
 
+  catalog: ['catalog'] as const,
+  catalogModels: ['catalog', 'models'] as const,
+  catalogModel: (modelId: number) => ['catalog', 'model', modelId] as const,
+  catalogSizes: ['catalog', 'sizes'] as const,
+  catalogHistory: (params: object) => ['catalog', 'history', params] as const,
+
   projects: ['projects'] as const,
   project: (projectId: number) => ['projects', projectId] as const,
   members: (projectId: number) => ['members', projectId] as const,

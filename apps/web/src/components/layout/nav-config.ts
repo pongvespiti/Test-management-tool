@@ -1,4 +1,5 @@
 import {
+  AirVent,
   Bug,
   ChartColumn,
   CirclePlay,
@@ -37,9 +38,18 @@ export interface NavItem {
 export interface NavSection {
   title: string;
   items: NavItem[];
+  /** The pages are shared by every project (shown beside the title). */
+  allProjects?: boolean;
 }
 
-/** Sidebar of a project: six groups (2026-11-25 menu design); items a role cannot use are hidden. */
+/** The product catalog: one list for all projects, so it has its place with or without a project. */
+export const PRODUCTS_NAV: NavSection = {
+  title: 'Products',
+  allProjects: true,
+  items: [{ label: 'AC models', href: routes.catalog, icon: AirVent }],
+};
+
+/** Sidebar of a project: seven groups (2026-11-25 menu design, Products added 2026-12-22); items a role cannot use are hidden. */
 export function projectNav(projectId: number, can: (permission: string) => boolean): NavSection[] {
   const settings = routes.settingsGeneral(projectId);
   return [
@@ -101,6 +111,7 @@ export function projectNav(projectId: number, can: (permission: string) => boole
         { label: 'Case reviews', href: routes.reviews(projectId), icon: ClipboardCheck },
       ],
     },
+    PRODUCTS_NAV,
     {
       title: 'Project settings',
       items: [
@@ -156,7 +167,7 @@ export function navSections(
   isTechnician = false,
 ): NavSection[] {
   if (isTechnician) return [TECHNICIAN_NAV];
-  const sections = projectId ? projectNav(projectId, can) : [WORKSPACE_NAV];
+  const sections = projectId ? projectNav(projectId, can) : [PRODUCTS_NAV, WORKSPACE_NAV];
   return isAdmin ? [...sections, ADMIN_NAV] : sections;
 }
 

@@ -40,6 +40,11 @@ export const API_TAGS = [
     description:
       'Lab-wide test stands: which model is installed where, bookings, and install / uninstall requests to technicians.',
   },
+  {
+    name: 'Product catalog',
+    description:
+      'AC models, their classes and sizes, shared by all projects. Everybody but technicians reads; administrators and the leads and managers of any project edit.',
+  },
   { name: 'Collaboration', description: 'Comments, attachments and activity.' },
   { name: 'Reports', description: 'Dashboard and reports.' },
   { name: 'Report templates', description: 'Controlled Excel report templates.' },
@@ -1770,5 +1775,129 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Delete a stand with its bookings and requests',
     success: 204,
     response: 'void',
+  },
+
+  // ---- Product catalog
+  'GET /api/v1/catalog/models': {
+    tag: 'Product catalog',
+    summary: 'Every AC model with its classes, retired ones included',
+    success: 200,
+    response: 'CatalogModelDTO[]',
+  },
+  'GET /api/v1/catalog/models/{modelId}': {
+    tag: 'Product catalog',
+    summary: 'One model with its classes',
+    success: 200,
+    response: 'CatalogModelDetailDTO',
+  },
+  'POST /api/v1/catalog/models': {
+    tag: 'Product catalog',
+    summary: 'Add a model, with a class for each size in `sizeIds`',
+    notes:
+      'The code holds `**` once in the place of the size. Codes are compared in upper case without spaces, `-` and `/`.',
+    success: 201,
+    response: 'CatalogModelDetailDTO',
+  },
+  'PATCH /api/v1/catalog/models/{modelId}': {
+    tag: 'Product catalog',
+    summary: 'Change a model',
+    notes:
+      'Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first. A new code renames every class of the model, retired ones included.',
+    success: 200,
+    response: 'CatalogModelDetailDTO',
+  },
+  'DELETE /api/v1/catalog/models/{modelId}': {
+    tag: 'Product catalog',
+    summary: 'Delete a model with its classes',
+    notes: 'The history stays.',
+    success: 204,
+    response: 'void',
+  },
+  'POST /api/v1/catalog/models/{modelId}/retire': {
+    tag: 'Product catalog',
+    summary: 'Take a model out of the pick lists',
+    success: 200,
+    response: 'CatalogModelDetailDTO',
+  },
+  'POST /api/v1/catalog/models/{modelId}/restore': {
+    tag: 'Product catalog',
+    summary: 'Bring a retired model back',
+    success: 200,
+    response: 'CatalogModelDetailDTO',
+  },
+  'POST /api/v1/catalog/models/{modelId}/classes': {
+    tag: 'Product catalog',
+    summary: 'Add a class to a model',
+    notes: '`marketStatus` null = as the model.',
+    success: 201,
+    response: 'CatalogClassDTO',
+  },
+  'PATCH /api/v1/catalog/classes/{classId}': {
+    tag: 'Product catalog',
+    summary: 'Change the market status of a class',
+    notes:
+      '`marketStatus` null = as the model. Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first.',
+    success: 200,
+    response: 'CatalogClassDTO',
+  },
+  'DELETE /api/v1/catalog/classes/{classId}': {
+    tag: 'Product catalog',
+    summary: 'Delete a class',
+    notes: 'The history stays.',
+    success: 204,
+    response: 'void',
+  },
+  'POST /api/v1/catalog/classes/{classId}/retire': {
+    tag: 'Product catalog',
+    summary: 'Take a class out of the pick lists',
+    success: 200,
+    response: 'CatalogClassDTO',
+  },
+  'POST /api/v1/catalog/classes/{classId}/restore': {
+    tag: 'Product catalog',
+    summary: 'Bring a retired class back',
+    success: 200,
+    response: 'CatalogClassDTO',
+  },
+  'GET /api/v1/catalog/sizes': {
+    tag: 'Product catalog',
+    summary: 'Sizes that classes are made of, with the number of models using each',
+    success: 200,
+    response: 'CatalogSizeDTO[]',
+  },
+  'POST /api/v1/catalog/sizes': {
+    tag: 'Product catalog',
+    summary: 'Add a size',
+    success: 201,
+    response: 'CatalogSizeDTO',
+  },
+  'DELETE /api/v1/catalog/sizes/{sizeId}': {
+    tag: 'Product catalog',
+    summary: 'Delete a size that no class uses',
+    notes:
+      'Retired classes count too: 409 `CATALOG_IN_USE` with the number of models. Retire the size instead.',
+    success: 204,
+    response: 'void',
+  },
+  'POST /api/v1/catalog/sizes/{sizeId}/retire': {
+    tag: 'Product catalog',
+    summary: 'Take a size out of the pick lists',
+    notes: 'Classes that have the size keep it.',
+    success: 200,
+    response: 'CatalogSizeDTO',
+  },
+  'POST /api/v1/catalog/sizes/{sizeId}/restore': {
+    tag: 'Product catalog',
+    summary: 'Bring a retired size back',
+    success: 200,
+    response: 'CatalogSizeDTO',
+  },
+  'GET /api/v1/catalog/history': {
+    tag: 'Product catalog',
+    summary: 'History of the catalog, newest first',
+    notes:
+      'One row per changed value; the rows saved together share an `operationId`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
+    success: 200,
+    response: 'CatalogHistoryEntryDTO[]',
   },
 };

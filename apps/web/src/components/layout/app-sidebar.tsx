@@ -1,5 +1,6 @@
 'use client';
 
+import { Globe } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -26,11 +27,17 @@ function SidebarSection({
       {/* Thai has no capitals and stacked vowel marks need room: larger, no letter spacing. */}
       <div
         className={cn(
-          'px-3 pt-4 pb-1.5 font-bold text-muted-foreground',
+          'flex items-center gap-1.5 px-3 pt-4 pb-1.5 font-bold text-muted-foreground',
           locale === 'th' ? 'text-xs' : 'text-[11px] tracking-[0.06em] uppercase',
         )}
       >
         {t(section.title)}
+        {section.allProjects && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-normal tracking-normal normal-case">
+            <Globe aria-hidden className="size-3" />
+            {t('all projects')}
+          </span>
+        )}
       </div>
       <ul className="flex flex-col gap-0.5">
         {section.items.map((item) => {

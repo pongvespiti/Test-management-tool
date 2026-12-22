@@ -1,0 +1,159 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  CatalogClassDTO,
+  CatalogHistoryEntryDTO,
+  CatalogHistoryQuery,
+  CatalogModelDetailDTO,
+  CatalogModelDTO,
+  CatalogSizeDTO,
+  CreateCatalogClassInput,
+  CreateCatalogModelInput,
+  CreateCatalogSizeInput,
+  UpdateCatalogClassInput,
+  UpdateCatalogModelInput,
+} from '@tmt/shared';
+import { api } from './client';
+import { exceptUnder, qk } from './keys';
+
+/** The product catalog: AC models, their classes and the list of sizes, shared by all projects. */
+
+const modelPath = (modelId: number) => `/catalog/models/${modelId}`;
+const sizePath = (sizeId: number) => `/catalog/sizes/${sizeId}`;
+const classPath = (classId: number) => `/catalog/classes/${classId}`;
+
+/** Every model, retired ones included (the page filters). */
+export function useCatalogModels() {
+  return useQuery({
+    queryKey: qk.catalogModels,
+    queryFn: () => api.get<CatalogModelDTO[]>('/catalog/models'),
+  });
+}
+
+export function useCatalogModel(modelId: number | null) {
+  return useQuery({
+    queryKey: qk.catalogModel(modelId ?? 0),
+    queryFn: () => api.get<CatalogModelDetailDTO>(modelPath(modelId!)),
+    enabled: modelId !== null,
+  });
+}
+
+/** The class sizes models can have, retired ones included. */
+export function useCatalogSizes(enabled = true) {
+  return useQuery({
+    queryKey: qk.catalogSizes,
+    queryFn: () => api.get<CatalogSizeDTO[]>('/catalog/sizes'),
+    enabled,
+  });
+}
+
+/** Changes, newest first: of one model, one kind of entry or one entry. */
+export function useCatalogHistory(params: CatalogHistoryQuery) {
+  return useQuery({
+    queryKey: qk.catalogHistory(params),
+    queryFn: () =>
+      api.get<CatalogHistoryEntryDTO[]>('/catalog/history', {
+        modelId: params.modelId,
+        entityType: params.entityType,
+        entityId: params.entityId,
+      }),
+  });
+}
+
+/**
+ * A change to the catalog; every catalog query refreshes afterwards. Also after a failure: a 409
+ * means somebody else was faster, so what the page shows is old.
+ */
+function useCatalogMutation<TInput, TOutput>(mutationFn: (input: TInput) => Promise<TOutput>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.catalog }),
+  });
+}
+
+export function useCreateCatalogModel() {
+  return useCatalogMutation((body: CreateCatalogModelInput) =>
+    api.post<CatalogModelDetailDTO>('/catalog/models', body),
+  );
+}
+
+export function useUpdateCatalogModel(modelId: number) {
+  return useCatalogMutation((body: UpdateCatalogModelInput) =>
+    api.patch<CatalogModelDetailDTO>(modelPath(modelId), body),
+  );
+}
+
+export function useRetireCatalogModel() {
+  return useCatalogMutation((modelId: number) =>
+    api.post<CatalogModelDetailDTO>(`${modelPath(modelId)}/retire`),
+  );
+}
+
+export function useRestoreCatalogModel() {
+  return useCatalogMutation((modelId: number) =>
+    api.post<CatalogModelDetailDTO>(`${modelPath(modelId)}/restore`),
+  );
+}
+
+export function useDeleteCatalogModel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (modelId: number) => api.delete<void>(modelPath(modelId)),
+    // Its own page is still open: asking for the deleted model again would answer 404.
+    onSuccess: (_result, modelId) =>
+      queryClient.invalidateQueries({
+        queryKey: qk.catalog,
+        predicate: exceptUnder(qk.catalogModel(modelId)),
+      }),
+  });
+}
+
+export function useCreateCatalogSize() {
+  return useCatalogMutation((body: CreateCatalogSizeInput) =>
+    api.post<CatalogSizeDTO>('/catalog/sizes', body),
+  );
+}
+
+export function useRetireCatalogSize() {
+  return useCatalogMutation((sizeId: number) =>
+    api.post<CatalogSizeDTO>(`${sizePath(sizeId)}/retire`),
+  );
+}
+
+export function useRestoreCatalogSize() {
+  return useCatalogMutation((sizeId: number) =>
+    api.post<CatalogSizeDTO>(`${sizePath(sizeId)}/restore`),
+  );
+}
+
+export function useDeleteCatalogSize() {
+  return useCatalogMutation((sizeId: number) => api.delete<void>(sizePath(sizeId)));
+}
+
+export function useAddCatalogClass(modelId: number) {
+  return useCatalogMutation((body: CreateCatalogClassInput) =>
+    api.post<CatalogClassDTO>(`${modelPath(modelId)}/classes`, body),
+  );
+}
+
+export function useUpdateCatalogClass(classId: number) {
+  return useCatalogMutation((body: UpdateCatalogClassInput) =>
+    api.patch<CatalogClassDTO>(classPath(classId), body),
+  );
+}
+
+export function useRetireCatalogClass() {
+  return useCatalogMutation((classId: number) =>
+    api.post<CatalogClassDTO>(`${classPath(classId)}/retire`),
+  );
+}
+
+export function useRestoreCatalogClass() {
+  return useCatalogMutation((classId: number) =>
+    api.post<CatalogClassDTO>(`${classPath(classId)}/restore`),
+  );
+}
+
+export function useDeleteCatalogClass() {
+  return useCatalogMutation((classId: number) => api.delete<void>(classPath(classId)));
+}

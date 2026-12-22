@@ -17,6 +17,7 @@ import { ProjectsModule } from './modules/projects/projects.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { AutomationModule } from './modules/automation/automation.module.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CollabModule } from './modules/collab/collab.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { DefectsModule } from './modules/defects/defects.module.js';
@@ -60,6 +61,7 @@ const FEATURE_MODULES = [
   MyWorkModule,
   DevicesModule,
   StandsModule,
+  CatalogModule,
   NotificationsModule,
   TopicsModule,
   DimensionsModule,

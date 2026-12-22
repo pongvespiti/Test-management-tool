@@ -26,3 +26,4 @@ export * from './devices';
 export * from './reviews';
 export * from './test-plan';
 export * from './options';
+export * from './catalog';

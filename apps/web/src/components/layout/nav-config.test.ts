@@ -19,6 +19,7 @@ describe('navigation config', () => {
       ['Planning', ['Releases', 'Team']],
       ['Lab', ['Devices', 'Test stands']],
       ['Library', ['Test cases', 'Requirements', 'Shared steps', 'Case sets', 'Case reviews']],
+      ['Products', ['AC models']],
       ['Project settings', ['Members', 'Suites & fields', 'Settings']],
     ]);
   });
@@ -46,15 +47,30 @@ describe('navigation config', () => {
     expect(all.map((i) => i.label)).not.toContain('Device library');
   });
 
+  it('marks the shared products and keeps a model page under AC models', () => {
+    const products = projectNav(3, ALL).find((s) => s.title === 'Products')!;
+    expect(products.allProjects).toBe(true);
+    expect(products.items[0]!.href).toBe('/catalog');
+    expect(isNavItemActive('/catalog/7', products.items[0]!)).toBe(true);
+    expect(projectNav(3, ALL).filter((s) => s.allProjects)).toHaveLength(1);
+  });
+
   it('shows technicians the test stands only', () => {
     const sections = navSections(3, false, ALL, true);
     expect(sections.map((s) => s.title)).toEqual(['Lab']);
     expect(sections[0]!.items.map((i) => [i.label, i.href])).toEqual([['Test stands', '/stands']]);
   });
 
-  it('shows the workspace outside projects and the admin section to admins only', () => {
-    expect(navSections(null, false, ALL).map((s) => s.title)).toEqual(['Workspace']);
-    expect(navSections(null, true, ALL).map((s) => s.title)).toEqual(['Workspace', 'Admin']);
+  it('shows the products first, then the workspace outside projects, and the admin section to admins only', () => {
+    expect(navSections(null, false, ALL).map((s) => s.title)).toEqual([
+      'Products',
+      'Workspace',
+    ]);
+    expect(navSections(null, true, ALL).map((s) => s.title)).toEqual([
+      'Products',
+      'Workspace',
+      'Admin',
+    ]);
     expect(
       navSections(3, true, ALL)
         .map((s) => s.title)

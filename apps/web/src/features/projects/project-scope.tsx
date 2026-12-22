@@ -1,15 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useParams, usePathname } from 'next/navigation';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useProjectById } from '@/services/projects';
-import { routes } from '@/lib/routes';
-import { setLastProjectId } from '@/lib/storage';
+import { isUnder, routes } from '@/lib/routes';
+import { getLastProjectId, setLastProjectId } from '@/lib/storage';
 import { ProjectProvider } from '@/providers/project-provider';
 
 /** `projectId` route param → positive integer, `null` when absent, `NaN` when malformed. */
@@ -24,16 +24,44 @@ function useRouteProjectId(): number | null {
   return parseProjectId(params?.projectId);
 }
 
+const noSubscription = () => () => {};
+
+/**
+ * The last opened project on the catalog pages, `null` anywhere else. Read only after mount: the
+ * server cannot know it. Test stands keep their menu without a project.
+ */
+function useRememberedProjectId(): number | null {
+  const onCatalog = isUnder(usePathname(), routes.catalog);
+  const lastId = useSyncExternalStore(noSubscription, getLastProjectId, () => null);
+  return onCatalog ? lastId : null;
+}
+
+const refused = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 403 || error.status === 404);
+
 /**
  * Wraps the whole signed-in area: when the URL is inside `/projects/[projectId]`, the project is
- * loaded and provided to the app shell (sidebar, switcher) and the pages.
+ * loaded and provided to the app shell (sidebar, switcher) and the pages. The catalog is shared by
+ * all projects and keeps the menu of the project the person came from; when that project is gone
+ * or no longer theirs, the menu without a project shows instead, without a message.
  */
 export function ProjectScope({ children }: { children: ReactNode }) {
-  const projectId = useRouteProjectId();
+  const routeId = useRouteProjectId();
+  const rememberedId = useRememberedProjectId();
+  const projectId = routeId ?? rememberedId;
   const valid = projectId !== null && !Number.isNaN(projectId);
   const project = useProjectById(valid ? projectId : null);
+  // After a refused refetch the query still holds the old data.
+  const forget = routeId === null && refused(project.error);
+
+  useEffect(() => {
+    if (forget) setLastProjectId(null);
+  }, [forget]);
+
   return (
-    <ProjectProvider project={valid ? (project.data ?? null) : null}>{children}</ProjectProvider>
+    <ProjectProvider project={valid && !forget ? (project.data ?? null) : null}>
+      {children}
+    </ProjectProvider>
   );
 }
 
@@ -49,8 +77,7 @@ export function ProjectGate({ children }: { children: ReactNode }) {
   }, [project.data]);
 
   useEffect(() => {
-    const status = project.error instanceof ApiError ? project.error.status : null;
-    if (status === 403 || status === 404) setLastProjectId(null);
+    if (refused(project.error)) setLastProjectId(null);
   }, [project.error]);
 
   if (!valid || project.isError) {

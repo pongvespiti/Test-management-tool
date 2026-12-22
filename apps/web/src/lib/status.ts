@@ -5,6 +5,7 @@
  */
 import {
   type CasePriority,
+  type CatalogMarketStatus,
   type TopicJudgement,
   type CaseStatus,
   type DefectPriority,
@@ -186,4 +187,11 @@ export const TOPIC_JUDGEMENT_TONES: Record<TopicJudgement, Tone> = {
   not_pass: { fg: '#C92A2A', bg: '#FFF5F5' },
   in_progress: { fg: '#E67700', bg: '#FFF9DB' },
   not_started: { fg: '#495057', bg: '#F1F3F5' },
+};
+
+/** Market status of an AC model; the pill also carries an icon, so colour is never the only sign. */
+export const CATALOG_MARKET_STATUS_TONES: Record<CatalogMarketStatus, Tone> = {
+  new: BLUE,
+  current: GRAY,
+  discontinued: { ...OUTLINE, dashed: false },
 };

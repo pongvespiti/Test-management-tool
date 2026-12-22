@@ -22,6 +22,7 @@ const FORBIDDEN_NOTE: Record<string, string> = {
   tester: 'Needs the tester role in the project',
   lead: 'Needs the lead role in the project',
   admin: 'System administrators only',
+  'catalog editor': 'Needs an administrator, or a lead or manager of any project',
 };
 
 /** `GET /api/v1/x` — the key of `ROUTE_DOCS`. */

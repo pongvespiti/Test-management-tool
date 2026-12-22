@@ -1,11 +1,13 @@
 import { applyDecorators, SetMetadata, UseGuards } from '@nestjs/common';
 import { ApiExtension } from '@nestjs/swagger';
-import { requiredRole, type PermissionKey } from '@tmt/shared';
+import { requiredRole, type CatalogRights, type PermissionKey } from '@tmt/shared';
 import { AdminGuard } from '../guards/admin.guard.js';
+import { CatalogAccessGuard } from '../guards/catalog-access.guard.js';
 import { ProjectAccessGuard } from '../guards/project-access.guard.js';
 
 import {
   ALLOW_PENDING_PASSWORD,
+  CATALOG_PERMISSION,
   IS_PUBLIC,
   PROJECT_PERMISSION,
   SESSION_ONLY,
@@ -33,6 +35,24 @@ export const ProjectPermission = (permission: PermissionKey) =>
     UseGuards(ProjectAccessGuard),
     // The 403 response is added to the document from this role (see openapi.enrich.ts).
     ApiExtension('x-min-role', requiredRole(permission)),
+  );
+
+/** Who has a catalog right, as the API reference shows it. Technicians are refused everywhere. */
+const CATALOG_ROLES: Record<keyof CatalogRights, string> = {
+  read: 'user',
+  edit: 'catalog editor',
+};
+
+/**
+ * Requires a right in the product catalog, which belongs to no project (see `catalogRights` in
+ * @tmt/shared): everybody but technicians reads; admins and the leads and managers of any project
+ * edit.
+ */
+export const CatalogPermission = (right: keyof CatalogRights) =>
+  applyDecorators(
+    SetMetadata(CATALOG_PERMISSION, right),
+    UseGuards(CatalogAccessGuard),
+    ApiExtension('x-min-role', CATALOG_ROLES[right]),
   );
 
 /**

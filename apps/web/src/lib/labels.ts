@@ -49,6 +49,13 @@ export const CASE_TEMPLATE_LABELS = localised({
   steps: 'Steps|template',
 } satisfies Record<shared.CaseTemplate, string>);
 
+/** Where an AC model stands in the market (the statuses come from GET /options). */
+export const CATALOG_MARKET_STATUS_LABELS = localised({
+  new: 'New|market',
+  current: 'Current|market',
+  discontinued: 'Discontinued|market',
+} satisfies Record<shared.CatalogMarketStatus, string>);
+
 /** What a defect picture shows (the roles come from the API; the words are the web's). */
 export function attachmentRoleLabel(role: shared.AttachmentRole): string {
   return role === 'expected_screen'

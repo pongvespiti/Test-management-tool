@@ -46,6 +46,11 @@ export const routes = {
   /** Printable QR stickers for the stands. */
   standStickers: '/stands/stickers',
 
+  /** AC models, one list for all projects. */
+  catalog: '/catalog',
+  catalogModel: (modelId: Id, tab?: 'classes' | 'status' | 'history') =>
+    `/catalog/${modelId}${toQueryString({ tab: tab === 'classes' ? undefined : tab })}`,
+
   project,
   dashboard: project,
   plans: (projectId: Id) => `${project(projectId)}/plans`,

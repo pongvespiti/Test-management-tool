@@ -1,0 +1,91 @@
+import type { CatalogClass, CatalogModel } from '@tmt/database';
+import {
+  catalogRefNo,
+  type CatalogClassDTO,
+  type CatalogClassRefDTO,
+  type CatalogHistoryEntryDTO,
+  type CatalogHistoryValues,
+  type CatalogModelDetailDTO,
+  type CatalogModelDTO,
+  type CatalogSizeDTO,
+} from '@tmt/shared';
+import { iso } from '../../common/users/user-refs.js';
+import type { HistoryRow } from './catalog-history.queries.js';
+import type { ClassRow, ModelDetailRow, ModelRow, SizeRow } from './catalog.queries.js';
+
+function toClassRef(c: CatalogClass & { size: { size: number } }): CatalogClassRefDTO {
+  return {
+    id: c.id,
+    sizeId: c.sizeId,
+    size: c.size.size,
+    code: c.code,
+    marketStatus: c.marketStatus,
+    retiredAt: iso(c.retiredAt),
+  };
+}
+
+function modelFields(m: CatalogModel): Omit<CatalogModelDTO, 'classes'> {
+  return {
+    id: m.id,
+    refNo: catalogRefNo(m.refNo),
+    code: m.code,
+    markets: m.markets,
+    marketStatus: m.marketStatus,
+    gen: m.gen,
+    remark: m.remark,
+    retiredAt: iso(m.retiredAt),
+    updatedAt: m.updatedAt.toISOString(),
+  };
+}
+
+export function toCatalogModelDTO(m: ModelRow): CatalogModelDTO {
+  return { ...modelFields(m), classes: m.classes.map(toClassRef) };
+}
+
+export function toCatalogClassDTO(c: ClassRow): CatalogClassDTO {
+  return {
+    ...toClassRef(c),
+    modelId: c.modelId,
+    createdAt: c.createdAt.toISOString(),
+    updatedBy: c.updatedBy,
+    updatedAt: c.updatedAt.toISOString(),
+  };
+}
+
+export function toCatalogModelDetailDTO(m: ModelDetailRow): CatalogModelDetailDTO {
+  return {
+    ...modelFields(m),
+    classes: m.classes.map(toCatalogClassDTO),
+    createdBy: m.createdBy,
+    createdAt: m.createdAt.toISOString(),
+    updatedBy: m.updatedBy,
+  };
+}
+
+export function toCatalogSizeDTO(s: SizeRow): CatalogSizeDTO {
+  return { id: s.id, size: s.size, retiredAt: iso(s.retiredAt), modelCount: s._count.classes };
+}
+
+/** `size`: of the class or size the row is about (see `loadHistorySizes`). */
+export function toCatalogHistoryEntryDTO(
+  r: HistoryRow,
+  size: number | null,
+): CatalogHistoryEntryDTO {
+  return {
+    id: r.id,
+    operationId: r.operationId,
+    modelId: r.modelId,
+    modelCode: r.modelCode,
+    classId: r.classId,
+    entityType: r.entityType,
+    entityId: r.entityId,
+    size,
+    action: r.action,
+    before: r.before as CatalogHistoryValues | null,
+    after: r.after as CatalogHistoryValues | null,
+    reason: r.reason,
+    source: r.source,
+    user: r.user,
+    at: r.at.toISOString(),
+  };
+}

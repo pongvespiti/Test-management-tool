@@ -1,0 +1,105 @@
+import type { Prisma } from '@tmt/database';
+import type { Db, Tx } from '../../prisma/prisma.service.js';
+import { classNotFound, modelNotFound, sizeNotFound } from './catalog.errors.js';
+
+/** Sizes everywhere in the order of the list. */
+export const SIZE_ORDER = [
+  { sortOrder: 'asc' },
+  { size: 'asc' },
+] satisfies Prisma.CatalogSizeOrderByWithRelationInput[];
+
+const USER = { select: { id: true, username: true, displayName: true } } as const;
+
+const CLASS_ORDER = SIZE_ORDER.map((size) => ({ size }));
+
+export const MODEL_ROW_INCLUDE = {
+  classes: { include: { size: { select: { size: true } } }, orderBy: CLASS_ORDER },
+} satisfies Prisma.CatalogModelInclude;
+
+const CLASS_INCLUDE = {
+  size: { select: { size: true } },
+  updatedBy: USER,
+} satisfies Prisma.CatalogClassInclude;
+
+const MODEL_DETAIL_INCLUDE = {
+  createdBy: USER,
+  updatedBy: USER,
+  classes: { include: CLASS_INCLUDE, orderBy: CLASS_ORDER },
+} satisfies Prisma.CatalogModelInclude;
+
+const CLASS_OF_MODEL_INCLUDE = {
+  ...CLASS_INCLUDE,
+  model: { select: { code: true } },
+} satisfies Prisma.CatalogClassInclude;
+
+export const SIZE_INCLUDE = {
+  // A model has a size at most once, so its classes are the models that use it.
+  _count: { select: { classes: true } },
+} satisfies Prisma.CatalogSizeInclude;
+
+export type ModelRow = Prisma.CatalogModelGetPayload<{ include: typeof MODEL_ROW_INCLUDE }>;
+export type ModelDetailRow = Prisma.CatalogModelGetPayload<{
+  include: typeof MODEL_DETAIL_INCLUDE;
+}>;
+export type ClassRow = Prisma.CatalogClassGetPayload<{ include: typeof CLASS_INCLUDE }>;
+/** A class with the code of its model. */
+export type ClassOfModelRow = Prisma.CatalogClassGetPayload<{
+  include: typeof CLASS_OF_MODEL_INCLUDE;
+}>;
+export type SizeRow = Prisma.CatalogSizeGetPayload<{ include: typeof SIZE_INCLUDE }>;
+
+export async function loadModel(db: Db, id: number): Promise<ModelDetailRow> {
+  const model = await db.catalogModel.findUnique({
+    where: { id },
+    include: MODEL_DETAIL_INCLUDE,
+  });
+  if (!model) throw modelNotFound();
+  return model;
+}
+
+export async function loadClass(db: Db, id: number): Promise<ClassOfModelRow> {
+  const cls = await db.catalogClass.findUnique({
+    where: { id },
+    include: CLASS_OF_MODEL_INCLUDE,
+  });
+  if (!cls) throw classNotFound();
+  return cls;
+}
+
+export async function loadSize(db: Db, id: number): Promise<SizeRow> {
+  const size = await db.catalogSize.findUnique({ where: { id }, include: SIZE_INCLUDE });
+  if (!size) throw sizeNotFound();
+  return size;
+}
+
+/*
+ * Locks. Every change takes them in this order: codes, model, sizes. The row of a model also
+ * protects its classes, so a rename and a change of one class never cross.
+ */
+
+/**
+ * For changes that give out codes. A code can collide with a class of any other model, so these
+ * changes run one after the other and the check of `catalog-codes.ts` stays true until the end.
+ */
+export async function lockCodes(tx: Tx): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_codes'))`;
+}
+
+/** Locks a model with its classes and reads them. */
+export async function lockModel(tx: Tx, id: number): Promise<ModelDetailRow> {
+  await tx.$queryRaw`SELECT id FROM catalog_models WHERE id = ${id} FOR UPDATE`;
+  return loadModel(tx, id);
+}
+
+/** Locks the model of a class and reads the class, which may be gone by then. */
+export async function lockClass(tx: Tx, id: number): Promise<ClassOfModelRow> {
+  const { modelId } = await loadClass(tx, id);
+  await tx.$queryRaw`SELECT id FROM catalog_models WHERE id = ${modelId} FOR UPDATE`;
+  return loadClass(tx, id);
+}
+
+/** Locks a size: no class can be made of it meanwhile. */
+export async function lockSize(tx: Tx, id: number): Promise<SizeRow> {
+  await tx.$queryRaw`SELECT id FROM catalog_sizes WHERE id = ${id} FOR UPDATE`;
+  return loadSize(tx, id);
+}
