@@ -37,6 +37,8 @@ These supersede `A19-*` and `A22-Run-UI-case-*` for suites that are not GUI test
 | Run page: "More" row and 5 tabs (item 3) | `A23-more-collapsed-*`, `A23-more-expanded-*`, `A23-tabs-result-*`, `A23-tabs-comments-*` | Collapsible "More" row under the info box (owner, references, custom fields, case note), hidden when the case has none, always starts closed. Tabs: Result / History / Defects / Other runs / Comments; case-level Evidence sits in the Result tab under Remark (step evidence stays on the step), each file shows uploader and upload date and time; unsaved draft shown as a dot on the Result tab only (no strip). |
 | Run environment display (A27) | `A27-env-*` | Normal view: collapsible row with 4 pinned values + "+8", copy and edit buttons; expanded shows all 12 grouped by Device library group (Unit / Adapter / Phone, rest "Other"). Expanded view: 44 px strip under the top bar (pinned values, "View all 12" key E, copy); FW chip moves into it. Pins are set per suite (default: first 4). Build is a run field, not an environment value. |
 
+Product catalog (AC models, A36), approved 2026-12-22: `approved-queue/product-catalog-v4.1/`, list in its README.
+
 Still open: Release summary redesign (A26, owner will decide later).
 
 ## Waiting for the owner: GUI tests on several phones (images not in the repo)

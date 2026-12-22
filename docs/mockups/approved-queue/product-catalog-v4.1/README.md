@@ -1,7 +1,6 @@
-# Product catalog mockups v4.1 (draft)
+# Product catalog mockups v4.1 (approved)
 
-State: **waiting for the owner's approval** (2026-12-22). Not approved, so do not build from these yet.
-After approval they move to `docs/mockups/approved-queue/`.
+State: **approved by the owner on 2026-12-22.** Build order: section 13 of the plan.
 
 Rules: `docs/superpowers/plans/2026-12-21-model-catalog.md`, `docs/adr/011-system-wide-product-catalog.md`
 and `docs/superpowers/specs/2026-12-21-choose-units-to-test-design.md`. They replace v4 and answer its

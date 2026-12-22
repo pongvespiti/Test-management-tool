@@ -16,7 +16,7 @@ Updated: 2026-12-22. Branch: `panupong/test-management` (never push `main`; merg
 
 ## In progress
 
-Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in `docs/mockups/drafts/product-catalog-v4.1/` (41 pictures, TH/EN, list in its README). Open points 16-20 of the plan were decided on 2026-12-22 (all as the default). Still waiting for the owner to approve the pictures themselves. Plan `docs/superpowers/plans/2026-12-21-model-catalog.md`, ADR-011 and the approved design `docs/superpowers/specs/2026-12-21-choose-units-to-test-design.md` match the pictures. After approval: move the PNGs to `docs/mockups/approved-queue/`, then build round 1 (rights, history, models and classes, menu). No code yet. v4 and its `REVIEW.md` are kept only as history.
+Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in `docs/mockups/approved-queue/product-catalog-v4.1/` (41 pictures, TH/EN, list in its README). Open points 16-20 of the plan were decided on 2026-12-22 (all as the default). **The owner approved the pictures on 2026-12-22.** Plan `docs/superpowers/plans/2026-12-21-model-catalog.md`, ADR-011 and the approved design `docs/superpowers/specs/2026-12-21-choose-units-to-test-design.md` match the pictures. Now building round 1 (rights, history, models and classes, menu). v4 and its `REVIEW.md` are kept only as history.
 
 ## Next
 
