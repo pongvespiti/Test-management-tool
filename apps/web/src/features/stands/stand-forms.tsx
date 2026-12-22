@@ -509,7 +509,6 @@ export function BookingForm({
             onChange={setStart}
             clearable={false}
             formatValue={fmt.date}
-            locale={fmt.locale}
           />
           <FieldError message={errors.startDate} />
         </div>
@@ -523,7 +522,6 @@ export function BookingForm({
             onChange={setEnd}
             clearable={false}
             formatValue={fmt.date}
-            locale={fmt.locale}
           />
           <FieldError message={errors.endDate} />
         </div>
@@ -755,7 +753,6 @@ export function RequestForm({
             onChange={setDay}
             clearable={false}
             formatValue={fmt.date}
-            locale={fmt.locale}
           />
           <FieldError message={errors.requestedDate} />
         </div>

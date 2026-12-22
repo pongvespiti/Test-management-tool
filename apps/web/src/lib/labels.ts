@@ -56,6 +56,12 @@ export const CATALOG_MARKET_STATUS_LABELS = localised({
   discontinued: 'Discontinued|market',
 } satisfies Record<shared.CatalogMarketStatus, string>);
 
+/** Label of an SW/EEPROM set; the team says these two words in English in Thai too. */
+export const CATALOG_SET_LABELS = {
+  develop: 'Develop',
+  final: 'Final',
+} as const satisfies Record<shared.CatalogSetLabel, string>;
+
 /** What a defect picture shows (the roles come from the API; the words are the web's). */
 export function attachmentRoleLabel(role: shared.AttachmentRole): string {
   return role === 'expected_screen'

@@ -1,4 +1,4 @@
-import type { Prisma } from '@tmt/database';
+import { Prisma } from '@tmt/database';
 import type { Db, Tx } from '../../prisma/prisma.service.js';
 import { classNotFound, modelNotFound, sizeNotFound } from './catalog.errors.js';
 
@@ -40,7 +40,7 @@ const MODEL_DETAIL_INCLUDE = {
 
 const CLASS_OF_MODEL_INCLUDE = {
   ...CLASS_INCLUDE,
-  model: { select: { code: true } },
+  model: { select: { code: true, retiredAt: true } },
 } satisfies Prisma.CatalogClassInclude;
 
 export const SIZE_INCLUDE = {
@@ -54,7 +54,7 @@ export type ModelDetailRow = Prisma.CatalogModelGetPayload<{
 }>;
 export type PeriodRow = ClassRow['periods'][number];
 export type ClassRow = Prisma.CatalogClassGetPayload<{ include: typeof CLASS_INCLUDE }>;
-/** A class with the code of its model. */
+/** A class with the code of its model and whether that is retired. */
 export type ClassOfModelRow = Prisma.CatalogClassGetPayload<{
   include: typeof CLASS_OF_MODEL_INCLUDE;
 }>;
@@ -85,8 +85,9 @@ export async function loadSize(db: Db, id: number): Promise<SizeRow> {
 }
 
 /*
- * Locks. Every change takes them in this order: codes, model, sizes. The row of a model also
- * protects its classes, so a rename and a change of one class never cross.
+ * Locks. Every change takes them in this order: codes or sets, models, classes, sizes; several rows
+ * of a table in the order of their ids. The row of a model also protects its classes, so a rename,
+ * a delete and a new set never cross.
  */
 
 /**
@@ -108,6 +109,30 @@ export async function lockClass(tx: Tx, id: number): Promise<ClassOfModelRow> {
   const { modelId } = await loadClass(tx, id);
   await tx.$queryRaw`SELECT id FROM catalog_models WHERE id = ${modelId} FOR UPDATE`;
   return loadClass(tx, id);
+}
+
+/**
+ * For every change of SW/EEPROM sets, so finding or creating a set and "nothing uses it any more"
+ * stay true until the end.
+ */
+export async function lockSets(tx: Tx): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_sets'))`;
+}
+
+/** Locks classes with their models and reads them by id; one that is gone is left out. */
+export async function lockClasses(tx: Tx, ids: readonly number[]): Promise<ClassOfModelRow[]> {
+  const list = Prisma.join([...ids]);
+  await tx.$queryRaw`
+    SELECT id FROM catalog_models
+    WHERE id IN (SELECT model_id FROM catalog_classes WHERE id IN (${list}))
+    ORDER BY id FOR UPDATE`;
+  await tx.$queryRaw`
+    SELECT id FROM catalog_classes WHERE id IN (${list}) ORDER BY id FOR UPDATE`;
+  return tx.catalogClass.findMany({
+    where: { id: { in: [...ids] } },
+    include: CLASS_OF_MODEL_INCLUDE,
+    orderBy: { id: 'asc' },
+  });
 }
 
 /** Locks a size: no class can be made of it meanwhile. */

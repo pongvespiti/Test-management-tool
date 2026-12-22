@@ -9,15 +9,42 @@ import {
   type CatalogModelDetailDTO,
   type CatalogModelDTO,
   type CatalogPeriodDTO,
+  type CatalogSetClassDTO,
+  type CatalogSetDetailDTO,
   type CatalogSetDTO,
   type CatalogSizeDTO,
 } from '@tmt/shared';
 import { dateOnly, iso } from '../../common/users/user-refs.js';
 import type { HistoryRow } from './catalog-history.queries.js';
+import type { ClassOfSetRow } from './catalog-sets.queries.js';
 import type { ClassRow, ModelDetailRow, ModelRow, PeriodRow, SizeRow } from './catalog.queries.js';
 
 export function toCatalogSetDTO(set: CatalogConfiguration): CatalogSetDTO {
   return { id: set.id, ...catalogIdsOf(set), label: set.label };
+}
+
+function toCatalogSetClassDTO(c: ClassOfSetRow): CatalogSetClassDTO {
+  return {
+    id: c.id,
+    code: c.code,
+    size: c.size.size,
+    modelId: c.modelId,
+    modelCode: c.model.code,
+    retired: c.retiredAt !== null || c.model.retiredAt !== null,
+  };
+}
+
+/** `classes`: all that have or had the set. */
+export function toCatalogSetDetailDTO(
+  set: CatalogConfiguration,
+  classes: readonly ClassOfSetRow[],
+): CatalogSetDetailDTO {
+  const usesItNow = (c: ClassOfSetRow) => c.periods.some((p) => p.validTo === null);
+  return {
+    ...toCatalogSetDTO(set),
+    currentClasses: classes.filter(usesItNow).map(toCatalogSetClassDTO),
+    pastClasses: classes.filter((c) => !usesItNow(c)).map(toCatalogSetClassDTO),
+  };
 }
 
 export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {

@@ -1,11 +1,13 @@
-import type { CatalogModel } from '@tmt/database';
+import type { CatalogConfiguration, CatalogModel } from '@tmt/database';
 import { jest } from '@jest/globals';
 import { catalogClassCode, catalogCodeKey } from '@tmt/shared';
+import { parseDateOnly } from '../../src/common/users/user-refs.js';
 import type { CatalogChangeRow } from '../../src/modules/catalog/catalog-change-rows.js';
 import type { CatalogHistoryService } from '../../src/modules/catalog/catalog-history.service.js';
 import type {
   ClassOfModelRow,
   ModelDetailRow,
+  PeriodRow,
   SizeRow,
 } from '../../src/modules/catalog/catalog.queries.js';
 
@@ -66,10 +68,48 @@ export function catalogClassRow(
     retiredAt: null,
     ...AUDIT,
     size: { size },
-    model: { code: modelCode },
+    model: { code: modelCode, retiredAt: null },
     periods: [],
     updatedBy: BOB,
     ...overrides,
+  };
+}
+
+/** A set with only an indoor SW, `SW-<id>`. */
+export function catalogSetRow(
+  id: number,
+  overrides: Partial<CatalogConfiguration> = {},
+): CatalogConfiguration {
+  return {
+    id,
+    swIndoor: `SW-${id}`,
+    swOutdoor: '',
+    eepromIndoor: '',
+    eepromOutdoor: '',
+    label: 'develop',
+    correctedToId: null,
+    ...AUDIT,
+    ...overrides,
+  };
+}
+
+/** A period of class 25 with `catalogSetRow(setId)`; dates are `YYYY-MM-DD`. */
+export function catalogPeriodRow(
+  id: number,
+  setId: number,
+  validFrom: string | null,
+  validTo: string | null = null,
+): PeriodRow {
+  return {
+    id,
+    classId: 25,
+    configurationId: setId,
+    validFrom: parseDateOnly(validFrom)!,
+    validTo: parseDateOnly(validTo)!,
+    source: 'manual',
+    ...AUDIT,
+    createdBy: BOB,
+    configuration: catalogSetRow(setId),
   };
 }
 

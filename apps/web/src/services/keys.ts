@@ -17,6 +17,7 @@ export const qk = {
   catalog: ['catalog'] as const,
   catalogModels: ['catalog', 'models'] as const,
   catalogModel: (modelId: number) => ['catalog', 'model', modelId] as const,
+  catalogSet: (setId: number) => ['catalog', 'set', setId] as const,
   catalogSizes: ['catalog', 'sizes'] as const,
   catalogHistory: (params: object) => ['catalog', 'history', params] as const,
 

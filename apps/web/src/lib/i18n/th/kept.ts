@@ -9,6 +9,9 @@ export const THAI_KEPT: ReadonlySet<string> = new Set([
   'OK w/ cond.',
   'Pass w/ cond.',
   'API',
+  // Labels of an SW/EEPROM set, English in the approved Thai pictures too
+  'Develop',
+  'Final',
   'Excel',
   'Jira',
   'JUnit',

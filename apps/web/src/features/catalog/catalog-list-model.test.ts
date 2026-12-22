@@ -16,7 +16,7 @@ describe('filters in the address', () => {
   it('reads every filter and ignores a status the server does not know', () => {
     expect(
       filterOf(
-        'q=acu&view=ids_missing&status=sold,current,new&market=TH,VN,TH&gen=Gen+4&retired=true',
+        'q=acu&view=ids_missing&status=sold,current,new&market=TH,VN,TH&gen=Gen+4&retired=true&ids=+sw-41+',
       ),
     ).toEqual({
       ...DEFAULT_CATALOG_MODEL_FILTER,
@@ -26,6 +26,7 @@ describe('filters in the address', () => {
       markets: ['TH', 'VN'],
       gen: 'Gen 4',
       retired: true,
+      ids: 'sw-41',
     });
     // `view=new` is an address of before the statuses became a filter.
     expect(filterOf('view=new')).toEqual(DEFAULT_CATALOG_MODEL_FILTER);
@@ -44,6 +45,8 @@ describe('filters in the address', () => {
       gen: null,
       retired: null,
     });
+    expect(catalogFilterParams({ ids: ' SW-41 ' })).toEqual({ ids: 'SW-41' });
+    expect(catalogFilterParams({ ids: '' })).toEqual({ ids: null });
     expect(catalogFilterParams({ retired: true })).toEqual({ retired: 'true' });
   });
 
@@ -56,6 +59,7 @@ describe('filters in the address', () => {
       'market=TH',
       'gen=Gen+4',
       'retired=true',
+      'ids=SW',
     ])
       expect([query, isFilteringCatalog(filterOf(query))]).toEqual([query, true]);
   });

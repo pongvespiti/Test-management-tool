@@ -18,17 +18,20 @@ import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { CatalogSort } from './catalog-list-model';
-import { classesInUse } from './class-status-model';
+import { ClassChips } from './class-chips';
 import { MarketStatusPill } from './market-status-pill';
 import { RetiredPill } from './retired-pill';
 
 /** The AC models: code with its markets, market status, classes, gen and reference number. */
 export function CatalogTable({
   models,
+  ids,
   sort,
   onSort,
 }: {
   models: readonly CatalogModelDTO[];
+  /** Text of the SW/EEPROM filter; each row says which classes have it. */
+  ids: string;
   sort: CatalogSort | null;
   onSort: (next: CatalogSort) => void;
 }) {
@@ -44,7 +47,7 @@ export function CatalogTable({
           <SortableHead id="status" {...head} name="Market status" className={cn(TH, 'w-[190px]')}>
             {t('Market status')}
           </SortableHead>
-          <TableHead className={cn(TH, 'w-[34%]')}>{t('Classes')}</TableHead>
+          <TableHead className={cn(TH, 'w-[34%]')}>{t('Classes with IDs')}</TableHead>
           <SortableHead id="gen" {...head} name="Gen" className={cn(TH, 'w-[110px]')}>
             {t('Gen')}
           </SortableHead>
@@ -55,16 +58,15 @@ export function CatalogTable({
       </TableHeader>
       <TableBody>
         {models.map((model) => (
-          <ModelRow key={model.id} model={model} />
+          <ModelRow key={model.id} model={model} ids={ids} />
         ))}
       </TableBody>
     </Table>
   );
 }
 
-function ModelRow({ model }: { model: CatalogModelDTO }) {
+function ModelRow({ model, ids }: { model: CatalogModelDTO; ids: string }) {
   const t = useT();
-  const classes = classesInUse(model.classes);
   return (
     <TableRow>
       <TableCell className="py-2.5 pl-5">
@@ -91,20 +93,7 @@ function ModelRow({ model }: { model: CatalogModelDTO }) {
         ))}
       </TableCell>
       <TableCell className="py-2.5 whitespace-normal">
-        {classes.length === 0 ? (
-          <span className="text-[13px] text-muted-foreground">{t('No classes yet')}</span>
-        ) : (
-          <ul aria-label={t('Classes')} className="flex flex-wrap gap-1">
-            {classes.map((cls) => (
-              <li
-                key={cls.id}
-                className="inline-flex h-6 min-w-8 items-center justify-center rounded-md bg-muted px-1.5 text-xs font-semibold tabular-nums"
-              >
-                {cls.size}
-              </li>
-            ))}
-          </ul>
-        )}
+        <ClassChips model={model} ids={ids} />
       </TableCell>
       <TableCell className="py-2.5 text-sm">{model.gen}</TableCell>
       <TableCell className="py-2.5 pr-5">

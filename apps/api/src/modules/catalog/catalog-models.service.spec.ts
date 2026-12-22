@@ -3,6 +3,7 @@ import {
   catalogClassRow,
   catalogHistoryMock,
   catalogModelRow,
+  catalogPeriodRow,
   catalogSizeRow,
 } from '../../../test/unit/catalog-fixtures.js';
 import { authUser } from '../../../test/unit/fixtures.js';
@@ -166,6 +167,18 @@ describe('CatalogModelsService', () => {
     await service.setRetired(me, 1, false);
     expect(mock.db.catalogModel.update.mock.calls[1]![0].data).toMatchObject({ retiredAt: null });
     expect(changes.recordChange.mock.calls[1]![2]).toBe('Restored model ACU**X');
+  });
+
+  it('refuses to delete a model with a class that had a set', async () => {
+    const model = catalogModelRow({}, [25, 60]);
+    model.classes[1]!.periods = [catalogPeriodRow(1, 1, null)];
+    stored(model);
+    await expect(service.remove(me, 1)).rejects.toMatchObject({
+      code: 'CATALOG_IN_USE',
+      details: { count: 1 },
+    });
+    expect(changes.recordChange).not.toHaveBeenCalled();
+    expect(mock.db.catalogClass.deleteMany).not.toHaveBeenCalled();
   });
 
   it('writes the history before it deletes the classes and the model', async () => {

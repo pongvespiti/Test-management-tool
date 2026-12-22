@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronLeft, Plus, Search } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useT } from '@/lib/i18n';
@@ -15,9 +15,13 @@ export interface FilterField {
   /** What the chip shows after "Name:"; `null` when the filter is not set. */
   chip: string | null;
   onRemove: () => void;
-  /** The value menu (`ValueMenu`, `DateRangeMenu` …) opened from "+ Filter" or the chip. */
-  menu: ReactNode;
+  /** The value menu (`ValueMenu`, `DateRangeMenu` …) opened from "+ Filter" or the chip. A
+   * function gets `close`, for a menu that is done after one step. */
+  menu: ReactNode | ((close: () => void) => ReactNode);
 }
+
+const menuOf = ({ menu }: FilterField, close: () => void) =>
+  typeof menu === 'function' ? menu(close) : menu;
 
 /**
  * One-line filter bar of a list (design boards 1B/2A): the search box, a chip `Name: value ×` per
@@ -54,6 +58,7 @@ export function FilterBar({
   const active = filters.filter((f) => f.chip !== null);
   const shown = active.slice(0, maxChips);
   const folded = active.slice(maxChips);
+  const addButton = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="flex flex-col gap-3 px-4 pt-3.5 pb-3">
@@ -61,10 +66,10 @@ export function FilterBar({
         {search}
         {quick}
         {shown.map((f) => (
-          <FilterChip key={f.id} field={f} />
+          <FilterChip key={f.id} field={f} onGone={() => addButton.current?.focus()} />
         ))}
         {folded.length > 0 && <MoreFilters fields={folded} />}
-        {addable && <AddFilter fields={filters} />}
+        {addable && <AddFilter fields={filters} buttonRef={addButton} />}
         {active.length > 0 && (
           <Button
             size="sm"
@@ -83,12 +88,31 @@ export function FilterBar({
   );
 }
 
-/** `Plan: 26TR-…  ×`; the text opens the filter's own menu. */
-function FilterChip({ field }: { field: FilterField }) {
+/**
+ * `Plan: 26TR-…  ×`; the text opens the filter's own menu. `onGone` runs when the chip leaves while
+ * it or its menu has the focus, which would otherwise be lost.
+ */
+function FilterChip({ field, onGone }: { field: FilterField; onGone: () => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const chip = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const gone = useRef(onGone);
+  useLayoutEffect(() => {
+    gone.current = onGone;
+  });
+  useLayoutEffect(
+    () => () => {
+      const focused = document.activeElement;
+      if (chip.current?.contains(focused) || menu.current?.contains(focused)) gone.current();
+    },
+    [],
+  );
   return (
-    <span className="inline-flex h-8 items-center rounded-full bg-accent pr-1 text-[13px] text-accent-foreground">
+    <span
+      ref={chip}
+      className="inline-flex h-8 items-center rounded-full bg-accent pr-1 text-[13px] text-accent-foreground"
+    >
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -99,8 +123,8 @@ function FilterChip({ field }: { field: FilterField }) {
             {t(field.label)}: <b className="font-semibold">{field.chip}</b>
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 p-0">
-          {field.menu}
+        <PopoverContent ref={menu} align="start" className="w-72 p-0">
+          {menuOf(field, () => setOpen(false))}
         </PopoverContent>
       </Popover>
       <ClearButton
@@ -153,7 +177,13 @@ function MoreFilters({ fields }: { fields: readonly FilterField[] }) {
 }
 
 /** "+ Filter": a searchable list of what can be filtered by, then that filter's value menu. */
-function AddFilter({ fields }: { fields: readonly FilterField[] }) {
+function AddFilter({
+  fields,
+  buttonRef,
+}: {
+  fields: readonly FilterField[];
+  buttonRef: Ref<HTMLButtonElement>;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -161,20 +191,18 @@ function AddFilter({ fields }: { fields: readonly FilterField[] }) {
   const field = fields.find((f) => f.id === picked);
   const wanted = term.trim().toLowerCase();
   const listed = fields.filter((f) => !wanted || t(f.label).toLowerCase().includes(wanted));
+  const change = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setPicked(null);
+      setTerm('');
+    }
+  };
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) {
-          setPicked(null);
-          setTerm('');
-        }
-      }}
-    >
+    <Popover open={open} onOpenChange={change}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 text-[13px]">
+        <Button ref={buttonRef} variant="outline" size="sm" className="h-8 text-[13px]">
           <Plus />
           {t('Filter')}
         </Button>
@@ -190,7 +218,7 @@ function AddFilter({ fields }: { fields: readonly FilterField[] }) {
               <ChevronLeft className="size-4" />
               {t(field.label)}
             </button>
-            {field.menu}
+            {menuOf(field, () => change(false))}
           </>
         ) : (
           <>

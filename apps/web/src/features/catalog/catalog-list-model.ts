@@ -28,6 +28,7 @@ export function catalogFilterOf(
     q: params.get('q') ?? '',
     view: CATALOG_QUICK_VIEWS.find((v) => v === params.get('view')) ?? 'all',
     marketStatuses: statuses.filter((s) => valuesOf(params, 'status').includes(s)),
+    ids: params.get('ids')?.trim() ?? '',
     markets: valuesOf(params, 'market'),
     gen: params.get('gen') || null,
     retired: params.get('retired') === YES,
@@ -41,6 +42,7 @@ export function catalogFilterParams(
   const params: Record<string, string | null> = {};
   if (patch.view !== undefined) params.view = patch.view === 'all' ? null : patch.view;
   if (patch.marketStatuses) params.status = patch.marketStatuses.join(',') || null;
+  if (patch.ids !== undefined) params.ids = patch.ids.trim() || null;
   if (patch.markets) params.market = patch.markets.length > 0 ? patch.markets.join(',') : null;
   if (patch.gen !== undefined) params.gen = patch.gen;
   if (patch.retired !== undefined) params.retired = patch.retired ? YES : null;
@@ -51,6 +53,7 @@ export const isFilteringCatalog = (f: CatalogModelFilter): boolean =>
   f.q.trim() !== '' ||
   f.view !== 'all' ||
   f.marketStatuses.length > 0 ||
+  f.ids !== '' ||
   f.markets.length > 0 ||
   f.gen !== null ||
   f.retired;

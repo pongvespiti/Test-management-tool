@@ -1,13 +1,14 @@
 'use client';
 
-import { format, isValid, parseISO, type Locale } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { dateFnsLocale } from '@/lib/date-format';
 import { formatDate } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ClearButton } from './clear-button';
 
@@ -35,11 +36,15 @@ interface DateInputProps {
   'aria-describedby'?: string;
   /** Shows the chosen day (default `Oct 21, 2026`). */
   formatValue?: (value: string) => string;
-  /** date-fns locale of the calendar (month and day names). */
-  locale?: Locale;
+  /** First and last day that can be chosen, `YYYY-MM-DD`; also the range of the year list. */
+  min?: string;
+  max?: string;
 }
 
-/** Date picker field (popover calendar) that reads and writes `YYYY-MM-DD` strings. */
+/**
+ * Date picker field (popover calendar) that reads and writes `YYYY-MM-DD` strings. The calendar is
+ * in the language of the app.
+ */
 export function DateInput({
   value,
   onChange,
@@ -49,12 +54,16 @@ export function DateInput({
   id,
   className,
   formatValue = formatDate,
-  locale,
+  min,
+  max,
   ...aria
 }: DateInputProps) {
   const t = useT();
+  const { locale } = useLocale();
   const [open, setOpen] = useState(false);
   const selected = parseDateOnly(value);
+  const first = parseDateOnly(min);
+  const last = parseDateOnly(max);
 
   return (
     <div className={cn('relative', className)}>
@@ -80,9 +89,12 @@ export function DateInput({
           <Calendar
             mode="single"
             selected={selected}
-            defaultMonth={selected}
+            defaultMonth={selected ?? last}
+            startMonth={first}
+            endMonth={last}
+            disabled={[...(first ? [{ before: first }] : []), ...(last ? [{ after: last }] : [])]}
             captionLayout="dropdown"
-            locale={locale}
+            locale={dateFnsLocale(locale)}
             onSelect={(date) => {
               onChange(toDateOnly(date));
               setOpen(false);

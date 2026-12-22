@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   catalogMarketCodeSchema,
+  correctCatalogSetSchema,
+  recordCatalogSetSchema,
   createCatalogClassSchema,
   createCatalogModelSchema,
   createCatalogSizeSchema,
@@ -8,6 +10,13 @@ import {
 import { schemaErrors } from '@/lib/form-errors';
 import { formMessageText } from '@/lib/forms';
 import { translate } from '@/lib/i18n';
+import {
+  NOTHING_TO_CORRECT,
+  SAME_SET,
+  START_MISSING,
+  START_MISSING_OR_UNKNOWN,
+} from './set-form-model';
+import { PLACE_NAMES } from './set-text';
 import { ACTION_TEXTS } from './use-catalog-actions';
 
 const THAI = /[ก-๙]/;
@@ -16,6 +25,23 @@ const th = (text: string, values?: Parameters<typeof translate>[2]) =>
 
 /** Texts that reach `t()` through a variable, which the scan of `th-coverage.test.ts` misses. */
 describe('Thai of the catalog messages', () => {
+  it('has Thai for the names of the IDs and the texts of the set dialogs', () => {
+    for (const text of [
+      ...Object.values(PLACE_NAMES),
+      '{places} is different from the record.',
+      '{places} are different from the record.',
+      NOTHING_TO_CORRECT,
+      SAME_SET,
+      START_MISSING,
+      START_MISSING_OR_UNKNOWN,
+      'Start date',
+      'Start date of this period',
+      'Reason',
+      'Label',
+    ])
+      expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
+  });
+
   it('has Thai for how an action went', () => {
     for (const text of ACTION_TEXTS)
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
@@ -47,6 +73,22 @@ describe('Thai of the catalog messages', () => {
         Object.values(schemaErrors(createCatalogSizeSchema, { size })),
       ),
       ...Object.values(schemaErrors(createCatalogClassSchema, {})),
+      ...[
+        {},
+        { swIndoor: '', swOutdoor: '', eepromIndoor: '', eepromOutdoor: '', label: 'final' },
+        {
+          swIndoor: 'SW#1',
+          swOutdoor: 'n/a',
+          eepromIndoor: 'E'.repeat(500),
+          validFrom: '1900-01-01',
+        },
+        { validFrom: '2999-01-01', label: 'other' },
+        { classIds: [], reason: '' },
+        { classIds: [1, 1], reason: 'r'.repeat(5000) },
+      ].flatMap((body) => [
+        ...Object.values(schemaErrors(recordCatalogSetSchema, body)),
+        ...Object.values(schemaErrors(correctCatalogSetSchema, body)),
+      ]),
     ];
     expect(messages.length).toBeGreaterThan(10);
     const english = messages.filter((m) => !THAI.test(formMessageText(m, th)));

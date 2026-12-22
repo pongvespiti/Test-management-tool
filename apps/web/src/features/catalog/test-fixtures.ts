@@ -1,8 +1,13 @@
 /** Sample catalog records (not shipped: only `*.test.ts(x)` files import this module). */
+import { jest } from '@jest/globals';
 import type {
   CatalogClassDTO,
   CatalogHistoryEntryDTO,
   CatalogModelDetailDTO,
+  CatalogPeriodDTO,
+  CatalogSetClassDTO,
+  CatalogSetDetailDTO,
+  CatalogSetDTO,
   CatalogSizeDTO,
 } from '@tmt/shared';
 import { userRef } from '@/features/cases/test-utils';
@@ -10,6 +15,28 @@ import { makeAuth, makeUser } from '@/test/render';
 
 const T0 = '2026-12-01T03:00:00.000Z';
 export const LEAD = userRef(5, 'Demo Lead');
+
+/** Sets "today" to 2026-12-22; only the date is faked, so user events keep working. */
+export const freezeToday = () =>
+  jest.useFakeTimers({
+    now: new Date(2026, 11, 22, 10),
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout',
+    ],
+  });
 
 /** What a lead or manager of any project gets from `/auth/me`. */
 export const editorAuth = () => {
@@ -41,6 +68,61 @@ export function makeClass(overrides: Partial<CatalogClassDTO> = {}): CatalogClas
     ...overrides,
   };
 }
+
+/** Four IDs with the numbers 1 to 4, except what is overridden. */
+export const makeSet = (overrides: Partial<CatalogSetDTO> = {}): CatalogSetDTO => ({
+  id: 41,
+  label: 'final',
+  swIndoor: 'SW-4120',
+  swOutdoor: 'SW-3301',
+  eepromIndoor: 'EE-2214',
+  eepromOutdoor: 'EE-1180',
+  ...overrides,
+});
+
+export const makePeriod = (overrides: Partial<CatalogPeriodDTO> = {}): CatalogPeriodDTO => ({
+  id: 401,
+  set: makeSet(),
+  validFrom: '2026-12-08',
+  validTo: null,
+  source: 'manual',
+  recordedBy: LEAD,
+  recordedAt: T0,
+  ...overrides,
+});
+
+/** A class with its periods, newest first; the first without an end is the current set. */
+export const makeClassWithSets = (
+  periods: CatalogPeriodDTO[],
+  overrides: Partial<CatalogClassDTO> = {},
+): CatalogClassDTO =>
+  makeClass({
+    periods,
+    currentSet: periods.find((p) => p.validTo === null)?.set ?? null,
+    ...overrides,
+  });
+
+export const makeSetClass = (overrides: Partial<CatalogSetClassDTO> = {}): CatalogSetClassDTO => {
+  const size = overrides.size ?? 25;
+  return {
+    id: size * 10,
+    code: `ACU${size}X`,
+    size,
+    modelId: 7,
+    modelCode: 'ACU**X',
+    retired: false,
+    ...overrides,
+  };
+};
+
+export const makeSetDetail = (
+  overrides: Partial<CatalogSetDetailDTO> = {},
+): CatalogSetDetailDTO => ({
+  ...makeSet(),
+  currentClasses: [makeSetClass()],
+  pastClasses: [],
+  ...overrides,
+});
 
 export function makeModel(overrides: Partial<CatalogModelDetailDTO> = {}): CatalogModelDetailDTO {
   return {

@@ -352,8 +352,6 @@ export function useStandsDates() {
         const day = thai ? format(parseISO(d), 'd MMM yyyy', { locale: th }) : formatDate(d);
         return time ? `${day} ${time}` : day;
       },
-      /** date-fns locale for calendars (undefined = English). */
-      locale: thai ? th : undefined,
       /** `16 Nov` / `16 พ.ย.` for timeline headers. */
       short: (v: string) => format(parseISO(v), 'd MMM', thai ? { locale: th } : undefined),
     };

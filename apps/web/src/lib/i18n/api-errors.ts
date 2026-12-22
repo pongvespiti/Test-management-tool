@@ -1,7 +1,7 @@
 import { TH_API_ERRORS, TH_API_THINGS } from './th/api-errors';
 
 /** Messages of the API built from a name: the pattern, and the Thai sentence made from the name. */
-const NAMED: readonly [RegExp, (name: string) => string][] = [
+const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
   [
     /^Steps? (.+) (?:is|are) NG: write what was different before saving$/,
     (n) => `ขั้นตอนที่ ${n} เป็น NG: เขียนสิ่งที่ต่างไปก่อนบันทึก`,
@@ -42,6 +42,20 @@ const NAMED: readonly [RegExp, (name: string) => string][] = [
     /^.+ is used by (\d+) model\(s\): retire it instead$/,
     (n) => `มี ${n} รุ่นใช้อยู่ ให้เลิกใช้แทนการลบ`,
   ],
+  [
+    /^(?:Class|Model) (\S+) has (?:\d+ class\(es\) with )?SW\/EEPROM IDs recorded: retire it instead$/,
+    (n) => `${n} มีชุด SW/EEPROM ที่บันทึกไว้ ให้เลิกใช้แทนการลบ`,
+  ],
+  [
+    /^Class (.+) or its model is retired: restore it first$/,
+    (n) => `คลาส ${n} หรือรุ่นของคลาสนี้เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`,
+  ],
+  [
+    /^The start must be from (\S+) to (\S+)$/,
+    (from, to) => `วันเริ่มต้องอยู่ระหว่าง ${from} ถึง ${to}`,
+  ],
+  [/^The start must be (\S+) or earlier$/, (n) => `วันเริ่มต้องเป็น ${n} หรือก่อนหน้านั้น`],
+  [/^The only possible label of these IDs is (.+)$/, (n) => `เลขทั้งสี่นี้ใช้ได้เฉพาะป้าย ${n}`],
   [/^"(.+)" is already used$/, (n) => `"${n}" ถูกใช้แล้ว`],
   [/^(.+) is not held by anyone$/, (n) => `${n} ไม่มีใครถืออยู่`],
   [/^(.+) changed hands, look again$/, (n) => `${n} เปลี่ยนผู้ถือแล้ว ดูอีกครั้ง`],
@@ -54,7 +68,7 @@ export function translateApiMessage(locale: 'en' | 'th', message: string): strin
   if (fixed) return fixed;
   for (const [pattern, thai] of NAMED) {
     const m = pattern.exec(message);
-    if (m) return thai(m[1]!);
+    if (m) return thai(m[1]!, m[2]!);
   }
   return message;
 }

@@ -2,6 +2,9 @@ import { Prisma } from '@tmt/database';
 
 interface AdapterCause {
   originalCode?: string;
+  /** SQLSTATE and text of an error that Prisma has no code of its own for. */
+  code?: string;
+  message?: string;
   constraint?: { index?: string; fields?: string[] };
 }
 
@@ -24,6 +27,20 @@ export function isUniqueViolation(e: unknown, constraint?: string): boolean {
     (Array.isArray(target) && target.includes(constraint)) ||
     target === constraint
   );
+}
+
+/** PostgreSQL states of an exclusion and of a check constraint. */
+const RULE_STATES = new Set(['23P01', '23514']);
+
+/**
+ * True when the database refused a write because of `constraint`: a unique one, an exclusion or a
+ * check. The last two reach us as P2039 with the name of the constraint only in the text.
+ */
+export function isConstraintViolation(e: unknown, constraint: string): boolean {
+  if (isUniqueViolation(e, constraint)) return true;
+  if (!(e instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  const { code = '', message = '' } = adapterCause(e) ?? {};
+  return RULE_STATES.has(code) && message.includes(`"${constraint}"`);
 }
 
 /** True when a required record was not found (Prisma P2025). */

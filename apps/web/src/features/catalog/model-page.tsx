@@ -30,12 +30,12 @@ import { useCanEditCatalog } from './use-catalog-rights';
 const TABS = ['classes', 'status', 'history'] as const;
 type ModelTab = (typeof TABS)[number];
 const TAB_LABELS: Record<ModelTab, string> = {
-  classes: 'Classes',
+  classes: 'Classes and SW/EEPROM',
   status: 'Status|model',
   history: 'History',
 };
 
-/** Route `/catalog/[modelId]?tab=classes|status|history`. `modelId` null = not a number. */
+/** Route `/catalog/[modelId]?tab=classes|status|history`, the history also with `class`. `modelId` null = not a number. */
 export function ModelPage({ modelId }: { modelId: number | null }) {
   const query = useCatalogModel(modelId);
   const missing =
@@ -96,7 +96,7 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
       />
       {tab === 'classes' && <ClassesTab model={model} canEdit={canEdit} onAdd={addClass} />}
       {tab === 'status' && <StatusTab model={model} onEdit={canEdit ? edit : undefined} />}
-      {tab === 'history' && <HistoryTab modelId={model.id} />}
+      {tab === 'history' && <HistoryTab model={model} />}
       {editor.opened && (
         <ModelFormDialog key={editor.key} model={editor.target} onClose={editor.close} />
       )}
@@ -172,6 +172,8 @@ function ModelHeader({
                 {
                   label: 'Delete',
                   destructive: true,
+                  // A class with a set is in use, so the model can only be retired.
+                  visible: model.classes.every((c) => c.periods.length === 0),
                   onSelect: () => actions.remove(model),
                 },
               ]}

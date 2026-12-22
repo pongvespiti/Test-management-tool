@@ -33,7 +33,7 @@ export class CatalogClassesController {
   @Delete(':classId')
   @HttpCode(204)
   @CatalogPermission('edit')
-  @ApiErrorCodes(CATALOG_NOT_FOUND.class)
+  @ApiErrorCodes(CATALOG_NOT_FOUND.class, CATALOG_ERRORS.inUse)
   remove(@CurrentUser() me: AuthUser, @Param('classId', ID) classId: number): Promise<void> {
     return this.classes.remove(me, classId);
   }

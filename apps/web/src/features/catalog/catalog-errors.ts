@@ -3,10 +3,14 @@ import {
   type CatalogChangedDetails,
   type CatalogCodeTakenDetails,
   type CatalogInUseDetails,
+  type CatalogPeriodOverlapDetails,
+  type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
 } from '@tmt/shared';
+import { formatDate } from '@/lib/format';
 import type { TFunction } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
+import { todayHere } from './set-form-model';
 
 const detailsOf = <T>(error: unknown, code: string): Partial<T> | null =>
   error instanceof ApiError && error.code === code ? ((error.details ?? {}) as Partial<T>) : null;
@@ -37,3 +41,39 @@ export function sizeRetiredText(error: unknown, t: TFunction): string | null {
     t('A class you chose was retired meanwhile. Choose another one.')
   );
 }
+
+/** The label the four IDs have already, and the classes that use them. */
+export const setLabelDetails = (error: unknown) =>
+  detailsOf<CatalogSetLabelDetails>(error, CATALOG_ERRORS.setLabel);
+
+/**
+ * Why the start date does not fit, with the days that do; `null` for any other error. The server
+ * allows the latest date anywhere on earth; the person can choose only up to today.
+ */
+export function periodOverlapText(error: unknown, t: TFunction): string | null {
+  const details = detailsOf<CatalogPeriodOverlapDetails>(error, CATALOG_ERRORS.periodOverlap);
+  if (!details) return null;
+  const { earliestStart, latestStart } = details;
+  const today = todayHere();
+  const last = latestStart && latestStart > today ? today : latestStart;
+  // The current set may start tomorrow, recorded by somebody who is a day ahead.
+  if (!last || (earliestStart && earliestStart > last))
+    return t('This date overlaps another period of the class.');
+  return earliestStart
+    ? t('This date overlaps another period of the class. Choose a day from {from} to {to}.', {
+        from: formatDate(earliestStart),
+        to: formatDate(last),
+      })
+    : t('This date overlaps another period of the class. Choose {to} or an earlier day.', {
+        to: formatDate(last),
+      });
+}
+
+const isCode = (error: unknown, code: string) => error instanceof ApiError && error.code === code;
+
+/** The class got its first set meanwhile, so the start of this one must be known. */
+export const isStartRequired = (error: unknown) => isCode(error, CATALOG_ERRORS.startRequired);
+export const isSameSet = (error: unknown) => isCode(error, CATALOG_ERRORS.sameSet);
+export const isNothingToCorrect = (error: unknown) =>
+  isCode(error, CATALOG_ERRORS.nothingToCorrect);
+export const isClassRetired = (error: unknown) => isCode(error, CATALOG_ERRORS.classRetired);

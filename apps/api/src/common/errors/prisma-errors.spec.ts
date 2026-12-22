@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 import { Prisma } from '@tmt/database';
-import { isDbUnavailable, isRecordNotFound, isUniqueViolation } from './prisma-errors.js';
+import {
+  isConstraintViolation,
+  isDbUnavailable,
+  isRecordNotFound,
+  isUniqueViolation,
+} from './prisma-errors.js';
 
 const known = (code: string, meta?: Record<string, unknown>) =>
   new Prisma.PrismaClientKnownRequestError('db error', { code, clientVersion: 'test', meta });
@@ -17,6 +22,23 @@ describe('prisma error helpers', () => {
     expect(isUniqueViolation(known('P2002', { target: 'key' }), 'key')).toBe(true);
     expect(isUniqueViolation(known('P2025'))).toBe(false);
     expect(isUniqueViolation(new Error('x'))).toBe(false);
+  });
+
+  it('detects any constraint by name, also those Prisma has no code for', () => {
+    const refused = (code: string) =>
+      known('P2039', {
+        driverAdapterError: {
+          cause: { code, message: 'conflicting key value violates constraint "no_overlap"' },
+        },
+      });
+    for (const state of ['23P01', '23514']) {
+      expect(isConstraintViolation(refused(state), 'no_overlap')).toBe(true);
+      expect(isConstraintViolation(refused(state), 'overlap')).toBe(false);
+    }
+    expect(isConstraintViolation(refused('40001'), 'no_overlap')).toBe(false);
+    expect(isConstraintViolation(known('P2002', { target: 'key' }), 'key')).toBe(true);
+    expect(isConstraintViolation(known('P2002', { target: 'key' }), 'other')).toBe(false);
+    expect(isConstraintViolation(new Error('"no_overlap"'), 'no_overlap')).toBe(false);
   });
 
   it('detects missing records', () => {

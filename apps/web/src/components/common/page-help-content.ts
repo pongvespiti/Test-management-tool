@@ -671,9 +671,11 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   catalog: {
     en: {
       about:
-        'The AC models of the company, one list for all projects: where each is sold, whether it is new, current or discontinued, and its classes (sizes).',
+        'The AC models of the company, one list for all projects: where each is sold, whether it is new, current or discontinued, and which of its classes (sizes) have their SW and EEPROM IDs recorded.',
       steps: [
         'Filter by market, gen or market status. With several markets, a model sold in any of them is listed.',
+        'Know an ID but not the model? Type it in + Filter › SW/EEPROM. Each row then says which class has it, indoor or outdoor.',
+        'A solid class has all four IDs, a dashed one does not. IDs missing lists those models.',
         'Click a model code to see its classes, its status and its history.',
         'Leads and managers add models, and keep the list of sizes in Manage lists.',
         'Retired models are hidden. Show them with + Filter › Retired models.',
@@ -682,9 +684,11 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     },
     th: {
       about:
-        'รุ่นแอร์ทั้งหมด เป็นรายการเดียวที่ทุกโปรเจกต์ใช้ร่วมกัน ดูได้ว่าแต่ละรุ่นขายตลาดไหน เป็นรุ่นใหม่ ขายอยู่ หรือเลิกขาย และมีคลาส (ขนาด) อะไรบ้าง',
+        'รุ่นแอร์ทั้งหมด เป็นรายการเดียวที่ทุกโปรเจกต์ใช้ร่วมกัน ดูได้ว่าแต่ละรุ่นขายตลาดไหน เป็นรุ่นใหม่ ขายอยู่ หรือเลิกขาย และคลาส (ขนาด) ไหนบันทึกเลข SW และ EEPROM ไว้แล้ว',
       steps: [
         'กรองตามตลาด Gen หรือสถานะในตลาด ถ้าเลือกหลายตลาด จะแสดงรุ่นที่ขายในตลาดใดตลาดหนึ่ง',
+        'รู้เลขแต่ไม่รู้รุ่น ให้ใส่เลขที่ + ตัวกรอง › SW/EEPROM แต่ละแถวจะบอกว่าพบที่คลาสไหน คอยล์เย็นหรือคอยล์ร้อน',
+        'กรอบทึบคือคลาสที่มีครบ 4 เลข กรอบเส้นประคือยังขาดเลข ดูเฉพาะรุ่นเหล่านั้นได้ที่ ยังขาดเลข',
         'คลิกรหัสรุ่นเพื่อดูคลาส สถานะ และประวัติ',
         'หัวหน้าทีมและผู้จัดการเพิ่มรุ่น และดูแลรายการขนาดได้ที่จัดการรายการ',
         'รุ่นที่เลิกใช้แล้วจะถูกซ่อนไว้ ดูได้ที่ + ตัวกรอง › รุ่นที่เลิกใช้แล้ว',
@@ -694,21 +698,26 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   },
   'catalog-model': {
     en: {
-      about: 'One AC model: its classes, its market status and every change made to it.',
+      about:
+        'One AC model: its classes with their SW and EEPROM IDs, its market status and every change made to it.',
       steps: [
         'Classes: add a class for each size. A class has the market status of the model unless you set its own.',
+        'Record IDs saves the four IDs of a class. When the unit gets other IDs, Add new set keeps the old set as the previous one.',
+        'Correct an ID is only for a wrong record, also of a previous set. It needs a reason and stays in History.',
         'Status: see which classes differ from the model, and who changed the status last.',
-        'History: who changed what and when, with the values before and after.',
+        'History: who changed what and when, with the values before and after and the reason of a correction. Filter it by class.',
         'Retire takes a model or class out of the pick lists. Its data stays and it can be restored.',
       ],
       note: 'Discontinued means no longer sold. Retired means no longer used in TMT. They are separate.',
     },
     th: {
-      about: 'ข้อมูลแอร์หนึ่งรุ่น: คลาส สถานะในตลาด และการแก้ไขทุกครั้ง',
+      about: 'ข้อมูลแอร์หนึ่งรุ่น: คลาสและเลข SW กับ EEPROM สถานะในตลาด และการแก้ไขทุกครั้ง',
       steps: [
         'คลาส: เพิ่มคลาสตามขนาด คลาสใช้สถานะในตลาดตามรุ่น เว้นแต่จะกำหนดเฉพาะคลาส',
+        'บันทึกเลข ใช้บันทึก 4 เลขของคลาส เมื่อเครื่องเปลี่ยนไปใช้เลขอื่น ให้เพิ่มชุดใหม่ ชุดเดิมจะเป็นชุดก่อนหน้า',
+        'แก้เลขที่ผิด ใช้เมื่อบันทึกผิดเท่านั้น แก้ชุดก่อนหน้าได้ด้วย ต้องใส่เหตุผล และเก็บไว้ในประวัติ',
         'สถานะ: ดูว่าคลาสไหนต่างจากรุ่น และใครแก้สถานะล่าสุด',
-        'ประวัติ: ใครแก้อะไร เมื่อไหร่ พร้อมค่าก่อนและหลัง',
+        'ประวัติ: ใครแก้อะไร เมื่อไหร่ พร้อมค่าก่อนและหลัง และเหตุผลของการแก้เลขที่ผิด กรองตามคลาสได้',
         'เลิกใช้ คือนำรุ่นหรือคลาสออกจากรายการให้เลือก ข้อมูลยังอยู่และนำกลับมาใช้ได้',
       ],
       note: 'เลิกขาย หมายถึงไม่ขายในตลาดแล้ว ส่วนเลิกใช้ หมายถึงไม่ใช้ใน TMT แล้ว เป็นคนละเรื่องกัน',

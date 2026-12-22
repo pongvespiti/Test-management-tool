@@ -1,37 +1,30 @@
 'use client';
 
 import {
-  effectiveMarketStatus,
+  catalogIdCounts,
   type CatalogClassDTO,
   type CatalogModelDetailDTO,
+  type CatalogPeriodDTO,
 } from '@tmt/shared';
 import { Plus, Ruler } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { GroupHeaderRow } from '@/components/common/group-header-row';
-import { MonoId } from '@/components/common/mono-id';
-import { RowMenu } from '@/components/common/row-menu';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { HEAD_ROW, TH } from '@/features/reports/report-ui';
 import { useModalTarget } from '@/hooks/use-modal-target';
-import { formatDateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { ClassRows } from './class-rows';
 import { classesInUse, retiredClasses } from './class-status-model';
 import { ClassStatusDialog } from './class-status-dialog';
-import { MarketStatusPill } from './market-status-pill';
-import { useClassActions } from './use-catalog-actions';
+import { CorrectSetDialog } from './correct-set-dialog';
+import { RecordSetDialog } from './record-set-dialog';
+import { ChangedMark } from './set-cells';
 
-/** The classes of a model; the retired ones in a closed group at the end. */
+/** The classes of a model with their SW/EEPROM sets; the retired ones in a closed group. */
 export function ClassesTab({
   model,
   canEdit,
@@ -44,16 +37,22 @@ export function ClassesTab({
   const t = useT();
   const [retiredOpen, setRetiredOpen] = useState(false);
   const editing = useModalTarget<CatalogClassDTO>();
-  const inUse = classesInUse(model.classes);
+  const recording = useModalTarget<CatalogClassDTO>();
+  const correcting = useModalTarget<{ cls: CatalogClassDTO; period: CatalogPeriodDTO }>();
   const retired = retiredClasses(model.classes);
-  const columns = canEdit ? 4 : 3;
+  const { total, complete } = catalogIdCounts(model);
+  const hasPrevious = model.classes.some((c) => c.periods.some((p) => p.validTo !== null));
   const row = (cls: CatalogClassDTO) => (
-    <ClassRow
+    <ClassRows
       key={cls.id}
       cls={cls}
       model={model}
       canEdit={canEdit}
-      onChangeStatus={() => editing.open(cls)}
+      dialogs={{
+        changeStatus: editing.open,
+        record: recording.open,
+        correct: (c, period) => correcting.open({ cls: c, period }),
+      }}
     />
   );
 
@@ -82,33 +81,35 @@ export function ClassesTab({
 
   return (
     <Card className="gap-0 overflow-hidden py-0">
-      <Table className="min-w-[640px]">
-        <TableHeader>
-          <TableRow className={cn(HEAD_ROW, 'border-t-0')}>
-            <TableHead className={cn(TH, 'pl-5')}>{t('Class')}</TableHead>
-            <TableHead className={cn(TH, 'w-[34%]')}>{t('Market status')}</TableHead>
-            <TableHead className={cn(TH, 'w-[26%]')}>{t('Last changed')}</TableHead>
-            {canEdit && (
-              <TableHead className={cn(TH, 'w-[64px]')}>
-                <span className="sr-only">{t('Actions')}</span>
-              </TableHead>
-            )}
-          </TableRow>
-        </TableHeader>
+      <Table className="min-w-[940px] table-fixed">
+        <ClassesHead canEdit={canEdit} />
         <TableBody>
-          {inUse.map(row)}
+          {classesInUse(model.classes).map(row)}
           {retired.length > 0 && (
             <GroupHeaderRow
               name={t('Retired')}
               count={retired.length}
               open={retiredOpen}
               onToggle={() => setRetiredOpen((v) => !v)}
-              columns={columns}
+              columns={canEdit ? 8 : 7}
             />
           )}
           {retiredOpen && retired.map(row)}
         </TableBody>
       </Table>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t px-5 py-3 text-[13px]">
+        <b className="font-semibold">
+          {t('{n} of {total} classes have all 4 IDs', { n: complete, total })}
+        </b>
+        {hasPrevious && (
+          <span className="flex items-center gap-2 pl-1.5 text-muted-foreground">
+            <ChangedMark>
+              <span className="font-mono text-foreground">ID</span>
+            </ChangedMark>
+            {t('changed in the next set')}
+          </span>
+        )}
+      </div>
       {editing.opened && editing.target && (
         <ClassStatusDialog
           key={editing.key}
@@ -117,57 +118,63 @@ export function ClassesTab({
           onClose={editing.close}
         />
       )}
+      {recording.opened && recording.target && (
+        <RecordSetDialog
+          key={recording.key}
+          opened={recording.target}
+          model={model}
+          onClose={recording.close}
+        />
+      )}
+      {correcting.opened && correcting.target && (
+        <CorrectSetDialog
+          key={correcting.key}
+          opened={correcting.target.cls}
+          period={correcting.target.period}
+          model={model}
+          onClose={correcting.close}
+        />
+      )}
     </Card>
   );
 }
 
-function ClassRow({
-  cls,
-  model,
-  canEdit,
-  onChangeStatus,
-}: {
-  cls: CatalogClassDTO;
-  model: CatalogModelDetailDTO;
-  canEdit: boolean;
-  onChangeStatus: () => void;
-}) {
+/** Two header rows: SW ID and EEPROM ID each over an indoor and an outdoor column (picture 3). */
+function ClassesHead({ canEdit }: { canEdit: boolean }) {
   const t = useT();
-  const actions = useClassActions();
-  const retired = cls.retiredAt !== null;
+  const GROUP = cn(TH, 'h-8 px-2 pt-2');
+  const SIDE = cn(TH, 'h-7 px-2 pb-2 [&:not([scope=row])]:normal-case');
+  const TALL = cn(TH, 'pb-2.5 align-bottom');
   return (
-    <TableRow>
-      <TableCell className="py-3 pl-5 align-top">
-        <span className="flex items-baseline gap-2">
-          <b className="text-[15px] font-semibold tabular-nums">{cls.size}</b>
-          <MonoId className="text-muted-foreground">{cls.code}</MonoId>
-        </span>
-      </TableCell>
-      <TableCell className="py-3 align-top whitespace-normal">
-        <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-          <MarketStatusPill status={effectiveMarketStatus(model, cls)} />
-          {cls.marketStatus === null ? t('Same as the model') : t('Set for this class only')}
-        </span>
-      </TableCell>
-      <TableCell className="py-3 align-top text-[13px]">
-        <span className="block">{formatDateTime(cls.updatedAt)}</span>
-        <span className="block text-muted-foreground">
-          {cls.updatedBy?.displayName ?? t('Unknown')}
-        </span>
-      </TableCell>
-      {canEdit && (
-        <TableCell className="py-2 pr-3 text-right align-top">
-          <RowMenu
-            name={cls.code}
-            items={[
-              { label: 'Change market status', visible: !retired, onSelect: onChangeStatus },
-              { label: 'Retire', visible: !retired, onSelect: () => actions.retire(cls) },
-              { label: 'Restore', visible: retired, onSelect: () => void actions.restore(cls) },
-              { label: 'Delete', destructive: true, onSelect: () => actions.remove(cls) },
-            ]}
-          />
-        </TableCell>
-      )}
-    </TableRow>
+    <TableHeader>
+      <TableRow className={cn(HEAD_ROW, 'border-t-0 border-b-0')}>
+        <TableHead rowSpan={2} className={cn(TALL, 'w-[158px] pl-5')}>
+          {t('Class')}
+        </TableHead>
+        <TableHead colSpan={2} scope="colgroup" className={GROUP}>
+          {t('SW ID')}
+        </TableHead>
+        <TableHead colSpan={2} scope="colgroup" className={GROUP}>
+          {t('EEPROM ID')}
+        </TableHead>
+        <TableHead rowSpan={2} className={cn(TALL, 'w-[176px] px-2')}>
+          {t('Used, label')}
+        </TableHead>
+        <TableHead rowSpan={2} className={cn(TALL, 'w-[150px] px-2')}>
+          {t('Source')}
+        </TableHead>
+        {canEdit && (
+          <TableHead rowSpan={2} className={cn(TALL, 'w-[52px]')}>
+            <span className="sr-only">{t('Actions')}</span>
+          </TableHead>
+        )}
+      </TableRow>
+      <TableRow className={cn(HEAD_ROW, 'border-t-0')}>
+        <TableHead className={SIDE}>{t('Indoor')}</TableHead>
+        <TableHead className={SIDE}>{t('Outdoor')}</TableHead>
+        <TableHead className={SIDE}>{t('Indoor')}</TableHead>
+        <TableHead className={SIDE}>{t('Outdoor')}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

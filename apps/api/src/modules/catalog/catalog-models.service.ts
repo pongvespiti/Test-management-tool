@@ -27,6 +27,7 @@ import {
   withCodeConflicts,
 } from './catalog-codes.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+import { assertModelUnused } from './catalog-usage.js';
 import { recordChanged } from './catalog.errors.js';
 import { toCatalogModelDetailDTO, toCatalogModelDTO } from './catalog.mapper.js';
 import {
@@ -142,10 +143,11 @@ export class CatalogModelsService {
     });
   }
 
-  /** Deletes a model with its classes; their history stays. */
+  /** Deletes a model with its classes when none had a set; their history stays. */
   async remove(me: AuthUser, id: number): Promise<void> {
     await this.prisma.db.$transaction(async (tx) => {
       const model = await lockModel(tx, id);
+      assertModelUnused(model);
       await this.history.recordChange(tx, me.id, `Deleted model ${model.code}`, [
         deletedRow(modelSubject(model), modelValues(model)),
         ...model.classes.map((c) => deletedRow(classSubject(c, model.code), classValues(c))),

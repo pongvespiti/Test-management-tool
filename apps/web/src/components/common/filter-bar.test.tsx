@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FilterBar, type FilterField } from './filter-bar';
 
@@ -79,6 +79,26 @@ describe('FilterBar', () => {
     expect(screen.getByRole('textbox', { name: 'pick Build' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Build' }));
     expect(screen.getByRole('menu', { name: 'Filter by…' })).toBeInTheDocument();
+  });
+
+  it('gives a menu that is a function the way to close, and starts at the list again', async () => {
+    const closing: FilterField = {
+      ...filter('Build', null),
+      menu: (close) => (
+        <button type="button" onClick={close}>
+          Done
+        </button>
+      ),
+    };
+    const { user } = setup([closing]);
+    const add = screen.getByRole('button', { name: 'Filter' });
+    await user.click(add);
+    await user.click(screen.getByRole('menuitem', { name: 'Build' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(add).toHaveFocus());
+    expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    await user.click(add);
+    expect(screen.getByRole('menuitem', { name: 'Build' })).toBeInTheDocument();
   });
 
   it('a chip opens its own menu', async () => {

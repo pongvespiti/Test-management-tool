@@ -56,6 +56,31 @@ describe('translateApiMessage', () => {
     expect(th('Size 71 is used by 3 model(s): retire it instead')).toBe(
       'มี 3 รุ่นใช้อยู่ ให้เลิกใช้แทนการลบ',
     );
+    expect(th('Class ACU25X has SW/EEPROM IDs recorded: retire it instead')).toBe(
+      'ACU25X มีชุด SW/EEPROM ที่บันทึกไว้ ให้เลิกใช้แทนการลบ',
+    );
+    expect(th('Model ACU**X has 2 class(es) with SW/EEPROM IDs recorded: retire it instead')).toBe(
+      'ACU**X มีชุด SW/EEPROM ที่บันทึกไว้ ให้เลิกใช้แทนการลบ',
+    );
+    expect(th('Class ACU25X or its model is retired: restore it first')).toBe(
+      'คลาส ACU25X หรือรุ่นของคลาสนี้เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน',
+    );
+    expect(th('The start must be 2026-12-01 or earlier')).toBe(
+      'วันเริ่มต้องเป็น 2026-12-01 หรือก่อนหน้านั้น',
+    );
+    expect(th('The start must be from 2026-12-02 to 2026-12-10')).toBe(
+      'วันเริ่มต้องอยู่ระหว่าง 2026-12-02 ถึง 2026-12-10',
+    );
+    expect(th('The only possible label of these IDs is final')).toBe(
+      'เลขทั้งสี่นี้ใช้ได้เฉพาะป้าย final',
+    );
+    expect(th('SW/EEPROM set not found')).toBe('ไม่พบชุด SW/EEPROM');
+    for (const message of [
+      'Only the first set may have an unknown start',
+      'The class uses these four IDs already',
+      'Neither an ID nor the start date changes',
+    ])
+      expect(th(message)).toMatch(/[ก-๙]/);
     expect(th('Someone else changed this record first')).toBe('มีคนอื่นแก้ข้อมูลนี้ก่อน');
   });
 

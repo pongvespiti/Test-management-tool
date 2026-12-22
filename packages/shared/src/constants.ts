@@ -106,6 +106,9 @@ export const CATALOG_LIMITS = {
 /** Most class codes named in `CatalogSetLabelDetails`. */
 export const CATALOG_SET_LABEL_CLASSES = 5;
 
+/** Most classes one correction of a set may name. */
+export const MAX_CATALOG_CORRECTION_CLASSES = 1000;
+
 /** Stable error codes of the catalog the web acts on; the shape of `details` is in `dto.ts`. */
 export const CATALOG_ERRORS = {
   /** 409: someone saved first (`CatalogChangedDetails`). */

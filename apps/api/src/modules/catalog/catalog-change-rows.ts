@@ -20,6 +20,8 @@ export interface CatalogChangeRow extends CatalogSubject {
   action: CatalogAction;
   before: CatalogHistoryValues | null;
   after: CatalogHistoryValues | null;
+  /** Why; only a correction has one. */
+  reason?: string;
 }
 
 export function modelSubject({ id, code }: Pick<CatalogModel, 'id' | 'code'>): CatalogSubject {

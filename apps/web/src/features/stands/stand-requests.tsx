@@ -358,7 +358,6 @@ function ActionDialog({
                 onChange={setDay}
                 clearable={false}
                 formatValue={fmt.date}
-                locale={fmt.locale}
               />
             </div>
           )}

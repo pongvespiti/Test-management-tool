@@ -36,20 +36,26 @@ const FAILED: Record<Action, string> = {
 /** Every text above, for the test of the Thai wording. */
 export const ACTION_TEXTS = [...Object.values(DONE), ...Object.values(FAILED)];
 
+/** Why a model or class cannot be deleted: a set was recorded for it. */
+const hasSets = (name: string) =>
+  translateNow('{name} has recorded SW/EEPROM sets. Retire it instead.', { name });
+const usedByModels = (count = 0) =>
+  translateNow('Used by {models}. Retire it instead.', { models: pluralize(count, 'model') });
+
 /** Runs an action and tells the person how it went; gives whether it worked. */
-async function run(action: Action, name: string, send: () => Promise<unknown>): Promise<boolean> {
+async function run(
+  action: Action,
+  name: string,
+  send: () => Promise<unknown>,
+  inUseText: (count?: number) => string,
+): Promise<boolean> {
   try {
     await send();
     notifySuccess(translateNow(DONE[action], { name }));
     return true;
   } catch (error) {
     const inUse = inUseDetails(error);
-    if (inUse?.count !== undefined)
-      notifyWarning(
-        translateNow('Used by {models}. Retire it instead.', {
-          models: pluralize(inUse.count, 'model'),
-        }),
-      );
+    if (inUse) notifyWarning(inUseText(inUse.count));
     else notifyError(error, translateNow(FAILED[action], { name }));
     return false;
   }
@@ -75,14 +81,34 @@ export function useModelActions() {
   const remove = useDeleteCatalogModel();
   return {
     retire: ({ id, code }: CatalogModelDetailDTO) =>
-      confirmRetire(code, () => run('retire', code, () => retire.mutateAsync(id))),
+      confirmRetire(code, () =>
+        run(
+          'retire',
+          code,
+          () => retire.mutateAsync(id),
+          () => hasSets(code),
+        ),
+      ),
     restore: ({ id, code }: CatalogModelDetailDTO) =>
-      run('restore', code, () => restore.mutateAsync(id)),
+      run(
+        'restore',
+        code,
+        () => restore.mutateAsync(id),
+        () => hasSets(code),
+      ),
     remove: ({ id, code, classes }: CatalogModelDetailDTO) =>
       confirmDelete(
         `model ${code}`,
         async () => {
-          if (await run('delete', code, () => remove.mutateAsync(id))) router.push(routes.catalog);
+          if (
+            await run(
+              'delete',
+              code,
+              () => remove.mutateAsync(id),
+              () => hasSets(code),
+            )
+          )
+            router.push(routes.catalog);
         },
         historyStays(
           classes.length > 0
@@ -102,12 +128,31 @@ export function useClassActions() {
   const remove = useDeleteCatalogClass();
   return {
     retire: ({ id, code }: CatalogClassDTO) =>
-      confirmRetire(code, () => run('retire', code, () => retire.mutateAsync(id))),
-    restore: ({ id, code }: CatalogClassDTO) => run('restore', code, () => restore.mutateAsync(id)),
+      confirmRetire(code, () =>
+        run(
+          'retire',
+          code,
+          () => retire.mutateAsync(id),
+          () => hasSets(code),
+        ),
+      ),
+    restore: ({ id, code }: CatalogClassDTO) =>
+      run(
+        'restore',
+        code,
+        () => restore.mutateAsync(id),
+        () => hasSets(code),
+      ),
     remove: ({ id, code }: CatalogClassDTO) =>
       confirmDelete(
         `class ${code}`,
-        () => run('delete', code, () => remove.mutateAsync(id)),
+        () =>
+          run(
+            'delete',
+            code,
+            () => remove.mutateAsync(id),
+            () => hasSets(code),
+          ),
         historyStays(),
       ),
   };
@@ -123,13 +168,13 @@ export function useSizeActions() {
   return {
     retiring: retire.isPending,
     retire: (size: CatalogSizeDTO) =>
-      run('retire', nameOf(size), () => retire.mutateAsync(size.id)),
+      run('retire', nameOf(size), () => retire.mutateAsync(size.id), usedByModels),
     restore: (size: CatalogSizeDTO) =>
-      run('restore', nameOf(size), () => restore.mutateAsync(size.id)),
+      run('restore', nameOf(size), () => restore.mutateAsync(size.id), usedByModels),
     remove: (size: CatalogSizeDTO) =>
       confirmDelete(
         `class ${size.size}`,
-        () => run('delete', nameOf(size), () => remove.mutateAsync(size.id)),
+        () => run('delete', nameOf(size), () => remove.mutateAsync(size.id), usedByModels),
         historyStays(),
       ),
   };

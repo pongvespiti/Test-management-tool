@@ -1,14 +1,16 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
-import type { CatalogHistoryEntryDTO } from '@tmt/shared';
+import { groupCatalogHistory, type CatalogHistoryEntryDTO } from '@tmt/shared';
 import { translate } from '@/lib/i18n';
 import { setCurrentLocale } from '@/lib/i18n/current';
 import {
+  groupReason,
   historyAction,
   historySentence,
   historySubject,
   historyValues,
   operationAction,
   operationSubjects,
+  setHistoryValues,
 } from './catalog-history-model';
 import { makeEntry } from './test-fixtures';
 
@@ -92,6 +94,65 @@ describe('history wording', () => {
     expect(operationSubjects(rows, t)).toBe('ACU**X, Class 25');
     expect(operationAction(rows, t)).toBe('Changed');
     expect(operationAction([makeEntry({ action: 'created' }), classEntry()], t)).toBe('Added');
+  });
+
+  describe('of an SW/EEPROM set', () => {
+    const ids = {
+      swIndoor: 'SW-4120',
+      swOutdoor: '',
+      eepromIndoor: 'EE-2214',
+      eepromOutdoor: 'EE-1180',
+    };
+    const set = { ...ids, label: 'final', validFrom: '2026-12-08' } as const;
+    const corrected = (after: object, overrides: Partial<CatalogHistoryEntryDTO> = {}) =>
+      classEntry({ action: 'corrected', before: set, after: { ...set, ...after }, ...overrides });
+
+    it('shows a recorded set in full, with every ID named', () => {
+      const entry = classEntry({ action: 'recorded', before: null, after: set });
+      expect(historyAction(entry, t)).toBe('SW/EEPROM set recorded');
+      expect(setHistoryValues(entry, 'before', t)).toBeNull();
+      expect(setHistoryValues(entry, 'after', t)).toEqual({
+        ids: [
+          { name: 'SW indoor', id: 'SW-4120' },
+          { name: 'SW outdoor', id: '' },
+          { name: 'EEPROM indoor', id: 'EE-2214' },
+          { name: 'EEPROM outdoor', id: 'EE-1180' },
+        ],
+        label: 'final',
+        start: 'Dec 8, 2026',
+      });
+      const unknown = classEntry({ action: 'recorded', after: { ...set, validFrom: null } });
+      expect(setHistoryValues(unknown, 'after', t)?.start).toBe('Start not known');
+    });
+
+    it('shows only what a correction changed', () => {
+      const id = corrected({ eepromIndoor: 'EE-2241' });
+      expect(historyAction(id, t)).toBe('ID corrected');
+      expect(setHistoryValues(id, 'before', t)).toEqual({
+        ids: [{ name: 'EEPROM indoor', id: 'EE-2214' }],
+        label: null,
+        start: null,
+      });
+      const start = corrected({ validFrom: null });
+      expect(historyAction(start, t)).toBe('Start date corrected');
+      expect(setHistoryValues(start, 'before', t)).toEqual({
+        ids: [],
+        label: null,
+        start: 'Dec 8, 2026',
+      });
+      expect(setHistoryValues(start, 'after', t)?.start).toBe('Start not known');
+    });
+
+    it('gives the reason of an operation once, or says that each row has its own', () => {
+      const reasonOf = (...reasons: (string | null)[]) =>
+        groupReason(
+          groupCatalogHistory(reasons.map((reason, id) => corrected({}, { id, reason })))[0]!,
+          t,
+        );
+      expect(reasonOf('Typed wrong', 'Typed wrong')).toBe('Typed wrong');
+      expect(reasonOf('Typed wrong', 'Read again')).toBe('Reason in each change');
+      expect(reasonOf(null, null)).toBeNull();
+    });
   });
 
   it('words actions, values and field names in Thai', () => {

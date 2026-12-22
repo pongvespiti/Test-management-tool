@@ -1,6 +1,13 @@
-import type { CatalogHistoryEntryDTO, CatalogHistoryValues } from '@tmt/shared';
+import {
+  CATALOG_ID_PLACES,
+  type CatalogHistoryEntryDTO,
+  type CatalogHistoryGroup,
+  type CatalogHistoryValues,
+  type CatalogSetLabel,
+} from '@tmt/shared';
 import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import type { TFunction } from '@/lib/i18n';
+import { PLACE_NAMES, startText } from './set-text';
 
 /** Values of a change in a fixed order; the server may send its JSON keys in any order. */
 const VALUE_ORDER = [
@@ -43,9 +50,11 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
     case 'deleted':
       return t('Deleted|history');
     case 'recorded':
-      return t('Set recorded');
+      return t('SW/EEPROM set recorded');
     case 'corrected':
-      return t('Set corrected');
+      return changedPlaces(entry).length > 0 || entry.before?.validFrom === entry.after?.validFrom
+        ? t('ID corrected')
+        : t('Start date corrected');
     case 'updated': {
       const key = VALUE_ORDER.find(
         (k) => entry.after?.[k] !== undefined || entry.before?.[k] !== undefined,
@@ -91,6 +100,48 @@ export function historyValues(
     (v): v is string => v !== null,
   );
   return texts.length > 0 ? texts.join(' · ') : null;
+}
+
+/** True for a row that holds a whole set (`catalogSetValues`): recorded or corrected. */
+export const isSetEntry = ({ action }: CatalogHistoryEntryDTO): boolean =>
+  action === 'recorded' || action === 'corrected';
+
+const changedPlaces = ({ before, after }: CatalogHistoryEntryDTO) =>
+  CATALOG_ID_PLACES.filter((place) => (before?.[place] ?? '') !== (after?.[place] ?? ''));
+
+export interface SetHistoryValues {
+  /** Name of the ID (indoor or outdoor) and the ID; '' = not recorded. */
+  ids: { name: string; id: string }[];
+  label: CatalogSetLabel | null;
+  /** "Dec 8, 2026" or "Start not known"; null when it is not part of the change. */
+  start: string | null;
+}
+
+/** One side of a set row: the whole set when it was recorded, only what changed in a correction. */
+export function setHistoryValues(
+  entry: CatalogHistoryEntryDTO,
+  side: 'before' | 'after',
+  t: TFunction,
+): SetHistoryValues | null {
+  const values = entry[side];
+  if (!values) return null;
+  const whole = entry.action === 'recorded';
+  const { before, after } = entry;
+  const places = whole ? CATALOG_ID_PLACES : changedPlaces(entry);
+  return {
+    ids: places.map((place) => ({ name: t(PLACE_NAMES[place]), id: values[place] ?? '' })),
+    label: whole || before?.label !== after?.label ? (values.label ?? null) : null,
+    start:
+      (whole || before?.validFrom !== after?.validFrom) && values.validFrom !== undefined
+        ? startText(values.validFrom, t)
+        : null,
+  };
+}
+
+/** Reason of a saved operation: the one of all its rows, or where to find the different ones. */
+export function groupReason(group: CatalogHistoryGroup, t: TFunction): string | null {
+  if (group.reason !== null) return group.reason;
+  return group.entries.some((e) => e.reason !== null) ? t('Reason in each change') : null;
 }
 
 /** One line for the history of a list: "Class 71 added". */

@@ -20,9 +20,7 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'No models match': 'ไม่มีรุ่นที่ตรงกับตัวกรอง',
   '{shown} of {models}': 'แสดง {shown} จาก {models}',
   'Retired models': 'รุ่นที่เลิกใช้แล้ว',
-  'IDs missing': 'ID ไม่ครบ',
-  'Set recorded': 'บันทึกชุด',
-  'Set corrected': 'แก้ชุดที่บันทึกผิด',
+  'IDs missing': 'ยังขาดเลข',
   'Only retired models': 'เฉพาะรุ่นที่เลิกใช้แล้ว',
   Yes: 'ใช่',
 
@@ -130,6 +128,8 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
     'คลาสของรุ่นนี้ ({classes}) จะถูกลบด้วย ประวัติยังอยู่',
   'The history stays.': 'ประวัติยังอยู่',
   'Used by {models}. Retire it instead.': 'มี {models} ใช้อยู่ ให้เลิกใช้แทนการลบ',
+  '{name} has recorded SW/EEPROM sets. Retire it instead.':
+    '{name} มีชุด SW/EEPROM ที่บันทึกไว้ ให้เลิกใช้แทนการลบ',
   model: 'รุ่น',
   class: 'คลาส',
 
@@ -163,7 +163,123 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   '{changes}, newest first': '{changes} ใหม่สุดก่อน',
   'No changes yet': 'ยังไม่มีการแก้ไข',
 
+  'SW/EEPROM set recorded': 'บันทึกชุด SW/EEPROM',
+  'ID corrected': 'แก้เลขที่ผิด',
+  'Start date corrected': 'แก้วันเริ่ม',
+  'Reason in each change': 'เหตุผลอยู่ในแต่ละรายการ',
+
+  // SW/EEPROM IDs: names, list and filter
+  'SW/EEPROM': 'SW/EEPROM',
+  'SW indoor': 'SW คอยล์เย็น',
+  'SW outdoor': 'SW คอยล์ร้อน',
+  'EEPROM indoor': 'EEPROM คอยล์เย็น',
+  'EEPROM outdoor': 'EEPROM คอยล์ร้อน',
+  Indoor: 'คอยล์เย็น',
+  Outdoor: 'คอยล์ร้อน',
+  'Not recorded|catalog': 'ยังไม่มีข้อมูล',
+  'Classes with IDs': 'คลาสที่มีเลขแล้ว',
+  '{n} of {total}|ids': '{n} จาก {total}',
+  'with all 4 IDs': 'มีครบ 4 เลข',
+  'Key|legend': 'ความหมายของสัญลักษณ์',
+  'all 4 IDs recorded': 'มีครบ 4 เลข',
+  'found by the ID filter': 'พบจากตัวกรองเลข',
+  'Show matches': 'แสดงรุ่นที่ตรง',
+  'Part of an SW or EEPROM ID, indoor or outdoor. Looks at the sets in use now.':
+    'ใส่บางส่วนของเลข SW หรือ EEPROM ของคอยล์เย็นหรือคอยล์ร้อน ค้นจากชุดที่ใช้อยู่ตอนนี้',
+  '1 class has no IDs recorded, so this filter cannot find it.':
+    'มี 1 คลาสที่ยังไม่มีข้อมูลเลข ตัวกรองนี้จึงหาไม่พบ',
+  '{n} classes have no IDs recorded, so this filter cannot find them.':
+    'มี {n} คลาสที่ยังไม่มีข้อมูลเลข ตัวกรองนี้จึงหาไม่พบ',
+
+  // Tab "Classes and SW/EEPROM"
+  'Classes and SW/EEPROM': 'คลาสและ SW/EEPROM',
+  'SW ID': 'เลข SW',
+  'EEPROM ID': 'เลข EEPROM',
+  'Used, label': 'ช่วงที่ใช้และป้าย',
+  'Typed by {name}': '{name} กรอก',
+  'now|period': 'ปัจจุบัน',
+  'Start not known': 'ไม่ทราบวันเริ่ม',
+  'Previous set': 'ชุดก่อนหน้า',
+  'No previous sets.': 'ไม่มีชุดก่อนหน้า',
+  'changed in the next set': 'เปลี่ยนในชุดถัดไป',
+  '{n} of {total} classes have all 4 IDs': 'มีครบ 4 เลขแล้ว {n} จาก {total} คลาส',
+  'History of this class': 'ประวัติของคลาสนี้',
+
+  // Record IDs and add a new set
+  'Record IDs': 'บันทึกเลข',
+  'Record IDs: {code}': 'บันทึกเลข: {code}',
+  'Add new set': 'เพิ่มชุดใหม่',
+  'Add new set: {code}': 'เพิ่มชุดใหม่: {code}',
+  'For a unit that now has other IDs.': 'ใช้เมื่อเครื่องมีเลขต่างจากเดิม',
+  'Type the IDs as read from the unit. Leave an ID empty when it is not known.':
+    'กรอกเลขตามที่อ่านได้จากเครื่อง เลขไหนไม่ทราบให้เว้นว่าง',
+  'Recorded now': 'ที่บันทึกไว้ตอนนี้',
+  'New set': 'ชุดใหม่',
+  'IDs of the unit': 'เลขของเครื่อง',
+  'The label can be changed only later, with Change to Final.':
+    'หลังบันทึกแล้ว เปลี่ยนป้ายได้ภายหลังด้วยการเปลี่ยนเป็น Final เท่านั้น',
+  'The first day the class used this set.': 'วันแรกที่คลาสนี้ใช้ชุดนี้',
+  'The current set ends on this day and becomes the previous set.':
+    'ชุดปัจจุบันจะสิ้นสุดในวันนี้และเป็นชุดก่อนหน้า',
+  'The current set started on the same day, so the new set replaces it.':
+    'ชุดปัจจุบันเริ่มวันเดียวกัน ชุดใหม่จึงแทนที่ชุดปัจจุบัน',
+  'Could not save the set': 'บันทึกชุดไม่สำเร็จ',
+
+  // Correct an ID
+  'Correct an ID': 'แก้เลขที่ผิด',
+  'Correct an ID: {code}': 'แก้เลขที่ผิด: {code}',
+  'Correct an ID: {code}, {period}': 'แก้เลขที่ผิด: {code}, {period}',
+  'The record is corrected. The old ID stays in History.':
+    'แก้เลขที่บันทึกไว้ เลขเดิมยังอยู่ในประวัติ',
+  'When the unit has new IDs, use Add new set instead.':
+    'ถ้าเครื่องเปลี่ยนไปใช้เลขใหม่ ให้ใช้เพิ่มชุดใหม่แทน',
+  'The right IDs': 'เลขที่ถูกต้อง',
+  '{places} is different from the record.': '{places} ต่างจากที่บันทึกไว้',
+  '{places} are different from the record.': '{places} ต่างจากที่บันทึกไว้',
+  '{code} used this set in {n} periods. The IDs are corrected in all of them.':
+    '{code} ใช้ชุดนี้ {n} ช่วง เลขจะถูกแก้ทุกช่วง',
+  'Start date of this period': 'วันเริ่มของช่วงนี้',
+  'The set before it then ends on this day.': 'ชุดก่อนหน้าจะสิ้นสุดในวันนี้',
+  'Other classes have the same record': 'คลาสอื่นที่ใช้ข้อมูลเดียวกัน',
+  'Tick a class only when its IDs were recorded wrong too. The others keep the record. The start date changes only for {code}.':
+    'เลือกเฉพาะคลาสที่บันทึกเลขผิดเหมือนกัน คลาสที่ไม่เลือกจะคงข้อมูลเดิม วันเริ่มเปลี่ยนเฉพาะ {code}',
+  'this class': 'คลาสนี้',
+  'used it earlier': 'เคยใช้ก่อนหน้านี้',
+  'Could not load the classes that use this set': 'โหลดรายการคลาสที่ใช้ชุดนี้ไม่สำเร็จ',
+  'Save correction': 'บันทึกการแก้ไข',
+  'Could not save the correction': 'บันทึกการแก้ไขไม่สำเร็จ',
+
+  // Refused sets
+  'These four IDs have the label {label}': 'เลขทั้งสี่นี้มีป้าย {label}',
+  'Used by {codes}.': 'ใช้อยู่ใน {codes}',
+  'Used by {codes} and {n} more.': 'ใช้อยู่ใน {codes} และอีก {n} คลาส',
+  'The same four IDs always have one label, so {label} is used here now. Nothing is saved yet. Press the button again if this is right.':
+    'เลขสี่เลขที่เหมือนกันมีป้ายได้เพียงแบบเดียว จึงเปลี่ยนเป็น {label} ให้แล้ว ยังไม่ได้บันทึก ถ้าถูกต้องให้กดปุ่มอีกครั้ง',
+  'This date overlaps another period of the class.': 'วันที่นี้ซ้อนกับช่วงอื่นของคลาส',
+  'This date overlaps another period of the class. Choose a day from {from} to {to}.':
+    'วันที่นี้ซ้อนกับช่วงอื่นของคลาส เลือกวันตั้งแต่ {from} ถึง {to}',
+  'This date overlaps another period of the class. Choose {to} or an earlier day.':
+    'วันที่นี้ซ้อนกับช่วงอื่นของคลาส เลือกวันที่ {to} หรือก่อนหน้านั้น',
+  'The class was retired meanwhile. Restore it first.':
+    'คลาสหรือรุ่นนี้เพิ่งถูกเลิกใช้ ให้นำกลับมาใช้ก่อน',
+  'Check the other classes again': 'ตรวจคลาสอื่นอีกครั้ง',
+  'The classes that share this record changed, so some of your ticks were removed. Nothing is saved yet.':
+    'คลาสที่ใช้ข้อมูลเดียวกันเปลี่ยนไปแล้ว บางคลาสที่เลือกไว้จึงถูกยกเลิก ยังไม่ได้บันทึก',
+  'The period you were correcting is no longer there. Nothing was saved. Close this and look at the class again.':
+    'ช่วงที่กำลังแก้ไม่มีแล้ว ยังไม่ได้บันทึก ปิดหน้าต่างนี้แล้วดูข้อมูลคลาสอีกครั้ง',
+
   // Messages of the forms
+  'Choose the start date': 'เลือกวันเริ่ม',
+  'Choose the start date, or tick “Start not known”': 'เลือกวันเริ่ม หรือเลือก “ไม่ทราบวันเริ่ม”',
+  'The class uses these four IDs already': 'คลาสนี้ใช้เลขทั้งสี่นี้อยู่แล้ว',
+  'Change an ID or the start date first': 'แก้เลขหรือวันเริ่มก่อน',
+  'Use letters, digits, spaces and - _ . /':
+    'ใช้ตัวอักษรอังกฤษ ตัวเลข เว้นวรรค และ - _ . / เท่านั้น',
+  'Leave it empty when the ID is not known': 'ถ้าไม่ทราบเลขให้เว้นว่าง',
+  'Type at least one ID': 'กรอกอย่างน้อยหนึ่งเลข',
+  'The date is too long ago': 'วันที่ย้อนหลังนานเกินไป',
+  'The date cannot be in the future': 'เลือกวันในอนาคตไม่ได้',
+  'Choose at least one class': 'เลือกอย่างน้อยหนึ่งคลาส',
   '{code} is already in the catalog': 'มี {code} ในรายการรุ่นแล้ว',
   'Class {size} is already in the list': 'มีคลาส {size} ในรายการแล้ว',
   'Class {size} is in the list but retired. Restore it in Manage lists.':

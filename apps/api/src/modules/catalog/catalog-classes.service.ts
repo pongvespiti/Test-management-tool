@@ -22,6 +22,7 @@ import {
   withCodeConflicts,
 } from './catalog-codes.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+import { assertClassUnused } from './catalog-usage.js';
 import { badSize, recordChanged } from './catalog.errors.js';
 import { toCatalogClassDTO } from './catalog.mapper.js';
 import { loadClass, lockClass, lockCodes, lockModel } from './catalog.queries.js';
@@ -107,10 +108,11 @@ export class CatalogClassesService {
     });
   }
 
-  /** Deletes a class; its history stays. */
+  /** Deletes a class that never had a set; its history stays. */
   async remove(me: AuthUser, id: number): Promise<void> {
     await this.prisma.db.$transaction(async (tx) => {
       const cls = await lockClass(tx, id);
+      assertClassUnused(cls);
       await this.history.recordChange(tx, me.id, `Deleted class ${cls.code}`, [
         deletedRow(classSubject(cls, cls.model.code), classValues(cls)),
       ]);

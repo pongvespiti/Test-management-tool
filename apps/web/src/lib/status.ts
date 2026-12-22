@@ -6,6 +6,7 @@
 import {
   type CasePriority,
   type CatalogMarketStatus,
+  type CatalogSetLabel,
   type TopicJudgement,
   type CaseStatus,
   type DefectPriority,
@@ -194,6 +195,12 @@ export const CATALOG_MARKET_STATUS_TONES: Record<CatalogMarketStatus, Tone> = {
   new: BLUE,
   current: GRAY,
   discontinued: { ...OUTLINE, dashed: false },
+};
+
+/** Label of an SW/EEPROM set; the pill also carries an icon. */
+export const CATALOG_SET_LABEL_TONES: Record<CatalogSetLabel, Tone> = {
+  develop: TEAL,
+  final: GRAY,
 };
 
 /** A retired catalog record: kept, but out of the pick lists. */

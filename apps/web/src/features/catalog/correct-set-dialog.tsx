@@ -1,0 +1,181 @@
+'use client';
+
+import type { CatalogClassDTO, CatalogModelDetailDTO, CatalogPeriodDTO } from '@tmt/shared';
+import { TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import { ErrorAlert } from '@/components/common/error-alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n';
+import { useOptions } from '@/services/options';
+import { ChangedNotice } from './changed-notice';
+import { FieldLabel } from './field-label';
+import { IdFields, RecordedIds } from './id-grid';
+import { OtherClassesField } from './other-classes-field';
+import { periodDifferences } from './set-differences';
+import { correctStartRange, periodBefore, placesChanged, todayHere } from './set-form-model';
+import { SetLabelPill } from './set-label-pill';
+import { LabelNotice } from './set-notices';
+import { periodText } from './set-text';
+import { StartField } from './start-field';
+import { useCorrectSet } from './use-correct-set';
+
+/**
+ * Puts a wrong ID or start date of one period right, with a reason. `opened` and `period` are the
+ * records as they were when this opened; the period may be the current or a previous one.
+ */
+export function CorrectSetDialog({
+  opened,
+  period,
+  model,
+  onClose,
+}: {
+  opened: CatalogClassDTO;
+  period: CatalogPeriodDTO;
+  /** The live record, which holds the newest state of the class after a refused save. */
+  model: CatalogModelDetailDTO;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const [today] = useState(todayHere);
+  const limits = useOptions().data?.limits.catalog;
+  const newest = model.classes.find((c) => c.id === opened.id);
+  const { form, values, base, set, others, save, fresh, lookAgain, busy, submit, applyMine } =
+    useCorrectSet({ opened, period, newest, onClose });
+  /** The class whose neighbours limit the start: the one that holds the period in the form. */
+  const holder = newest?.periods.some((p) => p.id === base.id) ? newest : opened;
+  const uses = holder.periods.filter((p) => p.set.id === base.set.id).length;
+  const refused = save.refusedLabel(values);
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{t('Correct an ID: {code}', { code: opened.code })}</DialogTitle>
+          <DialogDescription>
+            {t('The record is corrected. The old ID stays in History.')}{' '}
+            {t('When the unit has new IDs, use Add new set instead.')}
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form
+            noValidate
+            className="flex flex-col gap-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!save.conflict && set.data) submit();
+            }}
+          >
+            <section className="flex flex-col gap-1.5">
+              <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium">
+                {t('Recorded now')}
+                <span className="text-[13px] font-normal text-muted-foreground">
+                  {periodText(base, t)}
+                </span>
+                <SetLabelPill label={base.set.label} />
+              </h3>
+              <RecordedIds label={t('Recorded now')} ids={base.set} />
+            </section>
+            <section className="flex flex-col gap-1.5">
+              <h3 className="text-sm font-medium">{t('The right IDs')}</h3>
+              <IdFields label={t('The right IDs')} changed={placesChanged({ ...values, base })} />
+              {uses > 1 && (
+                <p className="text-[13px] text-muted-foreground">
+                  {t('{code} used this set in {n} periods. The IDs are corrected in all of them.', {
+                    code: opened.code,
+                    n: uses,
+                  })}
+                </p>
+              )}
+            </section>
+            {limits && (
+              <StartField
+                label="Start date of this period"
+                range={correctStartRange(holder, base, limits.minStartDate, today)}
+                allowUnknown={periodBefore(holder, base) === null}
+                help={
+                  periodBefore(holder, base)
+                    ? t('The set before it then ends on this day.')
+                    : undefined
+                }
+              />
+            )}
+            {others.length > 0 && <OtherClassesField code={opened.code} others={others} />}
+            <ErrorAlert
+              title="Could not load the classes that use this set"
+              error={set.error}
+              onRetry={() => void set.refetch()}
+            />
+            <FormField
+              control={form.control}
+              name="reason"
+              render={({ field }) => (
+                <FormItem>
+                  <FieldLabel label="Reason" required />
+                  <FormControl>
+                    <Input {...field} autoComplete="off" maxLength={limits?.maxReason} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {refused && <LabelNotice details={refused} />}
+            {lookAgain && !save.conflict && (
+              <Alert variant="warning">
+                <TriangleAlert />
+                <AlertTitle>{t('Check the other classes again')}</AlertTitle>
+                <AlertDescription>
+                  {t(
+                    'The classes that share this record changed, so some of your ticks were removed. Nothing is saved yet.',
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+            {save.conflict &&
+              (fresh ? (
+                <ChangedNotice
+                  details={save.conflict}
+                  newValues={periodDifferences(base, fresh, t)}
+                  busy={busy}
+                  onApply={applyMine}
+                />
+              ) : (
+                <Alert variant="warning">
+                  <TriangleAlert />
+                  <AlertTitle>{t('Somebody else changed this record')}</AlertTitle>
+                  <AlertDescription>
+                    {t(
+                      'The period you were correcting is no longer there. Nothing was saved. Close this and look at the class again.',
+                    )}
+                  </AlertDescription>
+                </Alert>
+              ))}
+            <ErrorAlert title="Could not save the correction" error={save.failure} />
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+                {t('Cancel')}
+              </Button>
+              <Button
+                type="submit"
+                loading={busy && !save.conflict}
+                disabled={!limits || !set.data || save.conflict !== null}
+              >
+                {t('Save correction')}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

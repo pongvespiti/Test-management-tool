@@ -158,7 +158,7 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
-## Product catalog (round 1)
+## Product catalog (rounds 1 and 2)
 
 - Routes `/catalog` (`catalog-page.tsx`) and `/catalog/<id>?tab=classes|status|history`
   (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
@@ -172,6 +172,18 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - 409 `CATALOG_CHANGED`: the form keeps its values and shows `ChangedNotice`. "Apply mine again"
   sends only the person's own changes on top of the newest record (`applyMine` in
   `model-form-model.ts`). A new catalog form must do the same.
+- SW/EEPROM sets (round 2): `class-rows.tsx` + `set-cells.tsx` (tab), `record-set-dialog.tsx`,
+  `correct-set-dialog.tsx` with `use-correct-set.ts`; values, checks and request bodies in
+  `set-form-model.ts`, answers of the server in `use-set-save.ts`. The form value `base` is the
+  period the person saw at opening; its id is the token of the 409, never a refetched one. A
+  `CATALOG_SET_LABEL` takes the label over only for exactly the typed IDs and waits for a second
+  press. A correction of a previous period uses the same dialog.
+- An ID always goes with its place name (`PLACE_NAMES` in `set-text.ts`). Dates are `YYYY-MM-DD`
+  texts; show them with `startText` / `periodText`, never through a UTC `Date`. The calendar of `DateInput` follows the language by itself.
+- Errors about all four IDs sit on `IDS_ERROR_FIELD`; each ID and the start check it again (`deps`).
+- `?ids=` (SW/EEPROM filter) uses `TextMenu`, applied with Enter or the button, which also closes it
+  (`FilterField.menu` may be a function that gets `close`). `?tab=history&class=`
+  shows one class (`routes.catalogClassHistory`).
 - Server team: the administrator sets `isServerTeam` on the Users page (`user-forms.tsx`; pill in the
   Access column). It gives no right yet; never with technician (422 `SERVER_TEAM_TECHNICIAN`).
 - Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and

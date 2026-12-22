@@ -5,7 +5,15 @@ import { apiError, followUrl, mockApi, openUrl, urlParams } from '@/features/cas
 import { setCurrentLocale } from '@/lib/i18n/current';
 import { renderWithProviders } from '@/test/render';
 import { CatalogPage } from './catalog-page';
-import { editorAuth, makeClass, makeModel, makeSize } from './test-fixtures';
+import {
+  editorAuth,
+  makeClass,
+  makeClassWithSets,
+  makeModel,
+  makePeriod,
+  makeSet,
+  makeSize,
+} from './test-fixtures';
 
 const models = [
   makeModel(),
@@ -158,6 +166,123 @@ describe('AC models list', () => {
     });
     expect(await screen.findByText('Database is not reachable')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
+describe('SW/EEPROM IDs in the list', () => {
+  afterEach(() => {
+    localStorage.clear();
+    setCurrentLocale('en');
+  });
+
+  const all = makePeriod();
+  const partly = makePeriod({ set: makeSet({ id: 42, eepromOutdoor: '', swOutdoor: 'SW-4120' }) });
+  const withIds = [
+    makeModel({
+      classes: [
+        makeClassWithSets([all]),
+        makeClassWithSets([all], { size: 35 }),
+        makeClassWithSets([partly], { size: 50 }),
+        makeClass({ size: 60 }),
+      ],
+    }),
+    makeModel({ id: 8, code: 'ACN**F', markets: ['VN'], classes: [makeClass({ size: 18 })] }),
+  ];
+  const api = routesWith({ 'GET /catalog/models': withIds });
+  const chips = async () => {
+    const row = (await screen.findByRole('link', { name: 'ACU**X' })).closest('tr')!;
+    return { row, items: within(within(row).getByRole('list', { name: 'Classes' })) };
+  };
+
+  it('says for each class in words whether its IDs are complete, and counts them', async () => {
+    open('/catalog', { api });
+    const { row, items } = await chips();
+    expect(items.getAllByRole('listitem').map((c) => c.textContent)).toEqual([
+      '25: all 4 IDs recorded',
+      '35: all 4 IDs recorded',
+      '50: IDs missing',
+      '60: IDs missing',
+    ]);
+    expect(row).toHaveTextContent('2 of 4 with all 4 IDs');
+    const key = within(screen.getByRole('list', { name: 'Key' }));
+    expect(key.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('finds models by an ID, says which class has it and where, and what it cannot find', async () => {
+    const { user, sync } = open('/catalog', { api });
+    await screen.findByRole('link', { name: 'ACU**X' });
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'SW/EEPROM' }));
+    await user.type(await screen.findByRole('textbox', { name: 'SW/EEPROM' }), 'sw-4120{Enter}');
+    sync();
+    expect(urlParams()).toEqual({ ids: 'sw-4120' });
+    await waitFor(() => expect(codes()).toEqual(['ACU**X']));
+    const { row } = await chips();
+    expect(row).toHaveTextContent('Classes 25, 35, 50: SW indoor SW-4120');
+    expect(row).toHaveTextContent('Class 50: SW outdoor SW-4120');
+    expect(
+      screen.getByText('2 classes have no IDs recorded, so this filter cannot find them.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('found by the ID filter')).toBeInTheDocument();
+  });
+
+  it('takes the text at once, then closes and gives the focus back', async () => {
+    const { user, sync } = open('/catalog', { api });
+    await screen.findByRole('link', { name: 'ACU**X' });
+    const add = screen.getByRole('button', { name: 'Filter' });
+    await user.click(add);
+    (await screen.findByRole('menuitem', { name: 'SW/EEPROM' })).focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('sw-41{Enter}');
+    sync();
+    expect(urlParams()).toEqual({ ids: 'sw-41' });
+    const typed = () => screen.queryByRole('textbox', { name: 'SW/EEPROM' });
+    await waitFor(() => expect(typed()).not.toBeInTheDocument());
+    await waitFor(() => expect(add).toHaveFocus());
+
+    const chip = screen.getByRole('button', { name: 'Change filter SW/EEPROM' });
+    await user.click(chip);
+    await waitFor(() => expect(typed()).toHaveFocus());
+    expect(typed()).toHaveValue('sw-41');
+    await user.keyboard('20');
+    await user.click(screen.getByRole('button', { name: 'Show matches' }));
+    sync();
+    expect(urlParams()).toEqual({ ids: 'sw-4120' });
+    await waitFor(() => expect(typed()).not.toBeInTheDocument());
+    await waitFor(() => expect(chip).toHaveFocus());
+
+    // Without text the filter and its chip go; the focus moves to "+ Filter".
+    await user.click(chip);
+    await user.clear(typed()!);
+    await user.keyboard('{Enter}');
+    sync();
+    await waitFor(() => expect(chip).not.toBeInTheDocument());
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
+  it('opens from an address with the filter and removes it with its chip', async () => {
+    const { user, sync } = open('/catalog?ids=ee-1180&market=TH', { api });
+    await screen.findByRole('link', { name: 'ACU**X' });
+    // The model of another market is not part of the count.
+    expect(screen.getByText(/^1 class has no IDs recorded/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Remove.*SW\/EEPROM/ }));
+    sync();
+    expect(urlParams()).toEqual({ market: 'TH' });
+    expect(screen.queryByText(/no IDs recorded/)).not.toBeInTheDocument();
+  });
+
+  it('does not look for an ID in the plain search', async () => {
+    open('/catalog?q=SW-4120', { api });
+    expect(await screen.findByText('No models match')).toBeInTheDocument();
+  });
+
+  it('words the chips and the match in Thai', async () => {
+    setCurrentLocale('th');
+    localStorage.setItem('tmt.locale', 'th');
+    open('/catalog?ids=EE-2214', { api });
+    const row = (await screen.findByRole('link', { name: 'ACU**X' })).closest('tr')!;
+    expect(row).toHaveTextContent('2 จาก 4');
+    expect(row).toHaveTextContent('คลาส 25, 35, 50: EEPROM คอยล์เย็น EE-2214');
   });
 });
 

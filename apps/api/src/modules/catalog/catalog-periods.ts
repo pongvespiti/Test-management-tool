@@ -1,0 +1,67 @@
+import {
+  catalogPeriodWrites,
+  type CatalogPeriodSpan,
+  type CatalogPeriodWrite,
+  type CatalogStoredPeriod,
+} from '@tmt/shared';
+import { dateOnly, parseDateOnly } from '../../common/users/user-refs.js';
+import type { Tx } from '../../prisma/prisma.service.js';
+import type { ClassRow } from './catalog.queries.js';
+
+/** The periods of a class as the shared rules take them. */
+export function storedPeriods({ periods }: Pick<ClassRow, 'periods'>): CatalogStoredPeriod[] {
+  return periods.map((p) => ({
+    id: p.id,
+    configurationId: p.configurationId,
+    validFrom: dateOnly(p.validFrom),
+    validTo: dateOnly(p.validTo),
+  }));
+}
+
+/**
+ * Gives a locked class the periods in `wanted`; a set that did not exist yet when they were
+ * planned (null) is `newSetId`.
+ */
+export async function savePeriods(
+  tx: Tx,
+  userId: number,
+  cls: Pick<ClassRow, 'id' | 'periods'>,
+  wanted: readonly CatalogPeriodSpan[],
+  newSetId: number,
+): Promise<void> {
+  // One after the other: in this order no two periods overlap, not even for a moment.
+  for (const write of catalogPeriodWrites(storedPeriods(cls), wanted)) {
+    await savePeriod(tx, userId, cls.id, write, newSetId);
+  }
+}
+
+async function savePeriod(
+  tx: Tx,
+  userId: number,
+  classId: number,
+  write: CatalogPeriodWrite,
+  newSetId: number,
+): Promise<void> {
+  switch (write.kind) {
+    case 'remove':
+      await tx.catalogClassConfiguration.delete({ where: { id: write.id } });
+      return;
+    case 'end':
+      await tx.catalogClassConfiguration.update({
+        where: { id: write.id },
+        data: { validTo: parseDateOnly(write.validTo), updatedById: userId },
+      });
+      return;
+    case 'create':
+      await tx.catalogClassConfiguration.create({
+        data: {
+          classId,
+          configurationId: write.configurationId ?? newSetId,
+          validFrom: parseDateOnly(write.validFrom),
+          validTo: parseDateOnly(write.validTo),
+          createdById: userId,
+          updatedById: userId,
+        },
+      });
+  }
+}

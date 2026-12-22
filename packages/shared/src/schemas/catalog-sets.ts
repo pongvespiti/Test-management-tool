@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATALOG_LIMITS } from '../constants';
+import { CATALOG_LIMITS, MAX_CATALOG_CORRECTION_CLASSES } from '../constants';
 import { CATALOG_ID_PLACES, CATALOG_SET_LABEL_VALUES } from '../enums';
 import { latestCalendarDate } from '../logic/catalog/dates';
 import { hasCatalogIdCharacters, isCatalogId, normalizeCatalogId } from '../logic/catalog/ids';
@@ -57,6 +57,7 @@ export const correctCatalogSetSchema = z
     classIds: z
       .array(idSchema)
       .min(1, 'Choose at least one class')
+      .max(MAX_CATALOG_CORRECTION_CLASSES)
       .refine((v) => new Set(v).size === v.length, { message: 'A class is chosen twice' }),
     reason: requiredLine(CATALOG_LIMITS.maxReason),
     /** Accepts the label of the right set when it is not the label of the wrong one. */

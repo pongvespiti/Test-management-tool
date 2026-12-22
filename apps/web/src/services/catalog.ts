@@ -5,10 +5,13 @@ import type {
   CatalogHistoryQuery,
   CatalogModelDetailDTO,
   CatalogModelDTO,
+  CatalogSetDetailDTO,
   CatalogSizeDTO,
+  CorrectCatalogSetInput,
   CreateCatalogClassInput,
   CreateCatalogModelInput,
   CreateCatalogSizeInput,
+  RecordCatalogSetInput,
   UpdateCatalogClassInput,
   UpdateCatalogModelInput,
 } from '@tmt/shared';
@@ -19,6 +22,7 @@ import { exceptUnder, qk } from './keys';
 
 const modelPath = (modelId: number) => `/catalog/models/${modelId}`;
 const sizePath = (sizeId: number) => `/catalog/sizes/${sizeId}`;
+const setPath = (setId: number) => `/catalog/configurations/${setId}`;
 const classPath = (classId: number) => `/catalog/classes/${classId}`;
 
 /** Every model, retired ones included (the page filters). */
@@ -34,6 +38,14 @@ export function useCatalogModel(modelId: number | null) {
     queryKey: qk.catalogModel(modelId ?? 0),
     queryFn: () => api.get<CatalogModelDetailDTO>(modelPath(modelId!)),
     enabled: modelId !== null,
+  });
+}
+
+/** One SW/EEPROM set with the classes that use it now and those that used it before. */
+export function useCatalogSet(setId: number) {
+  return useQuery({
+    queryKey: qk.catalogSet(setId),
+    queryFn: () => api.get<CatalogSetDetailDTO>(setPath(setId)),
   });
 }
 
@@ -156,4 +168,18 @@ export function useRestoreCatalogClass() {
 
 export function useDeleteCatalogClass() {
   return useCatalogMutation((classId: number) => api.delete<void>(classPath(classId)));
+}
+
+/** The first SW/EEPROM set of a class, or a new one from a date. */
+export function useRecordCatalogSet() {
+  return useCatalogMutation(({ classId, body }: { classId: number; body: RecordCatalogSetInput }) =>
+    api.post<unknown>(`${classPath(classId)}/configurations`, body),
+  );
+}
+
+/** Puts a wrong ID or start date right for the classes in `classIds`. */
+export function useCorrectCatalogSet() {
+  return useCatalogMutation(({ setId, body }: { setId: number; body: CorrectCatalogSetInput }) =>
+    api.post<unknown>(`${setPath(setId)}/correct`, body),
+  );
 }

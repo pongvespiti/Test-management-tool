@@ -66,7 +66,7 @@ export class CatalogModelsController {
   @Delete(':modelId')
   @HttpCode(204)
   @CatalogPermission('edit')
-  @ApiErrorCodes(CATALOG_NOT_FOUND.model)
+  @ApiErrorCodes(CATALOG_NOT_FOUND.model, CATALOG_ERRORS.inUse)
   remove(@CurrentUser() me: AuthUser, @Param('modelId', ID) modelId: number): Promise<void> {
     return this.models.remove(me, modelId);
   }

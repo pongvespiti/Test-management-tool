@@ -3,27 +3,32 @@
 import {
   CATALOG_QUICK_VIEWS,
   catalogGenChoices,
+  catalogIdCounts,
   catalogMarketChoices,
   catalogQuickViewCounts,
   filterCatalogModels,
+  normalizeCatalogId,
   type CatalogMarketStatus,
   type CatalogModelDTO,
   type CatalogModelFilter,
   type CatalogQuickView,
 } from '@tmt/shared';
+import { CircleDashed } from 'lucide-react';
 import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { SearchInput } from '@/components/common/list-controls';
 import { QuickViews } from '@/components/common/quick-views';
 import { chipText, ValueMenu } from '@/components/common/value-menu';
+import { TextMenu } from '@/components/common/text-menu';
 import { useT } from '@/lib/i18n';
 import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
+import { useOptions } from '@/services/options';
 import type { CatalogUrlState } from './use-catalog-url-state';
 
 const RETIRED = 'retired';
 
 const VIEW_LABELS: Record<CatalogQuickView, string> = { all: 'All', ids_missing: 'IDs missing' };
 
-/** Search, quick views, and the filters Market, Market status, Gen and Retired models. */
+/** Search, quick views, and the filters Market, SW/EEPROM, Market status, Gen and Retired models. */
 export function CatalogFilterBar({
   models,
   statuses,
@@ -35,11 +40,20 @@ export function CatalogFilterBar({
 }) {
   const t = useT();
   const { filter, setFilter } = state;
+  const maxId = useOptions().data?.limits.catalog.maxUnitId;
   const all = models ?? [];
   const counts = models && catalogQuickViewCounts(models, filter);
   /** Models a value would show with the other filters as they are. */
   const countWith = (patch: Partial<CatalogModelFilter>) =>
     filterCatalogModels(all, { ...filter, ...patch }).length;
+
+  /** Classes without IDs in the models the other filters leave: this filter cannot find them. */
+  const withoutIds = filter.ids
+    ? filterCatalogModels(all, { ...filter, ids: '' }).reduce(
+        (sum, model) => sum + catalogIdCounts(model).none,
+        0,
+      )
+    : 0;
 
   // A value in the address stays in its menu even when no model has it (any more).
   const markets = [...new Set([...catalogMarketChoices(all), ...filter.markets])];
@@ -61,6 +75,24 @@ export function CatalogFilterBar({
           }))}
           selected={filter.markets}
           onChange={(values) => setFilter({ markets: values })}
+        />
+      ),
+    },
+    {
+      id: 'ids',
+      label: 'SW/EEPROM',
+      chip: normalizeCatalogId(filter.ids) || null,
+      onRemove: () => setFilter({ ids: '' }),
+      menu: (close) => (
+        <TextMenu
+          name="SW/EEPROM"
+          help={t('Part of an SW or EEPROM ID, indoor or outdoor. Looks at the sets in use now.')}
+          value={filter.ids}
+          maxLength={maxId}
+          onApply={(ids) => {
+            setFilter({ ids });
+            close();
+          }}
         />
       ),
     },
@@ -148,6 +180,18 @@ export function CatalogFilterBar({
       }
       filters={fields}
       onClearAll={state.clearFilters}
+      below={
+        withoutIds > 0 && (
+          <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <CircleDashed aria-hidden className="size-4 flex-none" />
+            {withoutIds === 1
+              ? t('1 class has no IDs recorded, so this filter cannot find it.')
+              : t('{n} classes have no IDs recorded, so this filter cannot find them.', {
+                  n: withoutIds,
+                })}
+          </p>
+        )
+      }
     />
   );
 }

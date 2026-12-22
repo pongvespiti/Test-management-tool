@@ -61,8 +61,8 @@ describe('AC model page', () => {
     expect(screen.getByText('TH, TW')).toBeInTheDocument();
     const own = screen.getByText('ACU60X').closest('tr')!;
     expect(own).toHaveTextContent('New');
-    expect(own).toHaveTextContent('Set for this class only');
-    expect(screen.getByText('ACU25X').closest('tr')).toHaveTextContent('Same as the model');
+    // Only a class that differs from the model shows a market status.
+    expect(screen.getByText('ACU25X').closest('tr')).not.toHaveTextContent('Current');
     expect(screen.queryByText('ACU71X')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Retired/ }));
     expect(screen.getByText('ACU71X')).toBeInTheDocument();
@@ -326,10 +326,10 @@ describe('status and history', () => {
         .getAllByRole('cell')
         .map((c) => c.textContent)
         .slice(1),
-    ).toEqual(['ACU**XMarket status', 'New', 'Current']);
+    ).toEqual(['ACU**XMarket status', 'New', 'Current', '—']);
     expect(single).toHaveTextContent('Demo Lead');
     expect(screen.getByText('3 changes, newest first')).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Reason' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Reason' })).toBeInTheDocument();
     const toggle = screen.getByRole('button', { name: 'Show 2 changes' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // Saved together: the model first, then its classes.

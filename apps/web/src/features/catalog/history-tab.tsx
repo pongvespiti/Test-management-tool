@@ -4,11 +4,14 @@ import {
   groupCatalogHistory,
   type CatalogHistoryEntryDTO,
   type CatalogHistoryGroup,
+  type CatalogModelDetailDTO,
 } from '@tmt/shared';
 import { ChevronDown, ChevronRight, History } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
+import { FilterBar } from '@/components/common/filter-bar';
+import { ValueMenu } from '@/components/common/value-menu';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -23,26 +26,73 @@ import { HEAD_ROW, TH } from '@/features/reports/report-ui';
 import { formatDateTime, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { useCatalogHistory } from '@/services/catalog';
 import {
+  groupReason,
   historyAction,
   historySubject,
   historyValues,
+  isSetEntry,
   operationAction,
   operationSubjects,
+  setHistoryValues,
 } from './catalog-history-model';
+import { SetHistoryCell } from './set-history-values';
 
 /** Saved together, up to this many changes stand open (a rename of a large model stays folded). */
 const OPEN_UP_TO = 3;
 const CELL = 'py-3 align-top whitespace-normal';
 
-/** Every change of a model and its classes, newest first; what was saved together is one row. */
-export function HistoryTab({ modelId }: { modelId: number }) {
+/**
+ * Every change of a model and its classes, newest first; what was saved together is one row.
+ * `?class=` leaves only the changes of one class.
+ */
+export function HistoryTab({ model }: { model: CatalogModelDetailDTO }) {
   const t = useT();
-  const query = useCatalogHistory({ modelId });
-  const groups = useMemo(() => groupCatalogHistory(query.data ?? []), [query.data]);
+  const query = useCatalogHistory({ modelId: model.id });
+  const [params, setParams] = useUrlSearchParams();
+  const cls = model.classes.find((c) => String(c.id) === params.get('class'));
+  const classId = cls?.id;
+  const entries = useMemo(
+    () => (query.data ?? []).filter((e) => classId === undefined || e.classId === classId),
+    [query.data, classId],
+  );
+  const groups = useMemo(() => groupCatalogHistory(entries), [entries]);
+  const filterByClass = (id: string | null) =>
+    setParams((prev) => {
+      if (id) prev.set('class', id);
+      else prev.delete('class');
+      return prev;
+    });
   return (
     <Card className="gap-0 overflow-hidden py-0">
+      {model.classes.length > 0 && (
+        <FilterBar
+          search={null}
+          onClearAll={() => filterByClass(null)}
+          filters={[
+            {
+              id: 'class',
+              label: 'Class',
+              chip: cls ? String(cls.size) : null,
+              onRemove: () => filterByClass(null),
+              menu: (
+                <ValueMenu
+                  name="Class"
+                  single
+                  options={model.classes.map((c) => ({
+                    value: String(c.id),
+                    label: `${c.size} (${c.code})`,
+                  }))}
+                  selected={cls ? [String(cls.id)] : []}
+                  onChange={([id]) => filterByClass(id ?? null)}
+                />
+              ),
+            },
+          ]}
+        />
+      )}
       <QueryState query={query}>
         {groups.length === 0 ? (
           <EmptyState
@@ -53,13 +103,14 @@ export function HistoryTab({ modelId }: { modelId: number }) {
         ) : (
           <>
             {/* Fixed layout: a long note must not take the room of the value beside it. */}
-            <Table className="min-w-[760px] table-fixed">
+            <Table className="min-w-[940px] table-fixed">
               <TableHeader>
-                <TableRow className={cn(HEAD_ROW, 'border-t-0')}>
-                  <TableHead className={cn(TH, 'w-[190px] pl-5')}>{t('Date and person')}</TableHead>
-                  <TableHead className={cn(TH, 'w-[26%]')}>{t('What')}</TableHead>
+                <TableRow className={HEAD_ROW}>
+                  <TableHead className={cn(TH, 'w-[176px] pl-5')}>{t('Date and person')}</TableHead>
+                  <TableHead className={cn(TH, 'w-[17%]')}>{t('What')}</TableHead>
                   <TableHead className={TH}>{t('Before')}</TableHead>
-                  <TableHead className={cn(TH, 'pr-5')}>{t('After')}</TableHead>
+                  <TableHead className={TH}>{t('After')}</TableHead>
+                  <TableHead className={cn(TH, 'w-[190px] pr-5')}>{t('Reason')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -70,7 +121,7 @@ export function HistoryTab({ modelId }: { modelId: number }) {
             </Table>
             <p className="border-t px-5 py-3 text-[13px] text-muted-foreground">
               {t('{changes}, newest first', {
-                changes: pluralize(query.data?.length ?? 0, 'change'),
+                changes: pluralize(entries.length, 'change'),
               })}
             </p>
           </>
@@ -112,7 +163,7 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
             {added && <TableCell className={cn(CELL, 'text-sm')}>—</TableCell>}
             <TableCell
               colSpan={added ? 1 : 2}
-              className={cn(CELL, 'pr-5 text-sm [overflow-wrap:anywhere]')}
+              className={cn(CELL, 'text-sm [overflow-wrap:anywhere]')}
             >
               <span className="block">{operationSubjects(entries, t)}</span>
               <Button
@@ -128,6 +179,7 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
             </TableCell>
           </>
         )}
+        <Reason text={groupReason(group, t)} />
       </TableRow>
       {!single &&
         open &&
@@ -136,6 +188,8 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
             <TableCell className="pl-5" />
             <What subject={historySubject(entry, t)} action={historyAction(entry, t)} />
             <Values entry={entry} />
+            {/* One reason for all of them already stands in the row above. */}
+            <Reason text={group.reason === null ? entry.reason : ''} />
           </TableRow>
         ))}
     </>
@@ -151,14 +205,33 @@ function What({ subject, action }: { subject: string; action: string }) {
   );
 }
 
+function Reason({ text }: { text: string | null }) {
+  return (
+    <TableCell className={cn(CELL, 'pr-5 text-[13px] [overflow-wrap:anywhere]')}>
+      {text ?? '—'}
+    </TableCell>
+  );
+}
+
 function Values({ entry }: { entry: CatalogHistoryEntryDTO }) {
   const t = useT();
+  if (isSetEntry(entry))
+    return (
+      <>
+        <TableCell className={cn(CELL, 'text-sm')}>
+          <SetHistoryCell values={setHistoryValues(entry, 'before', t)} />
+        </TableCell>
+        <TableCell className={cn(CELL, 'text-sm')}>
+          <SetHistoryCell values={setHistoryValues(entry, 'after', t)} />
+        </TableCell>
+      </>
+    );
   return (
     <>
       <TableCell className={cn(CELL, 'text-sm [overflow-wrap:anywhere]')}>
         {historyValues(entry, 'before', t) ?? '—'}
       </TableCell>
-      <TableCell className={cn(CELL, 'pr-5 text-sm [overflow-wrap:anywhere]')}>
+      <TableCell className={cn(CELL, 'text-sm [overflow-wrap:anywhere]')}>
         {historyValues(entry, 'after', t) ?? '—'}
       </TableCell>
     </>

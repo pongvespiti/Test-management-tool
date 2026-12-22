@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   CATALOG_LIMITS,
+  MAX_CATALOG_CORRECTION_CLASSES,
   catalogIdSchema,
   correctCatalogSetSchema,
   latestCalendarDate,
@@ -58,6 +59,8 @@ describe('recordCatalogSetSchema', () => {
   });
 });
 
+const classIds = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
+
 describe('correctCatalogSetSchema', () => {
   it('needs a reason and a class; label and start are optional', () => {
     expect(correctCatalogSetSchema.parse(correction)).toMatchObject({
@@ -71,10 +74,16 @@ describe('correctCatalogSetSchema', () => {
     });
   });
 
+  it('takes as many classes as the limit', () => {
+    const most = { ...correction, classIds: classIds(MAX_CATALOG_CORRECTION_CLASSES) };
+    expect(correctCatalogSetSchema.safeParse(most).success).toBe(true);
+  });
+
   it.each([
     ['no ID at all', noIds],
     ['no class', { classIds: [] }],
     ['a class twice', { classIds: [3, 3] }],
+    ['too many classes', { classIds: classIds(MAX_CATALOG_CORRECTION_CLASSES + 1) }],
     ['an empty reason', { reason: '  ' }],
     ['a reason that is too long', { reason: 'r'.repeat(CATALOG_LIMITS.maxReason + 1) }],
     ['a period without a start', { period: { id: 5 } }],

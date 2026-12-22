@@ -43,7 +43,7 @@ export const API_TAGS = [
   {
     name: 'Product catalog',
     description:
-      'AC models, their classes and sizes, shared by all projects. Everybody but technicians reads; administrators and the leads and managers of any project edit.',
+      'AC models, their classes, sizes and SW/EEPROM IDs, shared by all projects. Everybody but technicians reads; administrators and the leads and managers of any project edit.',
   },
   { name: 'Collaboration', description: 'Comments, attachments and activity.' },
   { name: 'Reports', description: 'Dashboard and reports.' },
@@ -1781,12 +1781,14 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'GET /api/v1/catalog/models': {
     tag: 'Product catalog',
     summary: 'Every AC model with its classes, retired ones included',
+    notes: '`currentSet` of a class: the SW/EEPROM IDs it uses now; null = not recorded.',
     success: 200,
     response: 'CatalogModelDTO[]',
   },
   'GET /api/v1/catalog/models/{modelId}': {
     tag: 'Product catalog',
     summary: 'One model with its classes',
+    notes: '`periods` of a class: every set it had, newest first, with the days it was used.',
     success: 200,
     response: 'CatalogModelDetailDTO',
   },
@@ -1809,7 +1811,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'DELETE /api/v1/catalog/models/{modelId}': {
     tag: 'Product catalog',
     summary: 'Delete a model with its classes',
-    notes: 'The history stays.',
+    notes:
+      '409 `CATALOG_IN_USE` when a class ever had SW/EEPROM IDs: retire the model instead. The history stays.',
     success: 204,
     response: 'void',
   },
@@ -1843,7 +1846,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'DELETE /api/v1/catalog/classes/{classId}': {
     tag: 'Product catalog',
     summary: 'Delete a class',
-    notes: 'The history stays.',
+    notes:
+      '409 `CATALOG_IN_USE` when it ever had SW/EEPROM IDs: retire it instead. The history stays.',
     success: 204,
     response: 'void',
   },
@@ -1858,6 +1862,28 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     summary: 'Bring a retired class back',
     success: 200,
     response: 'CatalogClassDTO',
+  },
+  'POST /api/v1/catalog/classes/{classId}/configurations': {
+    tag: 'Product catalog',
+    summary: 'Record the SW/EEPROM IDs of a class, the first ones or new ones',
+    notes:
+      'An empty ID is not recorded. The current set ends on `validFrom`; the same day replaces it. Send the id of the current period you read (null = none) as `currentPeriodId`: 409 `CATALOG_CHANGED` tells who saved first. IDs that exist keep their label: 409 `CATALOG_SET_LABEL` names it, send that one to accept it.',
+    success: 201,
+    response: 'CatalogClassDTO',
+  },
+  'GET /api/v1/catalog/configurations/{configurationId}': {
+    tag: 'Product catalog',
+    summary: 'One set of SW/EEPROM IDs with the classes that use it now and those that used it',
+    success: 200,
+    response: 'CatalogSetDetailDTO',
+  },
+  'POST /api/v1/catalog/configurations/{configurationId}/correct': {
+    tag: 'Product catalog',
+    summary: 'Put a wrong SW/EEPROM ID or start date right',
+    notes:
+      'Changes every period of the classes in `classIds` that has this set; other classes keep it. `period` gives one of these periods another start and moves the end of the one before it. Answers with the right set. 409 `CATALOG_SET_LABEL` names the label the right set has: send it as `label` to accept it.',
+    success: 200,
+    response: 'CatalogSetDetailDTO',
   },
   'GET /api/v1/catalog/sizes': {
     tag: 'Product catalog',
@@ -1896,7 +1922,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'History of the catalog, newest first',
     notes:
-      'One row per changed value; the rows saved together share an `operationId`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
+      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. The rows saved together share an `operationId`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
     success: 200,
     response: 'CatalogHistoryEntryDTO[]',
   },

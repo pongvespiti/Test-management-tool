@@ -14,6 +14,13 @@ import type {
 import type { Response } from 'supertest';
 import { ActivityService } from '../src/modules/activity/activity.service.js';
 import {
+  catalogSnapshot,
+  details,
+  expectRefused,
+  statuses,
+  waitForBlocked,
+} from './catalog-helpers.js';
+import {
   anon,
   API,
   createProject,
@@ -95,6 +102,21 @@ const modelBody = (code: string, sizeIds: number[] = []) => ({
   sizeIds,
 });
 
+/** Two IDs that can be a set; `correct` takes them without the other fields. */
+const setIds = (swIndoor: string) => ({
+  swIndoor,
+  swOutdoor: '',
+  eepromIndoor: 'EE-2214',
+  eepromOutdoor: '',
+});
+/** The first set of a class. */
+const setBody = (swIndoor: string) => ({
+  ...setIds(swIndoor),
+  label: 'develop',
+  validFrom: null,
+  currentPeriodId: null,
+});
+
 async function addModel(code: string, ...sizes: number[]): Promise<CatalogModelDetailDTO> {
   const ids: number[] = [];
   for (const size of sizes) ids.push(await sizeId(size));
@@ -107,32 +129,9 @@ const getModel = async (id: number) =>
 const history = async (query: string) =>
   expectBody<CatalogHistoryEntryDTO[]>(await lead.get(`/catalog/history?${query}`), 200);
 
-const statuses = (...res: Response[]) => res.map((r) => r.status).toSorted();
-
-const details = (res: Response) =>
-  (res.body as { error: { details?: Record<string, unknown> } }).error.details;
-
-/** Everything a refused or failed write must leave as it was. */
-async function snapshot() {
-  const { db } = t.prisma;
-  const byId = { orderBy: { id: 'asc' } } as const;
-  return {
-    models: await db.catalogModel.findMany(byId),
-    classes: await db.catalogClass.findMany(byId),
-    sizes: await db.catalogSize.findMany(byId),
-    changes: await db.catalogChange.count(),
-    activity: await db.activityLog.count({ where: { entityType: { startsWith: 'catalog_' } } }),
-  };
-}
-
-/** Sends `write`, which must be refused with `code`, and checks that it changed nothing. */
-async function refused(write: () => PromiseLike<Response>, status: number, code: string) {
-  const before = await snapshot();
-  const res = await write();
-  expect([res.status, errorCode(res)]).toEqual([status, code]);
-  expect(await snapshot()).toEqual(before);
-  return res;
-}
+const snapshot = () => catalogSnapshot(t);
+const refused = (write: () => PromiseLike<Response>, status: number, code: string) =>
+  expectRefused(t, write, status, code);
 
 // ---------------------------------------------------------------- tests
 
@@ -184,13 +183,29 @@ describe('rights', () => {
     classId: number;
     usedSizeId: number;
     freeSizeId: number;
+    /** A class with a set, of a model of its own: neither can be deleted. */
+    withSet: { classId: number; setId: number };
   }
 
   async function newTarget(): Promise<Target> {
     const used = await addSize();
     const free = await addSize();
     const model = await addModel(`${prefix()}**X`, used.size);
-    return { model, classId: model.classes[0]!.id, usedSizeId: used.id, freeSizeId: free.id };
+    const { classes } = await addModel(`${prefix()}**X`, used.size);
+    const { id, currentSet } = expectBody<CatalogClassDTO>(
+      await lead.post(
+        `/catalog/classes/${classes[0]!.id}/configurations`,
+        setBody(`SW-${prefix()}`),
+      ),
+      201,
+    );
+    return {
+      model,
+      classId: model.classes[0]!.id,
+      usedSizeId: used.id,
+      freeSizeId: free.id,
+      withSet: { classId: id, setId: currentSet!.id },
+    };
   }
 
   /** Every write route with a request that succeeds for an editor. */
@@ -226,6 +241,21 @@ describe('rights', () => {
     ['delete class', 204, (c, x) => c.delete(`/catalog/classes/${x.classId}`)],
     ['retire class', 200, (c, x) => c.post(`/catalog/classes/${x.classId}/retire`)],
     ['restore class', 200, (c, x) => c.post(`/catalog/classes/${x.classId}/restore`)],
+    [
+      'record a set',
+      201,
+      (c, x) => c.post(`/catalog/classes/${x.classId}/configurations`, setBody('SW-4120')),
+    ],
+    [
+      'correct a set',
+      200,
+      (c, { withSet: { classId, setId } }) =>
+        c.post(`/catalog/configurations/${setId}/correct`, {
+          ...setIds(`SW-${prefix()}`),
+          classIds: [classId],
+          reason: 'Read again',
+        }),
+    ],
     ['add size', 201, (c) => c.post('/catalog/sizes', { size: sizeNo++ })],
     ['delete size', 204, (c, x) => c.delete(`/catalog/sizes/${x.freeSizeId}`)],
     ['retire size', 200, (c, x) => c.post(`/catalog/sizes/${x.usedSizeId}/retire`)],
@@ -235,6 +265,7 @@ describe('rights', () => {
   const readUrls = () => [
     '/catalog/models',
     `/catalog/models/${target.model.id}`,
+    `/catalog/configurations/${target.withSet.setId}`,
     '/catalog/sizes',
     `/catalog/history?modelId=${target.model.id}`,
   ];
@@ -882,7 +913,7 @@ describe('at the same time', () => {
       await t.prisma.db.$transaction(async (tx) => {
         await insert(tx as typeof t.prisma.db);
         reply = Promise.resolve(send());
-        await waitForBlockedWriter();
+        await waitForBlocked(t);
       });
       const res = await reply!;
       expect([res.status, errorCode(res)]).toEqual([409, 'CATALOG_CODE_TAKEN']);
@@ -912,18 +943,6 @@ describe('at the same time', () => {
       await against(insertModel, () => lead.post('/catalog/models', modelBody(`${q}**X`))),
     ).toEqual({ code: `${q}**X` });
   });
-
-  /** Until a session waits for another one to finish. */
-  async function waitForBlockedWriter() {
-    for (let i = 0; i < 100; i++) {
-      const [row] = await t.prisma.db.$queryRaw<{ n: number }[]>`
-        SELECT count(*)::int AS n FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-      if (row!.n > 0) return;
-      await new Promise((done) => setTimeout(done, 20));
-    }
-    throw new Error('no request is waiting');
-  }
 
   it('never uses a size that is being retired or deleted', async () => {
     for (const [action, refusal] of [

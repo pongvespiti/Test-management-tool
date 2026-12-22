@@ -14,6 +14,7 @@ import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useCatalogModels } from '@/services/catalog';
 import { useOptions } from '@/services/options';
+import { ClassChipsKey } from './class-chips';
 import { CatalogFilterBar } from './catalog-filter-bar';
 import { isFilteringCatalog, sortCatalogModels } from './catalog-list-model';
 import { CatalogTable } from './catalog-table';
@@ -103,23 +104,27 @@ export function CatalogPage() {
                 }
               />
             ) : (
-              <CatalogTable models={visible} sort={sort} onSort={state.setSort} />
+              <CatalogTable models={visible} ids={filter.ids} sort={sort} onSort={state.setSort} />
             )}
           </QueryState>
         </div>
-        <p
-          role="status"
+        <div
           className={
-            all && !empty ? 'border-t px-5 py-3 text-[13px] text-muted-foreground' : 'sr-only'
+            all && !empty
+              ? 'flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t px-5 py-3 text-[13px] text-muted-foreground'
+              : 'sr-only'
           }
         >
-          {all &&
-            !empty &&
-            t('{shown} of {models}', {
-              shown: visible.length,
-              models: pluralize(listed, 'model'),
-            })}
-        </p>
+          <p role="status">
+            {all &&
+              !empty &&
+              t('{shown} of {models}', {
+                shown: visible.length,
+                models: pluralize(listed, 'model'),
+              })}
+          </p>
+          {visible.length > 0 && <ClassChipsKey filtered={filter.ids !== ''} />}
+        </div>
       </Card>
       {adding.opened && <ModelFormDialog key={adding.key} model={null} onClose={adding.close} />}
       {listsOpen && <ManageListsDialog onClose={lists.close} />}
