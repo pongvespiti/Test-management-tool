@@ -279,3 +279,19 @@ export const OPEN_STAND_REQUEST_STATUSES: readonly StandRequestStatus[] = ['requ
 /** Ways to show a Device under test table on screen: clean table, cards, dark header with groups, tree, matrix. */
 export const DEVICE_TABLE_VIEWS = ['A', 'B', 'C', 'D', 'F'] as const;
 export type DeviceTableView = (typeof DEVICE_TABLE_VIEWS)[number];
+
+/** Is a product on sale? Set on the AC model; one class may differ from its model. */
+export const CATALOG_MARKET_STATUSES = ['new', 'current', 'discontinued'] as const;
+export type CatalogMarketStatus = (typeof CATALOG_MARKET_STATUSES)[number];
+
+/** What a history row of the product catalog is about. */
+export const CATALOG_ENTITY_TYPES = ['model', 'class', 'size'] as const;
+export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
+
+/** What happened to it. */
+export const CATALOG_ACTIONS = ['created', 'updated', 'retired', 'restored', 'deleted'] as const;
+export type CatalogAction = (typeof CATALOG_ACTIONS)[number];
+
+/** Where a change of the product catalog came from. */
+export const CATALOG_CHANGE_SOURCES = ['manual'] as const;
+export type CatalogChangeSource = (typeof CATALOG_CHANGE_SOURCES)[number];

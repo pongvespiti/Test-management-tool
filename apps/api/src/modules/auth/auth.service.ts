@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   DEVICE_TABLE_VIEWS,
+  catalogRights,
   type ChangePasswordInput,
   type DeviceTableView,
   type LoginInput,
@@ -16,6 +17,7 @@ import {
 } from '../../common/errors/app.exception.js';
 import type { AuthUser } from '../../common/types/auth.js';
 import { toUserDTO } from '../../common/users/user-refs.js';
+import { loadUserRoles } from '../../common/users/user-roles.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './password.js';
@@ -137,6 +139,7 @@ export class AuthService {
       },
     });
     if (!user) throw unauthorized();
+    const roles = await loadUserRoles(this.prisma.db, userId);
     return {
       user: toUserDTO(user),
       hasSignature: user.signature !== null,
@@ -154,6 +157,7 @@ export class AuthService {
         projectName: m.project.name,
         role: m.role,
       })),
+      catalog: catalogRights({ ...user, roles }),
     };
   }
 

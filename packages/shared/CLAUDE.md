@@ -19,6 +19,10 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   groups, matrix, tree, cards with unit-side header, header groups, summary, filter,
   `parentHint`, `combineRows`), `options.ts`, `permissions.ts`, `doc-no.ts`, `matrix.ts`,
   `metrics.ts`, `topic-summary.ts` and others.
+- Product catalog (`logic/catalog/`, `schemas/catalog.ts`, `CATALOG_LIMITS`, `CATALOG_ERRORS`): `codes.ts`
+  (`isCatalogModelCode`, `catalogCodeKey` = what counts as the same code, `catalogClassCode`, `catalogRefNo`),
+  `markets.ts`, `rights.ts` (`catalogRights`: exactly lead or manager, never by rank), `status.ts`,
+  `list-filter.ts` (list and quick view counts), `history.ts` (one row per changed value, grouped by operation).
 - Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
 

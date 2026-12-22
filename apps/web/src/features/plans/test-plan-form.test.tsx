@@ -510,6 +510,7 @@ describe('Device under test views', () => {
           memberships: [],
           hasSignature: false,
           preferences: { deviceTableView: 'F', runListPercent: null },
+          catalog: { read: true, edit: false },
         },
       },
     });

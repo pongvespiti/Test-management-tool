@@ -54,6 +54,7 @@ import {
   DEMO_VIEWS,
   type DemoSuite,
 } from './demo-data.js';
+import { seedCatalog } from './seed-catalog.js';
 
 interface Id {
   id: number;
@@ -551,6 +552,7 @@ async function seed(app: NestExpressApplication): Promise<void> {
     await seedProjectContent(call, project.id, testerId, leadId, users.ids);
     await backdateDemoDefects(prisma, project.id);
     await seedStands(app.get(StandsService), actor, call, project.id, technicianId);
+    await seedCatalog(prisma, leadId);
   } finally {
     await call('POST', '/auth/logout').catch(() => undefined);
   }

@@ -1,0 +1,89 @@
+import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@tmt/database';
+import { catalogClassCode, catalogCodeKey, type CatalogHistoryValues } from '@tmt/shared';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import { DEMO_MODELS, DEMO_SIZES, type DemoModel } from './demo-catalog.js';
+
+type Tx = Prisma.TransactionClient;
+
+/** The history row of a new record. */
+function created(
+  row: Omit<Prisma.CatalogChangeUncheckedCreateInput, 'action' | 'after'>,
+  after: CatalogHistoryValues,
+): Prisma.CatalogChangeUncheckedCreateInput {
+  return { ...row, action: 'created', after: after as Prisma.InputJsonValue };
+}
+
+/** The list of sizes; returns their ids by size. */
+async function seedSizes(tx: Tx, userId: number): Promise<Map<number, number>> {
+  const ids = new Map<number, number>();
+  for (const size of DEMO_SIZES) {
+    const { id } = await tx.catalogSize.create({
+      data: { size, createdById: userId, updatedById: userId },
+    });
+    ids.set(size, id);
+    await tx.catalogChange.create({
+      data: created(
+        { operationId: randomUUID(), entityType: 'size', entityId: id, userId },
+        { size },
+      ),
+    });
+  }
+  return ids;
+}
+
+/** One model with its classes, saved as one operation of the history. */
+async function seedModel(
+  tx: Tx,
+  demo: DemoModel,
+  sizeIds: ReadonlyMap<number, number>,
+  userId: number,
+): Promise<void> {
+  const { sizes, classStatus, ...fields } = demo;
+  const values = { ...fields, remark: fields.remark ?? null };
+  const audit = { createdById: userId, updatedById: userId };
+  const model = await tx.catalogModel.create({
+    data: { ...values, codeKey: catalogCodeKey(values.code), ...audit },
+  });
+  const row = {
+    operationId: randomUUID(),
+    modelId: model.id,
+    modelCode: model.code,
+    userId,
+  };
+  await tx.catalogChange.create({
+    data: created({ ...row, entityType: 'model', entityId: model.id }, values),
+  });
+  for (const size of sizes) {
+    const code = catalogClassCode(model.code, size);
+    const marketStatus = classStatus?.[size] ?? null;
+    const cls = await tx.catalogClass.create({
+      data: {
+        modelId: model.id,
+        sizeId: sizeIds.get(size)!,
+        code,
+        codeKey: catalogCodeKey(code),
+        marketStatus,
+        ...audit,
+      },
+    });
+    await tx.catalogChange.create({
+      data: created(
+        { ...row, classId: cls.id, entityType: 'class', entityId: cls.id },
+        { code, size, marketStatus },
+      ),
+    });
+  }
+}
+
+/**
+ * Demo models of the product catalog, with their history. The catalog belongs to no project, so
+ * one that holds any model or size already is left alone.
+ */
+export async function seedCatalog(prisma: PrismaService, userId: number): Promise<void> {
+  await prisma.db.$transaction(async (tx) => {
+    if ((await tx.catalogSize.count()) > 0 || (await tx.catalogModel.count()) > 0) return;
+    const sizeIds = await seedSizes(tx, userId);
+    for (const demo of DEMO_MODELS) await seedModel(tx, demo, sizeIds, userId);
+  });
+}

@@ -14,6 +14,10 @@ import type { NotificationMessage } from './logic/messages';
 import type {
   AttachmentEntityType,
   AttachmentRole,
+  CatalogAction,
+  CatalogChangeSource,
+  CatalogEntityType,
+  CatalogMarketStatus,
   CasePriority,
   CaseStatus,
   CaseTemplate,
@@ -51,6 +55,7 @@ import type {
   DeviceTableView,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
+import type { CatalogRights } from './logic/catalog/rights';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
 
 export interface Paged<T> {
@@ -99,6 +104,8 @@ export interface MeDTO {
   hasSignature: boolean;
   /** The caller's own choices (null = the project default). */
   preferences: { deviceTableView: DeviceTableView | null; runListPercent: number | null };
+  /** What the caller may do in the product catalog (it belongs to no project). */
+  catalog: CatalogRights;
 }
 
 export interface ProjectDTO {
@@ -2246,6 +2253,123 @@ export interface DefectFacetsDTO {
   stuck: number;
 }
 
+// ---------------------------------------------------------------- product catalog (all projects)
+
+/** A class (one size) as the model list shows it; `marketStatus` null = as the model. */
+export interface CatalogClassRefDTO {
+  id: number;
+  sizeId: number;
+  size: number;
+  /** The model code with the size in the place of `**`, e.g. `ACU25X`. */
+  code: string;
+  marketStatus: CatalogMarketStatus | null;
+  retiredAt: string | null;
+}
+
+/** A row of the AC model list (retired models included; the web filters). */
+export interface CatalogModelDTO {
+  id: number;
+  /** Given once by the system and never reused, e.g. `FAM-07`. */
+  refNo: string;
+  code: string;
+  /** In alphabetical order. */
+  markets: string[];
+  marketStatus: CatalogMarketStatus;
+  gen: string;
+  remark: string | null;
+  retiredAt: string | null;
+  /** By size, retired ones included. */
+  classes: CatalogClassRefDTO[];
+  /** Send it back with a PATCH. */
+  updatedAt: string;
+}
+
+export interface CatalogClassDTO extends CatalogClassRefDTO {
+  modelId: number;
+  createdAt: string;
+  updatedBy: UserRef | null;
+  /** Send it back with a PATCH. */
+  updatedAt: string;
+}
+
+export interface CatalogModelDetailDTO extends Omit<CatalogModelDTO, 'classes'> {
+  /** By size, retired ones included. */
+  classes: CatalogClassDTO[];
+  createdBy: UserRef | null;
+  createdAt: string;
+  updatedBy: UserRef | null;
+}
+
+/** A size of the shared list that classes are made of. */
+export interface CatalogSizeDTO {
+  id: number;
+  size: number;
+  retiredAt: string | null;
+  /** Models with a class of this size, retired ones included; above 0 it cannot be deleted. */
+  modelCount: number;
+}
+
+/** Values a history row holds; which keys are there depends on the row (`CatalogHistoryEntryDTO`). */
+export interface CatalogHistoryValues {
+  code?: string;
+  markets?: string[];
+  marketStatus?: CatalogMarketStatus | null;
+  gen?: string;
+  remark?: string | null;
+  size?: number;
+  retired?: boolean;
+}
+
+/**
+ * One changed value. `created`: `before` null, `after` all values. `deleted`: the other way round.
+ * `updated`: both hold the one key that changed. `retired` / `restored`: both hold `retired`.
+ */
+export interface CatalogHistoryEntryDTO {
+  id: number;
+  /** The same for all rows saved together. */
+  operationId: string;
+  /** Null for a size, and after the model was deleted. */
+  modelId: number | null;
+  /** Model code at the time of the change; null for a size. */
+  modelCode: string | null;
+  /** Null when the row is not about a class, and after the class was deleted. */
+  classId: number | null;
+  entityType: CatalogEntityType;
+  entityId: number;
+  /** Size of the class or size the row is about, also after it was deleted; null for a model. */
+  size: number | null;
+  action: CatalogAction;
+  before: CatalogHistoryValues | null;
+  after: CatalogHistoryValues | null;
+  reason: string | null;
+  source: CatalogChangeSource;
+  user: UserRef | null;
+  at: string;
+}
+
+/** `details` of 409 `CATALOG_CHANGED`: read the record again for its new values and `updatedAt`. */
+export interface CatalogChangedDetails {
+  changedBy: UserRef | null;
+  changedAt: string;
+}
+
+/** `details` of 409 `CATALOG_CODE_TAKEN`. */
+export interface CatalogCodeTakenDetails {
+  /** The model or class code that exists already. */
+  code: string;
+}
+
+/** `details` of 409 `CATALOG_SIZE_TAKEN`. */
+export interface CatalogSizeTakenDetails {
+  size: number;
+}
+
+/** `details` of 409 `CATALOG_IN_USE`. */
+export interface CatalogInUseDetails {
+  /** How many models use it. */
+  count: number;
+}
+
 /** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
 export interface OptionsDTO {
   testPlanResults: string[];
@@ -2296,6 +2420,17 @@ export interface OptionsDTO {
     maxDefectStuckDays: number;
     /** Share (percent) of the Test run page the case list takes: range, default and arrow-key step. */
     runListPercent: { min: number; max: number; default: number; step: number };
+    /** Product catalog: lengths of codes and texts, markets of one model, range of a size. */
+    catalog: {
+      maxModelCode: number;
+      maxGen: number;
+      maxRemark: number;
+      maxMarkets: number;
+      minMarketCode: number;
+      maxMarketCode: number;
+      minSize: number;
+      maxSize: number;
+    };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
   colors: { presets: string[]; minContrast: number };
@@ -2322,4 +2457,6 @@ export interface OptionValuesDTO {
   deviceKinds: DeviceKind[];
   deviceStatuses: DeviceStatus[];
   sessionStatuses: SessionStatus[];
+  /** Market statuses of AC models and classes; the quick views of the model list follow them. */
+  catalogMarketStatuses: CatalogMarketStatus[];
 }

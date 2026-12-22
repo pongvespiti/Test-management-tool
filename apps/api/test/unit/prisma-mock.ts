@@ -24,6 +24,8 @@ export function createPrismaMock(): PrismaMock {
   db.reportReview.findMany.mockResolvedValue([]);
   db.testPlanRow.findMany.mockResolvedValue([]);
   db.testPlanTopic.findMany.mockResolvedValue([]);
+  // No project roles unless a test says so (the profile looks them up).
+  db.projectMember.findMany.mockResolvedValue([]);
   // No time logged outside cases unless a test says so.
   (db.runTimeEntry.groupBy as unknown as jest.Mock<() => Promise<unknown>>).mockResolvedValue([]);
   return { prisma: { db } as unknown as PrismaService, db };

@@ -26,6 +26,7 @@ describe('LoginForm', () => {
         memberships: [],
         hasSignature: false,
         preferences: { deviceTableView: null, runListPercent: null },
+        catalog: { read: true, edit: false },
       });
     const { user } = renderWithProviders(<LoginForm />, { auth: { ...signedOut, login } });
     await user.type(screen.getByLabelText('Username'), 'alice');
@@ -44,6 +45,7 @@ describe('LoginForm', () => {
         memberships: [],
         hasSignature: false,
         preferences: { deviceTableView: null, runListPercent: null },
+        catalog: { read: true, edit: false },
       });
     const { user } = renderWithProviders(<LoginForm />, { auth: { ...signedOut, login } });
     await user.type(screen.getByLabelText('Username'), 'alice');
@@ -60,6 +62,7 @@ describe('LoginForm', () => {
         memberships: [],
         hasSignature: false,
         preferences: { deviceTableView: null, runListPercent: null },
+        catalog: { read: true, edit: false },
       });
     const { user } = renderWithProviders(<LoginForm />, { auth: { ...signedOut, login } });
     await user.type(screen.getByLabelText('Username'), 'alice');

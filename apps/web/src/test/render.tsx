@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   DEFAULT_DEVICE_TABLE_SETTINGS,
   DEFAULT_RELEASE_GATE,
+  catalogRights,
   type MeDTO,
   type ProjectDTO,
   type ProjectRole,
@@ -60,6 +61,7 @@ export function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
         memberships: [],
         hasSignature: true,
         preferences: { deviceTableView: null, runListPercent: null },
+        catalog: catalogRights({ ...user, roles: [] }),
       }
     : null;
   return {

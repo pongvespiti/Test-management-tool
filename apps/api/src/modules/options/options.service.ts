@@ -4,6 +4,8 @@ import {
   CASE_STATUSES,
   CASE_TEMPLATES,
   CASE_TYPES,
+  CATALOG_LIMITS,
+  CATALOG_MARKET_STATUSES,
   DEFECT_PRIORITIES,
   CASE_SORTS,
   DEFECT_QUICK_VIEWS,
@@ -100,6 +102,7 @@ export class OptionsService {
         minDefectStuckDays: MIN_DEFECT_STUCK_DAYS,
         maxDefectStuckDays: MAX_DEFECT_STUCK_DAYS,
         runListPercent: { ...RUN_LIST_PERCENT },
+        catalog: { ...CATALOG_LIMITS },
       },
       colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
       values: {
@@ -116,6 +119,7 @@ export class OptionsService {
         deviceKinds: [...DEVICE_KINDS],
         deviceStatuses: [...DEVICE_STATUSES],
         sessionStatuses: [...SESSION_STATUSES],
+        catalogMarketStatuses: [...CATALOG_MARKET_STATUSES],
       },
       defectViews: DEFECT_QUICK_VIEWS.map((v) => ({ id: v.id, statuses: [...v.statuses] })),
     };

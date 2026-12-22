@@ -48,6 +48,7 @@ describe('RequireAuth', () => {
           memberships: [],
           hasSignature: false,
           preferences: { deviceTableView: null, runListPercent: null },
+          catalog: { read: true, edit: false },
         },
       },
     });
@@ -63,6 +64,7 @@ describe('RequireAuth', () => {
           memberships: [],
           hasSignature: false,
           preferences: { deviceTableView: null, runListPercent: null },
+          catalog: { read: true, edit: false },
         },
       },
     });

@@ -79,3 +79,31 @@ export const COLOR_PRESETS = [
   '#5C6670',
   '#F1F3F5',
 ] as const;
+
+/** Limits of the product catalog (AC models, classes, sizes). */
+export const CATALOG_LIMITS = {
+  /** Longest model code, the two stars included. */
+  maxModelCode: 40,
+  maxGen: 40,
+  maxRemark: 1000,
+  /** Most markets one model may be sold in. */
+  maxMarkets: 50,
+  minMarketCode: 2,
+  maxMarketCode: 10,
+  minSize: 1,
+  maxSize: 999,
+} as const;
+
+/** Stable error codes of the catalog the web acts on; the shape of `details` is in `dto.ts`. */
+export const CATALOG_ERRORS = {
+  /** 409: someone saved first (`CatalogChangedDetails`). */
+  changed: 'CATALOG_CHANGED',
+  /** 409: a model or class with this code exists (`CatalogCodeTakenDetails`). */
+  codeTaken: 'CATALOG_CODE_TAKEN',
+  /** 409: the size is already in the list (`CatalogSizeTakenDetails`). */
+  sizeTaken: 'CATALOG_SIZE_TAKEN',
+  /** 409: something uses the record, it can only be retired (`CatalogInUseDetails`). */
+  inUse: 'CATALOG_IN_USE',
+  /** 422: a retired size cannot be chosen for a new class. */
+  sizeRetired: 'CATALOG_SIZE_RETIRED',
+} as const;

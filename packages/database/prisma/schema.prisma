@@ -343,6 +343,13 @@ model User {
   deviceTablesEdited   TestPlanRow[]        @relation("RowDeviceTableBy")
   requirementsReviewed Requirement[]        @relation("RequirementReviewedBy")
   sessionNotes         ExploratoryNote[]
+  catalogModelsCreated  CatalogModel[]       @relation("CatalogModelCreatedBy")
+  catalogModelsUpdated  CatalogModel[]       @relation("CatalogModelUpdatedBy")
+  catalogSizesCreated   CatalogSize[]        @relation("CatalogSizeCreatedBy")
+  catalogSizesUpdated   CatalogSize[]        @relation("CatalogSizeUpdatedBy")
+  catalogClassesCreated CatalogClass[]       @relation("CatalogClassCreatedBy")
+  catalogClassesUpdated CatalogClass[]       @relation("CatalogClassUpdatedBy")
+  catalogChanges        CatalogChange[]
 
   @@map("users")
 }
@@ -1666,4 +1673,147 @@ model StandEvent {
   @@index([actorId, at])
   @@index([standId, at])
   @@map("stand_events")
+}
+
+// ------------------------------------------------------------------------------------ product catalog
+// One list for all projects. Rules for codes and markets: packages/shared/src/logic/catalog.
+
+enum CatalogMarketStatus {
+  new
+  current
+  discontinued
+
+  @@map("catalog_market_status")
+}
+
+enum CatalogEntityType {
+  model
+  class
+  size
+
+  @@map("catalog_entity_type")
+}
+
+enum CatalogAction {
+  created
+  updated
+  retired
+  restored
+  deleted
+
+  @@map("catalog_action")
+}
+
+enum CatalogChangeSource {
+  manual
+
+  @@map("catalog_change_source")
+}
+
+/// An AC model: a code with `**` in the place of the size, e.g. ACU**X.
+model CatalogModel {
+  id           Int                 @id @default(autoincrement())
+  /// Number behind FAM-01, FAM-02 …; from its own sequence, so it is never given twice.
+  refNo        Int                 @unique @default(autoincrement()) @map("ref_no")
+  code         String
+  /// `catalogCodeKey(code)`: decides what counts as the same code.
+  codeKey      String              @unique @map("code_key")
+  markets      String[]
+  marketStatus CatalogMarketStatus @map("market_status")
+  gen          String
+  remark       String?
+  /// Out of the pick lists, still readable. Not the same as discontinued, which is a market fact.
+  retiredAt    DateTime?           @map("retired_at") @db.Timestamptz(6)
+  createdById  Int?                @map("created_by_id")
+  updatedById  Int?                @map("updated_by_id")
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogModelCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogModelUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  classes CatalogClass[]
+  changes CatalogChange[]
+
+  @@index([marketStatus])
+  @@map("catalog_models")
+}
+
+/// The sizes a class can have, shared by all models.
+model CatalogSize {
+  id           Int                 @id @default(autoincrement())
+  size         Int                 @unique
+  /// Lists are ordered by this, then by size.
+  sortOrder    Int                 @default(0) @map("sort_order")
+  retiredAt    DateTime?           @map("retired_at") @db.Timestamptz(6)
+  createdById  Int?                @map("created_by_id")
+  updatedById  Int?                @map("updated_by_id")
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogSizeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogSizeUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  classes CatalogClass[]
+
+  @@map("catalog_sizes")
+}
+
+/// One size of a model, e.g. ACU25X.
+model CatalogClass {
+  id           Int                  @id @default(autoincrement())
+  modelId      Int                  @map("model_id")
+  sizeId       Int                  @map("size_id")
+  /// The model code with the size in the place of `**`; renamed together with the model.
+  code         String
+  codeKey      String               @unique @map("code_key")
+  /// Null = as the model.
+  marketStatus CatalogMarketStatus? @map("market_status")
+  retiredAt    DateTime?            @map("retired_at") @db.Timestamptz(6)
+  createdById  Int?                @map("created_by_id")
+  updatedById  Int?                @map("updated_by_id")
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogClassCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogClassUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  model   CatalogModel    @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  size    CatalogSize     @relation(fields: [sizeId], references: [id], onDelete: Restrict)
+  changes CatalogChange[]
+
+  @@unique([modelId, sizeId])
+  @@index([sizeId])
+  @@map("catalog_classes")
+}
+
+/// History of the catalog, one row per changed value. Only ever added to.
+model CatalogChange {
+  id          Int                 @id @default(autoincrement())
+  /// The same for all rows saved together.
+  operationId String              @map("operation_id") @db.Uuid
+  modelId     Int?                @map("model_id")
+  classId     Int?                @map("class_id")
+  /// Copied, so that the row stays readable after the model is renamed or deleted; null for a size.
+  modelCode   String?             @map("model_code")
+  entityType  CatalogEntityType   @map("entity_type")
+  entityId    Int                 @map("entity_id")
+  action      CatalogAction
+  /// Values before and after (`CatalogHistoryValues` of @tmt/shared).
+  before      Json?
+  after       Json?
+  reason      String?
+  source      CatalogChangeSource @default(manual)
+  userId      Int?                @map("user_id")
+  at          DateTime            @default(now()) @db.Timestamptz(6)
+
+  model CatalogModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  class CatalogClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
+  user  User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([modelId, at])
+  @@index([classId])
+  @@index([operationId])
+  @@index([entityType, entityId, at])
+  @@map("catalog_changes")
 }

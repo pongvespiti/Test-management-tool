@@ -1,0 +1,180 @@
+import { describe, expect, it } from '@jest/globals';
+import {
+  DEFAULT_CATALOG_MODEL_FILTER,
+  PROJECT_ROLES,
+  catalogClassCode,
+  catalogCodeKey,
+  catalogGenChoices,
+  catalogMarketChoices,
+  catalogQuickViewCounts,
+  catalogRefNo,
+  catalogRights,
+  classesWithOtherStatus,
+  effectiveMarketStatus,
+  filterCatalogModels,
+  hasDuplicateMarkets,
+  isCatalogModelCode,
+  isMarketCode,
+  normalizeCatalogCode,
+  normalizeMarkets,
+  type CatalogFilterRow,
+  type CatalogMarketStatus,
+  type CatalogModelFilter,
+} from '../src';
+
+describe('catalog codes', () => {
+  it.each(['ACU**X', ' acu1**x ', 'AC-U/**', '**A'])('accepts %j', (code) => {
+    expect(isCatalogModelCode(code)).toBe(true);
+  });
+
+  it.each(['', 'ACU25X', 'ACU*X', 'ACU***X', 'A**B**', '**', '-**', 'ACU **X', 'ACU**_', 'ßAC**'])(
+    'refuses %j',
+    (code) => {
+      expect(isCatalogModelCode(code)).toBe(false);
+    },
+  );
+
+  it('stores codes trimmed and in upper case', () => {
+    expect(normalizeCatalogCode(' ack**d ')).toBe('ACK**D');
+  });
+
+  it('treats letter case, spaces, - and / as the same code', () => {
+    for (const same of ['ACU**X', 'acu**x', 'AC-U**/X', ' AC U**X ']) {
+      expect(catalogCodeKey(same)).toBe('ACU**X');
+    }
+  });
+
+  it('puts the size in the place of the stars', () => {
+    expect(catalogClassCode('ACU**X', 25)).toBe('ACU25X');
+    // Two models can give the same class code; the unique key has to refuse the second.
+    expect(catalogClassCode('ACU1**X', 25)).toBe(catalogClassCode('ACU**X', 125));
+  });
+
+  it('writes the reference number with at least two digits', () => {
+    expect([1, 99, 100].map(catalogRefNo)).toEqual(['FAM-01', 'FAM-99', 'FAM-100']);
+  });
+});
+
+describe('catalog markets', () => {
+  it('takes 2 to 10 letters or digits', () => {
+    expect(['TH', ' vn ', 'EU27', 'ABCDEFGHIJ'].every(isMarketCode)).toBe(true);
+    expect(['', 'T', 'ABCDEFGHIJK', 'T-H', 'T H'].some(isMarketCode)).toBe(false);
+  });
+
+  it('finds duplicates in any letter case and stores a sorted list', () => {
+    expect(hasDuplicateMarkets(['TH', 'th '])).toBe(true);
+    expect(hasDuplicateMarkets(['TH', 'VN'])).toBe(false);
+    expect(normalizeMarkets(['tw', ' TH'])).toEqual(['TH', 'TW']);
+  });
+
+  it('offers the values already used', () => {
+    expect(catalogMarketChoices([{ markets: ['TW', 'TH'] }, { markets: ['TH'] }])).toEqual([
+      'TH',
+      'TW',
+    ]);
+    expect(catalogGenChoices([{ gen: 'Gen 10' }, { gen: 'Gen 3' }, { gen: 'Gen 3' }])).toEqual([
+      'Gen 3',
+      'Gen 10',
+    ]);
+    expect(catalogMarketChoices([])).toEqual([]);
+  });
+});
+
+describe('catalogRights', () => {
+  const nobody = { isAdmin: false, isTechnician: false, roles: [] };
+
+  it.each(PROJECT_ROLES.map((role) => [role, role === 'lead' || role === 'manager'] as const))(
+    'a %s of one project reads; edits: %s',
+    (role, edit) => {
+      expect(catalogRights({ ...nobody, roles: [role] })).toEqual({ read: true, edit });
+    },
+  );
+
+  it('one lead or manager role among others is enough', () => {
+    expect(catalogRights({ ...nobody, roles: ['viewer', 'manager'] }).edit).toBe(true);
+  });
+
+  it('admins edit and accounts without a project read', () => {
+    expect(catalogRights({ ...nobody, isAdmin: true })).toEqual({ read: true, edit: true });
+    expect(catalogRights(nobody)).toEqual({ read: true, edit: false });
+  });
+
+  it('technicians get neither, whatever else they are', () => {
+    expect(catalogRights({ isAdmin: true, isTechnician: true, roles: ['lead'] })).toEqual({
+      read: false,
+      edit: false,
+    });
+  });
+});
+
+describe('market status of a class', () => {
+  const cls = (marketStatus: CatalogMarketStatus | null, retiredAt: string | null = null) => ({
+    marketStatus,
+    retiredAt,
+  });
+
+  it('is its own, otherwise that of the model', () => {
+    expect(effectiveMarketStatus({ marketStatus: 'current' }, cls(null))).toBe('current');
+    expect(effectiveMarketStatus({ marketStatus: 'current' }, cls('new'))).toBe('new');
+  });
+
+  it('is named below the model only when it differs and the class is in use', () => {
+    const differs = cls('new');
+    const classes = [cls(null), cls('current'), differs, cls('new', '2026-12-01T00:00:00.000Z')];
+    expect(classesWithOtherStatus({ marketStatus: 'current', classes })).toEqual([differs]);
+  });
+});
+
+describe('catalog list filter', () => {
+  const row = (code: string, values: Partial<CatalogFilterRow> = {}): CatalogFilterRow => ({
+    code,
+    remark: null,
+    markets: ['TH'],
+    gen: 'Gen 3',
+    marketStatus: 'current',
+    retiredAt: null,
+    ...values,
+  });
+  const models = [
+    row('ACK**A'),
+    row('ACU-1**X', { markets: ['VN'], gen: 'Gen 4', marketStatus: 'new' }),
+    row('ACL**C', {
+      markets: ['TW', 'VN'],
+      remark: 'Hotel projects',
+      marketStatus: 'discontinued',
+    }),
+    row('ACR**J', { retiredAt: '2026-12-01T00:00:00.000Z' }),
+  ];
+  const codes = (filter: Partial<CatalogModelFilter>) =>
+    filterCatalogModels(models, { ...DEFAULT_CATALOG_MODEL_FILTER, ...filter }).map((m) => m.code);
+
+  it('shows the models in use by default and the retired ones on request', () => {
+    expect(codes({})).toEqual(['ACK**A', 'ACU-1**X', 'ACL**C']);
+    expect(codes({ retired: true })).toEqual(['ACR**J']);
+  });
+
+  it('several markets list the models of either one', () => {
+    expect(codes({ markets: ['TH', 'VN'] })).toEqual(['ACK**A', 'ACU-1**X', 'ACL**C']);
+    expect(codes({ markets: ['TW'] })).toEqual(['ACL**C']);
+  });
+
+  it('searches code and remark', () => {
+    expect(codes({ q: ' ack ' })).toEqual(['ACK**A']);
+    expect(codes({ q: 'acu1' })).toEqual(['ACU-1**X']);
+    expect(codes({ q: 'hotel' })).toEqual(['ACL**C']);
+    expect(codes({ q: '-' })).toEqual(['ACU-1**X']);
+    expect(codes({ q: 'zzz' })).toEqual([]);
+  });
+
+  it('combines gen and quick view', () => {
+    expect(codes({ gen: 'Gen 4' })).toEqual(['ACU-1**X']);
+    expect(codes({ gen: 'Gen 4', view: 'current' })).toEqual([]);
+  });
+
+  it('counts each view with the other filters, not with the open view', () => {
+    const count = (filter: Partial<CatalogModelFilter>) =>
+      catalogQuickViewCounts(models, { ...DEFAULT_CATALOG_MODEL_FILTER, ...filter });
+    expect(count({ view: 'new' })).toEqual({ all: 3, new: 1, current: 1, discontinued: 1 });
+    expect(count({ markets: ['VN'] })).toEqual({ all: 2, new: 1, current: 0, discontinued: 1 });
+  });
+});

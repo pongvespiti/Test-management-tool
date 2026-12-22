@@ -82,6 +82,16 @@ describe('GET /options', () => {
         minDefectStuckDays: 1,
         maxDefectStuckDays: 365,
         runListPercent: { min: 25, max: 60, default: 40, step: 5 },
+        catalog: {
+          maxModelCode: 40,
+          maxGen: 40,
+          maxRemark: 1000,
+          maxMarkets: 50,
+          minMarketCode: 2,
+          maxMarketCode: 10,
+          minSize: 1,
+          maxSize: 999,
+        },
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
       values: {
@@ -108,6 +118,7 @@ describe('GET /options', () => {
         deviceKinds: ['unit', 'phone', 'router', 'other'],
         deviceStatuses: ['available', 'in_use', 'repair'],
         sessionStatuses: ['planned', 'in_progress', 'completed'],
+        catalogMarketStatuses: ['new', 'current', 'discontinued'],
       },
       defectViews: [
         { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },

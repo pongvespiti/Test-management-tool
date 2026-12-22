@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import type { ProjectRole } from '@tmt/shared';
 import { authUser, unitConfig, userRow } from '../../../test/unit/fixtures.js';
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
 import type { ActivityService } from '../activity/activity.service.js';
@@ -131,6 +132,29 @@ describe('AuthService', () => {
     } as never);
     await expect(service.me(1)).resolves.toMatchObject({
       memberships: [{ projectId: 3, projectKey: 'ACS', projectName: 'ACS Smart', role: 'tester' }],
+    });
+  });
+
+  describe('catalog rights of the profile', () => {
+    const profileOf = async (user: Partial<ReturnType<typeof userRow>>, roles: ProjectRole[]) => {
+      mock.db.user.findUnique.mockResolvedValue({ ...userRow(user), memberships: [] } as never);
+      mock.db.projectMember.findMany.mockResolvedValue(roles.map((role) => ({ role })) as never);
+      return (await service.me(1)).catalog;
+    };
+
+    it('come from the roles of the account in all its projects', async () => {
+      expect(await profileOf({}, ['viewer', 'manager'])).toEqual({ read: true, edit: true });
+      expect(mock.db.projectMember.findMany.mock.calls[0]![0]!.where).toEqual({ userId: 1 });
+      expect(await profileOf({}, ['developer', 'tester'])).toEqual({ read: true, edit: false });
+      expect(await profileOf({}, [])).toEqual({ read: true, edit: false });
+    });
+
+    it('follow the flags of the account', async () => {
+      expect(await profileOf({ isAdmin: true }, [])).toEqual({ read: true, edit: true });
+      expect(await profileOf({ isTechnician: true }, ['lead'])).toEqual({
+        read: false,
+        edit: false,
+      });
     });
   });
 

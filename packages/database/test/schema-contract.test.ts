@@ -7,6 +7,10 @@ import {
   CASE_STATUSES,
   CASE_TEMPLATES,
   CASE_TYPES,
+  CATALOG_ACTIONS,
+  CATALOG_CHANGE_SOURCES,
+  CATALOG_ENTITY_TYPES,
+  CATALOG_MARKET_STATUSES,
   COMMENT_ENTITY_TYPES,
   DEFECT_PRIORITIES,
   DEFECT_SEVERITIES,
@@ -71,6 +75,10 @@ describe('database schema contract', () => {
     ['AttachmentEntityType', ATTACHMENT_ENTITY_TYPES],
     ['CommentEntityType', COMMENT_ENTITY_TYPES],
     ['ImportKind', IMPORT_KINDS],
+    ['CatalogMarketStatus', CATALOG_MARKET_STATUSES],
+    ['CatalogEntityType', CATALOG_ENTITY_TYPES],
+    ['CatalogAction', CATALOG_ACTIONS],
+    ['CatalogChangeSource', CATALOG_CHANGE_SOURCES],
   ])('database enum %s mirrors the shared contract', (name, values) => {
     const dbEnum = (Enums as Record<string, Record<string, string>>)[name];
     expect(dbEnum).toBeDefined();
