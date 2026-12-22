@@ -1,5 +1,5 @@
 /** Fictional AC models for `pnpm db:seed`. Nothing here comes from a real product. */
-import type { CatalogMarketStatus, CatalogSetDTO } from '@tmt/shared';
+import type { CatalogMarketStatus, CatalogSetDTO, CatalogSpecValue } from '@tmt/shared';
 
 export const DEMO_SIZES: readonly number[] = [18, 20, 22, 25, 35, 50, 60, 71];
 
@@ -82,3 +82,43 @@ export const DEMO_MODELS: readonly DemoModel[] = [
     },
   },
 ];
+
+export interface DemoFunction {
+  name: string;
+  nameTh?: string;
+  /** Declared spec via app and via remote of the models that have one (`DEMO_SPEC_MODELS`). */
+  spec: readonly [CatalogSpecValue, CatalogSpecValue];
+}
+
+/** Unit functions by group, both in the order they are shown. */
+export const DEMO_FUNCTION_GROUPS: readonly {
+  groupName: string;
+  functions: readonly DemoFunction[];
+}[] = [
+  {
+    groupName: 'Mode',
+    functions: [
+      { name: 'Cool', nameTh: 'ทำความเย็น', spec: ['read_write', 'read_write'] },
+      { name: 'Dry', nameTh: 'ลดความชื้น', spec: ['read_write', 'read_write'] },
+      { name: 'Fan', nameTh: 'พัดลม', spec: ['read_write', 'read_write'] },
+    ],
+  },
+  {
+    groupName: 'Special mode',
+    functions: [
+      { name: 'Eco', spec: ['read_write', 'read_write'] },
+      { name: 'Turbo', spec: ['read_only', 'read_write'] },
+      { name: 'Self clean', nameTh: 'ล้างตัวเอง', spec: ['not_supported', 'read_write'] },
+    ],
+  },
+  {
+    groupName: 'Air flow swing',
+    functions: [
+      { name: 'Vertical swing', nameTh: 'ส่ายขึ้นลง', spec: ['read_write', 'read_write'] },
+      { name: 'Horizontal swing', spec: ['unknown', 'not_supported'] },
+    ],
+  },
+];
+
+/** Models with a declared spec; the others have none yet. */
+export const DEMO_SPEC_MODELS: readonly string[] = ['ACU**X', 'ACK**D'];

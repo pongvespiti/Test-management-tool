@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { classesInUse } from './class-status-model';
-import { matchLines, PLACE_NAMES } from './set-text';
+import { MatchLines } from './match-lines';
+import { matchLines } from './set-text';
 
 /** Solid = all four IDs, dashed = IDs missing, blue = found by the SW/EEPROM filter. */
 const chipClass = ({ complete, found }: { complete: boolean; found: boolean }) =>
@@ -48,18 +49,7 @@ export function ClassChips({ model, ids }: { model: CatalogModelDTO; ids: string
           <span className="sr-only"> {t('with all 4 IDs')}</span>
         </span>
       </div>
-      {lines.length > 0 && (
-        <ul className="mt-1 text-[13px] text-accent-foreground">
-          {lines.map(({ sizes, place, id }) => (
-            <li key={`${place} ${id}`} className="[overflow-wrap:anywhere]">
-              {sizes.length === 1
-                ? t('Class {size}', { size: sizes[0] })
-                : t('Classes {sizes}', { sizes: sizes.join(', ') })}
-              : {t(PLACE_NAMES[place])} <span className="font-mono">{id}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <MatchLines lines={lines} className="mt-1 text-[13px] text-accent-foreground" />
     </>
   );
 }

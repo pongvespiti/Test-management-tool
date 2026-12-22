@@ -1918,6 +1918,89 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'CatalogSizeDTO',
   },
+  'GET /api/v1/catalog/functions': {
+    tag: 'Product catalog',
+    summary: 'Unit functions, retired ones included',
+    notes:
+      'Each with the number of models that have a known spec value (`modelCount`) and whether it can be deleted.',
+    success: 200,
+    response: 'CatalogFunctionDTO[]',
+  },
+  'POST /api/v1/catalog/functions': {
+    tag: 'Product catalog',
+    summary: 'Add a function',
+    notes:
+      'At the end of its group; a group that is not there yet is made and goes to the end. 409 `CATALOG_FUNCTION_NAME_TAKEN`: the group has the name already, compared without case.',
+    success: 201,
+    response: 'CatalogFunctionDTO',
+  },
+  'PATCH /api/v1/catalog/functions/{functionId}': {
+    tag: 'Product catalog',
+    summary: 'Rename a function or move it up or down',
+    notes:
+      '`move` steps over retired functions and does nothing at the end of the group. 409 `CATALOG_CHANGED` when `updatedAt` is old.',
+    success: 200,
+    response: 'CatalogFunctionDTO',
+  },
+  'DELETE /api/v1/catalog/functions/{functionId}': {
+    tag: 'Product catalog',
+    summary: 'Delete a function that nothing uses',
+    notes: '409 `CATALOG_IN_USE` with a known spec value or a workbook header. Retire it instead.',
+    success: 204,
+    response: 'void',
+  },
+  'POST /api/v1/catalog/functions/{functionId}/retire': {
+    tag: 'Product catalog',
+    summary: 'Take a function off the spec pages',
+    notes: 'Its values and history stay.',
+    success: 200,
+    response: 'CatalogFunctionDTO',
+  },
+  'POST /api/v1/catalog/functions/{functionId}/restore': {
+    tag: 'Product catalog',
+    summary: 'Bring a retired function back with its values',
+    success: 200,
+    response: 'CatalogFunctionDTO',
+  },
+  'GET /api/v1/catalog/functions/{functionId}/merge-preview': {
+    tag: 'Product catalog',
+    summary: 'What merging the duplicate `from` into this function would do',
+    notes:
+      'Writes nothing. Lists the models and control paths where both have a known value and they differ.',
+    success: 200,
+    response: 'CatalogMergePreviewDTO',
+  },
+  'POST /api/v1/catalog/functions/{functionId}/merge': {
+    tag: 'Product catalog',
+    summary: 'Merge a duplicate (`fromId`) into this function',
+    notes:
+      'Spec values, workbook headers and the name of the duplicate go to this function; the duplicate is removed. A known value beats unknown; 422 `CATALOG_MERGE_CHOICES` with the list until `choices` names the value to keep where two known values differ.',
+    success: 200,
+    response: 'CatalogFunctionDTO',
+  },
+  'GET /api/v1/catalog/models/{modelId}/specs': {
+    tag: 'Product catalog',
+    summary: 'Declared spec of a model',
+    notes:
+      'A function and control path without a value is not known. Retired functions are left out.',
+    success: 200,
+    response: 'CatalogModelSpecsDTO',
+  },
+  'PUT /api/v1/catalog/models/{modelId}/specs': {
+    tag: 'Product catalog',
+    summary: 'Save changes of the declared spec',
+    notes:
+      'Each change has the value the person saw (`seen`); if one differs from the stored value, 409 `CATALOG_CHANGED` with those cells and nothing is saved.',
+    success: 200,
+    response: 'CatalogModelSpecsDTO',
+  },
+  'GET /api/v1/catalog/function-matrix': {
+    tag: 'Product catalog',
+    summary: 'Declared spec of every model in use',
+    notes: 'With the functions in use, and the classes of each model with their current set.',
+    success: 200,
+    response: 'CatalogFunctionMatrixDTO',
+  },
   'GET /api/v1/catalog/history': {
     tag: 'Product catalog',
     summary: 'History of the catalog, newest first',

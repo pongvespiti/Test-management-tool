@@ -2,6 +2,7 @@
 import { jest } from '@jest/globals';
 import type {
   CatalogClassDTO,
+  CatalogFunctionDTO,
   CatalogHistoryEntryDTO,
   CatalogModelDetailDTO,
   CatalogPeriodDTO,
@@ -142,6 +143,24 @@ export function makeModel(overrides: Partial<CatalogModelDetailDTO> = {}): Catal
     ...overrides,
   };
 }
+
+export const makeFunction = (
+  id: number,
+  name: string,
+  overrides: Partial<CatalogFunctionDTO> = {},
+): CatalogFunctionDTO => ({
+  id,
+  groupName: 'Comfort',
+  groupOrder: 1,
+  name,
+  nameTh: null,
+  sortOrder: id,
+  retiredAt: null,
+  modelCount: 0,
+  deletable: true,
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  ...overrides,
+});
 
 export function makeEntry(overrides: Partial<CatalogHistoryEntryDTO> = {}): CatalogHistoryEntryDTO {
   return {

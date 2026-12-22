@@ -219,6 +219,8 @@ describe('SW/EEPROM IDs in the list', () => {
     await waitFor(() => expect(codes()).toEqual(['ACU**X']));
     const { row } = await chips();
     expect(row).toHaveTextContent('Classes 25, 35, 50: SW indoor SW-4120');
+    // The ID is one box, so that a narrow column does not break it at its hyphen.
+    expect(within(row).getAllByText('SW-4120')[0]).toHaveClass('inline-block');
     expect(row).toHaveTextContent('Class 50: SW outdoor SW-4120');
     expect(
       screen.getByText('2 classes have no IDs recorded, so this filter cannot find them.'),

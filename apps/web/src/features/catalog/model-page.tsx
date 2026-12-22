@@ -20,6 +20,7 @@ import { ApiError } from '@/services/client';
 import { AddClassDialog } from './add-class-dialog';
 import { classesInUse, sizesText } from './class-status-model';
 import { ClassesTab } from './classes-tab';
+import { FunctionsTab } from './functions-tab';
 import { HistoryTab } from './history-tab';
 import { MarketStatusPill } from './market-status-pill';
 import { ModelFormDialog } from './model-form-dialog';
@@ -28,15 +29,19 @@ import { StatusTab } from './status-tab';
 import { useModelActions } from './use-catalog-actions';
 import { useCanEditCatalog } from './use-catalog-rights';
 
-const TABS = ['classes', 'status', 'history'] as const;
+const TABS = ['functions', 'classes', 'status', 'history'] as const;
 type ModelTab = (typeof TABS)[number];
 const TAB_LABELS: Record<ModelTab, string> = {
+  functions: 'Functions',
   classes: 'Classes and SW/EEPROM',
   status: 'Status|model',
   history: 'History',
 };
 
-/** Route `/catalog/[modelId]?tab=classes|status|history`, the history also with `class`. `modelId` null = not a number. */
+/**
+ * Route `/catalog/[modelId]?tab=functions|classes|status|history` (functions without `tab`), the
+ * history also with `class`. `modelId` null = not a number.
+ */
 export function ModelPage({ modelId }: { modelId: number | null }) {
   const query = useCatalogModel(modelId);
   const missing =
@@ -65,7 +70,7 @@ function ModelMissing() {
 
 function ModelView({ model }: { model: CatalogModelDetailDTO }) {
   const [params] = useUrlSearchParams();
-  const tab = TABS.find((x) => x === params.get('tab')) ?? 'classes';
+  const tab = TABS.find((x) => x === params.get('tab')) ?? 'functions';
   const canEdit = useCanEditCatalog();
   const editor = useModalTarget<CatalogModelDetailDTO>();
   const adding = useModalTarget<null>();
@@ -100,6 +105,7 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
           href: routes.catalogModel(model.id, id),
         }))}
       />
+      {tab === 'functions' && <FunctionsTab model={model} canEdit={canEdit} />}
       {tab === 'classes' && <ClassesTab model={model} canEdit={canEdit} onAdd={addClass} />}
       {tab === 'status' && <StatusTab model={model} onEdit={canEdit ? edit : undefined} />}
       {tab === 'history' && <HistoryTab model={model} />}

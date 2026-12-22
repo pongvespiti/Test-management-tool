@@ -356,6 +356,10 @@ model User {
   catalogSetsUpdated    CatalogConfiguration[]      @relation("CatalogConfigurationUpdatedBy")
   catalogPeriodsCreated CatalogClassConfiguration[] @relation("CatalogClassConfigurationCreatedBy")
   catalogPeriodsUpdated CatalogClassConfiguration[] @relation("CatalogClassConfigurationUpdatedBy")
+  catalogFunctionsCreated CatalogFunction[] @relation("CatalogFunctionCreatedBy")
+  catalogFunctionsUpdated CatalogFunction[] @relation("CatalogFunctionUpdatedBy")
+  catalogSpecsCreated     CatalogSpec[]     @relation("CatalogSpecCreatedBy")
+  catalogSpecsUpdated     CatalogSpec[]     @relation("CatalogSpecUpdatedBy")
 
   @@map("users")
 }
@@ -1696,6 +1700,8 @@ enum CatalogEntityType {
   model
   class
   size
+  function
+  spec
 
   @@map("catalog_entity_type")
 }
@@ -1708,8 +1714,32 @@ enum CatalogAction {
   deleted
   recorded
   corrected
+  merged
 
   @@map("catalog_action")
+}
+
+enum CatalogControlPath {
+  app
+  remote
+
+  @@map("catalog_control_path")
+}
+
+enum CatalogSpecValue {
+  read_write
+  read_only
+  not_supported
+  unknown
+
+  @@map("catalog_spec_value")
+}
+
+enum CatalogSpecSource {
+  workbook
+  manual
+
+  @@map("catalog_spec_source")
 }
 
 enum CatalogSetLabel {
@@ -1755,6 +1785,7 @@ model CatalogModel {
 
   classes CatalogClass[]
   changes CatalogChange[]
+  specs   CatalogSpec[]
 
   @@index([marketStatus])
   @@map("catalog_models")
@@ -1865,6 +1896,71 @@ model CatalogClassConfiguration {
 }
 
 /// History of the catalog, one row per changed value. Only ever added to.
+model CatalogFunction {
+  id          Int       @id @default(autoincrement())
+  groupName   String    @map("group_name")
+  groupOrder  Int       @map("group_order")
+  /// English.
+  name        String
+  nameTh      String?   @map("name_th")
+  /// `catalogFunctionKey(groupName, name)`: decides what counts as the same function.
+  nameKey     String    @unique @map("name_key")
+  /// Place inside the group.
+  sortOrder   Int       @map("sort_order")
+  retiredAt   DateTime? @map("retired_at") @db.Timestamptz(6)
+  createdById Int?      @map("created_by_id")
+  updatedById Int?      @map("updated_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogFunctionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogFunctionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  headers CatalogFunctionHeader[]
+  specs   CatalogSpec[]
+
+  @@map("catalog_functions")
+}
+
+/// A function as a workbook writes it, so that the import asks only once.
+model CatalogFunctionHeader {
+  /// `catalogFunctionKey(group, name)` of the workbook.
+  headerKey  String @id @map("header_key")
+  /// Null = the column is ignored.
+  functionId Int?   @map("function_id")
+
+  function CatalogFunction? @relation(fields: [functionId], references: [id], onDelete: Cascade)
+
+  @@index([functionId])
+  @@map("catalog_function_headers")
+}
+
+/// Declared spec of one function of a model in one control path. No row = `unknown`.
+model CatalogSpec {
+  id            Int                @id @default(autoincrement())
+  modelId       Int                @map("model_id")
+  controlPath   CatalogControlPath @map("control_path")
+  functionId    Int                @map("function_id")
+  value         CatalogSpecValue
+  /// What the last file said; null = never in a file.
+  workbookValue CatalogSpecValue?  @map("workbook_value")
+  source        CatalogSpecSource  @default(manual)
+  createdById   Int?               @map("created_by_id")
+  updatedById   Int?               @map("updated_by_id")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogSpecCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogSpecUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  model    CatalogModel    @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  function CatalogFunction @relation(fields: [functionId], references: [id], onDelete: Restrict)
+
+  @@unique([modelId, controlPath, functionId])
+  @@index([functionId])
+  @@map("catalog_specs")
+}
+
 model CatalogChange {
   id          Int                 @id @default(autoincrement())
   /// The same for all rows saved together.

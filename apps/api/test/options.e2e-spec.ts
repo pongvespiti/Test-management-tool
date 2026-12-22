@@ -94,6 +94,8 @@ describe('GET /options', () => {
           maxUnitId: 40,
           maxReason: 500,
           minStartDate: '1990-01-01',
+          maxFunctionName: 80,
+          maxFunctionGroup: 60,
         },
       },
       colors: { presets: expect.arrayContaining(['#1B365D']), minContrast: 4.5 },
@@ -123,6 +125,8 @@ describe('GET /options', () => {
         sessionStatuses: ['planned', 'in_progress', 'completed'],
         catalogMarketStatuses: ['new', 'current', 'discontinued'],
         catalogSetLabels: ['develop', 'final'],
+        catalogSpecValues: ['read_write', 'read_only', 'not_supported', 'unknown'],
+        catalogControlPaths: ['app', 'remote'],
       },
       defectViews: [
         { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },

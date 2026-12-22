@@ -9,6 +9,7 @@ import {
 import { parseDateOnly } from '../common/users/user-refs.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { DEMO_MODELS, DEMO_SIZES, type DemoModel, type DemoSet } from './demo-catalog.js';
+import { seedFunctionsAndSpecs } from './seed-catalog-functions.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -128,13 +129,19 @@ async function seedModel(
 }
 
 /**
- * Demo models of the product catalog, with their history. The catalog belongs to no project, so
- * one that holds any model or size already is left alone.
+ * Demo models and functions of the product catalog, with their history. The catalog belongs to no
+ * project, so one that holds any model, size or function already is left alone.
  */
 export async function seedCatalog(prisma: PrismaService, userId: number): Promise<void> {
   await prisma.db.$transaction(async (tx) => {
-    if ((await tx.catalogSize.count()) > 0 || (await tx.catalogModel.count()) > 0) return;
+    const counts = [
+      await tx.catalogSize.count(),
+      await tx.catalogModel.count(),
+      await tx.catalogFunction.count(),
+    ];
+    if (counts.some((count) => count > 0)) return;
     const sizeIds = await seedSizes(tx, userId);
     for (const demo of DEMO_MODELS) await seedModel(tx, demo, sizeIds, userId);
+    await seedFunctionsAndSpecs(tx, userId);
   });
 }

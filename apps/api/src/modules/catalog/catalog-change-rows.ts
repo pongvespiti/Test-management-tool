@@ -1,8 +1,9 @@
-import type { CatalogClass, CatalogModel, CatalogSize } from '@tmt/database';
+import type { CatalogClass, CatalogFunction, CatalogModel, CatalogSize } from '@tmt/database';
 import {
   catalogValueChanges,
   type CatalogAction,
   type CatalogEntityType,
+  type CatalogHistoryCell,
   type CatalogHistoryValues,
 } from '@tmt/shared';
 
@@ -37,6 +38,50 @@ export function classSubject(
 
 export function sizeSubject({ id }: Pick<CatalogSize, 'id'>): CatalogSubject {
   return { entityType: 'size', entityId: id, modelId: null, modelCode: null, classId: null };
+}
+
+export function functionSubject({ id }: Pick<CatalogFunction, 'id'>): CatalogSubject {
+  return { entityType: 'function', entityId: id, modelId: null, modelCode: null, classId: null };
+}
+
+export function functionValues({
+  name,
+  nameTh,
+  groupName,
+}: Pick<CatalogFunction, 'name' | 'nameTh' | 'groupName'>): CatalogHistoryValues {
+  return { name, nameTh, groupName };
+}
+
+/** One row for a save of the spec of a model; `before` and `after` hold the cells in one order. */
+export function specRow(
+  { id, code }: Pick<CatalogModel, 'id' | 'code'>,
+  before: CatalogHistoryCell[],
+  after: CatalogHistoryCell[],
+): CatalogChangeRow {
+  return {
+    entityType: 'spec',
+    entityId: id,
+    modelId: id,
+    modelCode: code,
+    classId: null,
+    action: 'updated',
+    before: { cells: before },
+    after: { cells: after },
+  };
+}
+
+/** Kept with the target; `before` is the removed duplicate. */
+export function mergedRow(
+  target: Pick<CatalogFunction, 'id' | 'name' | 'groupName'>,
+  duplicate: Pick<CatalogFunction, 'name' | 'groupName'>,
+): CatalogChangeRow {
+  const named = ({ name, groupName }: typeof duplicate) => ({ name, groupName });
+  return {
+    ...functionSubject(target),
+    action: 'merged',
+    before: named(duplicate),
+    after: named(target),
+  };
 }
 
 export function modelValues(

@@ -85,9 +85,9 @@ export async function loadSize(db: Db, id: number): Promise<SizeRow> {
 }
 
 /*
- * Locks. Every change takes them in this order: codes or sets, models, classes, sizes; several rows
- * of a table in the order of their ids. The row of a model also protects its classes, so a rename,
- * a delete and a new set never cross.
+ * Locks. Every change takes them in this order: codes, sets or functions, then models, classes,
+ * sizes; several rows of a table in the order of their ids. The row of a model also protects its
+ * classes and its spec values, so a rename, a delete, a new set and a spec save never cross.
  */
 
 /**
@@ -117,6 +117,14 @@ export async function lockClass(tx: Tx, id: number): Promise<ClassOfModelRow> {
  */
 export async function lockSets(tx: Tx): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_sets'))`;
+}
+
+/**
+ * For every change of unit functions and of spec values, so a function cannot be retired, merged or
+ * deleted while its spec is saved, and names and order stay unique.
+ */
+export async function lockFunctions(tx: Tx): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_functions'))`;
 }
 
 /** Locks classes with their models and reads them by id; one that is gone is left out. */

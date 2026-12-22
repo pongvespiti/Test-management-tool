@@ -39,14 +39,18 @@ export type CatalogFilterRow = Pick<
 > &
   CatalogModelIds;
 
-function matchesText(model: CatalogFilterRow, q: string): boolean {
+/** A search of model codes, with or without `-` and `/`; an empty text matches every code. */
+export function matchesCatalogCode(code: string, q: string): boolean {
   const text = q.trim().toLowerCase();
-  if (text === '') return true;
-  if (model.code.toLowerCase().includes(text)) return true;
-  if (model.remark?.toLowerCase().includes(text)) return true;
+  if (text === '' || code.toLowerCase().includes(text)) return true;
   const key = catalogCodeKey(text);
   // A search for only "-" has an empty key, which every code would contain.
-  return key !== '' && catalogCodeKey(model.code).includes(key);
+  return key !== '' && catalogCodeKey(code).includes(key);
+}
+
+function matchesText(model: CatalogFilterRow, q: string): boolean {
+  if (matchesCatalogCode(model.code, q)) return true;
+  return model.remark?.toLowerCase().includes(q.trim().toLowerCase()) ?? false;
 }
 
 /** Every filter except the quick view. */

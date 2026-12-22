@@ -75,7 +75,9 @@ export function useCatalogHistory(params: CatalogHistoryQuery) {
  * A change to the catalog; every catalog query refreshes afterwards. Also after a failure: a 409
  * means somebody else was faster, so what the page shows is old.
  */
-function useCatalogMutation<TInput, TOutput>(mutationFn: (input: TInput) => Promise<TOutput>) {
+export function useCatalogMutation<TInput, TOutput>(
+  mutationFn: (input: TInput) => Promise<TOutput>,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,

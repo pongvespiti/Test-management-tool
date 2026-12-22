@@ -19,6 +19,13 @@ export const qk = {
   catalogModel: (modelId: number) => ['catalog', 'model', modelId] as const,
   catalogSet: (setId: number) => ['catalog', 'set', setId] as const,
   catalogSizes: ['catalog', 'sizes'] as const,
+  /** Under its model, so that deleting the model leaves it alone too. */
+  catalogSpecs: (modelId: number) => ['catalog', 'model', modelId, 'specs'] as const,
+  catalogFunctions: ['catalog', 'functions'] as const,
+  catalogFunctionMatrix: ['catalog', 'function-matrix'] as const,
+  catalogMergePreviews: ['catalog', 'merge-preview'] as const,
+  catalogMergePreview: (targetId: number, fromId: number) =>
+    ['catalog', 'merge-preview', targetId, fromId] as const,
   catalogHistory: (params: object) => ['catalog', 'history', params] as const,
 
   projects: ['projects'] as const,

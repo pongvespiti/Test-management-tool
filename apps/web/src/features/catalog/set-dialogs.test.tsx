@@ -51,7 +51,7 @@ const changed = () =>
 
 function open({
   editor = true,
-  url = '/catalog/7',
+  url = '/catalog/7?tab=classes',
   api = {},
   shown = model,
 }: {

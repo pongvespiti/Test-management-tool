@@ -16,6 +16,9 @@ export async function catalogSnapshot({ prisma: { db } }: TestApp) {
     sizes: await db.catalogSize.findMany(byId),
     sets: await db.catalogConfiguration.findMany(byId),
     periods: await db.catalogClassConfiguration.findMany(byId),
+    functions: await db.catalogFunction.findMany(byId),
+    headers: await db.catalogFunctionHeader.findMany({ orderBy: { headerKey: 'asc' } }),
+    specs: await db.catalogSpec.findMany(byId),
     changes: await db.catalogChange.count(),
     activity: await db.activityLog.count({ where: { entityType: { startsWith: 'catalog_' } } }),
   };

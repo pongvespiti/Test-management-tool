@@ -1,3 +1,4 @@
+import type { FunctionRow } from './catalog-function.queries.js';
 import { inUse } from './catalog.errors.js';
 import type { ClassRow, ModelDetailRow, SizeRow } from './catalog.queries.js';
 
@@ -22,5 +23,15 @@ export function assertModelUnused({ code, classes }: ModelDetailRow): void {
   const count = classes.filter((c) => c.periods.length > 0).length;
   if (count > 0) {
     throw inUse(`Model ${code} has ${count} class(es) with SW/EEPROM IDs recorded`, count);
+  }
+}
+
+/** A function with a known spec value, or one that a workbook header stands for. */
+export function assertFunctionUnused({ name, specs, _count }: FunctionRow): void {
+  if (specs.length > 0) {
+    throw inUse(`Function ${name} has a spec in ${specs.length} model(s)`, specs.length);
+  }
+  if (_count.headers > 0) {
+    throw inUse(`Function ${name} is used by the Excel import`, _count.headers);
   }
 }

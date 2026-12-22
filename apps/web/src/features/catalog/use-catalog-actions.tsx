@@ -1,6 +1,12 @@
 'use client';
 
-import type { CatalogClassDTO, CatalogModelDetailDTO, CatalogSizeDTO } from '@tmt/shared';
+import type {
+  CatalogClassDTO,
+  CatalogFunctionDTO,
+  CatalogFunctionMove,
+  CatalogModelDetailDTO,
+  CatalogSizeDTO,
+} from '@tmt/shared';
 import { useRouter } from 'next/navigation';
 import { confirmAction, confirmDelete } from '@/components/common/confirm-host';
 import { pluralize } from '@/lib/format';
@@ -18,6 +24,12 @@ import {
   useRetireCatalogModel,
   useRetireCatalogSize,
 } from '@/services/catalog';
+import {
+  useDeleteCatalogFunction,
+  useRestoreCatalogFunction,
+  useRetireCatalogFunction,
+  useUpdateCatalogFunction,
+} from '@/services/catalog-functions';
 import { inUseDetails } from './catalog-errors';
 
 type Action = 'retire' | 'restore' | 'delete';
@@ -41,6 +53,11 @@ const hasSets = (name: string) =>
   translateNow('{name} has recorded SW/EEPROM sets. Retire it instead.', { name });
 const usedByModels = (count = 0) =>
   translateNow('Used by {models}. Retire it instead.', { models: pluralize(count, 'model') });
+
+const stillUsed = (name: string) =>
+  translateNow('Something still uses {name}. Retire it instead.', { name });
+
+const inUseText = (name: string) => () => stillUsed(name);
 
 /** Runs an action and tells the person how it went; gives whether it worked. */
 async function run(
@@ -175,6 +192,35 @@ export function useSizeActions() {
       confirmDelete(
         `class ${size.size}`,
         () => run('delete', nameOf(size), () => remove.mutateAsync(size.id), usedByModels),
+        historyStays(),
+      ),
+  };
+}
+
+/** Move, retire, restore and delete a unit function; retiring is confirmed in its row. */
+export function useFunctionActions() {
+  const update = useUpdateCatalogFunction();
+  const retire = useRetireCatalogFunction();
+  const restore = useRestoreCatalogFunction();
+  const remove = useDeleteCatalogFunction();
+  return {
+    /** Until the list is read again the next move would send an old `updatedAt`. */
+    moving: update.isPending,
+    move: async ({ id, name, updatedAt }: CatalogFunctionDTO, move: CatalogFunctionMove) => {
+      try {
+        await update.mutateAsync({ id, body: { move, updatedAt } });
+      } catch (error) {
+        notifyError(error, translateNow('Could not move {name}', { name }));
+      }
+    },
+    retire: ({ id, name }: CatalogFunctionDTO) =>
+      run('retire', name, () => retire.mutateAsync(id), inUseText(name)),
+    restore: ({ id, name }: CatalogFunctionDTO) =>
+      run('restore', name, () => restore.mutateAsync(id), inUseText(name)),
+    remove: ({ id, name }: CatalogFunctionDTO) =>
+      confirmDelete(
+        `function ${name}`,
+        () => run('delete', name, () => remove.mutateAsync(id), inUseText(name)),
         historyStays(),
       ),
   };

@@ -285,7 +285,7 @@ export const CATALOG_MARKET_STATUSES = ['new', 'current', 'discontinued'] as con
 export type CatalogMarketStatus = (typeof CATALOG_MARKET_STATUSES)[number];
 
 /** What a history row of the product catalog is about. */
-export const CATALOG_ENTITY_TYPES = ['model', 'class', 'size'] as const;
+export const CATALOG_ENTITY_TYPES = ['model', 'class', 'size', 'function', 'spec'] as const;
 export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
 
 /** Four IDs make an SW/EEPROM set; always in this order. */
@@ -304,7 +304,10 @@ export type CatalogSetLabel = (typeof CATALOG_SET_LABEL_VALUES)[number];
 export const CATALOG_PERIOD_SOURCES = ['manual'] as const;
 export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
 
-/** What happened to it. `recorded`: a class got a set. `corrected`: a wrong ID or start was put right. */
+/**
+ * What happened to it. `recorded`: a class got a set. `corrected`: a wrong ID or start was put right.
+ * `merged`: a duplicate function was put into another one.
+ */
 export const CATALOG_ACTIONS = [
   'created',
   'updated',
@@ -313,9 +316,26 @@ export const CATALOG_ACTIONS = [
   'deleted',
   'recorded',
   'corrected',
+  'merged',
 ] as const;
 export type CatalogAction = (typeof CATALOG_ACTIONS)[number];
 
 /** Where a change of the product catalog came from. */
 export const CATALOG_CHANGE_SOURCES = ['manual'] as const;
 export type CatalogChangeSource = (typeof CATALOG_CHANGE_SOURCES)[number];
+
+/** How a unit function is used. Always kept apart. */
+export const CATALOG_CONTROL_PATHS = ['app', 'remote'] as const;
+export type CatalogControlPath = (typeof CATALOG_CONTROL_PATHS)[number];
+
+/** Declared spec of a function. No stored value means the same as `unknown`. */
+export const CATALOG_SPEC_VALUES = ['read_write', 'read_only', 'not_supported', 'unknown'] as const;
+export type CatalogSpecValue = (typeof CATALOG_SPEC_VALUES)[number];
+
+/** Where a spec value came from. */
+export const CATALOG_SPEC_SOURCES = ['workbook', 'manual'] as const;
+export type CatalogSpecSource = (typeof CATALOG_SPEC_SOURCES)[number];
+
+/** Order of a function inside its group. */
+export const CATALOG_FUNCTION_MOVES = ['up', 'down'] as const;
+export type CatalogFunctionMove = (typeof CATALOG_FUNCTION_MOVES)[number];

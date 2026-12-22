@@ -48,8 +48,10 @@ export const routes = {
 
   /** AC models, one list for all projects. */
   catalog: '/catalog',
-  catalogModel: (modelId: Id, tab?: 'classes' | 'status' | 'history') =>
-    `/catalog/${modelId}${toQueryString({ tab: tab === 'classes' ? undefined : tab })}`,
+  /** Function support: the declared spec of all models. */
+  catalogFunctions: '/catalog/functions',
+  catalogModel: (modelId: Id, tab?: 'functions' | 'classes' | 'status' | 'history') =>
+    `/catalog/${modelId}${toQueryString({ tab: tab === 'functions' ? undefined : tab })}`,
   /** History of a model, only the changes of one class. */
   catalogClassHistory: (modelId: Id, classId: Id) =>
     `/catalog/${modelId}${toQueryString({ tab: 'history', class: classId })}`,

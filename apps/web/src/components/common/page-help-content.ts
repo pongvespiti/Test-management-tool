@@ -41,6 +41,7 @@ export const HELP_KEYS = [
   'stand-stickers',
   'catalog',
   'catalog-model',
+  'catalog-functions',
   'notifications',
   'api-tokens',
   'api-docs',
@@ -677,7 +678,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Know an ID but not the model? Type it in + Filter › SW/EEPROM. Each row then says which class has it, indoor or outdoor.',
         'A solid class has all four IDs, a dashed one does not. IDs missing lists those models.',
         'Click a model code to see its classes, its status and its history.',
-        'Leads and managers add models, and keep the list of sizes in Manage lists.',
+        'Leads and managers add models, and keep the functions and sizes in Manage lists. Function support shows the spec of all models.',
         'Retired models are hidden. Show them with + Filter › Retired models.',
       ],
       note: 'Administrators and the leads and managers of any project can change the list. Everybody else reads it.',
@@ -690,10 +691,32 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'รู้เลขแต่ไม่รู้รุ่น ให้ใส่เลขที่ + ตัวกรอง › SW/EEPROM แต่ละแถวจะบอกว่าพบที่คลาสไหน คอยล์เย็นหรือคอยล์ร้อน',
         'กรอบทึบคือคลาสที่มีครบ 4 เลข กรอบเส้นประคือยังขาดเลข ดูเฉพาะรุ่นเหล่านั้นได้ที่ ยังขาดเลข',
         'คลิกรหัสรุ่นเพื่อดูคลาส สถานะ และประวัติ',
-        'หัวหน้าทีมและผู้จัดการเพิ่มรุ่น และดูแลรายการขนาดได้ที่จัดการรายการ',
+        'หัวหน้าทีมและผู้จัดการเพิ่มรุ่น และดูแลรายการฟังก์ชันกับขนาดได้ที่จัดการรายการ หน้าการรองรับฟังก์ชันแสดงสเปคของทุกรุ่น',
         'รุ่นที่เลิกใช้แล้วจะถูกซ่อนไว้ ดูได้ที่ + ตัวกรอง › รุ่นที่เลิกใช้แล้ว',
       ],
       note: 'ผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์ใดก็ได้แก้รายการนี้ได้ คนอื่นอ่านได้อย่างเดียว',
+    },
+  },
+  'catalog-functions': {
+    en: {
+      about: 'Which unit functions each AC model has by its spec, all models in one table.',
+      steps: [
+        'Choose Via app or Via remote to see that control path.',
+        'Find models by code, Market or an SW/EEPROM ID, and functions by group or name.',
+        'Press a cell to read both control paths and to open the model page.',
+        'With the keyboard: Tab enters the table, the arrow keys move, Enter opens a cell and Esc closes it.',
+      ],
+      note: 'The values are what the spec says, not test results. Edit them on the model page.',
+    },
+    th: {
+      about: 'แอร์แต่ละรุ่นรองรับฟังก์ชันอะไรตามสเปค ดูทุกรุ่นในตารางเดียว',
+      steps: [
+        'เลือก ผ่านแอป หรือ ผ่านรีโมต เพื่อดูช่องทางนั้น',
+        'ค้นหารุ่นด้วยรหัส ตลาด หรือเลข SW/EEPROM และค้นหาฟังก์ชันด้วยกลุ่มหรือชื่อ',
+        'กดช่องเพื่ออ่านค่าทั้งสองช่องทาง และเปิดหน้ารุ่น',
+        'ใช้คีย์บอร์ด: กด Tab เข้าตาราง ปุ่มลูกศรเลื่อน กด Enter เปิดช่อง และ Esc ปิด',
+      ],
+      note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ไขได้ที่หน้ารุ่น',
     },
   },
   'catalog-model': {
@@ -701,6 +724,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about:
         'One AC model: its classes with their SW and EEPROM IDs, its market status and every change made to it.',
       steps: [
+        'Functions: what the spec says for this model, through the app and through the remote. Search a function, or close a group.',
+        'Edit spec: choose the values, then Save. Changes are kept in this browser until you save or cancel.',
         'Classes: add a class for each size. A class has the market status of the model unless you set its own.',
         'Record IDs saves the four IDs of a class. When the unit gets other IDs, Add new set keeps the old set as the previous one.',
         'Correct an ID is only for a wrong record, also of a previous set. It needs a reason and stays in History.',
@@ -713,6 +738,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     th: {
       about: 'ข้อมูลแอร์หนึ่งรุ่น: คลาสและเลข SW กับ EEPROM สถานะในตลาด และการแก้ไขทุกครั้ง',
       steps: [
+        'ฟังก์ชัน: สเปคของรุ่นนี้ ทั้งการสั่งผ่านแอปและผ่านรีโมต ค้นหาฟังก์ชัน หรือปิดกลุ่มได้',
+        'แก้ไขสเปค: เลือกค่าแล้วกดบันทึก การแก้ไขเก็บไว้ในเบราว์เซอร์นี้จนกว่าจะบันทึกหรือยกเลิก',
         'คลาส: เพิ่มคลาสตามขนาด คลาสใช้สถานะในตลาดตามรุ่น เว้นแต่จะกำหนดเฉพาะคลาส',
         'บันทึกเลข ใช้บันทึก 4 เลขของคลาส เมื่อเครื่องเปลี่ยนไปใช้เลขอื่น ให้เพิ่มชุดใหม่ ชุดเดิมจะเป็นชุดก่อนหน้า',
         'แก้เลขที่ผิด ใช้เมื่อบันทึกผิดเท่านั้น แก้ชุดก่อนหน้าได้ด้วย ต้องใส่เหตุผล และเก็บไว้ในประวัติ',

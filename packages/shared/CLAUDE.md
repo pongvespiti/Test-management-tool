@@ -27,6 +27,9 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `changedIds`, `matchCatalogIds`), `dates.ts` (calendar dates as text, `latestCalendarDate` = UTC+14), `periods.ts`
   (`recordCatalogPeriod`, `correctCatalogPeriods` return the wanted periods of a class; `catalogPeriodWrites` the writes in
   an order in which periods never overlap; a changed set or start gets a new period id).
+- Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
+  place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
+  `merge.ts` (spec values when a duplicate is merged).
 - Record ids: use `idSchema` / `idCsv` (up to `MAX_ID`, the 32-bit limit of the database), never a bare positive number.
 - Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).

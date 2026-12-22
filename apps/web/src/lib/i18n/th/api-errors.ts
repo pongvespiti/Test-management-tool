@@ -76,6 +76,10 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'Technician accounts can use the test stands only': 'บัญชีช่างใช้ได้เฉพาะสแตนด์ทดสอบ',
   'Technicians handle requests; testers send them':
     'ช่างเป็นผู้ดำเนินการคำขอ ส่วน tester เป็นผู้ส่งคำขอ',
+  'A chosen function does not exist': 'ไม่มีฟังก์ชันที่เลือก',
+  'A function cannot be merged into itself': 'รวมฟังก์ชันเข้ากับตัวเองไม่ได้',
+  'Choose which value to keep where the two functions differ':
+    'เลือกค่าที่จะเก็บไว้ในช่องที่สองฟังก์ชันต่างกัน',
   'Test runs use this suite — archive it instead': 'มีรอบทดสอบใช้ชุดทดสอบนี้อยู่ — ให้เก็บถาวรแทน',
   'That model is not in the device library': 'รุ่นนี้ไม่อยู่ในคลังอุปกรณ์',
   'That user is not a manager of this project': 'ผู้ใช้นี้ไม่ใช่ผู้จัดการของโปรเจกต์นี้',
@@ -131,6 +135,7 @@ export const TH_API_THINGS: Readonly<Record<string, string>> = {
   Device: 'อุปกรณ์',
   'Environment list': 'รายการสภาพแวดล้อม',
   'Environment value': 'ค่าสภาพแวดล้อม',
+  Function: 'ฟังก์ชัน',
   Link: 'ลิงก์',
   Model: 'รุ่น',
   Class: 'คลาส',

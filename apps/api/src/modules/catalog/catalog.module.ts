@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { CatalogClassesController } from './catalog-classes.controller.js';
 import { CatalogClassesService } from './catalog-classes.service.js';
+import { CatalogFunctionMergeService } from './catalog-function-merge.service.js';
+import { CatalogFunctionsController } from './catalog-functions.controller.js';
+import { CatalogFunctionsService } from './catalog-functions.service.js';
 import { CatalogHistoryController } from './catalog-history.controller.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { CatalogModelsController } from './catalog-models.controller.js';
@@ -9,14 +12,21 @@ import { CatalogSetsController } from './catalog-sets.controller.js';
 import { CatalogSetsService } from './catalog-sets.service.js';
 import { CatalogSizesController } from './catalog-sizes.controller.js';
 import { CatalogSizesService } from './catalog-sizes.service.js';
+import { CatalogSpecsController } from './catalog-specs.controller.js';
+import { CatalogSpecsService } from './catalog-specs.service.js';
 
-/** Product catalog: AC models, their classes, sizes and SW/EEPROM sets, and the history of every change. */
+/**
+ * Product catalog: AC models, their classes, sizes and SW/EEPROM sets, unit functions with the
+ * declared spec, and the history of every change.
+ */
 @Module({
   controllers: [
     CatalogModelsController,
     CatalogClassesController,
     CatalogSetsController,
     CatalogSizesController,
+    CatalogFunctionsController,
+    CatalogSpecsController,
     CatalogHistoryController,
   ],
   providers: [
@@ -24,6 +34,9 @@ import { CatalogSizesService } from './catalog-sizes.service.js';
     CatalogClassesService,
     CatalogSetsService,
     CatalogSizesService,
+    CatalogFunctionsService,
+    CatalogFunctionMergeService,
+    CatalogSpecsService,
     CatalogHistoryService,
   ],
 })

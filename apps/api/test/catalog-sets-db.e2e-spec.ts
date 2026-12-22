@@ -200,10 +200,14 @@ describe('demo sets of the seed', () => {
       await db.catalogConfiguration.count(),
       await db.catalogClassConfiguration.count(),
       await db.catalogChange.count(),
+      await db.catalogFunction.count(),
+      await db.catalogSpec.count(),
     ];
     const first = await counts();
     await seedCatalog(t.prisma, userId);
     expect(await counts()).toEqual(first);
+    // 8 functions; two models with 15 known values each (one path of one function is not known).
+    expect(first.slice(-2)).toEqual([8, 30]);
 
     const { id } = await db.catalogModel.findUniqueOrThrow({ where: { codeKey: 'ACU**X' } });
     const model = toCatalogModelDetailDTO(await loadModel(db, id));

@@ -1,0 +1,48 @@
+import type { CatalogControlPath, CatalogSpecValue } from '@tmt/shared';
+import { Ban, CircleHelp, Eye, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+
+/**
+ * Words and icon of each spec value (the values themselves come from `/options`). `short` is for the
+ * narrow cells of the matrix.
+ */
+export const SPEC_VALUE_TEXTS: Record<
+  CatalogSpecValue,
+  { label: string; short: string; icon: LucideIcon }
+> = {
+  read_write: { label: 'Read/Write', short: 'R/W|spec', icon: SlidersHorizontal },
+  read_only: { label: 'Read only', short: 'Read|spec', icon: Eye },
+  not_supported: { label: 'Not supported', short: 'None|spec', icon: Ban },
+  unknown: { label: 'Spec not known', short: 'Blank|spec', icon: CircleHelp },
+};
+
+/** Words of each control path, as they stand in headings, buttons and the names of cells. */
+export const CONTROL_PATH_TEXTS: Record<
+  CatalogControlPath,
+  {
+    /** Column heading. */
+    column: string;
+    /** Button of the matrix. */
+    toggle: string;
+    /** One cell of a function, with `{name}`. */
+    cell: string;
+    /** Before the value in a panel. */
+    line: string;
+    /** Heading over the function columns of the matrix. */
+    header: string;
+  }
+> = {
+  app: {
+    column: 'Spec, via app',
+    toggle: 'Via app',
+    cell: '{name} via app',
+    line: 'Spec via app',
+    header: 'Unit functions via app',
+  },
+  remote: {
+    column: 'Spec, via remote',
+    toggle: 'Via remote',
+    cell: '{name} via remote',
+    line: 'Spec via remote',
+    header: 'Unit functions via remote',
+  },
+};

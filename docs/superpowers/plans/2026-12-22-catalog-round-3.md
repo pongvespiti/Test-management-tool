@@ -44,7 +44,7 @@ class and Excel import).
 - **Merge** (duplicate into target): the duplicate's spec values move to the target. Where both have a known value
   and they differ, the caller must choose per model and path, else 422 with the list. A known value beats unknown.
   The duplicate's headers, and its own group and name, become headers of the target; the duplicate is removed; one
-  history row names both.
+  history row names both, and one spec row per changed model keeps the old values, also those not chosen.
 - **Spec edit:** each change carries the value the person saw; if the stored one differs, 409 `CATALOG_CHANGED` and
   nothing is saved. No reason is asked. A value that does not change is not written. One history row per save, with
   every changed cell in `before`/`after`.
@@ -113,6 +113,8 @@ catalog writes take.
   (`http`/`https` only) in a function cell goes to `manual_url`, never to a value. Numbers in ID cells are read as
   text. An ID that breaks the round 2 rules is skipped with a warning. Duplicate model codes or headers are a
   warning naming the rows; the first one counts.
+- Which function a header stands for: a function whose own group and name it is comes first (retired ones too),
+  then `catalog_function_headers`, then it is unknown and asked. So a new function named like an old header takes it.
 - A column with no O, X or triangle at all is offered as **Ignore** by default; an unknown header can be Add,
   "same as" an existing function, or Ignore. The choice is remembered in `catalog_function_headers`, so it is asked
   once.

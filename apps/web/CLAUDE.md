@@ -158,10 +158,10 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
-## Product catalog (rounds 1 and 2)
+## Product catalog (rounds 1, 2 and 3a)
 
-- Routes `/catalog` (`catalog-page.tsx`) and `/catalog/<id>?tab=classes|status|history`
-  (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
+- Routes `/catalog` (`catalog-page.tsx`), `/catalog/functions` (`function-support-page.tsx`) and
+  `/catalog/<id>` with `?tab=classes|status|history`, no tab = Functions (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
   refused one, refreshes `qk.catalog`). The pages belong to no project: the shell keeps the last
   opened project there (`project-scope.tsx`), and a person without a project starts on `/catalog`.
 - Rights come from the server: `useCanEditCatalog()` reads `me.catalog.edit`. Never use
@@ -186,6 +186,16 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   shows one class (`routes.catalogClassHistory`).
 - Server team: the administrator sets `isServerTeam` on the Users page (`user-forms.tsx`; pill in the
   Access column). It gives no right yet; never with technician (422 `SERVER_TEAM_TECHNICIAN`).
+- Declared spec (round 3a): values and control paths come from `/options`, their words and icons
+  from `spec-texts.ts`; a function name is shown with `FunctionName` (English, Thai beside it in the
+  Thai app). Services in `services/catalog-functions.ts`.
+- Spec editing: `use-spec-edit.ts` + `spec-draft-model.ts`. The draft lives in `localStorage` per
+  user and model, each cell with `seen`; `useLeaveGuard` asks before a link or reload leaves it
+  (the back button is not held back).
+- The matrix (`function-matrix.tsx`) is a plain table with `role="grid"`, its own scroll box and
+  one Tab stop (`use-grid-focus.ts`). Its cell panel is a popover without tooltips, so that the
+  first Esc closes it.
+- Manage lists: `functions-list-tab.tsx` and `sizes-tab.tsx`, both with `list-history.tsx`.
 - Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and
   `RetiredPill`. Thai in `lib/i18n/th/catalog.ts` (`New|market`, `Added|history` …).
 

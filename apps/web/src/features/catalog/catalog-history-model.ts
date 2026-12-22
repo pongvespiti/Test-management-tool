@@ -5,6 +5,7 @@ import {
   type CatalogHistoryValues,
   type CatalogSetLabel,
 } from '@tmt/shared';
+import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
 import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import type { TFunction } from '@/lib/i18n';
 import { PLACE_NAMES, startText } from './set-text';
@@ -13,6 +14,10 @@ import { PLACE_NAMES, startText } from './set-text';
 const VALUE_ORDER = [
   'code',
   'size',
+  'name',
+  'nameTh',
+  'groupName',
+  'sortOrder',
   'markets',
   'marketStatus',
   'gen',
@@ -25,6 +30,10 @@ type ValueKey = (typeof VALUE_ORDER)[number];
 const FIELD_NAMES = {
   code: 'Model code',
   size: 'Class (size)',
+  name: 'English name',
+  nameTh: 'Thai name',
+  groupName: 'Group',
+  sortOrder: 'Order',
   markets: 'Markets',
   marketStatus: 'Market status',
   gen: 'Gen',
@@ -32,9 +41,36 @@ const FIELD_NAMES = {
   retired: 'In use or retired',
 } as const satisfies Record<ValueKey, string>;
 
-/** What the change is about: "Class 60", or the model itself. */
-export function historySubject(entry: CatalogHistoryEntryDTO, t: TFunction): string {
+/** English names of functions by id. */
+export type FunctionNames = ReadonlyMap<number, string>;
+
+/**
+ * Names for the rows that only hold what changed: of the functions there are now, and of those
+ * the history itself names.
+ */
+export function functionNames(
+  entries: readonly CatalogHistoryEntryDTO[],
+  functions: readonly { id: number; name: string }[] = [],
+): FunctionNames {
+  const names = new Map<number, string>();
+  for (const { entityType, entityId, before, after } of entries) {
+    const name = after?.name ?? before?.name;
+    if (entityType === 'function' && name) names.set(entityId, name);
+  }
+  for (const { id, name } of functions) names.set(id, name);
+  return names;
+}
+
+/** What the change is about: "Class 60", the model itself, "Spec" or the name of a function. */
+export function historySubject(
+  entry: CatalogHistoryEntryDTO,
+  t: TFunction,
+  names?: FunctionNames,
+): string {
   if (entry.entityType === 'model') return entry.modelCode ?? t('Model');
+  if (entry.entityType === 'spec') return t('Spec');
+  if (entry.entityType === 'function')
+    return entry.after?.name ?? entry.before?.name ?? names?.get(entry.entityId) ?? t('Function');
   return entry.size === null ? t('Class') : t('Class {size}', { size: entry.size });
 }
 
@@ -47,6 +83,8 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
       return t('Retired');
     case 'restored':
       return t('Restored');
+    case 'merged':
+      return t('Merged');
     case 'deleted':
       return t('Deleted|history');
     case 'recorded':
@@ -144,22 +182,62 @@ export function groupReason(group: CatalogHistoryGroup, t: TFunction): string | 
   return group.entries.some((e) => e.reason !== null) ? t('Reason in each change') : null;
 }
 
+/** One changed spec cell each: "Eco via app: Read/Write to Read only". */
+export function specHistoryLines(entry: CatalogHistoryEntryDTO, t: TFunction): string[] {
+  const before = entry.before?.cells ?? [];
+  return (entry.after?.cells ?? []).map((cell, i) =>
+    t('{cell}: {before} to {after}', {
+      cell: t(CONTROL_PATH_TEXTS[cell.controlPath].cell, { name: cell.name }),
+      before: t(SPEC_VALUE_TEXTS[before[i]?.value ?? 'unknown'].label),
+      after: t(SPEC_VALUE_TEXTS[cell.value].label),
+    }),
+  );
+}
+
+/** A function was renamed, moved or merged; `null` for every other change. */
+function functionSentence(
+  entry: CatalogHistoryEntryDTO,
+  name: string,
+  t: TFunction,
+): string | null {
+  if (entry.entityType !== 'function') return null;
+  const { action, before, after } = entry;
+  if (action === 'merged')
+    return t('“{from}” merged into “{to}”', { from: before?.name ?? '', to: name });
+  if (action !== 'updated') return null;
+  if (after?.name !== undefined)
+    return t('{old} renamed to {name}', { old: before?.name ?? '', name });
+  if (after?.nameTh !== undefined) return t('Thai name of {name} changed', { name });
+  if (after?.sortOrder !== undefined) return t('{name} moved', { name });
+  return null;
+}
+
 /** One line for the history of a list: "Class 71 added". */
-export function historySentence(entry: CatalogHistoryEntryDTO, t: TFunction): string {
-  const name = historySubject(entry, t);
+export function historySentence(
+  entry: CatalogHistoryEntryDTO,
+  t: TFunction,
+  names?: FunctionNames,
+): string {
+  const name = historySubject(entry, t, names);
+  const own = functionSentence(entry, name, t);
+  if (own) return own;
+  // Thai says what an English function name is: "เพิ่มฟังก์ชัน Eco".
+  const what = entry.entityType === 'function' ? t('{name}|function', { name }) : name;
   switch (entry.action) {
     case 'created':
-      return t('{name} added', { name });
+      return t('{name} added', { name: what });
     case 'retired':
-      return t('{name} retired', { name });
+      return t('{name} retired', { name: what });
     case 'restored':
-      return t('{name} restored', { name });
+      return t('{name} restored', { name: what });
+    case 'merged':
+      return t('{name} merged', { name: what });
     case 'deleted':
-      return t('{name} deleted', { name });
+      return t('{name} deleted', { name: what });
     case 'recorded':
     case 'corrected':
     case 'updated':
-      return t('{name} changed', { name });
+      return t('{name} changed', { name: what });
   }
 }
 

@@ -19,7 +19,7 @@ const changedByOther = () =>
   });
 
 function open(
-  tab = '',
+  tab = 'classes',
   { editor = false, api = {} }: { editor?: boolean; api?: Record<string, unknown> } = {},
 ) {
   openUrl(`/catalog/7${tab && `?tab=${tab}`}`);
@@ -70,7 +70,7 @@ describe('AC model page', () => {
 
   it('shows the note under the header, away from the buttons', async () => {
     const noted = { ...model, remark: 'Check the quiet mode again.' };
-    open('', { editor: true, api: { 'GET /catalog/models/7': noted } });
+    open('classes', { editor: true, api: { 'GET /catalog/models/7': noted } });
     const header = (await title()).closest('header')!;
     expect(screen.getByText('Check the quiet mode again.')).toBeInTheDocument();
     expect(header).not.toHaveTextContent('Check the quiet mode again.');
@@ -99,7 +99,7 @@ describe('AC model page', () => {
   });
 
   it('retires a model after a question', async () => {
-    const { user, calls } = open('', {
+    const { user, calls } = open('classes', {
       editor: true,
       api: { 'POST /catalog/models/7/retire': model },
     });
@@ -115,7 +115,7 @@ describe('AC model page', () => {
   });
 
   it('gives the focus back to the menu button when a dialog closes', async () => {
-    const { user } = open('', { editor: true });
+    const { user } = open('classes', { editor: true });
     await title();
     for (const [name, item] of [
       ['Actions for ACU**X', 'Edit details'],
@@ -132,7 +132,10 @@ describe('AC model page', () => {
   });
 
   it('gives the focus back to the menu button after a save', async () => {
-    const { user, calls } = open('', { editor: true, api: { 'PATCH /catalog/models/7': model } });
+    const { user, calls } = open('classes', {
+      editor: true,
+      api: { 'PATCH /catalog/models/7': model },
+    });
     await title();
     const button = screen.getByRole('button', { name: 'Actions for ACU**X' });
     await user.click(button);
@@ -146,7 +149,7 @@ describe('AC model page', () => {
 
   it('moves the focus to the page when the row of the menu is gone after a retire', async () => {
     let done = false;
-    openUrl('/catalog/7');
+    openUrl('/catalog/7?tab=classes');
     const [first, ...others] = model.classes;
     mockApi({
       'GET /catalog/models/7': () =>
@@ -173,7 +176,7 @@ describe('AC model page', () => {
   });
 
   it('keeps the focus on the page when the menu leads to the history of a class', async () => {
-    openUrl('/catalog/7');
+    openUrl('/catalog/7?tab=classes');
     mockApi({ 'GET /catalog/models/7': model, 'GET /catalog/history': [] });
     const page = () => (
       <main tabIndex={-1}>
@@ -194,7 +197,10 @@ describe('AC model page', () => {
   });
 
   it('goes back to the list after a delete', async () => {
-    const { user } = open('', { editor: true, api: { 'DELETE /catalog/models/7': undefined } });
+    const { user } = open('classes', {
+      editor: true,
+      api: { 'DELETE /catalog/models/7': undefined },
+    });
     await title();
     await user.click(screen.getByRole('button', { name: 'Actions for ACU**X' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
@@ -206,7 +212,7 @@ describe('AC model page', () => {
 
 describe('classes', () => {
   it('adds a class whose size was not in the list yet', async () => {
-    const { user, calls } = open('', {
+    const { user, calls } = open('classes', {
       editor: true,
       api: {
         'POST /catalog/sizes': makeSize(18, 18),
@@ -229,7 +235,7 @@ describe('classes', () => {
   });
 
   it('offers only the sizes the model does not have, retired classes included', async () => {
-    const { user } = open('', { editor: true });
+    const { user } = open('classes', { editor: true });
     await title();
     await user.click(screen.getByRole('button', { name: 'Add class' }));
     const field = await screen.findByRole('combobox', { name: /^Class/ });
@@ -243,7 +249,7 @@ describe('classes', () => {
     const theirs = makeModel({
       classes: [makeClass({ marketStatus: 'discontinued', updatedAt: T1, updatedBy: OTHER })],
     });
-    const { user, calls } = open('', {
+    const { user, calls } = open('classes', {
       editor: true,
       api: conflictApi('/catalog/classes/250', theirs, makeClass({ marketStatus: 'new' })),
     });

@@ -2,10 +2,13 @@ import {
   CATALOG_ERRORS,
   type CatalogChangedDetails,
   type CatalogCodeTakenDetails,
+  type CatalogFunctionNameTakenDetails,
   type CatalogInUseDetails,
+  type CatalogMergeChoicesDetails,
   type CatalogPeriodOverlapDetails,
   type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
+  type CatalogSpecCellDTO,
   type UserRef,
 } from '@tmt/shared';
 import { conflict, notFound, unprocessable } from '../../common/errors/app.exception.js';
@@ -16,9 +19,12 @@ export const CATALOG_NOT_FOUND = {
   class: 'CATALOG_CLASS_NOT_FOUND',
   size: 'CATALOG_SIZE_NOT_FOUND',
   set: 'CATALOG_SET_NOT_FOUND',
+  function: 'CATALOG_FUNCTION_NOT_FOUND',
 } as const;
 /** 422: a size id in the body that does not exist. */
 export const BAD_CATALOG_SIZE = 'BAD_CATALOG_SIZE';
+/** 422: a function id in the body or query that does not exist. */
+export const BAD_CATALOG_FUNCTION = 'BAD_CATALOG_FUNCTION';
 
 export const modelNotFound = () => notFound('Model', CATALOG_NOT_FOUND.model);
 export const classNotFound = () => notFound('Class', CATALOG_NOT_FOUND.class);
@@ -47,11 +53,42 @@ export const inUse = (why: string, count: number) =>
     count,
   } satisfies CatalogInUseDetails);
 
-export const recordChanged = (changedBy: UserRef | null, changedAt: Date) =>
+/** `cells`: of a spec save, those that are not as the person saw them. */
+export const recordChanged = (
+  changedBy: UserRef | null,
+  changedAt: Date,
+  cells?: CatalogSpecCellDTO[],
+) =>
   conflict(CATALOG_ERRORS.changed, 'Someone else changed this record first', {
     changedBy,
     changedAt: changedAt.toISOString(),
+    ...(cells && { cells }),
   } satisfies CatalogChangedDetails);
+
+export const functionNotFound = () => notFound('Function', CATALOG_NOT_FOUND.function);
+
+export const badFunction = () =>
+  unprocessable(BAD_CATALOG_FUNCTION, 'A chosen function does not exist');
+
+export const functionNameTaken = (details: CatalogFunctionNameTakenDetails) =>
+  conflict(
+    CATALOG_ERRORS.functionNameTaken,
+    `The group ${details.groupName} has the function ${details.name} already`,
+    details,
+  );
+
+export const functionRetired = (name: string) =>
+  unprocessable(CATALOG_ERRORS.functionRetired, `Function ${name} is retired: restore it first`);
+
+export const mergeSelf = () =>
+  unprocessable(CATALOG_ERRORS.mergeSelf, 'A function cannot be merged into itself');
+
+export const mergeChoices = (details: CatalogMergeChoicesDetails) =>
+  unprocessable(
+    CATALOG_ERRORS.mergeChoices,
+    'Choose which value to keep where the two functions differ',
+    details,
+  );
 
 export const startRequired = () =>
   unprocessable(CATALOG_ERRORS.startRequired, 'Only the first set may have an unknown start');

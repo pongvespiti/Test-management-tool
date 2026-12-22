@@ -20,6 +20,8 @@
   `20261223000000_catalog_configurations` (round 2: `catalog_configurations` = SW/EEPROM sets, one per four IDs;
   `catalog_class_configurations` = periods of a class). It needs the extension `btree_gist`. Prisma does not know the
   exclusion constraint and the two checks: they live in the SQL and are tested in `apps/api/test/catalog-sets-db.e2e-spec.ts`.
+  `20261224000000_catalog_functions` (round 3a: `catalog_functions`, `catalog_function_headers`, `catalog_specs` = declared
+  spec of a model per function and control path; a missing row means `unknown`).
 - JSON columns used for presentation data: `projects.device_table_settings`, `projects.release_gate`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`

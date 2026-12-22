@@ -83,7 +83,7 @@ export const COLOR_PRESETS = [
   '#F1F3F5',
 ] as const;
 
-/** Limits of the product catalog (AC models, classes, sizes, SW/EEPROM sets). */
+/** Limits of the product catalog (AC models, classes, sizes, SW/EEPROM sets, functions). */
 export const CATALOG_LIMITS = {
   /** Longest model code, the two stars included. */
   maxModelCode: 40,
@@ -101,6 +101,9 @@ export const CATALOG_LIMITS = {
   maxReason: 500,
   /** Earliest start of a set; an older date is a typing mistake. */
   minStartDate: '1990-01-01',
+  /** Longest name of a function, English and Thai each. */
+  maxFunctionName: 80,
+  maxFunctionGroup: 60,
 } as const;
 
 /** Most class codes named in `CatalogSetLabelDetails`. */
@@ -108,6 +111,12 @@ export const CATALOG_SET_LABEL_CLASSES = 5;
 
 /** Most classes one correction of a set may name. */
 export const MAX_CATALOG_CORRECTION_CLASSES = 1000;
+
+/** Most cells one save of a model's spec may change. */
+export const MAX_CATALOG_SPEC_CHANGES = 2000;
+
+/** Most choices one merge of two functions may send (one per model and control path). */
+export const MAX_CATALOG_MERGE_CHOICES = 10_000;
 
 /** Stable error codes of the catalog the web acts on; the shape of `details` is in `dto.ts`. */
 export const CATALOG_ERRORS = {
@@ -133,4 +142,12 @@ export const CATALOG_ERRORS = {
   classRetired: 'CATALOG_CLASS_RETIRED',
   /** 422: a correction that changes neither an ID nor the start. */
   nothingToCorrect: 'CATALOG_NOTHING_TO_CORRECT',
+  /** 409: the group has a function with this name (`CatalogFunctionNameTakenDetails`). */
+  functionNameTaken: 'CATALOG_FUNCTION_NAME_TAKEN',
+  /** 422: a retired function gets no new spec value. */
+  functionRetired: 'CATALOG_FUNCTION_RETIRED',
+  /** 422: both functions have another value and one was not chosen (`CatalogMergeChoicesDetails`). */
+  mergeChoices: 'CATALOG_MERGE_CHOICES',
+  /** 422: a function cannot be merged into itself. */
+  mergeSelf: 'CATALOG_MERGE_SELF',
 } as const;

@@ -16,11 +16,13 @@ import type {
   AttachmentRole,
   CatalogAction,
   CatalogChangeSource,
+  CatalogControlPath,
   CatalogEntityType,
   CatalogIdPlace,
   CatalogMarketStatus,
   CatalogPeriodSource,
   CatalogSetLabel,
+  CatalogSpecValue,
   CasePriority,
   CaseStatus,
   CaseTemplate,
@@ -2375,6 +2377,21 @@ export interface CatalogHistoryValues extends Partial<CatalogIds> {
   label?: CatalogSetLabel;
   /** Start of the set; null = not known. */
   validFrom?: string | null;
+  /** A function: English name, Thai name, group and place in the group. */
+  name?: string;
+  nameTh?: string | null;
+  groupName?: string;
+  sortOrder?: number;
+  /** A spec row: the changed cells, in the same order in `before` and `after`. */
+  cells?: CatalogHistoryCell[];
+}
+
+/** One changed spec cell; the name is copied, so it stays readable after a rename, merge or delete. */
+export interface CatalogHistoryCell {
+  functionId: number;
+  name: string;
+  controlPath: CatalogControlPath;
+  value: CatalogSpecValue;
 }
 
 /**
@@ -2382,6 +2399,14 @@ export interface CatalogHistoryValues extends Partial<CatalogIds> {
  * `updated`: both hold the one key that changed. `retired` / `restored`: both hold `retired`.
  * `recorded` / `corrected`: one row per class, both hold the four IDs, `label` and `validFrom`
  * (`catalogSetValues`); `before` is null for the first set of the class.
+ *
+ * `entityType` `function` (`modelId` null, `entityId` the function): `created` / `deleted` hold
+ * `name`, `nameTh`, `groupName`; `updated` one of `name`, `nameTh` or `sortOrder`. `merged`
+ * (`entityId` the target): `before` is the removed duplicate and `after` the target, each with
+ * `name` and `groupName`.
+ *
+ * `entityType` `spec`: one `updated` row per save, `entityId` = `modelId`, both hold `cells`. A
+ * merge of functions adds one per changed model: the duplicate goes from its value to `unknown`.
  */
 export interface CatalogHistoryEntryDTO {
   id: number;
@@ -2395,7 +2420,7 @@ export interface CatalogHistoryEntryDTO {
   classId: number | null;
   entityType: CatalogEntityType;
   entityId: number;
-  /** Size of the class or size the row is about, also after it was deleted; null for a model. */
+  /** Size of the class or size the row is about, also after it was deleted; else null. */
   size: number | null;
   action: CatalogAction;
   before: CatalogHistoryValues | null;
@@ -2410,6 +2435,8 @@ export interface CatalogHistoryEntryDTO {
 export interface CatalogChangedDetails {
   changedBy: UserRef | null;
   changedAt: string;
+  /** A spec save: the cells that are not as the person saw them, with the stored values. */
+  cells?: CatalogSpecCellDTO[];
 }
 
 /** `details` of 409 `CATALOG_CODE_TAKEN`. */
@@ -2425,7 +2452,10 @@ export interface CatalogSizeTakenDetails {
 
 /** `details` of 409 `CATALOG_IN_USE`. */
 export interface CatalogInUseDetails {
-  /** A size: the models that use it. A model: its classes with a set. A class: its periods. */
+  /**
+   * A size: the models that use it. A model: its classes with a set. A class: its periods. A
+   * function: the spec values and workbook headers it has.
+   */
   count: number;
 }
 
@@ -2443,6 +2473,89 @@ export interface CatalogSetLabelDetails {
   classCodes: string[];
   /** How many classes use it now. */
   classCount: number;
+}
+
+/** A unit function as the spec pages need it. Lists are in the order of `compareCatalogFunctions`. */
+export interface CatalogFunctionRefDTO {
+  id: number;
+  groupName: string;
+  groupOrder: number;
+  /** English. */
+  name: string;
+  nameTh: string | null;
+  sortOrder: number;
+}
+
+/** `GET /catalog/functions` (retired ones included); also the answer of the writes of one function. */
+export interface CatalogFunctionDTO extends CatalogFunctionRefDTO {
+  retiredAt: string | null;
+  /** Models with a known value (not `unknown`) in one path or both. */
+  modelCount: number;
+  /** No known spec value and no workbook header: Delete is possible, else only Retire. */
+  deletable: boolean;
+  /** Send it back with a PATCH. */
+  updatedAt: string;
+}
+
+/** One spec value. A function and path without a cell is `unknown` (`catalogSpecValue`). */
+export interface CatalogSpecCellDTO {
+  functionId: number;
+  controlPath: CatalogControlPath;
+  value: CatalogSpecValue;
+}
+
+/** `GET` and `PUT /catalog/models/:id/specs`; retired functions and their cells are left out. */
+export interface CatalogModelSpecsDTO {
+  modelId: number;
+  functions: CatalogFunctionRefDTO[];
+  specs: CatalogSpecCellDTO[];
+}
+
+export interface CatalogMatrixModelDTO extends Pick<
+  CatalogModelDTO,
+  'id' | 'code' | 'markets' | 'marketStatus' | 'classes'
+> {
+  specs: CatalogSpecCellDTO[];
+}
+
+/** `GET /catalog/function-matrix`: functions and models in use (nothing retired; classes may be). */
+export interface CatalogFunctionMatrixDTO {
+  functions: CatalogFunctionRefDTO[];
+  /** By code. */
+  models: CatalogMatrixModelDTO[];
+}
+
+/** A model and path where both functions have a known value and they differ. */
+export interface CatalogMergeConflictDTO {
+  modelId: number;
+  modelCode: string;
+  controlPath: CatalogControlPath;
+  targetValue: CatalogSpecValue;
+  duplicateValue: CatalogSpecValue;
+}
+
+/** `GET /catalog/functions/:id/merge-preview?from=`; `POST .../merge` answers with the target. */
+export interface CatalogMergePreviewDTO {
+  target: CatalogFunctionDTO;
+  duplicate: CatalogFunctionDTO;
+  /** Cells of the target that get the duplicate's value without a choice. */
+  movedCount: number;
+  /** By model code, then app before remote. */
+  conflicts: CatalogMergeConflictDTO[];
+}
+
+/** `details` of 409 `CATALOG_FUNCTION_NAME_TAKEN`. */
+export interface CatalogFunctionNameTakenDetails {
+  /** The function that has the name. */
+  functionId: number;
+  groupName: string;
+  name: string;
+  retired: boolean;
+}
+
+/** `details` of 422 `CATALOG_MERGE_CHOICES`: every conflict that has no matching choice. */
+export interface CatalogMergeChoicesDetails {
+  conflicts: CatalogMergeConflictDTO[];
 }
 
 /** Choice lists and limits the web shows (GET /options); labels and colours stay in the web. */
@@ -2508,6 +2621,8 @@ export interface OptionsDTO {
       maxUnitId: number;
       maxReason: number;
       minStartDate: string;
+      maxFunctionName: number;
+      maxFunctionGroup: number;
     };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
@@ -2539,4 +2654,7 @@ export interface OptionValuesDTO {
   catalogMarketStatuses: CatalogMarketStatus[];
   /** Labels of an SW/EEPROM set. */
   catalogSetLabels: CatalogSetLabel[];
+  /** Spec values and control paths of a unit function, in display order. */
+  catalogSpecValues: CatalogSpecValue[];
+  catalogControlPaths: CatalogControlPath[];
 }

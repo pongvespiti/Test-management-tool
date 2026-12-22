@@ -36,6 +36,22 @@ const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
   [/^Username (.+) is already used$/, (n) => `ชื่อผู้ใช้ ${n} ถูกใช้แล้ว`],
   [/^You already have a view named "(.+)"$/, (n) => `คุณมีมุมมองชื่อ "${n}" อยู่แล้ว`],
   [/^The code (.+) exists already$/, (n) => `มีรหัส ${n} อยู่แล้ว`],
+  [
+    /^The group (.+) has the function (.+) already$/,
+    (group, name) => `กลุ่ม ${group} มีฟังก์ชัน ${name} อยู่แล้ว`,
+  ],
+  [
+    /^Function (.+) is retired: restore it first$/,
+    (n) => `ฟังก์ชัน ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`,
+  ],
+  [
+    /^Function (.+) has a spec in (\d+) model\(s\): retire it instead$/,
+    (name, n) => `${name} มีค่าสเปคใน ${n} รุ่น ให้เลิกใช้แทนการลบ`,
+  ],
+  [
+    /^Function (.+) is used by the Excel import: retire it instead$/,
+    (n) => `การนำเข้า Excel ใช้ ${n} อยู่ ให้เลิกใช้แทนการลบ`,
+  ],
   [/^Size (.+) is already in the list$/, (n) => `มีขนาด ${n} ในรายการแล้ว`],
   [/^Size (.+) is retired: restore it first$/, (n) => `ขนาด ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`],
   [

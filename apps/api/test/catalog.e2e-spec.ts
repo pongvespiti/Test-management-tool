@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type {
   CatalogClassDTO,
+  CatalogFunctionDTO,
   CatalogHistoryEntryDTO,
   CatalogModelDetailDTO,
   CatalogModelDTO,
@@ -185,7 +186,16 @@ describe('rights', () => {
     freeSizeId: number;
     /** A class with a set, of a model of its own: neither can be deleted. */
     withSet: { classId: number; setId: number };
+    /** Two functions that nothing uses. */
+    fn: CatalogFunctionDTO;
+    duplicate: CatalogFunctionDTO;
   }
+
+  const addFunction = async () =>
+    expectBody<CatalogFunctionDTO>(
+      await lead.post('/catalog/functions', { groupName: 'Rights', name: `F ${prefix()}` }),
+      201,
+    );
 
   async function newTarget(): Promise<Target> {
     const used = await addSize();
@@ -205,6 +215,8 @@ describe('rights', () => {
       usedSizeId: used.id,
       freeSizeId: free.id,
       withSet: { classId: id, setId: currentSet!.id },
+      fn: await addFunction(),
+      duplicate: await addFunction(),
     };
   }
 
@@ -260,6 +272,34 @@ describe('rights', () => {
     ['delete size', 204, (c, x) => c.delete(`/catalog/sizes/${x.freeSizeId}`)],
     ['retire size', 200, (c, x) => c.post(`/catalog/sizes/${x.usedSizeId}/retire`)],
     ['restore size', 200, (c, x) => c.post(`/catalog/sizes/${x.usedSizeId}/restore`)],
+    [
+      'add function',
+      201,
+      (c) => c.post('/catalog/functions', { groupName: 'Rights', name: `F ${prefix()}` }),
+    ],
+    [
+      'change function',
+      200,
+      (c, { fn }) =>
+        c.patch(`/catalog/functions/${fn.id}`, { updatedAt: fn.updatedAt, nameTh: 'thai' }),
+    ],
+    ['delete function', 204, (c, { fn }) => c.delete(`/catalog/functions/${fn.id}`)],
+    ['retire function', 200, (c, { fn }) => c.post(`/catalog/functions/${fn.id}/retire`)],
+    ['restore function', 200, (c, { fn }) => c.post(`/catalog/functions/${fn.id}/restore`)],
+    [
+      'merge functions',
+      200,
+      (c, { fn, duplicate }) =>
+        c.post(`/catalog/functions/${fn.id}/merge`, { fromId: duplicate.id }),
+    ],
+    [
+      'save specs',
+      200,
+      (c, { model, fn }) =>
+        c.put(`/catalog/models/${model.id}/specs`, {
+          changes: [{ functionId: fn.id, controlPath: 'app', value: 'read_only', seen: 'unknown' }],
+        }),
+    ],
   ];
   let target: Target;
   const readUrls = () => [
@@ -268,7 +308,13 @@ describe('rights', () => {
     `/catalog/configurations/${target.withSet.setId}`,
     '/catalog/sizes',
     `/catalog/history?modelId=${target.model.id}`,
+    '/catalog/functions',
+    `/catalog/models/${target.model.id}/specs`,
+    '/catalog/function-matrix',
   ];
+  /** Writes nothing, but belongs to a merge: editors only. */
+  const previewUrl = () =>
+    `/catalog/functions/${target.fn.id}/merge-preview?from=${target.duplicate.id}`;
 
   beforeAll(async () => {
     target = await newTarget();
@@ -290,6 +336,7 @@ describe('rights', () => {
     expect(catalog).toEqual({ read: true, edit: true });
     for (const url of readUrls())
       expect([url, (await as[name].get(url)).status]).toEqual([url, 200]);
+    expect((await as[name].get(previewUrl())).status).toBe(200);
     for (const [what, status, write] of WRITES) {
       const res = await write(as[name], await newTarget());
       expect([what, res.status]).toEqual([what, status]);
@@ -301,6 +348,7 @@ describe('rights', () => {
     expect(catalog).toEqual({ read: true, edit: false });
     for (const url of readUrls())
       expect([url, (await as[name].get(url)).status]).toEqual([url, 200]);
+    expect((await as[name].get(previewUrl())).status).toBe(403);
     const before = await snapshot();
     for (const [what, , write] of WRITES) {
       const res = await write(as[name], target);
@@ -314,7 +362,7 @@ describe('rights', () => {
     expect(catalog).toEqual({ read: false, edit: false });
     const before = await snapshot();
     const replies = [];
-    for (const url of readUrls()) replies.push(await as[name].get(url));
+    for (const url of [...readUrls(), previewUrl()]) replies.push(await as[name].get(url));
     for (const [, , write] of WRITES) replies.push(await write(as[name], target));
     for (const res of replies) {
       expect([res.status, errorCode(res)]).toEqual([403, 'TECHNICIAN_NOT_ALLOWED']);
@@ -323,7 +371,9 @@ describe('rights', () => {
   });
 
   it('needs a session', async () => {
-    for (const url of readUrls()) expect((await anon(t).get(`${API}${url}`)).status).toBe(401);
+    for (const url of [...readUrls(), previewUrl()]) {
+      expect((await anon(t).get(`${API}${url}`)).status).toBe(401);
+    }
   });
 
   it('gives a manager nothing outside the catalog: still 403 on creating a plan', async () => {

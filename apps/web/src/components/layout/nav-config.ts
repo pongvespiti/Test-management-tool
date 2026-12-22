@@ -8,6 +8,7 @@ import {
   Compass,
   Flag,
   Folders,
+  Grid3x3,
   Grid2x2,
   Layers,
   LayoutDashboard,
@@ -33,6 +34,8 @@ export interface NavItem {
   exact?: boolean;
   /** Other path prefixes that belong to this item (e.g. runs under Test plans). */
   also?: string[];
+  /** Path prefixes under `href` that belong to another item. */
+  except?: string[];
 }
 
 export interface NavSection {
@@ -46,7 +49,15 @@ export interface NavSection {
 export const PRODUCTS_NAV: NavSection = {
   title: 'Products',
   allProjects: true,
-  items: [{ label: 'AC models', href: routes.catalog, icon: AirVent }],
+  items: [
+    {
+      label: 'AC models',
+      href: routes.catalog,
+      icon: AirVent,
+      except: [routes.catalogFunctions],
+    },
+    { label: 'Function support', href: routes.catalogFunctions, icon: Grid3x3 },
+  ],
 };
 
 /** Sidebar of a project: seven groups (2026-11-25 menu design, Products added 2026-12-22); items a role cannot use are hidden. */
@@ -174,5 +185,6 @@ export function navSections(
 /** Whether a nav item is the current page (or one of its sub pages). */
 export function isNavItemActive(pathname: string, item: NavItem): boolean {
   if (item.exact) return pathname === item.href;
+  if (item.except?.some((p) => isUnder(pathname, p))) return false;
   return isUnder(pathname, item.href) || (item.also ?? []).some((p) => isUnder(pathname, p));
 }

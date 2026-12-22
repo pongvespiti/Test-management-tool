@@ -2,6 +2,7 @@ import {
   CATALOG_ERRORS,
   type CatalogChangedDetails,
   type CatalogCodeTakenDetails,
+  type CatalogFunctionNameTakenDetails,
   type CatalogInUseDetails,
   type CatalogPeriodOverlapDetails,
   type CatalogSetLabelDetails,
@@ -32,6 +33,19 @@ export function codeTakenText(error: unknown, t: TFunction): string | null {
 export function sizeTakenText(error: unknown, t: TFunction): string | null {
   const details = detailsOf<CatalogSizeTakenDetails>(error, CATALOG_ERRORS.sizeTaken);
   return details && t('Class {size} is already in the list', { size: details.size });
+}
+
+/** Which function has the name already, and whether it only has to be restored. */
+export function functionNameTakenText(error: unknown, t: TFunction): string | null {
+  const details = detailsOf<CatalogFunctionNameTakenDetails>(
+    error,
+    CATALOG_ERRORS.functionNameTaken,
+  );
+  if (!details) return null;
+  const { name = '', groupName: group = '' } = details;
+  return details.retired
+    ? t('“{name}” is retired in {group}. Restore it instead.', { name, group })
+    : t('{group} already has “{name}”', { name, group });
 }
 
 /** A chosen class left the list while the form was open. */

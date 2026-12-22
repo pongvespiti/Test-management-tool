@@ -52,3 +52,7 @@ export * from './logic/catalog/ids';
 export * from './logic/catalog/periods';
 export * from './logic/catalog/list-filter';
 export * from './logic/catalog/history';
+export * from './schemas/catalog-functions';
+export * from './logic/catalog/functions';
+export * from './logic/catalog/specs';
+export * from './logic/catalog/merge';

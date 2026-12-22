@@ -37,6 +37,7 @@ import {
   operationAction,
   operationSubjects,
   setHistoryValues,
+  specHistoryLines,
 } from './catalog-history-model';
 import { SetHistoryCell } from './set-history-values';
 
@@ -213,8 +214,42 @@ function Reason({ text }: { text: string | null }) {
   );
 }
 
+/** So many cells of a spec save stand open. */
+const CELLS_OPEN_UP_TO = 5;
+
+/** The cells of one spec save, each with the value before and after. */
+function SpecValues({ entry }: { entry: CatalogHistoryEntryDTO }) {
+  const t = useT();
+  const lines = specHistoryLines(entry, t);
+  const [all, setAll] = useState(false);
+  const shown = all ? lines : lines.slice(0, CELLS_OPEN_UP_TO);
+  return (
+    <TableCell colSpan={2} className={cn(CELL, 'text-sm [overflow-wrap:anywhere]')}>
+      <ul>
+        {shown.map((line, i) => (
+          <li key={i}>{line}</li>
+        ))}
+      </ul>
+      {lines.length > CELLS_OPEN_UP_TO && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="-ml-2 h-7 px-2 text-primary"
+          aria-expanded={all}
+          onClick={() => setAll((v) => !v)}
+        >
+          {all
+            ? t('Show fewer')
+            : t('Show {changes}', { changes: pluralize(lines.length, 'change') })}
+        </Button>
+      )}
+    </TableCell>
+  );
+}
+
 function Values({ entry }: { entry: CatalogHistoryEntryDTO }) {
   const t = useT();
+  if (entry.entityType === 'spec') return <SpecValues entry={entry} />;
   if (isSetEntry(entry))
     return (
       <>

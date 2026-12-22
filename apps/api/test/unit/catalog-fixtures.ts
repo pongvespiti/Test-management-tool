@@ -1,8 +1,15 @@
-import type { CatalogConfiguration, CatalogModel } from '@tmt/database';
+import type { CatalogConfiguration, CatalogModel, CatalogSpec } from '@tmt/database';
 import { jest } from '@jest/globals';
-import { catalogClassCode, catalogCodeKey } from '@tmt/shared';
+import {
+  catalogClassCode,
+  catalogCodeKey,
+  catalogFunctionKey,
+  type CatalogControlPath,
+  type CatalogSpecValue,
+} from '@tmt/shared';
 import { parseDateOnly } from '../../src/common/users/user-refs.js';
 import type { CatalogChangeRow } from '../../src/modules/catalog/catalog-change-rows.js';
+import type { FunctionRow } from '../../src/modules/catalog/catalog-function.queries.js';
 import type { CatalogHistoryService } from '../../src/modules/catalog/catalog-history.service.js';
 import type {
   ClassOfModelRow,
@@ -110,6 +117,49 @@ export function catalogPeriodRow(
     ...AUDIT,
     createdBy: BOB,
     configuration: catalogSetRow(setId),
+  };
+}
+
+/** Function `id` of group `Comfort`, named `F<id>`, at place `id`, with nothing that uses it. */
+export function catalogFunctionRow(id: number, overrides: Partial<FunctionRow> = {}): FunctionRow {
+  const groupName = overrides.groupName ?? 'Comfort';
+  const name = overrides.name ?? `F${id}`;
+  return {
+    id,
+    groupName,
+    groupOrder: 1,
+    name,
+    nameTh: null,
+    nameKey: catalogFunctionKey(groupName, name),
+    sortOrder: id,
+    retiredAt: null,
+    ...AUDIT,
+    specs: [],
+    _count: { headers: 0 },
+    updatedBy: BOB,
+    ...overrides,
+  };
+}
+
+/** A stored spec value of model 1, typed by hand by Bob. */
+export function catalogSpecRow(
+  id: number,
+  functionId: number,
+  controlPath: CatalogControlPath,
+  value: CatalogSpecValue,
+  overrides: Partial<CatalogSpec> = {},
+): CatalogSpec & { updatedBy: typeof BOB } {
+  return {
+    id,
+    modelId: 1,
+    controlPath,
+    functionId,
+    value,
+    workbookValue: null,
+    source: 'manual',
+    ...AUDIT,
+    updatedBy: BOB,
+    ...overrides,
   };
 }
 

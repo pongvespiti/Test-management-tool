@@ -7,10 +7,12 @@ import {
   historyAction,
   historySentence,
   historySubject,
+  functionNames,
   historyValues,
   operationAction,
   operationSubjects,
   setHistoryValues,
+  specHistoryLines,
 } from './catalog-history-model';
 import { makeEntry } from './test-fixtures';
 
@@ -163,5 +165,51 @@ describe('history wording', () => {
       const entry = makeEntry({ before: { [key]: undefined }, after: { [key]: key } as never });
       expect([key, /[ก-๙]|^Gen$/.test(historyAction(entry, th))]).toEqual([key, true]);
     }
+  });
+});
+
+describe('history of functions and specs', () => {
+  const entry = (overrides: Partial<CatalogHistoryEntryDTO>) =>
+    makeEntry({
+      modelId: null,
+      modelCode: null,
+      entityType: 'function',
+      entityId: 1,
+      ...overrides,
+    });
+  const cell = { functionId: 1, name: 'Eco', controlPath: 'app' as const };
+  const spec = makeEntry({
+    entityType: 'spec',
+    before: { cells: [{ ...cell, value: 'read_write' }] },
+    after: { cells: [{ ...cell, value: 'read_only' }] },
+  });
+
+  it('writes each changed spec value in words', () => {
+    expect(historySubject(spec, t)).toBe('Spec');
+    expect(specHistoryLines(spec, t)).toEqual(['Eco via app: Read/Write to Read only']);
+    expect(specHistoryLines(spec, th)).toEqual([
+      'Eco ผ่านแอป: อ่านและสั่งได้ เป็น อ่านได้อย่างเดียว',
+    ]);
+  });
+
+  it('says in Thai that an added name is a function', () => {
+    const added = entry({ action: 'created', before: null, after: { name: 'Eco' } });
+    expect(historySentence(added, t)).toBe('Eco added');
+    expect(historySentence(added, th)).toBe('เพิ่มฟังก์ชัน Eco');
+  });
+
+  it('names a function also in a row that holds only what changed', () => {
+    const moved = entry({ before: { sortOrder: 2 }, after: { sortOrder: 1 } });
+    const names = functionNames([moved], [{ id: 1, name: 'Eco' }]);
+    expect(historySubject(moved, t, names)).toBe('Eco');
+    expect(historySentence(moved, t, names)).toBe('Eco moved');
+    const renamed = entry({ before: { name: 'Eko' }, after: { name: 'Eco' } });
+    expect(historySentence(renamed, t)).toBe('Eko renamed to Eco');
+    const merged = entry({
+      action: 'merged',
+      before: { name: 'Eco mode', groupName: 'Comfort' },
+      after: { name: 'Eco', groupName: 'Comfort' },
+    });
+    expect(historySentence(merged, t)).toBe('“Eco mode” merged into “Eco”');
   });
 });

@@ -39,7 +39,7 @@ export async function loadHistorySizes(
 ): Promise<(row: HistoryRow) => number | null> {
   const unknown = new Map<string, Entity>(
     rows
-      .filter((r) => r.entityType !== 'model' && !r.class)
+      .filter((r) => (r.entityType === 'class' || r.entityType === 'size') && !r.class)
       .map((r) => [entityKey(r), { entityType: r.entityType, entityId: r.entityId }]),
   );
   const found = new Map<string, number>();

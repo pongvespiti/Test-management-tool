@@ -4,6 +4,7 @@ import {
   correctCatalogSetSchema,
   recordCatalogSetSchema,
   createCatalogClassSchema,
+  createCatalogFunctionSchema,
   createCatalogModelSchema,
   createCatalogSizeSchema,
 } from '@tmt/shared';
@@ -17,6 +18,7 @@ import {
   START_MISSING_OR_UNKNOWN,
 } from './set-form-model';
 import { PLACE_NAMES } from './set-text';
+import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
 import { ACTION_TEXTS } from './use-catalog-actions';
 
 const THAI = /[ก-๙]/;
@@ -38,6 +40,24 @@ describe('Thai of the catalog messages', () => {
       'Start date of this period',
       'Reason',
       'Label',
+    ])
+      expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
+  });
+
+  it('has Thai for the spec values, the control paths and the function messages', () => {
+    for (const text of [
+      ...Object.values(SPEC_VALUE_TEXTS).flatMap(({ label, short }) => [label, short]),
+      ...Object.values(CONTROL_PATH_TEXTS).flatMap((texts) => Object.values(texts)),
+      'English name',
+      'Thai name',
+      'New group name',
+      'Group',
+      'Could not save the spec',
+      'Could not save the function',
+      'Could not add the function',
+      'Could not merge',
+      'Move {name} up',
+      'Move {name} down',
     ])
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
   });
@@ -73,6 +93,11 @@ describe('Thai of the catalog messages', () => {
         Object.values(schemaErrors(createCatalogSizeSchema, { size })),
       ),
       ...Object.values(schemaErrors(createCatalogClassSchema, {})),
+      ...[
+        {},
+        { groupName: ' ', name: ' ', nameTh: null },
+        { groupName: 'g'.repeat(500), name: 'n'.repeat(500), nameTh: 't'.repeat(500) },
+      ].flatMap((body) => Object.values(schemaErrors(createCatalogFunctionSchema, body))),
       ...[
         {},
         { swIndoor: '', swOutdoor: '', eepromIndoor: '', eepromOutdoor: '', label: 'final' },
