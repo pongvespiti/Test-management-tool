@@ -15,6 +15,7 @@ Updated: 2026-12-22. Branch: `panupong/test-management` (never push `main`; merg
 - Tests at last green: shared 216, API unit 757, API e2e 454, web 1579 (F3b and Reports basis labels added; UI review batches 1 and 2 added; F3a polish: failing-step renderer `features/defects/failing-step*.ts(x)` for reuse in F3b, Tip line, picker thumbnails, keep/remove prompt for files added in the dialog, Thai API errors BAD_STEP/BAD_ATTACHMENT/FILE_MISSING, recovery from a lost file).
 
 - Dashboard and chart review (2026-12-22, PENDING B23): colours and forms fixed where they misled, rules in `docs/conventions.md` (Charts).
+- Function support design A (2026-12-22, PENDING B24): compact virtual rows, heading menu (filter, sort, pin, hide, counts), View menu, link to the function, exact Back position, Excel export `GET /catalog/function-matrix/export.xlsx`; user-chosen pins on Test runs and Test cases, which now fit at 1280 px. Tests: shared 496, API unit 878, e2e 635, web 1845, excel 176.
 
 ## In progress
 
@@ -22,7 +23,7 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 ## Next
 
-0. Function support redesign (PENDING B24, prototype A approved by the owner's answers of 2026-12-22): class-code search, link to the function, Back position, one-line pinned "Where it was found", compact rows, only visible rows drawn, heading filter/sort with counts, Columns menu with user-chosen pins (also Test runs and Test cases), Excel export. Bulk edit of specs: mockup first.
+0. Bulk edit of specs: mockup in `docs/mockups/drafts/bulk-spec-edit/` waits for the owner's approval; no code before that. The build needs a new save endpoint for several models (all or nothing, conflict cells that carry the model, a reason field, a limit).
 1. Product catalog round 4 (Compare SW/EEPROM, Compare functions, Change to Final with change points): write the contract `docs/superpowers/plans/…-catalog-round-4.md` first, from plan section 13 and the v4.1 pictures. Then rounds 5 to 9.
 2. Approved, not built: F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, stand photo attach (A31), spec library phase 1 (A28). Undecided: A25, A26, A27.
 

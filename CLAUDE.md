@@ -42,7 +42,7 @@ pnpm --filter @tmt/web test
 - After editing `schema.prisma`: add a migration, then `pnpm db:generate` and build `@tmt/database`.
 - If `pnpm db:generate` fails because the schema engine cannot be downloaded (offline/proxy), run `PRISMA_SCHEMA_ENGINE_BINARY=/bin/true pnpm db:generate`, then `pnpm --filter @tmt/database build`; apply a new migration SQL by hand with `psql` on a demo database.
 - `next build` occasionally fails once with `_global-error … useContext`; run it again.
-- Test counts when last green (2026-12-22): shared 485, API unit 875, API e2e 630, web 1794, database 29, excel 171;
+- Test counts when last green (2026-12-22): shared 496, API unit 878, API e2e 635, web 1845, database 29, excel 176;
   lint 0 errors.
 
 ## Project skills (use them automatically)
