@@ -129,7 +129,13 @@ export const TH_CASES: Readonly<Record<string, string>> = {
   'Add sub-section': 'เพิ่มหมวดย่อย',
   'Rename or move': 'เปลี่ยนชื่อหรือย้าย',
   'Delete section': 'ลบหมวด',
+  'Resize the suite and section box': 'ปรับความกว้างกล่องชุดทดสอบและหมวด',
+  'Drag to resize, double-click for the default width':
+    'ลากเพื่อปรับขนาด ดับเบิลคลิกเพื่อกลับเป็นความกว้างเริ่มต้น',
   'Search suites…': 'ค้นหาชุดทดสอบ…',
+  'Width of column {name}': 'ความกว้างของคอลัมน์ {name}',
+  'Drag to change the width, double-click for automatic':
+    'ลากเพื่อปรับความกว้าง ดับเบิลคลิกเพื่อกลับเป็นอัตโนมัติ',
   'Remove all': 'เอาออกทั้งหมด',
   // Shared steps in a case
   'Shared steps are reusable step sets such as “Log in to the app” or “Pair the adapter”. Create them once, then insert them into any case.':

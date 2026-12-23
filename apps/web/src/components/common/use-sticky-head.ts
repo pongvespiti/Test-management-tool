@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { captureRow, restoreRow, scrollToFirstColumn, type RowAnchor } from './keep-row-in-view';
 
 /**
  * How a table keeps its header: `page` = the table fits, its box does not clip and the header
@@ -36,27 +37,43 @@ function revealBelowHead(table: HTMLTableElement, target: HTMLElement) {
 /**
  * Keeps a table's header in view. Returns the `ref` of the `<table>` and which way its box must be
  * styled (`null` when off). The choice compares the table with the box including a scrollbar, so
- * that it cannot flip back and forth.
+ * that it cannot flip back and forth. With `keepRow` a flip leaves the same row under the header,
+ * for a table whose own width changes while it is read (dragged columns).
  */
 export function useStickyHead(
   on: boolean,
+  keepRow = false,
 ): [attach: (table: HTMLTableElement | null) => void, mode: StickyHeadMode | null] {
   const [table, setTable] = useState<HTMLTableElement | null>(null);
   const [mode, setMode] = useState<StickyHeadMode>('page');
+  const shown = useRef<StickyHeadMode>('page');
+  const anchor = useRef<RowAnchor | null>(null);
   // A table without a sticky header keeps no element, so it never renders again for this.
   const attach = useCallback((node: HTMLTableElement | null) => setTable(on ? node : null), [on]);
 
   useLayoutEffect(() => {
     const box = table?.parentElement;
     if (!on || !table || !box) return;
-    const measure = () => setMode(table.offsetWidth > box.offsetWidth + 1 ? 'box' : 'page');
+    const measure = () => {
+      const next = table.offsetWidth > box.offsetWidth + 1 ? 'box' : 'page';
+      if (next === shown.current) return;
+      shown.current = next;
+      if (keepRow) anchor.current = captureRow(table);
+      setMode(next);
+    };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(box);
     observer.observe(table);
     return () => observer.disconnect();
-  }, [on, table]);
+  }, [on, keepRow, table]);
+
+  useLayoutEffect(() => {
+    if (table && mode === 'box') scrollToFirstColumn(table);
+    if (table && anchor.current) restoreRow(table, anchor.current);
+    anchor.current = null;
+  }, [mode, table]);
 
   useEffect(() => {
     if (!on || !table) return;

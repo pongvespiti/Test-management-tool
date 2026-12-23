@@ -10,6 +10,7 @@ function Table({
   className,
   containerClassName,
   stickyHead = false,
+  keepRowInView = false,
   ref,
   ...props
 }: React.ComponentProps<'table'> & {
@@ -17,8 +18,10 @@ function Table({
   containerClassName?: string;
   /** From `lg` up the `TableHeader` stays in view while the rows scroll (`useStickyHead`). */
   stickyHead?: boolean;
+  /** With `stickyHead`: the same row stays in view when the table outgrows its box or fits again. */
+  keepRowInView?: boolean;
 }) {
-  const [attach, mode] = useStickyHead(stickyHead);
+  const [attach, mode] = useStickyHead(stickyHead, keepRowInView);
   const setRef = useCallback(
     (node: HTMLTableElement | null) => {
       attach(node);

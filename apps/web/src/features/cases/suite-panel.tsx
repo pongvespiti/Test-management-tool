@@ -124,7 +124,7 @@ export function SuitePanel({
 
   return (
     <Card className="min-w-0 gap-3 px-3 py-3">
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <Label htmlFor={suiteSelectId}>{t('Suite')}</Label>
         <SuitePicker id={suiteSelectId} suites={suites} suite={suite} onChange={onSuiteChange} />
       </div>

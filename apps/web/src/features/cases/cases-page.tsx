@@ -25,10 +25,10 @@ import {
 } from '@/services/library';
 import { notifyError } from '@/lib/notify';
 import { routes } from '@/lib/routes';
-import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { CaseDetail } from './case-detail';
 import { CaseFormDialog } from './case-form';
+import { CaseLibraryLayout } from './case-library-layout';
 import { CaseListPanel } from './case-list-panel';
 import { SectionsToggle } from './sections-toggle';
 import { SuitePanel } from './suite-panel';
@@ -230,30 +230,25 @@ function CaseLibrary() {
   return (
     <>
       {header}
-      <div
-        className={cn(
-          'grid items-start gap-4',
-          panelOpen
-            ? inlineDetail
-              ? 'min-[62em]:grid-cols-[260px_minmax(0,1fr)_minmax(380px,460px)]'
-              : 'min-[62em]:grid-cols-[280px_minmax(0,1fr)]'
-            : inlineDetail && 'grid-cols-[minmax(0,1fr)_minmax(380px,460px)]',
-        )}
+      <CaseLibraryLayout
+        panel={
+          panelOpen && (
+            <SuitePanel
+              suites={suiteList}
+              suite={suite}
+              tree={tree}
+              sectionId={url.sectionId}
+              unsectioned={url.unsectioned}
+              onSuiteChange={(id) =>
+                update({ suiteId: id, sectionId: null, unsectioned: false, caseId: null })
+              }
+              onSectionChange={(id) => update({ sectionId: id, unsectioned: false })}
+              onUnsectionedSelect={() => update({ unsectioned: true })}
+            />
+          )
+        }
+        detail={inlineDetail && detail}
       >
-        {panelOpen && (
-          <SuitePanel
-            suites={suiteList}
-            suite={suite}
-            tree={tree}
-            sectionId={url.sectionId}
-            unsectioned={url.unsectioned}
-            onSuiteChange={(id) =>
-              update({ suiteId: id, sectionId: null, unsectioned: false, caseId: null })
-            }
-            onSectionChange={(id) => update({ sectionId: id, unsectioned: false })}
-            onUnsectionedSelect={() => update({ unsectioned: true })}
-          />
-        )}
         <CaseListPanel
           leading={
             <SectionsToggle
@@ -288,12 +283,7 @@ function CaseLibrary() {
           onOpen={(tc) => openCaseId(tc.id)}
           selection={can('writeLibrary') ? { ids: selected, set: setSelected } : undefined}
         />
-        {inlineDetail && (
-          <Card className="sticky top-[77px] max-h-[calc(100vh-93px)] overflow-y-auto px-5">
-            {detail}
-          </Card>
-        )}
-      </div>
+      </CaseLibraryLayout>
 
       <Sheet open={url.caseId !== null && !wide} onOpenChange={(o) => !o && closeCase()}>
         <SheetContent aria-describedby={undefined} className="w-full gap-0 sm:max-w-[680px]">

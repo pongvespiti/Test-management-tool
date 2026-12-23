@@ -52,7 +52,7 @@ export interface ViewPins {
 /**
  * "View options" of a list: tick the columns to show. Screen only; printed and exported reports
  * are not affected. The caller keeps the hidden set (`useHiddenColumns`) and the pins
- * (`usePinnedColumns`); `onReset` puts both back.
+ * (`usePinnedColumns`); `onReset` puts both back, and what else `changed` stands for (widths).
  */
 export function ViewOptionsMenu({
   columns,
@@ -62,6 +62,7 @@ export function ViewOptionsMenu({
   grouping,
   density,
   pins,
+  changed = false,
 }: {
   columns: readonly ViewColumn[];
   hidden: ReadonlySet<string>;
@@ -70,6 +71,8 @@ export function ViewOptionsMenu({
   grouping?: ViewGrouping;
   density?: ViewDensity;
   pins?: ViewPins;
+  /** Something else that `onReset` puts back differs from the default (column widths). */
+  changed?: boolean;
 }) {
   const t = useT();
   return (
@@ -151,7 +154,10 @@ export function ViewOptionsMenu({
           </DropdownMenuGroup>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={hidden.size === 0 && !pins?.changed} onSelect={onReset}>
+        <DropdownMenuItem
+          disabled={hidden.size === 0 && !pins?.changed && !changed}
+          onSelect={onReset}
+        >
           {t('Reset to default')}
         </DropdownMenuItem>
         <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">

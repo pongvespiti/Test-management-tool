@@ -78,6 +78,14 @@ describe('Table with a sticky header', () => {
     expect(box).not.toHaveClass('lg:overflow-visible');
   });
 
+  it('starts at the first column when it begins to scroll, whatever the box remembers', () => {
+    // As in Chrome: the offset of an earlier sideways scroll is still there.
+    const scrollLeft = jest.spyOn(Element.prototype, 'scrollLeft', 'set');
+    const box = renderTable(true, 800, 500);
+    expect(scrollLeft).toHaveBeenCalledWith(0);
+    expect(box.scrollLeft).toBe(0);
+  });
+
   it('is unchanged without it', () => {
     const box = renderTable(false, 800, 500);
     expect(box.className).not.toContain('thead');

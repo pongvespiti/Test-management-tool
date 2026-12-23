@@ -3,50 +3,43 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
 /**
- * Room beyond the measured need before the fields go back to columns: a scrollbar of the page that
- * comes with one layout and goes with the other must not flip them back and forth.
+ * Room beyond the need before the fields go back to columns: a scrollbar of the page that comes
+ * with one layout and goes with the other must not flip them back and forth. More than the widest
+ * scrollbar: 17 px on some systems, and more of these pixels when the browser is zoomed out.
  */
-const SPARE = 16;
+const SPARE = 40;
 
-/** What was measured when the field columns did not fit. */
-interface Overflow {
-  key: string;
-  /** Width the table needed with the field columns, in px. */
-  needs: number;
-}
-
-/**
- * Whether the custom fields of the case table fit as columns. They are tried as columns first; when
- * the table is then wider than its box, they go under the title until the box is wide enough again.
- * `key` names what was measured (columns, cases, language): a new one is tried afresh.
- * Returns the `ref` of the table and whether the fields belong under the title.
- */
-export function useFieldsFit(
-  hasFields: boolean,
-  key: string,
-): [attach: (table: HTMLTableElement | null) => void, under: boolean] {
+/** Whole pixels a table may take in its box, with the box's own scrollbar (0 = not measured). */
+export function useTableRoom(): [attach: (table: HTMLTableElement | null) => void, room: number] {
   const [table, setTable] = useState<HTMLTableElement | null>(null);
-  const [overflow, setOverflow] = useState<Overflow | null>(null);
+  const [room, setRoom] = useState(0);
   const attach = useCallback((node: HTMLTableElement | null) => setTable(node), []);
-  const needs = overflow?.key === key ? overflow.needs : null;
 
   useLayoutEffect(() => {
     const box = table?.parentElement;
-    if (!hasFields || !table || !box) return;
-    const measure = () => {
-      // The box with its scrollbar, so that the scrollbar coming and going changes nothing.
-      const room = box.offsetWidth;
-      if (needs === null) {
-        if (table.offsetWidth > room + 1) setOverflow({ key, needs: table.offsetWidth });
-      } else if (room >= needs + SPARE) setOverflow(null);
-    };
+    if (!box) return;
+    // Rounded down: a part of a pixel too much would let the box scroll.
+    const measure = () => setRoom(Math.floor(box.getBoundingClientRect().width));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(box);
-    observer.observe(table);
     return () => observer.disconnect();
-  }, [hasFields, key, needs, table]);
+  }, [table]);
 
-  return [attach, hasFields && needs !== null];
+  return [attach, room];
+}
+
+/**
+ * Whether the custom fields of the case table belong under the title, because their columns do not
+ * fit: `needs` is the room the table takes with the columns (`null` = no fields, or a phone, which
+ * scrolls sideways). A new need is decided afresh; for the same one they go back to columns only
+ * with room to spare.
+ */
+export function useFieldsUnder(needs: number | null, room: number): boolean {
+  const [last, setLast] = useState({ needs, under: false });
+  const was = last.needs === needs && last.under;
+  const under = needs !== null && room > 0 && room < needs + (was ? SPARE : 0);
+  if (last.needs !== needs || last.under !== under) setLast({ needs, under });
+  return under;
 }

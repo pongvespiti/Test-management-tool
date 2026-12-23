@@ -11,7 +11,8 @@ export interface PaneLimits {
   step: number;
 }
 
-const clamp = (value: number, { min, max }: PaneLimits) => Math.min(max, Math.max(min, value));
+export const clampPane = (value: number, { min, max }: PaneLimits) =>
+  Math.min(max, Math.max(min, value));
 
 /**
  * Width of a resizable pane, remembered per browser under `storageKey`. It starts at
@@ -23,11 +24,11 @@ export function usePaneWidth(storageKey: string, limits: PaneLimits) {
   useEffect(() => {
     const saved = Number(storageGet(storageKey));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore once after mount
-    if (Number.isFinite(saved) && saved > 0) setWidth(clamp(saved, limits));
+    if (Number.isFinite(saved) && saved > 0) setWidth(clampPane(saved, limits));
   }, [storageKey, limits]);
 
   const change = (next: number) => {
-    const value = clamp(Math.round(next), limits);
+    const value = clampPane(Math.round(next), limits);
     setWidth(value);
     storageSet(storageKey, value === limits.initial ? null : String(value));
   };

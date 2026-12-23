@@ -278,6 +278,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'Pick a suite and a section on the left, then add or edit cases.',
         'Search and filter to find a case; drag a case to move it.',
+        'Drag the right edge of a column title to change its width; a double click makes it automatic again. A title you widen or narrow shows in full. View › Reset to default puts every column back.',
+        'Drag the handle beside the suite box to give long section names more room; a double click brings the default width back.',
         'Import many cases at once from an Excel file.',
       ],
     },
@@ -286,6 +288,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'เลือกชุดทดสอบและหมวดทางซ้าย แล้วเพิ่มหรือแก้เคส',
         'ค้นหาและกรองเพื่อหาเคส ลากเคสเพื่อย้าย',
+        'ลากขอบขวาของหัวคอลัมน์เพื่อปรับความกว้าง ดับเบิลคลิกเพื่อกลับเป็นอัตโนมัติ เมื่อปรับความกว้างคอลัมน์ชื่อเรื่องเอง ชื่อเคสจะแสดงเต็ม กด มุมมอง › คืนค่าเริ่มต้น เพื่อคืนทุกคอลัมน์',
+        'ลากที่จับข้างกล่องชุดทดสอบเพื่อให้ชื่อหมวดที่ยาวมีที่มากขึ้น ดับเบิลคลิกเพื่อกลับเป็นความกว้างเริ่มต้น',
         'นำเข้าเคสจำนวนมากจากไฟล์ Excel ได้ในครั้งเดียว',
       ],
     },

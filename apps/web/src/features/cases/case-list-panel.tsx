@@ -64,7 +64,7 @@ export function CaseListPanel({
   const total = page?.total ?? 0;
   // The server decides the page size and reports it with every page.
   const fields = useMemo(() => suite.fieldDefs.filter((f) => f.showInTable), [suite.fieldDefs]);
-  const columns = useCaseColumns(fields);
+  const columns = useCaseColumns(fields, { cases: items, selectable: Boolean(selection) });
   const filtered = Boolean(
     url.q ||
     url.types.length > 0 ||
@@ -142,8 +142,7 @@ export function CaseListPanel({
           <CaseTable
             cases={items}
             fields={fields}
-            shown={columns.shown}
-            pinned={columns.pinned}
+            layout={columns.layout}
             showSection={showSection}
             activeId={url.caseId}
             onOpen={onOpen}
