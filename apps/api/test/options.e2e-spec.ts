@@ -99,6 +99,7 @@ describe('GET /options', () => {
           maxRemoteCode: 80,
           maxManualUrl: 1000,
           maxSearch: 200,
+          maxCompareModels: 20,
           maxBulkSpecChanges: 10_000,
         },
       },

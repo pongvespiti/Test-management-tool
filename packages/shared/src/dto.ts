@@ -2675,6 +2675,8 @@ export interface OptionsDTO {
       maxRemoteCode: number;
       maxManualUrl: number;
       maxSearch: number;
+      /** Most ticked models Compare functions shows side by side; a group has no limit. */
+      maxCompareModels: number;
       /** Most cells one save of the spec of several models may change. */
       maxBulkSpecChanges: number;
     };

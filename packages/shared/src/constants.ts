@@ -108,6 +108,8 @@ export const CATALOG_LIMITS = {
   maxManualUrl: 1000,
   /** Longest search text of Function support; its Excel export takes no more. */
   maxSearch: 200,
+  /** Most ticked models of Function support that Compare functions shows side by side. */
+  maxCompareModels: 20,
 } as const;
 
 /** Most class codes named in `CatalogSetLabelDetails`. */

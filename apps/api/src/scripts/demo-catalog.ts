@@ -87,11 +87,16 @@ export const DEMO_MODELS: readonly DemoModel[] = [
   },
 ];
 
+/** Values via app and via remote. */
+export type DemoSpec = readonly [CatalogSpecValue, CatalogSpecValue];
+
 export interface DemoFunction {
   name: string;
   nameTh?: string;
   /** Declared spec via app and via remote of the models that have one (`DEMO_SPEC_MODELS`). */
-  spec: readonly [CatalogSpecValue, CatalogSpecValue];
+  spec: DemoSpec;
+  /** Models of `DEMO_SPEC_MODELS` with another spec, by model code. */
+  modelSpec?: Readonly<Record<string, DemoSpec>>;
 }
 
 /** Unit functions by group, both in the order they are shown. */
@@ -111,8 +116,18 @@ export const DEMO_FUNCTION_GROUPS: readonly {
     groupName: 'Special mode',
     functions: [
       { name: 'Eco', spec: ['read_write', 'read_write'] },
-      { name: 'Turbo', spec: ['read_only', 'read_write'] },
-      { name: 'Self clean', nameTh: 'ล้างตัวเอง', spec: ['not_supported', 'read_write'] },
+      // Via app two functions of ACK35D and ACU35X differ, which share an indoor SW number.
+      {
+        name: 'Turbo',
+        spec: ['read_only', 'read_write'],
+        modelSpec: { 'ACK**D': ['not_supported', 'read_write'] },
+      },
+      {
+        name: 'Self clean',
+        nameTh: 'ล้างตัวเอง',
+        spec: ['not_supported', 'read_write'],
+        modelSpec: { 'ACK**D': ['read_write', 'read_write'] },
+      },
     ],
   },
   {

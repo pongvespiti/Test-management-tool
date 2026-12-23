@@ -6,7 +6,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/glo
 import {
   catalogIdState,
   catalogPeriodWrites,
+  compareSpecs,
+  groupByIndoorSw,
   recordCatalogPeriod,
+  type CatalogComparePath,
   type CatalogIds,
 } from '@tmt/shared';
 import { dateOnly, parseDateOnly } from '../src/common/users/user-refs.js';
@@ -228,9 +231,20 @@ describe('demo sets of the seed', () => {
     expect(model.classes[1]!.currentSet).toEqual(periods[0]!.set);
 
     const list = await db.catalogModel.findMany({ include: MODEL_ROW_INCLUDE });
-    const withSameSw = list
-      .map(toCatalogModelDTO)
-      .filter((m) => m.classes.some((c) => c.currentSet?.swIndoor === 'SW-4120'));
-    expect(withSameSw.map((m) => m.code).toSorted()).toEqual(['ACK**D', 'ACU**X']);
+    const { groups, withoutNumber } = groupByIndoorSw(list.map(toCatalogModelDTO));
+    const [shared] = groups;
+    expect(shared).toMatchObject({ swIndoor: 'SW-4120' });
+    expect(shared!.units.map((u) => u.cls.code)).toEqual(['ACK35D', 'ACU35X']);
+    expect(withoutNumber.map((u) => u.cls.code)).toContain('ACU60X');
+
+    // Their specs differ, but only via app; one function is not known there.
+    const functions = await db.catalogFunction.findMany({ select: { id: true } });
+    const specs = await Promise.all(
+      shared!.models.map((m) => db.catalogSpec.findMany({ where: { modelId: m.id } })),
+    );
+    const countsOf = (path: CatalogComparePath) => compareSpecs(functions, specs, path).counts;
+    expect(countsOf('app')).toEqual({ same: 5, different: 2, unknown: 1 });
+    expect(countsOf('remote')).toEqual({ same: 8, different: 0, unknown: 0 });
+    expect(countsOf('both')).toEqual({ same: 5, different: 2, unknown: 1 });
   });
 });

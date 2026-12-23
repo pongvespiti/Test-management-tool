@@ -51,12 +51,12 @@ async function seedSpecs(
   functions: readonly SeededFunction[],
   userId: number,
 ): Promise<void> {
-  const cells: CatalogHistoryCell[] = functions.flatMap(({ id, name, spec }) =>
+  const cells: CatalogHistoryCell[] = functions.flatMap(({ id, name, spec, modelSpec }) =>
     CATALOG_CONTROL_PATHS.map((controlPath, i) => ({
       functionId: id,
       name,
       controlPath,
-      value: spec[i]!,
+      value: (modelSpec?.[model.code] ?? spec)[i]!,
     })).filter((cell) => cell.value !== 'unknown'),
   );
   await tx.catalogSpec.createMany({
