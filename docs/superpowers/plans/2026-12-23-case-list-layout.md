@@ -41,7 +41,7 @@ new room. Folding the box works as before and keeps the width. Reuse `PaneResize
   asks again the next time. In the panel for several models "close without saving" closes the panel
   and stays on Function support, the same as X. Elsewhere it goes to the page before.
 - The text must be true for each place: only the spec of one model is kept as a draft in the
-  browser; the other two lose the work.
+  browser; the import keeps the choices but not the file; the panel for several models loses them.
 - After saving, cancelling or closing, one Back leaves the page: no extra step remains in the
   history. A link confirmed in the dialog leaves no extra step either.
 - Works with the filters in the address, React strict mode and the Next.js router.
