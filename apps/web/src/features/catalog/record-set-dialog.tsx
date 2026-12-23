@@ -154,7 +154,9 @@ export function RecordSetDialog({
                     />
                   </FormControl>
                   <FormDescription>
-                    {t('The label can be changed only later, with Change to Final.')}
+                    {t(
+                      'To change the label later, use Change to Final or Back to Develop in the menu of the class.',
+                    )}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

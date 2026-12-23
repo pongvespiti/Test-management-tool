@@ -29,6 +29,8 @@ export const CONTROL_PATH_TEXTS: Record<
     column: string;
     /** Button of the matrix. */
     toggle: string;
+    /** Beside a tick box that has the function next to it. */
+    short: string;
     /** One cell of a function, with `{name}`. */
     cell: string;
     /** Before the value in a panel. */
@@ -40,6 +42,7 @@ export const CONTROL_PATH_TEXTS: Record<
   app: {
     column: 'Spec, via app',
     toggle: 'Via app',
+    short: 'App|path',
     cell: '{name} via app',
     line: 'Spec via app',
     header: 'Unit functions via app',
@@ -47,6 +50,7 @@ export const CONTROL_PATH_TEXTS: Record<
   remote: {
     column: 'Spec, via remote',
     toggle: 'Via remote',
+    short: 'Remote|path',
     cell: '{name} via remote',
     line: 'Spec via remote',
     header: 'Unit functions via remote',

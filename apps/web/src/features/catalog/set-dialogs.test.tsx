@@ -158,19 +158,26 @@ describe('tab "Classes and SW/EEPROM"', () => {
       await user.keyboard('{Escape}');
       return names;
     };
+    const BACK = 'Back to Develop…Needs a reason. Change points are withdrawn.';
     const first = ['Change market status', 'Use as reference class'];
     const last = ['History of this class', 'Retire'];
     // Only a unit in use with an indoor SW number stands in Compare.
     expect(await items('ACU25X')).toEqual([
       'Add new set',
       'Correct an ID',
+      BACK,
       ...first,
       'Compare',
       ...last,
     ]);
     expect(await items('ACU60X')).toEqual(['Record IDs', ...first, ...last, 'Delete']);
     await user.click(screen.getByRole('button', { name: /^Expand Retired/ }));
-    expect(await items('ACU71X')).toEqual(['Correct an ID', 'History of this class', 'Restore']);
+    expect(await items('ACU71X')).toEqual([
+      'Correct an ID',
+      BACK,
+      'History of this class',
+      'Restore',
+    ]);
     // A model with a recorded set can only be retired.
     expect(await items('ACU**X')).not.toContain('Delete');
   });
@@ -434,6 +441,18 @@ describe('Correct an ID', () => {
   };
   const reason = () => screen.getByRole('textbox', { name: /Reason/ });
 
+  it('says what happens to the change points of a reviewed set', async () => {
+    const set = makeSet({ finalisedAt: T1 });
+    const { user } = open({
+      shown: makeModel({ classes: [makeClassWithSets([makePeriod({ set })])] }),
+    });
+    await menu(user, 'ACU25X', 'Correct an ID');
+    expect(screen.getByText(/does not change the label.*use Back to Develop/)).toBeInTheDocument();
+    expect(screen.queryByText(/go with the right IDs/)).not.toBeInTheDocument();
+    await retype(user, 'EEPROM indoor', 'EE-2241');
+    expect(screen.getByText(/go with the right IDs.*are not added to it/)).toBeInTheDocument();
+  });
+
   it('starts from the record, names the change in words and needs a reason', async () => {
     const { user, calls } = await openCorrect({ [CORRECT]: makeSetDetail() });
     expect(field('EEPROM indoor')).toHaveValue('EE-2214');
@@ -475,9 +494,7 @@ describe('Correct an ID', () => {
   it('takes "change something first" away when only the start changes', async () => {
     const { user } = open();
     await user.click(await screen.findByRole('button', { name: /^25 ?ACU25X/ }));
-    await user.click(
-      screen.getByRole('button', { name: 'Correct an ID: ACU25X, Nov 14 – Dec 8, 2026' }),
-    );
+    await menu(user, 'ACU25X, Nov 14 – Dec 8, 2026', 'Correct an ID');
     const save = await screen.findByRole('button', { name: 'Save correction' });
     await waitFor(() => expect(save).toBeEnabled());
     const unknown = screen.getByRole('checkbox', { name: 'Start not known' });
@@ -518,10 +535,9 @@ describe('Correct an ID', () => {
     const view = open({ api: { 'POST /catalog/configurations/40/correct': makeSetDetail() } });
     const { user, calls } = view;
     await user.click(await screen.findByRole('button', { name: /^25 ?ACU25X/ }));
-    const pencil = screen.getByRole('button', {
-      name: 'Correct an ID: ACU25X, Nov 14 – Dec 8, 2026',
-    });
-    await user.click(pencil);
+    const PREVIOUS = 'ACU25X, Nov 14 – Dec 8, 2026';
+    const opener = screen.getByRole('button', { name: `Actions for ${PREVIOUS}` });
+    await menu(user, PREVIOUS, 'Correct an ID');
     const save = await screen.findByRole('button', { name: 'Save correction' });
     await waitFor(() => expect(save).toBeEnabled());
     expect(field('EEPROM indoor')).toHaveValue('EE-2210');
@@ -534,7 +550,7 @@ describe('Correct an ID', () => {
       classIds: [250],
       period: { id: 400, validFrom: '2026-11-10' },
     });
-    await waitFor(() => expect(pencil).toHaveFocus());
+    await waitFor(() => expect(opener).toHaveFocus());
   });
 
   /** After the first save the class has the period `theirs` instead of `current`. */
@@ -702,6 +718,64 @@ describe('history of the sets', () => {
       '—',
       'SW indoorSW-4120SW outdoorNot recordedEEPROM indoorEE-2214EEPROM outdoorEE-1180Start dateDec 8, 2026Final',
       '—',
+    ]);
+  });
+
+  it('shows Change to Final once for all classes, with a row per change point', async () => {
+    const point = {
+      text: 'Eco from the app',
+      decision: 'test_again' as const,
+      reason: 'New command',
+      functions: [{ functionId: 1, name: 'Eco', controlPaths: ['app' as const] }],
+    };
+    const fan = { text: 'Fan', decision: 'no_new_test' as const, reason: 'Tuned', functions: [] };
+    const entry = (id: number, size: number) =>
+      makeEntry({
+        entityType: 'configuration',
+        entityId: 41,
+        classId: size * 10,
+        size,
+        id,
+        action: 'finalised',
+        before: { label: 'develop' },
+        after: { label: 'final', points: [point, fan] },
+      });
+    const edited = makeEntry({
+      ...entry(5, 25),
+      operationId: 'op-9',
+      action: 'points_changed',
+      before: { label: 'final', points: [point, fan] },
+      after: { label: 'final', points: [{ ...point, functions: [] }, fan] },
+      reason: 'Wrong function',
+    });
+    open({
+      editor: false,
+      url: '/catalog/7?tab=history',
+      api: { 'GET /catalog/history': [edited, entry(3, 25), entry(2, 35)] },
+    });
+    const cells = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole('cell')
+        .slice(1)
+        .map((c) => c.textContent);
+    await screen.findByText('Classes 25, 35');
+    expect(screen.getByText('2 changes, newest first')).toBeInTheDocument();
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows.map(cells)).toEqual([
+      [
+        'Class 25Change points edited',
+        'Eco from the appTest againEco via appReason: New command1 other point did not change',
+        'Eco from the appTest againNo functionReason: New command1 other point did not change',
+        'Wrong function',
+      ],
+      [
+        'Classes 25, 35Changed to Final, same IDs',
+        'Develop',
+        'Final',
+        '2 change points: 1 to test again, 1 without a new test.',
+      ],
+      ['Change pointEco via app', 'Eco from the appTest again', 'New command'],
+      ['Change pointNo function', 'FanNo new test', 'Tuned'],
     ]);
   });
 

@@ -118,4 +118,40 @@ describe('focus return after Esc', () => {
     await user.keyboard('{Escape}');
     expect(trigger).toHaveFocus();
   });
+
+  it('stays where the closed dialog put it when a question over that dialog closes last', async () => {
+    const user = userEvent.setup();
+    const Asking = ({ step }: { step: 0 | 1 | 2 | 3 }) => (
+      <main tabIndex={-1}>
+        <button>Open it</button>
+        <Dialog open={step === 1 || step === 2}>
+          <DialogContent>
+            <DialogTitle>Form</DialogTitle>
+            <DialogDescription>Text</DialogDescription>
+            <input aria-label="Field" />
+          </DialogContent>
+        </Dialog>
+        <AlertDialog open={step === 2 || step === 3}>
+          <AlertDialogContent>
+            <AlertDialogTitle>Close without saving?</AlertDialogTitle>
+            <p>Text</p>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          </AlertDialogContent>
+        </AlertDialog>
+      </main>
+    );
+    const { rerender } = render(<Asking step={0} />);
+    const opener = screen.getByRole('button', { name: 'Open it' });
+    opener.focus();
+    rerender(<Asking step={1} />);
+    await user.click(screen.getByLabelText('Field'));
+    rerender(<Asking step={2} />);
+    expect(await screen.findByText('Close without saving?')).toBeInTheDocument();
+    rerender(<Asking step={3} />);
+    // What the closed form does, whichever of the two is quicker.
+    rerender(<Asking step={0} />);
+    opener.focus();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(opener).toHaveFocus();
+  });
 });

@@ -19,6 +19,7 @@ import { FIELD_TEXTS } from './import/field-texts';
 import { HEADER_ACTIONS } from './import/headers-card';
 import { NOTICE_TITLES } from './import/import-notice';
 import { MISSING_ACTIONS } from './import/missing-card';
+import { AGAIN_TEXTS } from './change-points/review-texts';
 import {
   NOTHING_TO_CORRECT,
   SAME_SET,
@@ -48,6 +49,8 @@ describe('Thai of the catalog messages', () => {
       'Start date of this period',
       'Reason',
       'Label',
+      'Change|class',
+      'Choose|class',
     ])
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
   });
@@ -109,6 +112,19 @@ describe('Thai of the catalog messages', () => {
       'Use as reference class',
       'Other changes',
       'Changes',
+    ])
+      expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
+  });
+
+  it('has Thai for the menu and the lists of the change points', () => {
+    for (const text of [
+      ...Object.values(AGAIN_TEXTS),
+      'Back to Develop…',
+      'Needs a reason. Change points are withdrawn.',
+      'Show change points: {code}',
+      'Hide change points: {code}',
+      '1 other point did not change',
+      '{n} other points did not change',
     ])
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
   });

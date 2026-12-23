@@ -7,7 +7,7 @@ import { useRef, useState } from 'react';
  * (opened from page state, no trigger), so Esc would leave focus on <body>. This remembers the
  * element that had focus when the dialog opened and gives it back when the dialog closes
  * (WCAG 2.4.3), unless the caller already handled `onCloseAutoFocus`. When that element is gone,
- * the <main> of the page gets the focus.
+ * the focus stays where it is by then, else the <main> of the page gets it.
  */
 export function useRestoreFocus(onCloseAutoFocus?: (event: Event) => void) {
   const opener = useRef<HTMLElement | null>(null);
@@ -19,6 +19,9 @@ export function useRestoreFocus(onCloseAutoFocus?: (event: Event) => void) {
       onCloseAutoFocus?.(event);
       const known = opener.current;
       if (event.defaultPrevented || !known || known === document.body) return;
+      // A question over a dialog closes after that dialog gave the focus back: leave it there.
+      if (!known.isConnected && document.activeElement !== document.body)
+        return event.preventDefault();
       // The row that opened the dialog may be gone (deleted, retired): then the page content.
       const target = known.isConnected ? known : document.querySelector('main');
       if (!target) return;

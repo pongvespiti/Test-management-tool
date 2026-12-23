@@ -16,6 +16,10 @@ export interface RowMenuItem {
   /** English text (translated here). */
   label: string;
   onSelect: () => void;
+  /** One line below the label that says what it does (English text). */
+  description?: string;
+  /** Stands after a line, apart from the items above it. */
+  separated?: boolean;
   /** Red, after a separator (Delete). */
   destructive?: boolean;
   disabled?: boolean;
@@ -38,13 +42,20 @@ export function RowMenu({ name, items }: { name: string; items: readonly RowMenu
       <DropdownMenuContent align="end">
         {shown.map((item, i) => (
           <Fragment key={item.label}>
-            {item.destructive && i > 0 && <DropdownMenuSeparator />}
+            {(item.destructive || item.separated) && i > 0 && <DropdownMenuSeparator />}
             <DropdownMenuItem
               variant={item.destructive ? 'destructive' : 'default'}
               disabled={item.disabled}
               onSelect={item.onSelect}
             >
-              {t(item.label)}
+              {item.description ? (
+                <span className="flex max-w-60 flex-col">
+                  {t(item.label)}
+                  <span className="text-[13px] text-muted-foreground">{t(item.description)}</span>
+                </span>
+              ) : (
+                t(item.label)
+              )}
             </DropdownMenuItem>
           </Fragment>
         ))}

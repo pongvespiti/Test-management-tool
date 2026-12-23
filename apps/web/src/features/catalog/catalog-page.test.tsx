@@ -424,3 +424,22 @@ describe('Add model', () => {
     expect(code).toHaveValue('ACU**X');
   });
 });
+
+describe('?lists=functions, the link for a missing function', () => {
+  const api = routesWith({ 'GET /catalog/functions': [] });
+
+  it('opens Manage lists for an editor and leaves the address with it', async () => {
+    const { user, sync } = open('/catalog?lists=functions', { editor: true, api });
+    await screen.findByRole('dialog', { name: 'Manage lists' });
+    await user.keyboard('{Escape}');
+    expect(urlParams()).toEqual({});
+    sync();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('does nothing for a reader', async () => {
+    open('/catalog?lists=functions', { api });
+    await screen.findByRole('link', { name: 'ACU**X' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

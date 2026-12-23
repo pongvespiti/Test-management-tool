@@ -75,14 +75,22 @@ describe('translateApiMessage', () => {
     expect(th('The start must be from 2026-12-02 to 2026-12-10')).toBe(
       'วันเริ่มต้องอยู่ระหว่าง 2026-12-02 ถึง 2026-12-10',
     );
-    expect(th('The only possible label of these IDs is final')).toBe(
-      'เลขทั้งสี่นี้ใช้ได้เฉพาะป้าย final',
+    expect(
+      th('The label of these IDs stays Final: only Change to Final or Back to Develop changes it'),
+    ).toMatch(/^ป้ายของเลขชุดนี้ยังเป็น Final /);
+    expect(th('Function Eco is named by 2 change point(s): retire it instead')).toBe(
+      'มีจุดเปลี่ยน 2 จุดที่ใช้ Eco ให้เลิกใช้แทนการลบ',
     );
+    expect(th('At most 50 change points')).toBe('ใส่จุดเปลี่ยนได้ไม่เกิน 50 จุด');
     expect(th('SW/EEPROM set not found')).toBe('ไม่พบชุด SW/EEPROM');
     for (const message of [
       'Only the first set may have an unknown start',
       'The class uses these four IDs already',
       'Neither an ID nor the start date changes',
+      'These IDs are Final already',
+      'These IDs are Develop already',
+      'The change points of these IDs were never reviewed: there is nothing to edit',
+      'Test again needs at least one function',
     ])
       expect(th(message)).toMatch(/[ก-๙]/);
     expect(th('Someone else changed this record first')).toBe('มีคนอื่นแก้ข้อมูลนี้ก่อน');

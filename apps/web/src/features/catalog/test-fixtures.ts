@@ -1,14 +1,15 @@
 /** Sample catalog records (not shipped: only `*.test.ts(x)` files import this module). */
 import { jest } from '@jest/globals';
 import type {
+  CatalogChangePointDTO,
   CatalogClassDTO,
   CatalogFunctionDTO,
   CatalogHistoryEntryDTO,
   CatalogModelDetailDTO,
   CatalogPeriodDTO,
+  CatalogPeriodSetDTO,
   CatalogSetClassDTO,
   CatalogSetDetailDTO,
-  CatalogSetDTO,
   CatalogSizeDTO,
 } from '@tmt/shared';
 import { userRef } from '@/features/cases/test-utils';
@@ -72,8 +73,10 @@ export function makeClass(overrides: Partial<CatalogClassDTO> = {}): CatalogClas
 }
 
 /** Four IDs with the numbers 1 to 4, except what is overridden. */
-export const makeSet = (overrides: Partial<CatalogSetDTO> = {}): CatalogSetDTO => ({
+export const makeSet = (overrides: Partial<CatalogPeriodSetDTO> = {}): CatalogPeriodSetDTO => ({
   id: 41,
+  finalisedAt: null,
+  changePointCounts: { test_again: 0, no_new_test: 0 },
   label: 'final',
   swIndoor: 'SW-4120',
   swOutdoor: 'SW-3301',
@@ -121,9 +124,41 @@ export const makeSetClass = (overrides: Partial<CatalogSetClassDTO> = {}): Catal
 export const makeSetDetail = (
   overrides: Partial<CatalogSetDetailDTO> = {},
 ): CatalogSetDetailDTO => ({
-  ...makeSet(),
+  id: 41,
+  label: 'final',
+  swIndoor: 'SW-4120',
+  swOutdoor: 'SW-3301',
+  eepromIndoor: 'EE-2214',
+  eepromOutdoor: 'EE-1180',
   currentClasses: [makeSetClass()],
   pastClasses: [],
+  finalisedAt: null,
+  finalisedBy: null,
+  changePoints: [],
+  updatedAt: T0,
+  ...overrides,
+});
+
+/** "Eco can now be switched on from the app", to be tested again via app. */
+export const makePoint = (
+  overrides: Partial<CatalogChangePointDTO> = {},
+): CatalogChangePointDTO => ({
+  id: 1,
+  text: 'Eco can now be switched on from the app.',
+  decision: 'test_again',
+  reason: 'The app sends a new command.',
+  functions: [
+    {
+      functionId: 1,
+      name: 'Eco',
+      nameTh: 'ประหยัดพลังงาน',
+      groupName: 'Comfort',
+      retired: false,
+      controlPaths: ['app'],
+    },
+  ],
+  decidedBy: LEAD,
+  decidedAt: T0,
   ...overrides,
 });
 

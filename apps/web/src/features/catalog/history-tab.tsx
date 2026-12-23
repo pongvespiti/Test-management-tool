@@ -40,6 +40,13 @@ import {
   setHistoryValues,
   specHistoryLines,
 } from './catalog-history-model';
+import {
+  isReviewEntry,
+  reviewOf,
+  reviewReason,
+  reviewSubject,
+} from './change-points/review-history';
+import { PointRows, ReviewCells } from './change-points/review-history-cells';
 import { SetHistoryCell } from './set-history-values';
 
 /** Saved together, up to this many changes stand open (a rename of a large model stays folded). */
@@ -61,6 +68,8 @@ export function HistoryTab({ model }: { model: CatalogModelDetailDTO }) {
     [query.data, classId],
   );
   const groups = useMemo(() => groupCatalogHistory(entries), [entries]);
+  // A change to a set is drawn once, whatever number of classes it has a row for.
+  const count = groups.reduce((sum, g) => sum + (reviewOf(g) ? 1 : g.entries.length), 0);
   const filterByClass = (id: string | null) =>
     setParams((prev) => {
       if (id) prev.set('class', id);
@@ -118,20 +127,58 @@ export function HistoryTab({ model }: { model: CatalogModelDetailDTO }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {groups.map((group) => (
-                  <OperationRows key={group.operationId} group={group} />
-                ))}
+                {groups.map((group) => {
+                  const review = reviewOf(group);
+                  return review ? (
+                    <ReviewRows key={group.operationId} group={group} review={review} />
+                  ) : (
+                    <OperationRows key={group.operationId} group={group} />
+                  );
+                })}
               </TableBody>
             </Table>
             <p className="border-t px-5 py-3 text-[13px] text-muted-foreground">
               {t('{changes}, newest first', {
-                changes: pluralize(entries.length, 'change'),
+                changes: pluralize(count, 'change'),
               })}
             </p>
           </>
         )}
       </QueryState>
     </Card>
+  );
+}
+
+/** A change to the label or the change points of a set, once for all classes that use it. */
+function ReviewRows({
+  group,
+  review,
+}: {
+  group: CatalogHistoryGroup;
+  review: CatalogHistoryEntryDTO;
+}) {
+  const t = useT();
+  const points = review.action === 'finalised' ? (review.after?.points ?? []) : [];
+  return (
+    <>
+      <TableRow className={points.length > 0 ? 'border-b-0' : undefined}>
+        <DateAndPerson group={group} />
+        <What subject={reviewSubject(group.entries, t)} action={historyAction(review, t)} />
+        <ReviewCells entry={review} pointsBelow={review.action === 'finalised'} />
+        <Reason text={reviewReason(review, t)} />
+      </TableRow>
+      <PointRows points={points} />
+    </>
+  );
+}
+
+function DateAndPerson({ group }: { group: CatalogHistoryGroup }) {
+  const t = useT();
+  return (
+    <TableCell className={cn(CELL, 'pl-5 text-[13px]')}>
+      <span className="block">{formatDateTime(group.at)}</span>
+      <span className="block text-muted-foreground">{group.user?.displayName ?? t('Unknown')}</span>
+    </TableCell>
   );
 }
 
@@ -151,12 +198,7 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
   return (
     <>
       <TableRow>
-        <TableCell className={cn(CELL, 'pl-5 text-[13px]')}>
-          <span className="block">{formatDateTime(group.at)}</span>
-          <span className="block text-muted-foreground">
-            {group.user?.displayName ?? t('Unknown')}
-          </span>
-        </TableCell>
+        <DateAndPerson group={group} />
         <What
           subject={source && !single ? t('Import from Excel') : historySubject(entries[0]!, t)}
           action={single ? historyAction(single, t) : source ? '' : operationAction(entries, t)}
@@ -256,6 +298,7 @@ function SpecValues({ entry }: { entry: CatalogHistoryEntryDTO }) {
 function Values({ entry }: { entry: CatalogHistoryEntryDTO }) {
   const t = useT();
   if (entry.entityType === 'spec') return <SpecValues entry={entry} />;
+  if (isReviewEntry(entry)) return <ReviewCells entry={entry} />;
   if (isSetEntry(entry))
     return (
       <>

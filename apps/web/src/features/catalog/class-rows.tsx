@@ -7,16 +7,17 @@ import {
   type CatalogModelDetailDTO,
   type CatalogPeriodDTO,
 } from '@tmt/shared';
-import { ChevronDown, ChevronRight, CircleDashed, Pencil, Pin, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleDashed, Pin, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { IconButton } from '@/components/common/icon-button';
+import { Fragment, useState } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { RowMenu } from '@/components/common/row-menu';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
+import { SetReview } from './change-points/set-review';
+import { setMenuItems, type SetAction } from './change-points/use-set-dialogs';
 import { MarketStatusPill } from './market-status-pill';
 import { SetCells } from './set-cells';
 import { currentPeriodOf, periodText } from './set-text';
@@ -28,6 +29,8 @@ export interface ClassDialogs {
   record: (cls: CatalogClassDTO) => void;
   makeReference: (cls: CatalogClassDTO) => void;
   correct: (cls: CatalogClassDTO, period: CatalogPeriodDTO) => void;
+  /** Change to Final, Edit change points or Back to Develop. */
+  changeSet: (cls: CatalogClassDTO, period: CatalogPeriodDTO, action: SetAction) => void;
 }
 
 /** One class with the set it uses now; opened, its previous sets and "Add new set" below it. */
@@ -118,7 +121,8 @@ export function ClassRows({
           cls={cls}
           canEdit={canEdit}
           onAdd={canRecord ? () => dialogs.record(cls) : undefined}
-          onCorrect={(period) => dialogs.correct(cls, period)}
+          current={current}
+          dialogs={dialogs}
         />
       )}
     </>
@@ -154,8 +158,10 @@ function ClassMenu({
           visible: current !== null,
           onSelect: () => current && dialogs.correct(cls, current),
         },
+        ...setMenuItems(current, (action) => current && dialogs.changeSet(cls, current, action)),
         {
           label: 'Change market status',
+          separated: current?.set.label === 'final',
           visible: !retired,
           onSelect: () => dialogs.changeStatus(cls),
         },
@@ -192,45 +198,58 @@ function OpenedRows({
   cls,
   canEdit,
   onAdd,
-  onCorrect,
+  current,
+  dialogs,
 }: {
   cls: CatalogClassDTO;
   canEdit: boolean;
   onAdd?: () => void;
-  onCorrect: (period: CatalogPeriodDTO) => void;
+  current: CatalogPeriodDTO | null;
+  dialogs: ClassDialogs;
 }) {
   const t = useT();
   const previous = cls.periods.filter((p) => p.validTo !== null);
   const columns = canEdit ? 8 : 7;
   /** A reader has nothing to add: no empty row below the previous sets. */
   const hasFooter = onAdd !== undefined || previous.length === 0;
+  const reviewRow = (period: CatalogPeriodDTO, isLast: boolean) =>
+    period.set.finalisedAt !== null && (
+      <TableRow className={isLast ? undefined : 'border-b-0'}>
+        <TableCell colSpan={columns} className="pt-0 pr-5 pb-3 pl-10 whitespace-normal">
+          <SetReview set={period.set} code={cls.code} />
+        </TableCell>
+      </TableRow>
+    );
   return (
     <>
+      {/* A previous set or the line below always follows it. */}
+      {current && reviewRow(current, false)}
       {previous.map((period, i) => {
         const next = cls.periods[cls.periods.indexOf(period) - 1];
+        const isLast = !hasFooter && i === previous.length - 1;
         return (
-          <TableRow
-            key={period.id}
-            className={hasFooter || i < previous.length - 1 ? 'border-b-0' : undefined}
-          >
-            <TableCell className="py-3 pr-2 pl-10 align-top text-[13px] font-semibold whitespace-normal">
-              {t('Previous set')}
-            </TableCell>
-            <SetCells period={period} changed={next && changedIds(period.set, next.set)} />
-            {canEdit && (
-              <TableCell className="py-2 pr-3 pl-1 text-right align-top">
-                <IconButton
-                  label={t('Correct an ID: {code}, {period}', {
-                    code: cls.code,
-                    period: periodText(period, t),
-                  })}
-                  onClick={() => onCorrect(period)}
-                >
-                  <Pencil />
-                </IconButton>
+          <Fragment key={period.id}>
+            <TableRow
+              className={isLast && period.set.finalisedAt === null ? undefined : 'border-b-0'}
+            >
+              <TableCell className="py-3 pr-2 pl-10 align-top text-[13px] font-semibold whitespace-normal">
+                {t('Previous set')}
               </TableCell>
-            )}
-          </TableRow>
+              <SetCells period={period} changed={next && changedIds(period.set, next.set)} />
+              {canEdit && (
+                <TableCell className="py-2 pr-3 pl-1 text-right align-top">
+                  <RowMenu
+                    name={`${cls.code}, ${periodText(period, t)}`}
+                    items={[
+                      { label: 'Correct an ID', onSelect: () => dialogs.correct(cls, period) },
+                      ...setMenuItems(period, (action) => dialogs.changeSet(cls, period, action)),
+                    ]}
+                  />
+                </TableCell>
+              )}
+            </TableRow>
+            {reviewRow(period, isLast)}
+          </Fragment>
         );
       })}
       {hasFooter && (

@@ -55,7 +55,8 @@ export function SegmentedControl<T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: readonly { value: T; label: string }[];
+  /** `icon`: in front of the word while it is the chosen one. */
+  options: readonly { value: T; label: string; icon?: ReactNode }[];
   size?: 'sm' | 'default';
   disabled?: boolean;
   className?: string;
@@ -81,6 +82,7 @@ export function SegmentedControl<T extends string>({
           value={o.value}
           className="flex-none px-3 data-[state=on]:font-semibold"
         >
+          {o.value === value && o.icon}
           {t(o.label)}
         </ToggleGroupItem>
       ))}

@@ -162,7 +162,7 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
-## Product catalog (rounds 1, 2 and 3)
+## Product catalog (rounds 1 to 4)
 
 - Routes `/catalog` (`catalog-page.tsx`), `/catalog/functions` (`function-support-page.tsx`) and
   `/catalog/<id>` with `?tab=classes|status|history`, no tab = Functions (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
@@ -236,6 +236,16 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
     model; with many, only the columns near the view and the one with the focus are drawn.
   - The words Same, Different, Not recorded, Cannot be compared: `compare-word.tsx`. What is not
     known is never the same. Link with `routes.catalogCompare` and `routes.catalogCompareFunctions`.
+- Change to Final (round 4) in `features/catalog/change-points`: `use-set-dialogs.tsx` (menu items and
+  dialogs of a set, also a previous one), `review-dialog.tsx` + `use-review.ts` (Change to Final and
+  Edit change points are one form with two modes), `reopen-dialog.tsx` (Back to Develop),
+  `set-review.tsx` (opened class). Pure rules in `review-form.ts`, words in `review-texts.ts`.
+  - A dialog decides on the set as it was at opening (`useSetAsSeen`); its `updatedAt` and classes are
+    sent. After a 409 `rebaseReview` puts the typed points on the newest set. It sends at once only
+    when label, classes and "nothing changed" still fit, else the person looks and presses again.
+  - `finalisedAt` alone tells that a set was reviewed; with no points it means "nothing changed".
+  - History: one saved change has a row per class; `reviewOf` draws them once.
+  - `/catalog?lists=functions` opens Manage lists (link of the function picker, new tab).
 - Bulk spec edit: tick models, then
   `bulk-spec-sheet.tsx` (values, check, conflict) with the state in `use-bulk-spec.ts` and the
   pure rules in `bulk-spec-model.ts`. What the person saw is a snapshot taken when the panel

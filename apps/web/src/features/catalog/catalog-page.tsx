@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { useUrlPatch } from '@/hooks/use-url-text-param';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
@@ -38,6 +40,10 @@ export function CatalogPage() {
   const state = useCatalogUrlState(statuses);
   const adding = useModalTarget<null>();
   const [listsOpen, lists] = useDisclosure();
+  // `?lists=functions`: the link of a dialog that misses a function.
+  const [params] = useUrlSearchParams();
+  const patchUrl = useUrlPatch();
+  const listsLinked = canEdit && params.get('lists') === 'functions';
 
   const { filter, sort } = state;
   const all = query.data;
@@ -140,7 +146,14 @@ export function CatalogPage() {
         </div>
       </Card>
       {adding.opened && <ModelFormDialog key={adding.key} model={null} onClose={adding.close} />}
-      {listsOpen && <ManageListsDialog onClose={lists.close} />}
+      {(listsOpen || listsLinked) && (
+        <ManageListsDialog
+          onClose={() => {
+            lists.close();
+            if (listsLinked) patchUrl({ lists: null });
+          }}
+        />
+      )}
     </>
   );
 }

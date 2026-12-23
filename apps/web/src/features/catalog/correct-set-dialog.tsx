@@ -57,6 +57,7 @@ export function CorrectSetDialog({
   const holder = newest?.periods.some((p) => p.id === base.id) ? newest : opened;
   const uses = holder.periods.filter((p) => p.set.id === base.set.id).length;
   const refused = save.refusedLabel(values);
+  const changed = placesChanged({ ...values, base });
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -86,10 +87,26 @@ export function CorrectSetDialog({
                 <SetLabelPill label={base.set.label} />
               </h3>
               <RecordedIds label={t('Recorded now')} ids={base.set} />
+              <p className="text-[13px] text-muted-foreground">
+                {base.set.label === 'develop'
+                  ? t(
+                      'A correction does not change the label. For that, use Change to Final in the menu of the class.',
+                    )
+                  : t(
+                      'A correction does not change the label. For that, use Back to Develop in the menu of the class.',
+                    )}
+              </p>
             </section>
             <section className="flex flex-col gap-1.5">
               <h3 className="text-sm font-medium">{t('The right IDs')}</h3>
-              <IdFields label={t('The right IDs')} changed={placesChanged({ ...values, base })} />
+              <IdFields label={t('The right IDs')} changed={changed} />
+              {base.set.finalisedAt !== null && changed.length > 0 && (
+                <p className="text-[13px] text-muted-foreground">
+                  {t(
+                    'The reviewed change points go with the right IDs. If a set with the right IDs exists already, it keeps its own label and change points, and these are not added to it.',
+                  )}
+                </p>
+              )}
               {uses > 1 && (
                 <p className="text-[13px] text-muted-foreground">
                   {t('{code} used this set in {n} periods. The IDs are corrected in all of them.', {

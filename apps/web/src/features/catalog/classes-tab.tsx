@@ -17,6 +17,7 @@ import { HEAD_ROW, TH } from '@/features/reports/report-ui';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useSetDialogs } from './change-points/use-set-dialogs';
 import { ClassRows } from './class-rows';
 import { classesInUse, retiredClasses } from './class-status-model';
 import { ClassStatusDialog } from './class-status-dialog';
@@ -43,6 +44,7 @@ export function ClassesTab({
   const referring = useModalTarget<CatalogClassDTO | null>();
   const reference = referenceClassOf(model);
   const correcting = useModalTarget<{ cls: CatalogClassDTO; period: CatalogPeriodDTO }>();
+  const sets = useSetDialogs();
   const retired = retiredClasses(model.classes);
   const { total, complete } = catalogIdCounts(model);
   const hasPrevious = model.classes.some((c) => c.periods.some((p) => p.validTo !== null));
@@ -57,6 +59,7 @@ export function ClassesTab({
         record: recording.open,
         makeReference: referring.open,
         correct: (c, period) => correcting.open({ cls: c, period }),
+        changeSet: sets.open,
       }}
     />
   );
@@ -168,6 +171,7 @@ export function ClassesTab({
           onClose={correcting.close}
         />
       )}
+      {sets.dialog}
     </Card>
   );
 }

@@ -5,6 +5,7 @@
  */
 import {
   type CasePriority,
+  type CatalogChangeDecision,
   type CatalogMarketStatus,
   type CatalogSetLabel,
   type TopicJudgement,
@@ -204,6 +205,12 @@ export const CATALOG_MARKET_STATUS_TONES: Record<CatalogMarketStatus, Tone> = {
 export const CATALOG_SET_LABEL_TONES: Record<CatalogSetLabel, Tone> = {
   develop: TEAL,
   final: GRAY,
+};
+
+/** Decision of a change point; the pill also carries an icon. */
+export const CATALOG_CHANGE_DECISION_TONES: Record<CatalogChangeDecision, Tone> = {
+  test_again: VIOLET,
+  no_new_test: { ...OUTLINE, dashed: false },
 };
 
 /** Something of the catalog a person should look at: a question of the import, a model the last file misses. */

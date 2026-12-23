@@ -48,6 +48,8 @@ export const routes = {
 
   /** AC models, one list for all projects. */
   catalog: '/catalog',
+  /** AC models with Manage lists open on the unit functions. */
+  catalogFunctionList: '/catalog?lists=functions',
   /** Function support: the declared spec of all models. */
   catalogFunctions: '/catalog/functions',
   /** Compare SW/EEPROM: units by indoor SW number, or only what `q` finds. */

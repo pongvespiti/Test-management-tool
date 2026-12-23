@@ -8,6 +8,7 @@ import {
 import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
 import { CATALOG_FITMENT_LABELS, CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import type { TFunction } from '@/lib/i18n';
+import { reviewSubject } from './change-points/review-history';
 import { PLACE_NAMES, startText } from './set-text';
 
 /** Values of a change in a fixed order; the server may send its JSON keys in any order. */
@@ -79,6 +80,7 @@ export function historySubject(
   if (entry.entityType === 'spec') return t('Spec');
   if (entry.entityType === 'function')
     return entry.after?.name ?? entry.before?.name ?? names?.get(entry.entityId) ?? t('Function');
+  if (entry.entityType === 'configuration') return reviewSubject([entry], t);
   return entry.size === null ? t('Class') : t('Class {size}', { size: entry.size });
 }
 
@@ -101,6 +103,14 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
       return changedPlaces(entry).length > 0 || entry.before?.validFrom === entry.after?.validFrom
         ? t('ID corrected')
         : t('Start date corrected');
+    case 'finalised':
+      return t('Changed to Final, same IDs');
+    case 'points_changed':
+      return t('Change points edited');
+    case 'reopened':
+      return entry.before?.points?.length
+        ? t('Changed back to Develop, change points withdrawn')
+        : t('Changed back to Develop');
     case 'updated': {
       // An import and "Edit details" can change several values at once.
       const keys = VALUE_ORDER.filter(
@@ -261,6 +271,9 @@ export function historySentence(
     case 'recorded':
     case 'corrected':
     case 'updated':
+    case 'finalised':
+    case 'points_changed':
+    case 'reopened':
       return t('{name} changed', { name: what });
   }
 }

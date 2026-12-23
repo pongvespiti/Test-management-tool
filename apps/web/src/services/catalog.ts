@@ -11,7 +11,10 @@ import type {
   CreateCatalogClassInput,
   CreateCatalogModelInput,
   CreateCatalogSizeInput,
+  FinaliseCatalogSetInput,
   RecordCatalogSetInput,
+  ReopenCatalogSetInput,
+  UpdateCatalogChangePointsInput,
   UpdateCatalogClassInput,
   UpdateCatalogModelInput,
 } from '@tmt/shared';
@@ -83,6 +86,12 @@ export function useCatalogMutation<TInput, TOutput>(
     mutationFn,
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.catalog }),
   });
+}
+
+/** Reads the catalog again, for a place that finds out that what the page shows is old. */
+export function useRefreshCatalog() {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: qk.catalog });
 }
 
 export function useCreateCatalogModel() {
@@ -191,5 +200,27 @@ export function useRecordCatalogSet() {
 export function useCorrectCatalogSet() {
   return useCatalogMutation(({ setId, body }: { setId: number; body: CorrectCatalogSetInput }) =>
     api.post<unknown>(`${setPath(setId)}/correct`, body),
+  );
+}
+
+/** Change to Final: the label of one set, with a decision for everything that changed in the unit. */
+export function useFinaliseCatalogSet() {
+  return useCatalogMutation(({ setId, body }: { setId: number; body: FinaliseCatalogSetInput }) =>
+    api.post<unknown>(`${setPath(setId)}/finalise`, body),
+  );
+}
+
+/** The whole list of change points of a set that was changed to Final. */
+export function useUpdateCatalogChangePoints() {
+  return useCatalogMutation(
+    ({ setId, body }: { setId: number; body: UpdateCatalogChangePointsInput }) =>
+      api.put<unknown>(`${setPath(setId)}/change-points`, body),
+  );
+}
+
+/** Back to Develop: the change points are withdrawn. */
+export function useReopenCatalogSet() {
+  return useCatalogMutation(({ setId, body }: { setId: number; body: ReopenCatalogSetInput }) =>
+    api.post<unknown>(`${setPath(setId)}/back-to-develop`, body),
   );
 }

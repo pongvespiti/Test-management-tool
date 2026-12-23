@@ -277,6 +277,7 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'Could not save the function': 'บันทึกฟังก์ชันไม่สำเร็จ',
   'Add a function': 'เพิ่มฟังก์ชัน',
   Choose: 'เลือก',
+  'Change|class': 'เปลี่ยน',
   'New group…': 'กลุ่มใหม่…',
   'New group name': 'ชื่อกลุ่มใหม่',
   'Could not add the function': 'เพิ่มฟังก์ชันไม่สำเร็จ',
@@ -376,8 +377,8 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'Recorded now': 'ที่บันทึกไว้ตอนนี้',
   'New set': 'ชุดใหม่',
   'IDs of the unit': 'เลขของเครื่อง',
-  'The label can be changed only later, with Change to Final.':
-    'หลังบันทึกแล้ว เปลี่ยนป้ายได้ภายหลังด้วยการเปลี่ยนเป็น Final เท่านั้น',
+  'To change the label later, use Change to Final or Back to Develop in the menu of the class.':
+    'ถ้าจะเปลี่ยนป้ายภายหลัง ให้ใช้ “เปลี่ยนเป็น Final” หรือ “กลับเป็น Develop” ในเมนูของคลาส',
   'The first day the class used this set.': 'วันแรกที่คลาสนี้ใช้ชุดนี้',
   'The current set ends on this day and becomes the previous set.':
     'ชุดปัจจุบันจะสิ้นสุดในวันนี้และเป็นชุดก่อนหน้า',
@@ -388,7 +389,6 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   // Correct an ID
   'Correct an ID': 'แก้เลขที่ผิด',
   'Correct an ID: {code}': 'แก้เลขที่ผิด: {code}',
-  'Correct an ID: {code}, {period}': 'แก้เลขที่ผิด: {code}, {period}',
   'The record is corrected. The old ID stays in History.':
     'แก้เลขที่บันทึกไว้ เลขเดิมยังอยู่ในประวัติ',
   'When the unit has new IDs, use Add new set instead.':

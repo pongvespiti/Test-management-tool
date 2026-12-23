@@ -36,6 +36,13 @@ export function LabelNotice({ details }: { details: Partial<CatalogSetLabelDetai
             { label: word },
           )}
         </p>
+        <p>
+          {label === 'develop'
+            ? t('To make it Final, use Change to Final in the menu of a class that uses the set.')
+            : t(
+                'To make it Develop, use Back to Develop in the menu of a class that uses the set.',
+              )}
+        </p>
       </AlertDescription>
     </Alert>
   );

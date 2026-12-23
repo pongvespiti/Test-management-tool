@@ -118,6 +118,17 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'Only the first set may have an unknown start': 'ชุดแรกเท่านั้นที่ไม่ระบุวันเริ่มได้',
   'The class uses these four IDs already': 'คลาสนี้ใช้เลขทั้งสี่นี้อยู่แล้ว',
   'Neither an ID nor the start date changes': 'ยังไม่ได้แก้เลขหรือวันเริ่ม',
+  'These IDs are Final already': 'เลขชุดนี้เป็น Final อยู่แล้ว',
+  'These IDs are Develop already': 'เลขชุดนี้เป็น Develop อยู่แล้ว',
+  'The change points of these IDs were never reviewed: there is nothing to edit':
+    'เลขชุดนี้ยังไม่เคยตรวจจุดเปลี่ยน จึงไม่มีอะไรให้แก้',
+  'Choose App, Remote or both': 'เลือกแอป รีโมต หรือทั้งสอง',
+  'A function is named twice': 'มีฟังก์ชันซ้ำในจุดเดียวกัน',
+  'Test again needs at least one function': 'ถ้าต้องทดสอบใหม่ ให้เลือกอย่างน้อยหนึ่งฟังก์ชัน',
+  'Nothing changed cannot be ticked together with a change point':
+    'เลือกว่าไม่มีอะไรเปลี่ยนพร้อมกับใส่จุดเปลี่ยนไม่ได้',
+  'A class is named twice': 'มีคลาสซ้ำ',
+  'A change point is sent twice': 'มีจุดเปลี่ยนซ้ำ',
   'Please sign in': 'กรุณาเข้าสู่ระบบ',
   'You do not have permission to do this': 'คุณไม่มีสิทธิ์ทำสิ่งนี้',
   'Something went wrong.': 'เกิดข้อผิดพลาด',

@@ -26,12 +26,15 @@ import { exceptUnder, qk } from './keys';
 const functionPath = (id: number) => `/catalog/functions/${id}`;
 const specsPath = (modelId: number) => `/catalog/models/${modelId}/specs`;
 
-/** Every function, retired ones included. */
-export function useCatalogFunctions(enabled = true) {
+/**
+ * Every function, retired ones included. `fresh` reads the list again on opening and whenever the
+ * person comes back to the tab: they may have added one in another.
+ */
+export function useCatalogFunctions({ fresh = false } = {}) {
   return useQuery({
     queryKey: qk.catalogFunctions,
     queryFn: () => api.get<CatalogFunctionDTO[]>('/catalog/functions'),
-    enabled,
+    ...(fresh && { refetchOnMount: 'always', refetchOnWindowFocus: 'always' }),
   });
 }
 

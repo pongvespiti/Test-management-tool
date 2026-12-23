@@ -103,3 +103,11 @@ export const noModelsDetails = (error: unknown) =>
   detailsOf<CatalogImportNoModelsDetails>(error, CATALOG_ERRORS.importNoModels);
 /** The sheet has the column, and no model in it. */
 export const isImportEmpty = (error: unknown) => isCode(error, CATALOG_ERRORS.importEmpty);
+
+/** A function that was chosen anew for a change point is retired. */
+export const isFunctionRetired = (error: unknown) => isCode(error, CATALOG_ERRORS.functionRetired);
+/** The set is not Develop, not Final or not reviewed any more: somebody else was faster. */
+export const isSetStateChanged = (error: unknown) =>
+  [CATALOG_ERRORS.notDevelop, CATALOG_ERRORS.notFinal, CATALOG_ERRORS.notReviewed].some((code) =>
+    isCode(error, code),
+  );

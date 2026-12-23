@@ -69,6 +69,12 @@ export const CATALOG_SET_LABELS = {
   final: 'Final',
 } as const satisfies Record<shared.CatalogSetLabel, string>;
 
+/** Decision of a change point (the decisions come from GET /options). */
+export const CATALOG_CHANGE_DECISION_LABELS = localised({
+  test_again: 'Test again',
+  no_new_test: 'No new test',
+} satisfies Record<shared.CatalogChangeDecision, string>);
+
 /** What a defect picture shows (the roles come from the API; the words are the web's). */
 export function attachmentRoleLabel(role: shared.AttachmentRole): string {
   return role === 'expected_screen'

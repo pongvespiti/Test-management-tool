@@ -72,7 +72,16 @@ const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
     (from, to) => `วันเริ่มต้องอยู่ระหว่าง ${from} ถึง ${to}`,
   ],
   [/^The start must be (\S+) or earlier$/, (n) => `วันเริ่มต้องเป็น ${n} หรือก่อนหน้านั้น`],
-  [/^The only possible label of these IDs is (.+)$/, (n) => `เลขทั้งสี่นี้ใช้ได้เฉพาะป้าย ${n}`],
+  [
+    /^The label of these IDs stays (\S+): only Change to Final or Back to Develop changes it$/,
+    (n) =>
+      `ป้ายของเลขชุดนี้ยังเป็น ${n} เปลี่ยนได้ด้วย “เปลี่ยนเป็น Final” หรือ “กลับเป็น Develop” เท่านั้น`,
+  ],
+  [
+    /^Function (.+) is named by (\d+) change point\(s\): retire it instead$/,
+    (name, n) => `มีจุดเปลี่ยน ${n} จุดที่ใช้ ${name} ให้เลิกใช้แทนการลบ`,
+  ],
+  [/^At most (\d+) change points$/, (n) => `ใส่จุดเปลี่ยนได้ไม่เกิน ${n} จุด`],
   [/^"(.+)" is already used$/, (n) => `"${n}" ถูกใช้แล้ว`],
   [/^(.+) is not held by anyone$/, (n) => `${n} ไม่มีใครถืออยู่`],
   [/^(.+) changed hands, look again$/, (n) => `${n} เปลี่ยนผู้ถือแล้ว ดูอีกครั้ง`],
