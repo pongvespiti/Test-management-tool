@@ -13,6 +13,7 @@ import {
 } from '@tmt/shared';
 import { dateOnly } from '../../common/users/user-refs.js';
 import type { Tx } from '../../prisma/prisma.service.js';
+import { copyPoints, withdrawPoints } from './catalog-change-point-write.js';
 import {
   type CatalogChangeRow,
   type CatalogOrigin,
@@ -26,8 +27,9 @@ import { nothingToCorrect } from './catalog.errors.js';
 import type { ClassOfModelRow } from './catalog.queries.js';
 
 /*
- * Every change of which set a class uses goes through here. The caller holds `lockSets` and then
- * the lock of the classes, and writes the history rows that are returned.
+ * Every change of which set a class uses goes through here. The caller holds `lockSets`, for a
+ * correction also `lockFunctions`, and then the lock of the classes, and writes the history rows
+ * that are returned.
  */
 
 export interface NewClassSet extends CatalogIds {
@@ -91,9 +93,11 @@ export async function correctClassConfigurations(
   }
   if (changes.length === 0) throw nothingToCorrect();
 
-  const possible = existing?.label ?? wrong.label;
+  const possible = correctedLabel(existing, wrong);
   if (possible !== (label ?? wrong.label)) throw await labelRefused(tx, possible, existing);
-  const right = await prepareSet(tx, userId, existing, ids, possible);
+  const right = isInOwnState(existing)
+    ? existing
+    : await inheritReview(tx, userId, existing, ids, wrong);
   for (const { cls, periods } of changes) {
     await savePeriods(tx, userId, cls, periods, right.id, origin);
   }
@@ -102,6 +106,43 @@ export async function correctClassConfigurations(
     right,
     rows: changes.map(({ cls }) => correctedRow(cls, wrong, right, reason, period)),
   };
+}
+
+type Reviewed = Pick<CatalogConfiguration, 'label' | 'finalisedAt' | 'finalisedById'>;
+
+/** False for a record that was itself corrected away: used again, it counts as a new one. */
+const isInOwnState = (set: CatalogConfiguration | null): set is CatalogConfiguration =>
+  set !== null && set.correctedToId === null;
+
+/** The label a right set has or gets: its own, or that of the wrong one when it is new. */
+export const correctedLabel = (
+  existing: CatalogConfiguration | null,
+  wrong: Pick<Reviewed, 'label'>,
+) => (isInOwnState(existing) ? existing.label : wrong.label);
+
+/**
+ * The right set of a correction when it is new: a wrong ID says nothing about what changed in the
+ * unit, so the label, the review and copies of the change points go with it. A record that was
+ * corrected away (`existing`) loses what it had.
+ */
+async function inheritReview(
+  tx: Tx,
+  userId: number,
+  existing: CatalogConfiguration | null,
+  ids: CatalogIds,
+  wrong: CatalogConfiguration,
+): Promise<CatalogConfiguration> {
+  const { label, finalisedAt, finalisedById } = wrong;
+  const review = { label, finalisedAt, finalisedById, updatedById: userId };
+  if (existing) await withdrawPoints(tx, { userId, at: new Date() }, existing.id);
+  const right = existing
+    ? await tx.catalogConfiguration.update({
+        where: { id: existing.id },
+        data: { ...review, correctedToId: null },
+      })
+    : await tx.catalogConfiguration.create({ data: { ...ids, ...review, createdById: userId } });
+  await copyPoints(tx, userId, wrong.id, right.id);
+  return right;
 }
 
 const hasPeriod = (cls: ClassOfModelRow, id: number) => cls.periods.some((p) => p.id === id);

@@ -21,6 +21,8 @@ import {
   catalogSnapshot,
   details,
   expectRefused,
+  queued,
+  type Send,
   statuses,
   waitForBlocked,
 } from './catalog-helpers.js';
@@ -148,29 +150,14 @@ const countSets = (ids: CatalogIds) => t.prisma.db.catalogConfiguration.count({ 
 const refused = (write: () => PromiseLike<Response>, status: number, code: string) =>
   expectRefused(t, write, status, code);
 
-type Send = () => PromiseLike<Response>;
-type Locker = Parameters<Parameters<TestApp['prisma']['db']['$transaction']>[0]>[0];
-
-/** Sends the requests while `hold` keeps a lock they all need; they get it in this order. */
-async function queued(hold: (tx: Locker) => Promise<unknown>, sends: Send[]): Promise<Response[]> {
-  const replies: Promise<Response>[] = [];
-  await t.prisma.db.$transaction(async (tx) => {
-    await hold(tx);
-    for (const send of sends) {
-      replies.push(Promise.resolve(send()));
-      await waitForBlocked(t, replies.length);
-    }
-  });
-  return Promise.all(replies);
-}
-
 /** Set writes that overlap in time: all wait for the lock of the sets before the first goes on. */
 const together = (...sends: Send[]) =>
-  queued((tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_sets'))`, sends);
+  queued(t, (tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_sets'))`, sends);
 
 /** Requests that meet at the row of a model. */
 const togetherAt = (modelId: number, ...sends: Send[]) =>
   queued(
+    t,
     (tx) => tx.$queryRaw`SELECT id FROM catalog_models WHERE id = ${modelId} FOR UPDATE`,
     sends,
   );
@@ -190,7 +177,11 @@ describe('recording a set', () => {
     expect(second.periods).toEqual([
       {
         id: expect.any(Number),
-        set: second.currentSet,
+        set: {
+          ...second.currentSet,
+          finalisedAt: null,
+          changePointCounts: { test_again: 0, no_new_test: 0 },
+        },
         validFrom: SECOND,
         validTo: null,
         source: 'manual',

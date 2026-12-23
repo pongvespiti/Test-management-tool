@@ -26,11 +26,16 @@ export const MODEL_ROW_INCLUDE = {
   },
 } satisfies Prisma.CatalogModelInclude;
 
+/** A set with what it takes to count its change points. */
+const SET_WITH_DECISIONS = {
+  include: { changePoints: { where: { withdrawnAt: null }, select: { decision: true } } },
+} as const;
+
 const CLASS_INCLUDE = {
   size: { select: { size: true } },
   updatedBy: USER,
   periods: {
-    include: { configuration: true, createdBy: USER, import: IMPORT_REF },
+    include: { configuration: SET_WITH_DECISIONS, createdBy: USER, import: IMPORT_REF },
     // Newest first; an unknown start is before every date.
     orderBy: { validFrom: { sort: 'desc', nulls: 'last' } },
   },
@@ -90,7 +95,7 @@ export async function loadSize(db: Db, id: number): Promise<SizeRow> {
 }
 
 /*
- * Locks. Every change takes them in this order: codes, sets or functions, then models, classes,
+ * Locks. Every change takes them in this order: codes, sets, functions, then models, classes,
  * sizes; several rows of a table in the order of their ids. The row of a model also protects its
  * classes and its spec values, so a rename, a delete, a new set and a spec save never cross.
  */
@@ -132,7 +137,7 @@ export async function lockSets(tx: Tx): Promise<void> {
 
 /**
  * For every change of unit functions and of spec values, so a function cannot be retired, merged or
- * deleted while its spec is saved, and names and order stay unique.
+ * deleted while its spec or a change point that names it is saved, and names and order stay unique.
  */
 export async function lockFunctions(tx: Tx): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_functions'))`;

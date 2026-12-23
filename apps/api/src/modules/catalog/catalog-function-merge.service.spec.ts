@@ -28,6 +28,7 @@ describe('CatalogFunctionMergeService', () => {
     changes = catalogHistoryMock();
     service = new CatalogFunctionMergeService(mock.prisma, changes.history);
     functions(catalogFunctionRow(1), catalogFunctionRow(2));
+    mock.db.catalogChangePointFunction.findMany.mockResolvedValue([]);
     mock.db.catalogModel.findMany.mockResolvedValue([
       { id: 1, code: 'ACU**X' },
       { id: 2, code: 'ACK**D' },
@@ -161,6 +162,27 @@ describe('CatalogFunctionMergeService', () => {
       );
     },
   );
+
+  it('moves the change points before it removes the duplicate, and marks their sets', async () => {
+    specs();
+    mock.db.catalogChangePointFunction.findMany.mockResolvedValue([
+      { changePointId: 8, functionId: 2, controlPath: 'app' },
+    ]);
+    await service.merge(me, 1, { fromId: 2, choices: [] });
+    expect(mock.db.catalogConfiguration.updateMany.mock.calls[0]![0].data).toEqual({
+      updatedById: 1,
+    });
+    expect(mock.db.catalogChangePointFunction.createMany).toHaveBeenCalledWith({
+      data: [{ changePointId: 8, functionId: 1, controlPath: 'app' }],
+      skipDuplicates: true,
+    });
+    const order = [
+      mock.db.catalogChangePointFunction.createMany.mock,
+      mock.db.catalogChangePointFunction.deleteMany.mock,
+      mock.db.catalogFunction.delete.mock,
+    ].map((m) => m.invocationCallOrder[0]!);
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+  });
 
   it.each([
     ['itself', 1, 1, CATALOG_ERRORS.mergeSelf],

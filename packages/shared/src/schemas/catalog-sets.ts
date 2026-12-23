@@ -3,6 +3,7 @@ import { CATALOG_LIMITS, MAX_CATALOG_CORRECTION_CLASSES } from '../constants';
 import { CATALOG_ID_PLACES, CATALOG_SET_LABEL_VALUES } from '../enums';
 import { latestCalendarDate } from '../logic/catalog/dates';
 import { hasCatalogIdCharacters, isCatalogId, normalizeCatalogId } from '../logic/catalog/ids';
+import { hasSavableCharacters } from '../logic/catalog/text';
 import type { CatalogIds } from '../dto';
 import { idSchema, requiredLine } from './common';
 
@@ -54,11 +55,14 @@ export const recordCatalogSetSchema = z
   .refine(hasAnyId, NO_ID);
 export type RecordCatalogSetInput = z.infer<typeof recordCatalogSetSchema>;
 
-/** Why a set is corrected, without characters that the database refuses (NUL, half an emoji). */
-export const catalogReasonSchema = requiredLine(CATALOG_LIMITS.maxReason).refine(
-  (v) => !/[\0\p{Surrogate}]/u.test(v),
-  { message: 'The text has a character that cannot be saved' },
-);
+/** A required text, trimmed, without characters that the database refuses. */
+export const catalogTextSchema = (max: number) =>
+  requiredLine(max).refine(hasSavableCharacters, {
+    message: 'The text has a character that cannot be saved',
+  });
+
+/** Why a set, its label or its change points are changed. */
+export const catalogReasonSchema = catalogTextSchema(CATALOG_LIMITS.maxReason);
 
 /** `POST /catalog/configurations/:id/correct`: what the wrong set should have been. */
 export const correctCatalogSetSchema = z

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { catalogIdsOf, type CorrectCatalogSetInput, type RecordCatalogSetInput } from '@tmt/shared';
 import {
+  catalogChangePointRow,
   catalogClassRow,
+  catalogFunctionRow,
   catalogHistoryMock,
   catalogPeriodRow,
   catalogSetRow,
@@ -36,6 +38,7 @@ describe('CatalogSetsService', () => {
     mock.db.catalogClass.findUnique.mockResolvedValue(catalogClassRow(25));
     mock.db.catalogChange.findFirst.mockResolvedValue(null);
     mock.db.catalogConfiguration.findUnique.mockResolvedValue(null);
+    mock.db.catalogChangePoint.findMany.mockResolvedValue([]);
   });
 
   describe('record', () => {
@@ -201,6 +204,68 @@ describe('CatalogSetsService', () => {
           },
         ],
       ]);
+    });
+
+    describe('of a reviewed set', () => {
+      const finalisedAt = new Date('2026-12-17T03:00:00.000Z');
+      const review = { label: 'final', finalisedAt, finalisedById: 2 } as const;
+      const fan = catalogFunctionRow(5);
+      const points = [catalogChangePointRow(8, [fan]), catalogChangePointRow(9, [fan])];
+      const correctTo = async (found: ReturnType<typeof catalogSetRow> | null) => {
+        mock.db.catalogConfiguration.findUnique
+          .mockResolvedValueOnce(catalogSetRow(2, review))
+          .mockResolvedValueOnce(found)
+          .mockResolvedValue(right);
+        locked(catalogClassRow(25, { periods }));
+        mock.db.catalogClassConfiguration.count.mockResolvedValue(1);
+        mock.db.catalogConfiguration.create.mockResolvedValue(right);
+        mock.db.catalogConfiguration.update.mockResolvedValue(right);
+        mock.db.catalogChangePoint.findMany.mockResolvedValue(points);
+        mock.db.catalogChangePoint.createManyAndReturn.mockResolvedValue([
+          { id: 21, sortOrder: 1 },
+          { id: 22, sortOrder: 2 },
+        ] as never);
+        await service.correct(me, 2, body({ label: 'final' }));
+      };
+      const copies = () => mock.db.catalogChangePoint.createManyAndReturn.mock.calls;
+
+      it('gives a new set the review and copies of the points, with who decided them', async () => {
+        await correctTo(null);
+        expect(mock.db.catalogConfiguration.create.mock.calls[0]![0].data).toMatchObject({
+          swIndoor: 'SW-3',
+          ...review,
+          createdById: 1,
+        });
+        expect(copies()[0]![0]!.data).toMatchObject([
+          { configurationId: 3, text: 'Change 8', sortOrder: 1, decidedById: 2, createdById: 1 },
+          { configurationId: 3, text: 'Change 9', sortOrder: 2 },
+        ]);
+        expect(mock.db.catalogChangePointFunction.createMany.mock.calls[0]![0]!.data).toEqual([
+          { changePointId: 21, functionId: 5, controlPath: 'app' },
+          { changePointId: 22, functionId: 5, controlPath: 'app' },
+        ]);
+        expect(mock.db.catalogChangePoint.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('gives them to a set that was corrected away, whose own points and label go', async () => {
+        await correctTo(catalogSetRow(3, { label: 'develop', correctedToId: 2 }));
+        expect(mock.db.catalogChangePoint.updateMany.mock.calls[0]![0]).toMatchObject({
+          where: { configurationId: 3, withdrawnAt: null },
+          data: { withdrawnAt: expect.any(Date) },
+        });
+        expect(mock.db.catalogConfiguration.update.mock.calls[0]![0]).toEqual({
+          where: { id: 3 },
+          data: { ...review, correctedToId: null, updatedById: 1 },
+        });
+        expect(copies()).toHaveLength(1);
+      });
+
+      it('leaves a set that is there as it is', async () => {
+        await correctTo(catalogSetRow(3, { label: 'final' }));
+        expect(mock.db.catalogConfiguration.update).not.toHaveBeenCalled();
+        expect(mock.db.catalogChangePoint.updateMany).not.toHaveBeenCalled();
+        expect(copies()).toEqual([]);
+      });
     });
 
     it('never marks the set when only a start is wrong', async () => {

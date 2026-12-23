@@ -11,8 +11,12 @@ import {
 import { codeFields } from './catalog-codes.js';
 import type { ImportedModel } from './catalog-import-models.js';
 import { clearReference } from './catalog-reference.js';
-import { correctClassConfigurations, setClassConfiguration } from './catalog-set-changes.js';
-import { loadSet } from './catalog-sets.queries.js';
+import {
+  correctClassConfigurations,
+  correctedLabel,
+  setClassConfiguration,
+} from './catalog-set-changes.js';
+import { findSetByIds, loadSet } from './catalog-sets.queries.js';
 import { classNotFound } from './catalog.errors.js';
 import { type ClassOfModelRow, lockClasses } from './catalog.queries.js';
 
@@ -77,6 +81,33 @@ export async function writeReferences(
   return { rows, added };
 }
 
+/** Which of the wrong sets have reviewed change points. */
+async function loadReviewedIds(
+  tx: Tx,
+  wanted: readonly { set: CatalogImportSetWrite }[],
+): Promise<ReadonlySet<number>> {
+  const wrongIds = wanted.flatMap(({ set }) => (set.kind === 'correct' ? [set.wrongSetId] : []));
+  const reviewed = new Set<number>();
+  for (const part of chunked(wrongIds)) {
+    const sets = await tx.catalogConfiguration.findMany({
+      where: { id: { in: part }, finalisedAt: { not: null } },
+      select: { id: true },
+    });
+    for (const { id } of sets) reviewed.add(id);
+  }
+  return reviewed;
+}
+
+/**
+ * The order in which sets are written. Only a set that is new takes over a review, so corrections
+ * of reviewed sets make it. A correction that needs another label waits until the set is there.
+ */
+function turn(set: CatalogImportSetWrite, reviewed: ReadonlySet<number>): number {
+  if (set.kind !== 'correct') return 1;
+  if (set.wrongLabel !== set.label) return 2;
+  return reviewed.has(set.wrongSetId) ? 0 : 1;
+}
+
 /**
  * Records and corrects the sets, one class after the other: two models can make the same set. Call
  * it when the classes have their final codes. Returns the history rows.
@@ -87,14 +118,11 @@ export async function writeSets(
   models: readonly ImportedModel[],
   addedClasses: WrittenReferences['added'],
 ): Promise<CatalogChangeRow[]> {
-  // A correction gives a new set the label of the wrong one; another label needs the set to exist.
-  const last = ({ set }: { set: CatalogImportSetWrite }) =>
-    Number(set.kind === 'correct' && set.wrongLabel !== set.label);
-  const wanted = models
-    .flatMap(({ id, write: { set } }) =>
-      set ? [{ set, classId: set.classId ?? addedClasses.get(id)! }] : [],
-    )
-    .toSorted((a, b) => last(a) - last(b));
+  const unordered = models.flatMap(({ id, write: { set } }) =>
+    set ? [{ set, classId: set.classId ?? addedClasses.get(id)! }] : [],
+  );
+  const reviewed = await loadReviewedIds(tx, unordered);
+  const wanted = unordered.toSorted((a, b) => turn(a.set, reviewed) - turn(b.set, reviewed));
   if (wanted.length === 0) return [];
   const classes = new Map<number, ClassOfModelRow>();
   for (const part of chunked(wanted)) {
@@ -111,7 +139,10 @@ export async function writeSets(
       rows.push(await setClassConfiguration(tx, userId, cls, next, origin));
     } else {
       const wrong = await loadSet(tx, set.wrongSetId);
-      const right = { ...set.ids, label: set.label, reason: set.reason };
+      // Not `set.label`: a right set that was corrected away takes the label of the wrong one, and
+      // the comparison does not know which sets were.
+      const label = correctedLabel(await findSetByIds(tx, set.ids), wrong);
+      const right = { ...set.ids, label, reason: set.reason };
       const corrected = await correctClassConfigurations(tx, userId, [cls], wrong, right, origin);
       rows.push(...corrected.rows);
     }

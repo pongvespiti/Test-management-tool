@@ -7,6 +7,7 @@ import {
   type CatalogInUseDetails,
   type CatalogMergeChoicesDetails,
   type CatalogPeriodOverlapDetails,
+  type CatalogSetLabel,
   type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
   type CatalogSpecCellDTO,
@@ -121,11 +122,28 @@ export const periodOverlap = ({ earliestStart, latestStart }: CatalogPeriodOverl
     { earliestStart, latestStart } satisfies CatalogPeriodOverlapDetails,
   );
 
+const SET_LABEL_NAMES = { develop: 'Develop', final: 'Final' } satisfies Record<
+  CatalogSetLabel,
+  string
+>;
+
 export const setLabelDiffers = (details: CatalogSetLabelDetails) =>
   conflict(
     CATALOG_ERRORS.setLabel,
-    `The only possible label of these IDs is ${details.label}`,
+    `The label of these IDs stays ${SET_LABEL_NAMES[details.label]}: only Change to Final or Back to Develop changes it`,
     details,
+  );
+
+export const setNotDevelop = () =>
+  unprocessable(CATALOG_ERRORS.notDevelop, 'These IDs are Final already');
+
+export const setNotFinal = () =>
+  unprocessable(CATALOG_ERRORS.notFinal, 'These IDs are Develop already');
+
+export const setNotReviewed = () =>
+  unprocessable(
+    CATALOG_ERRORS.notReviewed,
+    'The change points of these IDs were never reviewed: there is nothing to edit',
   );
 
 export const classRetired = (code: string) =>

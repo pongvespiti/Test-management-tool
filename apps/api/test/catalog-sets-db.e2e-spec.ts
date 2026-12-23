@@ -193,6 +193,82 @@ describe('sets', () => {
   });
 });
 
+describe('change points', () => {
+  const at = new Date('2026-12-20T10:00:00Z');
+
+  /** Makes the set Final and reviewed, with one point about one function. */
+  async function addPoint() {
+    const { db } = t.prisma;
+    const { id: userId } = await createUser(t.prisma, 'ann');
+    const { id: functionId } = await db.catalogFunction.create({
+      data: { groupName: 'Mode', groupOrder: 1, name: 'Eco', nameKey: 'mode\teco', sortOrder: 1 },
+    });
+    await db.catalogConfiguration.update({
+      where: { id: setId },
+      data: { label: 'final', finalisedAt: at, finalisedById: userId },
+    });
+    const { id: pointId } = await db.catalogChangePoint.create({
+      data: {
+        configurationId: setId,
+        text: 'Eco',
+        decision: 'test_again',
+        reason: 'New',
+        decidedById: userId,
+        decidedAt: at,
+        functions: {
+          create: [
+            { functionId, controlPath: 'app' },
+            { functionId, controlPath: 'remote' },
+          ],
+        },
+      },
+    });
+    return { userId, functionId, pointId };
+  }
+
+  it('were reviewed only of a Final set', async () => {
+    const { db } = t.prisma;
+    await addPoint();
+    const reviewed = refusal('23514', 'catalog_configurations_finalised_check');
+    const change = (data: object) =>
+      errorOf(db.catalogConfiguration.update({ where: { id: setId }, data }));
+    expect(await change({ label: 'develop' })).toMatchObject(reviewed);
+    expect(await change({ label: 'develop', finalisedAt: null })).toMatchObject(reviewed);
+    // Final without a review is allowed: a set may be recorded as Final.
+    await db.catalogConfiguration.update({
+      where: { id: setId },
+      data: { finalisedAt: null, finalisedById: null },
+    });
+  });
+
+  it('keep the review when the account of the reviewer is deleted', async () => {
+    const { db } = t.prisma;
+    const { userId, pointId } = await addPoint();
+    await db.user.delete({ where: { id: userId } });
+    const set = await db.catalogConfiguration.findUniqueOrThrow({ where: { id: setId } });
+    expect([set.finalisedAt, set.finalisedById]).toEqual([at, null]);
+    const point = await db.catalogChangePoint.findUniqueOrThrow({ where: { id: pointId } });
+    expect([point.decidedAt, point.decidedById]).toEqual([at, null]);
+  });
+
+  it('keep their set and functions, and take only their own rows along', async () => {
+    const { db } = t.prisma;
+    const { functionId, pointId } = await addPoint();
+    const twice = { changePointId: pointId, functionId, controlPath: 'app' as const };
+    const error = await errorOf(db.catalogChangePointFunction.create({ data: twice }));
+    expect(error).toMatchObject({ code: 'P2002' });
+    for (const remove of [
+      db.catalogConfiguration.delete({ where: { id: setId } }),
+      db.catalogFunction.delete({ where: { id: functionId } }),
+    ]) {
+      expect(await errorOf(remove)).toMatchObject({ code: 'P2003' });
+    }
+    await db.catalogChangePoint.delete({ where: { id: pointId } });
+    expect(await db.catalogChangePointFunction.count()).toBe(0);
+    expect(await db.catalogFunction.count()).toBe(1);
+  });
+});
+
 describe('demo sets of the seed', () => {
   it('show every kind of class, and a second run changes nothing', async () => {
     const { db } = t.prisma;
@@ -202,6 +278,7 @@ describe('demo sets of the seed', () => {
     const counts = async () => [
       await db.catalogConfiguration.count(),
       await db.catalogClassConfiguration.count(),
+      await db.catalogChangePoint.count(),
       await db.catalogChange.count(),
       await db.catalogFunction.count(),
       await db.catalogSpec.count(),
@@ -228,7 +305,7 @@ describe('demo sets of the seed', () => {
       ['SW-4119', '2026-11-14', '2026-11-26'],
     ]);
     expect(periods[0]).toMatchObject({ source: 'manual', recordedBy: { username: 'demo.lead' } });
-    expect(model.classes[1]!.currentSet).toEqual(periods[0]!.set);
+    expect(periods[0]!.set).toMatchObject(model.classes[1]!.currentSet!);
 
     const list = await db.catalogModel.findMany({ include: MODEL_ROW_INCLUDE });
     const { groups, withoutNumber } = groupByIndoorSw(list.map(toCatalogModelDTO));
@@ -246,5 +323,72 @@ describe('demo sets of the seed', () => {
     expect(countsOf('app')).toEqual({ same: 5, different: 2, unknown: 1 });
     expect(countsOf('remote')).toEqual({ same: 8, different: 0, unknown: 0 });
     expect(countsOf('both')).toEqual({ same: 5, different: 2, unknown: 1 });
+  });
+
+  it('show a review with change points, one where nothing changed, and one that is missing', async () => {
+    const { db } = t.prisma;
+    await truncateAll(t.prisma);
+    const { id: userId } = await createUser(t.prisma, 'demo.lead');
+    await seedCatalog(t.prisma, userId);
+    const currentSet = async (code: string) => {
+      const { configuration } = await db.catalogClassConfiguration.findFirstOrThrow({
+        where: { class: { code }, validTo: null },
+        include: {
+          configuration: {
+            include: {
+              changePoints: { include: { functions: true }, orderBy: { sortOrder: 'asc' } },
+            },
+          },
+        },
+      });
+      return configuration;
+    };
+    const reviewed = { label: 'final', finalisedAt: expect.any(Date), finalisedById: userId };
+
+    const eco = await db.catalogFunction.findFirstOrThrow({ where: { name: 'Eco' } });
+    const withPoints = await currentSet('ACU35X');
+    expect(withPoints).toMatchObject(reviewed);
+    expect(
+      withPoints.changePoints.map((p) => [
+        p.decision,
+        p.functions.map((f) => [f.functionId, f.controlPath]),
+      ]),
+    ).toEqual([
+      ['test_again', [[eco.id, 'app']]],
+      ['no_new_test', []],
+    ]);
+    expect(await currentSet('ACU25X')).toMatchObject({ ...reviewed, changePoints: [] });
+    expect(await currentSet('ACK35D')).toMatchObject({ label: 'final', finalisedAt: null });
+
+    const shared = await currentSet('ACU50X');
+    expect(shared.label).toBe('develop');
+    expect((await currentSet('ACK50D')).id).toBe(shared.id);
+
+    // Recorded as Develop, then changed to Final.
+    const history = await db.catalogChange.findMany({
+      where: { class: { code: 'ACU35X' }, action: { in: ['recorded', 'finalised'] } },
+      orderBy: [{ at: 'asc' }, { id: 'asc' }],
+    });
+    expect(history.map((h) => [h.entityType, h.action])).toEqual([
+      ['class', 'recorded'],
+      ['class', 'recorded'],
+      ['configuration', 'finalised'],
+    ]);
+    expect(history[1]!.after).toMatchObject({ label: 'develop' });
+    expect(history[2]).toMatchObject({
+      modelCode: 'ACU**X',
+      entityId: withPoints.id,
+      before: { swIndoor: 'SW-4120', label: 'develop' },
+      after: {
+        label: 'final',
+        points: [
+          {
+            decision: 'test_again',
+            functions: [{ functionId: eco.id, name: 'Eco', controlPaths: ['app'] }],
+          },
+          { decision: 'no_new_test', functions: [] },
+        ],
+      },
+    });
   });
 });

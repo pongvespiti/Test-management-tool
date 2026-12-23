@@ -1,11 +1,17 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   catalogClassRow,
+  catalogFunctionRow,
   catalogModelRow,
   catalogPeriodRow,
   catalogSizeRow,
 } from '../../../test/unit/catalog-fixtures.js';
-import { assertClassUnused, assertModelUnused, assertSizeUnused } from './catalog-usage.js';
+import {
+  assertClassUnused,
+  assertFunctionUnused,
+  assertModelUnused,
+  assertSizeUnused,
+} from './catalog-usage.js';
 
 describe('what is in use', () => {
   const periods = [
@@ -41,9 +47,21 @@ describe('what is in use', () => {
     );
   });
 
+  it('counts the change points that name a function', () => {
+    const changePoints = [{ changePointId: 8 }, { changePointId: 9 }];
+    expect(() => assertFunctionUnused(catalogFunctionRow(1, { changePoints }))).toThrow(
+      expect.objectContaining({
+        code: 'CATALOG_IN_USE',
+        message: 'Function F1 is named by 2 change point(s): retire it instead',
+        details: { count: 2 },
+      }),
+    );
+  });
+
   it('lets go what nothing uses', () => {
     expect(() => assertSizeUnused(catalogSizeRow(25))).not.toThrow();
     expect(() => assertClassUnused(catalogClassRow(25))).not.toThrow();
+    expect(() => assertFunctionUnused(catalogFunctionRow(1))).not.toThrow();
     expect(() => assertModelUnused(catalogModelRow({}, [25]))).not.toThrow();
   });
 });

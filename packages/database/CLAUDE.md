@@ -26,7 +26,11 @@
   counts, decisions, changes and `function_ids` (a merge reads it); the file itself is not stored. What the last file said, next to the value of TMT:
   `catalog_models.workbook_sw_id|workbook_eeprom_id|workbook_fields` and `catalog_specs.workbook_value`;
   `catalog_models.missing_since_import_id`; `catalog_classes.is_reference`, at most one per model by the partial unique
-  index `catalog_classes_reference_key`; `import_id` on periods and history rows).
+  index `catalog_classes_reference_key`; `import_id` on periods and history rows),
+  `20261226000000_catalog_change_point_values` (round 4b: only new enum values of the history) and
+  `20261226010000_catalog_change_points` (`catalog_configurations.finalised_at|finalised_by_id` = change points reviewed, by a
+  check only on a Final set; `catalog_change_points`, withdrawn with `withdrawn_at` and not deleted;
+  `catalog_change_point_functions` = function and control path, keeps the function from being deleted).
 - JSON columns used for presentation data: `projects.device_table_settings`, `projects.release_gate`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`

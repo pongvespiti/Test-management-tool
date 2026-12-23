@@ -10,6 +10,7 @@ import {
 } from '@tmt/shared';
 import type { AuthUser } from '../../common/types/auth.js';
 import { PrismaService, type Db, type Tx } from '../../prisma/prisma.service.js';
+import { moveFunctionInPoints } from './catalog-change-point-write.js';
 import { mergedRow } from './catalog-change-rows.js';
 import { toCatalogFunctionDTO } from './catalog-function.mapper.js';
 import {
@@ -55,8 +56,8 @@ export class CatalogFunctionMergeService {
   }
 
   /**
-   * The values and workbook headers of the duplicate, and its own name, go to the target; then the
-   * duplicate is removed. Answers with the target.
+   * The values, change points and workbook headers of the duplicate, and its own name, go to the
+   * target; then the duplicate is removed. Answers with the target.
    */
   async merge(
     me: AuthUser,
@@ -96,6 +97,7 @@ export class CatalogFunctionMergeService {
       );
       await writeSpecs(tx, me.id, targetId, specs.target, writes);
       await tx.catalogSpec.deleteMany({ where: { functionId: fromId } });
+      await moveFunctionInPoints(tx, me.id, fromId, targetId);
       await moveHeaders(tx, duplicate, targetId);
       if (lastImport && lastFile === 'duplicate') {
         const functionIds = lastImport.functionIds.map((id) => (id === fromId ? targetId : id));

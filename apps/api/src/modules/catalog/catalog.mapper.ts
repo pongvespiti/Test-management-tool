@@ -10,18 +10,29 @@ import {
   type CatalogModelDetailDTO,
   type CatalogModelDTO,
   type CatalogPeriodDTO,
+  type CatalogPeriodSetDTO,
   type CatalogSetClassDTO,
   type CatalogSetDetailDTO,
   type CatalogSetDTO,
   type CatalogSizeDTO,
 } from '@tmt/shared';
 import { dateOnly, iso } from '../../common/users/user-refs.js';
+import { changePointCounts, toCatalogChangePointDTO } from './catalog-change-point.mapper.js';
+import type { ChangePointRow } from './catalog-change-points.queries.js';
 import type { HistoryRow } from './catalog-history.queries.js';
-import type { ClassOfSetRow } from './catalog-sets.queries.js';
+import type { ClassOfSetRow, ReviewedSetRow } from './catalog-sets.queries.js';
 import type { ClassRow, ModelDetailRow, ModelRow, PeriodRow, SizeRow } from './catalog.queries.js';
 
 export function toCatalogSetDTO(set: CatalogConfiguration): CatalogSetDTO {
   return { id: set.id, ...catalogIdsOf(set), label: set.label };
+}
+
+function toCatalogPeriodSetDTO(set: PeriodRow['configuration']): CatalogPeriodSetDTO {
+  return {
+    ...toCatalogSetDTO(set),
+    finalisedAt: iso(set.finalisedAt),
+    changePointCounts: changePointCounts(set.changePoints),
+  };
 }
 
 function toCatalogSetClassDTO(c: ClassOfSetRow): CatalogSetClassDTO {
@@ -35,16 +46,21 @@ function toCatalogSetClassDTO(c: ClassOfSetRow): CatalogSetClassDTO {
   };
 }
 
-/** `classes`: all that have or had the set. */
+/** `classes`: all that have or had the set; `points`: those that are not withdrawn, in order. */
 export function toCatalogSetDetailDTO(
-  set: CatalogConfiguration,
+  set: ReviewedSetRow,
   classes: readonly ClassOfSetRow[],
+  points: readonly ChangePointRow[],
 ): CatalogSetDetailDTO {
   const usesItNow = (c: ClassOfSetRow) => c.periods.some((p) => p.validTo === null);
   return {
     ...toCatalogSetDTO(set),
     currentClasses: classes.filter(usesItNow).map(toCatalogSetClassDTO),
     pastClasses: classes.filter((c) => !usesItNow(c)).map(toCatalogSetClassDTO),
+    finalisedAt: iso(set.finalisedAt),
+    finalisedBy: set.finalisedBy,
+    changePoints: points.map(toCatalogChangePointDTO),
+    updatedAt: set.updatedAt.toISOString(),
   };
 }
 
@@ -55,7 +71,7 @@ const toImportRef = (i: CatalogImportRefDTO | null): CatalogImportRefDTO | null 
 export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {
   return {
     id: p.id,
-    set: toCatalogSetDTO(p.configuration),
+    set: toCatalogPeriodSetDTO(p.configuration),
     validFrom: dateOnly(p.validFrom),
     validTo: dateOnly(p.validTo),
     source: p.source,
@@ -67,7 +83,7 @@ export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {
 
 type ClassWithSets = CatalogClass & {
   size: { size: number };
-  periods: readonly Pick<PeriodRow, 'validTo' | 'configuration'>[];
+  periods: readonly { validTo: Date | null; configuration: CatalogConfiguration }[];
 };
 
 function toClassRef(c: ClassWithSets): CatalogClassRefDTO {

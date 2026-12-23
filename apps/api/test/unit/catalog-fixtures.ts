@@ -8,6 +8,7 @@ import {
   type CatalogSpecValue,
 } from '@tmt/shared';
 import { parseDateOnly } from '../../src/common/users/user-refs.js';
+import type { ChangePointRow } from '../../src/modules/catalog/catalog-change-points.queries.js';
 import type { CatalogChangeRow } from '../../src/modules/catalog/catalog-change-rows.js';
 import type { FunctionRow } from '../../src/modules/catalog/catalog-function.queries.js';
 import type { CatalogHistoryService } from '../../src/modules/catalog/catalog-history.service.js';
@@ -103,6 +104,8 @@ export function catalogSetRow(
     eepromIndoor: '',
     eepromOutdoor: '',
     label: 'develop',
+    finalisedAt: null,
+    finalisedById: null,
     correctedToId: null,
     ...AUDIT,
     ...overrides,
@@ -127,7 +130,7 @@ export function catalogPeriodRow(
     import: null,
     ...AUDIT,
     createdBy: BOB,
-    configuration: catalogSetRow(setId),
+    configuration: { ...catalogSetRow(setId), changePoints: [] },
   };
 }
 
@@ -146,8 +149,37 @@ export function catalogFunctionRow(id: number, overrides: Partial<FunctionRow> =
     retiredAt: null,
     ...AUDIT,
     specs: [],
+    changePoints: [],
     _count: { headers: 0 },
     updatedBy: BOB,
+    ...overrides,
+  };
+}
+
+/** Point `id` at place `id`: App of `functions` (see `catalogFunctionRow`), decided by Bob. */
+export function catalogChangePointRow(
+  id: number,
+  functions: readonly FunctionRow[] = [],
+  overrides: Partial<ChangePointRow> = {},
+): ChangePointRow {
+  return {
+    id,
+    configurationId: 2,
+    text: `Change ${id}`,
+    decision: 'test_again',
+    reason: `Reason ${id}`,
+    sortOrder: id,
+    decidedById: BOB.id,
+    decidedBy: BOB,
+    decidedAt: T0,
+    withdrawnAt: null,
+    ...AUDIT,
+    functions: functions.map((fn) => ({
+      changePointId: id,
+      functionId: fn.id,
+      controlPath: 'app',
+      function: fn,
+    })),
     ...overrides,
   };
 }

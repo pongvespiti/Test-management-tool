@@ -9,6 +9,8 @@ const FUNCTION_INCLUDE = {
     select: { modelId: true },
     distinct: ['modelId'],
   },
+  // One row per change point, whichever path it names.
+  changePoints: { select: { changePointId: true }, distinct: ['changePointId'] },
   _count: { select: { headers: true } },
   updatedBy: { select: { id: true, username: true, displayName: true } },
 } satisfies Prisma.CatalogFunctionInclude;

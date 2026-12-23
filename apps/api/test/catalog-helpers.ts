@@ -16,6 +16,10 @@ export async function catalogSnapshot({ prisma: { db } }: TestApp) {
     sizes: await db.catalogSize.findMany(byId),
     sets: await db.catalogConfiguration.findMany(byId),
     periods: await db.catalogClassConfiguration.findMany(byId),
+    changePoints: await db.catalogChangePoint.findMany(byId),
+    changePointFunctions: await db.catalogChangePointFunction.findMany({
+      orderBy: [{ changePointId: 'asc' }, { functionId: 'asc' }, { controlPath: 'asc' }],
+    }),
     functions: await db.catalogFunction.findMany(byId),
     headers: await db.catalogFunctionHeader.findMany({ orderBy: { headerKey: 'asc' } }),
     specs: await db.catalogSpec.findMany(byId),
@@ -49,4 +53,24 @@ export async function waitForBlocked(t: TestApp, count = 1): Promise<void> {
     await new Promise((done) => setTimeout(done, 20));
   }
   throw new Error(`fewer than ${count} requests are waiting`);
+}
+
+export type Send = () => PromiseLike<Response>;
+type Locker = Parameters<Parameters<TestApp['prisma']['db']['$transaction']>[0]>[0];
+
+/** Sends the requests while `hold` keeps a lock they all need; they get it in this order. */
+export async function queued(
+  t: TestApp,
+  hold: (tx: Locker) => Promise<unknown>,
+  sends: Send[],
+): Promise<Response[]> {
+  const replies: Promise<Response>[] = [];
+  await t.prisma.db.$transaction(async (tx) => {
+    await hold(tx);
+    for (const send of sends) {
+      replies.push(Promise.resolve(send()));
+      await waitForBlocked(t, replies.length);
+    }
+  });
+  return Promise.all(replies);
 }

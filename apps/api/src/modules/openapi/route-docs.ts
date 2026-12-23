@@ -1788,7 +1788,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'GET /api/v1/catalog/models/{modelId}': {
     tag: 'Product catalog',
     summary: 'One model with its classes',
-    notes: '`periods` of a class: every set it had, newest first, with the days it was used.',
+    notes:
+      '`periods` of a class: every set it had, newest first, with the days it was used. The set of a period also says when its change points were reviewed (`finalisedAt`, null = never) and how many there are by decision.',
     success: 200,
     response: 'CatalogModelDetailDTO',
   },
@@ -1874,6 +1875,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'GET /api/v1/catalog/configurations/{configurationId}': {
     tag: 'Product catalog',
     summary: 'One set of SW/EEPROM IDs with the classes that use it now and those that used it',
+    notes:
+      'With its change points. `finalisedAt` and no change point: nothing changed in the unit. No `finalisedAt`: nobody reviewed what changed.',
     success: 200,
     response: 'CatalogSetDetailDTO',
   },
@@ -1881,7 +1884,31 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Put a wrong SW/EEPROM ID or start date right',
     notes:
-      'Changes every period of the classes in `classIds` that has this set; other classes keep it. `period` gives one of these periods another start and moves the end of the one before it. Answers with the right set. 409 `CATALOG_SET_LABEL` names the label the right set has: send it as `label` to accept it.',
+      'Changes every period of the classes in `classIds` that has this set; other classes keep it. `period` gives one of these periods another start and moves the end of the one before it. Answers with the right set. 409 `CATALOG_SET_LABEL` names the label the right set has: send it as `label` to accept it. A right set that is new, or that was itself corrected away, takes the label, the review and copies of the change points of the wrong one; a set that is in use keeps its own.',
+    success: 200,
+    response: 'CatalogSetDetailDTO',
+  },
+  'POST /api/v1/catalog/configurations/{configurationId}/finalise': {
+    tag: 'Product catalog',
+    summary: 'Change a set of SW/EEPROM IDs from Develop to Final',
+    notes:
+      'For every class that uses the set. Send what changed in the unit as `points`, each tested again (with at least one function) or not, or `nothingChanged`. IDs, periods and spec stay. 409 `CATALOG_CHANGED` with who and when: `updatedAt` is not the one you read, a class that is not in `classIds` uses the set now, the set was corrected away, or a function was deleted or merged.',
+    success: 200,
+    response: 'CatalogSetDetailDTO',
+  },
+  'PUT /api/v1/catalog/configurations/{configurationId}/change-points': {
+    tag: 'Product catalog',
+    summary: 'Edit the change points of a set that was changed to Final',
+    notes:
+      'The whole list in its order: a point with an `id` is changed, one without is new, and one that is not sent is withdrawn. A list that is the same changes nothing. 422 `CATALOG_FUNCTION_RETIRED` only for a function or control path that a point did not have.',
+    success: 200,
+    response: 'CatalogSetDetailDTO',
+  },
+  'POST /api/v1/catalog/configurations/{configurationId}/back-to-develop': {
+    tag: 'Product catalog',
+    summary: 'Change a set of SW/EEPROM IDs from Final back to Develop',
+    notes:
+      'Its change points are withdrawn: the next change to Final starts with an empty list. Also for a set that was recorded as Final.',
     success: 200,
     response: 'CatalogSetDetailDTO',
   },
@@ -1945,7 +1972,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'DELETE /api/v1/catalog/functions/{functionId}': {
     tag: 'Product catalog',
     summary: 'Delete a function that nothing uses',
-    notes: '409 `CATALOG_IN_USE` with a known spec value or a workbook header. Retire it instead.',
+    notes:
+      '409 `CATALOG_IN_USE` with a known spec value or a workbook header, or when a change point names it, also a withdrawn one. Retire it instead.',
     success: 204,
     response: 'void',
   },
@@ -1974,7 +2002,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Merge a duplicate (`fromId`) into this function',
     notes:
-      'Spec values, workbook headers and the name of the duplicate go to this function; the duplicate is removed. A known value beats unknown; 422 `CATALOG_MERGE_CHOICES` with the list until `choices` names the value to keep where two known values differ.',
+      'Spec values, change points, workbook headers and the name of the duplicate go to this function; the duplicate is removed. A known value beats unknown; 422 `CATALOG_MERGE_CHOICES` with the list until `choices` names the value to keep where two known values differ.',
     success: 200,
     response: 'CatalogFunctionDTO',
   },
@@ -2050,7 +2078,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'History of the catalog, newest first',
     notes:
-      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. The rows saved together share an `operationId`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
+      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. Change to Final, edited change points and Back to Develop (`entityType` `configuration`) have one row per class that uses or used the set, with its change points before and after. The rows saved together share an `operationId`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
     success: 200,
     response: 'CatalogHistoryEntryDTO[]',
   },

@@ -1,11 +1,25 @@
 /** Fictional AC models for `pnpm db:seed`. Nothing here comes from a real product. */
-import type { CatalogMarketStatus, CatalogSetDTO, CatalogSpecValue } from '@tmt/shared';
+import type {
+  CatalogChangeDecision,
+  CatalogControlPath,
+  CatalogMarketStatus,
+  CatalogSetDTO,
+  CatalogSpecValue,
+} from '@tmt/shared';
 
 export const DEMO_SIZES: readonly number[] = [18, 20, 22, 25, 35, 50, 60, 71];
 
 /** A set a class uses from `validFrom` on (null = not known) until the next one of its list. */
 export interface DemoSet extends Omit<CatalogSetDTO, 'id'> {
   validFrom: string | null;
+}
+
+export interface DemoChangePoint {
+  text: string;
+  decision: CatalogChangeDecision;
+  reason: string;
+  /** Names of `DEMO_FUNCTION_GROUPS`. */
+  functions: readonly { name: string; controlPaths: readonly CatalogControlPath[] }[];
 }
 
 export interface DemoModel {
@@ -29,6 +43,9 @@ const demoSet = (
   label: DemoSet['label'],
   validFrom: string | null,
 ): DemoSet => ({ swIndoor, swOutdoor, eepromIndoor, eepromOutdoor, label, validFrom });
+
+/** Develop, and used by classes of two models: Change to Final names both. */
+const SHARED_DEVELOP_SET = demoSet(['SW-4122', '', 'EE-2218', ''], 'develop', '2026-12-08');
 
 export const DEMO_MODELS: readonly DemoModel[] = [
   {
@@ -61,8 +78,9 @@ export const DEMO_MODELS: readonly DemoModel[] = [
     sizes: [20, 25, 35, 50, 60],
     referenceSize: 35,
     classSets: {
-      // The same indoor SW as ACU35X.
+      // The same indoor SW as ACU35X. Recorded as Final, so its change points were not reviewed.
       35: [demoSet(['SW-4120', 'SW-5118', 'EE-2207', 'EE-3305'], 'final', null)],
+      50: [SHARED_DEVELOP_SET],
     },
   },
   { code: 'ACR**J', markets: ['TW'], marketStatus: 'current', gen: 'Gen 3', sizes: [22, 35, 71] },
@@ -75,15 +93,37 @@ export const DEMO_MODELS: readonly DemoModel[] = [
     sizes: [25, 35, 50, 60],
     referenceSize: 35,
     classStatus: { 60: 'new' },
-    // Class 60 has none.
+    // Class 60 has none. The current sets of 25 and 35 are Final (`DEMO_REVIEWS`).
     classSets: {
-      25: [demoSet(['SW-4121', 'SW-5120', 'EE-2210', 'EE-3310'], 'final', '2026-12-18')],
+      25: [demoSet(['SW-4121', 'SW-5120', 'EE-2210', 'EE-3310'], 'develop', '2026-12-18')],
       35: [
         demoSet(['SW-4119', 'SW-5119', 'EE-2213', 'EE-3310'], 'develop', '2026-11-14'),
-        demoSet(['SW-4120', 'SW-5120', 'EE-2214', 'EE-3310'], 'final', '2026-11-26'),
+        demoSet(['SW-4120', 'SW-5120', 'EE-2214', 'EE-3310'], 'develop', '2026-11-26'),
       ],
-      50: [demoSet(['SW-4122', '', 'EE-2218', ''], 'develop', '2026-12-08')],
+      50: [SHARED_DEVELOP_SET],
     },
+  },
+];
+
+/** Classes whose current set is changed from Develop to Final; no points = nothing changed. */
+export const DEMO_REVIEWS: readonly { classCode: string; points: readonly DemoChangePoint[] }[] = [
+  { classCode: 'ACU25X', points: [] },
+  {
+    classCode: 'ACU35X',
+    points: [
+      {
+        text: 'Eco can now be switched on from the app. Before, the app could only read it.',
+        decision: 'test_again',
+        reason: 'The app sends a new command.',
+        functions: [{ name: 'Eco', controlPaths: ['app'] }],
+      },
+      {
+        text: 'Indoor fan speed was tuned.',
+        decision: 'no_new_test',
+        reason: 'Does not touch the app or the Wi-Fi adapter.',
+        functions: [],
+      },
+    ],
   },
 ];
 

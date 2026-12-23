@@ -26,7 +26,7 @@ export function toCatalogFunctionDTO(f: FunctionRow): CatalogFunctionDTO {
     ...toCatalogFunctionRefDTO(f),
     retiredAt: iso(f.retiredAt),
     modelCount: f.specs.length,
-    deletable: f.specs.length === 0 && f._count.headers === 0,
+    deletable: f.specs.length === 0 && f._count.headers === 0 && f.changePoints.length === 0,
     updatedAt: f.updatedAt.toISOString(),
   };
 }

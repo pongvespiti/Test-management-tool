@@ -1,10 +1,32 @@
 import type { CatalogConfiguration, Prisma } from '@tmt/database';
 import { CATALOG_SET_LABEL_CLASSES, type CatalogIds } from '@tmt/shared';
-import type { Db } from '../../prisma/prisma.service.js';
+import type { Db, Tx } from '../../prisma/prisma.service.js';
 import { setNotFound } from './catalog.errors.js';
+import { lockClasses } from './catalog.queries.js';
 
 export async function loadSet(db: Db, id: number): Promise<CatalogConfiguration> {
   const set = await db.catalogConfiguration.findUnique({ where: { id } });
+  if (!set) throw setNotFound();
+  return set;
+}
+
+const USER = { select: { id: true, username: true, displayName: true } } as const;
+
+const REVIEWED_SET_INCLUDE = {
+  finalisedBy: USER,
+  updatedBy: USER,
+} satisfies Prisma.CatalogConfigurationInclude;
+
+/** A set with who reviewed its change points and who changed it last. */
+export type ReviewedSetRow = Prisma.CatalogConfigurationGetPayload<{
+  include: typeof REVIEWED_SET_INCLUDE;
+}>;
+
+export async function loadReviewedSet(db: Db, id: number): Promise<ReviewedSetRow> {
+  const set = await db.catalogConfiguration.findUnique({
+    where: { id },
+    include: REVIEWED_SET_INCLUDE,
+  });
   if (!set) throw setNotFound();
   return set;
 }
@@ -36,6 +58,20 @@ export function loadClassesOfSet(db: Db, configurationId: number): Promise<Class
   });
 }
 
+/** Locks every class that has or had the set, with its model. Call it after `lockSets`. */
+export async function lockClassesOfSet(tx: Tx, configurationId: number): Promise<void> {
+  const classes = await tx.catalogClass.findMany({
+    where: { periods: { some: { configurationId } } },
+    select: { id: true },
+  });
+  if (classes.length > 0) {
+    await lockClasses(
+      tx,
+      classes.map((c) => c.id),
+    );
+  }
+}
+
 /** How many classes use the set now and the codes of the first few. */
 export async function loadSetUsers(
   db: Db,
@@ -54,7 +90,10 @@ export async function loadSetUsers(
   };
 }
 
-/** Who last changed the sets of one of the classes, or deleted it, and when. */
+/**
+ * Who last changed the sets of one of the classes, or deleted it, and when. A new label or new
+ * change points leave the class with the same set, so they are not looked at.
+ */
 export function loadLastSetChange(db: Db, classIds: readonly number[]) {
   return db.catalogChange.findFirst({
     where: {
@@ -62,7 +101,7 @@ export function loadLastSetChange(db: Db, classIds: readonly number[]) {
       entityId: { in: [...classIds] },
       action: { in: ['recorded', 'corrected', 'deleted'] },
     },
-    select: { at: true, user: { select: { id: true, username: true, displayName: true } } },
+    select: { at: true, user: USER },
     orderBy: [{ at: 'desc' }, { id: 'desc' }],
   });
 }

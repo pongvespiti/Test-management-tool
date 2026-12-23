@@ -15,6 +15,7 @@ import type {
   AttachmentEntityType,
   AttachmentRole,
   CatalogAction,
+  CatalogChangeDecision,
   CatalogChangeSource,
   CatalogControlPath,
   CatalogEntityType,
@@ -2273,6 +2274,47 @@ export interface CatalogSetDTO extends CatalogIds {
   label: CatalogSetLabel;
 }
 
+/** Change points by decision. */
+export type CatalogChangePointCounts = Record<CatalogChangeDecision, number>;
+
+/**
+ * The set of a period. Final with `finalisedAt` and only zeros: "Nothing changed in the unit" was
+ * ticked. Final without `finalisedAt`: nobody reviewed what changed.
+ */
+export interface CatalogPeriodSetDTO extends CatalogSetDTO {
+  /** When the change points were reviewed; null = no review, and then there are none. */
+  finalisedAt: string | null;
+  changePointCounts: CatalogChangePointCounts;
+}
+
+/** A function a change point touches, in at least one control path (app before remote). */
+export interface CatalogTouchedFunction {
+  functionId: number;
+  controlPaths: CatalogControlPath[];
+}
+
+/** With what the page shows of it, because the lists of functions leave retired ones out. */
+export interface CatalogChangePointFunctionDTO extends CatalogTouchedFunction {
+  name: string;
+  nameTh: string | null;
+  groupName: string;
+  /** It may stay in the point, but cannot be added to another one. */
+  retired: boolean;
+}
+
+/** Something that changed in the unit while the set was Develop. */
+export interface CatalogChangePointDTO {
+  id: number;
+  text: string;
+  decision: CatalogChangeDecision;
+  reason: string;
+  /** In the order of `compareCatalogFunctions`; empty only for `no_new_test`. */
+  functions: CatalogChangePointFunctionDTO[];
+  /** Who gave the decision as it is now, and when. */
+  decidedBy: UserRef | null;
+  decidedAt: string;
+}
+
 /** A class (one size) as the model list shows it; `marketStatus` null = as the model. */
 export interface CatalogClassRefDTO {
   id: number;
@@ -2294,7 +2336,7 @@ export interface CatalogClassRefDTO {
  */
 export interface CatalogPeriodDTO {
   id: number;
-  set: CatalogSetDTO;
+  set: CatalogPeriodSetDTO;
   /** Calendar date `YYYY-MM-DD`; null = start not known (always before the other periods). */
   validFrom: string | null;
   /** First day that no longer counts; null = in use now. */
@@ -2375,6 +2417,13 @@ export interface CatalogSetDetailDTO extends CatalogSetDTO {
   currentClasses: CatalogSetClassDTO[];
   /** Classes that used it and use another one now; none of `currentClasses` is repeated here. */
   pastClasses: CatalogSetClassDTO[];
+  /** When and by whom the change points were reviewed; null = no review (or the account is gone). */
+  finalisedAt: string | null;
+  finalisedBy: UserRef | null;
+  /** Those that are not withdrawn, in order; empty with `finalisedAt` = nothing changed. */
+  changePoints: CatalogChangePointDTO[];
+  /** Send it back with Change to Final, Edit change points and Back to Develop. */
+  updatedAt: string;
 }
 
 /** A size of the shared list that classes are made of. */
@@ -2410,6 +2459,16 @@ export interface CatalogHistoryValues extends Partial<CatalogIds> {
   sortOrder?: number;
   /** A spec row: the changed cells, in the same order in `before` and `after`. */
   cells?: CatalogHistoryCell[];
+  /** A set row (`catalogReviewValues`): its change points; missing = no review. */
+  points?: CatalogHistoryPoint[];
+}
+
+/** A change point in the history, with the function names as they were. */
+export interface CatalogHistoryPoint {
+  text: string;
+  decision: CatalogChangeDecision;
+  reason: string;
+  functions: (CatalogTouchedFunction & { name: string })[];
 }
 
 /** One changed spec cell; the name is copied, so it stays readable after a rename, merge or delete. */
@@ -2433,6 +2492,12 @@ export interface CatalogHistoryCell {
  *
  * `entityType` `spec`: one `updated` row per save, `entityId` = `modelId`, both hold `cells`. A
  * merge of functions adds one per changed model: the duplicate goes from its value to `unknown`.
+ *
+ * `entityType` `configuration` (`entityId` the set): `finalised`, `points_changed`, `reopened`, one row
+ * per class that uses or used the set, with its `classId`, `modelId` and `modelCode`; a set no class
+ * ever used gets one row without them. Both sides hold the four IDs, `label` and `points`
+ * (`catalogReviewValues`); a side without `points` had no review. `reason` is that of the edit or of
+ * Back to Develop, null for `finalised`; the points have their own.
  *
  * Rows of an Excel import have `source` `workbook` and `import`; all rows of one import have one
  * `operationId`, and the spec cells of a model are in one row.
@@ -2503,7 +2568,7 @@ export interface CatalogSizeTakenDetails {
 export interface CatalogInUseDetails {
   /**
    * A size: the models that use it. A model: its classes with a set. A class: its periods. A
-   * function: the spec values and workbook headers it has.
+   * function: the spec values, workbook headers or change points it has.
    */
   count: number;
 }
@@ -2677,6 +2742,9 @@ export interface OptionsDTO {
       maxSearch: number;
       /** Most ticked models Compare functions shows side by side; a group has no limit. */
       maxCompareModels: number;
+      /** Longest text of a change point (its reason: `maxReason`) and most points of one set. */
+      maxChangePointText: number;
+      maxChangePoints: number;
       /** Most cells one save of the spec of several models may change. */
       maxBulkSpecChanges: number;
     };
@@ -2712,6 +2780,8 @@ export interface OptionValuesDTO {
   catalogFitments: CatalogFitment[];
   /** Labels of an SW/EEPROM set. */
   catalogSetLabels: CatalogSetLabel[];
+  /** Decisions of a change point. */
+  catalogChangeDecisions: CatalogChangeDecision[];
   /** Spec values and control paths of a unit function, in display order. */
   catalogSpecValues: CatalogSpecValue[];
   catalogControlPaths: CatalogControlPath[];

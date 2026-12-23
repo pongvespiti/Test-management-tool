@@ -27,6 +27,10 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `changedIds`, `matchCatalogIds`), `dates.ts` (calendar dates as text, `latestCalendarDate` = UTC+14), `periods.ts`
   (`recordCatalogPeriod`, `correctCatalogPeriods` return the wanted periods of a class; `catalogPeriodWrites` the writes in
   an order in which periods never overlap; a changed set or start gets a new period id).
+- Change to Final (`schemas/catalog-change-points.ts`, `logic/catalog/change-points.ts`): `changePointEffect` (what has to be
+  tested again; Test again beats No new test, the only place that decides it), `checkCatalogChangePoints` (what is missing;
+  the request schemas use the same rules), `catalogReviewValues` (before and after of the history: no `points` = no review,
+  empty = nothing changed).
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).

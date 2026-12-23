@@ -59,6 +59,40 @@ export function functionValues({
   return { name, nameTh, groupName };
 }
 
+export type ReviewAction = Extract<CatalogAction, 'finalised' | 'points_changed' | 'reopened'>;
+
+interface ReviewedClass extends Pick<CatalogClass, 'id' | 'modelId'> {
+  model: Pick<CatalogModel, 'code'>;
+}
+
+/**
+ * A change of the label or the change points of a set: one row for each class that has or had it,
+ * so the history of a class shows it; without a class one row for the set alone.
+ */
+export function reviewRows(
+  setId: number,
+  classes: readonly ReviewedClass[],
+  change: Pick<CatalogChangeRow, 'before' | 'after' | 'reason'> & { action: ReviewAction },
+): [CatalogChangeRow, ...CatalogChangeRow[]] {
+  const row = (cls: ReviewedClass | null): CatalogChangeRow => ({
+    entityType: 'configuration',
+    entityId: setId,
+    modelId: cls?.modelId ?? null,
+    modelCode: cls?.model.code ?? null,
+    classId: cls?.id ?? null,
+    ...change,
+  });
+  const [first, ...others] = classes;
+  return first ? [row(first), ...others.map(row)] : [row(null)];
+}
+
+/** The classes of a change as its line in the activity log names them. */
+export function namedClasses(codes: readonly string[]): string {
+  const [first] = codes;
+  if (first === undefined) return 'no class';
+  return codes.length === 1 ? `class ${first}` : `${codes.length} classes`;
+}
+
 /** One row for a save of the spec of a model; `before` and `after` hold the cells in one order. */
 export function specRow(
   { id, code }: Pick<CatalogModel, 'id' | 'code'>,

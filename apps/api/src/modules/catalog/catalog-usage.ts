@@ -26,12 +26,19 @@ export function assertModelUnused({ code, classes }: ModelDetailRow): void {
   }
 }
 
-/** A function with a known spec value, or one that a workbook header stands for. */
-export function assertFunctionUnused({ name, specs, _count }: FunctionRow): void {
+/**
+ * A function with a known spec value, one that a workbook header stands for, or one that a change
+ * point names, also a withdrawn one.
+ */
+export function assertFunctionUnused({ name, specs, changePoints, _count }: FunctionRow): void {
   if (specs.length > 0) {
     throw inUse(`Function ${name} has a spec in ${specs.length} model(s)`, specs.length);
   }
   if (_count.headers > 0) {
     throw inUse(`Function ${name} is used by the Excel import`, _count.headers);
+  }
+  if (changePoints.length > 0) {
+    const count = changePoints.length;
+    throw inUse(`Function ${name} is named by ${count} change point(s)`, count);
   }
 }

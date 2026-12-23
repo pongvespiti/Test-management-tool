@@ -9,6 +9,7 @@ import type {
   CatalogHistoryEntryDTO,
   CatalogModelDetailDTO,
   CatalogModelDTO,
+  CatalogSetDetailDTO,
   CatalogSizeDTO,
   MeDTO,
 } from '@tmt/shared';
@@ -81,8 +82,10 @@ afterAll(() => t.close());
 
 /** Letters no other test uses, so that codes of different tests never meet. */
 let prefixNo = 0;
-const prefix = () =>
-  `Q${String.fromCharCode(65 + Math.floor(prefixNo / 26), 65 + (prefixNo++ % 26))}`;
+function prefix(): string {
+  const n = prefixNo++;
+  return `Q${String.fromCharCode(...[676, 26, 1].map((place) => 65 + (Math.floor(n / place) % 26)))}`;
+}
 
 /** A size no other test uses (tests with sizes of their own stay below 200). */
 let sizeNo = 200;
@@ -179,13 +182,21 @@ describe('an empty database', () => {
 });
 
 describe('rights', () => {
+  interface TargetSet {
+    classId: number;
+    setId: number;
+    updatedAt: string;
+  }
+
   interface Target {
     model: CatalogModelDetailDTO;
     classId: number;
     usedSizeId: number;
     freeSizeId: number;
-    /** A class with a set, of a model of its own: neither can be deleted. */
-    withSet: { classId: number; setId: number };
+    /** A class with a Develop set, of a model of its own: neither can be deleted. */
+    withSet: TargetSet;
+    /** The same with a set that was changed to Final. */
+    finalSet: TargetSet;
     /** Two functions that nothing uses. */
     fn: CatalogFunctionDTO;
     duplicate: CatalogFunctionDTO;
@@ -197,24 +208,38 @@ describe('rights', () => {
       201,
     );
 
+  /** A Develop set of a class of a new model. */
+  async function addSet(size: number): Promise<TargetSet> {
+    const { classes } = await addModel(`${prefix()}**X`, size);
+    const url = `/catalog/classes/${classes[0]!.id}/configurations`;
+    const cls = expectBody<CatalogClassDTO>(await lead.post(url, setBody(`SW-${prefix()}`)), 201);
+    return readSet(cls.id, cls.currentSet!.id);
+  }
+
+  async function readSet(classId: number, setId: number): Promise<TargetSet> {
+    const res = await lead.get(`/catalog/configurations/${setId}`);
+    const { updatedAt } = expectBody<CatalogSetDetailDTO>(res, 200);
+    return { classId, setId, updatedAt };
+  }
+
+  async function addFinalSet(size: number): Promise<TargetSet> {
+    const { classId, setId, updatedAt } = await addSet(size);
+    const body = { nothingChanged: true, classIds: [classId], updatedAt };
+    expectBody(await lead.post(`/catalog/configurations/${setId}/finalise`, body), 200);
+    return readSet(classId, setId);
+  }
+
   async function newTarget(): Promise<Target> {
     const used = await addSize();
     const free = await addSize();
     const model = await addModel(`${prefix()}**X`, used.size);
-    const { classes } = await addModel(`${prefix()}**X`, used.size);
-    const { id, currentSet } = expectBody<CatalogClassDTO>(
-      await lead.post(
-        `/catalog/classes/${classes[0]!.id}/configurations`,
-        setBody(`SW-${prefix()}`),
-      ),
-      201,
-    );
     return {
       model,
       classId: model.classes[0]!.id,
       usedSizeId: used.id,
       freeSizeId: free.id,
-      withSet: { classId: id, setId: currentSet!.id },
+      withSet: await addSet(used.size),
+      finalSet: await addFinalSet(used.size),
       fn: await addFunction(),
       duplicate: await addFunction(),
     };
@@ -266,6 +291,35 @@ describe('rights', () => {
           ...setIds(`SW-${prefix()}`),
           classIds: [classId],
           reason: 'Read again',
+        }),
+    ],
+    [
+      'change a set to Final',
+      200,
+      (c, { withSet: { classId, setId, updatedAt } }) =>
+        c.post(`/catalog/configurations/${setId}/finalise`, {
+          nothingChanged: true,
+          classIds: [classId],
+          updatedAt,
+        }),
+    ],
+    [
+      'edit change points',
+      200,
+      (c, { finalSet: { setId, updatedAt } }) =>
+        c.put(`/catalog/configurations/${setId}/change-points`, {
+          points: [{ text: 'Fan', decision: 'no_new_test', reason: 'Same air', functions: [] }],
+          reason: 'Forgotten',
+          updatedAt,
+        }),
+    ],
+    [
+      'change a set back to Develop',
+      200,
+      (c, { finalSet: { setId, updatedAt } }) =>
+        c.post(`/catalog/configurations/${setId}/back-to-develop`, {
+          reason: 'Not yet',
+          updatedAt,
         }),
     ],
     ['add size', 201, (c) => c.post('/catalog/sizes', { size: sizeNo++ })],

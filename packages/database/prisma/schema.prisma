@@ -361,6 +361,10 @@ model User {
   catalogSpecsCreated     CatalogSpec[]     @relation("CatalogSpecCreatedBy")
   catalogSpecsUpdated     CatalogSpec[]     @relation("CatalogSpecUpdatedBy")
   catalogImports          CatalogImport[]
+  catalogSetsFinalised    CatalogConfiguration[] @relation("CatalogConfigurationFinalisedBy")
+  catalogPointsDecided    CatalogChangePoint[]   @relation("CatalogChangePointDecidedBy")
+  catalogPointsCreated    CatalogChangePoint[]   @relation("CatalogChangePointCreatedBy")
+  catalogPointsUpdated    CatalogChangePoint[]   @relation("CatalogChangePointUpdatedBy")
 
   @@map("users")
 }
@@ -1703,6 +1707,7 @@ enum CatalogEntityType {
   size
   function
   spec
+  configuration
 
   @@map("catalog_entity_type")
 }
@@ -1716,6 +1721,9 @@ enum CatalogAction {
   recorded
   corrected
   merged
+  finalised
+  points_changed
+  reopened
 
   @@map("catalog_action")
 }
@@ -1757,6 +1765,14 @@ enum CatalogSetLabel {
   final
 
   @@map("catalog_set_label")
+}
+
+/// What a change point asks for.
+enum CatalogChangeDecision {
+  test_again
+  no_new_test
+
+  @@map("catalog_change_decision")
 }
 
 enum CatalogPeriodSource {
@@ -1879,6 +1895,10 @@ model CatalogConfiguration {
   eepromIndoor  String          @default("") @map("eeprom_indoor")
   eepromOutdoor String          @default("") @map("eeprom_outdoor")
   label         CatalogSetLabel
+  /// When the change points were reviewed; null = no review. The migration adds a check that only a
+  /// Final set has one.
+  finalisedAt   DateTime?       @map("finalised_at") @db.Timestamptz(6)
+  finalisedById Int?            @map("finalised_by_id")
   /// The right set, when this one was a wrong record and nothing uses it any more.
   correctedToId Int?            @map("corrected_to_id")
   createdById   Int?            @map("created_by_id")
@@ -1889,13 +1909,58 @@ model CatalogConfiguration {
   createdBy User? @relation("CatalogConfigurationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("CatalogConfigurationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  finalisedBy   User?                       @relation("CatalogConfigurationFinalisedBy", fields: [finalisedById], references: [id], onDelete: SetNull)
   correctedTo   CatalogConfiguration?       @relation("CatalogConfigurationCorrection", fields: [correctedToId], references: [id], onDelete: SetNull)
   correctedFrom CatalogConfiguration[]      @relation("CatalogConfigurationCorrection")
   periods       CatalogClassConfiguration[]
+  changePoints  CatalogChangePoint[]
 
   @@unique([swIndoor, swOutdoor, eepromIndoor, eepromOutdoor], map: "catalog_configurations_ids_key")
   @@index([swIndoor])
   @@map("catalog_configurations")
+}
+
+/// Something that changed in the unit while the set was Develop, and whether it is tested again.
+model CatalogChangePoint {
+  id              Int                   @id @default(autoincrement())
+  configurationId Int                   @map("configuration_id")
+  text            String
+  decision        CatalogChangeDecision
+  reason          String
+  sortOrder       Int                   @default(0) @map("sort_order")
+  /// Who gave the decision as it is now, and when.
+  decidedById     Int?                  @map("decided_by_id")
+  decidedAt       DateTime              @map("decided_at") @db.Timestamptz(6)
+  /// Removed in an edit, or the set went back to Develop. A withdrawn point is never used again.
+  withdrawnAt     DateTime?             @map("withdrawn_at") @db.Timestamptz(6)
+  createdById     Int?                  @map("created_by_id")
+  updatedById     Int?                  @map("updated_by_id")
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  decidedBy User? @relation("CatalogChangePointDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  createdBy User? @relation("CatalogChangePointCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogChangePointUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  configuration CatalogConfiguration         @relation(fields: [configurationId], references: [id], onDelete: Restrict)
+  functions     CatalogChangePointFunction[]
+
+  @@index([configurationId])
+  @@map("catalog_change_points")
+}
+
+/// A function that a change point touches, in one control path.
+model CatalogChangePointFunction {
+  changePointId Int                @map("change_point_id")
+  functionId    Int                @map("function_id")
+  controlPath   CatalogControlPath @map("control_path")
+
+  changePoint CatalogChangePoint @relation(fields: [changePointId], references: [id], onDelete: Cascade)
+  function    CatalogFunction    @relation(fields: [functionId], references: [id], onDelete: Restrict)
+
+  @@id([changePointId, functionId, controlPath])
+  @@index([functionId])
+  @@map("catalog_change_point_functions")
 }
 
 /// The time a class uses a set. The migration adds what Prisma cannot say: periods of a class never
@@ -1949,8 +2014,9 @@ model CatalogFunction {
   createdBy User? @relation("CatalogFunctionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("CatalogFunctionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
-  headers CatalogFunctionHeader[]
-  specs   CatalogSpec[]
+  headers      CatalogFunctionHeader[]
+  specs        CatalogSpec[]
+  changePoints CatalogChangePointFunction[]
 
   @@map("catalog_functions")
 }

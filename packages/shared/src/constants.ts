@@ -110,13 +110,20 @@ export const CATALOG_LIMITS = {
   maxSearch: 200,
   /** Most ticked models of Function support that Compare functions shows side by side. */
   maxCompareModels: 20,
+  /** Longest text of a change point; its reason has `maxReason`. */
+  maxChangePointText: 500,
+  /** Most change points of one set. */
+  maxChangePoints: 50,
 } as const;
 
 /** Most class codes named in `CatalogSetLabelDetails`. */
 export const CATALOG_SET_LABEL_CLASSES = 5;
 
-/** Most classes one correction of a set may name. */
+/** Most classes one correction of a set, or its change to Final, may name. */
 export const MAX_CATALOG_CORRECTION_CLASSES = 1000;
+
+/** Most functions one change point may name, so that "All functions" always fits. */
+export const MAX_CATALOG_CHANGE_POINT_FUNCTIONS = 1000;
 
 /** Most cells one save of a model's spec may change. */
 export const MAX_CATALOG_SPEC_CHANGES = 2000;
@@ -164,9 +171,15 @@ export const CATALOG_ERRORS = {
   modelRetired: 'CATALOG_MODEL_RETIRED',
   /** 422: a correction that changes neither an ID nor the start. */
   nothingToCorrect: 'CATALOG_NOTHING_TO_CORRECT',
+  /** 422: Change to Final for a set that is Final already. */
+  notDevelop: 'CATALOG_NOT_DEVELOP',
+  /** 422: Back to Develop for a set that is Develop already. */
+  notFinal: 'CATALOG_NOT_FINAL',
+  /** 422: Edit change points of a set whose change points were never reviewed. */
+  notReviewed: 'CATALOG_NOT_REVIEWED',
   /** 409: the group has a function with this name (`CatalogFunctionNameTakenDetails`). */
   functionNameTaken: 'CATALOG_FUNCTION_NAME_TAKEN',
-  /** 422: a retired function gets no new spec value. */
+  /** 422: a retired function gets no new spec value and is not named in a change point again. */
   functionRetired: 'CATALOG_FUNCTION_RETIRED',
   /** 422: both functions have another value and one was not chosen (`CatalogMergeChoicesDetails`). */
   mergeChoices: 'CATALOG_MERGE_CHOICES',

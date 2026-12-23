@@ -6,14 +6,17 @@ import type {
   RecordCatalogSetInput,
 } from '@tmt/shared';
 import type { AuthUser } from '../../common/types/auth.js';
-import { PrismaService, type Db } from '../../prisma/prisma.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { LONG_TX } from '../library/library.errors.js';
+import { namedClasses } from './catalog-change-rows.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { correctClassConfigurations, setClassConfiguration } from './catalog-set-changes.js';
 import { setsChanged, withSetConflicts } from './catalog-set-conflicts.js';
-import { loadClassesOfSet, loadSet } from './catalog-sets.queries.js';
+import { loadSetDetail } from './catalog-set-detail.js';
+import { loadSet } from './catalog-sets.queries.js';
 import { classNotFound, classRetired } from './catalog.errors.js';
-import { toCatalogClassDTO, toCatalogSetDetailDTO } from './catalog.mapper.js';
-import { loadClass, lockClasses, lockSets } from './catalog.queries.js';
+import { toCatalogClassDTO } from './catalog.mapper.js';
+import { loadClass, lockClasses, lockFunctions, lockSets } from './catalog.queries.js';
 
 /** SW/EEPROM sets: which four IDs each class uses, since when, and what used them before. */
 @Injectable()
@@ -24,7 +27,7 @@ export class CatalogSetsService {
   ) {}
 
   get(id: number): Promise<CatalogSetDetailDTO> {
-    return loadDetail(this.prisma.db, id);
+    return loadSetDetail(this.prisma.db, id);
   }
 
   /** The first set of a class, or a new one that ends the current one. */
@@ -58,6 +61,8 @@ export class CatalogSetsService {
     return withSetConflicts(() =>
       this.prisma.db.$transaction(async (tx) => {
         await lockSets(tx);
+        // A new right set gets copies of the change points, which name functions.
+        await lockFunctions(tx);
         const wrong = await loadSet(tx, id);
         const classes = await lockClasses(tx, classIds);
         const goneId = classIds.find((classId) => !classes.some((c) => c.id === classId));
@@ -73,18 +78,13 @@ export class CatalogSetsService {
         );
         const [first, ...others] = rows;
         const changed = classes.filter((c) => rows.some((r) => r.classId === c.id));
-        const what =
-          changed.length === 1 ? `class ${changed[0]!.code}` : `${changed.length} classes`;
+        const what = namedClasses(changed.map((c) => c.code));
         await this.history.recordChange(tx, me.id, `Corrected SW/EEPROM IDs of ${what}`, [
           first!,
           ...others,
         ]);
-        return loadDetail(tx, right.id);
-      }),
+        return loadSetDetail(tx, right.id);
+      }, LONG_TX),
     );
   }
-}
-
-async function loadDetail(db: Db, id: number): Promise<CatalogSetDetailDTO> {
-  return toCatalogSetDetailDTO(await loadSet(db, id), await loadClassesOfSet(db, id));
 }

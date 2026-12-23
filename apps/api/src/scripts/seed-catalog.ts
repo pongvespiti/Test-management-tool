@@ -3,6 +3,7 @@ import type { Prisma } from '@tmt/database';
 import {
   catalogClassCode,
   catalogCodeKey,
+  catalogIdsOf,
   catalogSetValues,
   type CatalogHistoryValues,
 } from '@tmt/shared';
@@ -10,6 +11,7 @@ import { parseDateOnly } from '../common/users/user-refs.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { DEMO_MODELS, DEMO_SIZES, type DemoModel, type DemoSet } from './demo-catalog.js';
 import { seedFunctionsAndSpecs } from './seed-catalog-functions.js';
+import { seedReviews } from './seed-catalog-reviews.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -48,8 +50,11 @@ async function seedSets(
 ): Promise<void> {
   const audit = { createdById: userId, updatedById: userId };
   for (const [i, { validFrom, ...set }] of sets.entries()) {
-    const { id: configurationId } = await tx.catalogConfiguration.create({
-      data: { ...set, ...audit },
+    // Classes of two models may share a set.
+    const { id: configurationId } = await tx.catalogConfiguration.upsert({
+      where: { swIndoor_swOutdoor_eepromIndoor_eepromOutdoor: catalogIdsOf(set) },
+      create: { ...set, ...audit },
+      update: {},
     });
     await tx.catalogClassConfiguration.create({
       data: {
@@ -145,5 +150,6 @@ export async function seedCatalog(prisma: PrismaService, userId: number): Promis
     const sizeIds = await seedSizes(tx, userId);
     for (const demo of DEMO_MODELS) await seedModel(tx, demo, sizeIds, userId);
     await seedFunctionsAndSpecs(tx, userId);
+    await seedReviews(tx, userId);
   });
 }

@@ -300,7 +300,14 @@ export const CATALOG_FITMENTS = ['built_in', 'option', 'unknown'] as const;
 export type CatalogFitment = (typeof CATALOG_FITMENTS)[number];
 
 /** What a history row of the product catalog is about. */
-export const CATALOG_ENTITY_TYPES = ['model', 'class', 'size', 'function', 'spec'] as const;
+export const CATALOG_ENTITY_TYPES = [
+  'model',
+  'class',
+  'size',
+  'function',
+  'spec',
+  'configuration',
+] as const;
 export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
 
 /** Four IDs make an SW/EEPROM set; always in this order. */
@@ -315,13 +322,18 @@ export type CatalogIdPlace = (typeof CATALOG_ID_PLACES)[number];
 export const CATALOG_SET_LABEL_VALUES = ['develop', 'final'] as const;
 export type CatalogSetLabel = (typeof CATALOG_SET_LABEL_VALUES)[number];
 
+/** Decision of a change point: what changed in the unit is tested again, or needs no new test. */
+export const CATALOG_CHANGE_DECISIONS = ['test_again', 'no_new_test'] as const;
+export type CatalogChangeDecision = (typeof CATALOG_CHANGE_DECISIONS)[number];
+
 /** Where the record that a class uses a set came from. */
 export const CATALOG_PERIOD_SOURCES = ['manual', 'workbook'] as const;
 export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
 
 /**
  * What happened to it. `recorded`: a class got a set. `corrected`: a wrong ID or start was put right.
- * `merged`: a duplicate function was put into another one.
+ * `merged`: a duplicate function was put into another one. Of a set: `finalised` = changed from Develop
+ * to Final, `points_changed` = its change points were edited, `reopened` = back to Develop.
  */
 export const CATALOG_ACTIONS = [
   'created',
@@ -332,6 +344,9 @@ export const CATALOG_ACTIONS = [
   'recorded',
   'corrected',
   'merged',
+  'finalised',
+  'points_changed',
+  'reopened',
 ] as const;
 export type CatalogAction = (typeof CATALOG_ACTIONS)[number];
 

@@ -12,6 +12,8 @@ import { CatalogMatrixExportController } from './catalog-matrix-export.controlle
 import { CatalogMatrixExportService } from './catalog-matrix-export.service.js';
 import { CatalogModelsController } from './catalog-models.controller.js';
 import { CatalogModelsService } from './catalog-models.service.js';
+import { CatalogSetReviewsController } from './catalog-set-reviews.controller.js';
+import { CatalogSetReviewsService } from './catalog-set-reviews.service.js';
 import { CatalogSetsController } from './catalog-sets.controller.js';
 import { CatalogSetsService } from './catalog-sets.service.js';
 import { CatalogSizesController } from './catalog-sizes.controller.js';
@@ -20,14 +22,15 @@ import { CatalogSpecsController } from './catalog-specs.controller.js';
 import { CatalogSpecsService } from './catalog-specs.service.js';
 
 /**
- * Product catalog: AC models, their classes, sizes and SW/EEPROM sets, unit functions with the
- * declared spec, their Excel import, and the history of every change.
+ * Product catalog: AC models, their classes, sizes and SW/EEPROM sets with their change points,
+ * unit functions with the declared spec, their Excel import, and the history of every change.
  */
 @Module({
   controllers: [
     CatalogModelsController,
     CatalogClassesController,
     CatalogSetsController,
+    CatalogSetReviewsController,
     CatalogSizesController,
     CatalogFunctionsController,
     CatalogSpecsController,
@@ -39,6 +42,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogModelsService,
     CatalogClassesService,
     CatalogSetsService,
+    CatalogSetReviewsService,
     CatalogSizesService,
     CatalogFunctionsService,
     CatalogFunctionMergeService,

@@ -4,10 +4,12 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import type {
+  CatalogClassDTO,
   CatalogFunctionDTO,
   CatalogHistoryEntryDTO,
   CatalogModelDetailDTO,
   CatalogModelSpecsDTO,
+  CatalogSetDetailDTO,
 } from '@tmt/shared';
 import { catalogSnapshot } from './catalog-helpers.js';
 import {
@@ -252,6 +254,55 @@ describe('IDs over four files', () => {
     const ack = await imports.modelByCode('ACK**D');
     expect(setOf(ack, 25)).toEqual(['SW-4120', '', 'EE-2214', '', 'final']);
     await nothingNew(second);
+  });
+});
+
+describe('corrections of reviewed sets', () => {
+  /** The set of a class becomes Final with one change point. */
+  async function finalise(cls: CatalogClassDTO, text: string): Promise<void> {
+    const url = `/catalog/configurations/${cls.currentSet!.id}`;
+    const set = expectBody<CatalogSetDetailDTO>(await lead.get(url), 200);
+    const point = { text, decision: 'no_new_test', reason: 'Same air', functions: [] };
+    const classIds = set.currentClasses.map((c) => c.id);
+    const body = { points: [point], classIds, updatedAt: set.updatedAt };
+    expectBody(await lead.post(`${url}/finalise`, body), 200);
+  }
+  const reviewOf = async (code: string) => {
+    const [cls] = (await imports.modelByCode(code)).classes;
+    const url = `/catalog/configurations/${cls!.currentSet!.id}`;
+    const set = expectBody<CatalogSetDetailDTO>(await lead.get(url), 200);
+    return [set.swIndoor, set.label, ...set.changePoints.map((p) => p.text)];
+  };
+  const draft = (code: string, sw: string): SheetModel => ({ ...ACU, code, sw, status: 'NEW' });
+
+  it('take the change points along, also when another model records the new set first', async () => {
+    // ACK comes first in the file and ends up with the same four IDs.
+    const first = await workbook([draft('ACK**D', 'SW-1'), draft('ACU**X', 'SW-2')]);
+    await imports.run(first, answerAll([fill('ACK**D', 25), fill('ACU**X', 25)]));
+    await finalise((await imports.modelByCode('ACU**X')).classes[0]!, 'Fan speed');
+    await nothingNew(first);
+
+    const second = await workbook([draft('ACK**D', 'SW-3'), draft('ACU**X', 'SW-3')]);
+    const news = { ...newSet('ACK**D', '2026-12-10'), label: 'final' } as const;
+    await imports.run(second, { ids: [news, correct('ACU**X')] });
+    expect(await reviewOf('ACU**X')).toEqual(['SW-3', 'final', 'Fan speed']);
+    expect(await reviewOf('ACK**D')).toEqual(['SW-3', 'final', 'Fan speed']);
+    await nothingNew(second);
+  });
+
+  it('can go back to the IDs before, whose own label does not come back', async () => {
+    const codes = ['ACK**D', 'ACU**X'];
+    const first = await workbook(codes.map((code) => draft(code, 'SW-1')));
+    await imports.run(first, answerAll(codes.map((code) => fill(code, 25))));
+    const second = await workbook(codes.map((code) => draft(code, 'SW-2')));
+    await imports.run(second, { ids: codes.map(correct) });
+    await finalise((await imports.modelByCode('ACU**X')).classes[0]!, 'Fan speed');
+    // The first set is still stored as Develop; both corrections lead to it.
+    await imports.run(first, { ids: codes.map(correct) });
+    for (const code of codes) {
+      expect(await reviewOf(code)).toEqual(['SW-1', 'final', 'Fan speed']);
+    }
+    await nothingNew(first);
   });
 });
 
