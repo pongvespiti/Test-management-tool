@@ -37,7 +37,7 @@ const sameEdges = (a: Edges, b: Edges) =>
 
 /**
  * Wraps a horizontally scrolling area (a `Table`, whose container scrolls, or any child with
- * `data-scroll`) and fades the edge that still has hidden content, so a wide table or tab strip
+ * `data-scroll`) and shades the edge that still has hidden content, so a wide table or tab strip
  * does not look cut off. The fades never take clicks and leave pinned columns (`usePinnedCells`)
  * and the scrollbars clear. `ui/table.tsx` uses it for every table.
  */
@@ -84,30 +84,47 @@ export function ScrollEdges({ children, className }: { children: ReactNode; clas
   // Pinning a column changes no size, so the observer does not see it.
   useEffect(() => refresh.current?.());
 
-  const fade = 'pointer-events-none absolute top-0 z-10 w-8 transition-opacity duration-150';
   return (
     <div ref={host} className={cn('relative', className)}>
       {children}
-      <div
-        aria-hidden
-        data-testid="scroll-fade-left"
-        style={{ left: edges.leftInset, bottom: edges.bottom }}
-        className={cn(
-          fade,
-          'bg-gradient-to-r from-black/10 to-transparent',
-          edges.left ? 'opacity-100' : 'opacity-0',
-        )}
-      />
-      <div
-        aria-hidden
-        data-testid="scroll-fade-right"
-        style={{ right: edges.rightInset, bottom: edges.bottom }}
-        className={cn(
-          fade,
-          'bg-gradient-to-l from-black/10 to-transparent',
-          edges.right ? 'opacity-100' : 'opacity-0',
-        )}
-      />
+      <Fade side="left" shown={edges.left} inset={edges.leftInset} bottom={edges.bottom} />
+      <Fade side="right" shown={edges.right} inset={edges.rightInset} bottom={edges.bottom} />
+    </div>
+  );
+}
+
+/**
+ * The shadow at an edge with hidden content, the same as the one of a pinned column in the approved
+ * prototype (`6px 0 8px -5px`, 22 % of the text colour). The strip clips a block that lies just
+ * outside it, so that only the block's shadow shows.
+ */
+const SHADOW = {
+  left: 'right-full shadow-[6px_0_8px_-5px_color-mix(in_srgb,var(--foreground)_22%,transparent)]',
+  right: 'left-full shadow-[-6px_0_8px_-5px_color-mix(in_srgb,var(--foreground)_22%,transparent)]',
+} as const;
+
+function Fade({
+  side,
+  shown,
+  inset,
+  bottom,
+}: {
+  side: 'left' | 'right';
+  shown: boolean;
+  inset: number;
+  bottom: number;
+}) {
+  return (
+    <div
+      aria-hidden
+      data-testid={`scroll-fade-${side}`}
+      style={{ [side]: inset, bottom }}
+      className={cn(
+        'pointer-events-none absolute top-0 z-10 w-2 overflow-hidden transition-opacity duration-150',
+        shown ? 'opacity-100' : 'opacity-0',
+      )}
+    >
+      <div className={cn('absolute inset-y-0 w-4', SHADOW[side])} />
     </div>
   );
 }

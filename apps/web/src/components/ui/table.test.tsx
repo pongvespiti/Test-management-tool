@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react';
 import { Table, TableBody, TableCell, TableRow } from './table';
 
@@ -41,5 +41,45 @@ describe('Table', () => {
     );
     expect(screen.getByTestId('scroll-fade-right')).toHaveClass('opacity-0');
     expect(screen.getByTestId('scroll-fade-left')).toHaveClass('opacity-0');
+  });
+});
+
+function renderTable(stickyHead: boolean, table = 500, box = 500) {
+  jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.tagName === 'TABLE' ? table : box;
+  });
+  render(
+    <Table stickyHead={stickyHead}>
+      <TableBody>
+        <TableRow>
+          <TableCell>one</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>,
+  );
+  return screen.getByRole('table').parentElement!;
+}
+
+describe('Table with a sticky header', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('lets the header stick to the page while the table fits', () => {
+    const box = renderTable(true);
+    expect(box).toHaveClass('lg:overflow-visible', 'lg:[&_thead]:top-[61px]');
+  });
+
+  it('scrolls in its own box, with the header at its top, when the table is wider', () => {
+    const box = renderTable(true, 800, 500);
+    expect(box).toHaveClass('lg:overflow-auto', 'lg:[&_thead]:top-0');
+    expect(box).not.toHaveClass('lg:overflow-visible');
+  });
+
+  it('is unchanged without it', () => {
+    const box = renderTable(false, 800, 500);
+    expect(box.className).not.toContain('thead');
   });
 });

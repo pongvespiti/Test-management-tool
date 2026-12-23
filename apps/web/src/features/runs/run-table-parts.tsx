@@ -32,6 +32,10 @@ export type ShowColumn = (columnId: string) => boolean;
 /** Tighter side padding than other tables, so every column fits a 1280 px wide screen. */
 export const RUN_CELL = 'px-3';
 
+/** Lets a long judgement pill take two lines, so that the table fits a 1280 px wide screen. */
+const WRAPPING_PILL =
+  '[&>span]:h-auto [&>span]:min-h-[22px] [&>span]:py-1 [&>span]:leading-tight [&>span]:whitespace-normal';
+
 export function RunsTableHead({ show, pins }: { show: ShowColumn; pins: PinnedCells }) {
   const t = useT();
   return (
@@ -169,8 +173,8 @@ export function RunRow({
             <p
               className={
                 due.overdue
-                  ? 'text-xs font-medium text-destructive'
-                  : 'text-xs text-muted-foreground'
+                  ? 'text-xs font-medium whitespace-normal text-destructive'
+                  : 'text-xs whitespace-normal text-muted-foreground'
               }
             >
               {t('Due')} {formatDate(due.date)}
@@ -190,7 +194,7 @@ export function RunRow({
         </TableCell>
       )}
       {show('judgement') && (
-        <TableCell {...pins.cell('judgement', cell)}>
+        <TableCell {...pins.cell('judgement', cn(cell, WRAPPING_PILL))}>
           <JudgementBadge judgement={run.judgement} />
         </TableCell>
       )}

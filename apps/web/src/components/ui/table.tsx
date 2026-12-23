@@ -1,24 +1,45 @@
+'use client';
+
+import { useCallback, type Ref } from 'react';
 import type * as React from 'react';
 import { ScrollEdges } from '@/components/common/scroll-edges';
+import { STICKY_HEAD, useStickyHead } from '@/components/common/use-sticky-head';
 import { cn } from '@/lib/utils';
 
 function Table({
   className,
   containerClassName,
+  stickyHead = false,
+  ref,
   ...props
 }: React.ComponentProps<'table'> & {
   /** For the scrolling box, e.g. a height with a sticky `TableHeader`. */
   containerClassName?: string;
+  /** From `lg` up the `TableHeader` stays in view while the rows scroll (`useStickyHead`). */
+  stickyHead?: boolean;
 }) {
+  const [attach, mode] = useStickyHead(stickyHead);
+  const setRef = useCallback(
+    (node: HTMLTableElement | null) => {
+      attach(node);
+      return assignRef(ref, node);
+    },
+    [attach, ref],
+  );
   return (
     // A wide table scrolls sideways inside its container; ScrollEdges fades the edge that still
     // has columns behind it so the table does not look cut off.
     <ScrollEdges>
       <div
         data-slot="table-container"
-        className={cn('relative w-full overflow-x-auto', containerClassName)}
+        className={cn(
+          'relative w-full overflow-x-auto',
+          mode && STICKY_HEAD[mode],
+          containerClassName,
+        )}
       >
         <table
+          ref={setRef}
           data-slot="table"
           className={cn('w-full caption-bottom text-sm', className)}
           {...props}
@@ -26,6 +47,11 @@ function Table({
       </div>
     </ScrollEdges>
   );
+}
+
+function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
+  if (typeof ref === 'function') return ref(node);
+  if (ref) ref.current = node;
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {

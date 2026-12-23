@@ -65,4 +65,15 @@ describe('ScrollEdges', () => {
     expect(screen.getByTestId('scroll-fade-right')).toHaveStyle({ right: '15px', bottom: '15px' });
     expect(screen.getByTestId('scroll-fade-left')).toHaveStyle({ left: '0px', bottom: '15px' });
   });
+
+  it('shades an edge like a pinned column of the prototype, in the theme colour', () => {
+    render(
+      <ScrollEdges>
+        <div data-scroll>wide</div>
+      </ScrollEdges>,
+    );
+    const shadow = screen.getByTestId('scroll-fade-right').firstElementChild!;
+    expect(shadow.className).toContain('shadow-[-6px_0_8px_-5px_color-mix(');
+    expect(shadow.className).toContain('var(--foreground)');
+  });
 });

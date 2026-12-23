@@ -37,7 +37,7 @@ export function RunsTable({
   const ids = RUN_PIN_COLUMNS.filter((c) => c.locked || show(c.id)).map((c) => c.id);
   const [attach, pins] = usePinnedCells(ids, pinned, RIGHT_COLUMNS);
   return (
-    <Table ref={attach}>
+    <Table ref={attach} stickyHead>
       <RunsTableHead show={show} pins={pins} />
       <TableBody>{children(pins)}</TableBody>
     </Table>
