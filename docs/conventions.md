@@ -107,7 +107,7 @@ element is allowed only in these cases:
   (Device under test views, its editor grid and colour preview); print pages and the run report,
   which follow the print stylesheet (`test-plan-print.tsx`, `run-report-page.tsx`); long lists with
   a sticky header inside their own scroll box (`defects-tab`, `trend-charts`, `import/preview-step`,
-  `runs/run-case-list`), because the shadcn `Table` wraps the table in its own scroll container.
+  `runs/run-case-list`, `catalog/compare/compare-units-table`), because the shadcn `Table` wraps the table in its own scroll container.
   Where possible these still use `TableHeader`/`TableRow`/`TableHead`/`TableCell` inside.
 - **Plain `<button>`**: elements that are a whole card, row or chip with their own layout, not a
   button with a label: selectable cards and options (stand board and booking timeline, shared step
