@@ -16,14 +16,21 @@ const CHIP_TONES: Record<CatalogSpecValue, string> = {
 };
 
 /** A spec value as icon and words; never colour alone. */
-export function SpecValueText({ value }: { value: CatalogSpecValue }) {
+export function SpecValueText({
+  value,
+  strong = false,
+}: {
+  value: CatalogSpecValue;
+  /** A value being set: never muted, it takes the colour around it. */
+  strong?: boolean;
+}) {
   const t = useT();
   const { label, icon: Icon } = SPEC_VALUE_TEXTS[value];
   return (
     <span
       className={cn(
         'inline-flex items-center gap-2 font-medium',
-        SAYS_NOTHING.includes(value) && 'text-muted-foreground',
+        !strong && SAYS_NOTHING.includes(value) && 'text-muted-foreground',
       )}
     >
       <Icon aria-hidden className="size-4 flex-none" />

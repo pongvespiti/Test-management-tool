@@ -40,6 +40,7 @@ const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
     /^The group (.+) has the function (.+) already$/,
     (group, name) => `กลุ่ม ${group} มีฟังก์ชัน ${name} อยู่แล้ว`,
   ],
+  [/^Model (\S+) is retired: restore it first$/, (n) => `รุ่น ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`],
   [
     /^Function (.+) is retired: restore it first$/,
     (n) => `ฟังก์ชัน ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`,

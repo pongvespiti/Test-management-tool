@@ -711,8 +711,10 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'View has the row height and the list of columns. The choice is kept in this browser.',
         'Press a cell to read both control paths and to open the function on the model page. Back returns to the same place in the table.',
         'With the keyboard: Tab enters the table, the arrow keys move, Enter opens a cell and Esc closes it.',
+        'If you can edit the catalog: tick models and press Edit spec to give several of them the same values. Tick box of the heading = the models shown; ticked models stay ticked while a filter hides them.',
+        'Choose the functions and their new values, check each change before and after, untick what must stay, and save. If somebody else saved first, nothing is saved and you check again.',
       ],
-      note: 'The values are what the spec says, not test results. Edit them on the model page.',
+      note: 'The values are what the spec says, not test results. Edit one model on its page.',
     },
     th: {
       about: 'แอร์แต่ละรุ่นรองรับฟังก์ชันอะไรตามสเปค ดูทุกรุ่นในตารางเดียว',
@@ -723,8 +725,10 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ปุ่ม มุมมอง มีความสูงของแถวและรายการคอลัมน์ ค่าที่เลือกจำไว้ในเบราว์เซอร์นี้',
         'กดช่องเพื่ออ่านค่าทั้งสองช่องทาง และเปิดฟังก์ชันนั้นในหน้ารุ่น กด Back แล้วกลับมาที่เดิมในตาราง',
         'ใช้คีย์บอร์ด: กด Tab เข้าตาราง ปุ่มลูกศรเลื่อน กด Enter เปิดช่อง และ Esc ปิด',
+        'ถ้าแก้รายการรุ่นได้: ติ๊กเลือกรุ่นแล้วกด แก้ไขสเปค เพื่อกำหนดค่าเดียวกันให้หลายรุ่น ช่องติ๊กที่หัวตารางหมายถึงรุ่นที่แสดงอยู่ รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน',
+        'เลือกฟังก์ชันและค่าใหม่ ตรวจค่าเดิมกับค่าใหม่ทีละรายการ เอาเครื่องหมายออกหน้าค่าที่ต้องการคงเดิม แล้วบันทึก ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและให้ตรวจอีกครั้ง',
       ],
-      note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ไขได้ที่หน้ารุ่น',
+      note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ทีละรุ่นได้ที่หน้ารุ่น',
     },
   },
   'catalog-import': {

@@ -10,7 +10,7 @@ import {
   type CatalogFunctionMatrixDTO,
 } from '@tmt/shared';
 import { Grid3x3 } from 'lucide-react';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { SegmentedControl } from '@/components/common/list-controls';
@@ -21,16 +21,21 @@ import { useElementWidth } from '@/hooks/use-element-width';
 import { useT } from '@/lib/i18n';
 import { useCatalogFunctionMatrix } from '@/services/catalog-functions';
 import { useOptions } from '@/services/options';
+import { takeSnapshot } from './bulk-spec-model';
+import { BulkSpecSheet } from './bulk-spec-sheet';
 import { FunctionMatrix } from './function-matrix';
 import { functionColumnId, matrixLayout } from './matrix-columns';
 import { MatrixExportButton } from './matrix-export-button';
 import { MatrixFilterBar } from './matrix-filter-bar';
 import { MatrixKey } from './matrix-key';
+import { MatrixSelectionBar } from './matrix-selection-bar';
 import { functionCounts } from './matrix-rows';
 import { MatrixViewMenu } from './matrix-view-menu';
 import { CONTROL_PATH_TEXTS } from './spec-texts';
+import { useCanEditCatalog } from './use-catalog-rights';
 import { useMatrixUrlState } from './use-matrix-url-state';
 import { useMatrixView } from './use-matrix-view';
+import { useModelSelection } from './use-model-selection';
 
 type Lists = NonNullable<ReturnType<typeof useOptions>['data']>['values'];
 
@@ -122,6 +127,10 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
     [data.functions, fn.text, group],
   );
   const showFound = ids !== '';
+  const canEdit = useCanEditCatalog();
+  const selection = useModelSelection(data.models, models);
+  const [editing, setEditing] = useState(false);
+  const limit = useOptions().data?.limits.catalog.maxBulkSpecChanges;
   const { hidden, pinned } = view;
   const layout = useMemo(
     () =>
@@ -131,8 +140,9 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
         showFound,
         boxWidth,
         total: data.models.length,
+        selectable: canEdit,
       }),
-    [matching, hidden, pinned, showFound, boxWidth, data.models.length],
+    [matching, hidden, pinned, showFound, boxWidth, data.models.length, canEdit],
   );
   const noColumns = layout.groups.length === 0;
 
@@ -193,6 +203,14 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
           </>
         }
       />
+      {canEdit && selection.selected.length > 0 && (
+        <MatrixSelectionBar
+          count={selection.selected.length}
+          hidden={selection.hidden}
+          onEdit={() => setEditing(true)}
+          onClear={selection.clear}
+        />
+      )}
       {view.ready && !noColumns && (
         <FunctionMatrix
           models={models}
@@ -210,6 +228,7 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
           onSort={state.setSort}
           onTogglePin={view.togglePin}
           onHide={hideColumn}
+          selection={canEdit ? selection : undefined}
         />
       )}
       {(models.length === 0 || noColumns) && (
@@ -254,6 +273,16 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
         total={data.models.length}
         byId={showFound}
       />
+      {editing && limit !== undefined && (
+        <BulkSpecSheet
+          initial={() => takeSnapshot(selection.selected, data.functions)}
+          inUse={data.models}
+          paths={paths}
+          specValues={lists.catalogSpecValues}
+          limit={limit}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </Card>
   );
 }

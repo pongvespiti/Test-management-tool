@@ -20,6 +20,7 @@ import { MatrixPanelContent } from './matrix-panel-content';
 import { readMatrixPlace, saveMatrixPlace } from './matrix-place';
 import { MatrixRow } from './matrix-row';
 import type { FunctionCount } from './matrix-rows';
+import type { ModelSelection } from './use-model-selection';
 import { matchLines } from './set-text';
 import { CONTROL_PATH_TEXTS } from './spec-texts';
 import { isScrolledAway, useGridFocus } from './use-grid-focus';
@@ -36,6 +37,8 @@ const HEAD_ROWS = 1;
 const ARIA_HEAD_ROWS = 2;
 /** Stands for the headings among the row ids, and for the model among the column ids. */
 const HEADING = 0;
+/** Column id of the tick boxes; -1 stands for "no active column" in `useGridFocus`. */
+const TICK = -2;
 
 type Opened = { modelId: number; functionId: number };
 
@@ -61,6 +64,7 @@ export function FunctionMatrix({
   onSort,
   onTogglePin,
   onHide,
+  selection,
 }: {
   models: readonly CatalogMatrixModelDTO[];
   layout: MatrixLayout;
@@ -79,6 +83,8 @@ export function FunctionMatrix({
   onSort: (sort: CatalogValueSort | null) => void;
   onTogglePin: (columnId: string) => void;
   onHide: (columnId: string) => void;
+  /** Tick boxes before the models; only for people who can edit the catalog. */
+  selection?: ModelSelection;
 }) {
   const t = useT();
   const functions = useMemo(
@@ -91,7 +97,8 @@ export function FunctionMatrix({
   const grid = useGridFocus({
     // Ids of models and functions start at 1.
     rowIds: [HEADING, ...models.map((m) => m.id)],
-    colIds: [HEADING, ...functions.map((f) => f.id)],
+    colIds: [...(selection ? [TICK] : []), HEADING, ...functions.map((f) => f.id)],
+    fixedCols: selection ? 2 : 1,
     start: place && { row: place.modelId, col: place.functionId },
     inset,
     page: () => {
@@ -201,6 +208,7 @@ export function FunctionMatrix({
             role="grid"
             aria-label={t(CONTROL_PATH_TEXTS[path].header)}
             aria-rowcount={models.length + ARIA_HEAD_ROWS}
+            aria-multiselectable={selection ? true : undefined}
             className="w-full table-fixed border-separate border-spacing-0 text-sm"
             style={width}
             onKeyDown={grid.onKeyDown}
@@ -222,6 +230,9 @@ export function FunctionMatrix({
               activeCol={grid.row < HEAD_ROWS ? grid.col : null}
               openHeading={openHeading}
               onOpen={openHead}
+              selectState={selection?.state}
+              noRows={models.length === 0}
+              onSelectShown={selection?.toggleShown}
             />
             <tbody>
               {rows.map((item, i) => {
@@ -244,6 +255,8 @@ export function FunctionMatrix({
                       openFunctionId={open?.modelId === model.id ? open.functionId : null}
                       onOpen={openCell}
                       onLeave={leave}
+                      selected={selection?.ids.has(model.id)}
+                      onSelect={selection?.toggle}
                     />
                   </Fragment>
                 );

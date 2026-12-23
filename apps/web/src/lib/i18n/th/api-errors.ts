@@ -2,6 +2,7 @@
 export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'A chosen size does not exist': 'ไม่มีคลาส (ขนาด) ที่เลือก',
   'Someone else changed this record first': 'มีคนอื่นแก้ข้อมูลนี้ก่อน',
+  'A cell is changed twice': 'มีช่องเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว',
   'Technician accounts cannot open the product catalog': 'บัญชีช่างเปิดรายการผลิตภัณฑ์ไม่ได้',
   'Only administrators and the leads and managers of a project can change the product catalog':
     'เฉพาะผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์เท่านั้นที่แก้รายการผลิตภัณฑ์ได้',

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   writeCatalogValueFilters,
   writeCatalogValueSort,
+  type CatalogBulkSpecResultDTO,
   type CatalogControlPath,
   type CatalogFunctionDTO,
   type CatalogFunctionMatrixDTO,
@@ -12,6 +13,7 @@ import {
   type CatalogValueSort,
   type CreateCatalogFunctionInput,
   type MergeCatalogFunctionInput,
+  type UpdateCatalogBulkSpecsInput,
   type UpdateCatalogFunctionInput,
   type UpdateCatalogSpecsInput,
 } from '@tmt/shared';
@@ -80,6 +82,13 @@ export function downloadCatalogFunctionMatrix(view: CatalogMatrixView) {
 export function useSaveCatalogSpecs(modelId: number) {
   return useCatalogMutation((body: UpdateCatalogSpecsInput) =>
     api.put<CatalogModelSpecsDTO>(specsPath(modelId), body),
+  );
+}
+
+/** The spec of several models in one save: all cells or none. */
+export function useSaveCatalogBulkSpecs() {
+  return useCatalogMutation((body: UpdateCatalogBulkSpecsInput) =>
+    api.put<CatalogBulkSpecResultDTO>('/catalog/specs', body),
   );
 }
 

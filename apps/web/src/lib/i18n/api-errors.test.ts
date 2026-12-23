@@ -65,6 +65,10 @@ describe('translateApiMessage', () => {
     expect(th('Class ACU25X or its model is retired: restore it first')).toBe(
       'คลาส ACU25X หรือรุ่นของคลาสนี้เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน',
     );
+    expect(th('Model ACU**X is retired: restore it first')).toBe(
+      'รุ่น ACU**X เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน',
+    );
+    expect(th('A cell is changed twice')).toBe('มีช่องเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว');
     expect(th('The start must be 2026-12-01 or earlier')).toBe(
       'วันเริ่มต้องเป็น 2026-12-01 หรือก่อนหน้านั้น',
     );

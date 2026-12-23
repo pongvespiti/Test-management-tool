@@ -59,7 +59,7 @@ export function isScrolledAway(cell: HTMLElement, box: HTMLElement, inset: GridI
  * Rows may be drawn only when they are in view: the caller always draws the active row, so a key
  * press first moves the active cell and the focus follows once its row is there. Rows and columns
  * are remembered by id, so filtering keeps the place; a cell that is gone gives the stop to the
- * first row under the headings, or to the first column after the fixed one.
+ * first row under the headings, or to the first column after the fixed ones.
  */
 export function useGridFocus({
   rowIds,
@@ -67,6 +67,7 @@ export function useGridFocus({
   start,
   inset,
   page,
+  fixedCols = 1,
 }: {
   rowIds: readonly number[];
   colIds: readonly number[];
@@ -74,6 +75,8 @@ export function useGridFocus({
   inset: GridInset;
   /** Rows a Page Up or Page Down skips. */
   page: () => number;
+  /** Columns before the ones that scroll; the first Tab stop is after them. */
+  fixedCols?: number;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(start);
@@ -82,7 +85,7 @@ export function useGridFocus({
   const foundRow = rowIds.indexOf(active?.row ?? -1);
   const row = foundRow >= 0 ? foundRow : Math.min(1, rowIds.length - 1);
   const foundCol = colIds.indexOf(active?.col ?? -1);
-  const col = foundCol >= 0 ? foundCol : Math.min(1, colIds.length - 1);
+  const col = foundCol >= 0 ? foundCol : Math.min(fixedCols, colIds.length - 1);
 
   // Without a dependency list: the row of the cell may be drawn a render later.
   useLayoutEffect(() => {
