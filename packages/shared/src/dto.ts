@@ -2462,12 +2462,30 @@ export interface CatalogHistoryEntryDTO {
   at: string;
 }
 
+/** A cell of one model that was changed since the person saw it. */
+export interface CatalogStaleModelCellDTO extends CatalogSpecCellDTO {
+  modelId: number;
+  modelCode: string;
+  changedBy: UserRef | null;
+  changedAt: string;
+}
+
+/** `PUT /catalog/specs`: what was saved. */
+export interface CatalogBulkSpecResultDTO {
+  /** Models with at least one changed value. */
+  models: number;
+  /** Values that changed. */
+  values: number;
+}
+
 /** `details` of 409 `CATALOG_CHANGED`: read the record again for its new values and `updatedAt`. */
 export interface CatalogChangedDetails {
   changedBy: UserRef | null;
   changedAt: string;
   /** A spec save: the cells that are not as the person saw them, with the stored values. */
   cells?: CatalogSpecCellDTO[];
+  /** A save of several models: the same, naming the model, who last changed it and when. */
+  modelCells?: CatalogStaleModelCellDTO[];
 }
 
 /** `details` of 409 `CATALOG_CODE_TAKEN`. */
@@ -2657,6 +2675,8 @@ export interface OptionsDTO {
       maxRemoteCode: number;
       maxManualUrl: number;
       maxSearch: number;
+      /** Most cells one save of the spec of several models may change. */
+      maxBulkSpecChanges: number;
     };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */

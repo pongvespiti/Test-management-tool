@@ -109,6 +109,12 @@ export async function lockModel(tx: Tx, id: number): Promise<ModelDetailRow> {
   return loadModel(tx, id);
 }
 
+/** Locks several models in the order of their ids; one that is gone is left out. */
+export async function lockModels(tx: Tx, ids: readonly number[]): Promise<void> {
+  await tx.$queryRaw`
+    SELECT id FROM catalog_models WHERE id IN (${Prisma.join([...ids])}) ORDER BY id FOR UPDATE`;
+}
+
 /** Locks the model of a class and reads the class, which may be gone by then. */
 export async function lockClass(tx: Tx, id: number): Promise<ClassOfModelRow> {
   const { modelId } = await loadClass(tx, id);

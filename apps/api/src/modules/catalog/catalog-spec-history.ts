@@ -10,6 +10,7 @@ export function specChangeRow(
   model: Pick<CatalogModel, 'id' | 'code'>,
   names: ReadonlyMap<number, string>,
   writes: readonly CatalogSpecWrite[],
+  reason = '',
 ): CatalogChangeRow {
   const order = new Map([...names.keys()].map((id, i) => [id, i]));
   const place = (w: CatalogSpecWrite) =>
@@ -23,9 +24,10 @@ export function specChangeRow(
       controlPath: w.controlPath,
       value: valueOf(w),
     }));
-  return specRow(
+  const row = specRow(
     model,
     cells((w) => w.before),
     cells((w) => w.value),
   );
+  return reason ? { ...row, reason } : row;
 }

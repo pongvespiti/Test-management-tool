@@ -2,7 +2,10 @@ import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   CATALOG_ERRORS,
+  updateCatalogBulkSpecsSchema,
   updateCatalogSpecsSchema,
+  type CatalogBulkSpecResultDTO,
+  type UpdateCatalogBulkSpecsInput,
   type CatalogFunctionMatrixDTO,
   type CatalogModelSpecsDTO,
   type UpdateCatalogSpecsInput,
@@ -41,6 +44,22 @@ export class CatalogSpecsController {
     @Body({ schema: updateCatalogSpecsSchema }) body: UpdateCatalogSpecsInput,
   ): Promise<CatalogModelSpecsDTO> {
     return this.specs.save(me, modelId, body);
+  }
+
+  @Put('specs')
+  @CatalogPermission('edit')
+  @ApiErrorCodes(
+    CATALOG_NOT_FOUND.model,
+    CATALOG_ERRORS.modelRetired,
+    CATALOG_ERRORS.changed,
+    BAD_CATALOG_FUNCTION,
+    CATALOG_ERRORS.functionRetired,
+  )
+  saveMany(
+    @CurrentUser() me: AuthUser,
+    @Body({ schema: updateCatalogBulkSpecsSchema }) body: UpdateCatalogBulkSpecsInput,
+  ): Promise<CatalogBulkSpecResultDTO> {
+    return this.specs.saveMany(me, body);
   }
 
   @Get('function-matrix')

@@ -148,4 +148,88 @@ describe('CatalogSpecsService', () => {
       'specs',
     ]);
   });
+
+  describe('several models', () => {
+    const second = { id: 2, code: 'ACK**D' };
+    const change = (modelId: number, seen: 'unknown' | 'read_write', functionId = 1) =>
+      ({ modelId, functionId, controlPath: 'app', value: 'read_only', seen }) as const;
+    const models = (...rows: ReturnType<typeof catalogModelRow>[]) =>
+      mock.db.catalogModel.findMany.mockResolvedValue(rows.map((r) => ({ ...r, updatedBy: null })));
+
+    beforeEach(() => {
+      models(catalogModelRow(), catalogModelRow(second));
+    });
+
+    it('writes all models as one operation, one history row each with the reason', async () => {
+      await expect(
+        service.saveMany(me, {
+          changes: [change(2, 'unknown'), change(1, 'read_write'), change(1, 'unknown', 2)],
+          reason: 'New unit software',
+        }),
+      ).resolves.toEqual({ models: 2, values: 3 });
+      expect(mock.db.catalogSpec.createMany.mock.calls[0]![0]!.data).toMatchObject([
+        { modelId: 1, functionId: 2 },
+        { modelId: 2, functionId: 1 },
+      ]);
+      expect(mock.db.catalogSpec.updateMany.mock.calls[0]![0]!.where).toEqual({
+        id: { in: [10] },
+      });
+      const { summary, rows } = changes.recorded();
+      expect(summary).toBe('Changed the spec of 2 models');
+      expect(rows).toMatchObject([
+        { modelId: 1, reason: 'New unit software' },
+        { modelId: 2, reason: 'New unit software' },
+      ]);
+    });
+
+    it('leaves out a model where nothing differs, and an empty reason', async () => {
+      await expect(
+        service.saveMany(me, {
+          changes: [{ ...change(1, 'read_write'), value: 'read_write' }, change(2, 'unknown')],
+          reason: '',
+        }),
+      ).resolves.toEqual({ models: 1, values: 1 });
+      const { summary, rows } = changes.recorded();
+      expect(summary).toBe('Changed the spec of ACK**D');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).not.toHaveProperty('reason');
+    });
+
+    it('names every stale cell of every model, with who and when, and writes nothing', async () => {
+      await expect(
+        service.saveMany(me, {
+          changes: [change(1, 'unknown'), change(2, 'read_write')],
+          reason: '',
+        }),
+      ).rejects.toMatchObject({
+        code: CATALOG_ERRORS.changed,
+        details: {
+          modelCells: [
+            {
+              modelId: 1,
+              modelCode: 'ACU**X',
+              value: 'read_write',
+              changedBy: { username: 'bob' },
+            },
+            // Never saved: the last editor of the model.
+            { modelId: 2, modelCode: 'ACK**D', value: 'unknown', changedBy: null },
+          ],
+        },
+      });
+      expect(mock.db.catalogSpec.createMany).not.toHaveBeenCalled();
+      expect(mock.db.catalogSpec.updateMany).not.toHaveBeenCalled();
+      expect(changes.recordChange).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['missing', [], 'CATALOG_MODEL_NOT_FOUND'],
+      ['retired', [{ retiredAt: new Date() }], CATALOG_ERRORS.modelRetired],
+    ])('refuses a model that is %s', async (_what, found, code) => {
+      models(...found.map((o) => catalogModelRow(o)));
+      await expect(
+        service.saveMany(me, { changes: [change(1, 'read_write')], reason: '' }),
+      ).rejects.toMatchObject({ code });
+      expect(mock.db.catalogSpec.updateMany).not.toHaveBeenCalled();
+    });
+  });
 });

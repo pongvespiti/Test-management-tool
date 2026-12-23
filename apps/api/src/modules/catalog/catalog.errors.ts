@@ -10,6 +10,7 @@ import {
   type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
   type CatalogSpecCellDTO,
+  type CatalogStaleModelCellDTO,
   type UserRef,
 } from '@tmt/shared';
 import { conflict, notFound, unprocessable } from '../../common/errors/app.exception.js';
@@ -66,6 +67,19 @@ export const recordChanged = (
     changedAt: changedAt.toISOString(),
     ...(cells && { cells }),
   } satisfies CatalogChangedDetails);
+
+/** A save of several models; who and when = those of the newest of the stale cells. */
+export const modelCellsChanged = (modelCells: CatalogStaleModelCellDTO[]) => {
+  const newest = modelCells.reduce((a, b) => (b.changedAt > a.changedAt ? b : a));
+  return conflict(CATALOG_ERRORS.changed, 'Someone else changed this record first', {
+    changedBy: newest.changedBy,
+    changedAt: newest.changedAt,
+    modelCells,
+  } satisfies CatalogChangedDetails);
+};
+
+export const modelRetired = (code: string) =>
+  unprocessable(CATALOG_ERRORS.modelRetired, `Model ${code} is retired: restore it first`);
 
 export const functionNotFound = () => notFound('Function', CATALOG_NOT_FOUND.function);
 

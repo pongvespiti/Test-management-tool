@@ -300,6 +300,22 @@ describe('rights', () => {
           changes: [{ functionId: fn.id, controlPath: 'app', value: 'read_only', seen: 'unknown' }],
         }),
     ],
+    [
+      'save specs of several models',
+      200,
+      (c, { model, fn }) =>
+        c.put('/catalog/specs', {
+          changes: [
+            {
+              modelId: model.id,
+              functionId: fn.id,
+              controlPath: 'remote',
+              value: 'read_only',
+              seen: 'unknown',
+            },
+          ],
+        }),
+    ],
   ];
   let target: Target;
   const readUrls = () => [

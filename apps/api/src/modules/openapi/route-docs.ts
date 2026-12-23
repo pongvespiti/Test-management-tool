@@ -1994,6 +1994,14 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'CatalogModelSpecsDTO',
   },
+  'PUT /api/v1/catalog/specs': {
+    tag: 'Product catalog',
+    summary: 'Save changes of the declared spec of several models',
+    notes:
+      'All cells or none. Each change has the value the person saw (`seen`); where cells differ, 409 `CATALOG_CHANGED` with `modelCells` (model, stored value, who and when). 404 for a model that is not there, 422 for a retired model or function. `reason` (may be empty) goes into the history of every changed model. At most `limits.catalog.maxBulkSpecChanges` cells (`GET /api/v1/options`).',
+    success: 200,
+    response: 'CatalogBulkSpecResultDTO',
+  },
   'GET /api/v1/catalog/function-matrix': {
     tag: 'Product catalog',
     summary: 'Declared spec of every model in use',

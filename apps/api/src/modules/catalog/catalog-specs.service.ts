@@ -6,10 +6,13 @@ import {
   type CatalogFunctionMatrixDTO,
   type CatalogModelSpecsDTO,
   type CatalogSpecCellDTO,
-  type CatalogSpecWrite,
+  type CatalogStaleModelCellDTO,
+  type UpdateCatalogBulkSpecsInput,
+  type CatalogBulkSpecResultDTO,
   type UpdateCatalogSpecsInput,
 } from '@tmt/shared';
 import type { AuthUser } from '../../common/types/auth.js';
+import { LONG_TX } from '../library/library.errors.js';
 import { PrismaService, type Db, type Tx } from '../../prisma/prisma.service.js';
 import {
   toCatalogFunctionRefDTO,
@@ -19,15 +22,22 @@ import {
 import { loadFunctionsInUse, loadSpecs } from './catalog-function.queries.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { specChangeRow } from './catalog-spec-history.js';
-import { badFunction, functionRetired, modelNotFound, recordChanged } from './catalog.errors.js';
+import { groupedBy, writeSpecCells, type StoredSpecs } from './catalog-spec-write.js';
+import {
+  badFunction,
+  functionRetired,
+  modelCellsChanged,
+  modelNotFound,
+  modelRetired,
+  recordChanged,
+} from './catalog.errors.js';
 import {
   lockFunctions,
   lockModel,
+  lockModels,
   MODEL_ROW_INCLUDE,
   type ModelDetailRow,
 } from './catalog.queries.js';
-
-type StoredSpecs = Awaited<ReturnType<typeof loadSpecs>>;
 
 /** The declared spec: what each function of a model is in each control path. */
 @Injectable()
@@ -63,13 +73,51 @@ export class CatalogSpecsService {
       const { stale, writes } = planCatalogSpecChanges(stored, changes);
       if (stale.length > 0) throw staleSpec(model, stored, stale);
       if (writes.length > 0) {
-        await writeCells(tx, me.id, modelId, stored, writes);
+        await writeSpecCells(tx, me.id, [{ modelId, stored, writes }]);
         await this.history.recordChange(tx, me.id, `Changed the spec of ${model.code}`, [
           specChangeRow(model, names, writes),
         ]);
       }
       return modelSpecs(tx, modelId);
     });
+  }
+
+  /** The spec of several models in one save: all cells of all models, or none. */
+  async saveMany(
+    me: AuthUser,
+    { changes, reason }: UpdateCatalogBulkSpecsInput,
+  ): Promise<CatalogBulkSpecResultDTO> {
+    return this.prisma.db.$transaction(async (tx) => {
+      await lockFunctions(tx);
+      const wanted = groupedBy(changes, (c) => c.modelId);
+      const modelIds = [...wanted.keys()].toSorted((a, b) => a - b);
+      await lockModels(tx, modelIds);
+      const models = await modelsInUse(tx, modelIds);
+      const functionIds = [...new Set(changes.map((c) => c.functionId))];
+      const names = await functionsInUseById(tx, functionIds);
+      const stored = groupedBy(
+        await loadSpecs(tx, { modelId: { in: modelIds }, functionId: { in: functionIds } }),
+        (s) => s.modelId,
+      );
+      const plans = models.map((model) => {
+        const cells = stored.get(model.id) ?? [];
+        const plan = planCatalogSpecChanges(cells, wanted.get(model.id)!);
+        return { model, modelId: model.id, stored: cells, ...plan };
+      });
+      const stale = plans.flatMap((p) => staleModelCells(p.model, p.stored, p.stale));
+      if (stale.length > 0) throw modelCellsChanged(stale);
+      const changed = plans.filter((p) => p.writes.length > 0);
+      const [first, ...rest] = changed.map((p) => specChangeRow(p.model, names, p.writes, reason));
+      if (first) {
+        await writeSpecCells(tx, me.id, changed);
+        const what = changed.length === 1 ? changed[0]!.model.code : `${changed.length} models`;
+        await this.history.recordChange(tx, me.id, `Changed the spec of ${what}`, [first, ...rest]);
+      }
+      return {
+        models: changed.length,
+        values: changed.reduce((sum, p) => sum + p.writes.length, 0),
+      };
+    }, LONG_TX);
   }
 
   /** Every model in use with the known spec values of the functions in use. */
@@ -92,16 +140,6 @@ export class CatalogSpecsService {
       ),
     };
   }
-}
-
-function groupedBy<T, K>(rows: readonly T[], key: (row: T) => K): Map<K, T[]> {
-  const groups = new Map<K, T[]>();
-  for (const row of rows) {
-    const group = groups.get(key(row));
-    if (group) group.push(row);
-    else groups.set(key(row), [row]);
-  }
-  return groups;
 }
 
 /** No cell says the same as `unknown`, so such rows are left out, with retired functions. */
@@ -127,6 +165,44 @@ async function functionsInUseById(tx: Tx, ids: readonly number[]): Promise<Map<n
   return new Map(functions.toSorted(compareCatalogFunctions).map((f) => [f.id, f.name]));
 }
 
+const LAST_EDITOR = {
+  updatedAt: true,
+  updatedBy: { select: { id: true, username: true, displayName: true } },
+} as const;
+
+/** The locked models by ascending id; each must exist and be in use. */
+async function modelsInUse(tx: Tx, ids: readonly number[]) {
+  const models = await tx.catalogModel.findMany({
+    where: { id: { in: [...ids] } },
+    select: { id: true, code: true, retiredAt: true, ...LAST_EDITOR },
+    orderBy: { id: 'asc' },
+  });
+  if (models.length < ids.length) throw modelNotFound();
+  const retired = models.find((m) => m.retiredAt !== null);
+  if (retired) throw modelRetired(retired.code);
+  return models;
+}
+
+/** Each stale cell with its model and who saved it last; a cell never saved: the model's editor. */
+function staleModelCells(
+  model: Awaited<ReturnType<typeof modelsInUse>>[number],
+  stored: StoredSpecs,
+  stale: readonly CatalogSpecCellDTO[],
+): CatalogStaleModelCellDTO[] {
+  const rows = new Map(stored.map((s) => [catalogSpecKey(s.functionId, s.controlPath), s]));
+  return stale.map((cell) => {
+    const { updatedBy, updatedAt } =
+      rows.get(catalogSpecKey(cell.functionId, cell.controlPath)) ?? model;
+    return {
+      ...cell,
+      modelId: model.id,
+      modelCode: model.code,
+      changedBy: updatedBy,
+      changedAt: updatedAt.toISOString(),
+    };
+  });
+}
+
 /** Who saved one of the stale cells last; a cell that was never saved names the model's editor. */
 function staleSpec(model: ModelDetailRow, stored: StoredSpecs, stale: CatalogSpecCellDTO[]) {
   const keys = new Set(stale.map((c) => catalogSpecKey(c.functionId, c.controlPath)));
@@ -135,40 +211,4 @@ function staleSpec(model: ModelDetailRow, stored: StoredSpecs, stale: CatalogSpe
     .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   const { updatedBy, updatedAt } = newest ?? model;
   return recordChanged(updatedBy, updatedAt, stale);
-}
-
-/** A value typed here; what the last file said stays with the cell. */
-async function writeCells(
-  tx: Tx,
-  userId: number,
-  modelId: number,
-  stored: StoredSpecs,
-  writes: readonly CatalogSpecWrite[],
-): Promise<void> {
-  const ids = new Map(stored.map((s) => [catalogSpecKey(s.functionId, s.controlPath), s.id]));
-  const idOf = (w: CatalogSpecWrite) => ids.get(catalogSpecKey(w.functionId, w.controlPath));
-  const added = writes.filter((w) => idOf(w) === undefined);
-  if (added.length > 0) {
-    await tx.catalogSpec.createMany({
-      data: added.map(({ functionId, controlPath, value }) => ({
-        modelId,
-        functionId,
-        controlPath,
-        value,
-        source: 'manual',
-        createdById: userId,
-        updatedById: userId,
-      })),
-    });
-  }
-  const changed = groupedBy(
-    writes.filter((w) => idOf(w) !== undefined),
-    (w) => w.value,
-  );
-  for (const [value, cells] of changed) {
-    await tx.catalogSpec.updateMany({
-      where: { id: { in: cells.map((w) => idOf(w)!) } },
-      data: { value, source: 'manual', updatedById: userId },
-    });
-  }
 }

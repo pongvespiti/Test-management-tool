@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   CATALOG_LIMITS,
   MAX_CATALOG_MERGE_CHOICES,
+  MAX_CATALOG_BULK_SPEC_CHANGES,
   MAX_CATALOG_SPEC_CHANGES,
   MAX_CATALOG_VALUE_FILTERS_TEXT,
 } from '../constants';
@@ -75,6 +76,30 @@ export const updateCatalogSpecsSchema = z.object({
     }),
 });
 export type UpdateCatalogSpecsInput = z.infer<typeof updateCatalogSpecsSchema>;
+
+/**
+ * `PUT /catalog/specs`: the spec of several models in one save. All cells or none; `seen` is the
+ * value the person saw (`unknown` = none). `reason` goes into the history of every changed model.
+ */
+export const updateCatalogBulkSpecsSchema = z.object({
+  changes: z
+    .array(
+      z.object({
+        modelId: idSchema,
+        functionId: idSchema,
+        controlPath,
+        value: specValue,
+        seen: specValue,
+      }),
+    )
+    .min(1, 'Nothing to change')
+    .max(MAX_CATALOG_BULK_SPEC_CHANGES)
+    .refine((v) => unique(v, (c) => `${c.modelId}:${c.functionId}:${c.controlPath}`), {
+      message: 'A cell is changed twice',
+    }),
+  reason: z.string().trim().max(CATALOG_LIMITS.maxReason).default(''),
+});
+export type UpdateCatalogBulkSpecsInput = z.infer<typeof updateCatalogBulkSpecsSchema>;
 
 const searchText = (max: number) => z.string().trim().max(max).default('');
 

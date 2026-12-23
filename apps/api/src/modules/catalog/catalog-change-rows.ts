@@ -28,7 +28,7 @@ export interface CatalogChangeRow extends CatalogSubject {
   action: CatalogAction;
   before: CatalogHistoryValues | null;
   after: CatalogHistoryValues | null;
-  /** Why; only a correction has one. */
+  /** Why; a correction has one, and a spec save of several models may. */
   reason?: string;
 }
 

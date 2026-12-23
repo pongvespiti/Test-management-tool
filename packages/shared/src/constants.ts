@@ -119,6 +119,9 @@ export const MAX_CATALOG_CORRECTION_CLASSES = 1000;
 /** Most cells one save of a model's spec may change. */
 export const MAX_CATALOG_SPEC_CHANGES = 2000;
 
+/** Most cells one save of the spec of several models may change. */
+export const MAX_CATALOG_BULK_SPEC_CHANGES = 10_000;
+
 /** Longest text of the value filters of one export of Function support. */
 export const MAX_CATALOG_VALUE_FILTERS_TEXT = 4000;
 
@@ -155,6 +158,8 @@ export const CATALOG_ERRORS = {
   setLabel: 'CATALOG_SET_LABEL',
   /** 422: a retired class, or one of a retired model, gets no new set. */
   classRetired: 'CATALOG_CLASS_RETIRED',
+  /** 422: the spec of a retired model is not changed with others. */
+  modelRetired: 'CATALOG_MODEL_RETIRED',
   /** 422: a correction that changes neither an ID nor the start. */
   nothingToCorrect: 'CATALOG_NOTHING_TO_CORRECT',
   /** 409: the group has a function with this name (`CatalogFunctionNameTakenDetails`). */
