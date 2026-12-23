@@ -224,6 +224,13 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   option, remote control code and manual link: `model-facts.tsx` and `model-extra-fields.tsx`.
 - Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and
   `RetiredPill`. Thai in `lib/i18n/th/catalog.ts` (`New|market`, `Added|history` …).
+- Bulk spec edit: tick models (`use-model-selection.ts`, `matrix-selection-bar.tsx`), then
+  `bulk-spec-sheet.tsx` (values, check, conflict) with the state in `use-bulk-spec.ts` and the
+  pure rules in `bulk-spec-model.ts`. What the person saw is a snapshot taken when the panel
+  opens; a refetch never renews it (only a conflict does), it only says which models are gone.
+- Tables with a header that stays in view: `Table stickyHead` (`common/use-sticky-head.ts`).
+  Custom fields of the case table move under the title when they do not fit
+  (`features/cases/use-fields-fit.ts`).
 
 ## Focus after a dialog
 

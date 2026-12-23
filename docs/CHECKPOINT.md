@@ -2,7 +2,7 @@
 
 Read this first when resuming; it replaces re-reading the long chat. Longer notes: `PENDING.md`, `docs/handoff-2026-12-17.md`.
 
-Updated: 2026-12-22. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
+Updated: 2026-12-23. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
 
 ## Done and pushed
 
@@ -16,6 +16,7 @@ Updated: 2026-12-22. Branch: `panupong/test-management` (never push `main`; merg
 
 - Dashboard and chart review (2026-12-22, PENDING B23): colours and forms fixed where they misled, rules in `docs/conventions.md` (Charts).
 - Function support design A (2026-12-22, PENDING B24): compact virtual rows, heading menu (filter, sort, pin, hide, counts), View menu, link to the function, exact Back position, Excel export `GET /catalog/function-matrix/export.xlsx`; user-chosen pins on Test runs and Test cases, which now fit at 1280 px. Tests: shared 496, API unit 878, e2e 635, web 1845, excel 176.
+- Bulk spec edit and three table fixes (2026-12-23, PENDING B24): `PUT /catalog/specs` (all or nothing, stale cells per model), the panel on Function support, sticky header of Test runs and Test cases (`Table stickyHead`), custom fields under the title when columns do not fit, lighter edge shadow. Contract `docs/superpowers/plans/2026-12-22-catalog-bulk-spec-edit.md`. Tests: shared 496, API unit 883, e2e 642, web 1870, database 29, excel 176.
 
 ## In progress
 
@@ -23,13 +24,13 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 ## Next
 
-0. Bulk edit of specs: mockup in `docs/mockups/drafts/bulk-spec-edit/` waits for the owner's approval; no code before that. The build needs a new save endpoint for several models (all or nothing, conflict cells that carry the model, a reason field, a limit).
 1. Product catalog round 4 (Compare SW/EEPROM, Compare functions, Change to Final with change points): write the contract `docs/superpowers/plans/…-catalog-round-4.md` first, from plan section 13 and the v4.1 pictures. Then rounds 5 to 9.
 2. Approved, not built: F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, stand photo attach (A31), spec library phase 1 (A28). Undecided: A25, A26, A27.
 
 ## Waiting for the owner
 
 - Try the real Excel file in `/catalog/import`: first only up to the Check step (nothing is saved there), then Confirm after a backup or on a test database.
+- Look at the bulk spec edit and the three table fixes in the app.
 - Verdict on the screens of rounds 1 to 3 and on the new Defect page (A33).
 - Merge `panupong/test-management` into `main`: the owner said not yet (2026-12-22).
 - Manuals/slides outside the repo need the new pages by hand.
