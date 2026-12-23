@@ -24,7 +24,7 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 ## Next
 
-1. Product catalog round 4 (Compare SW/EEPROM, Compare functions, Change to Final with change points): write the contract `docs/superpowers/plans/…-catalog-round-4.md` first, from plan section 13 and the v4.1 pictures. Then rounds 5 to 9.
+1. Product catalog round 4 (Compare SW/EEPROM, Compare functions, Change to Final with change points): the contract is written, `docs/superpowers/plans/2026-12-23-catalog-round-4.md`. Build 4a (Compare) after the case list layout work is committed, then 4b (change points). Then rounds 5 to 9.
 2. Approved, not built: F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, stand photo attach (A31), spec library phase 1 (A28). Undecided: A25, A26, A27.
 
 ## Waiting for the owner
