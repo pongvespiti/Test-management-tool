@@ -8,6 +8,7 @@ import {
   Compass,
   Flag,
   Folders,
+  GitCompareArrows,
   Grid3x3,
   Grid2x2,
   Layers,
@@ -54,9 +55,10 @@ export const PRODUCTS_NAV: NavSection = {
       label: 'AC models',
       href: routes.catalog,
       icon: AirVent,
-      except: [routes.catalogFunctions],
+      except: [routes.catalogFunctions, routes.catalogCompare()],
     },
     { label: 'Function support', href: routes.catalogFunctions, icon: Grid3x3 },
+    { label: 'Compare SW/EEPROM', href: routes.catalogCompare(), icon: GitCompareArrows },
   ],
 };
 

@@ -57,4 +57,5 @@ afterEach(() => {
   cleanup();
   resetNavigation();
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });

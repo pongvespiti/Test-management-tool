@@ -19,7 +19,7 @@ describe('navigation config', () => {
       ['Planning', ['Releases', 'Team']],
       ['Lab', ['Devices', 'Test stands']],
       ['Library', ['Test cases', 'Requirements', 'Shared steps', 'Case sets', 'Case reviews']],
-      ['Products', ['AC models', 'Function support']],
+      ['Products', ['AC models', 'Function support', 'Compare SW/EEPROM']],
       ['Project settings', ['Members', 'Suites & fields', 'Settings']],
     ]);
   });
@@ -52,10 +52,13 @@ describe('navigation config', () => {
     expect(products.allProjects).toBe(true);
     expect(products.items[0]!.href).toBe('/catalog');
     expect(isNavItemActive('/catalog/7', products.items[0]!)).toBe(true);
-    const [models, support] = products.items;
+    const [models, support, compare] = products.items;
     expect(support!.href).toBe('/catalog/functions');
     expect(isNavItemActive('/catalog/functions', support!)).toBe(true);
     expect(isNavItemActive('/catalog/functions', models!)).toBe(false);
+    expect(compare!.label).toBe('Compare SW/EEPROM');
+    for (const path of ['/catalog/compare', '/catalog/compare/functions'])
+      expect(products.items.filter((i) => isNavItemActive(path, i))).toEqual([compare]);
     expect(projectNav(3, ALL).filter((s) => s.allProjects)).toHaveLength(1);
   });
 

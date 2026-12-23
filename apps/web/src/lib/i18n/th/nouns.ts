@@ -16,6 +16,7 @@ export const TH_NOUNS: Readonly<Record<string, string>> = {
   function: 'ฟังก์ชัน',
   model: 'รุ่น',
   class: 'คลาส',
+  unit: 'เครื่อง',
   change: 'รายการ',
   choice: 'รายการ',
   'spec value': 'ค่าสเปค',

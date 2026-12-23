@@ -158,18 +158,28 @@ describe('tab "Classes and SW/EEPROM"', () => {
       await user.keyboard('{Escape}');
       return names;
     };
-    const common = [
-      'Change market status',
-      'Use as reference class',
-      'History of this class',
-      'Retire',
-    ];
-    expect(await items('ACU25X')).toEqual(['Add new set', 'Correct an ID', ...common]);
-    expect(await items('ACU60X')).toEqual(['Record IDs', ...common, 'Delete']);
+    const first = ['Change market status', 'Use as reference class'];
+    const last = ['History of this class', 'Retire'];
+    // Only a unit in use with an indoor SW number stands in Compare.
+    expect(await items('ACU25X')).toEqual([
+      'Add new set',
+      'Correct an ID',
+      ...first,
+      'Compare',
+      ...last,
+    ]);
+    expect(await items('ACU60X')).toEqual(['Record IDs', ...first, ...last, 'Delete']);
     await user.click(screen.getByRole('button', { name: /^Expand Retired/ }));
     expect(await items('ACU71X')).toEqual(['Correct an ID', 'History of this class', 'Restore']);
     // A model with a recorded set can only be retired.
     expect(await items('ACU**X')).not.toContain('Delete');
+  });
+
+  it('opens Compare with the units that share the indoor SW number', async () => {
+    const { user } = open();
+    await user.click(await screen.findByRole('button', { name: 'Actions for ACU25X' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Compare' }));
+    expect(mockRouter.push).toHaveBeenCalledWith(`/catalog/compare?q=${current.set.swIndoor}`);
   });
 
   it('opens the history of one class', async () => {

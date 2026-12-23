@@ -50,6 +50,13 @@ export const routes = {
   catalog: '/catalog',
   /** Function support: the declared spec of all models. */
   catalogFunctions: '/catalog/functions',
+  /** Compare SW/EEPROM: units by indoor SW number, or only what `q` finds. */
+  catalogCompare: (query?: { q?: string }) => `/catalog/compare${toQueryString({ q: query?.q })}`,
+  /** Compare functions of the units with one indoor SW number, or of chosen models. */
+  catalogCompareFunctions: (of?: { sw: string } | { models: readonly Id[] }) => {
+    const query = of && ('sw' in of ? { sw: of.sw } : { models: of.models.join(',') });
+    return `/catalog/compare/functions${toQueryString(query)}`;
+  },
   /** Import the model workbook: Upload, Check, Done. */
   catalogImport: '/catalog/import',
   /** Past imports, or what one of them changed. */

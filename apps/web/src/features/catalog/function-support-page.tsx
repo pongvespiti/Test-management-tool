@@ -130,7 +130,7 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
   const canEdit = useCanEditCatalog();
   const selection = useModelSelection(data.models, models);
   const [editing, setEditing] = useState(false);
-  const limit = useOptions().data?.limits.catalog.maxBulkSpecChanges;
+  const limits = useOptions().data?.limits.catalog;
   const { hidden, pinned } = view;
   const layout = useMemo(
     () =>
@@ -140,9 +140,8 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
         showFound,
         boxWidth,
         total: data.models.length,
-        selectable: canEdit,
       }),
-    [matching, hidden, pinned, showFound, boxWidth, data.models.length, canEdit],
+    [matching, hidden, pinned, showFound, boxWidth, data.models.length],
   );
   const noColumns = layout.groups.length === 0;
 
@@ -203,11 +202,12 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
           </>
         }
       />
-      {canEdit && selection.selected.length > 0 && (
+      {selection.selected.length > 0 && (
         <MatrixSelectionBar
-          count={selection.selected.length}
+          selected={selection.selected}
           hidden={selection.hidden}
-          onEdit={() => setEditing(true)}
+          maxCompare={limits?.maxCompareModels}
+          onEdit={canEdit ? () => setEditing(true) : undefined}
           onClear={selection.clear}
         />
       )}
@@ -228,7 +228,7 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
           onSort={state.setSort}
           onTogglePin={view.togglePin}
           onHide={hideColumn}
-          selection={canEdit ? selection : undefined}
+          selection={selection}
         />
       )}
       {(models.length === 0 || noColumns) && (
@@ -273,13 +273,13 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
         total={data.models.length}
         byId={showFound}
       />
-      {editing && limit !== undefined && (
+      {editing && limits && (
         <BulkSpecSheet
           initial={() => takeSnapshot(selection.selected, data.functions)}
           inUse={data.models}
           paths={paths}
           specValues={lists.catalogSpecValues}
-          limit={limit}
+          limit={limits.maxBulkSpecChanges}
           onClose={() => setEditing(false)}
         />
       )}

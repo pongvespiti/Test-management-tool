@@ -139,6 +139,7 @@ function ClassMenu({
   const router = useRouter();
   const actions = useClassActions();
   const retired = cls.retiredAt !== null;
+  const swIndoor = current?.set.swIndoor;
   return (
     <RowMenu
       name={cls.code}
@@ -162,6 +163,12 @@ function ClassMenu({
           label: 'Use as reference class',
           visible: !retired && !cls.isReference,
           onSelect: () => dialogs.makeReference(cls),
+        },
+        {
+          label: 'Compare',
+          // A unit of Compare: in use, in a model in use, with an indoor SW number.
+          visible: canRecord && Boolean(swIndoor),
+          onSelect: () => router.push(routes.catalogCompare({ q: swIndoor })),
         },
         {
           label: 'History of this class',

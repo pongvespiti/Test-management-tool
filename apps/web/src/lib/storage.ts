@@ -16,6 +16,24 @@ export function storageSet(key: string, value: string | null): void {
   }
 }
 
+/** The same for sessionStorage: kept until the browser tab closes. */
+export function sessionGet(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function sessionSet(key: string, value: string | null): void {
+  try {
+    if (value === null) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, value);
+  } catch {
+    /* ignore */
+  }
+}
+
 const LAST_PROJECT_KEY = 'tmt:lastProjectId';
 
 export function getLastProjectId(): number | null {

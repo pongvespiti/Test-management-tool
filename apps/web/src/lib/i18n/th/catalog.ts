@@ -529,7 +529,6 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'Select {code}': 'เลือก {code}',
   '{models} selected': 'เลือก {models}',
   '{n} not shown': 'ไม่ได้แสดง {n} รุ่น',
-  'comes later': 'เปิดให้ใช้ภายหลัง',
   'Close without saving?': 'ปิดโดยไม่บันทึกหรือไม่',
   'What you chose here is not saved and will be lost.': 'ค่าที่เลือกไว้ยังไม่ได้บันทึกและจะหายไป',
   'Close without saving': 'ปิดโดยไม่บันทึก',

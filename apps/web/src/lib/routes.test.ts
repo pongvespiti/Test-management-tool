@@ -19,6 +19,17 @@ describe('routes', () => {
     expect(routes.run(3, 7, { case: 11, step: null })).toBe('/projects/3/runs/7?case=11');
   });
 
+  it('builds the links of Compare', () => {
+    expect(routes.catalogCompare()).toBe('/catalog/compare');
+    expect(routes.catalogCompare({ q: 'SW-4121' })).toBe('/catalog/compare?q=SW-4121');
+    expect(routes.catalogCompareFunctions({ sw: 'SW 41/2' })).toBe(
+      '/catalog/compare/functions?sw=SW+41%2F2',
+    );
+    expect(routes.catalogCompareFunctions({ models: [3, 7] })).toBe(
+      '/catalog/compare/functions?models=3%2C7',
+    );
+  });
+
   it('keeps the login back-link except for the start page', () => {
     expect(routes.login()).toBe('/login');
     expect(routes.login('/')).toBe('/login');

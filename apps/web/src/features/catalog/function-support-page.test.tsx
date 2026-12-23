@@ -117,9 +117,9 @@ describe('page "Function support"', () => {
     expect(next).toHaveFocus();
     expect(stops()).toHaveLength(1);
     await user.keyboard('{Home}');
-    expect(screen.getByRole('link', { name: 'ACK**D' })).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: 'Select ACK**D' })).toHaveFocus();
     // The headings are the first row of the same grid.
-    await user.keyboard('{End}{Control>}{Home}{/Control}');
+    await user.keyboard('{End}{Control>}{Home}{/Control}{ArrowRight}');
     expect(screen.getByRole('button', { name: /^Model/ })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(heading('Eco')).toHaveFocus();
@@ -236,7 +236,7 @@ describe('page "Function support"', () => {
     await waitFor(() => expect(heading('Swing')).toHaveFocus());
     await user.click(screen.getByRole('button', { name: /^Model/ }));
     await user.click((await menu()).getByRole('button', { name: 'Unpin' }));
-    expect(screen.getByRole('columnheader', { name: /^Model/ })).not.toHaveAttribute('data-pin');
+    expect(screen.getByRole('columnheader', { name: /Model/ })).not.toHaveAttribute('data-pin');
     first.unmount();
     open();
     await table();
@@ -331,10 +331,10 @@ describe('page "Function support"', () => {
       await user.keyboard('{Control>}{End}{/Control}');
       expect(cell('ACU300**X, Swing via app: Spec not known')).toHaveFocus();
       await user.keyboard('{Home}{PageUp}');
-      expect(document.activeElement).toHaveTextContent(/^ACU28\d\*\*X$/);
+      expect(document.activeElement).toHaveAccessibleName(/^Select ACU28\d\*\*X$/);
       expect(screen.getByRole('grid').querySelectorAll('[tabindex="0"]')).toHaveLength(1);
       await user.keyboard('{Control>}{Home}{/Control}{ArrowDown}{PageDown}');
-      expect(document.activeElement).toHaveTextContent(/^ACU01\d\*\*X$/);
+      expect(document.activeElement).toHaveAccessibleName(/^Select ACU01\d\*\*X$/);
     });
 
     it('moves a page of the taller rows in Comfortable', async () => {

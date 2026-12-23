@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { FoundCell } from './found-cell';
 import type { MatrixLayout } from './matrix-columns';
 import { CELL_RING, pinProps } from './matrix-cell-styles';
+import { MODEL_COL } from './matrix-head';
 import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
 import { SpecChip } from './spec-value';
 
@@ -58,17 +59,14 @@ export const MatrixRow = memo(function MatrixRow({
   openFunctionId: number | null;
   onOpen: (modelId: number, functionId: number, cell: HTMLElement) => void;
   onLeave: (modelId: number, functionId: number) => void;
-  /** Undefined = no tick boxes. */
-  selected?: boolean;
-  onSelect?: (modelId: number, on: boolean) => void;
+  selected: boolean;
+  onSelect: (modelId: number, on: boolean) => void;
 }) {
   const t = useT();
   const specs = catalogSpecMap(model.specs);
   const markets = model.markets.join(', ');
-  // The model is column 0; "where it was found" has nothing to press and is no column of the grid.
+  // "Where it was found" has nothing to press and is no column of the grid.
   const functionStart = layout.columns.findIndex((c) => c.fn);
-  // The tick box, when there is one, is a column of the grid before the model.
-  const offset = selected === undefined ? 0 : 1;
   const background = selected ? SELECTED : 'bg-card';
   return (
     <tr aria-rowindex={ariaRow} aria-selected={selected} style={{ height }} className="group/row">
@@ -83,25 +81,22 @@ export const MatrixRow = memo(function MatrixRow({
               className={cn(
                 CELL,
                 background,
-                'pr-2 text-left font-normal',
-                offset ? 'pl-3' : 'pl-4',
+                'pr-2 pl-3 text-left font-normal',
                 selected && 'shadow-[inset_4px_0_0_var(--primary)]',
                 pin.className,
               )}
             >
               <div className="flex items-center gap-2">
-                {selected !== undefined && (
-                  <Checkbox
-                    aria-label={t('Select {code}', { code: model.code })}
-                    checked={selected}
-                    onCheckedChange={(on) => onSelect?.(model.id, on === true)}
-                    // A target of 24 px around the box.
-                    className="relative after:absolute after:-inset-1"
-                    data-row={row}
-                    data-col={0}
-                    tabIndex={activeCol === 0 ? 0 : -1}
-                  />
-                )}
+                <Checkbox
+                  aria-label={t('Select {code}', { code: model.code })}
+                  checked={selected}
+                  onCheckedChange={(on) => onSelect(model.id, on === true)}
+                  // A target of 24 px around the box.
+                  className="relative after:absolute after:-inset-1"
+                  data-row={row}
+                  data-col={0}
+                  tabIndex={activeCol === 0 ? 0 : -1}
+                />
                 <div
                   className={cn(
                     'flex min-w-0 flex-1',
@@ -115,8 +110,8 @@ export const MatrixRow = memo(function MatrixRow({
                       CELL_RING,
                     )}
                     data-row={row}
-                    data-col={offset}
-                    tabIndex={activeCol === offset ? 0 : -1}
+                    data-col={MODEL_COL}
+                    tabIndex={activeCol === MODEL_COL ? 0 : -1}
                     onClick={() => onLeave(model.id, 0)}
                   >
                     <MonoId>{model.code}</MonoId>
@@ -138,7 +133,7 @@ export const MatrixRow = memo(function MatrixRow({
             </td>
           );
         const fn = column.fn;
-        const col = i - functionStart + 1 + offset;
+        const col = i - functionStart + 1 + MODEL_COL;
         const value = catalogSpecValue(specs, fn.id, path);
         const name = t('{model}, {cell}: {value}', {
           model: model.code,

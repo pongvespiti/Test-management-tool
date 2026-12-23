@@ -83,8 +83,8 @@ export function FunctionMatrix({
   onSort: (sort: CatalogValueSort | null) => void;
   onTogglePin: (columnId: string) => void;
   onHide: (columnId: string) => void;
-  /** Tick boxes before the models; only for people who can edit the catalog. */
-  selection?: ModelSelection;
+  /** Tick boxes before the models. */
+  selection: ModelSelection;
 }) {
   const t = useT();
   const functions = useMemo(
@@ -97,8 +97,8 @@ export function FunctionMatrix({
   const grid = useGridFocus({
     // Ids of models and functions start at 1.
     rowIds: [HEADING, ...models.map((m) => m.id)],
-    colIds: [...(selection ? [TICK] : []), HEADING, ...functions.map((f) => f.id)],
-    fixedCols: selection ? 2 : 1,
+    colIds: [TICK, HEADING, ...functions.map((f) => f.id)],
+    fixedCols: 2,
     start: place && { row: place.modelId, col: place.functionId },
     inset,
     page: () => {
@@ -208,7 +208,7 @@ export function FunctionMatrix({
             role="grid"
             aria-label={t(CONTROL_PATH_TEXTS[path].header)}
             aria-rowcount={models.length + ARIA_HEAD_ROWS}
-            aria-multiselectable={selection ? true : undefined}
+            aria-multiselectable
             className="w-full table-fixed border-separate border-spacing-0 text-sm"
             style={width}
             onKeyDown={grid.onKeyDown}
@@ -230,9 +230,9 @@ export function FunctionMatrix({
               activeCol={grid.row < HEAD_ROWS ? grid.col : null}
               openHeading={openHeading}
               onOpen={openHead}
-              selectState={selection?.state}
+              selectState={selection.state}
               noRows={models.length === 0}
-              onSelectShown={selection?.toggleShown}
+              onSelectShown={selection.toggleShown}
             />
             <tbody>
               {rows.map((item, i) => {
@@ -255,8 +255,8 @@ export function FunctionMatrix({
                       openFunctionId={open?.modelId === model.id ? open.functionId : null}
                       onOpen={openCell}
                       onLeave={leave}
-                      selected={selection?.ids.has(model.id)}
-                      onSelect={selection?.toggle}
+                      selected={selection.ids.has(model.id)}
+                      onSelect={selection.toggle}
                     />
                   </Fragment>
                 );

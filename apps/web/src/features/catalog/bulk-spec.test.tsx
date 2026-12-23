@@ -8,7 +8,8 @@ import type {
 import { apiError, mockApi, openUrl, testOptions, userRef } from '@/features/cases/test-utils';
 import { qk } from '@/services/keys';
 import { mockNavigation } from '@/test/navigation';
-import { renderWithProviders } from '@/test/render';
+import type { AuthContextValue } from '@/providers/auth-provider';
+import { makeUser, renderWithProviders } from '@/test/render';
 import { FunctionSupportPage } from './function-support-page';
 import { editorAuth, makeFunction } from './test-fixtures';
 
@@ -33,20 +34,29 @@ const matrixOf = (second?: CatalogSpecValue): CatalogFunctionMatrixDTO => ({
 
 function open({
   limit,
+  maxCompare,
   save,
   models,
-}: { limit?: number; save?: unknown; models?: CatalogMatrixModelDTO[] } = {}) {
+  auth = editorAuth(),
+}: {
+  limit?: number;
+  maxCompare?: number;
+  save?: unknown;
+  models?: CatalogMatrixModelDTO[];
+  auth?: Partial<AuthContextValue>;
+} = {}) {
   openUrl('/catalog/functions');
   let matrix = matrixOf();
   if (models) matrix = { ...matrix, models };
   const options = testOptions();
   if (limit) options.limits.catalog.maxBulkSpecChanges = limit;
+  if (maxCompare) options.limits.catalog.maxCompareModels = maxCompare;
   const api = mockApi({
     'GET /options': options,
     'GET /catalog/function-matrix': () => matrix,
     'PUT /catalog/specs': save ?? { models: 2, values: 2 },
   });
-  const view = renderWithProviders(<FunctionSupportPage />, { auth: editorAuth() });
+  const view = renderWithProviders(<FunctionSupportPage />, { auth });
   return {
     ...api,
     ...view,
@@ -91,12 +101,48 @@ beforeEach(() => {
 });
 
 describe('tick boxes of "Function support"', () => {
-  it('are not there for somebody who cannot edit the catalog', async () => {
-    openUrl('/catalog/functions');
-    mockApi({ 'GET /catalog/function-matrix': matrixOf() });
-    renderWithProviders(<FunctionSupportPage />);
+  it('let somebody who cannot edit compare, without a button to edit', async () => {
+    const { user } = open({ auth: {} });
     await screen.findByRole('grid');
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.click(box('Select ACU**X'));
+    expect(button('Compare functions')).toBeDisabled();
+    expect(button('Compare functions')).toHaveAccessibleDescription(
+      'Tick one more model to compare.',
+    );
+    await user.click(box('Select ACK**D'));
+    expect(screen.getByRole('link', { name: 'Compare functions' })).toHaveAttribute(
+      'href',
+      '/catalog/compare/functions?models=7,8'.replace(',', '%2C'),
+    );
+    expect(screen.queryByRole('button', { name: 'Edit spec' })).not.toBeInTheDocument();
+  });
+
+  it('take Compare functions away above the limit of the server, and say it', async () => {
+    const { user } = open({ maxCompare: 2 });
+    await screen.findByRole('grid');
+    await user.click(box('Select all models shown'));
+    expect(button('Compare functions')).toBeDisabled();
+    expect(screen.getByText('At most 2 models can be compared.')).toBeVisible();
+    expect(button('Edit spec')).toBeEnabled();
+  });
+
+  it('are kept for the person who ticked them, until the selection is cleared', async () => {
+    const first = open();
+    await screen.findByRole('grid');
+    await first.user.click(box('Select ACK**D'));
+    first.unmount();
+    const other = open({ auth: { me: { ...editorAuth().me!, user: makeUser({ id: 99 }) } } });
+    await screen.findByRole('grid');
+    expect(box('Select ACK**D')).not.toBeChecked();
+    other.unmount();
+    const again = open();
+    await screen.findByRole('grid');
+    expect(box('Select ACK**D')).toBeChecked();
+    await again.user.click(button('Clear selection'));
+    again.unmount();
+    open();
+    await screen.findByRole('grid');
+    expect(box('Select ACK**D')).not.toBeChecked();
   });
 
   it('keep the selection through a filter and select only the models shown', async () => {

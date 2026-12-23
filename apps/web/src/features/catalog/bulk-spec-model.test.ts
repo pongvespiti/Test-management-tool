@@ -45,20 +45,18 @@ describe('plan of a spec of several models', () => {
   });
 });
 
-const layout = (boxWidth: number, selectable: boolean) =>
+const layout = (boxWidth: number) =>
   matrixLayout({
     groups: [],
     pinned: [MODEL_COLUMN],
     showFound: false,
     boxWidth,
     total: 3,
-    selectable,
   });
 
 describe('model column with tick boxes', () => {
-  it('is wider, and still pinned in a window of a phone', () => {
-    expect(layout(0, false).pinnedWidth).toBe(176);
-    expect(layout(326, true).pinnedWidth).toBe(192);
-    expect(layout(300, true).noRoomFor(MODEL_COLUMN)).toBe(true);
+  it('is still pinned in a window of a phone', () => {
+    expect(layout(326).pinnedWidth).toBe(192);
+    expect(layout(300).noRoomFor(MODEL_COLUMN)).toBe(true);
   });
 });

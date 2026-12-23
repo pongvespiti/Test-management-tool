@@ -11,6 +11,8 @@ import {
 import { schemaErrors } from '@/lib/form-errors';
 import { formMessageText } from '@/lib/forms';
 import { translate } from '@/lib/i18n';
+import { COMPARE_QUICK_VIEWS } from './compare/compare-page-filter-bar';
+import { COMPARE_WORD_TEXTS } from './compare/compare-word';
 import { ASSIGN_VIEW_LABELS } from './import/assign-card';
 import { CHANGE_VIEW_LABELS } from './import/change-model';
 import { FIELD_TEXTS } from './import/field-texts';
@@ -65,6 +67,14 @@ describe('Thai of the catalog messages', () => {
       'Could not merge',
       'Move {name} up',
       'Move {name} down',
+    ])
+      expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
+  });
+
+  it('has Thai for the quick views and the words of Compare', () => {
+    for (const text of [
+      ...Object.values(COMPARE_QUICK_VIEWS).map((v) => v.label),
+      ...COMPARE_WORD_TEXTS,
     ])
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
   });

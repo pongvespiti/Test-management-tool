@@ -8,9 +8,8 @@ export const functionColumnId = (functionId: number) => String(functionId);
 /** Pinned until the person chooses: what each row is, and why it is there. */
 export const DEFAULT_PINS = [MODEL_COLUMN, FOUND_COLUMN] as const;
 
-const MODEL_WIDTH = 176;
 /** With the tick box before the code. */
-const SELECT_MODEL_WIDTH = 192;
+const MODEL_WIDTH = 192;
 const FOUND_WIDTH = 290;
 /** Narrowest function column: its count line "47 of 50" with an icon, by the digits of the total. */
 const MIN_WIDTHS = [76, 76, 84] as const;
@@ -78,7 +77,6 @@ export function matrixLayout({
   showFound,
   boxWidth,
   total,
-  selectable = false,
 }: {
   groups: readonly CatalogFunctionGroup<CatalogFunctionRefDTO>[];
   /** Column ids in the order they were pinned. */
@@ -87,14 +85,12 @@ export function matrixLayout({
   boxWidth: number;
   /** All models, not only the ones shown, so that a filter does not change the widths. */
   total: number;
-  /** The model column has a tick box. */
-  selectable?: boolean;
 }): MatrixLayout {
   const functions = new Map(
     groups.flatMap((g) => g.functions).map((f) => [functionColumnId(f.id), f]),
   );
   const widthOf = (id: string) => {
-    if (id === MODEL_COLUMN) return selectable ? SELECT_MODEL_WIDTH : MODEL_WIDTH;
+    if (id === MODEL_COLUMN) return MODEL_WIDTH;
     if (id === FOUND_COLUMN) return showFound ? FOUND_WIDTH : 0;
     const fn = functions.get(id);
     return fn ? functionColumnWidth(fn.name, total) : 0;

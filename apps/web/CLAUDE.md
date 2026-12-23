@@ -225,7 +225,18 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   option, remote control code and manual link: `model-facts.tsx` and `model-extra-fields.tsx`.
 - Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and
   `RetiredPill`. Thai in `lib/i18n/th/catalog.ts` (`New|market`, `Added|history` …).
-- Bulk spec edit: tick models (`use-model-selection.ts`, `matrix-selection-bar.tsx`), then
+- Ticked models of Function support (`use-model-selection.ts`, `matrix-selection-bar.tsx`): everybody
+  who may read can tick and compare, only editors see Edit spec. Kept in `sessionStorage` per user id.
+- Compare (round 4) in `features/catalog/compare`; no API route of its own, both pages read
+  `useCatalogFunctionMatrix()`. The rules are in `@tmt/shared` (`groupByIndoorSw`, `compareSpecs`).
+  - `/catalog/compare` (`compare-page.tsx`, `compare-units-*`): group and compare first, filter after,
+    so that a filter never changes the count, the first unit or the function line of a group. Row
+    heights are fixed, because only the rows near the view are drawn.
+  - `/catalog/compare/functions?sw=` or `?models=` (`compare-functions-*`): one column per unit or per
+    model; with many, only the columns near the view and the one with the focus are drawn.
+  - The words Same, Different, Not recorded, Cannot be compared: `compare-word.tsx`. What is not
+    known is never the same. Link with `routes.catalogCompare` and `routes.catalogCompareFunctions`.
+- Bulk spec edit: tick models, then
   `bulk-spec-sheet.tsx` (values, check, conflict) with the state in `use-bulk-spec.ts` and the
   pure rules in `bulk-spec-model.ts`. What the person saw is a snapshot taken when the panel
   opens; a refetch never renews it (only a conflict does), it only says which models are gone.

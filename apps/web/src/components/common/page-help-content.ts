@@ -42,6 +42,8 @@ export const HELP_KEYS = [
   'catalog',
   'catalog-model',
   'catalog-functions',
+  'catalog-compare',
+  'catalog-compare-functions',
   'catalog-import',
   'catalog-imports',
   'notifications',
@@ -715,8 +717,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'View has the row height and the list of columns. The choice is kept in this browser.',
         'Press a cell to read both control paths and to open the function on the model page. Back returns to the same place in the table.',
         'With the keyboard: Tab enters the table, the arrow keys move, Enter opens a cell and Esc closes it.',
-        'If you can edit the catalog: tick models and press Edit spec to give several of them the same values. Tick box of the heading = the models shown; ticked models stay ticked while a filter hides them.',
-        'Choose the functions and their new values, check each change before and after, untick what must stay, and save. If somebody else saved first, nothing is saved and you check again.',
+        'Tick two or more models and press Compare functions to see where their specs differ. Tick box of the heading = the models shown. Ticked models stay ticked while a filter hides them, and after Back or a reload.',
+        'If you can edit the catalog: tick models and press Edit spec to give several of them the same values. Choose the functions and their new values, check each change before and after, untick what must stay, and save. If somebody else saved first, nothing is saved and you check again.',
       ],
       note: 'The values are what the spec says, not test results. Edit one model on its page.',
     },
@@ -729,10 +731,66 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ปุ่ม มุมมอง มีความสูงของแถวและรายการคอลัมน์ ค่าที่เลือกจำไว้ในเบราว์เซอร์นี้',
         'กดช่องเพื่ออ่านค่าทั้งสองช่องทาง และเปิดฟังก์ชันนั้นในหน้ารุ่น กด Back แล้วกลับมาที่เดิมในตาราง',
         'ใช้คีย์บอร์ด: กด Tab เข้าตาราง ปุ่มลูกศรเลื่อน กด Enter เปิดช่อง และ Esc ปิด',
-        'ถ้าแก้รายการรุ่นได้: ติ๊กเลือกรุ่นแล้วกด แก้ไขสเปค เพื่อกำหนดค่าเดียวกันให้หลายรุ่น ช่องติ๊กที่หัวตารางหมายถึงรุ่นที่แสดงอยู่ รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน',
-        'เลือกฟังก์ชันและค่าใหม่ ตรวจค่าเดิมกับค่าใหม่ทีละรายการ เอาเครื่องหมายออกหน้าค่าที่ต้องการคงเดิม แล้วบันทึก ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและให้ตรวจอีกครั้ง',
+        'ติ๊กเลือกตั้งแต่สองรุ่นแล้วกด เทียบฟังก์ชัน เพื่อดูว่าสเปคต่างกันตรงไหน ช่องติ๊กที่หัวตารางหมายถึงรุ่นที่แสดงอยู่ รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน กด Back หรือโหลดหน้าใหม่',
+        'ถ้าแก้รายการรุ่นได้: ติ๊กเลือกรุ่นแล้วกด แก้ไขสเปค เพื่อกำหนดค่าเดียวกันให้หลายรุ่น เลือกฟังก์ชันและค่าใหม่ ตรวจค่าเดิมกับค่าใหม่ทีละรายการ เอาเครื่องหมายออกหน้าค่าที่ต้องการคงเดิม แล้วบันทึก ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและให้ตรวจอีกครั้ง',
       ],
       note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ทีละรุ่นได้ที่หน้ารุ่น',
+    },
+  },
+  'catalog-compare': {
+    en: {
+      about:
+        'Which units share an indoor SW number, and how their other IDs and their functions differ. A unit is a class in use with the set it uses now.',
+      steps: [
+        'Find a unit by its class code, its model code or an SW number. + Filter has Model, Market and SW/EEPROM.',
+        'Units with the same indoor SW number stand together. The others are compared with the first one, the unit with the most IDs recorded.',
+        'Under each ID: Same, Different or Not recorded. Cannot be compared means that only the first unit has no ID there.',
+        'The line of a group counts the functions of the spec, app and remote together. Compare functions shows them one by one.',
+        'A filter hides units, not facts: the group keeps its full count and its line, and the first unit stays as Compared with.',
+        'Units without an indoor SW number are in no group. Open the line above the table to see their codes.',
+      ],
+      note: 'The spec belongs to the model, so units of one model never differ in their functions. The values are what the spec says, not test results.',
+    },
+    th: {
+      about:
+        'ดูว่าเครื่องใดใช้เลข SW คอยล์เย็นเดียวกัน และเลขอื่นกับฟังก์ชันต่างกันตรงไหน เครื่องคือคลาสที่ใช้งานอยู่กับชุดเลขที่ใช้ตอนนี้',
+      steps: [
+        'ค้นหาเครื่องด้วยรหัสคลาส รหัสรุ่น หรือเลข SW ปุ่ม + ตัวกรอง มีรุ่น ตลาด และ SW/EEPROM',
+        'เครื่องที่ใช้เลข SW คอยล์เย็นเดียวกันอยู่ด้วยกัน เครื่องอื่นในกลุ่มเทียบกับเครื่องแรก คือเครื่องที่มีเลขครบที่สุด',
+        'ใต้แต่ละเลขบอกว่า เหมือนกัน ต่างกัน หรือยังไม่มีข้อมูล ส่วน เทียบไม่ได้ คือมีแต่เครื่องแรกที่ยังไม่มีเลขตรงนั้น',
+        'บรรทัดของกลุ่มนับฟังก์ชันตามสเปค ผ่านแอปและรีโมตรวมกัน กด เทียบฟังก์ชัน เพื่อดูทีละฟังก์ชัน',
+        'ตัวกรองซ่อนเครื่อง แต่ไม่เปลี่ยนข้อเท็จจริง กลุ่มยังบอกจำนวนเต็มและบรรทัดเดิม และเครื่องแรกยังแสดงเป็น เทียบกับเครื่องนี้',
+        'เครื่องที่ไม่มีเลข SW คอยล์เย็นไม่อยู่ในกลุ่มใด เปิดบรรทัดเหนือตารางเพื่อดูรหัส',
+      ],
+      note: 'สเปคเป็นของรุ่น เครื่องของรุ่นเดียวกันจึงมีฟังก์ชันไม่ต่างกัน ค่าที่แสดงคือค่าตามสเปค ไม่ใช่ผลทดสอบ',
+    },
+  },
+  'catalog-compare-functions': {
+    en: {
+      about:
+        'The functions of two or more units or models side by side, by their spec. Opened from a group of Compare SW/EEPROM or from models ticked in Function support.',
+      steps: [
+        'Only differences comes first. Switch to all functions to see the others too.',
+        'Choose Via app or Via remote. The number on each is how many functions differ there.',
+        'Different: two known values are not the same. Cannot be compared: a value is not known. Same: all values are known and equal.',
+        'The last lines count the functions, for the chosen control path and for app and remote together. The second is the line of the group.',
+        'With more units than fit, scroll sideways; the function names stay in place.',
+        'The address opens the same comparison again, so you can send it to somebody.',
+      ],
+      note: 'The spec belongs to the model, so units of one model never differ here. The values are what the spec says, not test results.',
+    },
+    th: {
+      about:
+        'เทียบฟังก์ชันตามสเปคของเครื่องหรือรุ่นตั้งแต่สองรายการขึ้นไป เปิดจากกลุ่มในหน้าเทียบ SW/EEPROM หรือจากรุ่นที่ติ๊กไว้ในหน้าการรองรับฟังก์ชัน',
+      steps: [
+        'แสดงเฉพาะที่ต่างกันก่อน สลับไปดูทุกฟังก์ชันได้',
+        'เลือก ผ่านแอป หรือ ผ่านรีโมต ตัวเลขคือจำนวนฟังก์ชันที่ต่างกันในช่องทางนั้น',
+        'ต่างกัน คือมีค่าที่ทราบสองค่าไม่ตรงกัน เทียบไม่ได้ คือมีค่าที่ยังไม่ทราบ เหมือนกัน คือทราบทุกค่าและตรงกัน',
+        'บรรทัดท้ายนับจำนวนฟังก์ชัน ทั้งช่องทางที่เลือก และแอปกับรีโมตรวมกัน บรรทัดหลังคือบรรทัดเดียวกับของกลุ่ม',
+        'ถ้ามีเครื่องมากกว่าที่จอแสดงได้ ให้เลื่อนไปด้านข้าง ชื่อฟังก์ชันจะอยู่กับที่',
+        'ลิงก์ของหน้านี้เปิดการเทียบเดิมได้อีก จึงส่งให้คนอื่นได้',
+      ],
+      note: 'สเปคเป็นของรุ่น เครื่องของรุ่นเดียวกันจึงไม่ต่างกันในหน้านี้ ค่าที่แสดงคือค่าตามสเปค ไม่ใช่ผลทดสอบ',
     },
   },
   'catalog-import': {

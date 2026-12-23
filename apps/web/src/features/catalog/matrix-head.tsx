@@ -22,6 +22,8 @@ import { valuesFor, type FunctionCount } from './matrix-rows';
 const GROUP_HEIGHT = 24;
 const NAME_HEIGHT = 48;
 export const HEAD_HEIGHT = GROUP_HEIGHT + NAME_HEIGHT;
+/** Column of the grid with the model; the tick box is column 0, the functions come after. */
+export const MODEL_COL = 1;
 /** Space before a group name, also while it stays in view. */
 const GROUP_INDENT = 8;
 
@@ -55,13 +57,12 @@ export const MatrixHead = memo(function MatrixHead({
   activeCol: number | null;
   openHeading: OpenHeading;
   onOpen: (functionId: number, heading: HTMLElement) => void;
-  /** Tick box over the models shown; undefined = none. */
-  selectState?: boolean | 'indeterminate';
-  noRows?: boolean;
-  onSelectShown?: (on: boolean) => void;
+  /** Tick box over the models shown. */
+  selectState: boolean | 'indeterminate';
+  noRows: boolean;
+  onSelectShown: (on: boolean) => void;
 }) {
   const t = useT();
-  const offset = selectState === undefined ? 0 : 1;
   const model = pinProps(layout.columns[0]!.left);
   const found = layout.columns.find((c) => c.fn === null && c !== layout.columns[0]);
   const foundPin = pinProps(found?.left ?? null);
@@ -78,21 +79,19 @@ export const MatrixHead = memo(function MatrixHead({
           style={{ ...model.style, height: HEAD_HEIGHT }}
         >
           <div className="flex size-full">
-            {selectState !== undefined && (
-              // Level with the word "Model", over the tick boxes of the rows.
-              <span className="flex-none pt-3.5 pl-3">
-                <Checkbox
-                  aria-label={t('Select all models shown')}
-                  checked={selectState}
-                  disabled={noRows}
-                  onCheckedChange={(on) => onSelectShown?.(on === true)}
-                  className="relative after:absolute after:-inset-1"
-                  data-row={0}
-                  data-col={0}
-                  tabIndex={activeCol === 0 ? 0 : -1}
-                />
-              </span>
-            )}
+            {/* Level with the word "Model", over the tick boxes of the rows. */}
+            <span className="flex-none pt-3.5 pl-3">
+              <Checkbox
+                aria-label={t('Select all models shown')}
+                checked={selectState}
+                disabled={noRows}
+                onCheckedChange={(on) => onSelectShown(on === true)}
+                className="relative after:absolute after:-inset-1"
+                data-row={0}
+                data-col={0}
+                tabIndex={activeCol === 0 ? 0 : -1}
+              />
+            </span>
             <button
               type="button"
               aria-haspopup="dialog"
@@ -100,12 +99,11 @@ export const MatrixHead = memo(function MatrixHead({
               className={cn(
                 HEAD_BUTTON,
                 CELL_RING,
-                'min-w-0 flex-1 justify-end pr-2 pb-1 text-left',
-                offset ? 'pl-2' : 'pl-4',
+                'min-w-0 flex-1 justify-end pr-2 pb-1 pl-2 text-left',
               )}
               data-row={0}
-              data-col={offset}
-              tabIndex={activeCol === offset ? 0 : -1}
+              data-col={MODEL_COL}
+              tabIndex={activeCol === MODEL_COL ? 0 : -1}
               onClick={(e) => onOpen(0, e.currentTarget)}
             >
               <span className="mb-auto flex items-center gap-1 pt-3 text-sm text-foreground">
@@ -184,8 +182,8 @@ export const MatrixHead = memo(function MatrixHead({
                 filtered={valuesFor(filters, fn.id, path).length > 0}
                 sorted={sorted}
                 open={openHeading === fn.id}
-                col={i + 1 + offset}
-                active={activeCol === i + 1 + offset}
+                col={i + 1 + MODEL_COL}
+                active={activeCol === i + 1 + MODEL_COL}
                 onOpen={onOpen}
               />
             </th>

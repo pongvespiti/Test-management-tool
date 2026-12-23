@@ -40,8 +40,8 @@ describe('matrixLayout', () => {
       [null, 1],
       ['Comfort', 2],
     ]);
-    expect(l.columns.map((c) => c.left)).toEqual([0, 176, null, null]);
-    expect(l.pinnedWidth).toBe(252);
+    expect(l.columns.map((c) => c.left)).toEqual([0, 192, null, null]);
+    expect(l.pinnedWidth).toBe(268);
     expect(l.width).toBe(l.columns.reduce((sum, c) => sum + c.width, 0));
   });
 
@@ -54,7 +54,7 @@ describe('matrixLayout', () => {
     const l = layout({ showFound: true });
     expect(l.columns.slice(0, 3).map((c) => [c.id, c.left])).toEqual([
       ['model', 0],
-      ['found', 176],
+      ['found', 192],
       ['1', null],
     ]);
   });
@@ -62,7 +62,7 @@ describe('matrixLayout', () => {
   it('leaves room for the columns that scroll, and gives up the column that pins itself first', () => {
     const l = layout({ pinned: ['model', 'found', '1'], showFound: true, boxWidth: 800 });
     expect(l.noRoomFor('found')).toBe(true);
-    expect(l.columns.map((c) => c.left)).toEqual([0, null, 176, null, null]);
+    expect(l.columns.map((c) => c.left)).toEqual([0, null, 192, null, null]);
     expect(l.canPin('2')).toBe(true);
     const narrow = layout({ pinned: ['model', '1'], boxWidth: 400 });
     // A pinned function without room goes back to its group.
