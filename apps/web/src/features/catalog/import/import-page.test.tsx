@@ -4,6 +4,7 @@ import type { CatalogImportState, CatalogWorkbook } from '@tmt/shared';
 import { apiError, mockApi, openUrl, type ApiCall } from '@/features/cases/test-utils';
 import { setCurrentLocale } from '@/lib/i18n/current';
 import { mockRouter } from '@/test/mocks/next-navigation';
+import { mockNavigation } from '@/test/navigation';
 import { renderWithProviders } from '@/test/render';
 import { freezeToday } from '../test-fixtures';
 import { CatalogImportPage } from './import-page';
@@ -317,6 +318,31 @@ describe('import of the spec workbook', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel the import' }));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/catalog'));
     expect(window.localStorage.length).toBe(0);
+  });
+
+  it('asks before Back leaves the choices, and says that the file is not kept', async () => {
+    const browser = mockNavigation();
+    const { user } = open();
+    await upload(user);
+    await user.click(await keepChoice());
+    act(() => browser.back());
+    const dialog = within(await screen.findByRole('alertdialog'));
+    expect(dialog.getByText(/keeps your choices, but not the file/)).toBeInTheDocument();
+    expect(browser.left).toBe(0);
+    await user.click(dialog.getByRole('button', { name: 'Leave page' }));
+    await waitFor(() => expect(browser.left).toBe(1));
+  });
+
+  it('lets one Back leave the page after the import', async () => {
+    const browser = mockNavigation();
+    const { user } = open();
+    await upload(user);
+    await user.click(await keepChoice());
+    await ready();
+    await user.click(confirmButton());
+    await screen.findByRole('link', { name: 'Go to AC models' });
+    act(() => browser.back());
+    expect(browser.left).toBe(1);
   });
 
   it('is in Thai', async () => {

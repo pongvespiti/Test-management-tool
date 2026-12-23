@@ -7,6 +7,7 @@ import type {
 } from '@tmt/shared';
 import { apiError, mockApi, openUrl, testOptions, userRef } from '@/features/cases/test-utils';
 import { qk } from '@/services/keys';
+import { mockNavigation } from '@/test/navigation';
 import { renderWithProviders } from '@/test/render';
 import { FunctionSupportPage } from './function-support-page';
 import { editorAuth, makeFunction } from './test-fixtures';
@@ -317,5 +318,32 @@ describe('edit the spec of several models', () => {
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sent(view)).toEqual([]);
+  });
+
+  it('closes the panel on Back after the same question, and the next Back leaves the page', async () => {
+    const browser = mockNavigation();
+    const view = open();
+    await choose(view);
+    act(() => browser.back());
+    const first = within(await screen.findByRole('alertdialog'));
+    expect(first.getByText(/is not saved and will be lost/)).toBeInTheDocument();
+    await view.user.click(first.getByRole('button', { name: 'Keep editing' }));
+    act(() => browser.back());
+    await view.user.click(await screen.findByRole('button', { name: 'Close without saving' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(browser.left).toBe(0);
+    act(() => browser.back());
+    expect(browser.left).toBe(1);
+  });
+
+  it('lets one Back leave the page after a save', async () => {
+    const browser = mockNavigation();
+    const view = open();
+    const panel = await choose(view);
+    await view.user.click(panel.getByRole('button', { name: /^Check/ }));
+    await view.user.click(await panel.findByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    act(() => browser.back());
+    expect(browser.left).toBe(1);
   });
 });

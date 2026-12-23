@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import type { CatalogModelSpecsDTO } from '@tmt/shared';
 import { apiError, mockApi, openUrl } from '@/features/cases/test-utils';
 import { mockRouter } from '@/test/mocks/next-navigation';
+import { mockNavigation } from '@/test/navigation';
 import { renderWithProviders } from '@/test/render';
 import { ModelPage } from './model-page';
 import { editorAuth, LEAD, makeFunction, makeModel } from './test-fixtures';
@@ -132,6 +133,25 @@ describe('tab "Functions" of a model', () => {
     expect(mockRouter.push).not.toHaveBeenCalled();
     await user.click(dialog.getByRole('button', { name: 'Leave page' }));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/catalog'));
+  });
+
+  it('asks before Back leaves unsaved changes, and no more after Cancel', async () => {
+    const browser = mockNavigation();
+    const { user } = open();
+    await eco();
+    await user.click(screen.getByRole('button', { name: 'Edit spec' }));
+    act(() => browser.back());
+    expect(browser.left).toBe(1);
+    await choose(user, 'Sleep via app', 'Read only');
+    act(() => browser.back());
+    const dialog = within(await screen.findByRole('alertdialog'));
+    expect(dialog.getByText(/This browser keeps them until you save/)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Stay on page' }));
+    expect(browser.left).toBe(1);
+    expect(screen.getByText('1 change not saved')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    act(() => browser.back());
+    expect(browser.left).toBe(2);
   });
 
   it('saves nothing after somebody else changed a cell, until mine is applied again', async () => {

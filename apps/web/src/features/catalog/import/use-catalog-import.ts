@@ -7,6 +7,7 @@ import type {
 } from '@tmt/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { translateNow } from '@/lib/i18n';
 import { storageGet, storageSet } from '@/lib/storage';
 import { useAuth } from '@/providers/auth-provider';
 import { previewCatalogImport, useConfirmCatalogImport } from '@/services/catalog-imports';
@@ -98,7 +99,11 @@ export function useCatalogImport() {
   const open = new Set(questions.open);
   if (current) for (const p of preview!.problems) open.add(questionId(p.list, p.key));
 
-  useLeaveGuard(file !== null && done === null && countAnswers(answers) > 0);
+  useLeaveGuard(file !== null && done === null && countAnswers(answers) > 0, {
+    message: translateNow(
+      'The import is not finished. This browser keeps your choices, but not the file: choose the file again to go on.',
+    ),
+  });
 
   const keep = (next: ImportAnswers, fileName = file?.name ?? draft.fileName) => {
     setDraft({ fileName, answers: next });

@@ -61,7 +61,8 @@ export function confirmDelete(
   });
 }
 
-function close() {
+/** Takes the open question away without an answer, for a page that goes away under it. */
+export function closeConfirm(): void {
   current = null;
   emit();
 }
@@ -79,7 +80,7 @@ export function ConfirmHost() {
   );
   const [busy, setBusy] = useState(false);
   return (
-    <AlertDialog open={!!request} onOpenChange={(open) => !open && !busy && close()}>
+    <AlertDialog open={!!request} onOpenChange={(open) => !open && !busy && closeConfirm()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{request && t(request.title)}</AlertDialogTitle>
@@ -104,7 +105,7 @@ export function ConfirmHost() {
               } finally {
                 setBusy(false);
                 // onConfirm may have opened a follow-up confirmation: keep that one open.
-                if (current === request) close();
+                if (current === request) closeConfirm();
               }
             }}
           >

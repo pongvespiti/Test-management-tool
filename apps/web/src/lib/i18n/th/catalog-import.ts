@@ -56,6 +56,8 @@ export const TH_CATALOG_IMPORT: Readonly<Record<string, string>> = {
   '{choices} will be forgotten. Nothing was saved.':
     'ตัวเลือก {choices}จะหายไป ยังไม่มีอะไรถูกบันทึก',
   'Go on': 'ทำต่อ',
+  'The import is not finished. This browser keeps your choices, but not the file: choose the file again to go on.':
+    'การนำเข้ายังไม่เสร็จ เบราว์เซอร์นี้เก็บตัวเลือกไว้ให้ แต่ไม่ได้เก็บไฟล์ เลือกไฟล์เดิมอีกครั้งเพื่อทำต่อ',
   'Confirm import': 'ยืนยันนำเข้า',
   '{done} of {total} chosen': 'เลือกแล้ว {done} จาก {total}',
   '{done} of {total} chosen, {open} still open':

@@ -90,20 +90,21 @@ export function useBulkSpec({
   const sending = ticked.length + plan.same.length;
 
   const dirty = chosen.size > 0 || choices.size > 0 || reason.trim() !== '';
-  useLeaveGuard(dirty);
 
-  /** X, Escape, a press outside and Cancel. */
+  const lost = translateNow('What you chose here is not saved and will be lost.');
+  /** X, Escape, a press outside, Cancel and the Back button. */
   const requestClose = () => {
     if (save.isPending) return;
     if (!dirty) return onClose();
     confirmAction({
       title: translateNow('Close without saving?'),
-      message: translateNow('What you chose here is not saved and will be lost.'),
+      message: lost,
       confirmLabel: translateNow('Close without saving'),
       cancelLabel: translateNow('Keep editing'),
       onConfirm: onClose,
     });
   };
+  useLeaveGuard(dirty, { message: lost, onBack: requestClose });
 
   const goTo = (next: 'values' | 'check') => {
     setFailure(null);

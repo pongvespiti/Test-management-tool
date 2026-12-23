@@ -47,7 +47,11 @@ export function useSpecEdit(
   const stored = useMemo(() => catalogSpecMap(data.specs), [data.specs]);
   const pending = useMemo(() => pendingSpecChanges(draft, data, stored), [draft, data, stored]);
   const editing = canEdit && started;
-  useLeaveGuard(editing && pending.length > 0);
+  useLeaveGuard(editing && pending.length > 0, {
+    message: translateNow(
+      'Your changes are not saved. This browser keeps them until you save or cancel them.',
+    ),
+  });
 
   const keep = (next: SpecDraft) => {
     setDraft(next);
