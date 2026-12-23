@@ -20,6 +20,9 @@ export const swcOptions = {
   sourceMaps: 'inline',
 };
 
+/** Well below the heap size of the e2e script (`--max-old-space-size`), far above one test file. */
+const SERIAL_WORKER_MEMORY_LIMIT = '2GB';
+
 /**
  * @param {object} options
  * @param {string} options.rootDir           workspace directory (pass `import.meta.dirname`)
@@ -70,7 +73,9 @@ export function createNodeConfig({
     coverageReporters: ['text-summary', 'lcov', 'json-summary'],
     ...(coverageThreshold && { coverageThreshold }),
     testTimeout,
-    ...(serial && { maxWorkers: 1 }),
+    // One worker, restarted between files once it holds this much memory: ES modules of finished
+    // files are never freed, so a long serial run in one process ends out of heap.
+    ...(serial && { maxWorkers: 1, workerIdleMemoryLimit: SERIAL_WORKER_MEMORY_LIMIT }),
     clearMocks: true,
     restoreMocks: true,
   };
