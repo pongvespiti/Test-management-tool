@@ -180,8 +180,8 @@ function plannedSet(
 
 /**
  * One label per set for the whole file. A set that is there has its label; a corrected one that is
- * new takes the label of the wrong set, Final when that was the label of one of them; else the
- * label that was chosen counts, for all models that make the set. `labels[i]` belongs to
+ * new, or was itself corrected away, takes the label of the wrong set, Final when that was the
+ * label of one of them; else the label that was chosen counts, for all models that make the set. `labels[i]` belongs to
  * `planned[i]`; `refused[i]` = another label was chosen for it.
  */
 export function settleCatalogLabels(

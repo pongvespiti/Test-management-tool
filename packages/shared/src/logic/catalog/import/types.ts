@@ -13,6 +13,14 @@ import type {
 import type { CatalogStoredPeriod } from '../periods';
 import type { CatalogLastFileFields, CatalogWorkbookIdPlace } from './workbook';
 
+export interface CatalogImportStoredSet extends CatalogSetDTO {
+  /**
+   * `corrected_to_id` is set: the record was a typing mistake. Recorded again it counts as a new
+   * set, so its label does not hold.
+   */
+  correctedAway: boolean;
+}
+
 /** The values of a model that a file can change. */
 export interface CatalogModelValues {
   code: string;
@@ -74,7 +82,7 @@ export interface CatalogImportState {
    */
   headers: { headerKey: string; functionId: number | null; ignoredEmpty: boolean }[];
   /** Every set, also those that no class uses. */
-  sets: CatalogSetDTO[];
+  sets: CatalogImportStoredSet[];
   models: CatalogImportStoredModel[];
 }
 

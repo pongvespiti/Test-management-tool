@@ -171,7 +171,7 @@ export type CatalogLabelOf = (ids: CatalogIds) => { label: CatalogSetLabel; labe
 
 /**
  * A set that is there has its label. A new one is Final as soon as one of the models that could
- * make it is not New, otherwise Develop.
+ * make it is not New, otherwise Develop. A record that was corrected away counts as new.
  */
 export function catalogLabels(
   cases: readonly CatalogIdCase[],

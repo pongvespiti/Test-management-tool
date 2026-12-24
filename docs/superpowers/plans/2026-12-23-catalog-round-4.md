@@ -104,9 +104,24 @@ may read the catalog. The routes of plan section 6 come in round 7, when runs mu
   stays and the points of the wrong one are not merged; the dialog says so before saving. A right set that was itself
   corrected away (`corrected_to_id`) counts as new and takes over the present review, so undoing a typing mistake brings
   back no old points. This lives in `catalog-set-changes.ts`, so corrections of the import get it too.
+- **A corrected-away set recorded again counts as a new record** (owner, 2026-12-24). A set with `corrected_to_id` was
+  a typing mistake. When its four IDs are **recorded** again, by hand or by the import:
+  - it takes the label of this recording; `CATALOG_SET_LABEL` does not apply to it;
+  - `finalised_at` and `finalised_by_id` are cleared and its live change points are withdrawn (kept in the database);
+  - when a label or a review is lost, the same operation writes a second history row (`entity_type` configuration,
+    action `recorded`, the class that records it): `before` the old label and points, `after` the new label. History
+    shows it as "Set recorded again as new", so nothing goes silently;
+  - the import treats it as not there: the preview offers Develop or Final as for a new set, and preview, stored summary
+    and confirm agree;
+  - an import marks a wrong set as corrected away only after all sets of the file are written. A set that gets a class
+    back from another row of the file (a swap, a chain, or a record of it) is still in use and keeps its label and
+    review.
+  - correcting **to** such a set, also undoing a typing mistake, is unchanged: it takes the label, the review and the
+    points of the wrong set.
 - A Final set without a review shows only its label. "Change points not reviewed" needs results (round 8).
 - **No back door**: recording, correcting and importing never change the label of an existing set. Their 409
-  `CATALOG_SET_LABEL` stays; its text now names Change to Final.
+  `CATALOG_SET_LABEL` stays; its text now names Change to Final. A corrected-away set is not an existing set for this
+  (see above).
 - A function named by a point is in use: it cannot be deleted. A merge moves the rows to the target; doubles become one.
 
 ### API
@@ -169,6 +184,8 @@ may read the catalog. The routes of plan section 6 come in round 7, when runs mu
    empty.
 9. Filling in the outdoor SW of a reviewed set keeps its points; a correction to an existing set does not merge them.
 10. A function in a change point cannot be deleted, and a merge keeps the point.
-11. No recording, correction or import changes a label. An import of the same file twice asks nothing.
+11. No recording, correction or import changes the label of a set in its own state. An import of the same file twice
+    asks nothing. A corrected-away set recorded again takes the new label, has no review and no points, and History says
+    what was dropped.
 12. Screens beside pictures 3, 3b, 8, 8b and 12 in Thai and English at 1440 and 1280 px; keyboard works; with 300 models and 1,200
     units a filter or a switch answers within 200 ms on the test machine, measured and written down.

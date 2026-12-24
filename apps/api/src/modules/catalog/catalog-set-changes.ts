@@ -2,6 +2,7 @@ import type { CatalogConfiguration } from '@tmt/database';
 import {
   catalogIdsOf,
   catalogPeriodWrites,
+  catalogReviewValues,
   catalogSetValues,
   correctCatalogPeriods,
   latestCalendarDate,
@@ -14,10 +15,13 @@ import {
 import { dateOnly } from '../../common/users/user-refs.js';
 import type { Tx } from '../../prisma/prisma.service.js';
 import { copyPoints, withdrawPoints } from './catalog-change-point-write.js';
+import { toCatalogHistoryPoints } from './catalog-change-point.mapper.js';
+import { loadChangePoints } from './catalog-change-points.queries.js';
 import {
   type CatalogChangeRow,
   type CatalogOrigin,
   classSubject,
+  reviewRows,
   TYPED,
 } from './catalog-change-rows.js';
 import { savePeriods, storedPeriods } from './catalog-periods.js';
@@ -27,9 +31,9 @@ import { nothingToCorrect } from './catalog.errors.js';
 import type { ClassOfModelRow } from './catalog.queries.js';
 
 /*
- * Every change of which set a class uses goes through here. The caller holds `lockSets`, for a
- * correction also `lockFunctions`, and then the lock of the classes, and writes the history rows
- * that are returned.
+ * Every change of which set a class uses goes through here. The caller holds `lockSets` and
+ * `lockFunctions` (change points name functions), then the lock of the classes, and writes the
+ * history rows that are returned.
  */
 
 export interface NewClassSet extends CatalogIds {
@@ -37,14 +41,17 @@ export interface NewClassSet extends CatalogIds {
   validFrom: string | null;
 }
 
-/** The class uses the set with these IDs from `validFrom` on; the set is made when it is new. */
+/**
+ * The class uses the set with these IDs from `validFrom` on; the set is made when it is new. The
+ * first history row is that of the class; a second one tells what a corrected-away record lost.
+ */
 export async function setClassConfiguration(
   tx: Tx,
   userId: number,
   cls: ClassOfModelRow,
   { validFrom, label, ...ids }: NewClassSet,
   origin: CatalogOrigin = TYPED,
-): Promise<CatalogChangeRow> {
+): Promise<[CatalogChangeRow, ...CatalogChangeRow[]]> {
   const existing = await findSetByIds(tx, ids);
   const plan = recordCatalogPeriod(
     storedPeriods(cls),
@@ -53,23 +60,26 @@ export async function setClassConfiguration(
   );
   // Before the label: the current IDs with another label are the same set.
   if (!plan.ok) throw await planRefused(tx, cls, plan);
-  if (existing && existing.label !== label) throw await labelRefused(tx, existing.label, existing);
-  const set = await prepareSet(tx, userId, existing, ids, label);
+  if (isInOwnState(existing) && existing.label !== label)
+    throw await labelRefused(tx, existing.label, existing);
+  const { set, dropped } = await prepareSet(tx, userId, existing, ids, label);
   await savePeriods(tx, userId, cls, plan.periods, set.id, origin);
   const old = cls.periods.find((p) => p.validTo === null);
-  return {
+  const recorded: CatalogChangeRow = {
     ...classSubject(cls, cls.model.code),
     action: 'recorded',
     before: old ? catalogSetValues(old.configuration, dateOnly(old.validFrom)) : null,
     after: catalogSetValues(set, validFrom),
   };
+  return dropped ? [recorded, ...reviewRows(set.id, [cls], dropped)] : [recorded];
 }
 
 type Correction = Omit<CorrectCatalogSetInput, 'classIds'>;
 
 /**
  * Every period of `classes` with the `wrong` set gets the right one, and one period perhaps
- * another start. Returns the right set and a history row for each class that changed.
+ * another start. Returns the right set and a history row for each class that changed. After the
+ * last correction of the operation, call `linkWhenUnused`.
  */
 export async function correctClassConfigurations(
   tx: Tx,
@@ -101,7 +111,6 @@ export async function correctClassConfigurations(
   for (const { cls, periods } of changes) {
     await savePeriods(tx, userId, cls, periods, right.id, origin);
   }
-  if (right.id !== wrong.id) await linkWhenUnused(tx, userId, wrong.id, right.id);
   return {
     right,
     rows: changes.map(({ cls }) => correctedRow(cls, wrong, right, reason, period)),
@@ -166,33 +175,73 @@ async function correctedPeriods(
   return plan.periods;
 }
 
-/** The set to use, made when it is new. In use again, it is no longer a corrected record. */
+/** What a corrected-away record had and loses when it is recorded again. */
+type Dropped = Pick<CatalogChangeRow, 'before' | 'after'> & { action: 'recorded' };
+
+interface PreparedSet {
+  set: CatalogConfiguration;
+  dropped: Dropped | null;
+}
+
+/** The set to record, made when it is new. */
 async function prepareSet(
   tx: Tx,
   userId: number,
   existing: CatalogConfiguration | null,
   ids: CatalogIds,
   label: CatalogSetLabel,
-): Promise<CatalogConfiguration> {
-  if (!existing) {
-    return tx.catalogConfiguration.create({
-      data: { ...ids, label, createdById: userId, updatedById: userId },
-    });
-  }
-  if (existing.correctedToId === null) return existing;
-  return tx.catalogConfiguration.update({
-    where: { id: existing.id },
-    data: { correctedToId: null, updatedById: userId },
+): Promise<PreparedSet> {
+  if (isInOwnState(existing)) return { set: existing, dropped: null };
+  if (existing) return startAnew(tx, userId, existing, label);
+  const set = await tx.catalogConfiguration.create({
+    data: { ...ids, label, createdById: userId, updatedById: userId },
   });
+  return { set, dropped: null };
 }
 
-/** Points the wrong set at the right one once no period of any class has it. */
-async function linkWhenUnused(
+/**
+ * A record that was corrected away was a typing mistake, so recorded again it counts as new: the
+ * label of this recording, no review and none of the old change points.
+ */
+async function startAnew(
+  tx: Tx,
+  userId: number,
+  old: CatalogConfiguration,
+  label: CatalogSetLabel,
+): Promise<PreparedSet> {
+  // Read before they are withdrawn: the history keeps what goes.
+  const points = toCatalogHistoryPoints(old, await loadChangePoints(tx, old.id));
+  await withdrawPoints(tx, { userId, at: new Date() }, old.id);
+  const set = await tx.catalogConfiguration.update({
+    where: { id: old.id },
+    data: {
+      label,
+      finalisedAt: null,
+      finalisedById: null,
+      correctedToId: null,
+      updatedById: userId,
+    },
+  });
+  const lost = old.label !== label || old.finalisedAt !== null;
+  const dropped: Dropped = {
+    action: 'recorded',
+    before: catalogReviewValues(old, points),
+    after: catalogReviewValues(set, null),
+  };
+  return { set, dropped: lost ? dropped : null };
+}
+
+/**
+ * Marks the wrong set as corrected away, pointing at the right one, when no period of any class has
+ * it. Not between the corrections of one operation: a set can get a class back from the next one.
+ */
+export async function linkWhenUnused(
   tx: Tx,
   userId: number,
   wrongId: number,
   rightId: number,
 ): Promise<void> {
+  if (rightId === wrongId) return;
   const used = await tx.catalogClassConfiguration.count({ where: { configurationId: wrongId } });
   if (used > 0) return;
   await tx.catalogConfiguration.update({

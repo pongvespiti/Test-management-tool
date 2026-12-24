@@ -288,8 +288,11 @@ it('changes only what the preview names, and never what was typed meanwhile', ()
       });
       const told = named(plan);
       expect({ seed, i, lines: lines.filter((l) => !told.has(l)) }).toEqual({ seed, i, lines: [] });
-      // No label of a set that was there, and no outdoor ID without an answer that says so.
-      for (const set of state.sets) expect(next.sets).toContainEqual(set);
+      // No label of a set that was there, and no outdoor ID without an answer that says so. A
+      // record that was corrected away counts as new, so the file may give it another label.
+      for (const { correctedAway, ...set } of state.sets) {
+        if (!correctedAway) expect(next.sets).toContainEqual(expect.objectContaining(set));
+      }
 
       state = editInTmt(next, random);
       const again = compare(file, state);

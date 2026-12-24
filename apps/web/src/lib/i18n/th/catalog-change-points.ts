@@ -149,6 +149,12 @@ export const TH_CATALOG_CHANGE_POINTS: Readonly<Record<string, string>> = {
   'Change points edited': 'แก้จุดเปลี่ยน',
   'Changed back to Develop': 'เปลี่ยนกลับเป็น Develop',
   'Changed back to Develop, change points withdrawn': 'เปลี่ยนกลับเป็น Develop และถอนจุดเปลี่ยน',
+  'Set recorded again as new, old change points withdrawn':
+    'บันทึกชุดนี้ใหม่เป็นรายการใหม่ และถอนจุดเปลี่ยนเดิม',
+  'Set recorded again as new, old review dropped':
+    'บันทึกชุดนี้ใหม่เป็นรายการใหม่ ผลการตรวจจุดเปลี่ยนเดิมถูกยกเลิก',
+  'Set recorded again as new, old label dropped':
+    'บันทึกชุดนี้ใหม่เป็นรายการใหม่ ป้ายเดิมถูกยกเลิก',
   '1 other point did not change': 'อีก 1 จุดไม่เปลี่ยน',
   '{n} other points did not change': 'อีก {n} จุดไม่เปลี่ยน',
 };

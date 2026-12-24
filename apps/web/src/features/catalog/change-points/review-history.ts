@@ -46,7 +46,9 @@ export function reviewSide(entry: CatalogHistoryEntryDTO, side: 'before' | 'afte
   const [own, other] =
     side === 'before' ? [entry.before, entry.after] : [entry.after, entry.before];
   const points = own?.points ?? null;
-  const label = own?.label !== other?.label ? (own?.label ?? null) : null;
+  // Recorded again, a set may keep the word of its label while its review goes: show both.
+  const told = entry.action === 'recorded' || own?.label !== other?.label;
+  const label = told ? (own?.label ?? null) : null;
   if (entry.action !== 'points_changed' || !points) return { label, points, same: 0 };
   const rest = (other?.points ?? []).map(pointKey);
   const differing = points.filter((point) => {

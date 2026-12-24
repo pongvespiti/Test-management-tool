@@ -10,7 +10,11 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { LONG_TX } from '../library/library.errors.js';
 import { namedClasses } from './catalog-change-rows.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
-import { correctClassConfigurations, setClassConfiguration } from './catalog-set-changes.js';
+import {
+  correctClassConfigurations,
+  linkWhenUnused,
+  setClassConfiguration,
+} from './catalog-set-changes.js';
 import { setsChanged, withSetConflicts } from './catalog-set-conflicts.js';
 import { loadSetDetail } from './catalog-set-detail.js';
 import { loadSet } from './catalog-sets.queries.js';
@@ -39,16 +43,18 @@ export class CatalogSetsService {
     return withSetConflicts(() =>
       this.prisma.db.$transaction(async (tx) => {
         await lockSets(tx);
+        // A record that was corrected away loses its change points, which name functions.
+        await lockFunctions(tx);
         const [cls] = await lockClasses(tx, [classId]);
         if (!cls) throw classNotFound();
         if (cls.retiredAt !== null || cls.model.retiredAt !== null) throw classRetired(cls.code);
         const current = cls.periods.find((p) => p.validTo === null);
         if ((current?.id ?? null) !== currentPeriodId) throw await setsChanged(tx, cls);
-        const row = await setClassConfiguration(tx, me.id, cls, next);
+        const rows = await setClassConfiguration(tx, me.id, cls, next);
         const summary = `Recorded SW/EEPROM IDs of class ${cls.code}`;
-        await this.history.recordChange(tx, me.id, summary, [row]);
+        await this.history.recordChange(tx, me.id, summary, rows);
         return toCatalogClassDTO(await loadClass(tx, classId));
-      }),
+      }, LONG_TX),
     );
   }
 
@@ -76,6 +82,7 @@ export class CatalogSetsService {
           wrong,
           correction,
         );
+        await linkWhenUnused(tx, me.id, wrong.id, right.id);
         const [first, ...others] = rows;
         const changed = classes.filter((c) => rows.some((r) => r.classId === c.id));
         const what = namedClasses(changed.map((c) => c.code));

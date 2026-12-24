@@ -73,4 +73,31 @@ describe('history of the change points', () => {
     expect(reviewSide(edited, 'after').points).toEqual([{ ...eco, reason: 'Other' }]);
     expect(reviewSide(entry(), 'before')).toEqual({ label: 'develop', points: null, same: 0 });
   });
+
+  it('words what a set lost when it was recorded again after a correction', () => {
+    const again = (points?: unknown[], label = 'final') =>
+      entry({
+        action: 'recorded',
+        before: { label, ...(points && { points }) },
+        after: { label: 'develop' },
+      });
+    expect(historyAction(again([eco]), t)).toBe(
+      'Set recorded again as new, old change points withdrawn',
+    );
+    expect(historyAction(again([]), t)).toBe('Set recorded again as new, old review dropped');
+    expect(historyAction(again(), t)).toBe('Set recorded again as new, old label dropped');
+    expect(reviewSide(again([eco]), 'before')).toEqual({
+      label: 'final',
+      points: [eco],
+      same: 0,
+    });
+    // The label stands on both sides, also when only the review goes.
+    const same = entry({
+      action: 'recorded',
+      before: { label: 'final', points: [] },
+      after: { label: 'final' },
+    });
+    expect(reviewSide(same, 'before').label).toBe('final');
+    expect(reviewSide(same, 'after')).toEqual({ label: 'final', points: null, same: 0 });
+  });
 });

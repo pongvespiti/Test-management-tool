@@ -131,17 +131,67 @@ describe('CatalogSetsService', () => {
       expect(changes.recordChange).not.toHaveBeenCalled();
     });
 
-    it('takes the correction mark off a set that is used again', async () => {
-      locked(catalogClassRow(25));
-      const set = catalogSetRow(3, { correctedToId: 9 });
-      mock.db.catalogConfiguration.findUnique.mockResolvedValue(set);
-      mock.db.catalogConfiguration.update.mockResolvedValue(catalogSetRow(3));
-      await service.record(me, 25, body({ currentPeriodId: null }));
-      expect(mock.db.catalogConfiguration.update.mock.calls[0]![0]).toEqual({
-        where: { id: 3 },
-        data: { correctedToId: null, updatedById: 1 },
+    describe('a set that was corrected away', () => {
+      const finalisedAt = new Date('2026-12-17T03:00:00.000Z');
+      const reviewed = { label: 'final', finalisedAt, finalisedById: 2, correctedToId: 9 } as const;
+      const recordAgain = async (
+        old: Parameters<typeof catalogSetRow>[1],
+        label: 'develop' | 'final',
+      ) => {
+        locked(catalogClassRow(25));
+        mock.db.catalogConfiguration.findUnique.mockResolvedValue(catalogSetRow(3, old));
+        mock.db.catalogConfiguration.update.mockResolvedValue(catalogSetRow(3, { label }));
+        await service.record(me, 25, body({ label, currentPeriodId: null }));
+        return changes.recorded().rows;
+      };
+
+      it('counts as new: the label that comes, no review and no points', async () => {
+        const fan = catalogFunctionRow(5);
+        mock.db.catalogChangePoint.findMany.mockResolvedValue([catalogChangePointRow(8, [fan])]);
+        const rows = await recordAgain(reviewed, 'develop');
+        expect(mock.db.catalogConfiguration.update.mock.calls[0]![0]).toEqual({
+          where: { id: 3 },
+          data: {
+            label: 'develop',
+            finalisedAt: null,
+            finalisedById: null,
+            correctedToId: null,
+            updatedById: 1,
+          },
+        });
+        expect(mock.db.catalogChangePoint.updateMany.mock.calls[0]![0]).toMatchObject({
+          where: { configurationId: 3, withdrawnAt: null },
+          data: { withdrawnAt: expect.any(Date), updatedById: 1 },
+        });
+        expect(rows).toMatchObject([
+          { entityType: 'class', action: 'recorded', before: null, after: { label: 'develop' } },
+          {
+            entityType: 'configuration',
+            entityId: 3,
+            action: 'recorded',
+            classId: 25,
+            modelId: 1,
+            modelCode: 'ACU**X',
+            before: { swIndoor: 'SW-3', label: 'final', points: [{ text: 'Change 8' }] },
+            after: { swIndoor: 'SW-3', label: 'develop' },
+          },
+        ]);
+        expect(rows[1]!.after).not.toHaveProperty('points');
       });
-      expect(changes.recorded().rows[0]!.before).toBeNull();
+
+      it.each([
+        ['another label', { label: 'final', correctedToId: 9 } as const, 'develop' as const],
+        ['a review without points', reviewed, 'final' as const],
+      ])('tells of %s that is dropped', async (_, old, label) => {
+        expect(await recordAgain(old, label)).toHaveLength(2);
+      });
+
+      it('says nothing of a drop when there is nothing to lose', async () => {
+        const rows = await recordAgain({ correctedToId: 9 }, 'develop');
+        expect(rows).toMatchObject([{ entityType: 'class' }]);
+        expect(rows).toHaveLength(1);
+        expect(mock.db.catalogConfiguration.update).toHaveBeenCalledTimes(1);
+      });
     });
 
     it.each([

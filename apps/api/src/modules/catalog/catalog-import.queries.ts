@@ -51,7 +51,7 @@ export async function loadCatalogImportState(db: Db): Promise<CatalogImportState
       retired: f.retiredAt !== null,
     })),
     headers,
-    sets: sets.map(toCatalogSetDTO),
+    sets: sets.map((s) => ({ ...toCatalogSetDTO(s), correctedAway: s.correctedToId !== null })),
     models: models.map(toStoredModel),
   };
 }

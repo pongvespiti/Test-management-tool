@@ -98,6 +98,8 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
     case 'deleted':
       return t('Deleted|history');
     case 'recorded':
+      // A row about the set itself: what a corrected-away record lost when it was used again.
+      if (entry.entityType === 'configuration') return recordedAgain(entry, t);
       return t('SW/EEPROM set recorded');
     case 'corrected':
       return changedPlaces(entry).length > 0 || entry.before?.validFrom === entry.after?.validFrom
@@ -119,6 +121,13 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
       return keys.map((key) => fieldName(entry, key, t)).join(', ') || t('Changed');
     }
   }
+}
+
+function recordedAgain({ before }: CatalogHistoryEntryDTO, t: TFunction): string {
+  if (!before?.points) return t('Set recorded again as new, old label dropped');
+  return before.points.length > 0
+    ? t('Set recorded again as new, old change points withdrawn')
+    : t('Set recorded again as new, old review dropped');
 }
 
 const fieldName = (entry: CatalogHistoryEntryDTO, key: ValueKey, t: TFunction): string =>

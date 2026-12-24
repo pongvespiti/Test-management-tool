@@ -1,6 +1,12 @@
 import type { CatalogIds, CatalogSetDTO } from '../../../dto';
 import { catalogIdsKey } from '../ids';
-import type { CatalogImportState } from './types';
+import type { CatalogImportState, CatalogImportStoredSet } from './types';
+
+/** As the preview shows a set: without the mark, which is for the comparison only. */
+function toSet(stored: CatalogImportStoredSet): CatalogSetDTO {
+  const { correctedAway: _, ...set } = stored;
+  return set;
+}
 
 /** The sets of the catalog: by their IDs, by id, and which classes have or had each. */
 export class CatalogSetIndex {
@@ -9,8 +15,9 @@ export class CatalogSetIndex {
   private readonly users = new Map<number, Set<string>>();
 
   constructor({ sets, models }: Pick<CatalogImportState, 'sets' | 'models'>) {
-    this.byIds = new Map(sets.map((s) => [catalogIdsKey(s), s]));
-    this.byId = new Map(sets.map((s) => [s.id, s]));
+    const inOwnState = sets.filter((s) => !s.correctedAway);
+    this.byIds = new Map(inOwnState.map((s) => [catalogIdsKey(s), toSet(s)]));
+    this.byId = new Map(sets.map((s) => [s.id, toSet(s)]));
     for (const c of models.flatMap((m) => m.classes)) {
       for (const p of c.periods) {
         const codes = this.users.get(p.configurationId);
@@ -20,6 +27,7 @@ export class CatalogSetIndex {
     }
   }
 
+  /** Not a record that was corrected away: for a recording or a correction it is not there. */
   find(ids: CatalogIds): CatalogSetDTO | undefined {
     return this.byIds.get(catalogIdsKey(ids));
   }

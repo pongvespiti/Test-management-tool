@@ -2498,6 +2498,8 @@ export interface CatalogHistoryCell {
  * ever used gets one row without them. Both sides hold the four IDs, `label` and `points`
  * (`catalogReviewValues`); a side without `points` had no review. `reason` is that of the edit or of
  * Back to Develop, null for `finalised`; the points have their own.
+ * `recorded`: a set that was corrected away is recorded again and loses its old label or review;
+ * one row, of the class that records it, in the same operation as its `recorded` class row.
  *
  * Rows of an Excel import have `source` `workbook` and `import`; all rows of one import have one
  * `operationId`, and the spec cells of a model are in one row.

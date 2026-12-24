@@ -1,3 +1,4 @@
+import type { CatalogConfiguration } from '@tmt/database';
 import {
   CATALOG_CONTROL_PATHS,
   changePointEffect,
@@ -52,7 +53,7 @@ export function toCatalogChangePointDTO(p: ChangePointRow): CatalogChangePointDT
 }
 
 /** A point as the history keeps it, with the function names of now. */
-export function toCatalogHistoryPoint(p: ChangePointRow): CatalogHistoryPoint {
+function toCatalogHistoryPoint(p: ChangePointRow): CatalogHistoryPoint {
   return {
     text: p.text,
     decision: p.decision,
@@ -64,6 +65,13 @@ export function toCatalogHistoryPoint(p: ChangePointRow): CatalogHistoryPoint {
     })),
   };
 }
+
+/** The points of one side of a history row; null = the set had no review, or has none now. */
+export const toCatalogHistoryPoints = (
+  set: Pick<CatalogConfiguration, 'finalisedAt'>,
+  points: readonly ChangePointRow[],
+): CatalogHistoryPoint[] | null =>
+  set.finalisedAt === null ? null : points.map(toCatalogHistoryPoint);
 
 export function changePointCounts(
   points: readonly Pick<ChangePointRow, 'decision'>[],

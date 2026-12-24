@@ -59,7 +59,11 @@ export function functionValues({
   return { name, nameTh, groupName };
 }
 
-export type ReviewAction = Extract<CatalogAction, 'finalised' | 'points_changed' | 'reopened'>;
+/** `recorded`: a set that was corrected away is recorded again and its old label or review goes. */
+export type ReviewAction = Extract<
+  CatalogAction,
+  'recorded' | 'finalised' | 'points_changed' | 'reopened'
+>;
 
 interface ReviewedClass extends Pick<CatalogClass, 'id' | 'modelId'> {
   model: Pick<CatalogModel, 'code'>;
@@ -67,7 +71,8 @@ interface ReviewedClass extends Pick<CatalogClass, 'id' | 'modelId'> {
 
 /**
  * A change of the label or the change points of a set: one row for each class that has or had it,
- * so the history of a class shows it; without a class one row for the set alone.
+ * so the history of a class shows it; without a class one row for the set alone. For `recorded`
+ * only the class that records it: before that no class had the set.
  */
 export function reviewRows(
   setId: number,

@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import type { CatalogConfiguration } from '@tmt/database';
 import {
   catalogReviewValues,
-  type CatalogHistoryPoint,
   type CatalogSetDetailDTO,
   type CatalogTouchedFunction,
   type FinaliseCatalogSetInput,
@@ -12,7 +11,7 @@ import {
 import type { AuthUser } from '../../common/types/auth.js';
 import { PrismaService, type Tx } from '../../prisma/prisma.service.js';
 import { LONG_TX } from '../library/library.errors.js';
-import { toCatalogHistoryPoint } from './catalog-change-point.mapper.js';
+import { toCatalogHistoryPoints } from './catalog-change-point.mapper.js';
 import {
   changesPoints,
   editOf,
@@ -63,12 +62,6 @@ interface Change {
   reason?: string;
   set: Pick<CatalogConfiguration, 'label' | 'finalisedAt' | 'finalisedById'>;
 }
-
-const historyPoints = (
-  set: ReviewedSetRow,
-  points: ChangePointRow[],
-): CatalogHistoryPoint[] | null =>
-  set.finalisedAt === null ? null : points.map(toCatalogHistoryPoint);
 
 /**
  * The label of a set and its change points: Change to Final, Edit change points, Back to Develop.
@@ -181,8 +174,8 @@ export class CatalogSetReviewsService {
     const stored = await loadChangePoints(tx, set.id);
     const rows = reviewRows(set.id, classes, {
       action,
-      before: catalogReviewValues(set, historyPoints(set, points)),
-      after: catalogReviewValues(after, historyPoints(after, stored)),
+      before: catalogReviewValues(set, toCatalogHistoryPoints(set, points)),
+      after: catalogReviewValues(after, toCatalogHistoryPoints(after, stored)),
       reason,
     });
     const named = namedClasses(classes.map((c) => c.code));

@@ -127,12 +127,14 @@ export function useSet(
 const findSet = (state: CatalogImportState, wanted: CatalogIds) =>
   state.sets.find((s) => catalogIdsKey(s) === catalogIdsKey(wanted));
 
+/** As the API: a record that was corrected away counts as new and takes the label that comes. */
 function setIdOf(state: CatalogImportState, wanted: CatalogIds, label: CatalogSetLabel): number {
   const found = findSet(state, wanted);
+  if (found?.correctedAway) Object.assign(found, { label, correctedAway: false });
   if (found && found.label !== label) throw new Error(`The set has the label ${found.label}`);
   if (found) return found.id;
   nextId += 1;
-  state.sets.push({ id: nextId, ...wanted, label });
+  state.sets.push({ id: nextId, ...wanted, label, correctedAway: false });
   return nextId;
 }
 
@@ -288,6 +290,10 @@ export function runImport(
       model.specs.push({ functionId, controlPath, value, workbookValue, source });
     }
   }
+  const wrongSetIds = writes.models.flatMap(({ set }) =>
+    set?.kind === 'correct' ? [set.wrongSetId] : [],
+  );
+  markCorrectedAway(next, wrongSetIds);
   for (const m of next.models) if (writes.missingModelIds.includes(m.id)) m.missing = true;
   return next;
 }
@@ -301,7 +307,16 @@ function writeSet(
   if (w.kind === 'record') return useSet(state, cls, w.ids, w.label, w.validFrom);
   const rightId = findSet(state, w.ids)?.id ?? null;
   const plan = correctCatalogPeriods(cls.periods, { wrongId: w.wrongSetId, rightId }, TODAY);
-  return savePeriods(cls, plan, setIdOf(state, w.ids, w.label));
+  savePeriods(cls, plan, setIdOf(state, w.ids, w.label));
+}
+
+/** As the API after all sets: a wrong set that no period has any more is marked. */
+function markCorrectedAway(state: CatalogImportState, wrongSetIds: readonly number[]) {
+  const periods = state.models.flatMap((m) => m.classes).flatMap((c) => c.periods);
+  for (const set of state.sets) {
+    const left = !periods.some((p) => p.configurationId === set.id);
+    if (wrongSetIds.includes(set.id) && left) set.correctedAway = true;
+  }
 }
 
 /** The IDs and label of the set a class uses now. */
@@ -309,7 +324,9 @@ export function currentSet(state: CatalogImportState, classCode: string) {
   const cls = state.models.flatMap((m) => m.classes).find((c) => c.code === classCode);
   const period = cls?.periods.find((p) => p.validTo === null);
   const set = state.sets.find((s) => s.id === period?.configurationId);
-  return set ? { ...set, id: undefined, validFrom: period!.validFrom } : null;
+  if (!set) return null;
+  const { correctedAway: _, ...values } = set;
+  return { ...values, id: undefined, validFrom: period!.validFrom };
 }
 
 export const modelOf = (state: CatalogImportState, code: string) =>

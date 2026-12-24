@@ -1868,7 +1868,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Record the SW/EEPROM IDs of a class, the first ones or new ones',
     notes:
-      'An empty ID is not recorded. The current set ends on `validFrom`; the same day replaces it. Send the id of the current period you read (null = none) as `currentPeriodId`: 409 `CATALOG_CHANGED` tells who saved first. IDs that exist keep their label: 409 `CATALOG_SET_LABEL` names it, send that one to accept it.',
+      'An empty ID is not recorded. The current set ends on `validFrom`; the same day replaces it. Send the id of the current period you read (null = none) as `currentPeriodId`: 409 `CATALOG_CHANGED` tells who saved first. IDs that exist keep their label: 409 `CATALOG_SET_LABEL` names it, send that one to accept it. A set that was corrected away counts as new: it takes the label sent, without the old review or change points, and the history says what was dropped.',
     success: 201,
     response: 'CatalogClassDTO',
   },

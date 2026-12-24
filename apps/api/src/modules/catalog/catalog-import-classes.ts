@@ -14,6 +14,7 @@ import { clearReference } from './catalog-reference.js';
 import {
   correctClassConfigurations,
   correctedLabel,
+  linkWhenUnused,
   setClassConfiguration,
 } from './catalog-set-changes.js';
 import { findSetByIds, loadSet } from './catalog-sets.queries.js';
@@ -131,21 +132,26 @@ export async function writeSets(
   }
   const origin = fromImport(importId);
   const rows: CatalogChangeRow[] = [];
+  const corrections: { wrongId: number; rightId: number }[] = [];
   for (const { set, classId } of wanted) {
     const cls = classes.get(classId);
     if (!cls) throw classNotFound();
     if (set.kind === 'record') {
       const next = { ...set.ids, label: set.label, validFrom: set.validFrom };
-      rows.push(await setClassConfiguration(tx, userId, cls, next, origin));
+      rows.push(...(await setClassConfiguration(tx, userId, cls, next, origin)));
     } else {
       const wrong = await loadSet(tx, set.wrongSetId);
-      // Not `set.label`: a right set that was corrected away takes the label of the wrong one, and
-      // the comparison does not know which sets were.
+      // As `correctClassConfigurations` settles it, so that it never refuses the file.
       const label = correctedLabel(await findSetByIds(tx, set.ids), wrong);
       const right = { ...set.ids, label, reason: set.reason };
       const corrected = await correctClassConfigurations(tx, userId, [cls], wrong, right, origin);
       rows.push(...corrected.rows);
+      corrections.push({ wrongId: wrong.id, rightId: corrected.right.id });
     }
+  }
+  // Only now: until the last row, a later one of the file can give a wrong set a class again.
+  for (const { wrongId, rightId } of corrections) {
+    await linkWhenUnused(tx, userId, wrongId, rightId);
   }
   return rows;
 }
