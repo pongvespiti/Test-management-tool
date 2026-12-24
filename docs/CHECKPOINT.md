@@ -29,11 +29,12 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 1. Product catalog round 4 (Compare SW/EEPROM, Compare functions, Change to Final with change points): the contract is written, `docs/superpowers/plans/2026-12-23-catalog-round-4.md`. 4a (Compare) and 4b (Change to Final, Edit change points, Back to Develop, history) are built, checked and pushed (2026-12-23); limits and one owner question in PENDING B25. Tests: shared 553, database 30, excel 176, API unit 915, e2e 674 (whole suite), web 2027. Then, 2026-12-24 (owner's answers): IDs recorded again after a correction start as new (PENDING B25); six forms ask before typed work is lost (`hooks/use-close-guard.ts`, PENDING B26). Tests: shared 558, database 30, excel 176, API unit 918, e2e 696 (whole suite), web 2131. **Round 5** (app support plan): contract `docs/superpowers/plans/2026-12-24-catalog-round-5.md`; 5a is being built (all but the App versions dialog, which waits for the owner to approve its draft picture), then 5b. Then rounds 6 to 9.
 2. Approved, not built: F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, stand photo attach (A31), spec library phase 1 (A28). Undecided: A25, A26, A27.
 
+Owner's answers 2026-12-24, not yet in the code or the contract (do right after the running 5a build): the App versions dialog is approved (`v41-4c-app-versions`); a new planned date of a version REQUIRES a reason; a project manager may also set a release's app version (that field only); names with a build like `1.1.7(2.0.0)` maybe later.
+
 ## Waiting for the owner
 
 - Try the real Excel file in `/catalog/import`: first only up to the Check step (nothing is saved there), then Confirm after a backup or on a test database.
 - Look at the bulk spec edit and the three table fixes in the app.
-- PENDING B27: approve the App versions draft picture; must a new planned date have a reason (default no)?
 - Verdict on the screens of rounds 1 to 4 and on the new Defect page (A33).
 - Merge `panupong/test-management` into `main`: the owner said not yet (2026-12-22).
 - Manuals/slides outside the repo need the new pages by hand.
