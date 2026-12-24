@@ -122,6 +122,8 @@ function useInvalidateReleases(projectId: number) {
   const qc = useQueryClient();
   return () => {
     void qc.invalidateQueries({ queryKey: qk.releases(projectId) });
+    // A version says how many releases test it.
+    void qc.invalidateQueries({ queryKey: qk.appVersions });
     void qc.invalidateQueries({ queryKey: qk.plans(projectId) });
     void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
   };

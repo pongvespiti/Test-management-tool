@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  appSupportHistoryWords,
   groupCatalogHistory,
+  type AppSupportWords,
   type CatalogHistoryEntryDTO,
   type CatalogHistoryGroup,
   type CatalogModelDetailDTO,
@@ -28,6 +30,8 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { useCatalogHistory } from '@/services/catalog';
+import { historySupport } from './app-support/app-plan-changes';
+import { AppSupportPill } from './app-support/app-support-pill';
 import {
   groupReason,
   historyAction,
@@ -68,6 +72,8 @@ export function HistoryTab({ model }: { model: CatalogModelDetailDTO }) {
     [query.data, classId],
   );
   const groups = useMemo(() => groupCatalogHistory(entries), [entries]);
+  // From all rows: the oldest one that plans a version is the first plan, whatever is filtered.
+  const words = useMemo(() => appSupportHistoryWords(query.data ?? []), [query.data]);
   // A change to a set is drawn once, whatever number of classes it has a row for.
   const count = groups.reduce((sum, g) => sum + (reviewOf(g) ? 1 : g.entries.length), 0);
   const filterByClass = (id: string | null) =>
@@ -132,7 +138,7 @@ export function HistoryTab({ model }: { model: CatalogModelDetailDTO }) {
                   return review ? (
                     <ReviewRows key={group.operationId} group={group} review={review} />
                   ) : (
-                    <OperationRows key={group.operationId} group={group} />
+                    <OperationRows key={group.operationId} group={group} words={words} />
                   );
                 })}
               </TableBody>
@@ -183,7 +189,13 @@ function DateAndPerson({ group }: { group: CatalogHistoryGroup }) {
 }
 
 /** One saved operation: a single change in full, several folded behind "Show 5 changes". */
-function OperationRows({ group }: { group: CatalogHistoryGroup }) {
+function OperationRows({
+  group,
+  words,
+}: {
+  group: CatalogHistoryGroup;
+  words: ReadonlyMap<number, AppSupportWords>;
+}) {
   const t = useT();
   // Within one operation in the order it was saved: a new model comes before its classes.
   const entries = [...group.entries].sort((a, b) => a.id - b.id);
@@ -201,7 +213,9 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
         <DateAndPerson group={group} />
         <What
           subject={source && !single ? t('Import from Excel') : historySubject(entries[0]!, t)}
-          action={single ? historyAction(single, t) : source ? '' : operationAction(entries, t)}
+          action={
+            single ? historyAction(single, t, words) : source ? '' : operationAction(entries, t)
+          }
         />
         {single ? (
           <Values entry={single} />
@@ -233,7 +247,7 @@ function OperationRows({ group }: { group: CatalogHistoryGroup }) {
         entries.map((entry) => (
           <TableRow key={entry.id} className="bg-muted/40">
             <TableCell className="pl-5" />
-            <What subject={historySubject(entry, t)} action={historyAction(entry, t)} />
+            <What subject={historySubject(entry, t)} action={historyAction(entry, t, words)} />
             <Values entry={entry} />
             {/* One reason for all of them already stands in the row above. */}
             <Reason text={group.reason === null ? entry.reason : ''} />
@@ -295,9 +309,24 @@ function SpecValues({ entry }: { entry: CatalogHistoryEntryDTO }) {
   );
 }
 
+/** A pill on each side. No side of a first set; a cleared one went to Not set. */
+function AppSupportValues({ entry }: { entry: CatalogHistoryEntryDTO }) {
+  return (
+    <>
+      <TableCell className={cn(CELL, 'text-sm')}>
+        {entry.before ? <AppSupportPill support={historySupport(entry.before)} /> : '—'}
+      </TableCell>
+      <TableCell className={cn(CELL, 'text-sm')}>
+        <AppSupportPill support={historySupport(entry.after)} />
+      </TableCell>
+    </>
+  );
+}
+
 function Values({ entry }: { entry: CatalogHistoryEntryDTO }) {
   const t = useT();
   if (entry.entityType === 'spec') return <SpecValues entry={entry} />;
+  if (entry.entityType === 'app_support') return <AppSupportValues entry={entry} />;
   if (isReviewEntry(entry)) return <ReviewCells entry={entry} />;
   if (isSetEntry(entry))
     return (

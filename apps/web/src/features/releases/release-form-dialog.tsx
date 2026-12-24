@@ -2,7 +2,8 @@
 
 import { RELEASE_STATUSES, releaseSchema, type ReleaseDTO } from '@tmt/shared';
 import { RELEASE_STATUS_LABELS } from '@/lib/labels';
-import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { DateInput } from '@/components/common/date-input';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,7 +31,10 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { translateNow, useT } from '@/lib/i18n';
+import { versionRefusalText } from '@/features/catalog/app-support/app-support-texts';
+import { useAppVersions } from '@/services/app-versions';
 import { useCreateRelease, useUpdateRelease } from '@/services/projects';
+import { ReleaseAppVersionField } from './release-app-version-field';
 import { formResolver } from '@/lib/forms';
 import { notifyError, notifySuccess } from '@/lib/notify';
 
@@ -52,6 +56,7 @@ function defaults(release: ReleaseDTO | null) {
     startDate: release?.startDate ?? null,
     endDate: release?.endDate ?? null,
     status: release?.status ?? 'planned',
+    appVersionId: release?.appVersionId ?? null,
   };
 }
 
@@ -71,8 +76,14 @@ function ReleaseForm({
     resolver: formResolver(releaseFormSchema),
     defaultValues: defaults(release),
   });
+  const versions = useAppVersions();
+  const name = useWatch({ control: form.control, name: 'name' });
+  const [linkedVersion] = useState(() => release?.appVersionId ?? null);
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit(async ({ appVersionId, ...rest }) => {
+    // Releases have no `updatedAt`: the version is sent only when it was changed here, so that
+    // saving something else never undoes what another person set meanwhile.
+    const values = appVersionId === linkedVersion ? rest : { ...rest, appVersionId };
     try {
       if (release) await update.mutateAsync({ releaseId: release.id, ...values });
       else await create.mutateAsync(values);
@@ -83,7 +94,12 @@ function ReleaseForm({
       );
       onDone();
     } catch (err) {
-      notifyError(err, 'Could not save the release');
+      const refused = versionRefusalText(err, translateNow);
+      if (!refused) return notifyError(err, 'Could not save the release');
+      // The refused version may leave the list: it must not stay chosen where nobody sees it.
+      form.setValue('appVersionId', linkedVersion);
+      form.setError('appVersionId', { message: refused });
+      void versions.refetch();
     }
   });
 
@@ -144,30 +160,46 @@ function ReleaseForm({
             )}
           />
         </div>
-        <FormField
-          control={form.control}
-          name="status"
-          render={({ field }) => (
-            <FormItem className="w-[200px]">
-              <FormLabel>{t('Status')}</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {RELEASE_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {RELEASE_STATUS_LABELS[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Status')}</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {RELEASE_STATUSES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {RELEASE_STATUS_LABELS[s]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="appVersionId"
+            render={({ field }) => (
+              <ReleaseAppVersionField
+                // The schema takes anything it can read as an id; this field sets numbers only.
+                value={typeof field.value === 'number' ? field.value : null}
+                onChange={field.onChange}
+                releaseName={name}
+                linkedId={linkedVersion}
+                versions={versions}
+              />
+            )}
+          />
+        </div>
         <DialogFooter className="mt-2">
           <Button type="button" variant="outline" onClick={onDone}>
             {t('Cancel')}

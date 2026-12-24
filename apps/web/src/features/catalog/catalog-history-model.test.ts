@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
-import { groupCatalogHistory, type CatalogHistoryEntryDTO } from '@tmt/shared';
+import {
+  appSupportHistoryWords,
+  groupCatalogHistory,
+  type CatalogHistoryEntryDTO,
+} from '@tmt/shared';
 import { translate } from '@/lib/i18n';
 import { setCurrentLocale } from '@/lib/i18n/current';
 import {
@@ -14,7 +18,7 @@ import {
   setHistoryValues,
   specHistoryLines,
 } from './catalog-history-model';
-import { makeEntry } from './test-fixtures';
+import { makeEntry, makeSupportEntry } from './test-fixtures';
 
 const t = (text: string, values?: Parameters<typeof translate>[2]) => translate('en', text, values);
 const th = (text: string, values?: Parameters<typeof translate>[2]) =>
@@ -215,5 +219,77 @@ describe('history of functions and specs', () => {
       after: { name: 'Eco', groupName: 'Comfort' },
     });
     expect(historySentence(merged, t)).toBe('“Eco mode” merged into “Eco”');
+  });
+});
+
+const V8 = { id: 8, name: '1.1.8' };
+const V9 = { id: 9, name: '1.1.9' };
+const versionEntry = (
+  action: CatalogHistoryEntryDTO['action'],
+  before: CatalogHistoryEntryDTO['before'],
+  after: CatalogHistoryEntryDTO['after'],
+) => makeEntry({ entityType: 'app_version', entityId: 8, modelId: null, action, before, after });
+const named = { versionName: '1.1.8' };
+
+describe('history of app support and app versions', () => {
+  afterEach(() => setCurrentLocale('en'));
+
+  it('reads an app support row with the words of the whole history', () => {
+    const rows = [
+      makeSupportEntry(1, null, ['planned', V9]),
+      makeSupportEntry(2, ['planned', V9], ['planned', V8]),
+    ];
+    const words = appSupportHistoryWords(rows);
+    expect(historySubject(rows[1]!, t)).toBe('App support');
+    expect(rows.map((r) => historyAction(r, t, words))).toEqual(['First plan', 'Moved earlier']);
+    // Without the other rows the words come from this row alone.
+    expect(historyAction(rows[1]!, t)).toBe('Moved earlier');
+    const confirmed = makeSupportEntry(3, ['planned', V8], ['supported', V8], {
+      action: 'confirmed',
+    });
+    expect(historyAction(confirmed, t)).toBe('Support confirmed');
+  });
+
+  it('says which version a row of the version list was about', () => {
+    const rows = [
+      versionEntry('created', null, { ...named, targetOn: '2027-01-20' }),
+      versionEntry('updated', { versionName: '1.1.7' }, named),
+      versionEntry(
+        'updated',
+        { ...named, targetOn: '2027-01-20' },
+        { ...named, targetOn: '2027-02-03' },
+      ),
+      versionEntry(
+        'updated',
+        { ...named, releasedOn: null },
+        { ...named, releasedOn: '2026-12-01' },
+      ),
+      versionEntry(
+        'updated',
+        { ...named, releasedOn: '2026-12-01' },
+        { ...named, releasedOn: null },
+      ),
+      versionEntry(
+        'updated',
+        { ...named, releasedOn: '2026-12-01' },
+        { ...named, releasedOn: '2026-12-02' },
+      ),
+      versionEntry('updated', { ...named, note: null }, { ...named, note: 'Late' }),
+      versionEntry('retired', { ...named, retired: false }, { ...named, retired: true }),
+      versionEntry('deleted', named, null),
+    ];
+    expect(rows.map((r) => historySentence(r, t))).toEqual([
+      'Version 1.1.8 added',
+      '1.1.7 renamed to 1.1.8',
+      'Planned release of 1.1.8: Jan 20, 2027 to Feb 3, 2027',
+      '1.1.8 marked as released on Dec 1, 2026',
+      'Release date of 1.1.8 cleared',
+      'Release date of 1.1.8: Dec 1, 2026 to Dec 2, 2026',
+      'Note of 1.1.8 changed',
+      'Version 1.1.8 retired',
+      'Version 1.1.8 deleted',
+    ]);
+    setCurrentLocale('th');
+    expect(historySentence(rows[0]!, th)).toBe('เพิ่มเวอร์ชัน 1.1.8');
   });
 });

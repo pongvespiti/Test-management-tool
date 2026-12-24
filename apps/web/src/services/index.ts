@@ -1,5 +1,6 @@
 export * from './client';
 export * from './keys';
+export * from './app-versions';
 export * from './auth';
 export * from './users';
 export * from './projects';

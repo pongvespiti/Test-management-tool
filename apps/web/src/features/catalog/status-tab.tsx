@@ -1,96 +1,60 @@
 'use client';
 
-import { lastMarketStatusChange, type CatalogModelDetailDTO } from '@tmt/shared';
-import { Pencil } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { ErrorAlert, Spinner } from '@/components/common/error-alert';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { formatDateTime } from '@/lib/format';
-import { useT } from '@/lib/i18n';
-import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
+import type { CatalogModelDetailDTO } from '@tmt/shared';
+import { useMemo, useRef } from 'react';
+import { QueryState } from '@/components/common/error-alert';
+import { useModalTarget } from '@/hooks/use-modal-target';
+import { useAppVersions } from '@/services/app-versions';
 import { useCatalogHistory } from '@/services/catalog';
-import { classStatusSummary, sizesText } from './class-status-model';
-import { MarketStatusPill } from './market-status-pill';
+import { AppChangeTable } from './app-support/app-change-table';
+import { planChanges } from './app-support/app-plan-changes';
+import { AppPlanSheet } from './app-support/app-plan-sheet';
+import { AppSupportCard } from './app-support/app-support-card';
+import { AppTimeline } from './app-support/app-timeline';
+import { appTimeline } from './app-support/app-timeline-model';
+import { useConfirmSupport } from './app-support/use-confirm-support';
+import { MarketStatusCard } from './market-status-card';
 
-/** Market status of the model, the classes that differ, and who changed it last (picture 5). */
+/** Tab "Status and app plan": the market status, the app support, its timeline and its changes. */
 export function StatusTab({
   model,
+  canEdit,
   onEdit,
 }: {
   model: CatalogModelDetailDTO;
-  /** Left out for people who may only read. */
-  onEdit?: () => void;
+  canEdit: boolean;
+  onEdit: () => void;
 }) {
-  const t = useT();
-  const { asModel, own } = classStatusSummary(model);
+  const history = useCatalogHistory({ modelId: model.id });
+  const versions = useAppVersions();
+  const changes = useMemo(() => planChanges(history.data ?? []), [history.data]);
+  const timeline = useMemo(
+    () => versions.data && appTimeline(versions.data, model.appSupport, changes),
+    [versions.data, model.appSupport, changes],
+  );
+  const plan = useModalTarget<null>();
+  const confirm = useConfirmSupport();
+  const table = useRef<HTMLDivElement>(null);
+  const mayChange = canEdit && !model.retiredAt;
   return (
-    <Card className="max-w-3xl gap-3 px-6 py-5">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-base font-semibold">{t('Market status')}</h2>
-        {onEdit && (
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label={t('Edit {code}', { code: model.code })}
-            onClick={onEdit}
-          >
-            <Pencil /> {t('Edit')}
-          </Button>
-        )}
+    <div className="flex flex-col gap-4">
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <MarketStatusCard model={model} onEdit={canEdit ? onEdit : undefined} />
+        <AppSupportCard
+          model={model}
+          onChange={mayChange ? () => plan.open(null) : undefined}
+          onConfirm={mayChange ? () => confirm(model) : undefined}
+        />
       </div>
-      <p className="text-xl font-semibold">{CATALOG_MARKET_STATUS_LABELS[model.marketStatus]}</p>
-      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-8 gap-y-3 text-sm">
-        {asModel.length > 0 && (
-          <Fact
-            name={t(asModel.length === 1 ? 'Class {size}' : 'Classes {sizes}', {
-              size: sizesText(asModel),
-              sizes: sizesText(asModel),
-            })}
-          >
-            {t('Same as the model')}
-          </Fact>
-        )}
-        {own.map(({ cls, status }) => (
-          <Fact key={cls.id} name={t('Class {size}', { size: cls.size })}>
-            <span className="flex flex-wrap items-center gap-2">
-              <MarketStatusPill status={status} />
-              {t('Set for this class only')}
-            </span>
-          </Fact>
-        ))}
-        <Fact name={t('Last changed')}>
-          <LastChange modelId={model.id} />
-        </Fact>
-      </dl>
-    </Card>
-  );
-}
-
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{name}</dt>
-      <dd>{children}</dd>
-    </>
-  );
-}
-
-/** From the history: `updatedAt` of the model also moves when another value changes. */
-function LastChange({ modelId }: { modelId: number }) {
-  const t = useT();
-  const history = useCatalogHistory({ modelId });
-  if (history.isPending) return <Spinner className="size-4 animate-spin text-muted-foreground" />;
-  if (!history.data)
-    return <ErrorAlert error={history.error} onRetry={() => void history.refetch()} />;
-  const change = lastMarketStatusChange(history.data);
-  if (!change) return <>—</>;
-  return (
-    <>
-      {t('{name}, {date}', {
-        name: change.user?.displayName ?? t('Unknown'),
-        date: formatDateTime(change.at),
-      })}
-    </>
+      <QueryState query={history}>
+        <QueryState query={versions}>
+          {timeline && <AppTimeline timeline={timeline} support={model.appSupport} />}
+        </QueryState>
+        <AppChangeTable ref={table} changes={changes} />
+      </QueryState>
+      {plan.opened && (
+        <AppPlanSheet key={plan.key} model={model} allChanges={table} onClose={plan.close} />
+      )}
+    </div>
   );
 }

@@ -170,6 +170,7 @@ export function makeRelease(overrides: Partial<ReleaseDTO> = {}): ReleaseDTO {
     startDate: '2026-10-01',
     endDate: '2026-10-31',
     status: 'active',
+    appVersionId: null,
     createdAt: T0,
     updatedAt: T0,
     ...overrides,

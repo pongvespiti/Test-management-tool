@@ -85,7 +85,6 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
 
   // Page of a model
   'Model sections': 'ส่วนของหน้ารุ่น',
-  'Status|model': 'สถานะ',
   'Last changed': 'แก้ไขล่าสุด',
   '{name}, {date}': '{name}, {date}',
   'Model not found': 'ไม่พบรุ่น',

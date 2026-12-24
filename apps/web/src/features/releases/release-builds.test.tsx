@@ -15,6 +15,7 @@ const release = (id: number, name: string): ReleaseDTO => ({
   startDate: null,
   endDate: null,
   status: 'active',
+  appVersionId: null,
   createdAt: T,
   updatedAt: T,
 });

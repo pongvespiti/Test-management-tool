@@ -1,16 +1,21 @@
 /** Sample catalog records (not shipped: only `*.test.ts(x)` files import this module). */
 import { jest } from '@jest/globals';
-import type {
-  CatalogChangePointDTO,
-  CatalogClassDTO,
-  CatalogFunctionDTO,
-  CatalogHistoryEntryDTO,
-  CatalogModelDetailDTO,
-  CatalogPeriodDTO,
-  CatalogPeriodSetDTO,
-  CatalogSetClassDTO,
-  CatalogSetDetailDTO,
-  CatalogSizeDTO,
+import {
+  appSupportHistoryValues,
+  type AppVersionDTO,
+  type AppVersionRefDTO,
+  type CatalogAppStatus,
+  type CatalogAppSupportDTO,
+  type CatalogChangePointDTO,
+  type CatalogClassDTO,
+  type CatalogFunctionDTO,
+  type CatalogHistoryEntryDTO,
+  type CatalogModelDetailDTO,
+  type CatalogPeriodDTO,
+  type CatalogPeriodSetDTO,
+  type CatalogSetClassDTO,
+  type CatalogSetDetailDTO,
+  type CatalogSizeDTO,
 } from '@tmt/shared';
 import { userRef } from '@/features/cases/test-utils';
 import { makeAuth, makeUser } from '@/test/render';
@@ -177,6 +182,7 @@ export function makeModel(overrides: Partial<CatalogModelDetailDTO> = {}): Catal
     workbookSwId: null,
     workbookEepromId: null,
     missingSince: null,
+    appSupport: null,
     retiredAt: null,
     classes: [makeClass(), makeClass({ size: 60, marketStatus: 'new' })],
     createdBy: LEAD,
@@ -226,3 +232,52 @@ export function makeEntry(overrides: Partial<CatalogHistoryEntryDTO> = {}): Cata
     ...overrides,
   };
 }
+
+export const makeVersion = (
+  id: number,
+  name: string,
+  overrides: Partial<AppVersionDTO> = {},
+): AppVersionDTO => ({
+  id,
+  name,
+  targetOn: '2027-01-20',
+  releasedOn: null,
+  retired: false,
+  note: null,
+  retiredAt: null,
+  supportedModels: 0,
+  plannedModels: 0,
+  releases: 0,
+  used: false,
+  updatedAt: T0,
+  ...overrides,
+});
+
+export const makeSupport = (
+  status: CatalogAppStatus,
+  version: AppVersionRefDTO | null = null,
+  updatedAt = T0,
+): CatalogAppSupportDTO => ({ status, version, updatedAt });
+
+type SupportSide = [CatalogAppStatus, { id: number; name: string } | null] | null;
+
+const supportValues = (side: SupportSide) =>
+  appSupportHistoryValues(side && { status: side[0], version: side[1] });
+
+/** A change of the app support of model 7, on the day `id` of December 2026 unless told. */
+export const makeSupportEntry = (
+  id: number,
+  before: SupportSide,
+  after: SupportSide,
+  overrides: Partial<CatalogHistoryEntryDTO> = {},
+): CatalogHistoryEntryDTO =>
+  makeEntry({
+    id,
+    operationId: `app-${id}`,
+    entityType: 'app_support',
+    action: before ? (after ? 'updated' : 'deleted') : 'created',
+    before: supportValues(before),
+    after: supportValues(after),
+    at: `2026-12-${String(id).padStart(2, '0')}T05:00:00.000Z`,
+    ...overrides,
+  });

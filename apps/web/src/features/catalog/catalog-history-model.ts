@@ -1,5 +1,7 @@
 import {
+  appSupportHistoryWords,
   CATALOG_ID_PLACES,
+  type AppSupportWords,
   type CatalogHistoryEntryDTO,
   type CatalogHistoryGroup,
   type CatalogHistoryValues,
@@ -8,6 +10,8 @@ import {
 import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
 import { CATALOG_FITMENT_LABELS, CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import type { TFunction } from '@/lib/i18n';
+import { appSupportWordText } from './app-support/app-support-texts';
+import { versionSentence } from './app-support/app-version-history';
 import { reviewSubject } from './change-points/review-history';
 import { PLACE_NAMES, startText } from './set-text';
 
@@ -70,7 +74,7 @@ export function functionNames(
   return names;
 }
 
-/** What the change is about: "Class 60", the model itself, "Spec" or the name of a function. */
+/** What the change is about: "Class 60", the model itself, "Spec", a function, app support … */
 export function historySubject(
   entry: CatalogHistoryEntryDTO,
   t: TFunction,
@@ -81,11 +85,27 @@ export function historySubject(
   if (entry.entityType === 'function')
     return entry.after?.name ?? entry.before?.name ?? names?.get(entry.entityId) ?? t('Function');
   if (entry.entityType === 'configuration') return reviewSubject([entry], t);
+  if (entry.entityType === 'app_support') return t('App support|history');
+  if (entry.entityType === 'app_version')
+    return t('Version {version}', {
+      version: entry.after?.versionName ?? entry.before?.versionName,
+    });
   return entry.size === null ? t('Class') : t('Class {size}', { size: entry.size });
 }
 
-/** What was done: "Added", or the name of the changed value. */
-export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): string {
+/**
+ * What was done: "Added", or the name of the changed value. `words` of the whole history of the
+ * model tell a first plan from a later one.
+ */
+export function historyAction(
+  entry: CatalogHistoryEntryDTO,
+  t: TFunction,
+  words?: ReadonlyMap<number, AppSupportWords>,
+): string {
+  if (entry.entityType === 'app_support') {
+    const said = words?.get(entry.id) ?? appSupportHistoryWords([entry]).get(entry.id);
+    return said ? appSupportWordText(said, entry.after?.appVersion?.name ?? '', t) : t('Changed');
+  }
   switch (entry.action) {
     case 'created':
       return t('Added|history');
@@ -97,6 +117,8 @@ export function historyAction(entry: CatalogHistoryEntryDTO, t: TFunction): stri
       return t('Merged');
     case 'deleted':
       return t('Deleted|history');
+    case 'confirmed':
+      return t('Support confirmed');
     case 'recorded':
       // A row about the set itself: what a corrected-away record lost when it was used again.
       if (entry.entityType === 'configuration') return recordedAgain(entry, t);
@@ -262,7 +284,7 @@ export function historySentence(
   names?: FunctionNames,
 ): string {
   const name = historySubject(entry, t, names);
-  const own = functionSentence(entry, name, t);
+  const own = functionSentence(entry, name, t) ?? versionSentence(entry, t);
   if (own) return own;
   // Thai says what an English function name is: "เพิ่มฟังก์ชัน Eco".
   const what = entry.entityType === 'function' ? t('{name}|function', { name }) : name;
@@ -283,6 +305,7 @@ export function historySentence(
     case 'finalised':
     case 'points_changed':
     case 'reopened':
+    case 'confirmed':
       return t('{name} changed', { name: what });
   }
 }

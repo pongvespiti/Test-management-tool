@@ -4,6 +4,7 @@
  * where neighbouring colours also differ in lightness.
  */
 import {
+  type AppSupportFace,
   type CasePriority,
   type CatalogChangeDecision,
   type CatalogMarketStatus,
@@ -211,6 +212,15 @@ export const CATALOG_SET_LABEL_TONES: Record<CatalogSetLabel, Tone> = {
 export const CATALOG_CHANGE_DECISION_TONES: Record<CatalogChangeDecision, Tone> = {
   test_again: VIOLET,
   no_new_test: { ...OUTLINE, dashed: false },
+};
+
+/** The five faces of the app support pill (`appSupportFace`). */
+export const APP_SUPPORT_TONES: Record<AppSupportFace, Tone> = {
+  supported: GREEN,
+  planned: BLUE,
+  out: ORANGE,
+  not_planned: { fg: GRAY.fg, bg: '#FFFFFF', border: '#ADB5BD' },
+  not_set: OUTLINE,
 };
 
 /** Something of the catalog a person should look at: a question of the import, a model the last file misses. */

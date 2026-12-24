@@ -14,10 +14,12 @@ import type {
   FinaliseCatalogSetInput,
   RecordCatalogSetInput,
   ReopenCatalogSetInput,
+  SetAppSupportInput,
   UpdateCatalogChangePointsInput,
   UpdateCatalogClassInput,
   UpdateCatalogModelInput,
 } from '@tmt/shared';
+import { useAppPlanMutation } from './app-versions';
 import { api } from './client';
 import { exceptUnder, qk } from './keys';
 
@@ -28,12 +30,25 @@ const sizePath = (sizeId: number) => `/catalog/sizes/${sizeId}`;
 const setPath = (setId: number) => `/catalog/configurations/${setId}`;
 const classPath = (classId: number) => `/catalog/classes/${classId}`;
 
+const listModels = () => api.get<CatalogModelDTO[]>('/catalog/models');
+
 /** Every model, retired ones included (the page filters). */
 export function useCatalogModels() {
-  return useQuery({
-    queryKey: qk.catalogModels,
-    queryFn: () => api.get<CatalogModelDTO[]>('/catalog/models'),
-  });
+  return useQuery({ queryKey: qk.catalogModels, queryFn: listModels });
+}
+
+/** The models as they are now, for a place that was refused and shows what somebody else saved. */
+export function useLoadCatalogModels() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.fetchQuery({ queryKey: qk.catalogModels, queryFn: listModels, staleTime: 0 });
+}
+
+/** The app support of one model or many: one target, all or nothing. */
+export function useSetAppSupport() {
+  return useAppPlanMutation((body: SetAppSupportInput) =>
+    api.put<CatalogModelDTO[]>('/catalog/app-support', body),
+  );
 }
 
 export function useCatalogModel(modelId: number | null) {

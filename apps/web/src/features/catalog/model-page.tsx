@@ -18,6 +18,7 @@ import { routes } from '@/lib/routes';
 import { useCatalogModel } from '@/services/catalog';
 import { ApiError } from '@/services/client';
 import { AddClassDialog } from './add-class-dialog';
+import { AppSupportPill } from './app-support/app-support-pill';
 import { classesInUse, sizesText } from './class-status-model';
 import { ClassesTab } from './classes-tab';
 import { FunctionsTab } from './functions-tab';
@@ -31,14 +32,12 @@ import { StatusTab } from './status-tab';
 import { useModelActions } from './use-catalog-actions';
 import { useCanEditCatalog } from './use-catalog-rights';
 
-const TABS = ['functions', 'classes', 'status', 'history'] as const;
-type ModelTab = (typeof TABS)[number];
-const TAB_LABELS: Record<ModelTab, string> = {
-  functions: 'Functions',
-  classes: 'Classes and SW/EEPROM',
-  status: 'Status|model',
-  history: 'History',
-};
+const TABS = [
+  { id: 'functions', label: 'Functions' },
+  { id: 'classes', label: 'Classes and SW/EEPROM' },
+  { id: 'status', label: 'Status and app plan' },
+  { id: 'history', label: 'History' },
+] as const;
 
 /**
  * Route `/catalog/[modelId]?tab=functions|classes|status|history` (functions without `tab`), the
@@ -72,7 +71,7 @@ function ModelMissing() {
 
 function ModelView({ model }: { model: CatalogModelDetailDTO }) {
   const [params] = useUrlSearchParams();
-  const tab = TABS.find((x) => x === params.get('tab')) ?? 'functions';
+  const tab = TABS.find((x) => x.id === params.get('tab'))?.id ?? 'functions';
   const canEdit = useCanEditCatalog();
   const editor = useModalTarget<CatalogModelDetailDTO>();
   const adding = useModalTarget<null>();
@@ -101,15 +100,11 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
       <UnderlineTabs
         label="Model sections"
         active={tab}
-        tabs={TABS.map((id) => ({
-          id,
-          label: TAB_LABELS[id],
-          href: routes.catalogModel(model.id, id),
-        }))}
+        tabs={TABS.map(({ id, label }) => ({ id, label, href: routes.catalogModel(model.id, id) }))}
       />
       {tab === 'functions' && <FunctionsTab model={model} canEdit={canEdit} />}
       {tab === 'classes' && <ClassesTab model={model} canEdit={canEdit} onAdd={addClass} />}
-      {tab === 'status' && <StatusTab model={model} onEdit={canEdit ? edit : undefined} />}
+      {tab === 'status' && <StatusTab model={model} canEdit={canEdit} onEdit={edit} />}
       {tab === 'history' && <HistoryTab model={model} />}
       {editor.opened && (
         <ModelFormDialog key={editor.key} model={editor.target} onClose={editor.close} />
@@ -147,6 +142,7 @@ function ModelHeader({
         <span className="flex flex-wrap items-center gap-2.5">
           <MonoId>{model.refNo}</MonoId>
           <MarketStatusPill status={model.marketStatus} />
+          <AppSupportPill support={model.appSupport} />
           {model.retiredAt && <RetiredPill />}
           {model.missingSince && <MissingPill since={model.missingSince} />}
         </span>

@@ -12,7 +12,7 @@ export function ListHistory({
   entityType,
   functions,
 }: {
-  entityType: Extract<CatalogEntityType, 'size' | 'function'>;
+  entityType: Extract<CatalogEntityType, 'size' | 'function' | 'app_version'>;
   /** Names for the rows that hold only what changed. */
   functions?: readonly { id: number; name: string }[];
 }) {
@@ -35,6 +35,10 @@ export function ListHistory({
                 <span className="block font-medium [overflow-wrap:anywhere]">
                   {historySentence(entry, t, names)}
                 </span>
+                {/* The reason of an edit of a version is shown nowhere else. */}
+                {entry.entityType === 'app_version' && entry.reason && (
+                  <span className="block [overflow-wrap:anywhere]">{entry.reason}</span>
+                )}
                 <span className="block text-muted-foreground">
                   {entry.user?.displayName ?? t('Unknown')}
                 </span>

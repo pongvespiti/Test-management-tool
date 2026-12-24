@@ -19,6 +19,8 @@ export const qk = {
   catalogModel: (modelId: number) => ['catalog', 'model', modelId] as const,
   catalogSet: (setId: number) => ['catalog', 'set', setId] as const,
   catalogSizes: ['catalog', 'sizes'] as const,
+  /** Under the catalog: a version is part of what a model shows. */
+  appVersions: ['catalog', 'app-versions'] as const,
   /** Under its model, so that deleting the model leaves it alone too. */
   catalogSpecs: (modelId: number) => ['catalog', 'model', modelId, 'specs'] as const,
   catalogFunctions: ['catalog', 'functions'] as const,
@@ -34,6 +36,8 @@ export const qk = {
   project: (projectId: number) => ['projects', projectId] as const,
   members: (projectId: number) => ['members', projectId] as const,
   releases: (projectId: number) => ['releases', projectId] as const,
+  /** The releases of every project. */
+  allReleases: ['releases'] as const,
   builds: (projectId: number) => ['builds', projectId] as const,
   buildList: (projectId: number, releaseId: number | null) =>
     ['builds', projectId, 'list', releaseId] as const,
