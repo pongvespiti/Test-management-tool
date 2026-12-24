@@ -234,18 +234,23 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'GET /api/v1/projects/{projectId}/releases': {
     tag: 'Releases',
     summary: 'Releases (newest first)',
+    notes: '`appVersionId`: the app version the release tests (`GET /app-versions`); null = none.',
     success: 200,
     response: 'ReleaseDTO[]',
   },
   'POST /api/v1/projects/{projectId}/releases': {
     tag: 'Releases',
     summary: 'Create a release',
+    notes:
+      '`appVersionId` links the app version under test. 422 `BAD_APP_VERSION` when it does not exist, `CATALOG_VERSION_RETIRED` when it is retired.',
     success: 201,
     response: 'ReleaseDTO',
   },
   'PATCH /api/v1/projects/{projectId}/releases/{releaseId}': {
     tag: 'Releases',
     summary: 'Update a release',
+    notes:
+      'A missing `appVersionId` leaves the link as it is, null takes it away. A retired version cannot be newly chosen (422 `CATALOG_VERSION_RETIRED`); one already linked stays.',
     success: 200,
     response: 'ReleaseDTO',
   },
@@ -1781,7 +1786,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'GET /api/v1/catalog/models': {
     tag: 'Product catalog',
     summary: 'Every AC model with its classes, retired ones included',
-    notes: '`currentSet` of a class: the SW/EEPROM IDs it uses now; null = not recorded.',
+    notes:
+      '`currentSet` of a class: the SW/EEPROM IDs it uses now; null = not recorded. `appSupport` of a model: its place in the app support plan; null = Not set.',
     success: 200,
     response: 'CatalogModelDTO[]',
   },
@@ -2074,11 +2080,64 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'CatalogImportDetailDTO',
   },
+  'PUT /api/v1/catalog/app-support': {
+    tag: 'Product catalog',
+    summary: 'Set the app support of one model or many',
+    notes:
+      'One target for all models named, all or nothing; answers with those models. `updatedAt` of a model is that of the app support the person saw, null when it was Not set: 409 `CATALOG_CHANGED` with `details.appSupports` when one changed meanwhile. `versionId` goes with `supported` (a released version) and `planned` (one that is not). Every change but the first one and confirming a plan needs a `reason` (422 `CATALOG_REASON_REQUIRED`). A model at the target already is left alone.',
+    success: 200,
+    response: 'CatalogModelDTO[]',
+  },
+  'GET /api/v1/app-versions': {
+    tag: 'Product catalog',
+    summary: 'Versions of the app, the oldest first, retired ones included',
+    notes:
+      '`supportedModels` and `plannedModels` count models in use; `used` also counts retired models and releases.',
+    success: 200,
+    response: 'AppVersionDTO[]',
+  },
+  'POST /api/v1/app-versions': {
+    tag: 'Product catalog',
+    summary: 'Add an app version',
+    notes:
+      'A name is one to four numbers with dots; a leading `v` is dropped. `1.1` and `1.1.0` are one version: 409 `CATALOG_VERSION_TAKEN` names the one there is. `targetOn` is the planned release; `releasedOn` (not in the future) marks it as released.',
+    success: 201,
+    response: 'AppVersionDTO',
+  },
+  'PATCH /api/v1/app-versions/{versionId}': {
+    tag: 'Product catalog',
+    summary: 'Change an app version',
+    notes:
+      'Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first. Releasing a version changes no model. The release date cannot be cleared while models are supported since it (409 `CATALOG_VERSION_SUPPORTED`). A retired version is restored before it is edited.',
+    success: 200,
+    response: 'AppVersionDTO',
+  },
+  'DELETE /api/v1/app-versions/{versionId}': {
+    tag: 'Product catalog',
+    summary: 'Delete an unused app version',
+    notes:
+      '409 `CATALOG_IN_USE` while a model is supported since it or planned for it, or a release tests it; `details` names the models and counts the releases. The history stays.',
+    success: 204,
+    response: 'void',
+  },
+  'POST /api/v1/app-versions/{versionId}/retire': {
+    tag: 'Product catalog',
+    summary: 'Retire an app version',
+    notes: 'It is offered for no new plan and no release; what names it already keeps it.',
+    success: 200,
+    response: 'AppVersionDTO',
+  },
+  'POST /api/v1/app-versions/{versionId}/restore': {
+    tag: 'Product catalog',
+    summary: 'Restore a retired app version',
+    success: 200,
+    response: 'AppVersionDTO',
+  },
   'GET /api/v1/catalog/history': {
     tag: 'Product catalog',
     summary: 'History of the catalog, newest first',
     notes:
-      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. Change to Final, edited change points and Back to Develop (`entityType` `configuration`) have one row per class that uses or used the set, with its change points before and after. The rows saved together share an `operationId`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
+      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. Change to Final, edited change points and Back to Develop (`entityType` `configuration`) have one row per class that uses or used the set, with its change points before and after. The rows saved together share an `operationId`. An app support (`entityType` `app_support`, `entityId` = the model id) has one row per changed model, with the status and a copy of the version before and after (null = Not set). An app version (`app_version`, no model) has one row per changed value, each with `versionName`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
     success: 200,
     response: 'CatalogHistoryEntryDTO[]',
   },

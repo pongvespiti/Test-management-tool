@@ -307,8 +307,14 @@ export const CATALOG_ENTITY_TYPES = [
   'function',
   'spec',
   'configuration',
+  'app_version',
+  'app_support',
 ] as const;
 export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
+
+/** Whether the app supports a model. No record = Not set, which is not one of these. */
+export const CATALOG_APP_STATUSES = ['supported', 'planned', 'not_planned'] as const;
+export type CatalogAppStatus = (typeof CATALOG_APP_STATUSES)[number];
 
 /** Four IDs make an SW/EEPROM set; always in this order. */
 export const CATALOG_ID_PLACES = [
@@ -334,6 +340,7 @@ export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
  * What happened to it. `recorded`: a class got a set. `corrected`: a wrong ID or start was put right.
  * `merged`: a duplicate function was put into another one. Of a set: `finalised` = changed from Develop
  * to Final, `points_changed` = its change points were edited, `reopened` = back to Develop.
+ * `confirmed`: a model planned for an app version is supported since it.
  */
 export const CATALOG_ACTIONS = [
   'created',
@@ -347,6 +354,7 @@ export const CATALOG_ACTIONS = [
   'finalised',
   'points_changed',
   'reopened',
+  'confirmed',
 ] as const;
 export type CatalogAction = (typeof CATALOG_ACTIONS)[number];
 

@@ -17,6 +17,7 @@ import {
   type CatalogSizeDTO,
 } from '@tmt/shared';
 import { dateOnly, iso } from '../../common/users/user-refs.js';
+import { toCatalogAppSupportDTO } from './app-version.mapper.js';
 import { changePointCounts, toCatalogChangePointDTO } from './catalog-change-point.mapper.js';
 import type { ChangePointRow } from './catalog-change-points.queries.js';
 import type { HistoryRow } from './catalog-history.queries.js';
@@ -121,6 +122,7 @@ function modelFields(m: Omit<ModelRow, 'classes'>): Omit<CatalogModelDTO, 'class
     },
     retiredAt: iso(m.retiredAt),
     updatedAt: m.updatedAt.toISOString(),
+    appSupport: toCatalogAppSupportDTO(m.appSupport),
   };
 }
 

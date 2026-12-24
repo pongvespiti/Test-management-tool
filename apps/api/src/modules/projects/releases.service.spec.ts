@@ -62,6 +62,45 @@ describe('ReleasesService', () => {
     });
   });
 
+  it('leaves the app version alone, and takes no lock, when it is not sent', async () => {
+    mock.db.release.findFirst.mockResolvedValue(releaseRow());
+    mock.db.release.update.mockResolvedValue(releaseRow({ appVersionId: 3 }));
+    await expect(service.update(ctx, me, 5, { name: 'x' })).resolves.toMatchObject({
+      appVersionId: 3,
+    });
+    expect(mock.db.release.update.mock.calls[0]![0].data).toEqual({ name: 'x' });
+    expect(mock.db.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('keeps a retired version that the release has, and takes no other retired one', async () => {
+    mock.db.release.findFirst.mockResolvedValue(releaseRow());
+    mock.db.release.findUnique.mockResolvedValue(releaseRow({ appVersionId: 3 }));
+    mock.db.appVersion.findUnique.mockResolvedValue({
+      name: '1.0',
+      retiredAt: new Date(),
+    } as never);
+    mock.db.release.update.mockResolvedValue(releaseRow({ appVersionId: 3 }));
+    await service.update(ctx, me, 5, { appVersionId: 3 });
+    expect(mock.db.release.update.mock.calls[0]![0].data).toEqual({ appVersionId: 3 });
+    expect(mock.db.$executeRaw).toHaveBeenCalledTimes(1);
+    await expect(service.update(ctx, me, 5, { appVersionId: 4 })).rejects.toMatchObject({
+      status: 422,
+      code: 'CATALOG_VERSION_RETIRED',
+    });
+  });
+
+  it('refuses a version that does not exist, and clears the link with null', async () => {
+    mock.db.appVersion.findUnique.mockResolvedValue(null);
+    await expect(
+      service.create(ctx, me, { name: 'R', status: 'planned', appVersionId: 9 }),
+    ).rejects.toMatchObject({ status: 422, code: 'BAD_APP_VERSION' });
+    expect(mock.db.release.create).not.toHaveBeenCalled();
+    mock.db.release.findFirst.mockResolvedValue(releaseRow());
+    mock.db.release.update.mockResolvedValue(releaseRow());
+    await service.update(ctx, me, 5, { appVersionId: null });
+    expect(mock.db.release.update.mock.calls[0]![0].data).toEqual({ appVersionId: null });
+  });
+
   it('refuses to delete a release used by test plans', async () => {
     mock.db.release.findFirst.mockResolvedValue(releaseRow());
     mock.db.testPlan.count.mockResolvedValue(2);

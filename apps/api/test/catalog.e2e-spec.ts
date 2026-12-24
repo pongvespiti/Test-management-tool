@@ -262,6 +262,16 @@ describe('rights', () => {
     ['retire model', 200, (c, { model }) => c.post(`/catalog/models/${model.id}/retire`)],
     ['restore model', 200, (c, { model }) => c.post(`/catalog/models/${model.id}/restore`)],
     [
+      'set the app support',
+      200,
+      (c, { model }) =>
+        c.put('/catalog/app-support', {
+          models: [{ modelId: model.id, updatedAt: null }],
+          status: 'not_planned',
+          versionId: null,
+        }),
+    ],
+    [
       'add class',
       201,
       (c, x) => c.post(`/catalog/models/${x.model.id}/classes`, { sizeId: x.freeSizeId }),

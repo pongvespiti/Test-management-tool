@@ -1,5 +1,6 @@
 import { Prisma } from '@tmt/database';
 import type { Db, Tx } from '../../prisma/prisma.service.js';
+import { APP_SUPPORT_INCLUDE } from './app-version.queries.js';
 import { classNotFound, modelNotFound, sizeNotFound } from './catalog.errors.js';
 
 /** Sizes everywhere in the order of the list. */
@@ -17,6 +18,7 @@ export const IMPORT_REF = { select: { id: true, fileName: true, createdAt: true 
 
 export const MODEL_ROW_INCLUDE = {
   missingSinceImport: IMPORT_REF,
+  appSupport: { include: APP_SUPPORT_INCLUDE },
   classes: {
     include: {
       size: { select: { size: true } },
@@ -43,6 +45,7 @@ const CLASS_INCLUDE = {
 
 const MODEL_DETAIL_INCLUDE = {
   missingSinceImport: IMPORT_REF,
+  appSupport: { include: APP_SUPPORT_INCLUDE },
   createdBy: USER,
   updatedBy: USER,
   classes: { include: CLASS_INCLUDE, orderBy: CLASS_ORDER },
@@ -95,9 +98,10 @@ export async function loadSize(db: Db, id: number): Promise<SizeRow> {
 }
 
 /*
- * Locks. Every change takes them in this order: codes, sets, functions, then models, classes,
- * sizes; several rows of a table in the order of their ids. The row of a model also protects its
- * classes and its spec values, so a rename, a delete, a new set and a spec save never cross.
+ * Locks. Every change takes them in this order: codes, sets, functions, app versions, then models,
+ * classes, sizes; several rows of a table in the order of their ids. The row of a model also
+ * protects its classes, its spec values and its app support, so a rename, a delete, a new set, a
+ * spec save and an app support save never cross.
  */
 
 /**
@@ -141,6 +145,14 @@ export async function lockSets(tx: Tx): Promise<void> {
  */
 export async function lockFunctions(tx: Tx): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_functions'))`;
+}
+
+/**
+ * For every write of an app version, of an app support and of a release that names a version, so a
+ * version cannot be retired, deleted or un-released while somebody picks it.
+ */
+export async function lockAppVersions(tx: Tx): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_app_versions'))`;
 }
 
 /** Locks classes with their models and reads them by id; one that is gone is left out. */

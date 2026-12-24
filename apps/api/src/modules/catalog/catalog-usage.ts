@@ -1,5 +1,8 @@
+import { appVersionInUseDetails } from '@tmt/shared';
+import { versionModels } from './app-version.mapper.js';
+import type { VersionRow } from './app-version.queries.js';
 import type { FunctionRow } from './catalog-function.queries.js';
-import { inUse } from './catalog.errors.js';
+import { inUse, versionInUse } from './catalog.errors.js';
 import type { ClassRow, ModelDetailRow, SizeRow } from './catalog.queries.js';
 
 /*
@@ -41,4 +44,11 @@ export function assertFunctionUnused({ name, specs, changePoints, _count }: Func
     const count = changePoints.length;
     throw inUse(`Function ${name} is named by ${count} change point(s)`, count);
   }
+}
+
+/** An app version that a model, retired ones too, is supported since or planned for, or a release. */
+export function assertVersionUnused(v: VersionRow): void {
+  const models = versionModels([...v.sinceSupports, ...v.plannedSupports]);
+  const details = appVersionInUseDetails(models, v._count.releases);
+  if (details) throw versionInUse(v.name, details);
 }

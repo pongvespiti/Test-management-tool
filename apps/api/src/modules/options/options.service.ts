@@ -4,6 +4,7 @@ import {
   CASE_STATUSES,
   CASE_TEMPLATES,
   CASE_TYPES,
+  CATALOG_APP_STATUSES,
   CATALOG_CHANGE_DECISIONS,
   CATALOG_CONTROL_PATHS,
   CATALOG_FITMENTS,
@@ -131,6 +132,7 @@ export class OptionsService {
         catalogChangeDecisions: [...CATALOG_CHANGE_DECISIONS],
         catalogSpecValues: [...CATALOG_SPEC_VALUES],
         catalogControlPaths: [...CATALOG_CONTROL_PATHS],
+        catalogAppStatuses: [...CATALOG_APP_STATUSES],
       },
       defectViews: DEFECT_QUICK_VIEWS.map((v) => ({ id: v.id, statuses: [...v.statuses] })),
     };

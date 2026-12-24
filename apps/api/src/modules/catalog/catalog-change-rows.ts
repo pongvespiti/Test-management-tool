@@ -51,6 +51,16 @@ export function functionSubject({ id }: Pick<CatalogFunction, 'id'>): CatalogSub
   return { entityType: 'function', entityId: id, modelId: null, modelCode: null, classId: null };
 }
 
+/** A row of an app version; its values name the version themselves (`versionName`). */
+export function versionSubject({ id }: { id: number }): CatalogSubject {
+  return { entityType: 'app_version', entityId: id, modelId: null, modelCode: null, classId: null };
+}
+
+/** The app support of a model: the record is named by the model, also after it was cleared. */
+export function appSupportSubject({ id, code }: Pick<CatalogModel, 'id' | 'code'>): CatalogSubject {
+  return { entityType: 'app_support', entityId: id, modelId: id, modelCode: code, classId: null };
+}
+
 export function functionValues({
   name,
   nameTh,

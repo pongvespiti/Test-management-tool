@@ -10,10 +10,14 @@ import {
 import { parseDateOnly } from '../common/users/user-refs.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { DEMO_MODELS, DEMO_SIZES, type DemoModel, type DemoSet } from './demo-catalog.js';
+import { seedAppSupport } from './seed-catalog-app-support.js';
 import { seedFunctionsAndSpecs } from './seed-catalog-functions.js';
 import { seedReviews } from './seed-catalog-reviews.js';
 
 type Tx = Prisma.TransactionClient;
+
+/** The demo models were listed this long ago, before the first change of their app plan. */
+const LISTED_DAYS_AGO = 120;
 
 /** The history row of a new record. */
 function created(
@@ -94,7 +98,8 @@ async function seedModel(
 ): Promise<void> {
   const { sizes, classStatus, classSets, referenceSize, ...fields } = demo;
   const values = { ...fields, remark: fields.remark ?? null };
-  const audit = { createdById: userId, updatedById: userId };
+  const listedAt = new Date(Date.now() - LISTED_DAYS_AGO * 86_400_000);
+  const audit = { createdById: userId, updatedById: userId, createdAt: listedAt };
   const model = await tx.catalogModel.create({
     data: { ...values, codeKey: catalogCodeKey(values.code), ...audit },
   });
@@ -103,6 +108,7 @@ async function seedModel(
     modelId: model.id,
     modelCode: model.code,
     userId,
+    at: listedAt,
   };
   await tx.catalogChange.create({
     data: created({ ...row, entityType: 'model', entityId: model.id }, values),
@@ -136,8 +142,9 @@ async function seedModel(
 }
 
 /**
- * Demo models and functions of the product catalog, with their history. The catalog belongs to no
- * project, so one that holds any model, size or function already is left alone.
+ * Demo models, functions and app versions of the product catalog, with their history. The catalog
+ * belongs to no project, so one that holds any model, size, function or app version already is
+ * left alone.
  */
 export async function seedCatalog(prisma: PrismaService, userId: number): Promise<void> {
   await prisma.db.$transaction(async (tx) => {
@@ -145,11 +152,13 @@ export async function seedCatalog(prisma: PrismaService, userId: number): Promis
       await tx.catalogSize.count(),
       await tx.catalogModel.count(),
       await tx.catalogFunction.count(),
+      await tx.appVersion.count(),
     ];
     if (counts.some((count) => count > 0)) return;
     const sizeIds = await seedSizes(tx, userId);
     for (const demo of DEMO_MODELS) await seedModel(tx, demo, sizeIds, userId);
     await seedFunctionsAndSpecs(tx, userId);
     await seedReviews(tx, userId);
+    await seedAppSupport(tx, userId);
   });
 }

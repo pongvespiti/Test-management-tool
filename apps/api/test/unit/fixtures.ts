@@ -100,6 +100,7 @@ export function releaseRow(overrides: Partial<Release> = {}): Release {
     startDate: null,
     endDate: null,
     status: 'planned',
+    appVersionId: null,
     createdAt: T0,
     updatedAt: T0,
     ...overrides,

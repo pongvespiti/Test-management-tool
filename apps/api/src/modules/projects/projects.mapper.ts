@@ -36,6 +36,7 @@ export function toReleaseDTO(r: Release): ReleaseDTO {
     startDate: dateOnly(r.startDate),
     endDate: dateOnly(r.endDate),
     status: r.status,
+    appVersionId: r.appVersionId,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   };

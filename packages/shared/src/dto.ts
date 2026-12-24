@@ -15,6 +15,7 @@ import type {
   AttachmentEntityType,
   AttachmentRole,
   CatalogAction,
+  CatalogAppStatus,
   CatalogChangeDecision,
   CatalogChangeSource,
   CatalogControlPath,
@@ -62,6 +63,11 @@ import type {
   DeviceTableView,
 } from './enums';
 import type { MatrixCell } from './logic/matrix';
+import type {
+  CatalogAppSupportDTO,
+  CatalogHistoryAppVersion,
+  CatalogStaleAppSupportDTO,
+} from './dto-catalog-app';
 import type { CatalogImportRefDTO } from './dto-catalog-import';
 import type { CatalogRights } from './logic/catalog/rights';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
@@ -152,6 +158,8 @@ export interface ReleaseDTO {
   startDate: string | null;
   endDate: string | null;
   status: ReleaseStatus;
+  /** The app version the release tests (`GET /app-versions`); null = none chosen. */
+  appVersionId: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -2375,6 +2383,8 @@ export interface CatalogModelDTO {
   workbookEepromId: string | null;
   /** The first import whose file did not have the model; null = it was in the last file. */
   missingSince: CatalogMissingSinceDTO | null;
+  /** Null = Not set. */
+  appSupport: CatalogAppSupportDTO | null;
   retiredAt: string | null;
   /** By size, retired ones included. */
   classes: CatalogClassRefDTO[];
@@ -2461,6 +2471,14 @@ export interface CatalogHistoryValues extends Partial<CatalogIds> {
   cells?: CatalogHistoryCell[];
   /** A set row (`catalogReviewValues`): its change points; missing = no review. */
   points?: CatalogHistoryPoint[];
+  /** An app support row (`appSupportHistoryValues`): the status and the version, null for Not planned. */
+  status?: CatalogAppStatus;
+  appVersion?: CatalogHistoryAppVersion | null;
+  /** A version row: which version it is. Not one of the values of the list, except on a rename. */
+  versionName?: string;
+  targetOn?: string;
+  releasedOn?: string | null;
+  note?: string | null;
 }
 
 /** A change point in the history, with the function names as they were. */
@@ -2500,6 +2518,15 @@ export interface CatalogHistoryCell {
  * Back to Develop, null for `finalised`; the points have their own.
  * `recorded`: a set that was corrected away is recorded again and loses its old label or review;
  * one row, of the class that records it, in the same operation as its `recorded` class row.
+ *
+ * `entityType` `app_support` (`entityId` = the model id): one row per changed model, `created`,
+ * `confirmed`, `updated` or `deleted` (`appSupportChange`); both sides hold `status` and
+ * `appVersion`, a side that was Not set is null. `appSupportHistoryWords` says what each row reads.
+ *
+ * `entityType` `app_version` (`modelId` null): `created` / `deleted` hold `appVersionHistoryValues`;
+ * `updated` one of `versionName` (a rename), `targetOn`, `releasedOn` or `note`, with `versionName`
+ * on both sides (`appVersionHistoryChanges`); `retired` / `restored` hold `retired`
+ * (`appVersionRetiredChange`). `reason` is that of the edit, on each of its rows.
  *
  * Rows of an Excel import have `source` `workbook` and `import`; all rows of one import have one
  * `operationId`, and the spec cells of a model are in one row.
@@ -2553,6 +2580,8 @@ export interface CatalogChangedDetails {
   cells?: CatalogSpecCellDTO[];
   /** A save of several models: the same, naming the model, who last changed it and when. */
   modelCells?: CatalogStaleModelCellDTO[];
+  /** A save of the app support: the models that are not as the person saw them. */
+  appSupports?: CatalogStaleAppSupportDTO[];
 }
 
 /** `details` of 409 `CATALOG_CODE_TAKEN`. */
@@ -2749,6 +2778,11 @@ export interface OptionsDTO {
       maxChangePoints: number;
       /** Most cells one save of the spec of several models may change. */
       maxBulkSpecChanges: number;
+      /** Longest name of an app version, and most models one save of the app support names. */
+      maxVersionName: number;
+      maxAppSupportModels: number;
+      /** Cards the column Supported of the App support plan shows before "Show all". */
+      boardCardsShown: number;
     };
   };
   /** Presets of the colour pickers and the lowest header-text contrast before a warning. */
@@ -2784,6 +2818,8 @@ export interface OptionValuesDTO {
   catalogSetLabels: CatalogSetLabel[];
   /** Decisions of a change point. */
   catalogChangeDecisions: CatalogChangeDecision[];
+  /** App support of a model; "Not set" is `CATALOG_APP_NOT_SET`, not one of these. */
+  catalogAppStatuses: CatalogAppStatus[];
   /** Spec values and control paths of a unit function, in display order. */
   catalogSpecValues: CatalogSpecValue[];
   catalogControlPaths: CatalogControlPath[];

@@ -114,7 +114,16 @@ export const CATALOG_LIMITS = {
   maxChangePointText: 500,
   /** Most change points of one set. */
   maxChangePoints: 50,
+  /** Longest name of an app version as it is typed. */
+  maxVersionName: 20,
+  /** Most models one save of the app support may name. */
+  maxAppSupportModels: 500,
+  /** Cards the column Supported of the App support plan shows before "Show all". */
+  boardCardsShown: 4,
 } as const;
+
+/** The choice "Not set" of a filter and of a new plan. It is no status: a record is removed. */
+export const CATALOG_APP_NOT_SET = 'not_set';
 
 /** Most class codes named in `CatalogSetLabelDetails`. */
 export const CATALOG_SET_LABEL_CLASSES = 5;
@@ -167,7 +176,7 @@ export const CATALOG_ERRORS = {
   setLabel: 'CATALOG_SET_LABEL',
   /** 422: a retired class, or one of a retired model, gets no new set. */
   classRetired: 'CATALOG_CLASS_RETIRED',
-  /** 422: the spec of a retired model is not changed with others. */
+  /** 422: the spec of a retired model is not changed with others, nor its app support. */
   modelRetired: 'CATALOG_MODEL_RETIRED',
   /** 422: a correction that changes neither an ID nor the start. */
   nothingToCorrect: 'CATALOG_NOTHING_TO_CORRECT',
@@ -193,4 +202,20 @@ export const CATALOG_ERRORS = {
   importChanged: 'CATALOG_IMPORT_CHANGED',
   /** 422: an answer is missing or does not fit (`CatalogImportDecisionsDetails`). */
   importDecisions: 'CATALOG_IMPORT_DECISIONS',
+  /** 409: the app version exists (`CatalogVersionTakenDetails`). */
+  versionTaken: 'CATALOG_VERSION_TAKEN',
+  /** 404: the app version of the path does not exist. */
+  versionNotFound: 'CATALOG_VERSION_NOT_FOUND',
+  /** 409: the release date stays while models are supported (`CatalogVersionSupportedDetails`). */
+  versionSupported: 'CATALOG_VERSION_SUPPORTED',
+  /** 422: a retired app version is not edited and not newly chosen. */
+  versionRetired: 'CATALOG_VERSION_RETIRED',
+  /** 422: a model cannot be planned for a released version. */
+  versionReleased: 'CATALOG_VERSION_RELEASED',
+  /** 422: a model cannot be supported since a version that is not released. */
+  versionNotReleased: 'CATALOG_VERSION_NOT_RELEASED',
+  /** 422: this change of the app support needs a reason (`appSupportChange`). */
+  reasonRequired: 'CATALOG_REASON_REQUIRED',
+  /** 422: an app version id in a body that does not exist. */
+  badAppVersion: 'BAD_APP_VERSION',
 } as const;

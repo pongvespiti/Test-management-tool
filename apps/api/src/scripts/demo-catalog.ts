@@ -1,5 +1,6 @@
 /** Fictional AC models for `pnpm db:seed`. Nothing here comes from a real product. */
 import type {
+  CatalogAppStatus,
   CatalogChangeDecision,
   CatalogControlPath,
   CatalogMarketStatus,
@@ -181,3 +182,88 @@ export const DEMO_FUNCTION_GROUPS: readonly {
 
 /** Models with a declared spec; the others have none yet. */
 export const DEMO_SPEC_MODELS: readonly string[] = ['ACU**X', 'ACK**D'];
+
+/** App versions of the demo; days count from the day of seeding, a negative one is in the past. */
+export interface DemoAppVersion {
+  name: string;
+  targetDays: number;
+  /** Day of the release; null = not released. */
+  releasedDays: number | null;
+  /** The planned release it had before, and when and why it got the one of `targetDays`. */
+  movedTarget?: { fromDays: number; changedDays: number; reason: string };
+}
+
+/** Day the versions were entered; before every change of the plan. */
+export const DEMO_VERSIONS_ENTERED_DAYS = -200;
+
+export const DEMO_APP_VERSIONS: readonly DemoAppVersion[] = [
+  { name: '0.9', targetDays: -150, releasedDays: -145 },
+  { name: '1.0', targetDays: -30, releasedDays: -28 },
+  {
+    name: '1.1',
+    targetDays: 30,
+    releasedDays: null,
+    movedTarget: { fromDays: 16, changedDays: -10, reason: 'The store review needs more time.' },
+  },
+  { name: '1.2', targetDays: 120, releasedDays: null },
+];
+
+/** One change of the app support of a model: a status, with the version for two of them. */
+export interface DemoAppSupportChange {
+  days: number;
+  status: CatalogAppStatus;
+  version?: string;
+  reason?: string;
+}
+
+const LIST_STARTED = 'Entered when the list was started.';
+
+/**
+ * The plan of the demo models, each from its oldest change on. ACK**D was confirmed after 1.0 came
+ * out, ACR**J still waits for that, ACU**X was moved twice; ACQ**H and ACN**F stay Not set.
+ */
+export const DEMO_APP_SUPPORTS: readonly {
+  code: string;
+  changes: readonly DemoAppSupportChange[];
+}[] = [
+  {
+    code: 'ACK**A',
+    changes: [{ days: -100, status: 'supported', version: '0.9', reason: LIST_STARTED }],
+  },
+  {
+    code: 'ACK**D',
+    changes: [
+      { days: -70, status: 'planned', version: '1.0' },
+      { days: -25, status: 'supported', version: '1.0' },
+    ],
+  },
+  {
+    code: 'ACL**C',
+    changes: [{ days: -90, status: 'not_planned', reason: 'The model is discontinued.' }],
+  },
+  { code: 'ACR**J', changes: [{ days: -50, status: 'planned', version: '1.0' }] },
+  {
+    code: 'ACU**X',
+    changes: [
+      { days: -90, status: 'not_planned', reason: LIST_STARTED },
+      {
+        days: -80,
+        status: 'planned',
+        version: '1.0',
+        reason: 'The product team asked for app control.',
+      },
+      {
+        days: -35,
+        status: 'planned',
+        version: '1.2',
+        reason: 'The pairing screen was not finished in time.',
+      },
+      {
+        days: -6,
+        status: 'planned',
+        version: '1.1',
+        reason: 'The adapter is ready earlier than expected.',
+      },
+    ],
+  },
+];

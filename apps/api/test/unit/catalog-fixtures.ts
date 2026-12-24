@@ -1,13 +1,17 @@
 import type { CatalogConfiguration, CatalogModel, CatalogSpec } from '@tmt/database';
 import { jest } from '@jest/globals';
 import {
+  appVersionSortKey,
   catalogClassCode,
   catalogCodeKey,
   catalogFunctionKey,
+  type CatalogAppStatus,
   type CatalogControlPath,
   type CatalogSpecValue,
 } from '@tmt/shared';
 import { parseDateOnly } from '../../src/common/users/user-refs.js';
+import type { SupportModel } from '../../src/modules/catalog/app-support.queries.js';
+import type { AppSupportRow, VersionRow } from '../../src/modules/catalog/app-version.queries.js';
 import type { ChangePointRow } from '../../src/modules/catalog/catalog-change-points.queries.js';
 import type { CatalogChangeRow } from '../../src/modules/catalog/catalog-change-rows.js';
 import type { FunctionRow } from '../../src/modules/catalog/catalog-function.queries.js';
@@ -59,6 +63,7 @@ export function catalogModelRow(
     workbookFields: null,
     missingSinceImportId: null,
     missingSinceImport: null,
+    appSupport: null,
     retiredAt: null,
     ...AUDIT,
     createdBy: null,
@@ -234,4 +239,56 @@ export function catalogHistoryMock(): CatalogHistoryMock {
       return { userId, summary, rows };
     },
   };
+}
+
+/** Version `id`, named `name`, not released, with nothing that uses it; changed by Bob. */
+export function appVersionRow(
+  id: number,
+  name: string,
+  overrides: Partial<VersionRow> = {},
+): VersionRow {
+  return {
+    id,
+    name,
+    sortKey: appVersionSortKey(name),
+    targetOn: parseDateOnly('2027-03-31')!,
+    releasedOn: null,
+    note: null,
+    retiredAt: null,
+    ...AUDIT,
+    updatedBy: BOB,
+    sinceSupports: [],
+    plannedSupports: [],
+    _count: { releases: 0 },
+    ...overrides,
+  };
+}
+
+/** The app support of model `modelId`: since or for `version`, by its status. */
+export function appSupportRow(
+  modelId: number,
+  status: CatalogAppStatus,
+  version: VersionRow | null = null,
+): AppSupportRow {
+  const since = status === 'supported' ? version : null;
+  const planned = status === 'planned' ? version : null;
+  return {
+    id: modelId * 100,
+    modelId,
+    status,
+    sinceVersionId: since?.id ?? null,
+    plannedVersionId: planned?.id ?? null,
+    ...AUDIT,
+    sinceVersion: since,
+    plannedVersion: planned,
+  };
+}
+
+/** A model of an app support save. */
+export function supportModelRow(
+  id: number,
+  appSupport: AppSupportRow | null = null,
+  overrides: Partial<SupportModel> = {},
+): SupportModel {
+  return { id, code: `ACU**${id}`, retiredAt: null, createdAt: T0, appSupport, ...overrides };
 }

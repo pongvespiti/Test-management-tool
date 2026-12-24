@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { AppSupportController } from './app-support.controller.js';
+import { AppSupportService } from './app-support.service.js';
+import { AppVersionsController } from './app-versions.controller.js';
+import { AppVersionsService } from './app-versions.service.js';
 import { CatalogClassesController } from './catalog-classes.controller.js';
 import { CatalogClassesService } from './catalog-classes.service.js';
 import { CatalogFunctionMergeService } from './catalog-function-merge.service.js';
@@ -23,7 +27,8 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
 
 /**
  * Product catalog: AC models, their classes, sizes and SW/EEPROM sets with their change points,
- * unit functions with the declared spec, their Excel import, and the history of every change.
+ * unit functions with the declared spec, their Excel import, the app versions with the app support
+ * of each model, and the history of every change.
  */
 @Module({
   controllers: [
@@ -37,6 +42,8 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogMatrixExportController,
     CatalogImportsController,
     CatalogHistoryController,
+    AppVersionsController,
+    AppSupportController,
   ],
   providers: [
     CatalogModelsService,
@@ -50,6 +57,8 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogMatrixExportService,
     CatalogImportsService,
     CatalogHistoryService,
+    AppVersionsService,
+    AppSupportService,
   ],
 })
 export class CatalogModule {}

@@ -1,5 +1,10 @@
 import {
   CATALOG_ERRORS,
+  type AppVersionInUseDetails,
+  type AppVersionModelRefDTO,
+  type CatalogStaleAppSupportDTO,
+  type CatalogVersionSupportedDetails,
+  type CatalogVersionTakenDetails,
   type CatalogChangedDetails,
   type CatalogCodeTakenDetails,
   type CatalogFunctionNameTakenDetails,
@@ -175,3 +180,61 @@ export const importDecisions = (details: CatalogImportDecisionsDetails) =>
     'An answer is missing or does not fit any more',
     details,
   );
+
+export const versionNotFound = () => notFound('App version', CATALOG_ERRORS.versionNotFound);
+
+/** A version id in a body that does not exist. */
+export const badAppVersion = () =>
+  unprocessable(CATALOG_ERRORS.badAppVersion, 'The chosen app version does not exist');
+
+/** `details`: the version that has the key of the name. */
+export const versionTaken = (details: CatalogVersionTakenDetails) =>
+  conflict(
+    CATALOG_ERRORS.versionTaken,
+    details.retired
+      ? `Version ${details.name} exists already and is retired: restore it instead`
+      : `Version ${details.name} exists already`,
+    details,
+  );
+
+export const versionSupported = (name: string, models: AppVersionModelRefDTO[]) =>
+  conflict(
+    CATALOG_ERRORS.versionSupported,
+    `Models are supported since version ${name}: its release date stays`,
+    { models } satisfies CatalogVersionSupportedDetails,
+  );
+
+export const versionInUse = (name: string, details: AppVersionInUseDetails) =>
+  conflict(
+    CATALOG_ERRORS.inUse,
+    `Version ${name} is used by ${details.models.length} model(s) and ${details.releases} release(s): it cannot be deleted`,
+    details,
+  );
+
+export const versionRetired = (name: string) =>
+  unprocessable(CATALOG_ERRORS.versionRetired, `Version ${name} is retired: restore it first`);
+
+export const versionReleased = (name: string) =>
+  unprocessable(
+    CATALOG_ERRORS.versionReleased,
+    `Version ${name} is released: a model cannot be planned for it`,
+  );
+
+export const versionNotReleased = (name: string) =>
+  unprocessable(
+    CATALOG_ERRORS.versionNotReleased,
+    `Version ${name} is not released: a model cannot be supported since it`,
+  );
+
+export const reasonRequired = () =>
+  unprocessable(CATALOG_ERRORS.reasonRequired, 'This change of the app support needs a reason');
+
+/** An app support save; who and when = those of the newest of the stale models. */
+export const appSupportChanged = (appSupports: CatalogStaleAppSupportDTO[]) => {
+  const newest = appSupports.reduce((a, b) => (b.changedAt > a.changedAt ? b : a));
+  return conflict(CATALOG_ERRORS.changed, 'Someone else changed this record first', {
+    changedBy: newest.changedBy,
+    changedAt: newest.changedAt,
+    appSupports,
+  } satisfies CatalogChangedDetails);
+};

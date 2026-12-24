@@ -6,6 +6,7 @@ import { parseDateOnly } from '../../common/users/user-refs.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { toReleaseDTO } from './projects.mapper.js';
+import { assertReleaseAppVersion } from './release-app-version.js';
 
 @Injectable()
 export class ReleasesService {
@@ -25,6 +26,8 @@ export class ReleasesService {
 
   async create(ctx: ProjectContext, me: AuthUser, input: ReleaseInput): Promise<ReleaseDTO> {
     return this.prisma.db.$transaction(async (tx) => {
+      const { appVersionId } = input;
+      if (appVersionId !== undefined) await assertReleaseAppVersion(tx, appVersionId, null);
       const r = await tx.release.create({
         data: {
           projectId: ctx.id,
@@ -33,6 +36,7 @@ export class ReleasesService {
           startDate: parseDateOnly(input.startDate) ?? null,
           endDate: parseDateOnly(input.endDate) ?? null,
           status: input.status,
+          appVersionId: appVersionId ?? null,
         },
       });
       await this.activity.log(tx, {
@@ -55,6 +59,9 @@ export class ReleasesService {
   ): Promise<ReleaseDTO> {
     await this.assertInProject(ctx.id, releaseId);
     return this.prisma.db.$transaction(async (tx) => {
+      const { appVersionId } = input;
+      // Not sent = the release keeps the version it has, also one that someone else just set.
+      if (appVersionId !== undefined) await assertReleaseAppVersion(tx, appVersionId, releaseId);
       const r = await tx.release.update({
         where: { id: releaseId },
         data: {
@@ -63,6 +70,7 @@ export class ReleasesService {
           ...(input.startDate !== undefined && { startDate: parseDateOnly(input.startDate) }),
           ...(input.endDate !== undefined && { endDate: parseDateOnly(input.endDate) }),
           ...(input.status !== undefined && { status: input.status }),
+          ...(appVersionId !== undefined && { appVersionId }),
         },
       });
       await this.activity.log(tx, {

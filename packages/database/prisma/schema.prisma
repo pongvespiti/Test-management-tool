@@ -365,6 +365,10 @@ model User {
   catalogPointsDecided    CatalogChangePoint[]   @relation("CatalogChangePointDecidedBy")
   catalogPointsCreated    CatalogChangePoint[]   @relation("CatalogChangePointCreatedBy")
   catalogPointsUpdated    CatalogChangePoint[]   @relation("CatalogChangePointUpdatedBy")
+  appVersionsCreated      AppVersion[]           @relation("AppVersionCreatedBy")
+  appVersionsUpdated      AppVersion[]           @relation("AppVersionUpdatedBy")
+  appSupportsCreated      CatalogAppSupport[]    @relation("CatalogAppSupportCreatedBy")
+  appSupportsUpdated      CatalogAppSupport[]    @relation("CatalogAppSupportUpdatedBy")
 
   @@map("users")
 }
@@ -487,6 +491,8 @@ model Release {
   startDate   DateTime?     @map("start_date") @db.Date
   endDate     DateTime?     @map("end_date") @db.Date
   status      ReleaseStatus @default(planned)
+  /// The app version the release tests; null = none chosen.
+  appVersionId Int?         @map("app_version_id")
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -495,8 +501,10 @@ model Release {
   defects  Defect[]
   builds   Build[]
   sessions ExploratorySession[]
+  appVersion AppVersion?        @relation(fields: [appVersionId], references: [id], onDelete: Restrict)
 
   @@index([projectId])
+  @@index([appVersionId])
   @@map("releases")
 }
 
@@ -1708,6 +1716,8 @@ enum CatalogEntityType {
   function
   spec
   configuration
+  app_version
+  app_support
 
   @@map("catalog_entity_type")
 }
@@ -1724,6 +1734,7 @@ enum CatalogAction {
   finalised
   points_changed
   reopened
+  confirmed
 
   @@map("catalog_action")
 }
@@ -1735,6 +1746,14 @@ enum CatalogFitment {
   unknown
 
   @@map("catalog_fitment")
+}
+
+enum CatalogAppStatus {
+  supported
+  planned
+  not_planned
+
+  @@map("catalog_app_status")
 }
 
 enum CatalogControlPath {
@@ -1828,6 +1847,7 @@ model CatalogModel {
   classes CatalogClass[]
   changes CatalogChange[]
   specs   CatalogSpec[]
+  appSupport CatalogAppSupport?
 
   @@index([marketStatus])
   @@index([missingSinceImportId])
@@ -2120,4 +2140,57 @@ model CatalogImport {
 
   @@index([createdAt])
   @@map("catalog_imports")
+}
+
+/// A version of the app, one list for all projects; not a project release. Names and their order:
+/// packages/shared/src/logic/catalog/app-versions.ts.
+model AppVersion {
+  id          Int       @id @default(autoincrement())
+  name        String
+  /// `appVersionSortKey(name)`: text order is version order, and it decides what is the same version.
+  sortKey     String    @unique @map("sort_key")
+  /// Planned release date.
+  targetOn    DateTime  @map("target_on") @db.Date
+  /// Null = not released.
+  releasedOn  DateTime? @map("released_on") @db.Date
+  note        String?
+  retiredAt   DateTime? @map("retired_at") @db.Timestamptz(6)
+  createdById Int?      @map("created_by_id")
+  updatedById Int?      @map("updated_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("AppVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("AppVersionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  sinceSupports   CatalogAppSupport[] @relation("CatalogAppSupportSince")
+  plannedSupports CatalogAppSupport[] @relation("CatalogAppSupportPlanned")
+  releases        Release[]
+
+  @@map("app_versions")
+}
+
+/// Whether the app supports a model; no row = Not set. The migration adds a check: `supported` has
+/// only the since version, `planned` only the planned one, `not_planned` neither.
+model CatalogAppSupport {
+  id               Int              @id @default(autoincrement())
+  modelId          Int              @unique @map("model_id")
+  status           CatalogAppStatus
+  sinceVersionId   Int?             @map("since_version_id")
+  plannedVersionId Int?             @map("planned_version_id")
+  createdById      Int?             @map("created_by_id")
+  updatedById      Int?             @map("updated_by_id")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogAppSupportCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogAppSupportUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  model          CatalogModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  sinceVersion   AppVersion?  @relation("CatalogAppSupportSince", fields: [sinceVersionId], references: [id], onDelete: Restrict)
+  plannedVersion AppVersion?  @relation("CatalogAppSupportPlanned", fields: [plannedVersionId], references: [id], onDelete: Restrict)
+
+  @@index([sinceVersionId])
+  @@index([plannedVersionId])
+  @@map("catalog_app_supports")
 }

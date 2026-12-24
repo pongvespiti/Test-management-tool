@@ -105,7 +105,11 @@ export const memberSchema = z.object({
 export const setMembersSchema = z.object({ members: z.array(memberSchema).max(500) });
 export type SetMembersInput = z.infer<typeof setMembersSchema>;
 
+/** The app version a release tests; null = none. */
+const appVersionIdSchema = idSchema.nullable().optional();
+
 export const releaseSchema = z.object({
+  appVersionId: appVersionIdSchema,
   name: requiredLine(100),
   description: optionalText(2000),
   startDate: optionalDate,
@@ -115,6 +119,7 @@ export const releaseSchema = z.object({
 export type ReleaseInput = z.infer<typeof releaseSchema>;
 /** No defaults here: a PATCH must never reset fields it does not mention. */
 export const updateReleaseSchema = z.object({
+  appVersionId: appVersionIdSchema,
   name: requiredLine(100).optional(),
   description: optionalText(2000),
   startDate: optionalDate,

@@ -94,9 +94,21 @@ function toStoredClass(c: StateModel['classes'][number]): CatalogImportStoredCla
   };
 }
 
+/**
+ * The history an import can be out of date by. It never touches the app versions or the app support
+ * of a model, so a change of the app plan leaves an open preview as it is.
+ */
+const IMPORT_RELEVANT = {
+  entityType: { notIn: ['app_version', 'app_support'] },
+} satisfies Prisma.CatalogChangeWhereInput;
+
 /** What the fingerprint of a preview says about the catalog. */
 export async function loadCatalogRevision(db: Db): Promise<CatalogRevision> {
-  const { _max, _count } = await db.catalogChange.aggregate({ _max: { id: true }, _count: true });
+  const { _max, _count } = await db.catalogChange.aggregate({
+    where: IMPORT_RELEVANT,
+    _max: { id: true },
+    _count: true,
+  });
   const { _max: imports } = await db.catalogImport.aggregate({ _max: { id: true } });
   return { lastChangeId: _max.id, changeCount: _count, lastImportId: imports.id };
 }
@@ -104,6 +116,7 @@ export async function loadCatalogRevision(db: Db): Promise<CatalogRevision> {
 /** Who changed the catalog last and when, also by an import without history. */
 export async function loadLastCatalogChange(db: Db) {
   const change = await db.catalogChange.findFirst({
+    where: IMPORT_RELEVANT,
     select: { at: true, user: USER },
     orderBy: [{ at: 'desc' }, { id: 'desc' }],
   });

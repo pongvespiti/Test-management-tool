@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  CATALOG_ERRORS,
   buildSchema,
   listBuildsQuerySchema,
   createProjectSchema,
@@ -114,6 +115,7 @@ export class ProjectsController {
 
   @Post(':projectId/releases')
   @ProjectPermission('manageReleases')
+  @ApiErrorCodes(CATALOG_ERRORS.badAppVersion, CATALOG_ERRORS.versionRetired)
   createRelease(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
@@ -124,7 +126,7 @@ export class ProjectsController {
 
   @Patch(':projectId/releases/:releaseId')
   @ProjectPermission('manageReleases')
-  @ApiErrorCodes('RELEASE_NOT_FOUND')
+  @ApiErrorCodes('RELEASE_NOT_FOUND', CATALOG_ERRORS.badAppVersion, CATALOG_ERRORS.versionRetired)
   updateRelease(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
