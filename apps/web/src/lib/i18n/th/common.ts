@@ -9,6 +9,7 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
     'รีเฟรชรายการไม่ได้ จึงซ่อนแถวเดิมไว้ รายการจะโหลดใหม่เมื่อเชื่อมต่อได้อีกครั้ง',
   'Go to start page': 'ไปหน้าแรก',
   Cancel: 'ยกเลิก',
+  'What you typed is not saved and will be lost.': 'ข้อความที่พิมพ์ไว้ยังไม่ได้บันทึกและจะหายไป',
   Confirm: 'ยืนยัน',
   Save: 'บันทึก',
   Delete: 'ลบ',

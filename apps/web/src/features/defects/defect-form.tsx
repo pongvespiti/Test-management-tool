@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useCloseGuard, type CloseRef } from '@/hooks/use-close-guard';
 import { translateNow, useT } from '@/lib/i18n';
 import { useDefectTeams } from '@/services/defect-teams';
 import { useCreateDefect, useUpdateDefect } from '@/services/defects';
@@ -75,6 +76,19 @@ interface Props {
   /** `split` = two columns when the form is wide enough (the Log defect dialog). */
   layout?: DefectFormLayout;
   onDone: (saved?: DefectDTO) => void;
+  /** False while the dialog around the form closes: nothing is asked then. */
+  open?: boolean;
+  /** Where the dialog around the form finds out how closing goes. */
+  closeRef?: CloseRef;
+  /** Set while something besides the text asks for an answer before closing (added files). */
+  held?: DefectFormHold;
+}
+
+/** The dialog's own question, instead of "Close without saving?". `typed`: text would be lost. */
+export interface DefectFormHold {
+  ask: (typed: boolean) => void;
+  /** Translated: shown before a link of the app. */
+  leaveMessage: (typed: boolean) => string;
 }
 
 const idValue = (value: unknown) => (typeof value === 'number' ? value : null);
@@ -91,6 +105,9 @@ export function DefectForm({
   showExternalKey,
   layout = 'single',
   onDone,
+  open = true,
+  closeRef,
+  held,
 }: Props) {
   const t = useT();
   const create = useCreateDefect(projectId);
@@ -98,6 +115,17 @@ export function DefectForm({
   const form = useForm<DefectFormValues, unknown, ReturnType<typeof defectFormSchema.parse>>({
     resolver: formResolver(defectFormSchema),
     defaultValues: defectFormValues(defect, prefill, showExternalKey),
+  });
+
+  // Read while rendering, so that the form keeps it up to date.
+  const typed = form.formState.isDirty;
+  const requestClose = useCloseGuard({
+    changed: open && (typed || held !== undefined),
+    saving: create.isPending || update.isPending,
+    message: held?.leaveMessage(typed),
+    ask: held && (() => held.ask(typed)),
+    onClose: () => onDone(),
+    closeRef,
   });
 
   const releaseId = useWatch({ control: form.control, name: 'releaseId' });
@@ -405,7 +433,7 @@ export function DefectForm({
                   </p>
                 )}
                 <div className="ml-auto flex gap-2">
-                  <Button type="button" variant="outline" onClick={() => onDone()}>
+                  <Button type="button" variant="outline" onClick={requestClose}>
                     {t('Cancel')}
                   </Button>
                   <Button

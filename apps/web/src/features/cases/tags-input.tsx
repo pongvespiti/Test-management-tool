@@ -28,6 +28,8 @@ export function addTags(
 interface TagsInputProps {
   value: string[];
   onChange: (tags: string[]) => void;
+  /** The text in the box that is not a tag yet. */
+  onTextChange?: (text: string) => void;
   /** Values offered while typing (e.g. the tags used in the project). */
   suggestions?: readonly string[];
   maxTags?: number;
@@ -52,6 +54,7 @@ interface TagsInputProps {
 export function TagsInput({
   value,
   onChange,
+  onTextChange,
   suggestions = [],
   maxTags = Infinity,
   placeholder,
@@ -68,6 +71,10 @@ export function TagsInput({
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
+  const type = (next: string) => {
+    setText(next);
+    onTextChange?.(next);
+  };
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const editable = !readOnly && !disabled;
@@ -90,7 +97,7 @@ export function TagsInput({
   };
   const add = (raw: string) => {
     commit([raw]);
-    setText('');
+    type('');
     setActive(-1);
   };
 
@@ -99,13 +106,13 @@ export function TagsInput({
     setActive(-1);
     const split = new RegExp(`[${splitChars.map(escapeClass).join('')}\\n]`);
     if (splitChars.length === 0 || !split.test(raw)) {
-      setText(raw);
+      type(raw);
       return;
     }
     const parts = raw.split(split);
     const rest = parts.pop() ?? '';
     commit(parts);
-    setText(rest);
+    type(rest);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

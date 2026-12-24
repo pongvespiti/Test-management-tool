@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { HEAD_ROW, Refreshing, SectionCard, TH } from '@/features/reports/report-ui';
+import { useCloseGuard } from '@/hooks/use-close-guard';
 import { useT } from '@/lib/i18n';
 import {
   downloadTopicSummary,
@@ -627,11 +628,13 @@ function NotesDialog({
   const results = useOptions().data?.topicSummaryResults;
   const formId = useId();
   const [draft, setDraft] = useState<NoteDraft | null>(null);
+  /** The texts the dialog opened with (saved, or taken over from an earlier plan). */
+  const [start, setStart] = useState<NoteDraft | null>(null);
   const [shownFor, setShownFor] = useState<boolean>(false);
   if (open !== shownFor) {
     setShownFor(open);
-    if (open)
-      setDraft({
+    if (open) {
+      const next: NoteDraft = {
         docNo: notes.docNo,
         result: notes.result,
         purpose: notes.purpose,
@@ -639,8 +642,17 @@ function NotesDialog({
         criteria: notes.criteria,
         scope: notes.scope,
         remarks: notes.remarks,
-      });
+      };
+      setDraft(next);
+      setStart(next);
+    }
   }
+  const changed =
+    open &&
+    draft !== null &&
+    start !== null &&
+    (Object.keys(start) as (keyof NoteDraft)[]).some((key) => draft[key] !== start[key]);
+  const requestClose = useCloseGuard({ changed, saving: save.isPending, onClose });
 
   const submit = async () => {
     if (!draft) return;
@@ -654,7 +666,7 @@ function NotesDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle>{t('Texts of the {topic} summary report', { topic })}</DialogTitle>
@@ -727,7 +739,7 @@ function NotesDialog({
           ))}
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={requestClose}>
             {t('Cancel')}
           </Button>
           <Button type="submit" form={formId} loading={save.isPending}>

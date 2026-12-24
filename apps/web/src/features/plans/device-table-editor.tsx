@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useCloseGuard } from '@/hooks/use-close-guard';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useDeviceLibrary } from '@/services/device-library';
@@ -47,6 +48,7 @@ import {
   removeColumn,
   removeRow,
   renameColumn,
+  sameTable,
   setCell,
 } from './device-table-model';
 import { SuggestInput } from './device-suggest-input';
@@ -87,6 +89,8 @@ export function DeviceTableEditor({
   const [picking, setPicking] = useState(false);
   const devices = useDevices(projectId, {}, picking).data ?? [];
   const [draft, setDraft] = useState<DeviceTable>(() => startingTable(row));
+  /** The table the editor opened with. */
+  const [start, setStart] = useState(draft);
   const [shownFor, setShownFor] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -94,10 +98,19 @@ export function DeviceTableEditor({
   if (open !== shownFor) {
     setShownFor(open);
     if (open) {
-      setDraft(startingTable(row));
+      const next = startingTable(row);
+      setDraft(next);
+      setStart(next);
       setError(null);
+      // Back can close the editor from under its picker.
+      setPicking(false);
     }
   }
+  const requestClose = useCloseGuard({
+    changed: open && !sameTable(draft, start),
+    saving,
+    onClose,
+  });
   const typeIdOf = (label: string) => typeOfLabel(library, label)?.id ?? null;
   const canAddColumn = !!limits && draft.columns.length < limits.maxDeviceTableColumns;
   const canAddRow =
@@ -122,7 +135,7 @@ export function DeviceTableEditor({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className="sm:max-w-[min(960px,calc(100%-2rem))]">
         <DialogHeader>
           <DialogTitle>{t('Device under test')}</DialogTitle>
@@ -350,7 +363,7 @@ export function DeviceTableEditor({
             )}
           </div>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={requestClose}>
               {t('Cancel')}
             </Button>
             <Button type="button" disabled={saving} onClick={save}>

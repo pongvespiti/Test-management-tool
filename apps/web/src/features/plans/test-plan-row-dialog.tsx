@@ -32,42 +32,16 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { DeviceTableEditor } from './device-table-editor';
 import { DeviceTableView } from './device-table-view';
+import { useCloseGuard } from '@/hooks/use-close-guard';
 import { translateNow, useT } from '@/lib/i18n';
 import { attachmentUrl, useDeleteAttachment, useUploadAttachment } from '@/services/collab';
 import { useOptions } from '@/services/options';
 import { useEditTestPlan, useTestPlan } from '@/services/test-plan';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
+import { draftOf, rebaseDraft, sameDraft, type Draft } from './test-plan-row-draft';
 
 const GENERATED = '__generated__';
-
-interface Draft {
-  subTopic: string;
-  purpose: string;
-  category: string;
-  environment: string;
-  device: string;
-  pic: string;
-  result: string;
-  docNo: string;
-  remark: string;
-  notTested: boolean;
-  suiteIds: number[];
-}
-
-const draftOf = (r: TestPlanItemDTO): Draft => ({
-  subTopic: r.subTopic,
-  purpose: r.purpose,
-  category: r.category,
-  environment: r.environment,
-  device: r.device,
-  pic: r.pic,
-  result: r.result,
-  docNo: r.docNo,
-  remark: r.remark,
-  notTested: r.notTested,
-  suiteIds: r.suiteIds,
-});
 
 /** Edits one sub-topic row: every text, grey, linked suites and the pictures of two cells. */
 export function TestPlanRowDialog({
@@ -89,13 +63,27 @@ export function TestPlanRowDialog({
   const results = useOptions().data?.testPlanResults;
   const id = useId();
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [shownFor, setShownFor] = useState<number | null>(null);
+  /** The row the draft was made from; saving a table or picture brings it back anew. */
+  const [shown, setShown] = useState<TestPlanItemDTO | null>(null);
   const [editingTable, setEditingTable] = useState(false);
-  if ((row?.id ?? null) !== shownFor) {
-    setShownFor(row?.id ?? null);
-    setDraft(row ? draftOf(row) : null);
+  if (row !== shown) {
+    setShown(row);
+    if (!row) setDraft(null);
+    else if (draft && shown?.id === row.id)
+      setDraft(rebaseDraft(draft, draftOf(shown), draftOf(row)));
+    else setDraft(draftOf(row));
   }
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+  /** Closes the table editor with the row, so that the next row does not open in it. */
+  const close = () => {
+    setEditingTable(false);
+    onClose();
+  };
+  const requestClose = useCloseGuard({
+    changed: row !== null && draft !== null && !sameDraft(draft, draftOf(row)),
+    saving: edit.isPending,
+    onClose: close,
+  });
 
   const submit = async () => {
     if (!row || !draft) return;
@@ -104,7 +92,7 @@ export function TestPlanRowDialog({
       notifySuccess(
         translateNow('{no} {subTopic} saved.', { no: row.no, subTopic: draft.subTopic }),
       );
-      onClose();
+      close();
     } catch (err) {
       notifyError(err, 'Could not save the row');
     }
@@ -159,7 +147,7 @@ export function TestPlanRowDialog({
   };
 
   return (
-    <Dialog open={row !== null} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={row !== null} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className="sm:max-w-[760px]">
         <DialogHeader>
           <DialogTitle>
@@ -381,7 +369,7 @@ export function TestPlanRowDialog({
           </form>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={requestClose}>
             {t('Cancel')}
           </Button>
           <Button type="submit" form={`${id}-form`} loading={edit.isPending}>

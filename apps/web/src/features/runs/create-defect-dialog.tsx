@@ -1,6 +1,6 @@
 'use client';
 
-import type { DefectDTO, RunCaseDTO, RunDTO } from '@tmt/shared';
+import type { RunCaseDTO, RunDTO } from '@tmt/shared';
 import { Bug, X } from 'lucide-react';
 import { useState } from 'react';
 import { Spinner } from '@/components/common/error-alert';
@@ -11,7 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useT } from '@/lib/i18n';
+import { useFormClose } from '@/hooks/use-close-guard';
+import { translateNow, useT } from '@/lib/i18n';
 import { useProject } from '@/providers/project-provider';
 import { useIntegrationsStatus } from '@/services/integrations';
 import { usePlan } from '@/services/plans';
@@ -75,17 +76,29 @@ function OpenDialog({
   const plan = usePlan(projectId, run.planId);
   const step = start.stepIndex;
   const evidence = useDefectEvidence(rc, step);
-  const [asking, setAsking] = useState(false);
+  /** The question about the added files; `typed`: it must also say that text would be lost. */
+  const [asking, setAsking] = useState<{ typed: boolean } | null>(null);
+  const form = useFormClose(onClose);
   /**
-   * Every way out. A saved defect closes at once; any other way out asks what to do with the files
-   * added in this dialog, which were already saved as evidence of the step.
+   * Files added in this dialog are already saved as evidence of the step, so every way out but
+   * saving asks what to do with them: one question, also about the typed text.
    */
-  const requestClose = (saved?: DefectDTO) => {
-    if (saved || evidence.addedCount === 0) onClose();
-    else setAsking(true);
-  };
+  const held =
+    step !== null && evidence.addedCount > 0
+      ? {
+          ask: (typed: boolean) => setAsking({ typed }),
+          leaveMessage: (typed: boolean) => {
+            const stay = translateNow('The files you added stay as evidence of Step {n}.', {
+              n: step + 1,
+            });
+            return typed
+              ? `${translateNow('What you typed is not saved and will be lost.')} ${stay}`
+              : stay;
+          },
+        }
+      : undefined;
   return (
-    <Dialog open onOpenChange={(o) => !o && requestClose()}>
+    <Dialog open onOpenChange={(o) => !o && form.requestClose()}>
       <DialogContent className={SPLIT_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4 pr-12">
           {step === null ? (
@@ -130,15 +143,18 @@ function OpenDialog({
             evidence={step === null ? undefined : evidence}
             showExternalKey={!jiraEnabled}
             layout="split"
-            onDone={requestClose}
+            closeRef={form.closeRef}
+            held={held}
+            onDone={onClose}
           />
         )}
         {step !== null && (
           <KeepEvidencePrompt
-            open={asking}
+            open={asking !== null}
+            typed={asking?.typed ?? false}
             count={evidence.addedCount}
             step={step + 1}
-            onStay={() => setAsking(false)}
+            onStay={() => setAsking(null)}
             onKeep={onClose}
             onRemove={() => evidence.removeUploaded().finally(onClose)}
           />

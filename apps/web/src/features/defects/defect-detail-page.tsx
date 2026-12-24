@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useFormClose } from '@/hooks/use-close-guard';
 import { translateNow, useT } from '@/lib/i18n';
 import { useActivity } from '@/services/collab';
 import { useDefect, useDeleteDefect } from '@/services/defects';
@@ -98,6 +99,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
   const jira = integrations.data?.jira?.enabled ? integrations.data.jira : null;
   const remove = useDeleteDefect(projectId);
   const [editing, setEditing] = useState(false);
+  const editForm = useFormClose(() => setEditing(false));
   const canEdit = can('writeDefects');
   const link = `${window.location.origin}${routes.defect(projectId, d.id)}`;
 
@@ -268,7 +270,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
         </div>
       </div>
 
-      <Dialog open={editing} onOpenChange={setEditing}>
+      <Dialog open={editing} onOpenChange={(o) => !o && editForm.requestClose()}>
         <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>{t('Edit {key}', { key: d.key })}</DialogTitle>
@@ -278,6 +280,7 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
               projectId={projectId}
               defect={d}
               showExternalKey={!jira}
+              closeRef={editForm.closeRef}
               onDone={() => setEditing(false)}
             />
           )}

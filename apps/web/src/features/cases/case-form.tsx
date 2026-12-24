@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useCloseGuard, useFormClose, type CloseRef } from '@/hooks/use-close-guard';
 import { translateNow, useT } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useCreateCase, useFetchCase, useUpdateCase } from '@/services/library';
@@ -75,9 +76,10 @@ import { SegmentedControl } from '@/components/common/list-controls';
 import { SharedStepPicker } from './shared-step-picker';
 import { StepsEditor } from './steps-editor';
 import { textToSteps } from './steps-text';
-import { TagsInput } from './tags-input';
+import { addTags, TagsInput } from './tags-input';
 
 const resolver = flatResolver(validateCaseForm);
+const MAX_TAGS = 30;
 const TYPE_OPTIONS = CASE_TYPES.map((t) => ({ value: t, label: t }));
 
 interface CaseFormProps {
@@ -88,6 +90,10 @@ interface CaseFormProps {
   testCase: TestCaseDTO | null;
   defaultSectionId: number | null;
   onDone: (saved?: TestCaseDTO) => void;
+  /** False while the dialog around the form closes: nothing is asked then. */
+  open: boolean;
+  /** Where the dialog finds out how closing goes. */
+  closeRef: CloseRef;
 }
 
 /**
@@ -95,7 +101,16 @@ interface CaseFormProps {
  * shared steps) and the suite's custom fields. Edits are version-checked and send only the fields
  * that changed; review rules (project `requireCaseReview`) shape the status choices.
  */
-function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }: CaseFormProps) {
+function CaseForm({
+  projectId,
+  suite,
+  tree,
+  testCase,
+  defaultSectionId,
+  onDone,
+  open,
+  closeRef,
+}: CaseFormProps) {
   const t = useT();
   const { project, can } = useProject();
   const { user } = useAuth();
@@ -136,7 +151,17 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
   const errors = form.formState.errors;
 
   const initialBody = useMemo(() => toBody(initial), [initial]);
-  const changed = testCase ? changedKeys(initialBody, toBody(values)) : [];
+  /** What differs from the values the form opened with; typed and taken back is no change. */
+  const changed = changedKeys(initialBody, toBody(values));
+  /** Text in the tag box counts when leaving the box would add it. */
+  const [tagText, setTagText] = useState('');
+  const pendingTag = addTags(values.tags, [tagText], MAX_TAGS).length > values.tags.length;
+  const requestClose = useCloseGuard({
+    changed: open && (changed.length > 0 || pendingTag),
+    saving: create.isPending || update.isPending,
+    onClose: () => onDone(),
+    closeRef,
+  });
   const backToDraft =
     reviewGated &&
     !!testCase &&
@@ -432,8 +457,9 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
                     <TagsInput
                       value={field.value}
                       onChange={field.onChange}
+                      onTextChange={setTagText}
                       suggestions={tagSuggestions}
-                      maxTags={30}
+                      maxTags={MAX_TAGS}
                       placeholder={t('e.g. smoke, wifi')}
                     />
                   </FormControl>
@@ -691,7 +717,7 @@ function CaseForm({ projectId, suite, tree, testCase, defaultSectionId, onDone }
             </Alert>
           )}
           <DialogFooter className="mt-1">
-            <Button type="button" variant="outline" onClick={() => onDone()}>
+            <Button type="button" variant="outline" onClick={requestClose}>
               {t('Cancel')}
             </Button>
             <Button
@@ -732,15 +758,16 @@ export function CaseFormDialog({
   formKey,
   onClose,
   ...props
-}: Omit<CaseFormProps, 'onDone'> & {
+}: Omit<CaseFormProps, 'onDone' | 'open' | 'closeRef'> & {
   open: boolean;
   /** Changes on every open so the form starts fresh. */
   formKey: number;
   onClose: (saved?: TestCaseDTO) => void;
 }) {
   const t = useT();
+  const form = useFormClose(() => onClose());
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && form.requestClose()}>
       <DialogContent
         aria-describedby={undefined}
         className="sm:max-w-[920px]"
@@ -753,7 +780,7 @@ export function CaseFormDialog({
               : t('New test case · {suite}', { suite: props.suite.name })}
           </DialogTitle>
         </DialogHeader>
-        <CaseForm key={formKey} {...props} onDone={onClose} />
+        <CaseForm key={formKey} {...props} open={open} closeRef={form.closeRef} onDone={onClose} />
       </DialogContent>
     </Dialog>
   );

@@ -32,6 +32,7 @@ import { useBuilds } from '@/services/builds';
 import { useDefectTeams } from '@/services/defect-teams';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { useModalTarget } from '@/hooks/use-modal-target';
+import { useFormClose } from '@/hooks/use-close-guard';
 import { useT } from '@/lib/i18n';
 import { useDefectFacets, useDefects } from '@/services/defects';
 import { useOptions } from '@/services/options';
@@ -121,6 +122,7 @@ function DefectsList() {
   // The Stuck view lists the longest-waiting defect first unless a sort is picked.
   const defaultSort = url.stuck ? STUCK_DEFAULT_SORT : undefined;
   const creator = useModalTarget<'new'>();
+  const creatorForm = useFormClose(creator.close);
   const [paneWidth, setPaneWidth] = usePaneWidth(PANE_KEY, PANE_LIMITS);
   const now = useNow(CLOCK_MS);
   const stuckDays = project.defectStuckDays;
@@ -528,7 +530,7 @@ function DefectsList() {
         />
       </div>
 
-      <Dialog open={creator.opened} onOpenChange={(o) => !o && creator.close()}>
+      <Dialog open={creator.opened} onOpenChange={(o) => !o && creatorForm.requestClose()}>
         <DialogContent className={WIDE_DIALOG} onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>{t('New defect')}</DialogTitle>
@@ -539,6 +541,8 @@ function DefectsList() {
               projectId={projectId}
               defect={null}
               showExternalKey={!jira}
+              open={creator.opened}
+              closeRef={creatorForm.closeRef}
               onDone={(saved) => {
                 creator.close();
                 if (saved) router.push(routes.defect(projectId, saved.id));

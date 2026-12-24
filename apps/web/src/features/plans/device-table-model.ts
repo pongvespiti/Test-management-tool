@@ -97,3 +97,12 @@ export function cleanTable(t: DeviceTable): DeviceTable {
     rows: t.rows.map((r) => r.map((v) => v.trim())).filter((r) => r.some(Boolean)),
   };
 }
+
+/** What the person can see of a table; the library link of a header follows its text. */
+function typedText(t: DeviceTable): string {
+  const { columns, rows } = cleanTable(t);
+  return JSON.stringify([columns.map((c) => c.label), rows]);
+}
+
+/** The same as typed work: equal headers and values once cleaned. */
+export const sameTable = (a: DeviceTable, b: DeviceTable): boolean => typedText(a) === typedText(b);

@@ -7,6 +7,7 @@ import {
   cleanTable,
   moveColumn,
   removeColumn,
+  sameTable,
   setCell,
 } from './device-table-model';
 
@@ -63,5 +64,16 @@ describe('device table edits', () => {
         rows: [[' a '], ['  ']],
       }),
     ).toEqual({ columns: [{ label: 'Unit', typeId: null }], rows: [['a']] });
+  });
+
+  it('sees no change in spaces, empty rows or a header linked to the library again', () => {
+    const typed = addRow(setCell(base, 0, 0, ' ACU-01 '));
+    expect(sameTable(base, typed)).toBe(true);
+    expect(
+      sameTable(base, { ...base, columns: base.columns.map((c) => ({ ...c, typeId: null })) }),
+    ).toBe(true);
+    expect(sameTable(base, setCell(base, 0, 0, 'ACU-02'))).toBe(false);
+    expect(sameTable(base, addColumn(base, 'OS'))).toBe(false);
+    expect(sameTable(base, moveColumn(base, 0, 1))).toBe(false);
   });
 });

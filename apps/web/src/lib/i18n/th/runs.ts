@@ -372,6 +372,10 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
     'เคล็ดลับ: ตั้งชื่อเรื่องให้บอกว่าผิดตรงไหน เช่น {example}',
   'Set point shows 25° instead of 25.5°': 'ค่าตั้งแสดง 25° แทนที่จะเป็น 25.5°',
   Keep: 'เก็บไว้',
+  'The files you added stay as evidence of Step {n}.':
+    'ไฟล์ที่เพิ่มไว้จะยังเก็บเป็นหลักฐานของขั้นตอนที่ {n}',
+  'The defect is not created and what you typed will be lost.':
+    'จะไม่สร้าง defect และข้อความที่พิมพ์ไว้จะหายไป',
   'Also saved as evidence of Step {n}': 'ไฟล์นี้ถูกบันทึกเป็นหลักฐานของขั้นตอนที่ {n} ด้วย',
   'File is missing': 'ไฟล์หาย',
   'Keep {files} as evidence of Step {n}?': 'เก็บ {files} ไว้เป็นหลักฐานของขั้นตอนที่ {n} หรือไม่?',
