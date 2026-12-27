@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useCloseGuard, useFormClose, type CloseRef } from '@/hooks/use-close-guard';
 import { translateNow, useT } from '@/lib/i18n';
 import { versionRefusalText } from '@/features/catalog/app-support/app-support-texts';
 import { AppVersionsDialog } from '@/features/catalog/app-support/app-versions-dialog';
@@ -65,10 +66,15 @@ function defaults(release: ReleaseDTO | null) {
 function ReleaseForm({
   projectId,
   release,
+  open,
+  closeRef,
   onDone,
 }: {
   projectId: number;
   release: ReleaseDTO | null;
+  /** False while the closed dialog fades out: nothing is left to ask about. */
+  open: boolean;
+  closeRef: CloseRef;
   onDone: () => void;
 }) {
   const t = useT();
@@ -77,6 +83,12 @@ function ReleaseForm({
   const form = useForm({
     resolver: formResolver(releaseFormSchema),
     defaultValues: defaults(release),
+  });
+  const requestClose = useCloseGuard({
+    changed: open && form.formState.isDirty,
+    saving: create.isPending || update.isPending,
+    onClose: onDone,
+    closeRef,
   });
   const versions = useAppVersions();
   const canEditCatalog = useCanEditCatalog();
@@ -209,7 +221,7 @@ function ReleaseForm({
             />
           </div>
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={onDone}>
+            <Button type="button" variant="outline" onClick={requestClose}>
               {t('Cancel')}
             </Button>
             <Button type="submit" loading={create.isPending || update.isPending}>
@@ -242,13 +254,21 @@ export function ReleaseFormDialog({
   onClose: () => void;
 }) {
   const t = useT();
+  const { closeRef, requestClose } = useFormClose(onClose);
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && requestClose()}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle>{release ? t('Edit release') : t('New release')}</DialogTitle>
         </DialogHeader>
-        <ReleaseForm key={formKey} projectId={projectId} release={release} onDone={onClose} />
+        <ReleaseForm
+          key={formKey}
+          projectId={projectId}
+          release={release}
+          open={open}
+          closeRef={closeRef}
+          onDone={onClose}
+        />
       </DialogContent>
     </Dialog>
   );

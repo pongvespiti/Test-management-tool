@@ -220,3 +220,49 @@ describe('release form: app version', () => {
     expect(screen.getByRole('button', { name: 'ใช้ 1.1' })).toBeInTheDocument();
   });
 });
+
+describe('release form: typed work', () => {
+  beforeEach(() => {
+    freezeToday();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const leave = {
+    Escape: (user: ReturnType<typeof open>['user']) => user.keyboard('{Escape}'),
+    Cancel: (user: ReturnType<typeof open>['user']) => save(user, 'Cancel'),
+  };
+
+  it.each(['Escape', 'Cancel'] as const)('asks before %s takes it away', async (way) => {
+    const { user, onClose } = open(release());
+    await ready();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), ' b');
+    await leave[way](user);
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('FW 2.4.0 b');
+    await leave[way](user);
+    await user.click(await screen.findByRole('button', { name: 'Close without saving' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['Escape', 'Cancel'] as const)(
+    'closes at once with %s when nothing was typed',
+    async (way) => {
+      const { user, onClose } = open(release());
+      await ready();
+      await leave[way](user);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    },
+  );
+
+  it('closes without a question after a save', async () => {
+    const { user, onClose } = open(release());
+    await ready();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), ' b');
+    await save(user);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});
