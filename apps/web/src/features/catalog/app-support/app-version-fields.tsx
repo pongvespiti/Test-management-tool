@@ -68,6 +68,7 @@ export function VersionDateField({
           <FieldLabel label={label} required={required} optional={!required} />
           <FormControl>
             <DateInput
+              ref={field.ref}
               value={field.value as string | null}
               onChange={field.onChange}
               clearable={!required}

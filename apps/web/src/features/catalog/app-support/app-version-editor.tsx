@@ -81,9 +81,13 @@ export function AppVersionEditor({
                 {newDate && <p>{newDate}</p>}
                 {waiting && (
                   <p>
-                    {t(
-                      'Once a release date is filled in, these models wait for someone to confirm support. None becomes Supported by itself.',
-                    )}
+                    {base.plannedModels === 1
+                      ? t(
+                          'Once a release date is filled in, this model waits for someone to confirm support. It does not become Supported by itself.',
+                        )
+                      : t(
+                          'Once a release date is filled in, these models wait for someone to confirm support. None becomes Supported by itself.',
+                        )}
                   </p>
                 )}
               </div>

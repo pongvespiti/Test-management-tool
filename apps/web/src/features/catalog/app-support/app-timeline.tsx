@@ -48,7 +48,7 @@ export function AppTimeline({
       <div role="region" aria-labelledby={titleId} tabIndex={0} className="overflow-x-auto">
         <div
           className="grid grid-rows-[auto_auto_auto_auto]"
-          style={{ gridTemplateColumns: `repeat(${stops.length}, minmax(12rem, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${stops.length}, minmax(11.5rem, 1fr))` }}
         >
           <AppTimelineBar timeline={timeline} support={support} />
           <ol className="col-span-full row-span-full grid grid-cols-subgrid grid-rows-subgrid">

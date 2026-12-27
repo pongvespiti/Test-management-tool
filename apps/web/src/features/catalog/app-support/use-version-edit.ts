@@ -54,7 +54,8 @@ export function useVersionEdit(version: AppVersionDTO, onSaved: () => void) {
       const refused = versionEditRefusal(error, t);
       if (changed) setConflict(changed);
       else if (taken) form.setError('name', { message: taken }, { shouldFocus: true });
-      else if (supported) form.setError('releasedOn', { message: supported });
+      else if (supported)
+        form.setError('releasedOn', { message: supported }, { shouldFocus: true });
       else if (refused) setRefusal(refused);
       else setFailure(error);
     }

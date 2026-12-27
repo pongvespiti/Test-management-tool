@@ -161,6 +161,13 @@ describe('App versions', () => {
     await waitFor(async () => expect(await button('Edit 1.1.8')).toHaveFocus());
   });
 
+  it('speaks of one model when only one is planned', async () => {
+    const { user } = open({ 'GET /app-versions': [{ ...V8, plannedModels: 1 }] });
+    expect(await startEdit(user)).toHaveTextContent(
+      'this model waits for someone to confirm support. It does not become Supported by itself.',
+    );
+  });
+
   it('opens Mark as released at the release date, which needs no reason and is not in the future', async () => {
     const { user, find } = open();
     await user.click(await button('Mark 1.1.8 as released'));
@@ -236,6 +243,8 @@ describe('App versions', () => {
     expect(
       await within(form).findByText(/supported since this version: ACU\*\*X, ACU\*\*Y \(retired\)/),
     ).toBeInTheDocument();
+    // Save is off while it runs and would drop the focus; the person goes on at the date.
+    expect(within(form).getByRole('button', { name: /Released on/ })).toHaveFocus();
   });
 
   it('keeps the typed values when somebody else saved first, and applies them on top', async () => {
@@ -373,6 +382,15 @@ describe('App versions', () => {
     );
     await waitFor(() => expect(field('Version', form)).toHaveValue(''));
     expect(field('Version', form)).toHaveFocus();
+  });
+
+  it('takes the person to a planned date that is missing', async () => {
+    const { user } = open();
+    const form = await screen.findByRole('form', { name: 'Add version' });
+    await user.type(field('Version', form), '1.2.1{Enter}');
+    await waitFor(() =>
+      expect(within(form).getByRole('button', { name: /Planned release/ })).toHaveFocus(),
+    );
   });
 
   it('invites to add the first version, and tells others who does', async () => {

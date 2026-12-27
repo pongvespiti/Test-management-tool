@@ -2,7 +2,7 @@
 
 import { addYears, format, isValid, parseISO } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -42,6 +42,8 @@ interface DateInputProps {
   /** First and last day that can be chosen, `YYYY-MM-DD`; also the range of the year list. */
   min?: string;
   max?: string;
+  /** The button that opens the calendar, so that a form can focus the field (`field.ref`). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -59,6 +61,7 @@ export function DateInput({
   formatValue = formatDate,
   min,
   max,
+  ref,
   ...aria
 }: DateInputProps) {
   const t = useT();
@@ -74,6 +77,7 @@ export function DateInput({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            ref={ref}
             id={id}
             type="button"
             variant="outline"

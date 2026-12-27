@@ -111,6 +111,8 @@ export const TH_CATALOG_APP_SUPPORT: Readonly<Record<string, string>> = {
     'วันใหม่มีผลกับทั้ง {n} รุ่นที่วางแผนไว้ใน {version}',
   'The new date moves the model planned for {version}.':
     'วันใหม่มีผลกับรุ่นที่วางแผนไว้ใน {version}',
+  'Once a release date is filled in, this model waits for someone to confirm support. It does not become Supported by itself.':
+    'เมื่อใส่วันที่ออกจริง รุ่นนี้จะรอให้ยืนยัน ระบบไม่เปลี่ยนเป็นรองรับแล้วให้เอง',
   'Once a release date is filled in, these models wait for someone to confirm support. None becomes Supported by itself.':
     'เมื่อใส่วันที่ออกจริง รุ่นเหล่านี้จะรอให้ยืนยัน ระบบไม่เปลี่ยนเป็นรองรับแล้วให้เอง',
   'Planned for it: {models}. This plan stays until somebody changes it.':
