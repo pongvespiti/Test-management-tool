@@ -161,6 +161,14 @@ describe('release form: app version', () => {
     expect(select()).toHaveTextContent('1.1');
   });
 
+  it('says so when the version of the release is the only one', async () => {
+    open(release({ appVersionId: 11 }), { 'GET /app-versions': [V11] }, editorAuth());
+    expect(
+      await screen.findByText('There is no other app version to choose yet.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'App versions' })).toBeEnabled();
+  });
+
   it('does not offer the list to a person who may not add a version', async () => {
     open(null, { 'GET /app-versions': [] });
     await screen.findByText('There is no app version to choose yet.');

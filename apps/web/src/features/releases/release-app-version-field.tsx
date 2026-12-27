@@ -77,9 +77,11 @@ export function ReleaseAppVersionField({
           ))}
         </SelectContent>
       </Select>
-      {list && choices.length === 0 && (
+      {list && !choices.some((v) => v.id !== linkedId) && (
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-          {t('There is no app version to choose yet.')}
+          {choices.length > 0
+            ? t('There is no other app version to choose yet.')
+            : t('There is no app version to choose yet.')}
           {onOpenVersions && (
             <Button type="button" size="sm" variant="outline" onClick={onOpenVersions}>
               {t('App versions')}

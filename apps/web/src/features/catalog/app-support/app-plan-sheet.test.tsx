@@ -378,6 +378,15 @@ describe('change plan panel', () => {
     expect(panel()).toHaveTextContent('There is no app version to choose yet.');
   });
 
+  it('opens App versions when the version of the model is the only one', async () => {
+    const { user } = open(planned, { 'GET /app-versions': [V8] });
+    await openPanel(user);
+    expect(await offered(user)).toEqual(['Planned for 1.1.8', 'Not planned', 'Not set']);
+    expect(panel()).toHaveTextContent('There is no other app version to choose yet.');
+    await user.click(within(panel()).getByRole('button', { name: 'App versions' }));
+    expect(await screen.findByRole('dialog', { name: 'App versions' })).toBeInTheDocument();
+  });
+
   it('opens App versions when there is none, and then offers the new one; the reason stays', async () => {
     let list: typeof VERSIONS = [];
     const { user } = open(notSet, {

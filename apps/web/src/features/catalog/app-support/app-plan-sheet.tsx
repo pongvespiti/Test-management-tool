@@ -1,6 +1,6 @@
 'use client';
 
-import { appSupportFace, type CatalogModelDTO } from '@tmt/shared';
+import { appSupportChange, appSupportFace, type CatalogModelDTO } from '@tmt/shared';
 import { useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -53,7 +53,10 @@ export function AppPlanSheet({
   const canEdit = useCanEditCatalog();
   const support = shown.appSupport;
   const moved = moveText(support, plan.picked, t);
-  const noVersion = plan.ready && !plan.choices.some((c) => c.version);
+  // The version the model has already is no version to change to.
+  const offersVersion = plan.choices.some(
+    (c) => c.version && appSupportChange(supportState(support), c.state).kind !== 'unchanged',
+  );
   const close = () => {
     toAll.current = false;
     plan.requestClose();
@@ -103,9 +106,11 @@ export function AppPlanSheet({
               </SelectContent>
             </Select>
             {moved && <p className="text-[13px] text-muted-foreground">{moved}</p>}
-            {noVersion && (
+            {plan.ready && !offersVersion && (
               <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-                {t('There is no app version to choose yet.')}
+                {support?.version
+                  ? t('There is no other app version to choose yet.')
+                  : t('There is no app version to choose yet.')}
                 {canEdit && (
                   <Button size="sm" variant="outline" onClick={() => setVersionsOpen(true)}>
                     {t('App versions')}

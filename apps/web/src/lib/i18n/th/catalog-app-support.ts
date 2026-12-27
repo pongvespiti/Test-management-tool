@@ -70,6 +70,7 @@ export const TH_CATALOG_APP_SUPPORT: Readonly<Record<string, string>> = {
   'New plan': 'แผนใหม่',
   'Choose…|app plan': 'เลือก…',
   'There is no app version to choose yet.': 'ยังไม่มีเวอร์ชันของแอปให้เลือก',
+  'There is no other app version to choose yet.': 'ยังไม่มีเวอร์ชันอื่นของแอปให้เลือก',
   'Move to {version}': 'เลื่อนไป {version}',
   'Plan for {version}': 'วางแผนใน {version}',
   'Set supported since {version}': 'ตั้งว่ารองรับตั้งแต่ {version}',
