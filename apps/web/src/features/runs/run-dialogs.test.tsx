@@ -226,7 +226,9 @@ describe('run dialogs', () => {
     await user.click(screen.getByRole('tab', { name: /^Defects/ }));
     await user.click(screen.getByRole('button', { name: 'Create defect from this result' }));
     const dialog = await screen.findByRole('dialog', { name: 'New defect from UOT-003' });
-    expect(await within(dialog).findByLabelText('Title')).toHaveValue('[UOT-003] Wi-Fi pairing');
+    expect(await within(dialog).findByRole('textbox', { name: 'Title' })).toHaveValue(
+      '[UOT-003] Wi-Fi pairing',
+    );
     expect(dialog).toHaveTextContent('The defect will be linked to UOT-003 in run KR_01.');
     expect(within(dialog).getByLabelText('Actual result')).toHaveValue('Pairing fails');
     expect(within(dialog).getByLabelText('External key')).toBeInTheDocument();

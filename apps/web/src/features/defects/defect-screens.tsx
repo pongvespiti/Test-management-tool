@@ -171,11 +171,13 @@ function useScreens(defect: DefectDTO) {
 
 type Translate = ReturnType<typeof useT>;
 
-function expectedCaption(t: Translate, link: DefectLinkDTO | null, step: number | null): string {
+/** Names no step: a reference picture belongs to the whole test case. */
+function expectedCaption(t: Translate, link: DefectLinkDTO | null, picture: AttachmentDTO | null) {
   if (!link?.caseDisplayId) return t('Reference picture');
-  return step === null
-    ? t('Reference picture from {case}', { case: link.caseDisplayId })
-    : t('Reference picture from {case} · step {n}', { case: link.caseDisplayId, n: step + 1 });
+  const who = picture?.createdBy?.displayName;
+  return who
+    ? t('Reference picture from {case} · {who}', { case: link.caseDisplayId, who })
+    : t('Reference picture from {case}', { case: link.caseDisplayId });
 }
 
 function actualCaption(t: Translate, link: DefectLinkDTO | null, picture: AttachmentDTO | null) {
@@ -196,7 +198,6 @@ export function ExpectedActualScreens({ defect }: { defect: DefectDTO }) {
   const { expected, actual, setEnlarged, setBoth, dialogs } = useScreens(defect);
   const link = sourceLink(defect);
   if (!hasScreens(defect.attachments)) return null;
-  const step = link?.sourceStepIndex ?? null;
   return (
     <Card className="gap-3 px-5" role="region" aria-label={t('Expected screen vs Actual screen')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -213,7 +214,7 @@ export function ExpectedActualScreens({ defect }: { defect: DefectDTO }) {
           role="expected_screen"
           picture={expected}
           onEnlarge={setEnlarged}
-          caption={expectedCaption(t, link, step)}
+          caption={expectedCaption(t, link, expected)}
         />
         <ScreenPanel
           role="actual_screen"

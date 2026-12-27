@@ -34,7 +34,7 @@ describe('Log defect from an NG step', () => {
     expect(within(dialog).getByText('KR_01')).toBeInTheDocument();
     expect(within(dialog).getByText('Step 2 (NG)')).toBeInTheDocument();
     expect(within(dialog).getByText('Failed at step 2')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Title')).toHaveValue(
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue(
       '[UI-021] Home shows the room temperature',
     );
     const steps = within(dialog).getByRole('group', { name: 'Steps to reproduce' });
@@ -144,13 +144,13 @@ describe('Log defect from an NG step', () => {
     const main = dialog.querySelector('[data-slot="defect-main"]') as HTMLElement;
     const side = dialog.querySelector('[data-slot="defect-side"]') as HTMLElement;
     for (const label of ['Title', 'Description', 'Expected result', 'Actual result'])
-      expect(within(main).getByLabelText(label)).toBeInTheDocument();
+      expect(within(main).getByRole('textbox', { name: label })).toBeInTheDocument();
     expect(within(main).getByRole('group', { name: 'Steps to reproduce' })).toBeInTheDocument();
     expect(within(main).getByText('Attachments (3 selected)')).toBeInTheDocument();
     for (const label of ['Priority', 'Assignee', 'Found in', 'Environment', 'External key'])
       expect(within(side).getByText(label)).toBeInTheDocument();
     // Tab order = document order: the title first (autofocus), the side fields after the main text.
-    expect(within(dialog).getByLabelText('Title')).toHaveFocus();
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveFocus();
     expect(main.compareDocumentPosition(side) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       within(dialog).getByText('Filled from the run case. Every field can be edited.'),

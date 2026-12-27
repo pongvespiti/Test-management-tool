@@ -37,7 +37,11 @@ async function newDefect(handlers: Record<string, unknown> = {}) {
   const view = renderWithProviders(<DefectsPage />, { project: makeProject() });
   await view.user.click(await screen.findByRole('button', { name: 'New defect' }));
   const dialog = await screen.findByRole('dialog', { name: 'New defect' });
-  return { ...view, dialog, field: (label: string) => within(dialog).getByLabelText(label) };
+  return {
+    ...view,
+    dialog,
+    field: (label: string) => within(dialog).getByRole('textbox', { name: label }),
+  };
 }
 
 async function editDefect(handlers: Record<string, unknown> = {}) {
@@ -55,7 +59,11 @@ async function editDefect(handlers: Record<string, unknown> = {}) {
   const view = renderWithProviders(<DefectDetailPage />, { project: makeProject() });
   await view.user.click(await screen.findByRole('button', { name: 'Edit' }));
   const dialog = await screen.findByRole('dialog', { name: 'Edit BUG-12' });
-  return { ...view, dialog, field: (label: string) => within(dialog).getByLabelText(label) };
+  return {
+    ...view,
+    dialog,
+    field: (label: string) => within(dialog).getByRole('textbox', { name: label }),
+  };
 }
 type View = Awaited<ReturnType<typeof newDefect>>;
 const fail = () => apiError(500, 'INTERNAL');

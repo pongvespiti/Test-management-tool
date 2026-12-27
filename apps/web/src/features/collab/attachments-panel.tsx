@@ -39,7 +39,7 @@ interface Pending {
 }
 
 const THUMB =
-  'flex h-[76px] items-center justify-center overflow-hidden rounded-lg border bg-[#e9ecef] text-muted-foreground';
+  'flex h-[76px] items-center justify-center overflow-hidden rounded-lg border bg-muted text-muted-foreground';
 
 function FileIcon({ mime }: { mime: string }) {
   const props = { className: 'size-[26px]', strokeWidth: 1.6, 'aria-hidden': true } as const;
@@ -185,7 +185,7 @@ export function AttachmentsPanel({
                   className={THUMB}
                 >
                   {isImage ? (
-                    <img src={openUrl} alt="" loading="lazy" className="size-full object-cover" />
+                    <img src={openUrl} alt="" loading="lazy" className="size-full object-contain" />
                   ) : (
                     <FileIcon mime={a.mimeType} />
                   )}

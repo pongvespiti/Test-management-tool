@@ -27,7 +27,7 @@ import { useOptions } from '@/services/options';
 import { keepDialogOpenWhileAdding } from './add-value';
 import { ChangedNotice } from './changed-notice';
 import { ClassSizesField } from './class-sizes-field';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import { GenField } from './gen-field';
 import { MarketField } from './market-field';
 import { ModelExtraFields } from './model-extra-fields';

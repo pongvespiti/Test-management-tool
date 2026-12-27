@@ -11,6 +11,7 @@ import { Info, Lightbulb, Link2 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { BuildSelect } from '@/components/common/build-select';
 import { AssigneeSelect } from '@/components/common/assignee-select';
+import { FieldLabel } from '@/components/common/field-label';
 import { FixingTeamSelect } from '@/components/common/fixing-team-select';
 import { ReleaseSelect } from '@/components/common/release-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -291,7 +292,7 @@ export function DefectForm({
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('Title')}</FormLabel>
+                    <FieldLabel label="Title" required />
                     <FormControl>
                       <Input required autoFocus {...field} />
                     </FormControl>

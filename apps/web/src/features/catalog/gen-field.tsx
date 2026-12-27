@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n';
 import { useCatalogModels } from '@/services/catalog';
 import { useOptions } from '@/services/options';
 import { AddValue } from './add-value';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import type { ModelFormValues } from './model-form-model';
 
 /** Gen as a list of the values already used; a new one can be typed. */

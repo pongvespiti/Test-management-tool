@@ -18,7 +18,7 @@ import { useUpdateCatalogFunction } from '@/services/catalog-functions';
 import { useOptions } from '@/services/options';
 import { changedDetails, functionNameTakenText } from './catalog-errors';
 import { ChangedNotice } from './changed-notice';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import {
   applyMyNames,
   namesChangedByOthers,

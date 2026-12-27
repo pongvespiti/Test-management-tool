@@ -9,7 +9,7 @@ import { schemaErrors } from '@/lib/form-errors';
 import { useT } from '@/lib/i18n';
 import { useCatalogModels } from '@/services/catalog';
 import { AddValue } from './add-value';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import type { ModelFormValues } from './model-form-model';
 
 /** Markets as tick boxes: those the models already use, and new ones typed here. */

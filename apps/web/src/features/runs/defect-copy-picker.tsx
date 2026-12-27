@@ -49,7 +49,6 @@ function OptionCard({
   onToggle,
   rc,
   runCode,
-  stepIndex,
   projectId,
   unavailable,
 }: {
@@ -62,7 +61,6 @@ function OptionCard({
   onToggle: (on: boolean) => void;
   rc: Pick<RunCaseDTO, 'displayId'>;
   runCode: string;
-  stepIndex: number;
   projectId: number;
 }) {
   const t = useT();
@@ -103,7 +101,7 @@ function OptionCard({
           aria-label={`${title} · ${a.fileName}`}
         />
         <span className={cn(TILE, 'group/thumb')}>
-          <ThumbFace attachment={a} src={attachmentUrl(projectId, a.id)} />
+          <ThumbFace attachment={a} src={attachmentUrl(projectId, a.id)} whole />
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-sm font-semibold" title={a.fileName}>
@@ -118,7 +116,7 @@ function OptionCard({
             {video && (
               <Tag tone="info">
                 <Video aria-hidden className="size-3" />
-                {t('Video · Step {n}', { n: stepIndex + 1 })}
+                {a.stepIndex === null ? t('Video') : t('Video · Step {n}', { n: a.stepIndex + 1 })}
               </Tag>
             )}
           </span>
@@ -199,7 +197,6 @@ export function DefectCopyPicker({
                 onToggle={(on) => evidence.toggle(o, on)}
                 rc={rc}
                 runCode={runCode}
-                stepIndex={stepIndex}
                 projectId={projectId}
               />
             ))}

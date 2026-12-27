@@ -114,7 +114,26 @@ describe('Log defect from an NG step: form', () => {
       .getByRole('checkbox', { name: /ref\.png/ })
       .closest('label')!;
     expect(within(ref).getByText('From UI-021')).toBeInTheDocument();
-    expect(ref.querySelector('img')).not.toBeNull();
+    // The whole picture, so that two screens can be told apart.
+    expect(ref.querySelector('img')).toHaveClass('object-contain');
+    expect(card.querySelector('video')).toHaveClass('object-contain');
+  });
+
+  it('names the step of a video only when it belongs to one', async () => {
+    const whole = makeAttachment({ ...video, id: 'vid2', stepIndex: null, fileName: 'all.mp4' });
+    const first = makeAttachment({ ...video, id: 'vid3', stepIndex: 0, fileName: 'one.mp4' });
+    const dialog = await openForm(
+      open(ng(), 'tester', {
+        'GET /projects/3/attachments': (c: ApiCall) =>
+          c.query.get('entityType') === 'test_case' ? [] : [video, whole, first],
+      }),
+    );
+    const card = (name: RegExp) =>
+      within(within(dialog).getByRole('checkbox', { name }).closest('label')!);
+    expect(card(/rec\.mp4/).getByText('Video · Step 2')).toBeInTheDocument();
+    expect(card(/one\.mp4/).getByText('Video · Step 1')).toBeInTheDocument();
+    expect(card(/all\.mp4/).getByText('Video')).toBeInTheDocument();
+    expect(card(/all\.mp4/).queryByText(/Step/)).not.toBeInTheDocument();
   });
 });
 
@@ -283,7 +302,7 @@ describe('Log defect from an NG step: a ticked file is gone', () => {
       },
     });
     const dialog = await openForm(view);
-    const title = within(dialog).getByLabelText('Title');
+    const title = within(dialog).getByRole('textbox', { name: 'Title' });
     await view.user.clear(title);
     await view.user.type(title, 'My own title');
     await view.user.click(within(dialog).getByRole('checkbox', { name: /o\.png/ }));
@@ -291,7 +310,7 @@ describe('Log defect from an NG step: a ticked file is gone', () => {
     await waitFor(() =>
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('ev.png'), expect.anything()),
     );
-    expect(within(dialog).getByLabelText('Title')).toHaveValue('My own title');
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('My own title');
     expect(within(dialog).queryByRole('checkbox', { name: /ev\.png/ })).not.toBeInTheDocument();
     expect(within(dialog).getByRole('checkbox', { name: /o\.png/ })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: /rec\.mp4/ })).toBeChecked();
@@ -319,7 +338,7 @@ describe('Log defect from an NG step: a ticked file is gone', () => {
     expect(within(card).getByRole('checkbox')).not.toBeChecked();
     expect(within(card).getByText('File is missing')).toBeInTheDocument();
     expect(within(dialog).getByRole('checkbox', { name: /ev\.png/ })).toBeChecked();
-    expect(within(dialog).getByLabelText('Title')).toHaveValue(
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue(
       '[UI-021] Home shows the room temperature',
     );
   });

@@ -358,6 +358,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Evidence screenshot': 'รูปหลักฐาน',
   'Expected screen': 'หน้าจอที่คาดหวัง',
   'Actual screen': 'หน้าจอจริง',
+  Video: 'วิดีโอ',
   'Video · Step {n}': 'วิดีโอ · ขั้นตอนที่ {n}',
   'From {displayId}': 'จาก {displayId}',
   'From {run} › {displayId}': 'จาก {run} › {displayId}',

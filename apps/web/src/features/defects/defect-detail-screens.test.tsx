@@ -43,7 +43,9 @@ describe('Defect page of a defect logged from a failing step', () => {
     const images = within(screens).getAllByRole('img');
     expect(images.map((i) => i.getAttribute('alt'))).toEqual(['reference.png', 'evidence.png']);
     expect(images[0]).toHaveAttribute('src', expect.stringContaining('/attachments/ref1/'));
-    expect(screens).toHaveTextContent('Reference picture from UOT-003 · step 2');
+    // A reference picture belongs to the whole case, so no step is named.
+    expect(screens).toHaveTextContent('Reference picture from UOT-003 · ');
+    expect(screens).not.toHaveTextContent('step 2');
     expect(screens).toHaveTextContent('Evidence from RUN-2 · Alice Tester');
     expect(screens).toHaveTextContent('Both pictures are files in Evidence below.');
 
@@ -62,6 +64,10 @@ describe('Defect page of a defect logged from a failing step', () => {
     const evidence = await region('Evidence (3)');
     expect(within(evidence).getByText('Expected screen')).toBeInTheDocument();
     expect(within(evidence).getByText('Actual screen')).toBeInTheDocument();
+    // The whole picture, not a cut-out of it.
+    const thumbs = [...evidence.querySelectorAll('img')];
+    expect(thumbs).toHaveLength(2);
+    for (const img of thumbs) expect(img).toHaveClass('object-contain');
   });
 
   it('shows Found in run with tester, time, result and build, and opens the step in the run', async () => {

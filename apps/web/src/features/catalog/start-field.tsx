@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { useT } from '@/lib/i18n';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import { IDS_ERROR_FIELD, type SetFormValues, type StartRange } from './set-form-model';
 
 /** The day from which the class uses the set; `allowUnknown` adds "Start not known". */

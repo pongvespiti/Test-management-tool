@@ -435,7 +435,7 @@ describe('DefectsPage', () => {
     await user.click(screen.getByRole('button', { name: 'New defect' }));
     const dialog = await screen.findByRole('dialog', { name: 'New defect' });
     expectSingleLayout(dialog);
-    await user.type(within(dialog).getByLabelText('Title'), 'Pairing fails');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Pairing fails');
     await user.click(within(dialog).getByRole('combobox', { name: 'Fixing team' }));
     await user.click(await screen.findByRole('option', { name: 'App' }));
     expect(within(dialog).getByRole('combobox', { name: 'Assignee' })).toHaveTextContent(
@@ -459,7 +459,7 @@ describe('DefectsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'New defect' });
     await user.click(within(dialog).getByRole('button', { name: 'Create defect' }));
     expect(await within(dialog).findByText('Required')).toBeInTheDocument();
-    await user.type(within(dialog).getByLabelText('Title'), 'Timer resets');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Timer resets');
     await user.type(within(dialog).getByLabelText('External key'), 'TEAM-9');
     await user.click(within(dialog).getByRole('combobox', { name: 'Severity' }));
     await user.click(await screen.findByRole('option', { name: 'Minor' }));

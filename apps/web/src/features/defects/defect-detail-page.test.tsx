@@ -128,7 +128,7 @@ describe('DefectDetailPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit BUG-12' });
     expectSingleLayout(dialog);
-    const title = within(dialog).getByLabelText('Title');
+    const title = within(dialog).getByRole('textbox', { name: 'Title' });
     expect(title).toHaveValue('Fan does not start');
     await user.clear(title);
     await user.type(title, 'Fan stays off');
@@ -371,6 +371,29 @@ describe('DefectDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Link to a test result' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Upload files' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Add a comment' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['developer', true],
+    ['tester', true],
+    ['lead', true],
+    ['manager', false],
+  ] as const)('comment box for a %s: %s', async (role, shown) => {
+    renderDetail(role);
+    await screen.findByRole('region', { name: 'Workflow' });
+    expect(screen.queryAllByRole('textbox', { name: 'Add a comment' })).toHaveLength(shown ? 1 : 0);
+  });
+
+  it('marks the title as required', async () => {
+    const { user } = renderDetail();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit BUG-12' });
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toBeRequired();
+    expect(
+      dialog.querySelector(
+        'label[for="' + within(dialog).getByRole('textbox', { name: 'Title' }).id + '"]',
+      ),
+    ).toHaveTextContent('Title*');
   });
 
   it('explains invalid and missing defects', async () => {

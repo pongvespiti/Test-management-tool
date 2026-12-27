@@ -29,7 +29,7 @@ import { notifySuccess } from '@/lib/notify';
 import { useRecordCatalogSet } from '@/services/catalog';
 import { useOptions } from '@/services/options';
 import { ChangedNotice } from './changed-notice';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import { IdFields, RecordedIds } from './id-grid';
 import {
   recordBody,

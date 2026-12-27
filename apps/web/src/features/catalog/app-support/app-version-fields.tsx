@@ -5,7 +5,7 @@ import { DateInput } from '@/components/common/date-input';
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n';
-import { FieldLabel } from '../field-label';
+import { FieldLabel } from '@/components/common/field-label';
 
 type FieldProps = {
   name: string;

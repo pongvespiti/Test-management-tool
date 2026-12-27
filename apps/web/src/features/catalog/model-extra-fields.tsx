@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n';
 import { CATALOG_FITMENT_LABELS } from '@/lib/labels';
 import { useOptions } from '@/services/options';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import type { ModelFormValues } from './model-form-model';
 
 /** What the workbook also says of a model: built in or option, remote control and manual. */

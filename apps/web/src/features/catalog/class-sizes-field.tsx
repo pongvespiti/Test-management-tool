@@ -15,7 +15,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useCatalogSizes } from '@/services/catalog';
 import { AddValue } from './add-value';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import type { ModelFormValues } from './model-form-model';
 import { useAddSize } from './use-add-size';
 

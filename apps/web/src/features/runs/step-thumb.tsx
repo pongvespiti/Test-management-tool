@@ -33,7 +33,17 @@ function describe(a: AttachmentDTO): string {
  * length once known, a file icon for anything else. The parent decides what the tile does on click
  * (it must be a `group/thumb` for the badge to hide on hover).
  */
-export function ThumbFace({ attachment: a, src }: { attachment: AttachmentDTO; src: string }) {
+export function ThumbFace({
+  attachment: a,
+  src,
+  whole = false,
+}: {
+  attachment: AttachmentDTO;
+  src: string;
+  /** Show all of the picture, with room around it, instead of filling the tile. */
+  whole?: boolean;
+}) {
+  const fit = whole ? 'object-contain' : 'object-cover';
   const isImage = a.mimeType.startsWith('image/');
   const isVideo = a.mimeType.startsWith('video/');
   const [seconds, setSeconds] = useState<number | null>(null);
@@ -45,7 +55,7 @@ export function ThumbFace({ attachment: a, src }: { attachment: AttachmentDTO; s
       )}
     >
       {isImage ? (
-        <img src={src} alt="" loading="lazy" className="size-full object-cover" />
+        <img src={src} alt="" loading="lazy" className={cn('size-full', fit)} />
       ) : isVideo ? (
         <>
           <video
@@ -55,7 +65,7 @@ export function ThumbFace({ attachment: a, src }: { attachment: AttachmentDTO; s
             playsInline
             aria-hidden
             tabIndex={-1}
-            className="size-full object-cover"
+            className={cn('size-full', fit)}
             onLoadedMetadata={(e) => {
               const d = e.currentTarget.duration;
               if (Number.isFinite(d) && d > 0) setSeconds(d);

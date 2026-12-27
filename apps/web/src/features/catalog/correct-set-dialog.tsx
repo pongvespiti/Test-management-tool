@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { ChangedNotice } from './changed-notice';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 import { NOTICE_FOCUS } from './focus-notice';
 import { IdFields, RecordedIds } from './id-grid';
 import { OtherClassesField } from './other-classes-field';

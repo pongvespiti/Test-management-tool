@@ -213,7 +213,11 @@ function DefectDetail({ defect: d }: { defect: DefectDTO }) {
                 <TabsTrigger value="activity">{t('Activity')}</TabsTrigger>
               </TabsList>
               <TabsContent value="comments" className="pt-2">
-                <CommentsPanel entityType="defect" entityId={d.id} canComment={can('comment')} />
+                <CommentsPanel
+                  entityType="defect"
+                  entityId={d.id}
+                  canComment={can('commentDefects')}
+                />
               </TabsContent>
               <TabsContent value="activity" className="pt-2">
                 <DefectActivity defectId={d.id} />

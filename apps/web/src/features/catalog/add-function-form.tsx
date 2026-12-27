@@ -25,7 +25,7 @@ import { notifySuccess } from '@/lib/notify';
 import { useCreateCatalogFunction } from '@/services/catalog-functions';
 import { useOptions } from '@/services/options';
 import { functionNameTakenText } from './catalog-errors';
-import { FieldLabel } from './field-label';
+import { FieldLabel } from '@/components/common/field-label';
 
 const NEW_GROUP = 'new';
 const EXISTING = 'group:';
