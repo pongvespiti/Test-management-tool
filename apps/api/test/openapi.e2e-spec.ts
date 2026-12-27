@@ -129,6 +129,17 @@ describe('OpenAPI document', () => {
     expect(op('PATCH /api/v1/projects/{projectId}').responses!['403']).toEqual({
       description: 'Needs the lead role in the project',
     });
+    const releases = '/api/v1/projects/{projectId}/releases';
+    expect(op(`POST ${releases}`)).toMatchObject({
+      'x-min-role': 'manager',
+      responses: { '403': { description: 'Needs the manager or lead role in the project' } },
+    });
+    expect(op(`POST ${releases}/{releaseId}/builds`)).toMatchObject({
+      'x-min-role': 'tester',
+      responses: {
+        '403': { description: 'Needs the tester, manager or lead role in the project' },
+      },
+    });
     expect(op('GET /api/v1/users').responses!['403']).toEqual({
       description: 'System administrators only',
     });

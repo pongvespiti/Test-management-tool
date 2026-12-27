@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PERMISSIONS, roleAtLeast } from '@tmt/shared';
+import { can } from '@tmt/shared';
 import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { addDays, localDate } from '../reports/report-dates.js';
@@ -92,7 +92,7 @@ export class RemindersService {
     });
   }
 
-  /** Releases ending soon (or past their end) that still have open plans: told to the leads. */
+  /** Releases ending soon (or past their end) that still have open plans: told to those who manage releases. */
   private async releases(now: Date): Promise<NotificationInput[]> {
     const today = this.today(now);
     const releases = await this.prisma.db.release.findMany({
@@ -119,9 +119,7 @@ export class RemindersService {
       const due = dateKey(r.endDate!);
       const overdue = dueState(due, today, DUE_SOON_DAYS) === 'overdue';
       return members
-        .filter(
-          (m) => m.projectId === r.projectId && roleAtLeast(m.role, PERMISSIONS.manageReleases),
-        )
+        .filter((m) => m.projectId === r.projectId && can(m.role, 'manageReleases'))
         .map((m) => ({
           userId: m.userId,
           projectId: r.projectId,

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Comment, CommentEntityType } from '@tmt/database';
 import {
   can,
-  requiredRole,
+  requiredRoleText,
   roleAtLeast,
   runsInScope,
   PLAN_REVIEW_TOPIC,
@@ -224,7 +224,7 @@ export class CommentsService {
 function assertMay(ctx: ProjectContext, target: EntityInfo): void {
   if (!can(ctx.role, target.permission)) {
     throw forbidden(
-      `This action needs the ${requiredRole(target.permission)} role in project ${ctx.key}`,
+      `This action needs the ${requiredRoleText(target.permission)} role in project ${ctx.key}`,
     );
   }
 }

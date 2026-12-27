@@ -160,14 +160,14 @@ describe('rights', () => {
     return [name, patched.status, posted.status];
   };
 
-  it('lets an admin and a lead of the project set it', async () => {
-    for (const name of ['admin', 'lead'] as const) {
+  it('lets an admin, a lead and a manager of the project set it', async () => {
+    for (const name of ['admin', 'lead', 'manager'] as const) {
       expect(await statusOf(name)).toEqual([name, 200, 201]);
     }
   });
 
   it('refuses the other members with 403 and everybody else with 404', async () => {
-    for (const name of ['manager', 'developer', 'tester', 'viewer'] as const) {
+    for (const name of ['developer', 'tester', 'viewer'] as const) {
       expect(await statusOf(name)).toEqual([name, 403, 403]);
     }
     for (const name of ['outsider', 'serverteam', 'otherlead', 'archlead'] as const) {
@@ -178,15 +178,15 @@ describe('rights', () => {
     }
   });
 
-  it('lets a manager change app support although the release is refused', async () => {
+  it('lets a lead of another project change app support although the release is refused', async () => {
     const model = await c.addModel('MGR**A');
     const body = await c.planBody([model.id], 'planned', version.id);
-    expectBody(await c.as.manager.put('/catalog/app-support', body), 200);
+    expectBody(await c.as.otherlead.put('/catalog/app-support', body), 200);
     const made = await addRelease();
     await refused(
-      () => c.as.manager.patch(`${url}/${made.id}`, { appVersionId: version.id }),
-      403,
-      'FORBIDDEN',
+      () => c.as.otherlead.patch(`${url}/${made.id}`, { appVersionId: version.id }),
+      404,
+      'PROJECT_NOT_FOUND',
     );
   });
 });

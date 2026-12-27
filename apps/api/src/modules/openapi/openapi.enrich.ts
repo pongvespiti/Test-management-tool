@@ -5,6 +5,7 @@
  * decorators (`:projectId`) and the 403 response of role-protected routes. Pure and idempotent.
  */
 import type { OpenAPIObject } from '@nestjs/swagger';
+import { PROJECT_ROLES } from '@tmt/shared';
 import { API_TAGS, ROUTE_DOCS, type RouteDoc } from './route-docs.js';
 
 type Json = Record<string, unknown>;
@@ -17,10 +18,8 @@ const MEDIA: Record<NonNullable<RouteDoc['produces']> | 'json', string> = {
   file: 'application/octet-stream',
 };
 
-/** Roles that can be refused with 403 (viewers and non-members get 404 instead). */
+/** Who is let in where no project role decides. */
 const FORBIDDEN_NOTE: Record<string, string> = {
-  tester: 'Needs the tester role in the project',
-  lead: 'Needs the lead role in the project',
   admin: 'System administrators only',
   'catalog editor': 'Needs an administrator, or a lead or manager of any project',
 };
@@ -52,12 +51,23 @@ function completePathParameters(path: string, op: Json): void {
   if (missing.length > 0) op.parameters = [...missing, ...parameters];
 }
 
+/**
+ * The 403 text of a route, else null. `x-role-text` names every role that is let in, `x-min-role`
+ * only one. Whoever may read is never refused with 403: non-members get 404.
+ */
+function forbiddenNote(op: Json, role: string): string | null {
+  if (role === 'viewer') return null;
+  if (!(PROJECT_ROLES as readonly string[]).includes(role)) return FORBIDDEN_NOTE[role] ?? null;
+  const text = typeof op['x-role-text'] === 'string' ? op['x-role-text'] : role;
+  return `Needs the ${text} role in the project`;
+}
+
 function applyAccess(op: Json): void {
   const role = typeof op['x-min-role'] === 'string' ? op['x-min-role'] : 'user';
   op['x-min-role'] = role;
   if (role === 'public') op.security = [];
   else if (op['x-session-only'] === true) op.security = [{ cookieAuth: [] }];
-  const forbidden = FORBIDDEN_NOTE[role];
+  const forbidden = forbiddenNote(op, role);
   if (forbidden) {
     const responses = isObj(op.responses) ? op.responses : {};
     op.responses = { ...responses, '403': responses['403'] ?? { description: forbidden } };

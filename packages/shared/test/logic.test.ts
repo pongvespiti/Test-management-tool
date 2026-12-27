@@ -13,7 +13,9 @@ import {
   normalizeText,
   passRateOf,
   progressOf,
+  PROJECT_ROLES,
   requiredRole,
+  requiredRoleText,
   roleAtLeast,
   safeFileName,
   slugKey,
@@ -151,11 +153,25 @@ describe('permissions', () => {
     expect(roleAtLeast(null, 'viewer')).toBe(false);
     expect(can('tester', 'execute')).toBe(true);
     expect(can('tester', 'reopenPlan')).toBe(false);
-    // Testers add the builds they test; releases stay with leads.
-    expect(can('tester', 'manageBuilds')).toBe(true);
-    expect(can('viewer', 'manageBuilds')).toBe(false);
-    expect(can('tester', 'manageReleases')).toBe(false);
     expect(can('viewer', 'export')).toBe(true);
+  });
+
+  it('opens releases to managers and leads, builds to testers too', () => {
+    const allowed = (action: 'manageReleases' | 'manageBuilds') =>
+      PROJECT_ROLES.filter((role) => can(role, action));
+    // A developer ranks as a manager and a tester above one: neither may manage releases.
+    expect(allowed('manageReleases')).toEqual(['manager', 'lead']);
+    expect(allowed('manageBuilds')).toEqual(['manager', 'tester', 'lead']);
+    expect(can(null, 'manageReleases')).toBe(false);
+    expect(requiredRole('manageReleases')).toBe('manager');
+    expect(requiredRole('manageBuilds')).toBe('tester');
+  });
+
+  it('names every role of a fixed set in messages', () => {
+    expect(requiredRoleText('manageReleases')).toBe('manager or lead');
+    expect(requiredRoleText('manageBuilds')).toBe('tester, manager or lead');
+    expect(requiredRoleText('approveReports')).toBe('manager');
+    expect(requiredRoleText('deletePlans')).toBe('lead');
   });
 
   it('gives managers the team view but no testing rights', () => {

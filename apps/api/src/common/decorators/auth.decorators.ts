@@ -1,6 +1,11 @@
 import { applyDecorators, SetMetadata, UseGuards } from '@nestjs/common';
 import { ApiExtension } from '@nestjs/swagger';
-import { requiredRole, type CatalogRights, type PermissionKey } from '@tmt/shared';
+import {
+  requiredRole,
+  requiredRoleText,
+  type CatalogRights,
+  type PermissionKey,
+} from '@tmt/shared';
 import { AdminGuard } from '../guards/admin.guard.js';
 import { CatalogAccessGuard } from '../guards/catalog-access.guard.js';
 import { ProjectAccessGuard } from '../guards/project-access.guard.js';
@@ -26,15 +31,16 @@ export const SessionOnly = () =>
 export const AllowPendingPasswordChange = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
 
 /**
- * Requires membership in `:projectId` with at least the role of `permission`
- * (see PERMISSIONS in @tmt/shared). Non-members get 404 so project ids do not leak.
+ * Requires membership in `:projectId` with a role that has `permission`
+ * (see PERMISSIONS and ROLE_SETS in @tmt/shared). Non-members get 404 so project ids do not leak.
  */
 export const ProjectPermission = (permission: PermissionKey) =>
   applyDecorators(
     SetMetadata(PROJECT_PERMISSION, permission),
     UseGuards(ProjectAccessGuard),
-    // The 403 response is added to the document from this role (see openapi.enrich.ts).
     ApiExtension('x-min-role', requiredRole(permission)),
+    // The 403 response is added to the document from this text (see openapi.enrich.ts).
+    ApiExtension('x-role-text', requiredRoleText(permission)),
   );
 
 /** Who has a catalog right, as the API reference shows it. Technicians are refused everywhere. */

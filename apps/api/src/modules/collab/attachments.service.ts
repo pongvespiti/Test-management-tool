@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import type { Attachment, AttachmentEntityType } from '@tmt/database';
 import {
   can,
-  requiredRole,
+  requiredRoleText,
   roleAtLeast,
   type AttachmentDTO,
   type AttachmentFieldsInput,
@@ -101,7 +101,7 @@ export class AttachmentsService {
       const target = await resolveEntity(db, ctx.id, fields.entityType, fields.entityId);
       if (!can(ctx.role, target.permission))
         throw forbidden(
-          `This action needs the ${requiredRole(target.permission)} role in project ${ctx.key}`,
+          `This action needs the ${requiredRoleText(target.permission)} role in project ${ctx.key}`,
         );
       if (isLockedByPlan(fields.entityType, target)) throw evidenceLocked(target.plan?.docNo);
       assertStepIndex(fields.entityType, fields.stepIndex, target);

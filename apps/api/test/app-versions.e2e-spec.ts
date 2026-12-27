@@ -317,12 +317,13 @@ describe('editing', () => {
 
   it('asks for the reason after every other refusal', async () => {
     const targetOn = '2027-04-14';
+    await c.addVersion('6.8');
     const v = await c.addVersion('6.7', { releasedOn: PAST });
     const model = await c.addModel('RSN**A');
     await c.plan([model.id], 'supported', v.id);
     const stale = { targetOn, updatedAt: '2026-01-01T00:00:00.000Z' };
     await refused(() => c.as.lead.patch(`/app-versions/${v.id}`, stale), 409, 'CATALOG_CHANGED');
-    await refused(() => patch(v.id, { targetOn, name: '6.4.0' }), 409, 'CATALOG_VERSION_TAKEN');
+    await refused(() => patch(v.id, { targetOn, name: '6.8.0' }), 409, 'CATALOG_VERSION_TAKEN');
     await refused(
       () => patch(v.id, { targetOn, releasedOn: null }),
       409,

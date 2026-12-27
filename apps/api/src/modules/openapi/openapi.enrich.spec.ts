@@ -97,6 +97,16 @@ describe('enrichOpenApiDocument', () => {
     });
   });
 
+  it('names every role that is let in, not only the one of x-min-role', () => {
+    const path = '/api/v1/projects/{projectId}/releases';
+    const post = { 'x-min-role': 'manager', 'x-role-text': 'manager or lead' };
+    const d = enrichOpenApiDocument(doc({ [path]: { post } }), docs);
+    expect(opOf(d, path, 'post')).toMatchObject({
+      'x-min-role': 'manager',
+      responses: { '403': { description: 'Needs the manager or lead role in the project' } },
+    });
+  });
+
   it('uses the content type of file responses and the documented status when none was generated', () => {
     const path = '/api/v1/projects/{projectId}/plans/{planId}/export.xlsx';
     const d = enrichOpenApiDocument(doc({ [path]: { get: { 'x-min-role': 'viewer' } } }), docs);

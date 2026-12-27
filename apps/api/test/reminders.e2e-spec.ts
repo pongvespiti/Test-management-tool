@@ -1,5 +1,5 @@
 /**
- * Time-based reminders: one sweep notifies run testers, release leads, stand booking testers and
+ * Time-based reminders: one sweep notifies run testers, release leads and managers, stand booking testers and
  * device holders for what the calendar makes due, once per event, without anyone opening the app.
  */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
@@ -19,6 +19,8 @@ let t: TestApp;
 let lead: Client;
 let tom: Client;
 let ann: Client;
+let mia: Client;
+let others: Client[];
 let projectId: number;
 let P: string;
 let reminders: RemindersService;
@@ -36,17 +38,25 @@ beforeAll(async () => {
   const l = await createUser(t.prisma, 'lead');
   const a = await createUser(t.prisma, 'tom');
   const b = await createUser(t.prisma, 'ann');
+  const m = await createUser(t.prisma, 'mia');
+  const dev = await createUser(t.prisma, 'dev');
+  const v = await createUser(t.prisma, 'view');
   projectId = (
     await createProject(t.prisma, 'REM', [
       { userId: l.id, role: 'lead' },
       { userId: a.id, role: 'tester' },
       { userId: b.id, role: 'tester' },
+      { userId: m.id, role: 'manager' },
+      { userId: dev.id, role: 'developer' },
+      { userId: v.id, role: 'viewer' },
     ])
   ).id;
   P = `/projects/${projectId}`;
   lead = await login(t, 'lead');
   tom = await login(t, 'tom');
   ann = await login(t, 'ann');
+  mia = await login(t, 'mia');
+  others = [await login(t, 'dev'), await login(t, 'view')];
   reminders = t.app.get(RemindersService);
 
   const db = t.prisma.db;
@@ -108,6 +118,9 @@ describe('time-based reminders', () => {
     expect(await kinds(lead)).toEqual(['due_soon']);
     expect(await kinds(tom)).toEqual(['booking_soon']);
     expect(await kinds(ann)).toEqual(['device_held']);
+    // Managers manage releases like leads, so they are told too.
+    expect(await kinds(mia)).toEqual(['due_soon']);
+    for (const other of others) expect(await kinds(other)).toEqual([]);
   });
 
   it('word each notification and link it', async () => {
@@ -135,6 +148,7 @@ describe('time-based reminders', () => {
     await db.release.updateMany({ where: { projectId }, data: { endDate: dayAt(-1) } });
     await reminders.sweepAll();
     expect(await kinds(lead)).toEqual(['due_soon', 'overdue']);
+    expect(await kinds(mia)).toEqual(['due_soon', 'overdue']);
     await db.testPlan.updateMany({ where: { projectId }, data: { status: 'completed' } });
     await db.release.updateMany({ where: { projectId }, data: { endDate: dayAt(-2) } });
     await reminders.sweepAll();
