@@ -2,7 +2,7 @@
 
 Read this first when resuming; it replaces re-reading the long chat. Longer notes: `PENDING.md`, `docs/handoff-2026-12-17.md`.
 
-Updated: 2026-12-24. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
+Updated: 2026-12-27. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
 
 ## Done and pushed
 
@@ -29,7 +29,16 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 1. Product catalog round 4 (Compare SW/EEPROM, Compare functions, Change to Final with change points): the contract is written, `docs/superpowers/plans/2026-12-23-catalog-round-4.md`. 4a (Compare) and 4b (Change to Final, Edit change points, Back to Develop, history) are built, checked and pushed (2026-12-23); limits and one owner question in PENDING B25. Tests: shared 553, database 30, excel 176, API unit 915, e2e 674 (whole suite), web 2027. Then, 2026-12-24 (owner's answers): IDs recorded again after a correction start as new (PENDING B25); six forms ask before typed work is lost (`hooks/use-close-guard.ts`, PENDING B26). Tests: shared 558, database 30, excel 176, API unit 918, e2e 696 (whole suite), web 2131. **Round 5** (app support plan): contract `docs/superpowers/plans/2026-12-24-catalog-round-5.md`; 5a is being built (all but the App versions dialog, which waits for the owner to approve its draft picture), then 5b. Then rounds 6 to 9.
 2. Approved, not built: F4 root cause + modify point (PENDING A24), F2 compare dialog, expanded view v7, stand photo attach (A31), spec library phase 1 (A28). Undecided: A25, A26, A27.
 
-5a is pushed (`445b295` API, `c71f828` web; all tests green: shared 646, API unit 945, e2e 764, web 2198). Running now: 5a finish (the answers below), then 5b. Team page: layout A chosen, step 1 is being built in a separate copy and comes back as a patch (PENDING A37). After 5a: timeline look 1 (colour bar), history row when a correction drops the old label and points (B25).
+## Resume here (2026-12-27)
+
+The cloud container was replaced on 2026-12-27. **Work that was not pushed is gone**; everything below marked LOST has to be built again.
+
+1. Running now: read-only UX review of the Test runs menu (list and run page). Notes and report: `docs/superpowers/specs/2026-12-27-test-runs-review/`. Finish it from the notes there, report to the owner, wait for approval, change no source.
+2. LOST, build again: 5a finish. Script outline: (a) a changed planned date of an app version needs a reason: shared `appVersionEditNeedsReason(currentTargetOn, nextTargetOn)`, API 422 `CATALOG_REASON_REQUIRED`, also for a released version, checked last; (b) shared permission matrix: `manageReleases` exactly manager + lead, `manageBuilds` tester + manager + lead (both leave the rank list), managers get the release reminders; (c) App versions dialog as in `v41-4c-app-versions`; (d) the App support card shows the release date once the planned version is released; (e) bug: a developer has no comment box on a defect (`defect-detail-page.tsx` asks `comment`, the API uses `commentDefects`); docs, tests, browser check, full tests.
+3. LOST, build again: Team page step 1 (scope: step 1 of `docs/superpowers/specs/2026-12-24-team-page-review.md` plus a sortable column Test runs per person: runs held and how many are not finished; runs of completed plans do not count; clicking filters by the person).
+4. Then timeline look 1 (colour bar), history row when a correction drops the old label and points (B25), round 5b.
+
+5a is pushed (`445b295` API, `c71f828` web; all tests green: shared 646, API unit 945, e2e 764, web 2198). Team page: layout A chosen (PENDING A37). After 5a: timeline look 1 (colour bar), history row when a correction drops the old label and points (B25).
 
 Owner's answers 2026-12-24, not yet in the code or the contract (being built now): the App versions dialog is approved (`v41-4c-app-versions`); a new planned date of a version REQUIRES a reason; a project manager may also edit a release, app version and the other fields and may create and delete releases too (all of `manageReleases`; it is rank-based and a manager ranks below a tester, so use an exact role check); names with a build like `1.1.7(2.0.0)` maybe later.
 
@@ -46,6 +55,8 @@ Group A: A7 install B8-B11 on hold (the pilot was cancelled by the owner on 2026
 ## Working rules for checkpoints
 
 After each finished piece (or when little budget is left) commit, push and rewrite this file so the next session does not re-read the chat.
+
+Owner's rule of 2026-12-27: a usage limit can stop the work at any moment and the container can be replaced, so **unpushed work counts as lost**. Commit and push every part as soon as it type-checks, before the next part starts (message prefix `wip:` when tests or review are still open), on `panupong/test-management` only. Keep "Resume here" true at each step. After a limit resets, read "Resume here" and go on without asking.
 
 - UI review batch 1 (A29): steps table fits 1280/1024 px, Thai root causes (t() bypass, tab/breadcrumb arrays, aria-labels, ~250 keys in `th/accessibility.ts`), skip link, focus returns after Esc (`components/ui/restore-focus.tsx`), step-button contrast, role=listitem wrappers. Left open: info box still 2 lines at 1280, Thai Esc focus not checked, X-TH-03/09 and some pass-through aria-labels, axe leftovers (Run 4 label + nested-interactive, Defects colour-contrast).
 - 2026-12-21: model catalog plan (spec library phase 1a) proposed in `docs/superpowers/plans/2026-12-21-model-catalog.md`; waiting for the owner to approve the order (mockups, UI batch 2, phase 1a, freeze 28 Dec, merge decision) before any code.
