@@ -1,0 +1,4 @@
+# Test runs review: THE LIST PAGE (notes, in progress)
+
+Source read: project-runs-page, groups/table parts, filter-bar, value-menu, paging-footer, new-run-dialog/form, API run-list/facets/groups. Leads, all TO PROVE:
+Collapse all folds only this page's 25 runs; late topics many clicks; Group by keeps page; ?page=999; Back keeps folds/scroll?; compact drops overdue/scenario/build; pass rate ignores untested; sort unstated and results do not move a run (X49); search = one phrase, no tester/topic; Status = plan status; +N more not editable; Topic single; no "no tester"; one release preset although two active; no quick views (Defects has them); row menu duplicates links; CSV without scenario; New test run: plan filter not prefilled, Esc loses data, untranslated text; focus after "+ Filter"; role=menu without arrows.
