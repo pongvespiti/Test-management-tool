@@ -15,3 +15,13 @@ Working notes, in progress. Judged from the running review copy (commit ebcbe6f)
 - Work height 520: first step row at 476 px (1440) / 580 px (1280) below the panel top; result buttons at 3,539 / 5,503 px (10 steps).
 - KEYS: result key pressed before the next case has rendered goes to the PREVIOUS case as an unsaved draft; Enter then skips the new case silently as Untested. CPU 4x slower, 250 ms and 400 ms between keys: 7 of 10 and 5 of 10 results lost, no message. Full speed: 0 of 10 at >= 150 ms (one run lost 2 of 10 at 120-150 ms).
 - J to next title: median 59 ms (400 cases).
+
+## Block 2: tasks and position (raw)
+
+- 10 OK in a row, step cases: keyboard 20 keys, 0 scroll. Mouse 20 clicks + 95 wheel turns of 300 px (28,500 px) because the result buttons sit under all steps.
+- Mark all OK (13 of 13 steps OK) then Save & next: saved with `"status":"untested"`, moves on, no message.
+- NG with note + picture + defect: 6 clicks, 1 file choice, 1 typed note, 13 wheel turns (1440 and 1280). Title, steps, build, release prefilled, evidence copied. Good.
+- Toast "BUG-319 reported." covers Save and Save & next at both sizes.
+- Deep link `?case=` to case 83 / 251 / 391 and reload: the case opens but the list stays at the top (scrollTop 0), active row not rendered. After J/K it jumps to the right place.
+- Step table columns 1440: # 42, Action 180, Expected 237, Result 172; 1280: 42 / 114 / 207 / 172. Step rows 105 to 633 px high.
+- Back from the run goes to the list in one press (case changes do not fill the history). Back from a defect: case kept, tab falls back to Result.
