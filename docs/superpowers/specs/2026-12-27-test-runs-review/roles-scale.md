@@ -23,7 +23,7 @@ Why no Critical: each role can finish its main task somewhere. Lead and manager 
 | Tester | My runs | 3 clicks (Filter, Tester, Me): 787 rows, all releases, finished ones included | My work, My topics | one release at a time |
 | Tester | My runs that still need work | No | My topics: 157 rows in 1.1.7, 101 of them done; no "not done" filter | scroll |
 | Tester | My late runs (27) | No | Bell (one line per run), or red dates in My topics | 5 in 1.1.8, 22 in 1.1.7, seen separately |
-| Lead | Late runs (80 + 49) | No | Team, "Overdue", one release at a time; Reports, Schedule | 1 click for 1.1.8, 3 for 1.1.7 |
+| Lead | Late runs (80 + 49) | No | Team, "Overdue", one release at a time; Reports, Schedule | on Team: 1 click for 1.1.8, 3 for 1.1.7 |
 | Lead | No tester (22 + 77 open) | No | Team, "Unassigned" | same; late AND without tester cannot be asked together (Team review M8) |
 | Lead | Give a run away | Open run, Edit | Team button, or Edit | two ways, two rules (M4) |
 | Manager | Give a run away | No, not on the run page either | only Team | find the run a second time |
@@ -37,7 +37,7 @@ Why no Critical: each role can finish its main task somewhere. Lead and manager 
 | --- | --- | --- | --- | --- | --- | --- |
 | State of a finished run (RUN-34, 14 of 14 OK) | "In progress" (state of the plan) | none | "Done" | "Done" | not shown | not shown |
 | "Mine" | run tester only | not possible | case assignee, else run tester | same as My work | not possible | run tester only |
-| Late | red word, no filter or count | red word | red date | filter | 10 newest problems of 77 / 161 | yes |
+| Late | red word, no filter or count | red word | red date in My topics; Waiting shows a passed date without any mark (my-work/waiting-table.tsx:200) | filter | 10 most overdue of 77 / 161 | yes |
 | Suggested judgement | no | yes | no | no | no | no |
 | Default release | all | the plan's | 1.1.8 (My topics), all (Waiting) | 1.1.8 | 1.1.8 | all |
 | Who may set the tester | nobody | tester, lead | nobody | manager, lead | nobody | nobody |
@@ -104,7 +104,7 @@ Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are
 
 - Measured with my own run [V]:
   1. Edit test run accepts a **developer or a viewer** as tester, who then gets "given to you". They cannot record results, and the run is no longer "without tester". Team refuses the same person (422).
-  2. "Assign" for selected cases **offers** developers, managers and the administrator; choosing the developer fails with 422.
+  2. "Assign" for selected cases **offers** developers and managers; choosing the developer fails with 422.
   3. A tester can give any run to anyone through Edit, but gets 403 on Team's assign.
   4. A manager has the right to assign, but the run page shows him no button and no link to Team. On a late run without a tester he can only read (`role-manager-run-no-assign.png`). He must go to Team, pick the release and find the run again; "RUN-1" as search text matches 191 runs in 1.1.7.
 - Hurts: Lead, Manager, and the person who gets work he cannot do.
@@ -117,7 +117,7 @@ Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are
 
 - What: the run page and the plan page each have their own Edit and Re-run dialog.
 - Differences [V]: Re-run on the **run page has no Build field and keeps the old build**; on the plan page it has "Build to re-test". Edit on the run page has no Build and no Report Doc No. The suggested code for the same run is RUN-9_R2 on one and RUN-9_R1 on the other. Neither shows a due date, and the new run has none.
-- Effect: a tester who re-tests after a fix starts from the run page, and the result is counted for the old build in Reports by build, the quality gate and the defect. Nothing warns him. It can be corrected on the plan page.
+- Effect: a tester who re-tests after a fix starts from the run page, and the result is counted for the old build in the reports per build. Nothing warns him. It can be corrected on the plan page.
 - Hurts: Tester; Lead and Executive, who read numbers per build.
 - Evidence: web runs/dialogs/rerun-dialog.tsx:52-90, runs/dialogs/edit-run-dialog.tsx, plans/run-forms.tsx; run-cases.ts:166 against plans/plan-utils.ts:51; packages/shared/src/schemas/execution.ts ("omitted = the source run's build"); `role-rerun-two-forms.png`.
 - Principle: consistency, error prevention.
@@ -128,7 +128,7 @@ Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are
 
 - Measured [V]: Dashboard, Team, My work, Releases, Reports and Test plans have **0 links to a filtered Test runs list**; only one plan's page has one ("View in Test runs"). In the source, `routes.runs()` takes no filter at all.
 - Dead ends: Dashboard "Showing 10 of 77 runs (most overdue first)" (161 for 1.1.7) with no way to the rest. Releases shows "167 runs" per build as plain text, although the list already understands `?build=`.
-- The list's row menu has only Open run, Open plan and Copy link. The same run on the plan page has seven actions (also Report, Edit, Duplicate, Re-run, Delete).
+- The list's row menu has only Open run, Open plan and Copy link. The same run on the plan page has six (also Report, Edit, Duplicate, Re-run, Delete).
 - Hurts: Lead, Manager, Viewer.
 - Evidence: web lib/routes.ts `runs`, dashboard/topics-card.tsx:188-194, releases/release-builds.tsx:63, runs/run-table-parts.tsx:212, plans/plan-runs-card.tsx.
 - Principle: recognition over recall; less navigation work.
