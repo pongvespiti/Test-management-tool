@@ -34,3 +34,14 @@ Working notes, in progress. Judged from the running review copy (commit ebcbe6f)
 - 500 on save after moving on: toast 8 s, row goes back to Untested with a blue dot. Good, but nothing remains after 8 s.
 - Offline: 5 results recorded in a row; the rows show OK for the whole time (12 s), no message anywhere, server still untested. They are sent when the network returns.
 - Background refresh fails (one GET of the run, 503, three tries, 3.0 s after a save): the whole page is replaced by "Something went wrong". Try again brings case and draft back.
+
+## Block 4: data loss, keys, bulk, roles (raw)
+
+- TEXT LOST (confirmed 5 ways): Save or Save & next while the session has expired (401), or while offline / slow and the tab is closed: the browser draft is already deleted during the save. 401 -> login page -> the typed note is gone. Cause: the optimistic row makes draft == saved, so the effect in `use-result-form.ts` removes the draft before the server has answered. A 500 with the page open keeps it.
+- THAI KEYBOARD: O C N B T A and J K read `e.key`, so with a Thai layout nothing happens (step keys 1 2 3 read `e.code` and work). O + Enter x 5: 0 saved, 5 cases skipped, no message.
+- Bulk Set result: 17 cases incl. 10 with a result became NG in 3 clicks, no question, no undo. Section box or header box (all 400) works the same. History keeps the old result per case.
+- With rows ticked, a result letter changes the open case, not the ticked ones (menu shows the same letters).
+- Only looking at an untested case for 4 s leaves an "Unsaved changes" dot (time only).
+- Bulk assign 17 cases: 5 clicks. Change run tester: 4 clicks; list of 27 people without search, includes viewers and developers. Esc in Edit test run throws typed text away without asking.
+- Manager sees no action to give the run to somebody (the API allows it, Team page has it) and no "read-only" reason.
+- Times (400 cases, production build, shared machine): first row 441 ms, case 453 ms, J 59 ms, filter 17 ms, Save to "Saved" 129 ms.
