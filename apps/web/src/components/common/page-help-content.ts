@@ -463,6 +463,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Add the builds tested in it.',
         'Plans are grouped under their release on the dashboard.',
       ],
+      note: 'Project managers and leads create, edit and delete releases. Testers, managers and leads do the same with builds.',
     },
     th: {
       about:
@@ -473,6 +474,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'เพิ่มBuild ที่ทดสอบในรุ่นนั้น',
         'แผนจะถูกจัดกลุ่มตามรุ่นที่ปล่อยบนแดชบอร์ด',
       ],
+      note: 'ผู้จัดการโปรเจกต์และหัวหน้าทีมสร้าง แก้ไข และลบรุ่นที่ปล่อยได้ ส่วน Build ผู้ทดสอบ ผู้จัดการ และหัวหน้าทีมทำได้',
     },
   },
   team: {

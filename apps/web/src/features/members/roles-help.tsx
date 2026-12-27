@@ -1,25 +1,33 @@
 import type { ProjectRole } from '@tmt/shared';
 import { RoleBadge } from '@/components/common/badges';
 import { Card } from '@/components/ui/card';
-import { useT } from '@/lib/i18n';
+import { useT, type TFunction } from '@/lib/i18n';
 
-const ROWS: { role: ProjectRole; text: string }[] = [
-  { role: 'viewer', text: 'Read everything in the project and export test cases and reports.' },
+const roleRows = (t: TFunction): { role: ProjectRole; text: string }[] => [
+  { role: 'viewer', text: t('Read everything in the project and export test cases and reports.') },
   {
     role: 'manager',
-    text: 'Reads everything like a viewer, and also sees the Team page and assigns test topics to people and sets due dates. Does not record results or edit test cases.',
+    text: t(
+      'Reads everything like a viewer, and also sees the Team page and assigns test topics to people and sets due dates, and creates, edits and deletes releases and their builds. Does not record results or edit test cases.',
+    ),
   },
   {
     role: 'developer',
-    text: 'Reads everything like a viewer, and also works the defects: reports, edits, assigns and moves them, and comments on them. Does not record results, edit test cases or edit plans.',
+    text: t(
+      'Reads everything like a viewer, and also works the defects: reports, edits, assigns and moves them, and comments on them. Does not record results, edit test cases or edit plans.',
+    ),
   },
   {
     role: 'tester',
-    text: 'Also write test cases and shared steps, import from Excel or JUnit, create plans and runs, record results, report defects, use Jira and comment.',
+    text: t(
+      'Also write test cases and shared steps, import from Excel or JUnit, create plans and runs, add, edit and delete the builds of a release, record results, report defects, use Jira and comment.',
+    ),
   },
   {
     role: 'lead',
-    text: 'Also the team view and topic assignment of a manager, and manage suites and fields, releases, members, report templates, integrations and project settings, approve reviews, delete items and reopen completed plans.',
+    text: t(
+      'Also the team view and topic assignment of a manager, and manage suites and fields, releases and builds, members, report templates, integrations and project settings, approve reviews, delete items and reopen completed plans.',
+    ),
   },
 ];
 
@@ -30,7 +38,7 @@ export function RolesHelp() {
     <Card className="gap-3 px-5">
       <h2 className="font-semibold">{t('Roles')}</h2>
       <div className="flex flex-col gap-2">
-        {ROWS.map((r) => (
+        {roleRows(t).map((r) => (
           <div key={r.role} className="flex items-start gap-3">
             <div className="w-[72px] flex-none">
               <RoleBadge role={r.role} />

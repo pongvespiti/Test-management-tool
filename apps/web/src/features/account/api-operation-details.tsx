@@ -137,8 +137,8 @@ export function ApiOperationDetails({
         <div className="flex flex-[1_1_360px] flex-wrap items-center gap-x-6 gap-y-2">
           <div className="flex items-center gap-2 text-sm">
             <span className="text-muted-foreground">{t('Who can call it')}</span>
-            <MinRoleLabel role={op.minRole} />
-            <span className="text-muted-foreground">{minRoleHint(op.minRole)}</span>
+            <MinRoleLabel minRole={op.minRole} roleText={op.roleText} />
+            <span className="text-muted-foreground">{minRoleHint(op, t)}</span>
           </div>
           {op.sessionOnly && (
             <Tooltip>

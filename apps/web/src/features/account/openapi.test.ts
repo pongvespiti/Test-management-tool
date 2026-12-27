@@ -28,6 +28,7 @@ const baseOp = (overrides: Partial<ApiOperation> = {}): ApiOperation => ({
   notes: null,
   deprecated: false,
   minRole: 'viewer',
+  roleText: null,
   sessionOnly: false,
   isPublic: false,
   errorCodes: [],
@@ -80,6 +81,18 @@ describe('parseOpenApi with the generated document', () => {
       success: { status: '201', description: '', contentType: null },
     });
     expect(op('HealthController_health').summary).toBe('Health');
+  });
+
+  it('reads all roles of an operation that a fixed set may call', () => {
+    const [build] = parseOpenApi({
+      paths: {
+        '/builds': {
+          post: { 'x-min-role': 'tester', 'x-role-text': 'tester, manager or lead', responses: {} },
+        },
+      },
+    }).operations;
+    expect(build).toMatchObject({ minRole: 'tester', roleText: 'tester, manager or lead' });
+    expect(searchTextOf(build!)).toContain('manager or lead');
   });
 
   it('adds path parameters resolved by guards, borrowing documented schemas', () => {

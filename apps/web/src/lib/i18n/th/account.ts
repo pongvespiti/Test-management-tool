@@ -1,5 +1,27 @@
 /** Thai wording of the account pages (API tokens, REST API docs, signature) and the sign-in pages. */
 export const TH_ACCOUNT: Readonly<Record<string, string>> = {
+  // REST API docs: who may call an operation
+  'No sign-in needed': 'ไม่ต้องเข้าสู่ระบบ',
+  'Any signed-in user': 'ผู้ใช้ที่เข้าสู่ระบบแล้วทุกคน',
+  'System administrators only': 'เฉพาะผู้ดูแลระบบ',
+  'Minimum project role: viewer': 'บทบาทขั้นต่ำในโปรเจกต์: Viewer',
+  'Minimum project role: tester': 'บทบาทขั้นต่ำในโปรเจกต์: Tester',
+  'Minimum project role: lead (administrators act as lead)':
+    'บทบาทขั้นต่ำในโปรเจกต์: หัวหน้าทีม (ผู้ดูแลระบบมีสิทธิ์เท่าหัวหน้าทีม)',
+  'Project role: manager': 'บทบาทในโปรเจกต์: ผู้จัดการ',
+  'Project role: {roles}': 'บทบาทในโปรเจกต์: {roles}',
+  'no sign-in needed': 'ไม่ต้องเข้าสู่ระบบ',
+  'any signed-in user, no project role needed':
+    'ผู้ใช้ที่เข้าสู่ระบบแล้วทุกคน ไม่ต้องมีบทบาทในโปรเจกต์',
+  'system administrators only': 'เฉพาะผู้ดูแลระบบ',
+  'any project member': 'สมาชิกทุกคนของโปรเจกต์',
+  'managers of the project': 'ผู้จัดการของโปรเจกต์',
+  'testers and leads of the project': 'Tester และหัวหน้าทีมของโปรเจกต์',
+  'project leads (and administrators)': 'หัวหน้าทีมของโปรเจกต์ (และผู้ดูแลระบบ)',
+  'not documented': 'ไม่มีคำอธิบาย',
+  '{roles} or {last}': '{roles} หรือ {last}',
+  '{roles} of the project': '{roles} ของโปรเจกต์',
+
   // REST API docs
   'API token — scripts and CI': 'โทเคน API — สคริปต์และ CI',
   'Session cookie — the browser app': 'คุกกี้เซสชัน — แอปในเบราว์เซอร์',

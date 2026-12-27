@@ -1,34 +1,52 @@
+import type { ProjectRole } from '@tmt/shared';
 import { RoleBadge } from '@/components/common/badges';
 import { StatusPill } from '@/components/common/status-pill';
-import { useT } from '@/lib/i18n';
+import { useT, type TFunction } from '@/lib/i18n';
+import { ROLE_LABELS } from '@/lib/labels';
 import { GRAY } from '@/lib/status';
 
-const TITLES: Record<string, string> = {
-  public: 'No sign-in needed',
-  user: 'Any signed-in user',
-  admin: 'System administrators only',
-  viewer: 'Minimum project role: viewer',
-  manager: 'Project role: manager or lead',
-  tester: 'Minimum project role: tester',
-  lead: 'Minimum project role: lead (administrators act as lead)',
-};
+/** By `x-min-role`; `manager` alone = only the managers (other sets name all roles). */
+const titles = (t: TFunction): Record<string, string> => ({
+  public: t('No sign-in needed'),
+  user: t('Any signed-in user'),
+  admin: t('System administrators only'),
+  viewer: t('Minimum project role: viewer'),
+  manager: t('Project role: manager'),
+  tester: t('Minimum project role: tester'),
+  lead: t('Minimum project role: lead (administrators act as lead)'),
+});
 
-const HINTS: Record<string, string> = {
-  public: 'no sign-in needed',
-  user: 'any signed-in user, no project role needed',
-  admin: 'system administrators only',
-  viewer: 'any project member',
-  manager: 'managers and leads of the project',
-  developer: 'developers, testers and leads of the project',
-  tester: 'testers and leads of the project',
-  lead: 'project leads (and administrators)',
-};
+const hints = (t: TFunction): Record<string, string> => ({
+  public: t('no sign-in needed'),
+  user: t('any signed-in user, no project role needed'),
+  admin: t('system administrators only'),
+  viewer: t('any project member'),
+  manager: t('managers of the project'),
+  tester: t('testers and leads of the project'),
+  lead: t('project leads (and administrators)'),
+});
 
-/** Who may call an operation (`x-min-role`). */
-export function MinRoleLabel({ role }: { role: string | null }) {
+/** Who may call an operation, as `x-min-role` and `x-role-text` say. */
+export interface CallerRole {
+  minRole: string | null;
+  roleText: string | null;
+}
+
+/** "Tester, Manager or Lead" where a fixed set of roles is let in; null for a lowest role. */
+function roleSetText(roleText: string | null, t: TFunction): string | null {
+  const roles = (roleText ?? '').split(/, | or /).map((r) => ROLE_LABELS[r as ProjectRole] ?? r);
+  if (roles.length < 2) return null;
+  return t('{roles} or {last}', { roles: roles.slice(0, -1).join(', '), last: roles.at(-1) });
+}
+
+/** Pill with who may call an operation. */
+export function MinRoleLabel({ minRole: role, roleText }: CallerRole) {
   const t = useT();
   if (!role) return null;
-  const title = TITLES[role] ?? `Minimum role: ${role}`;
+  const set = roleSetText(roleText, t);
+  const title = set
+    ? t('Project role: {roles}', { roles: set })
+    : (titles(t)[role] ?? `Minimum role: ${role}`);
   let pill;
   if (
     role === 'viewer' ||
@@ -51,7 +69,9 @@ export function MinRoleLabel({ role }: { role: string | null }) {
 }
 
 /** Short plain-language note shown next to the role pill. */
-export function minRoleHint(role: string | null): string {
-  if (!role) return 'not documented';
-  return HINTS[role] ?? `minimum role: ${role}`;
+export function minRoleHint({ minRole: role, roleText }: CallerRole, t: TFunction): string {
+  if (!role) return t('not documented');
+  const set = roleSetText(roleText, t);
+  if (set) return t('{roles} of the project', { roles: set });
+  return hints(t)[role] ?? `minimum role: ${role}`;
 }

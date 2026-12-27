@@ -1,5 +1,14 @@
 /** Thai wording of the Settings pages (colours, device library, project, Jira, report templates). */
 export const TH_SETTINGS: Readonly<Record<string, string>> = {
+  // What each project role may do (Members)
+  'Read everything in the project and export test cases and reports.':
+    'อ่านได้ทุกอย่างในโปรเจกต์ และส่งออกเทสต์เคสกับรายงานได้',
+  'Reads everything like a viewer, and also sees the Team page and assigns test topics to people and sets due dates, and creates, edits and deletes releases and their builds. Does not record results or edit test cases.':
+    'อ่านได้ทุกอย่างเหมือน Viewer และเปิดหน้าทีม มอบหมายหัวข้อทดสอบ กำหนดวันส่ง รวมถึงสร้าง แก้ไข และลบรุ่นที่ปล่อยกับ Build ได้ แต่บันทึกผลหรือแก้เทสต์เคสไม่ได้',
+  'Also write test cases and shared steps, import from Excel or JUnit, create plans and runs, add, edit and delete the builds of a release, record results, report defects, use Jira and comment.':
+    'เขียนเทสต์เคสและขั้นตอนที่ใช้ร่วมกัน นำเข้าจาก Excel หรือ JUnit สร้างแผนและรอบทดสอบ เพิ่ม แก้ไข และลบ Build ของรุ่นที่ปล่อย บันทึกผล แจ้ง defect ใช้ Jira และแสดงความคิดเห็นได้',
+  'Also the team view and topic assignment of a manager, and manage suites and fields, releases and builds, members, report templates, integrations and project settings, approve reviews, delete items and reopen completed plans.':
+    'เปิดหน้าทีมและมอบหมายหัวข้อได้เหมือนผู้จัดการ และจัดการชุดทดสอบกับฟิลด์ รุ่นที่ปล่อยกับ Build สมาชิก แม่แบบรายงาน การเชื่อมต่อ และการตั้งค่าโปรเจกต์ อนุมัติรีวิว ลบรายการ และเปิดแผนที่เสร็จแล้วอีกครั้งได้',
   'Release quality gate': 'เกณฑ์ปล่อยเวอร์ชัน',
   'Reports › Release summary shows READY to release when the release meets all four criteria.':
     'รายงาน › สรุป release จะแสดง พร้อมปล่อย เมื่อ release ผ่านครบทั้ง 4 เกณฑ์',
@@ -211,7 +220,6 @@ export const TH_SETTINGS: Readonly<Record<string, string>> = {
     'defect ที่ส่งให้ทีมนี้จะมอบหมายให้หัวหน้าทีม ซึ่งส่งต่อให้คนอื่นได้',
   'Could not save the team': 'บันทึกทีมไม่สำเร็จ',
   'Could not remove the team': 'ลบทีมไม่สำเร็จ',
-  'developers, testers and leads of the project': 'นักพัฒนา Tester และหัวหน้าของโปรเจกต์',
   'Reads everything like a viewer, and also works the defects: reports, edits, assigns and moves them, and comments on them. Does not record results, edit test cases or edit plans.':
     'ดูได้ทุกอย่างเหมือนผู้ดู และทำงานกับ defect: แจ้ง แก้ มอบหมาย เปลี่ยนสถานะ และคอมเมนต์ ไม่บันทึกผลทดสอบ ไม่แก้เทสต์เคสหรือแผน',
   // Defects card (stuck defects, queue item 6)

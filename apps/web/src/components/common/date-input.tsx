@@ -1,6 +1,6 @@
 'use client';
 
-import { format, isValid, parseISO } from 'date-fns';
+import { addYears, format, isValid, parseISO } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,9 @@ export function parseDateOnly(value: string | null | undefined): Date | undefine
 export function toDateOnly(date: Date | undefined): string | null {
   return date ? format(date, 'yyyy-MM-dd') : null;
 }
+
+/** Without `max` the calendar goes this far; on its own it would stop at the end of this year. */
+const YEARS_AHEAD = 10;
 
 interface DateInputProps {
   /** `YYYY-MM-DD` or null. */
@@ -91,7 +94,7 @@ export function DateInput({
             selected={selected}
             defaultMonth={selected ?? last}
             startMonth={first}
-            endMonth={last}
+            endMonth={last ?? addYears(new Date(), YEARS_AHEAD)}
             disabled={[...(first ? [{ before: first }] : []), ...(last ? [{ after: last }] : [])]}
             captionLayout="dropdown"
             locale={dateFnsLocale(locale)}

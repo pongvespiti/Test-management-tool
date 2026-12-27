@@ -307,7 +307,7 @@ function OperationItem({ doc, op, origin }: { doc: ApiDoc; op: ApiOperation; ori
             <span className="block text-sm font-normal text-muted-foreground">{op.summary}</span>
           </span>
           <span className="hidden pt-px sm:inline-flex">
-            <MinRoleLabel role={op.minRole} />
+            <MinRoleLabel minRole={op.minRole} roleText={op.roleText} />
           </span>
         </span>
       </AccordionTrigger>

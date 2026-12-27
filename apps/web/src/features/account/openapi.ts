@@ -49,6 +49,8 @@ export interface ApiOperation {
   deprecated: boolean;
   /** `public` | `user` | `admin` | `viewer` | `tester` | `lead` (or anything the server adds). */
   minRole: string | null;
+  /** All roles that may call it, e.g. `manager or lead` (`x-role-text`). */
+  roleText: string | null;
   /** Refused to API tokens (`x-session-only`, or cookie-only security). */
   sessionOnly: boolean;
   /** No authentication at all (`security: []` or `x-min-role: public`). */
@@ -336,6 +338,7 @@ export function parseOpenApi(raw: unknown): ApiDoc {
         notes: cleanNotes(str(op.description)),
         deprecated: op.deprecated === true,
         minRole,
+        roleText: str(op['x-role-text']),
         sessionOnly:
           op['x-session-only'] === true ||
           (schemes !== null && schemes.length > 0 && !schemes.includes('bearerAuth')),
@@ -630,6 +633,7 @@ export function searchTextOf(op: ApiOperation): string {
     op.tag,
     op.notes ?? '',
     op.minRole ?? '',
+    op.roleText ?? '',
     op.success?.description ?? '',
     ...op.errorCodes,
   ]

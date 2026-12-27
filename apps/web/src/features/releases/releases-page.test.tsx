@@ -75,6 +75,26 @@ describe('ReleasesPage', () => {
     expect(screen.queryByRole('button', { name: 'Actions for FW 2.4.0' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['manager', true],
+    ['tester', false],
+  ] as const)('gives a %s the builds, and the releases as well: %s', async (myRole, releases) => {
+    fetchMock.mockImplementation(async (input) =>
+      jsonResponse(String(input).endsWith('/releases') ? [release()] : []),
+    );
+    const { user } = renderWithProviders(<ReleasesPage />, { project: makeProject({ myRole }) });
+    await screen.findByText('FW 2.4.0');
+    expect(screen.queryAllByRole('button', { name: 'New release' })).toHaveLength(releases ? 1 : 0);
+    expect(screen.getByRole('button', { name: /build/i })).toBeEnabled();
+    const menu = screen.queryByRole('button', { name: 'Actions for FW 2.4.0' });
+    if (!releases) return expect(menu).not.toBeInTheDocument();
+    await user.click(menu!);
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'Edit',
+      'Delete',
+    ]);
+  });
+
   it('creates a release', async () => {
     fetchMock.mockImplementation(async (_input, init) =>
       init?.method === 'POST'
