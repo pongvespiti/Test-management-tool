@@ -21,3 +21,11 @@ Leads to prove: no Release / overdue / unfinished / no-tester filter in the list
 | MID groups / facets | 11 / 19 | |
 
 Browser: LARGE list = 13 API calls, 2,107 KB raw, 145 KB on the wire (web gzips), first row 1.2 s; inside the page the list call took 559 ms and plans 528 ms (all at once). MID first row 0.68 s, 273 KB raw. Report of the big run: 9,391 nodes, 95,861 px high.
+
+Checked after the first pass (LARGE, SQL agrees):
+- 1.1.7 = 641 runs, 80 overdue, 22 open runs without tester; 1.1.8 = 551, 49 overdue, 77. Team, Schedule and SQL agree on the overdue numbers. Two active releases: Team, My topics, Dashboard all open on 1.1.8 only.
+- List "Status: In progress" = 1,192 runs, of which 529 (44 %) are fully tested and 354 (30 %) not started (it is the PLAN status).
+- demo.tester: list "Tester: Me" 787 runs, of these 163 still have untested cases and 27 are overdue. My work "Waiting" counts 2,394 cases but lists 100, and all 100 are NG; no untested case is shown.
+- Dashboard "Due soon & overdue": 10 of 77 (1.1.8), 10 of 161 (1.1.7), no link to the rest.
+- 214 ms of the grouped list is almost all `localeCompare(..., options)` in run-groups.ts:27: 207 ms for 3,000 rows, 3.3 ms with one shared Intl.Collator.
+- Stubbing /plans (2 MB) did not change the first row (1.21 s both, 5 loads): waste, not a felt delay here.
