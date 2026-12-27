@@ -124,9 +124,9 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 **L4. Compact rows are wider than the screen and drop the facts that matter (all sizes with a long tester name).**
 
 - Measured [V]:
-  - Compact makes the Tester column 414 to 447 px instead of about 200 to 275, because name and date may not wrap. The table becomes 1,161 px in a 982 px box at 1280, and 1,161 in 1,142 at 1440. So compact is the only mode that scrolls sideways.
+  - Compact makes the Tester column 414 to 447 px instead of about 200 to 275, because name and date may not wrap. The table becomes 1,161 px in a 982 px box at 1280, and 1,161 in 1,142 at 1440 (English). So compact is the only mode that scrolls sideways.
   - At 1280 **Pass rate shows one letter and Judgement is off screen** (`list-compact-1280.png`). A second scroll bar appears inside the page, and a sub topic name breaks into 4 lines (93 px).
-  - It hides due date, "overdue", scenario, build, plan title, plan status and the result text, without a tooltip. 129 overdue runs look like any other. RUN-34 exists in more than 40 plans, so code and document number alone must identify the run.
+  - It hides due date, "overdue", scenario, build, plan title, plan status and the result text, without a tooltip. 129 overdue runs look like any other. RUN-34 exists in 45 plans, so code and document number alone must identify the run.
   - In the flat list compact still needs 81 px per row, because the topic path stays.
 - Hurts: Lead and Manager, the people who need many rows.
 - Evidence: parts:109, 120-129, 154-172, 188.
@@ -146,7 +146,7 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 **L6. Search finds less than people expect (from about 50 runs).**
 
 - Measured in L [V]: "Tester Romeo" 0, "Accessibility" (a topic on the screen) 0, "1.1.8.28" (a build on the screen) 0. The words are matched as one phrase: "Smoke" 387, "smoke regression" 0, "RUN-34" 48, "RUN-34 08-056" 0.
-- The hint is cut to "Search run, scenario, plan or su" (281 px box) at both sizes, so the limits are not readable. In Thai it ends at "แผน เ…".
+- The hint is cut to "Search run, scenario, plan or su" (281 px box) at both sizes, so the limits are not readable. The Thai hint is cut too.
 - The empty state offers "Clear filters", not the reason.
 - Hurts: everyone, first of all Testers who look for "my RUN-34 in plan 056". Codes repeat between plans: 220 different codes for 3,001 runs.
 - Evidence: `apps/api/src/modules/execution/run-list.ts:35-47`; page:349.
@@ -160,7 +160,7 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 - Measured [V]: of the 376 runs with a result in the last 7 days, 24 are on the first page of the flat list; the lowest is at place 1,227. One run whose last result was less than 6 hours old was at place 550. The exact places depend on the test data; the rule itself is in the code.
 - Defects has "Sort: Updated" and Test cases has clickable column titles, so the same action is missing only here.
 - Hurts: Tester who wants to continue; Lead who wants the nearest due date.
-- Evidence: `runs.service.ts:116`, `run-groups.ts:36-46`; no update of the run in `results.service.ts`.
+- Evidence: in `apps/api/src/modules/execution/`: `runs.service.ts:116`, `run-groups.ts:31-46`; `results.service.ts` never updates the run.
 - Principle: consistency, user control.
 - Do: "Sort: Last result / Due date / Test ID / Least tested" with the choice in the URL. "Last result" can be read from the results.
 - Size: medium, web + API. A stored "last result" time would need a database column; at 3,000 runs it is probably not needed (not measured).
@@ -180,9 +180,9 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 
 ## 6. Minor
 
-1. "+N more" lets you remove a folded filter but not change it; a visible chip can be changed. Only 2 chips stay visible although there is room for about 4 at 1440 (bar:45, 167; `list-more-filters.png`).
+1. "+N more" lets you remove a folded filter but not change it; a visible chip can be changed. Two chips stay visible, the rest fold (bar:45, 167; `list-more-filters.png`).
 2. All 59 plan names in the Plan menu are cut without a tooltip, so "1.1.8 regr…" repeats; the menu is 288 px wide (`value-menu.tsx:72`; `list-plan-menu.png`).
-3. The Tester menu starts with 10 people who can match nothing (viewers, developers, leads with 0). The five or so real choices need the search box. Put people with runs first.
+3. The Tester menu is alphabetical and 11 of its 31 lines have 0 runs (viewers, developers, leads). Of the first 8 lines, all you see without scrolling, 6 are zeros. Put people with runs first.
 4. Topic takes one value, the other menus take several (page:213). Nothing says so; the ticks look the same.
 5. The Tester list of New test run has 31 people in a plain list without search and includes viewers. The server only checks that the person is active (`user-refs.ts:61`), so a run can be given to someone who cannot record results [C]. The form defaults to the lead who creates it.
 6. Two of three items in the row menu repeat links that are already in the row (parts:227). Only "Copy link" is new. "Open report", "Rerun" and "Edit" are only on the run page.
