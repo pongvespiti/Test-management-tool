@@ -43,13 +43,17 @@ export function friendlyIssueMessage(issue: RawIssue): string | undefined {
   }
 }
 
-/** Messages of {@link friendlyIssueMessage} that carry a number, with the text that has the mark. */
+/** Messages (of {@link friendlyIssueMessage} and the schemas) that carry a number, with the text that has the mark. */
 const NUMBERED_MESSAGES: readonly [RegExp, string][] = [
   [/^Use at least (\d+) characters$/, 'Use at least {n} characters'],
   [/^Add at least (\d+) items$/, 'Add at least {n} items'],
   [/^Must be at least (-?[\d.]+)$/, 'Must be at least {n}'],
   [/^Use at most (\d+) characters$/, 'Use at most {n} characters'],
   [/^Use at most (\d+) items$/, 'Use at most {n} items'],
+  [
+    /^This is the name of a build\. Type the app version, ([\d.]+)$/,
+    'This is the name of a build. Type the app version, {n}',
+  ],
   [/^Must be at most (-?[\d.]+)$/, 'Must be at most {n}'],
 ];
 

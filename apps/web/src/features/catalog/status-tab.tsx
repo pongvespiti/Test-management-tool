@@ -12,6 +12,7 @@ import { AppPlanSheet } from './app-support/app-plan-sheet';
 import { AppSupportCard } from './app-support/app-support-card';
 import { AppTimeline } from './app-support/app-timeline';
 import { appTimeline } from './app-support/app-timeline-model';
+import { AppVersionsDialog } from './app-support/app-versions-dialog';
 import { useConfirmSupport } from './app-support/use-confirm-support';
 import { MarketStatusCard } from './market-status-card';
 
@@ -33,6 +34,7 @@ export function StatusTab({
     [versions.data, model.appSupport, changes],
   );
   const plan = useModalTarget<null>();
+  const versionList = useModalTarget<null>();
   const confirm = useConfirmSupport();
   const table = useRef<HTMLDivElement>(null);
   const mayChange = canEdit && !model.retiredAt;
@@ -43,6 +45,7 @@ export function StatusTab({
         <AppSupportCard
           model={model}
           onChange={mayChange ? () => plan.open(null) : undefined}
+          onVersions={() => versionList.open(null)}
           onConfirm={mayChange ? () => confirm(model) : undefined}
         />
       </div>
@@ -52,6 +55,7 @@ export function StatusTab({
         </QueryState>
         <AppChangeTable ref={table} changes={changes} />
       </QueryState>
+      {versionList.opened && <AppVersionsDialog onClose={versionList.close} />}
       {plan.opened && (
         <AppPlanSheet key={plan.key} model={model} allChanges={table} onClose={plan.close} />
       )}

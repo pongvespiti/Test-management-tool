@@ -155,6 +155,8 @@ export function useAppPlan({
     ready: versions !== undefined && statuses !== undefined,
     loadError: versionList.error,
     reload: () => void versionList.refetch(),
+    /** Offers what App versions has now; the models, the choice and the reason stay. */
+    reloadVersions: () => void reloadVersions(),
     choices,
     choice: picked?.value ?? '',
     setChoice,

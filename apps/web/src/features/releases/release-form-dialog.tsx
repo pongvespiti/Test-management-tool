@@ -2,7 +2,7 @@
 
 import { RELEASE_STATUSES, releaseSchema, type ReleaseDTO } from '@tmt/shared';
 import { RELEASE_STATUS_LABELS } from '@/lib/labels';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { DateInput } from '@/components/common/date-input';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { translateNow, useT } from '@/lib/i18n';
 import { versionRefusalText } from '@/features/catalog/app-support/app-support-texts';
+import { AppVersionsDialog } from '@/features/catalog/app-support/app-versions-dialog';
+import { useCanEditCatalog } from '@/features/catalog/use-catalog-rights';
 import { useAppVersions } from '@/services/app-versions';
 import { useCreateRelease, useUpdateRelease } from '@/services/projects';
 import { ReleaseAppVersionField } from './release-app-version-field';
@@ -77,6 +79,9 @@ function ReleaseForm({
     defaultValues: defaults(release),
   });
   const versions = useAppVersions();
+  const canEditCatalog = useCanEditCatalog();
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const versionField = useRef<HTMLButtonElement>(null);
   const name = useWatch({ control: form.control, name: 'name' });
   const [linkedVersion] = useState(() => release?.appVersionId ?? null);
 
@@ -104,43 +109,17 @@ function ReleaseForm({
   });
 
   return (
-    <Form {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('Name')}</FormLabel>
-              <FormControl>
-                <Input placeholder={t('e.g. FW 2.4.0')} required autoFocus {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('Description')}</FormLabel>
-              <FormControl>
-                <Textarea rows={2} {...field} value={field.value ?? ''} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
+    <>
+      <Form {...form}>
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <FormField
             control={form.control}
-            name="startDate"
+            name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('Start date')}</FormLabel>
+                <FormLabel>{t('Name')}</FormLabel>
                 <FormControl>
-                  <DateInput value={field.value} onChange={field.onChange} />
+                  <Input placeholder={t('e.g. FW 2.4.0')} required autoFocus {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -148,68 +127,102 @@ function ReleaseForm({
           />
           <FormField
             control={form.control}
-            name="endDate"
+            name="description"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('End date')}</FormLabel>
+                <FormLabel>{t('Description')}</FormLabel>
                 <FormControl>
-                  <DateInput value={field.value} onChange={field.onChange} />
+                  <Textarea rows={2} {...field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-        </div>
-        <div className="grid items-start gap-4 sm:grid-cols-2">
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Status')}</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="startDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Start date')}</FormLabel>
                   <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <DateInput value={field.value} onChange={field.onChange} />
                   </FormControl>
-                  <SelectContent>
-                    {RELEASE_STATUSES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {RELEASE_STATUS_LABELS[s]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="appVersionId"
-            render={({ field }) => (
-              <ReleaseAppVersionField
-                // The schema takes anything it can read as an id; this field sets numbers only.
-                value={typeof field.value === 'number' ? field.value : null}
-                onChange={field.onChange}
-                releaseName={name}
-                linkedId={linkedVersion}
-                versions={versions}
-              />
-            )}
-          />
-        </div>
-        <DialogFooter className="mt-2">
-          <Button type="button" variant="outline" onClick={onDone}>
-            {t('Cancel')}
-          </Button>
-          <Button type="submit" loading={create.isPending || update.isPending}>
-            {release ? t('Save') : t('Create release')}
-          </Button>
-        </DialogFooter>
-      </form>
-    </Form>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="endDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('End date')}</FormLabel>
+                  <FormControl>
+                    <DateInput value={field.value} onChange={field.onChange} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Status')}</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {RELEASE_STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {RELEASE_STATUS_LABELS[s]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="appVersionId"
+              render={({ field }) => (
+                <ReleaseAppVersionField
+                  // The schema takes anything it can read as an id; this field sets numbers only.
+                  value={typeof field.value === 'number' ? field.value : null}
+                  onChange={field.onChange}
+                  releaseName={name}
+                  linkedId={linkedVersion}
+                  versions={versions}
+                  onOpenVersions={canEditCatalog ? () => setVersionsOpen(true) : undefined}
+                  triggerRef={versionField}
+                />
+              )}
+            />
+          </div>
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={onDone}>
+              {t('Cancel')}
+            </Button>
+            <Button type="submit" loading={create.isPending || update.isPending}>
+              {release ? t('Save') : t('Create release')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Form>
+      {/* Outside the form: a submit in the dialog would save the release too. */}
+      {versionsOpen && (
+        <AppVersionsDialog focusAfter={versionField} onClose={() => setVersionsOpen(false)} />
+      )}
+    </>
   );
 }
 

@@ -8,6 +8,17 @@ import { translateNow } from '@/lib/i18n';
 /** Where a form tells the dialog around it how closing goes. */
 export type CloseRef = RefObject<(() => void) | null>;
 
+/** "Close without saving?": the question before typed work goes; `message` is translated. */
+export function askToClose(onClose: () => void, message?: string): void {
+  confirmAction({
+    title: translateNow('Close without saving?'),
+    message: message ?? translateNow('What you typed is not saved and will be lost.'),
+    confirmLabel: translateNow('Close without saving'),
+    cancelLabel: translateNow('Keep editing'),
+    onConfirm: onClose,
+  });
+}
+
 /**
  * For a place that holds typed work and closes (a dialog, a panel). The returned `requestClose`
  * is for X, Escape, a press outside and Cancel: it asks first when something would be lost. The
@@ -39,13 +50,7 @@ export function useCloseGuard({
     if (saving) return;
     if (!changed) return onClose();
     if (ask) return ask();
-    confirmAction({
-      title: translateNow('Close without saving?'),
-      message: lost,
-      confirmLabel: translateNow('Close without saving'),
-      cancelLabel: translateNow('Keep editing'),
-      onConfirm: onClose,
-    });
+    askToClose(onClose, lost);
   };
   useImperativeHandle(closeRef, () => requestClose);
   useLeaveGuard(changed, { message: lost, onBack: requestClose });

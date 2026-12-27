@@ -201,11 +201,28 @@ describe('tab Status and app plan', () => {
   it.each([
     ['a viewer', planned, false],
     ['a retired model', { ...planned, retiredAt: '2026-12-20T00:00:00.000Z' }, true],
-  ])('has no button for %s', async (_who, model, editor) => {
-    open(model, { editor });
-    const app = await card('App support');
-    expect(within(app).getByText('Planned for 1.1.8')).toBeInTheDocument();
-    expect(within(app).queryByRole('button', { name: /plan|version|Confirm/ })).toBeNull();
+  ])(
+    'has no button to change the plan for %s, but the list of versions',
+    async (_who, model, editor) => {
+      open(model, { editor });
+      const app = await card('App support');
+      expect(within(app).getByText('Planned for 1.1.8')).toBeInTheDocument();
+      expect(
+        within(app)
+          .getAllByRole('button')
+          .map((b) => b.textContent?.trim()),
+      ).toEqual(['App versions']);
+    },
+  );
+
+  it('opens the list of app versions from the card', async () => {
+    const { user } = open();
+    await user.click(
+      within(await card('App support')).getByRole('button', { name: 'App versions' }),
+    );
+    expect(await screen.findByRole('dialog', { name: 'App versions' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('shows app support rows on the History tab with their words and pills', async () => {

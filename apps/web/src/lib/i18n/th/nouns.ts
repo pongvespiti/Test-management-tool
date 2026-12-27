@@ -24,6 +24,7 @@ export const TH_NOUNS: Readonly<Record<string, string>> = {
   topic: 'หัวข้อ',
   'sub topic': 'หัวข้อย่อย',
   plan: 'แผนทดสอบ',
+  release: 'รุ่นที่ปล่อย',
   device: 'อุปกรณ์',
   session: 'เซสชัน',
   build: 'Build',

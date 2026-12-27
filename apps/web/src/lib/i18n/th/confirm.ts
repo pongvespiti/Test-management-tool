@@ -15,6 +15,7 @@ export const TH_CONFIRM: Readonly<Record<string, string>> = {
   'test case': 'เทสต์เคส',
   'test plan': 'แผนการทดสอบ',
   topic: 'หัวข้อ',
+  version: 'เวอร์ชัน',
   'the view': 'มุมมอง',
   'that case': 'เคสนั้น',
   'those {usage} cases': 'เคสเหล่านั้น {usage} เคส',

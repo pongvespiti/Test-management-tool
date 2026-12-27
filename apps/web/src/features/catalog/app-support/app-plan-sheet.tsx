@@ -1,7 +1,7 @@
 'use client';
 
 import { appSupportFace, type CatalogModelDTO } from '@tmt/shared';
-import { useId, useMemo, useRef, type RefObject } from 'react';
+import { useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -18,12 +18,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { useT, type TFunction } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { useCatalogHistory } from '@/services/catalog';
+import { useCanEditCatalog } from '../use-catalog-rights';
 import { ChangedNotice } from '../changed-notice';
 import { NOTICE_FOCUS } from '../focus-notice';
 import { choiceText, moveText, saveText, supportState } from './app-plan-choice';
 import { planChanges } from './app-plan-changes';
 import { AppSupportPill } from './app-support-pill';
 import { appSupportText } from './app-support-texts';
+import { AppVersionsDialog } from './app-versions-dialog';
 import { EarlierChanges } from './earlier-changes';
 import { useAppPlan } from './use-app-plan';
 
@@ -46,6 +48,9 @@ export function AppPlanSheet({
   const history = useCatalogHistory({ modelId: model.id });
   const changes = useMemo(() => planChanges(history.data ?? []), [history.data]);
   const toAll = useRef(false);
+  const planField = useRef<HTMLButtonElement>(null);
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const canEdit = useCanEditCatalog();
   const support = shown.appSupport;
   const moved = moveText(support, plan.picked, t);
   const noVersion = plan.ready && !plan.choices.some((c) => c.version);
@@ -86,7 +91,7 @@ export function AppPlanSheet({
               <Star />
             </Label>
             <Select value={plan.choice} onValueChange={plan.setChoice} disabled={!plan.ready}>
-              <SelectTrigger id={planId} className="w-full" aria-required>
+              <SelectTrigger ref={planField} id={planId} className="w-full" aria-required>
                 <SelectValue placeholder={t('Choose…|app plan')} />
               </SelectTrigger>
               <SelectContent>
@@ -99,9 +104,14 @@ export function AppPlanSheet({
             </Select>
             {moved && <p className="text-[13px] text-muted-foreground">{moved}</p>}
             {noVersion && (
-              <p className="text-[13px] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
                 {t('There is no app version to choose yet.')}
-              </p>
+                {canEdit && (
+                  <Button size="sm" variant="outline" onClick={() => setVersionsOpen(true)}>
+                    {t('App versions')}
+                  </Button>
+                )}
+              </div>
             )}
             <ErrorAlert error={plan.loadError} onRetry={plan.reload} />
           </div>
@@ -171,6 +181,15 @@ export function AppPlanSheet({
             {saveText(supportState(support), plan.picked, t)}
           </Button>
         </div>
+        {versionsOpen && (
+          <AppVersionsDialog
+            focusAfter={planField}
+            onClose={() => {
+              setVersionsOpen(false);
+              plan.reloadVersions();
+            }}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

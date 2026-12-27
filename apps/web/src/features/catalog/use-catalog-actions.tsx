@@ -60,11 +60,11 @@ const stillUsed = (name: string) =>
 const inUseText = (name: string) => () => stillUsed(name);
 
 /** Runs an action and tells the person how it went; gives whether it worked. */
-async function run(
+export async function runAction(
   action: Action,
   name: string,
   send: () => Promise<unknown>,
-  inUseText: (count?: number) => string,
+  inUseText: (count: number | undefined, error: unknown) => string,
 ): Promise<boolean> {
   try {
     await send();
@@ -72,7 +72,7 @@ async function run(
     return true;
   } catch (error) {
     const inUse = inUseDetails(error);
-    if (inUse) notifyWarning(inUseText(inUse.count));
+    if (inUse) notifyWarning(inUseText(inUse.count, error));
     else notifyError(error, translateNow(FAILED[action], { name }));
     return false;
   }
@@ -88,7 +88,7 @@ const confirmRetire = (name: string, onConfirm: () => Promise<unknown>) =>
     onConfirm,
   });
 
-const historyStays = (text = translateNow('The history stays.')) => <> {text}</>;
+export const historyStays = (text = translateNow('The history stays.')) => <> {text}</>;
 
 /** Retire, restore and delete a model. After a delete its page is gone, so the list opens. */
 export function useModelActions() {
@@ -99,7 +99,7 @@ export function useModelActions() {
   return {
     retire: ({ id, code }: CatalogModelDetailDTO) =>
       confirmRetire(code, () =>
-        run(
+        runAction(
           'retire',
           code,
           () => retire.mutateAsync(id),
@@ -107,7 +107,7 @@ export function useModelActions() {
         ),
       ),
     restore: ({ id, code }: CatalogModelDetailDTO) =>
-      run(
+      runAction(
         'restore',
         code,
         () => restore.mutateAsync(id),
@@ -118,7 +118,7 @@ export function useModelActions() {
         `model ${code}`,
         async () => {
           if (
-            await run(
+            await runAction(
               'delete',
               code,
               () => remove.mutateAsync(id),
@@ -146,7 +146,7 @@ export function useClassActions() {
   return {
     retire: ({ id, code }: CatalogClassDTO) =>
       confirmRetire(code, () =>
-        run(
+        runAction(
           'retire',
           code,
           () => retire.mutateAsync(id),
@@ -154,7 +154,7 @@ export function useClassActions() {
         ),
       ),
     restore: ({ id, code }: CatalogClassDTO) =>
-      run(
+      runAction(
         'restore',
         code,
         () => restore.mutateAsync(id),
@@ -164,7 +164,7 @@ export function useClassActions() {
       confirmDelete(
         `class ${code}`,
         () =>
-          run(
+          runAction(
             'delete',
             code,
             () => remove.mutateAsync(id),
@@ -185,13 +185,13 @@ export function useSizeActions() {
   return {
     retiring: retire.isPending,
     retire: (size: CatalogSizeDTO) =>
-      run('retire', nameOf(size), () => retire.mutateAsync(size.id), usedByModels),
+      runAction('retire', nameOf(size), () => retire.mutateAsync(size.id), usedByModels),
     restore: (size: CatalogSizeDTO) =>
-      run('restore', nameOf(size), () => restore.mutateAsync(size.id), usedByModels),
+      runAction('restore', nameOf(size), () => restore.mutateAsync(size.id), usedByModels),
     remove: (size: CatalogSizeDTO) =>
       confirmDelete(
         `class ${size.size}`,
-        () => run('delete', nameOf(size), () => remove.mutateAsync(size.id), usedByModels),
+        () => runAction('delete', nameOf(size), () => remove.mutateAsync(size.id), usedByModels),
         historyStays(),
       ),
   };
@@ -214,13 +214,13 @@ export function useFunctionActions() {
       }
     },
     retire: ({ id, name }: CatalogFunctionDTO) =>
-      run('retire', name, () => retire.mutateAsync(id), inUseText(name)),
+      runAction('retire', name, () => retire.mutateAsync(id), inUseText(name)),
     restore: ({ id, name }: CatalogFunctionDTO) =>
-      run('restore', name, () => restore.mutateAsync(id), inUseText(name)),
+      runAction('restore', name, () => restore.mutateAsync(id), inUseText(name)),
     remove: ({ id, name }: CatalogFunctionDTO) =>
       confirmDelete(
         `function ${name}`,
-        () => run('delete', name, () => remove.mutateAsync(id), inUseText(name)),
+        () => runAction('delete', name, () => remove.mutateAsync(id), inUseText(name)),
         historyStays(),
       ),
   };

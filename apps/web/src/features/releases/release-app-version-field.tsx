@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useT } from '@/lib/i18n';
-import { useRef } from 'react';
+import type { RefObject } from 'react';
 
 const NONE = 'none';
 
@@ -31,6 +31,8 @@ export function ReleaseAppVersionField({
   releaseName,
   linkedId,
   versions,
+  onOpenVersions,
+  triggerRef,
 }: {
   value: number | null;
   onChange: (versionId: number | null) => void;
@@ -38,6 +40,10 @@ export function ReleaseAppVersionField({
   /** The version the release had when the form opened; it stays offered when retired. */
   linkedId: number | null;
   versions: Pick<UseQueryResult<AppVersionDTO[]>, 'data' | 'error' | 'refetch'>;
+  /** Opens the list of versions; left out for people who may not add one. */
+  onOpenVersions?: () => void;
+  /** The select, for the focus after that list closes. */
+  triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   const t = useT();
   const list = versions.data;
@@ -49,7 +55,6 @@ export function ReleaseAppVersionField({
           choices.filter((v) => !v.retired),
         )
       : null;
-  const trigger = useRef<HTMLButtonElement>(null);
   return (
     <FormItem>
       <FormLabel>{t('App version')}</FormLabel>
@@ -59,7 +64,7 @@ export function ReleaseAppVersionField({
         disabled={!list}
       >
         <FormControl>
-          <SelectTrigger ref={trigger} className="w-full">
+          <SelectTrigger ref={triggerRef} className="w-full">
             <SelectValue />
           </SelectTrigger>
         </FormControl>
@@ -73,9 +78,14 @@ export function ReleaseAppVersionField({
         </SelectContent>
       </Select>
       {list && choices.length === 0 && (
-        <p className="text-[13px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
           {t('There is no app version to choose yet.')}
-        </p>
+          {onOpenVersions && (
+            <Button type="button" size="sm" variant="outline" onClick={onOpenVersions}>
+              {t('App versions')}
+            </Button>
+          )}
+        </div>
       )}
       <ErrorAlert error={versions.error} onRetry={() => void versions.refetch()} />
       {named && (
@@ -88,7 +98,7 @@ export function ReleaseAppVersionField({
             onClick={() => {
               onChange(named.id);
               // The button goes away with the line: the focus moves to what it changed.
-              trigger.current?.focus();
+              triggerRef.current?.focus();
             }}
           >
             {t('Use {version}', { version: named.name })}

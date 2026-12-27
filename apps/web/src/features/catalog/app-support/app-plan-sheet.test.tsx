@@ -376,7 +376,36 @@ describe('change plan panel', () => {
     await openPanel(user, 'Choose version');
     expect(await offered(user)).toEqual(['Not planned']);
     expect(panel()).toHaveTextContent('There is no app version to choose yet.');
-    expect(within(panel()).queryByRole('button', { name: /App versions/ })).toBeNull();
+  });
+
+  it('opens App versions when there is none, and then offers the new one; the reason stays', async () => {
+    let list: typeof VERSIONS = [];
+    const { user } = open(notSet, {
+      'GET /app-versions': () => list,
+      'POST /app-versions': () => {
+        list = [V8];
+        return V8;
+      },
+    });
+    await openPanel(user, 'Choose version');
+    await user.type(reason(), 'Asked for.');
+    await user.click(await screen.findByRole('button', { name: 'App versions' }));
+    const dialog = await screen.findByRole('dialog', { name: 'App versions' });
+    const form = await within(dialog).findByRole('form', { name: 'Add version' });
+    await user.type(within(form).getByRole('textbox', { name: 'Version' }), '1.1.8');
+    await user.click(within(form).getByRole('button', { name: /Planned release/ }));
+    await user.click(await screen.findByRole('button', { name: /December 31st, 2026/ }));
+    await user.click(within(form).getByRole('button', { name: 'Add version' }));
+    await within(dialog).findByRole('cell', { name: '1.1.8' });
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(panel()).toHaveAccessibleName('Change the plan of ACU**X'));
+    await waitFor(() => expect(newPlan()).toHaveFocus());
+    await waitFor(() =>
+      expect(panel()).not.toHaveTextContent('There is no app version to choose yet.'),
+    );
+    expect(reason()).toHaveValue('Asked for.');
+    await pick(user, 'Planned for 1.1.8');
+    expect(button('Plan for 1.1.8')).toBeEnabled();
   });
 
   it('words the panel in Thai', async () => {

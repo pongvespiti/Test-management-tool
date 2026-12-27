@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { ReleaseDTO } from '@tmt/shared';
 import { apiError, mockApi } from '@/features/cases/test-utils';
-import { makeVersion } from '@/features/catalog/test-fixtures';
+import { editorAuth, freezeToday, makeVersion } from '@/features/catalog/test-fixtures';
 import { setCurrentLocale } from '@/lib/i18n/current';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { ReleaseFormDialog } from './release-form-dialog';
@@ -26,7 +26,11 @@ const release = (overrides: Partial<ReleaseDTO> = {}): ReleaseDTO => ({
   ...overrides,
 });
 
-function open(opened: ReleaseDTO | null, api: Record<string, unknown> = {}) {
+function open(
+  opened: ReleaseDTO | null,
+  api: Record<string, unknown> = {},
+  auth?: ReturnType<typeof editorAuth>,
+) {
   const onClose = jest.fn();
   const mock = mockApi({
     'GET /app-versions': VERSIONS,
@@ -39,7 +43,7 @@ function open(opened: ReleaseDTO | null, api: Record<string, unknown> = {}) {
     onClose,
     ...renderWithProviders(
       <ReleaseFormDialog open projectId={3} release={opened} formKey={1} onClose={onClose} />,
-      { project: makeProject() },
+      { project: makeProject(), ...(auth && { auth }) },
     ),
   };
 }
@@ -50,7 +54,11 @@ const save = (user: ReturnType<typeof open>['user'], name = 'Save') =>
   user.click(screen.getByRole('button', { name }));
 
 describe('release form: app version', () => {
+  beforeEach(() => {
+    freezeToday();
+  });
   afterEach(() => {
+    jest.useRealTimers();
     window.localStorage.clear();
     setCurrentLocale('en');
   });
@@ -120,6 +128,43 @@ describe('release form: app version', () => {
   it('says that there is no version to choose yet', async () => {
     open(null, { 'GET /app-versions': [] });
     expect(await screen.findByText('There is no app version to choose yet.')).toBeInTheDocument();
+  });
+
+  it('lets a person who may add a version open the list; the release stays as typed', async () => {
+    let list: typeof VERSIONS = [];
+    const { user, find } = open(
+      null,
+      {
+        'GET /app-versions': () => list,
+        'GET /catalog/history': [],
+        'POST /app-versions': () => {
+          list = [V11];
+          return V11;
+        },
+      },
+      editorAuth(),
+    );
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), '1.1');
+    await user.click(await screen.findByRole('button', { name: 'App versions' }));
+    const dialog = await screen.findByRole('dialog', { name: 'App versions' });
+    const form = await within(dialog).findByRole('form', { name: 'Add version' });
+    await user.type(within(form).getByRole('textbox', { name: 'Version' }), '1.1');
+    await user.click(within(form).getByRole('button', { name: /Planned release/ }));
+    await user.click(await screen.findByRole('button', { name: /December 31st, 2026/ }));
+    await user.click(within(form).getByRole('button', { name: 'Add version' }));
+    await within(dialog).findByRole('cell', { name: '1.1' });
+    // A submit in the dialog must not save the release around it.
+    expect(find('POST', '/projects/3/releases')).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('1.1');
+    await user.click(await screen.findByRole('button', { name: 'Use 1.1' }));
+    expect(select()).toHaveTextContent('1.1');
+  });
+
+  it('does not offer the list to a person who may not add a version', async () => {
+    open(null, { 'GET /app-versions': [] });
+    await screen.findByText('There is no app version to choose yet.');
+    expect(screen.queryByRole('button', { name: 'App versions' })).not.toBeInTheDocument();
   });
 
   it('words a refused version under the select and reads the list again', async () => {

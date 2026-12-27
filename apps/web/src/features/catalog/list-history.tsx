@@ -5,23 +5,29 @@ import { QueryState } from '@/components/common/error-alert';
 import { formatDateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useCatalogHistory } from '@/services/catalog';
+import { cn } from '@/lib/utils';
 import { functionNames, historySentence, importSource } from './catalog-history-model';
 
 /** Changes of one of the shared lists, newest first, beside it in Manage lists. */
 export function ListHistory({
   entityType,
   functions,
+  className,
 }: {
   entityType: Extract<CatalogEntityType, 'size' | 'function' | 'app_version'>;
   /** Names for the rows that hold only what changed. */
   functions?: readonly { id: number; name: string }[];
+  className?: string;
 }) {
   const t = useT();
   const query = useCatalogHistory({ entityType });
   const names = functionNames(query.data ?? [], functions);
   const title = `catalog-${entityType}-history`;
   return (
-    <section aria-labelledby={title} className="flex flex-col gap-3 md:border-l md:pl-6">
+    <section
+      aria-labelledby={title}
+      className={cn('flex flex-col gap-3 md:border-l md:pl-6', className)}
+    >
       <h3 id={title} className="text-sm font-semibold">
         {t('History of this list')}
       </h3>

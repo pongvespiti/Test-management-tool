@@ -87,6 +87,51 @@ export const TH_CATALOG_APP_SUPPORT: Readonly<Record<string, string>> = {
   'Your choice is not offered any more. Choose again.':
     'ตัวเลือกที่เลือกไว้ไม่มีให้เลือกแล้ว ให้เลือกใหม่',
 
+  // App versions (picture 4c)
+  'App versions': 'เวอร์ชันของแอป',
+  'One list for all projects, apart from the releases of each project.':
+    'รายการเดียวใช้ร่วมกันทุกโปรเจกต์ แยกจากรุ่นที่ปล่อยของแต่ละโปรเจกต์',
+  'No app versions yet': 'ยังไม่มีเวอร์ชันของแอป',
+  'Add the first one below.': 'เพิ่มเวอร์ชันแรกได้ที่ด้านล่าง',
+  'A lead or manager adds the versions.': 'หัวหน้าทีมหรือผู้จัดการเป็นผู้เพิ่มเวอร์ชัน',
+  'Planned release': 'กำหนดออก',
+  'Released|column': 'ออกจริง',
+  'Models planned': 'มีแผนรองรับ',
+  'Supported since|column': 'รองรับตั้งแต่เวอร์ชันนี้',
+  'Not yet|released': 'ยังไม่ออก',
+  'Released on': 'วันที่ออกจริง',
+  'Mark as released': 'บันทึกว่าออกแล้ว',
+  'Mark {name} as released': 'บันทึกว่า {name} ออกแล้ว',
+  'Add version': 'เพิ่มเวอร์ชัน',
+  'e.g. 1.2.1': 'เช่น 1.2.1',
+  '{days} later than {date}.': 'ช้ากว่ากำหนดเดิม ({date}) {days}',
+  '{days} earlier than {date}.': 'เร็วกว่ากำหนดเดิม ({date}) {days}',
+  'The new date moves all {n} models planned for {version}.':
+    'วันใหม่มีผลกับทั้ง {n} รุ่นที่วางแผนไว้ใน {version}',
+  'The new date moves the model planned for {version}.':
+    'วันใหม่มีผลกับรุ่นที่วางแผนไว้ใน {version}',
+  'Once a release date is filled in, these models wait for someone to confirm support. None becomes Supported by itself.':
+    'เมื่อใส่วันที่ออกจริง รุ่นเหล่านี้จะรอให้ยืนยัน ระบบไม่เปลี่ยนเป็นรองรับแล้วให้เอง',
+  'Planned for it: {models}. They keep this plan until somebody moves them.':
+    'มีแผนรองรับในเวอร์ชันนี้ {models} แผนจะคงเดิมจนกว่าจะมีคนย้าย',
+  'No model is planned for it.': 'ไม่มีรุ่นที่วางแผนไว้ในเวอร์ชันนี้',
+  '{code} (retired)': '{code} (เลิกใช้แล้ว)',
+  '{name} is already in the list.': '{name} มีอยู่ในรายการแล้ว',
+  '{name} is in the list and retired. Restore it instead.':
+    '{name} อยู่ในรายการที่เลิกใช้แล้ว ให้นำกลับมาใช้แทน',
+  'The date cannot be cleared. These models are supported since this version: {models}.':
+    'ล้างวันที่ไม่ได้ เพราะมีรุ่นที่รองรับตั้งแต่เวอร์ชันนี้: {models}',
+  'This version was retired meanwhile. Restore it first; nothing was saved.':
+    'เวอร์ชันนี้ถูกเลิกใช้ไปแล้ว ให้นำกลับมาใช้ก่อน ยังไม่ได้บันทึก',
+  'This version was deleted meanwhile. Nothing was saved.':
+    'เวอร์ชันนี้ถูกลบไปแล้ว ยังไม่ได้บันทึก',
+  '{name} is used by {users}. Retire it instead.': '{name} ถูกใช้โดย {users} ให้เลิกใช้แทนการลบ',
+  'Could not save the version': 'บันทึกเวอร์ชันไม่ได้',
+  'Could not add the version': 'เพิ่มเวอร์ชันไม่ได้',
+  'Use numbers with dots, for example 1.1.8': 'ใช้ตัวเลขคั่นด้วยจุด เช่น 1.1.8',
+  'This is the name of a build. Type the app version, {n}':
+    'นี่คือชื่อ Build ให้ใส่เวอร์ชันของแอป คือ {n}',
+
   // Release form
   'App version': 'เวอร์ชันของแอป',
   'None|app version': 'ไม่ระบุ',
