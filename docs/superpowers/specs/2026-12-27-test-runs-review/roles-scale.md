@@ -74,7 +74,7 @@ Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are
 - Hurts: Lead, Manager, Viewer; a tester who looks for unfinished work.
 - Evidence: web runs/run-table-parts.tsx:147, runs/project-runs-page.tsx:248; api topics/topics.compute.ts `stateOf`; `role-same-run-list-vs-team.png`.
 - Principle: consistency (H4), match with the real world (H2).
-- Do: give RunDTO the same `state` and `overdue` that Team uses, show it as the run's state, rename the present filter "Plan status". Options in section 8.
+- Do: give RunDTO the same `state` and `overdue` that Team uses, show it as the run's state, rename the present filter "Plan status". Options in section 9.
 - Size: medium, web + API. No database change if it is calculated.
 
 **M2. Two active releases cannot be followed together, and "This release" gives a wrong answer (from two overlapping releases).** The Team part is already in the Team review, M3; the list part is new.
@@ -181,7 +181,7 @@ Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are
 | first case visible, new browser | 0.71 s | 1.48 s |
 | case list | | 65 ms, 3,177 KB (71 KB on the wire) |
 
-CSV of all runs: 2.1 s, 7 requests. The web server compresses; the numbers "on the wire" are what the user's network carries. First-row times include starting a new browser, so they are higher than in `list.md`.
+CSV of all runs: 2.1 s, 7 requests. The web server compresses; the numbers "on the wire" are what the user's network carries. First-row times are first visits with an empty browser cache, so they are higher than in `list.md`.
 
 - **What breaks first with more data:** (1) the name sort, (2) `plans`, which grows with runs and not with plans, (3) filter counts: six full reads of all matching runs, one per menu (execution/runs.service.ts `facets`), so every new filter adds one, (4) the length of My work and Team (Team review M7).
 - **Hard limits I found:** page size 500 for the CSV, 2,000 cases per bulk action, 100 waiting cases, 10 due runs. Only the last two hurt today.
