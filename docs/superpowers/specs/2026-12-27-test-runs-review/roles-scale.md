@@ -18,29 +18,29 @@ Why no Critical: each role can finish its main task somewhere. Lead and manager 
 
 ## 2. A day per role
 
-| Role | Question | Test runs list | Where it can be answered | Cost |
-| --- | --- | --- | --- | --- |
-| Tester | My runs | 3 clicks (Filter, Tester, Me): 787 rows, all releases, finished ones included | My work, My topics | one release at a time |
-| Tester | My runs that still need work | No | My topics: 157 rows in 1.1.7, 101 of them done; no "not done" filter | scroll |
-| Tester | My late runs (27) | No | Bell (one line per run), or red dates in My topics | 5 in 1.1.8, 22 in 1.1.7, seen separately |
-| Lead | Late runs (80 + 49) | No | Team, "Overdue", one release at a time; Reports, Schedule | on Team: 1 click for 1.1.8, 3 for 1.1.7 |
-| Lead | No tester (22 + 77 open) | No | Team, "Unassigned" | same; late AND without tester cannot be asked together (Team review M8) |
-| Lead | Give a run away | Open run, Edit | Team button, or Edit | two ways, two rules (M4) |
-| Manager | Give a run away | No, not on the run page either | only Team | find the run a second time |
-| Lead, Manager | 1.1.7 and 1.1.8 side by side | No release column, group or filter | nowhere: Dashboard, Team and My topics take one release | M2 |
-| Developer | Defect to the failing case and back | not needed | Defect page, "Open this case in the run" | **1 click, opens the right case, Back returns. Good** [V] |
-| Viewer | Progress | no overview | Dashboard, Reports, Release summary | fine for one release |
+| Role          | Question                            | Test runs list                                                                | Where it can be answered                                             | Cost                                                                    |
+| ------------- | ----------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Tester        | My runs                             | 3 clicks (Filter, Tester, Me): 787 rows, all releases, finished ones included | My work, My topics                                                   | one release at a time                                                   |
+| Tester        | My runs that still need work        | No                                                                            | My topics: 157 rows in 1.1.7, 101 of them done; no "not done" filter | scroll                                                                  |
+| Tester        | My late runs (27)                   | No                                                                            | Bell (one line per run), or red dates in My topics                   | 5 in 1.1.8, 22 in 1.1.7, seen separately                                |
+| Lead          | Late runs (80 + 49)                 | No                                                                            | Team, "Overdue", one release at a time; Reports, Schedule            | on Team: 1 click for 1.1.8, 3 for 1.1.7                                 |
+| Lead          | No tester (22 + 77 open)            | No                                                                            | Team, "Unassigned"                                                   | same; late AND without tester cannot be asked together (Team review M8) |
+| Lead          | Give a run away                     | Open run, Edit                                                                | Team button, or Edit                                                 | two ways, two rules (M4)                                                |
+| Manager       | Give a run away                     | No, not on the run page either                                                | only Team                                                            | find the run a second time                                              |
+| Lead, Manager | 1.1.7 and 1.1.8 side by side        | No release column, group or filter                                            | nowhere: Dashboard, Team and My topics take one release              | M2                                                                      |
+| Developer     | Defect to the failing case and back | not needed                                                                    | Defect page, "Open this case in the run"                             | **1 click, opens the right case, Back returns. Good** [V]               |
+| Viewer        | Progress                            | no overview                                                                   | Dashboard, Reports, Release summary                                  | fine for one release                                                    |
 
 ## 3. Truth table: the same thing on each screen (LARGE) [V]
 
-| | Test runs | Plan page | My work | Team | Dashboard | Bell |
-| --- | --- | --- | --- | --- | --- | --- |
-| State of a finished run (RUN-34, 14 of 14 OK) | "In progress" (state of the plan) | none | "Done" | "Done" | not shown | not shown |
-| "Mine" | run tester only | not possible | case assignee, else run tester | same as My work | not possible | run tester only |
-| Late | red word, no filter or count | red word | red date in My topics; Waiting shows a passed date without any mark (my-work/waiting-table.tsx:200) | filter | 10 most overdue of 77 / 161 | yes |
-| Suggested judgement | no | yes | no | no | no | no |
-| Default release | all | the plan's | 1.1.8 (My topics), all (Waiting) | 1.1.8 | 1.1.8 | all |
-| Who may set the tester | nobody | tester, lead | nobody | manager, lead | nobody | nobody |
+|                                               | Test runs                         | Plan page    | My work                                                                                             | Team            | Dashboard                   | Bell            |
+| --------------------------------------------- | --------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- | --------------- | --------------------------- | --------------- |
+| State of a finished run (RUN-34, 14 of 14 OK) | "In progress" (state of the plan) | none         | "Done"                                                                                              | "Done"          | not shown                   | not shown       |
+| "Mine"                                        | run tester only                   | not possible | case assignee, else run tester                                                                      | same as My work | not possible                | run tester only |
+| Late                                          | red word, no filter or count      | red word     | red date in My topics; Waiting shows a passed date without any mark (my-work/waiting-table.tsx:200) | filter          | 10 most overdue of 77 / 161 | yes             |
+| Suggested judgement                           | no                                | yes          | no                                                                                                  | no              | no                          | no              |
+| Default release                               | all                               | the plan's   | 1.1.8 (My topics), all (Waiting)                                                                    | 1.1.8           | 1.1.8                       | all             |
+| Who may set the tester                        | nobody                            | tester, lead | nobody                                                                                              | manager, lead   | nobody                      | nobody          |
 
 Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are right; the words and the scope differ.
 
@@ -58,12 +58,12 @@ Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are
 
 ## 5. Owner decisions that cost something at this size (not defects)
 
-| Decision | Cost now |
-| --- | --- |
+| Decision                                            | Cost now                                                                                                                                                                                                                            |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | X49: breadcrumb of a run is Test plans > plan > run | Coming from Test runs, the menu marks "Test runs" but the breadcrumb goes to Test plans. Only the browser's Back returns to the filtered list. Suggest: keep the breadcrumb and add "Back to list" when the user came from the list |
-| Board 2A: no result filter on Test runs | 434 runs with NG cannot be opened as a list. Suggest asking again |
-| R2: pages count runs, headers repeat | "Collapse all" on LARGE leaves **one** row while the page says "56 sub topics" (`role-collapse-all.png`; `list.md` L3) |
-| 6C: hand out one run at a time | 99 open runs without a tester means 99 dialogs. **ASK**, as in the Team review |
+| Board 2A: no result filter on Test runs             | 434 runs with NG cannot be opened as a list. Suggest asking again                                                                                                                                                                   |
+| R2: pages count runs, headers repeat                | "Collapse all" on LARGE leaves **one** row while the page says "56 sub topics" (`role-collapse-all.png`; `list.md` L3)                                                                                                              |
+| 6C: hand out one run at a time                      | 99 open runs without a tester means 99 dialogs. **ASK**, as in the Team review                                                                                                                                                      |
 
 ## 6. Major
 
@@ -168,18 +168,18 @@ Overdue counts agree between SQL, Team and Schedule (80 and 49). The numbers are
 
 **API and page (medians)** [V]
 
-| | small | MID 300 | LARGE 3,000 |
-| --- | --- | --- | --- |
-| list, grouped / flat, 25 rows | 16 ms / | | 214 / 21 ms |
-| groups / filter counts | | 11 / 19 ms | 35 / 98 ms |
-| plans (for the filter menu) | | 203 KB | 174 ms, 2,014 KB |
-| page: requests, data before / on the wire | | 14, 273 / 36 KB | 13, 2,107 / 145 KB |
-| first run row, new browser | 1.27 s | 1.30 s | 1.21 s (100 rows: 1.42 s) |
+|                                           | small   | MID 300         | LARGE 3,000               |
+| ----------------------------------------- | ------- | --------------- | ------------------------- |
+| list, grouped / flat, 25 rows             | 16 ms / |                 | 214 / 21 ms               |
+| groups / filter counts                    |         | 11 / 19 ms      | 35 / 98 ms                |
+| plans (for the filter menu)               |         | 203 KB          | 174 ms, 2,014 KB          |
+| page: requests, data before / on the wire |         | 14, 273 / 36 KB | 13, 2,107 / 145 KB        |
+| first run row, new browser                | 1.27 s  | 1.30 s          | 1.21 s (100 rows: 1.42 s) |
 
-| Run page | small run | 400 cases |
-| --- | --- | --- |
-| first case visible, new browser | 0.71 s | 1.48 s |
-| case list | | 65 ms, 3,177 KB (71 KB on the wire) |
+| Run page                        | small run | 400 cases                           |
+| ------------------------------- | --------- | ----------------------------------- |
+| first case visible, new browser | 0.71 s    | 1.48 s                              |
+| case list                       |           | 65 ms, 3,177 KB (71 KB on the wire) |
 
 CSV of all runs: 2.1 s, 7 requests. The web server compresses; the numbers "on the wire" are what the user's network carries. First-row times are first visits with an empty browser cache, so they are higher than in `list.md`.
 
@@ -196,21 +196,21 @@ CSV of all runs: 2.1 s, 7 requests. The web server compresses; the numbers "on t
 
 **A. "What needs action?" (M1, M2, M3, M6)**
 
-| | Good | Bad |
-| --- | --- | --- |
-| A1. Run state and Release as filters, quick views with counts above the list (Mine to do, Late, No tester, With NG) | Same pattern as Defects; can be linked from every screen; new filters stay in "+ Filter" | One more row above the table; state must be calculated on the server |
-| A2. Default view per role (tester: my open runs; lead: active releases) | No clicks | People see different lists under one address; surprising when a link is shared |
-| A3. Leave the list as an archive and improve Team and My work | No new things in the list | Viewer and tester cannot open Team; two releases stay apart; Dashboard still has nowhere to link to |
+|                                                                                                                     | Good                                                                                     | Bad                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A1. Run state and Release as filters, quick views with counts above the list (Mine to do, Late, No tester, With NG) | Same pattern as Defects; can be linked from every screen; new filters stay in "+ Filter" | One more row above the table; state must be calculated on the server                                |
+| A2. Default view per role (tester: my open runs; lead: active releases)                                             | No clicks                                                                                | People see different lists under one address; surprising when a link is shared                      |
+| A3. Leave the list as an archive and improve Team and My work                                                       | No new things in the list                                                                | Viewer and tester cannot open Team; two releases stay apart; Dashboard still has nowhere to link to |
 
 **Recommended: A1**, with the old list always one click away ("All"). A2 can come later as a remembered quick view. A1 agrees with the order that saved views come after the pilot.
 
 **B. "Who gives work, and where?" (M4, M5, M7)**
 
-| | Good | Bad |
-| --- | --- | --- |
-| B1. One server rule, one Assign dialog, used by Team, run page and row menu | Same people, same message everywhere; manager can act where he sees the problem | Needs a decision about testers handing out runs |
-| B2. Assign only on Team; remove Tester from Edit | One place | More steps for a lead; testers lose something they can do today |
-| B3. Only fix the menus | Smallest | Manager still has no button; two rules stay |
+|                                                                             | Good                                                                            | Bad                                                             |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| B1. One server rule, one Assign dialog, used by Team, run page and row menu | Same people, same message everywhere; manager can act where he sees the problem | Needs a decision about testers handing out runs                 |
+| B2. Assign only on Team; remove Tester from Edit                            | One place                                                                       | More steps for a lead; testers lose something they can do today |
+| B3. Only fix the menus                                                      | Smallest                                                                        | Manager still has no button; two rules stay                     |
 
 **Recommended: B1.** Impact on UX: a late run without a tester is solved where it is found (about 4 clicks). Development: small, because the dialog and the API of Team exist.
 

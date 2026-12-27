@@ -4,33 +4,33 @@
 
 Folder `RR=/tmp/claude-0/s/552009818166/scratchpad/runs-review`. A production build of commit ebcbe6f in `$RR/app` (a clone; the main tree is not used). It keeps running: do not stop it, do not reseed it. Put data you change back, or add your own rows.
 
-| What | Value |
-| --- | --- |
-| Web | http://127.0.0.1:3410 |
-| API | http://127.0.0.1:4410 (also through the web at `/api/v1/...`) |
-| Database | `tmt_runs_review` on localhost:5432, URL in `$PSQL_URL` |
-| Settings and passwords | `$RR/env.sh` (`source` it in every shell call) |
+| What                   | Value                                                         |
+| ---------------------- | ------------------------------------------------------------- |
+| Web                    | http://127.0.0.1:3410                                         |
+| API                    | http://127.0.0.1:4410 (also through the web at `/api/v1/...`) |
+| Database               | `tmt_runs_review` on localhost:5432, URL in `$PSQL_URL`       |
+| Settings and passwords | `$RR/env.sh` (`source` it in every shell call)                |
 
 ## Accounts (the same role in all three projects)
 
 Password of every account except `admin` = `$SEED_USER_PASSWORD`; `admin` = `$INITIAL_ADMIN_PASSWORD` (both in `env.sh`). Never copy them into the repository.
 
-| Role | Accounts |
-| --- | --- |
-| lead | `demo.lead`; MID and LARGE also `rev.lead2` |
-| manager | `demo.manager`; also `rev.manager2` |
-| tester | `demo.tester` (has the most runs); also `rev.tester1` to `rev.tester18` |
-| developer | `demo.dev1`, `demo.dev2`; also `rev.dev3` |
-| viewer / executive | `demo.viewer`; also `rev.viewer2`, `rev.viewer3` |
-| administrator (lead in all three) | `admin` |
+| Role                              | Accounts                                                                |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| lead                              | `demo.lead`; MID and LARGE also `rev.lead2`                             |
+| manager                           | `demo.manager`; also `rev.manager2`                                     |
+| tester                            | `demo.tester` (has the most runs); also `rev.tester1` to `rev.tester18` |
+| developer                         | `demo.dev1`, `demo.dev2`; also `rev.dev3`                               |
+| viewer / executive                | `demo.viewer`; also `rev.viewer2`, `rev.viewer3`                        |
+| administrator (lead in all three) | `admin`                                                                 |
 
 ## Projects
 
-| Size | Key | URL of the list | Runs | Plans | Topics / sub topics | Releases |
-| --- | --- | --- | --- | --- | --- | --- |
-| small | DEMO | `/projects/1/runs` | 8 | 1 | 3 / 4 | v1.0 active |
-| M | MID | `/projects/2/runs` | 300 | 9 | 12 / 34 | 1.1.6 completed, **1.1.7 and 1.1.8 active**, 1.2.0 planned |
-| L | LARGE | `/projects/3/runs` | 2,999 | 59 | 26 / 56 | 1.1.0 to 1.1.6 completed, **1.1.7 and 1.1.8 active**, 1.2.0 planned |
+| Size  | Key   | URL of the list    | Runs  | Plans | Topics / sub topics | Releases                                                            |
+| ----- | ----- | ------------------ | ----- | ----- | ------------------- | ------------------------------------------------------------------- |
+| small | DEMO  | `/projects/1/runs` | 8     | 1     | 3 / 4               | v1.0 active                                                         |
+| M     | MID   | `/projects/2/runs` | 300   | 9     | 12 / 34             | 1.1.6 completed, **1.1.7 and 1.1.8 active**, 1.2.0 planned          |
+| L     | LARGE | `/projects/3/runs` | 2,999 | 59    | 26 / 56             | 1.1.0 to 1.1.6 completed, **1.1.7 and 1.1.8 active**, 1.2.0 planned |
 
 One sub topic in MID and LARGE has no topic, so it stands under its own name. Run codes repeat between plans (`RUN-1` exists in nearly every plan), as the app itself makes them.
 
@@ -38,18 +38,18 @@ At seeding (LARGE): 1.1.7 has 640 runs (410 done, 168 in progress, 62 not starte
 
 ## Useful runs
 
-| Run page | What it shows |
-| --- | --- |
+| Run page                    | What it shows                                                                                                                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`/projects/3/runs/2811`** | **The big run: 400 cases, 24 sub-sections, 6 to 14 long Thai/English steps, 226 tested (17 NG, 16 blocked), 8 defects, tester demo.tester.** Case EC56-007 (run case 39380) is NG and has two pictures, one on step 3; EC56-006 has a case picture |
-| `/projects/1/runs/4` | small demo run with the steps case |
-| `/projects/2/runs/147` | MID, steps, partly tested, NG, long scenario |
-| `/projects/3/runs/2328` | text cases (no steps), partly tested, NG |
-| `/projects/3/runs/2189` | nothing tested except blocked cases |
-| `/projects/3/runs/2171` | no tester |
-| `/projects/3/runs/2206` | overdue, held by demo.tester |
-| `/projects/3/runs/2224` | 23 environment rows |
-| `/projects/3/runs/2186` | very long run code |
-| `/projects/3/runs/477` | completed plan (locked), with NG |
+| `/projects/1/runs/4`        | small demo run with the steps case                                                                                                                                                                                                                 |
+| `/projects/2/runs/147`      | MID, steps, partly tested, NG, long scenario                                                                                                                                                                                                       |
+| `/projects/3/runs/2328`     | text cases (no steps), partly tested, NG                                                                                                                                                                                                           |
+| `/projects/3/runs/2189`     | nothing tested except blocked cases                                                                                                                                                                                                                |
+| `/projects/3/runs/2171`     | no tester                                                                                                                                                                                                                                          |
+| `/projects/3/runs/2206`     | overdue, held by demo.tester                                                                                                                                                                                                                       |
+| `/projects/3/runs/2224`     | 23 environment rows                                                                                                                                                                                                                                |
+| `/projects/3/runs/2186`     | very long run code                                                                                                                                                                                                                                 |
+| `/projects/3/runs/477`      | completed plan (locked), with NG                                                                                                                                                                                                                   |
 
 Run report: add `/report` to a run page.
 

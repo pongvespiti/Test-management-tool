@@ -19,11 +19,11 @@ No Critical: every run can be reached, data is right, and "late" and "no tester"
 
 **Rows visible on opening, with no filter (full run rows above the fold, EN; TH is the same, or differs by 1 to 2 rows)** [V]
 
-| | 1440x900 grouped | 1440 flat | 1440 compact grouped | 1280x720 grouped | 1280 flat | 1280 compact grouped |
-| --- | --- | --- | --- | --- | --- | --- |
-| S | 5 | 6 | 7 | 3 | 3 | 5 |
-| M | 4 | 4 | 8 | 2 | 2 | 4 |
-| L | 4 | 3 | 11 | 3 | 2 | 6 |
+|     | 1440x900 grouped | 1440 flat | 1440 compact grouped | 1280x720 grouped | 1280 flat | 1280 compact grouped |
+| --- | ---------------- | --------- | -------------------- | ---------------- | --------- | -------------------- |
+| S   | 5                | 6         | 7                    | 3                | 3         | 5                    |
+| M   | 4                | 4         | 8                    | 2                | 2         | 4                    |
+| L   | 4                | 3         | 11                   | 3                | 2         | 6                    |
 
 - First run row starts at y 411 grouped, 322 flat. That is 46% of 900 px and 57% of 720 px.
 - L row height, comfortable: median 87 px grouped and 125 px flat at 1440, 93 and 141 px at 1280, highest 205 px. Compact: 37 px grouped, 81 px flat.
@@ -32,26 +32,26 @@ No Critical: every run can be reached, data is right, and "late" and "no tester"
 
 **Speed (median, lead, on a shared machine)** [V]
 
-| | S | M | L |
-| --- | --- | --- | --- |
-| Open the page until the first run is visible | 0.52 s | 0.56 s | 1.07 s |
-| API list, grouped, 25 rows | 24 ms | 29 ms | 203 ms |
-| API list, flat, 25 rows | 20 ms | 19 ms | 24 ms |
-| API groups / filter counts | 9 / 9 ms | 15 / 23 ms | 63 / 104 ms |
+|                                              | S        | M          | L           |
+| -------------------------------------------- | -------- | ---------- | ----------- |
+| Open the page until the first run is visible | 0.52 s   | 0.56 s     | 1.07 s      |
+| API list, grouped, 25 rows                   | 24 ms    | 29 ms      | 203 ms      |
+| API list, flat, 25 rows                      | 20 ms    | 19 ms      | 24 ms       |
+| API groups / filter counts                   | 9 / 9 ms | 15 / 23 ms | 63 / 104 ms |
 
 L in the browser: next page 0.11 s, tick a tester 0.16 s, search 0.56 s (0.3 s of it is the typing delay) or 0.24 s with Enter, change grouping 0.28 s, CSV of all 3,001 runs 2.6 s. **Speed is not a problem at this size.**
 
 **Clicks for common questions in L**
 
-| Question | Clicks in this list |
-| --- | --- |
-| My runs | 3 (Filter, Tester, Me) |
-| My unfinished runs | Not possible (My work does it) |
-| Overdue runs | Not possible |
-| Runs without a tester | Not possible (134 exist) |
-| Runs with NG | Not possible (434 exist) |
-| Release 1.1.8 | 5 through Build (Filter, Build, 3 ticks), which misses runs without a build; or tick 10 plans |
-| Jump to topic "ความปลอดภัยของข้อมูล" | 3 through the Topic filter; 114 with the Next button |
+| Question                             | Clicks in this list                                                                           |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| My runs                              | 3 (Filter, Tester, Me)                                                                        |
+| My unfinished runs                   | Not possible (My work does it)                                                                |
+| Overdue runs                         | Not possible                                                                                  |
+| Runs without a tester                | Not possible (134 exist)                                                                      |
+| Runs with NG                         | Not possible (434 exist)                                                                      |
+| Release 1.1.8                        | 5 through Build (Filter, Build, 3 ticks), which misses runs without a build; or tick 10 plans |
+| Jump to topic "ความปลอดภัยของข้อมูล" | 3 through the Topic filter; 114 with the Next button                                          |
 
 ## 3. Keep
 
@@ -67,15 +67,15 @@ L in the browser: next page 0.11 s, tick a tester 0.16 s, search 0.56 s (0.3 s o
 
 ## 4. Owner decisions, not defects
 
-| Decision | What it costs at scale |
-| --- | --- |
-| X50 item 1: pages count runs, and group headers repeat with "(cont.)" | Right for reading, but no page shows all topics (L3) |
-| X49: newest change first; date range = tested date or due date | Order: the app does not do what the words say when results are recorded (L7) |
-| Board 2A: no result filter on Test runs | Runs with NG cannot be found here (L1). I suggest asking him again |
-| 6C on the Team page: hand out one run at a time | Ticking several runs here would reopen it. **ASK**; I do not propose it as a defect |
-| X50: saved views after the pilot | Keep that order. Quick views (L1) cover most of the need |
-| Test ID, Tester and Build stay English in Thai | Deliberate in the translation files; I found no recorded decision. Belongs to the open Thai word list question (PENDING A29) |
-| Browser Back does not undo a filter (known limit, whole app) | Back leaves the page instead [V] |
+| Decision                                                              | What it costs at scale                                                                                                       |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| X50 item 1: pages count runs, and group headers repeat with "(cont.)" | Right for reading, but no page shows all topics (L3)                                                                         |
+| X49: newest change first; date range = tested date or due date        | Order: the app does not do what the words say when results are recorded (L7)                                                 |
+| Board 2A: no result filter on Test runs                               | Runs with NG cannot be found here (L1). I suggest asking him again                                                           |
+| 6C on the Team page: hand out one run at a time                       | Ticking several runs here would reopen it. **ASK**; I do not propose it as a defect                                          |
+| X50: saved views after the pilot                                      | Keep that order. Quick views (L1) cover most of the need                                                                     |
+| Test ID, Tester and Build stay English in Thai                        | Deliberate in the translation files; I found no recorded decision. Belongs to the open Thai word list question (PENDING A29) |
+| Browser Back does not undo a filter (known limit, whole app)          | Back leaves the page instead [V]                                                                                             |
 
 Not looked at as defects because the data causes them: repeated scenario texts, no Test plan tables, "Tester Kilo" names.
 
@@ -184,42 +184,42 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 
 All are small and web only, unless noted. At the end of each: how it was checked, who it hurts, principle.
 
-- **m1.** "+N more" lets you remove a folded filter but not change it; a visible chip can be changed. Two chips stay visible, the rest fold (bar:45, 167; `list-more-filters.png`). *[V] Everyone who filters; efficiency of use.*
-- **m2.** All 59 plan names in the Plan menu are cut without a tooltip, so "1.1.8 regr…" repeats; the menu is 288 px wide (`value-menu.tsx:72`; `list-plan-menu.png`). *[V] Lead, Manager; recognition.*
-- **m3.** The Tester menu is alphabetical and 11 of its 31 lines have 0 runs (viewers, developers, leads). Of the first 8 lines, all you see without scrolling, 6 are zeros. Put people with runs first. *[V] Lead, Manager; order by relevance.*
-- **m4.** Topic takes one value, the other menus take several (page:213). Nothing says so; the ticks look the same. *[V] Lead, Manager; consistency.*
-- **m5.** The Tester list of New test run has 30 people in a plain list without search and includes viewers. The server only checks that the person is active (`user-refs.ts:61`), so a run can be given to someone who cannot record results [C]. The form defaults to the lead who creates it. *Lead; error prevention.*
-- **m6.** Two of three items in the row menu repeat links that are already in the row (parts:227). Only "Copy link" is new. "Open report", "Rerun" and "Edit" are only on the run page. *[V] Lead, Tester; efficiency of use.*
-- **m7.** If the group totals fail to load, the header shows the number of rows on the page as if it were the total: "Accessibility 25" instead of 38, with no message (`run-group-layout.ts:71-76`; `list-groups-error.png`). *[V, failure simulated] Everyone; honest system status.*
-- **m8.** `?page=999` shows an empty table while the footer says "3001–3001 … Page 121 of 121". Happens with an old link after runs are deleted (`paging-footer.tsx:40`). *[V] Everyone with an old link; system status.*
-- **m9.** Changing the grouping keeps the page number, so page 40 shows other runs (page:442). Grouping is kept per browser and not in the URL, so a shared link with `page=` can show a colleague different runs. *[V] Everyone who shares links; consistency.*
-- **m10.** The footer already says "26–50, Page 2" while page 1 is still shown, and the spinner is at the top of the table, out of view when you pressed Next at the bottom (`list-controls.tsx:139`). *[V] Everyone; system status.*
-- **m11.** CSV: no scenario, release, remark or link to the run, although the scenario tells runs apart (`runs-csv.ts:10-33`). For 2.6 s the only feedback is a grey button; no "saved" message. *[V] Manager, Executive; feedback.*
-- **m12.** "Choose a suite to filter its cases." is English in Thai (`new-run-form.tsx:228`; `list-new-run-th.png`). *[V] Thai users; consistency.*
-- **m13.** Keyboard: after picking a field in "+ Filter" the focus falls to the page body, and the first Tab goes to the back button, the second to the search box. Typing "tester" and Enter does nothing. The list says `role="menu"` but arrow keys do not move (bar:262-269) [V]. This bar is shared, so one fix helps every list. *Keyboard users; WCAG 2.4.3 focus order.*
-- **m14.** Screen reader: the table has no name; group rows are plain rows, so level and "belongs to" are not announced; "Actions for RUN-34" repeats when several plans have a RUN-34. The 77 links and buttons per page make Tab slow. 40 Tabs to the first run without the skip link. *Screen reader and keyboard users; WCAG 1.3.1. [V for names and counts; not tried with a screen reader]*
-- **m15.** Export CSV has the same weight and place as View and stands before it, although it is rarely used. It could move into a "⋯" menu, or stay with a quieter style. *Everyone; visual hierarchy. A matter of balance, low priority.*
-- **m16.** Runs without any result and with only blocked cases differ as "—" and "0.0%". Correct, but no hint explains it. *[C] Executive; help in place.*
+- **m1.** "+N more" lets you remove a folded filter but not change it; a visible chip can be changed. Two chips stay visible, the rest fold (bar:45, 167; `list-more-filters.png`). _[V] Everyone who filters; efficiency of use._
+- **m2.** All 59 plan names in the Plan menu are cut without a tooltip, so "1.1.8 regr…" repeats; the menu is 288 px wide (`value-menu.tsx:72`; `list-plan-menu.png`). _[V] Lead, Manager; recognition._
+- **m3.** The Tester menu is alphabetical and 11 of its 31 lines have 0 runs (viewers, developers, leads). Of the first 8 lines, all you see without scrolling, 6 are zeros. Put people with runs first. _[V] Lead, Manager; order by relevance._
+- **m4.** Topic takes one value, the other menus take several (page:213). Nothing says so; the ticks look the same. _[V] Lead, Manager; consistency._
+- **m5.** The Tester list of New test run has 30 people in a plain list without search and includes viewers. The server only checks that the person is active (`user-refs.ts:61`), so a run can be given to someone who cannot record results [C]. The form defaults to the lead who creates it. _Lead; error prevention._
+- **m6.** Two of three items in the row menu repeat links that are already in the row (parts:227). Only "Copy link" is new. "Open report", "Rerun" and "Edit" are only on the run page. _[V] Lead, Tester; efficiency of use._
+- **m7.** If the group totals fail to load, the header shows the number of rows on the page as if it were the total: "Accessibility 25" instead of 38, with no message (`run-group-layout.ts:71-76`; `list-groups-error.png`). _[V, failure simulated] Everyone; honest system status._
+- **m8.** `?page=999` shows an empty table while the footer says "3001–3001 … Page 121 of 121". Happens with an old link after runs are deleted (`paging-footer.tsx:40`). _[V] Everyone with an old link; system status._
+- **m9.** Changing the grouping keeps the page number, so page 40 shows other runs (page:442). Grouping is kept per browser and not in the URL, so a shared link with `page=` can show a colleague different runs. _[V] Everyone who shares links; consistency._
+- **m10.** The footer already says "26–50, Page 2" while page 1 is still shown, and the spinner is at the top of the table, out of view when you pressed Next at the bottom (`list-controls.tsx:139`). _[V] Everyone; system status._
+- **m11.** CSV: no scenario, release, remark or link to the run, although the scenario tells runs apart (`runs-csv.ts:10-33`). For 2.6 s the only feedback is a grey button; no "saved" message. _[V] Manager, Executive; feedback._
+- **m12.** "Choose a suite to filter its cases." is English in Thai (`new-run-form.tsx:228`; `list-new-run-th.png`). _[V] Thai users; consistency._
+- **m13.** Keyboard: after picking a field in "+ Filter" the focus falls to the page body, and the first Tab goes to the back button, the second to the search box. Typing "tester" and Enter does nothing. The list says `role="menu"` but arrow keys do not move (bar:262-269) [V]. This bar is shared, so one fix helps every list. _Keyboard users; WCAG 2.4.3 focus order._
+- **m14.** Screen reader: the table has no name; group rows are plain rows, so level and "belongs to" are not announced; "Actions for RUN-34" repeats when several plans have a RUN-34. The 77 links and buttons per page make Tab slow. 40 Tabs to the first run without the skip link. _Screen reader and keyboard users; WCAG 1.3.1. [V for names and counts; not tried with a screen reader]_
+- **m15.** Export CSV has the same weight and place as View and stands before it, although it is rarely used. It could move into a "⋯" menu, or stay with a quieter style. _Everyone; visual hierarchy. A matter of balance, low priority._
+- **m16.** Runs without any result and with only blocked cases differ as "—" and "0.0%". Correct, but no hint explains it. _[C] Executive; help in place._
 
 ## 7. Options for the two most important problems
 
 **Problem 1: finding runs that need action (L1, L7).**
 
-| | A. Quick views + new filters | B. Filters only | C. Summary tiles above the list |
-| --- | --- | --- | --- |
-| What | Pills with counts: All, Mine, Not finished, Overdue, No tester, Has NG. Plus Release and Run state under "+ Filter" | Release, Run state, Overdue, No tester only under "+ Filter" | 5 large numbers on top; click to filter |
-| Good | One click; same pattern as Defects; counts show the problem at once | No new line; smallest change | Strong for executives |
-| Bad | One more line, or a tighter first line at 1280 | 3 to 4 clicks; the need stays hidden | Takes about 80 px where only 2 to 4 rows fit; repeats the Dashboard |
+|      | A. Quick views + new filters                                                                                        | B. Filters only                                              | C. Summary tiles above the list                                     |
+| ---- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| What | Pills with counts: All, Mine, Not finished, Overdue, No tester, Has NG. Plus Release and Run state under "+ Filter" | Release, Run state, Overdue, No tester only under "+ Filter" | 5 large numbers on top; click to filter                             |
+| Good | One click; same pattern as Defects; counts show the problem at once                                                 | No new line; smallest change                                 | Strong for executives                                               |
+| Bad  | One more line, or a tighter first line at 1280                                                                      | 3 to 4 clicks; the need stays hidden                         | Takes about 80 px where only 2 to 4 rows fit; repeats the Dashboard |
 
 **Suggested: A.** Default view stays "All", so nothing disappears without a word; the last chosen pill can be remembered. "Has NG" reopens the board 2A decision, so **ASK**; the other pills do not.
 
 **Problem 2: overview of topics (L3).**
 
-| | A. Collapse all = real overview | B. Topic list at the left | C. Load runs when a group opens |
-| --- | --- | --- | --- |
-| What | "Collapse all" shows all 26 topics with totals from `runs/groups`. Opening a topic shows its runs, paged as now | Fixed list of topics with counts beside the table; click = filter | The version before 2026-12-03 |
-| Good | Does what the words say; data is already loaded; normal reading stays as decided | Always visible; one click to any topic | Short page, no jumping |
-| Bad | Two states to explain (overview / list) | Takes about 220 px, and 1280 has none to spare | Reopens X50; several runs of different topics cannot be read in one go |
+|      | A. Collapse all = real overview                                                                                 | B. Topic list at the left                                         | C. Load runs when a group opens                                        |
+| ---- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| What | "Collapse all" shows all 26 topics with totals from `runs/groups`. Opening a topic shows its runs, paged as now | Fixed list of topics with counts beside the table; click = filter | The version before 2026-12-03                                          |
+| Good | Does what the words say; data is already loaded; normal reading stays as decided                                | Always visible; one click to any topic                            | Short page, no jumping                                                 |
+| Bad  | Two states to explain (overview / list)                                                                         | Takes about 220 px, and 1280 has none to spare                    | Reopens X50; several runs of different topics cannot be read in one go |
 
 **Suggested: A.** It keeps decision X50 for the open list. On the 1280 screen B would force sideways scrolling.
 

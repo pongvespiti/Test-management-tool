@@ -24,7 +24,9 @@ const e = process.env;
 /** Every setting comes from env.sh (`source scripts/env.sh` in this shell); no defaults live here. */
 function need(name) {
   if (!e[name]) {
-    console.error(`drive.cjs: ${name} is not set. Run \`source scripts/env.sh\` (same VERIFY_* values as launch.sh) in this shell first.`);
+    console.error(
+      `drive.cjs: ${name} is not set. Run \`source scripts/env.sh\` (same VERIFY_* values as launch.sh) in this shell first.`,
+    );
     process.exit(2);
   }
   return e[name];

@@ -15,10 +15,10 @@ Files: runs = `apps/web/src/features/runs/`, api = `apps/api/src/modules/`.
 
 The layout and the working model are sound; no redesign of the menu is needed.
 
-| Part | Verdict |
-| --- | --- |
+| Part             | Verdict                                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | List of all runs | Pass, but should be improved (ผ่านแต่ควรปรับปรุง). No Critical. Good at tens of runs, usable at hundreds, an archive rather than a work tool at thousands |
-| Run page | Does not pass yet (ไม่ผ่าน): the idea is right, but saving is not safe. C1 to C4 look like small or medium repairs without a new layout |
+| Run page         | Does not pass yet (ไม่ผ่าน): the idea is right, but saving is not safe. C1 to C4 look like small or medium repairs without a new layout                   |
 
 - Speed is **not** the problem: 3,000 runs and 400 cases both work.
 - PENDING A32 says the pilot was cancelled, so this report does not use a pilot date. (`run-page.md` still says "not ready for the pilot"; read it as "not ready for real records".)
@@ -33,17 +33,17 @@ The layout and the working model are sound; no redesign of the menu is needed.
 
 ## 3. Owner decisions and planned work (not new findings)
 
-| Decision or plan | What it means here |
-| --- | --- |
-| Expanded view v7, picture compare F2, environment display A27 (approved, not built) | v7 solves M1 and M3 only for people who switch to it. A27 adds height to the normal view if it is put on top of today's stack |
-| Run page v5: stacked step rows (approved picture; the built table A3a has columns instead) | Today Action has 180 px at 1440 and **114 px at 1280**, and one long step is 393 / 633 px high in a 520 px panel [V] (`run-04-steps-1280.png`). Effect: Major. Build the approved v5 rows for narrow panels; no new design is needed |
-| v5 keeps the stack of cards above the work area | The picture was a full-page one and did not show the fold. **The owner should decide again**, see M1 |
-| X49: newest change first; breadcrumb Test plans > plan > run | Built as decided. But recording a result does not count as a change, so the order does not show recent testing (M6). The breadcrumb never leads back to the list; Back does |
-| X50: pages count runs, group headers repeat | Good for reading. Its cost is M7 |
-| Board 2A: no result filter on Test runs | 433 runs with NG cannot be opened as a list. **ASK again** |
-| Team page variant A approved 2026-12-27 (A37): run state, Overdue and Unassigned pills, Release "is any of", all releases being tested selected on opening, two-line rows with a release chip | **Use the same words and parts in Test runs** (M6, M8). Finding and handing out late or ownerless work gets its home there, so ticking several runs in this list is not needed now |
-| X50: saved views later | Keep that order |
-| Case info box stays two lines at 1280 (A31); Thai word list and pass rate wording (A29 / A31) | Not reported as defects |
+| Decision or plan                                                                                                                                                                              | What it means here                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Expanded view v7, picture compare F2, environment display A27 (approved, not built)                                                                                                           | v7 solves M1 and M3 only for people who switch to it. A27 adds height to the normal view if it is put on top of today's stack                                                                                                        |
+| Run page v5: stacked step rows (approved picture; the built table A3a has columns instead)                                                                                                    | Today Action has 180 px at 1440 and **114 px at 1280**, and one long step is 393 / 633 px high in a 520 px panel [V] (`run-04-steps-1280.png`). Effect: Major. Build the approved v5 rows for narrow panels; no new design is needed |
+| v5 keeps the stack of cards above the work area                                                                                                                                               | The picture was a full-page one and did not show the fold. **The owner should decide again**, see M1                                                                                                                                 |
+| X49: newest change first; breadcrumb Test plans > plan > run                                                                                                                                  | Built as decided. But recording a result does not count as a change, so the order does not show recent testing (M6). The breadcrumb never leads back to the list; Back does                                                          |
+| X50: pages count runs, group headers repeat                                                                                                                                                   | Good for reading. Its cost is M7                                                                                                                                                                                                     |
+| Board 2A: no result filter on Test runs                                                                                                                                                       | 433 runs with NG cannot be opened as a list. **ASK again**                                                                                                                                                                           |
+| Team page variant A approved 2026-12-27 (A37): run state, Overdue and Unassigned pills, Release "is any of", all releases being tested selected on opening, two-line rows with a release chip | **Use the same words and parts in Test runs** (M6, M8). Finding and handing out late or ownerless work gets its home there, so ticking several runs in this list is not needed now                                                   |
+| X50: saved views later                                                                                                                                                                        | Keep that order                                                                                                                                                                                                                      |
+| Case info box stays two lines at 1280 (A31); Thai word list and pass rate wording (A29 / A31)                                                                                                 | Not reported as defects                                                                                                                                                                                                              |
 
 ## 4. Critical
 
@@ -121,12 +121,12 @@ The layout and the working model are sound; no redesign of the menu is needed.
 
 - Measured [V], 10 cases by keyboard:
 
-| Processor (simulated) | Pause before the next key | Lost | Wrong |
-| --- | --- | --- | --- |
-| full speed | 120 to 300 ms (4 series) | 0 | 0 |
-| 2x slower | 250 ms / 300 / 500 | 3 / 0 / 0 | 0 |
-| 4x slower | 250 to 500 ms (5 series) | 5 to 6 | 0 or 1 |
-| 4x slower | 800 and 1,200 ms | 0 | 0 |
+| Processor (simulated) | Pause before the next key | Lost      | Wrong  |
+| --------------------- | ------------------------- | --------- | ------ |
+| full speed            | 120 to 300 ms (4 series)  | 0         | 0      |
+| 2x slower             | 250 ms / 300 / 500        | 3 / 0 / 0 | 0      |
+| 4x slower             | 250 to 500 ms (5 series)  | 5 to 6    | 0 or 1 |
+| 4x slower             | 800 and 1,200 ms          | 0         | 0      |
 
 - Why lower: it needs a slow PC **and** a key within about half a second, before the next title can be read. The first review saw losses at full speed below 150 ms; I did not. Not tried on a real lab PC.
 - Do: hold keys until the new case is on screen. Do it together with C2. Size: small, web only.
@@ -155,10 +155,10 @@ The layout and the working model are sound; no redesign of the menu is needed.
 
 - Measured in the large project [V]:
 
-| | 1440x900 | 1280x720 |
-| --- | --- | --- |
-| Normal: full runs in view / middle height / highest | 4 / 87 px / 173 px | 3 / 93 px / 205 px |
-| Compact: full runs in view / table in its box | 11 / 1,161 in 1,142 px | 6 / **1,161 in 982 px** |
+|                                                     | 1440x900               | 1280x720                |
+| --------------------------------------------------- | ---------------------- | ----------------------- |
+| Normal: full runs in view / middle height / highest | 4 / 87 px / 173 px     | 3 / 93 px / 205 px      |
+| Compact: full runs in view / table in its box       | 11 / 1,161 in 1,142 px | 6 / **1,161 in 982 px** |
 
 - Compact at 1280: Judgement is off the screen and one letter of Pass rate is left (`list-compact-1280.png`), because long tester names may not wrap (Tester column 419 px). It also hides due date, "overdue", scenario and tested count, without a tooltip (`runs/run-table-parts.tsx:109-172`).
 - Normal: long scenarios are squeezed under the ID while the Tester column (273 px) has spare room.
@@ -210,53 +210,53 @@ The layout and the working model are sound; no redesign of the menu is needed.
 
 Web only and small, unless noted.
 
-| # | Finding | Checked |
-| --- | --- | --- |
-| m1 | Drafts are kept per browser, not per person; the next person on a shared PC gets them. Fix together with C1 (`runs/drafts.ts:100`) | [V] code |
-| m2 | Giving **cases** of a run to someone sends no message (18 cases: 0 messages); giving a run does. My work shows them. API + text | [V] |
-| m3 | A case can be saved as NG with no text although the field says "required for NG". **ASK:** require it, or change the hint | [V] |
-| m4 | "Pass rate 100%" stands beside runs with cases still untested (179 runs of 2,999). The formula is the agreed one and the row says "6 OK · 8 untested"; add "7 / 400 tested". Compact rows hide that text | [V] count |
-| m5 | A copied link to a case, or a reload, opens the right case but leaves the list at the top; the row is out of view (case 251 of 400). Was Major; J or K brings it back | [V] |
-| m6 | Messages cover Save and Save & next for 3.5 s after a defect is logged. Was Major | [V] picture, [R] time |
-| m7 | At the allowed minimum width the list has almost no Title column (56 px for a viewer; none [R] for a tester, who also has tick boxes), and the filters stack into 6 rows. Default: 3 filter rows. Was Major | [V] |
-| m8 | Run report of 400 cases: about 95,900 px long, the NG details start at 31,900 px after the full case list, no jump links. Correct as a document; its order may follow the controlled form, so **ASK** before changing it. Links and "problems only" can be added on screen. Was Major | [V] |
-| m9 | My work lists at most 100 waiting cases, NG first ("Showing the first 100 of 2333"); its search looks only in these. Untested cases disappear once one person has 100 open NG and blocked cases. Counted in the test data: only 1 person reaches that (307, all 100 rows were NG); the next has 81, and the busiest of the middle project 62. My topics still shows the runs. Was Major. Web + API | [V] |
-| m10 | Dashboard, Team, Reports and Releases have no link to a filtered Test runs list; Dashboard stops at "10 of 77 runs". Do it after M6. Was Major | [V] code |
-| m11 | `?page=999`: empty table, footer says 2976–3000 of 3,000 | [V] |
-| m12 | English in the Thai page: "Suggested: NOT PASS"; also "(No section)" and "Choose a suite to filter its cases." "Test ID" and "Tester" belong to the open word list | [V] first two in code or app, [R] third |
-| m13 | Topic takes one value, other filters several, with the same look (`project-runs-page.tsx:213`) | [V] code |
-| m14 | Tester filter: 11 of 31 lines can never have a run; put people with runs first | [R] |
-| m15 | Plan names in the Plan menu are cut without a tooltip | [R], picture |
-| m16 | "+N more" chips can be removed but not changed | [R], picture |
-| m17 | If group totals fail to load, a header shows the page count as the total (`runs/run-group-layout.ts:71`) | [V] code |
-| m18 | Row menu repeats two links of the row; Report and Re-run are missing there | [V] code |
-| m19 | CSV has no scenario, release or link, although the scenario tells runs apart | [V] code |
-| m20 | My work is always empty for a Manager (also Viewer and Developer [R]) and says "Nothing is waiting for you". **ASK** | [V] manager |
-| m21 | "(overdue)" is plain grey text on the run page; six header buttons of equal weight; the suite name is repeated in the case path | [R], pictures |
-| m22 | Only looking at an untested case leaves the "unsaved" dot; with rows ticked, a letter key still changes the open case | [R] |
-| m23 | Keyboard in "+ Filter": focus is lost after picking a field, arrow keys do nothing. The bar is shared, so one fix helps every list | [R] |
-| m24 | Server: the grouped list takes 197 ms against 26 ms ungrouped, mostly for sorting names (`run-groups.ts:22`); one shared collator is far faster in a small test. The list also loads all plans with their runs (2 MB before compression) for one menu. Waste today, a delay later | [V] |
+| #   | Finding                                                                                                                                                                                                                                                                                                                                                                                            | Checked                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| m1  | Drafts are kept per browser, not per person; the next person on a shared PC gets them. Fix together with C1 (`runs/drafts.ts:100`)                                                                                                                                                                                                                                                                 | [V] code                                |
+| m2  | Giving **cases** of a run to someone sends no message (18 cases: 0 messages); giving a run does. My work shows them. API + text                                                                                                                                                                                                                                                                    | [V]                                     |
+| m3  | A case can be saved as NG with no text although the field says "required for NG". **ASK:** require it, or change the hint                                                                                                                                                                                                                                                                          | [V]                                     |
+| m4  | "Pass rate 100%" stands beside runs with cases still untested (179 runs of 2,999). The formula is the agreed one and the row says "6 OK · 8 untested"; add "7 / 400 tested". Compact rows hide that text                                                                                                                                                                                           | [V] count                               |
+| m5  | A copied link to a case, or a reload, opens the right case but leaves the list at the top; the row is out of view (case 251 of 400). Was Major; J or K brings it back                                                                                                                                                                                                                              | [V]                                     |
+| m6  | Messages cover Save and Save & next for 3.5 s after a defect is logged. Was Major                                                                                                                                                                                                                                                                                                                  | [V] picture, [R] time                   |
+| m7  | At the allowed minimum width the list has almost no Title column (56 px for a viewer; none [R] for a tester, who also has tick boxes), and the filters stack into 6 rows. Default: 3 filter rows. Was Major                                                                                                                                                                                        | [V]                                     |
+| m8  | Run report of 400 cases: about 95,900 px long, the NG details start at 31,900 px after the full case list, no jump links. Correct as a document; its order may follow the controlled form, so **ASK** before changing it. Links and "problems only" can be added on screen. Was Major                                                                                                              | [V]                                     |
+| m9  | My work lists at most 100 waiting cases, NG first ("Showing the first 100 of 2333"); its search looks only in these. Untested cases disappear once one person has 100 open NG and blocked cases. Counted in the test data: only 1 person reaches that (307, all 100 rows were NG); the next has 81, and the busiest of the middle project 62. My topics still shows the runs. Was Major. Web + API | [V]                                     |
+| m10 | Dashboard, Team, Reports and Releases have no link to a filtered Test runs list; Dashboard stops at "10 of 77 runs". Do it after M6. Was Major                                                                                                                                                                                                                                                     | [V] code                                |
+| m11 | `?page=999`: empty table, footer says 2976–3000 of 3,000                                                                                                                                                                                                                                                                                                                                           | [V]                                     |
+| m12 | English in the Thai page: "Suggested: NOT PASS"; also "(No section)" and "Choose a suite to filter its cases." "Test ID" and "Tester" belong to the open word list                                                                                                                                                                                                                                 | [V] first two in code or app, [R] third |
+| m13 | Topic takes one value, other filters several, with the same look (`project-runs-page.tsx:213`)                                                                                                                                                                                                                                                                                                     | [V] code                                |
+| m14 | Tester filter: 11 of 31 lines can never have a run; put people with runs first                                                                                                                                                                                                                                                                                                                     | [R]                                     |
+| m15 | Plan names in the Plan menu are cut without a tooltip                                                                                                                                                                                                                                                                                                                                              | [R], picture                            |
+| m16 | "+N more" chips can be removed but not changed                                                                                                                                                                                                                                                                                                                                                     | [R], picture                            |
+| m17 | If group totals fail to load, a header shows the page count as the total (`runs/run-group-layout.ts:71`)                                                                                                                                                                                                                                                                                           | [V] code                                |
+| m18 | Row menu repeats two links of the row; Report and Re-run are missing there                                                                                                                                                                                                                                                                                                                         | [V] code                                |
+| m19 | CSV has no scenario, release or link, although the scenario tells runs apart                                                                                                                                                                                                                                                                                                                       | [V] code                                |
+| m20 | My work is always empty for a Manager (also Viewer and Developer [R]) and says "Nothing is waiting for you". **ASK**                                                                                                                                                                                                                                                                               | [V] manager                             |
+| m21 | "(overdue)" is plain grey text on the run page; six header buttons of equal weight; the suite name is repeated in the case path                                                                                                                                                                                                                                                                    | [R], pictures                           |
+| m22 | Only looking at an untested case leaves the "unsaved" dot; with rows ticked, a letter key still changes the open case                                                                                                                                                                                                                                                                              | [R]                                     |
+| m23 | Keyboard in "+ Filter": focus is lost after picking a field, arrow keys do nothing. The bar is shared, so one fix helps every list                                                                                                                                                                                                                                                                 | [R]                                     |
+| m24 | Server: the grouped list takes 197 ms against 26 ms ungrouped, mostly for sorting names (`run-groups.ts:22`); one shared collator is far faster in a small test. The list also loads all plans with their runs (2 MB before compression) for one menu. Waste today, a delay later                                                                                                                  | [V]                                     |
 
 Smaller remarks stay in the three part reports.
 
 ## 7. Refuted, corrected or lowered
 
-| Claim | Result |
-| --- | --- |
-| Run C1: "A 500 with the page open keeps the text" | **Wrong for Save & next**: lost 6 of 6 times. True for Save only. C1 is wider |
+| Claim                                                             | Result                                                                                                                                                    |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run C1: "A 500 with the page open keeps the text"                 | **Wrong for Save & next**: lost 6 of 6 times. True for Save only. C1 is wider                                                                             |
 | Run C1: "typed in the evening, saved next morning is a real case" | **Narrowed, not refuted**: when the 60 s check finds the expired session first, the draft survives; the text is lost if Save is pressed before that check |
-| Run C4 (bulk) as Critical | Lowered to M4: chosen on purpose, number shown, history kept |
-| Run C5 (fast keys) as Critical | Lowered to M5: none lost at full speed in 4 series; needs a slowed processor and under about 0.8 s |
-| List L7: the order "is not what was agreed" | **Refuted as worded**: X49 says "last edited first" and that is built. The missing sort stays in M6 |
-| List L2 (pass rate misleads) as Major | Split: the plan state is in M6; the percentage is m4, because formula and text are right |
-| List L4 "all sizes" | Only where a tester name is long. The hidden due date applies always |
-| Run M11: "Title column has no width" | 56 px as a viewer in my check; with the tick boxes of a tester there is less. Nearly the same effect |
-| Run M4 (narrow step text) as a new Major | Measured correctly, but the approved v5 rows already answer it: section 3 |
-| Run M7 and M8 | Merged into M13 |
-| Roles M3, M6, M7; run M5, M10, M11, M12, M13 as Major | Lowered to Minor with the reason in the table |
-| Roles M8 | Same bug as run M2, counted once |
-| "ASK about 6C, handing out several runs" | Not needed for this menu: the Team page variant A was approved on 2026-12-27 |
-| "Before the pilot" | Outdated, see PENDING A32 |
+| Run C4 (bulk) as Critical                                         | Lowered to M4: chosen on purpose, number shown, history kept                                                                                              |
+| Run C5 (fast keys) as Critical                                    | Lowered to M5: none lost at full speed in 4 series; needs a slowed processor and under about 0.8 s                                                        |
+| List L7: the order "is not what was agreed"                       | **Refuted as worded**: X49 says "last edited first" and that is built. The missing sort stays in M6                                                       |
+| List L2 (pass rate misleads) as Major                             | Split: the plan state is in M6; the percentage is m4, because formula and text are right                                                                  |
+| List L4 "all sizes"                                               | Only where a tester name is long. The hidden due date applies always                                                                                      |
+| Run M11: "Title column has no width"                              | 56 px as a viewer in my check; with the tick boxes of a tester there is less. Nearly the same effect                                                      |
+| Run M4 (narrow step text) as a new Major                          | Measured correctly, but the approved v5 rows already answer it: section 3                                                                                 |
+| Run M7 and M8                                                     | Merged into M13                                                                                                                                           |
+| Roles M3, M6, M7; run M5, M10, M11, M12, M13 as Major             | Lowered to Minor with the reason in the table                                                                                                             |
+| Roles M8                                                          | Same bug as run M2, counted once                                                                                                                          |
+| "ASK about 6C, handing out several runs"                          | Not needed for this menu: the Team page variant A was approved on 2026-12-27                                                                              |
+| "Before the pilot"                                                | Outdated, see PENDING A32                                                                                                                                 |
 
 ## 8. Suggested order (nothing starts before the owner agrees)
 
