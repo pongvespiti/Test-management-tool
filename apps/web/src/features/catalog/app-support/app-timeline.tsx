@@ -48,7 +48,7 @@ export function AppTimeline({
       <div role="region" aria-labelledby={titleId} tabIndex={0} className="overflow-x-auto">
         <div
           className="grid grid-rows-[auto_auto_auto_auto]"
-          style={{ gridTemplateColumns: `repeat(${stops.length}, minmax(11rem, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${stops.length}, minmax(12rem, 1fr))` }}
         >
           <AppTimelineBar timeline={timeline} support={support} />
           <ol className="col-span-full row-span-full grid grid-cols-subgrid grid-rows-subgrid">
@@ -56,10 +56,10 @@ export function AppTimeline({
               <li
                 key={version.id}
                 data-testid="timeline-stop"
-                className="row-span-full grid grid-rows-subgrid text-center"
+                className="row-span-full grid grid-cols-1 grid-rows-subgrid text-center"
                 style={{ gridColumn: i + 1 }}
               >
-                <div className="row-start-2 px-2 pt-2 pb-2.5">
+                <div className="col-start-1 row-start-2 px-2 pt-2 pb-2.5">
                   <p className={cn('font-semibold', band?.from === i && NAME_TONES[band.status])}>
                     {version.name}
                   </p>
@@ -97,7 +97,7 @@ function Marks({ marks, version }: { marks: TimelineMark[]; version: string }) {
   const t = useT();
   if (marks.length === 0) return null;
   return (
-    <ul className="row-start-4 flex flex-col items-center gap-1.5 px-2 pt-3">
+    <ul className="col-start-1 row-start-4 flex flex-col items-center gap-1.5 px-2 pt-3">
       {marks.map((mark) => (
         <li key={mark.no} className="flex items-center gap-2 text-[13px]">
           <span
@@ -111,7 +111,8 @@ function Marks({ marks, version }: { marks: TimelineMark[]; version: string }) {
             {mark.no}
           </span>
           <span className={cn(mark.newest && 'font-semibold')}>
-            {appSupportWordText(mark.words, version, t)} {formatShortDate(mark.at)}
+            {appSupportWordText(mark.words, version, t)}{' '}
+            <span className="whitespace-nowrap">{formatShortDate(mark.at)}</span>
           </span>
         </li>
       ))}
