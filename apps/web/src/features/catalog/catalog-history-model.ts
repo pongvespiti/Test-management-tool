@@ -324,13 +324,18 @@ export function historySentence(
   }
 }
 
-/** What a saved operation did: the action of its first row, or "Changed" for any edit. */
+/**
+ * What a saved operation did: the action of its first row, or "Changed" for any edit. When a set
+ * lost its old label or points on the way it says so too, because the rows of it can be folded.
+ */
 export const operationAction = (
   entries: readonly CatalogHistoryEntryDTO[],
   t: TFunction,
 ): string => {
   const first = entries[0]!;
-  return first.action === 'updated' ? t('Changed') : historyAction(first, t);
+  const done = first.action === 'updated' ? t('Changed') : historyAction(first, t);
+  const lost = entries.find((e) => e !== first && e.entityType === 'configuration');
+  return lost ? `${done}. ${historyAction(lost, t)}` : done;
 };
 
 /** The things one saved operation touched, each once, for its closed row. */

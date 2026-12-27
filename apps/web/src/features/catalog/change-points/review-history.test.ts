@@ -1,7 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 import { groupCatalogHistory, type CatalogHistoryEntryDTO } from '@tmt/shared';
 import { translate } from '@/lib/i18n';
-import { historyAction, historySentence, historySubject } from '../catalog-history-model';
+import {
+  historyAction,
+  historySentence,
+  historySubject,
+  operationAction,
+} from '../catalog-history-model';
 import { makeEntry } from '../test-fixtures';
 import { reviewOf, reviewReason, reviewSide, reviewSubject } from './review-history';
 
@@ -118,5 +123,11 @@ describe('history of the change points', () => {
     expect(reviewSide(full, 'before')).toEqual({ label: 'final', points: [eco], same: 0 });
     expect(reviewSide(full, 'after')).toEqual({ label: 'final', points: [fan], same: 0 });
     expect(reviewReason(full, t)).toBe('Read again');
+    // The rows of several classes are folded: the closed row tells it.
+    const cls = makeEntry({ entityType: 'class', action: 'corrected', before: {}, after: {} });
+    expect(operationAction([cls, cls, full, full], t)).toBe(
+      'ID corrected. Set used again, old Final label and change points dropped',
+    );
+    expect(operationAction([cls, cls], t)).toBe('ID corrected');
   });
 });
