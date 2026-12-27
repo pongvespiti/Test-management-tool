@@ -277,7 +277,8 @@ effect list all use it; the request never says what kind it is.
   must take `app_version`.
 - **Release form:** a select "App version" (None, then the versions not retired, plus the linked one, marked when
   retired), disabled until the list is there; with no version to choose a line says so and,
-  for a person who may add one, opens App versions; the typed release stays. Releases have
+  for a person who may add one, opens App versions; the typed release stays. With something typed, closing, Esc,
+  Cancel, a link, reload and Back ask first (`hooks/use-close-guard.ts`). Releases have
   no `updatedAt`, so the form sends `appVersionId` **only when the select was changed**. When the select is empty and
   the **whole** release name is a version name with the same key as an offered version (`v1.1` = 1.1; no number is taken
   out of a longer text, and `1.1.7(2.0.0)` matches nothing), a line reads "1.1 has this name." with the button **Use
