@@ -74,7 +74,7 @@ L in the browser: next page 0.11 s, tick a tester 0.16 s, search 0.56 s (0.3 s o
 | Board 2A: no result filter on Test runs | Runs with NG cannot be found here (L1). I suggest asking him again |
 | 6C on the Team page: hand out one run at a time | Ticking several runs here would reopen it. **ASK**; I do not propose it as a defect |
 | X50: saved views after the pilot | Keep that order. Quick views (L1) cover most of the need |
-| Test ID, Tester and Build stay English in Thai | Agreed word list |
+| Test ID, Tester and Build stay English in Thai | Deliberate in the translation files; I found no recorded decision. Belongs to the open Thai word list question (PENDING A29) |
 | Browser Back does not undo a filter (known limit, whole app) | Back leaves the page instead [V] |
 
 Not looked at as defects because the data causes them: repeated scenario texts, no Test plan tables, "Tester Kilo" names.
@@ -85,7 +85,7 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 
 - What: filters are Plan, Topic, Sub topic, Status, Tester, Build and Date range. There is no Release, no overdue, no "no tester", no not started / in progress / done, no NG or blocked. "Status" is the status of the **plan**.
 - Measured [V]: L has 129 overdue runs, 134 without a tester, 434 with NG and 309 partly tested. None of these sets can be opened. The list opens on all 3,001 runs; 1,770 of them (59%) belong to completed plans, and page 1 is simply the first topic of the alphabet.
-- Only one date preset, "This release (1.1.8)", although 1.1.7 is active too. It filters by dates, not by release, so runs of 1.1.7 in the same days are in the result.
+- The date menu has Today, Last 7 days and only one release: "This release (1.1.8)", although 1.1.7 is active too. It filters by dates, not by release, so runs of 1.1.7 in the same days are in the result.
 - The parts exist: Defects has quick views with counts and an "Unassigned" value.
 - Hurts: Lead, Manager and Project Manager every day; Executive who wants one release; Tester a little (My work helps).
 - Evidence: page:190-334; `release-preset.ts:11`; `apps/api/src/modules/execution/run-list.ts:15-49`; `list-collapse-all.png`.
@@ -96,11 +96,11 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 **L2. "Pass rate" and the blue pill can be read as "this run is nearly done" when it is not (all sizes).**
 
 - Measured [V]:
-  - A run with **7 of 400 cases tested shows 100.0%** in bold (`list-flat-1280-passrate.png`). In L, 179 runs show 100% with cases still untested, 57 of them less than half tested. In M it is 38 and 11.
+  - A run with **7 of 400 cases tested shows 100.0%** in bold (`list-flat-1280-passrate.png`; a temporary row of another agent). A run of the seed: RUN-18, "6 OK · 8 untested", 100.0% (`list-scrolled-1440.png`). In L, 179 runs show 100% with cases still untested, 57 of them less than half tested. In M it is 38 and 11.
   - The pill "In progress" is the plan's. Of 1,192 runs under in-progress plans, 529 are fully tested and 354 have not started, but all look the same.
   - Topic headers show 96.0% although about a quarter of the bar is grey.
-- Softened: the text under the bar is right, and the formula is the agreed one.
-- In compact rows and in the CSV the text is gone or far away, so only the percentage is left.
+- Softened: the text under the bar is right, and the formula is the one used everywhere in TMT (whether Reports should show pass rate or OK % is already an open question, PENDING A29).
+- In compact rows the text is gone; only the grey part of the bar warns the reader.
 - Hurts: Executive and Manager who scan the numbers; Lead before judgement.
 - Evidence: parts:147, 188, 193; groups:204; `packages/shared/src/logic/metrics.ts:41`.
 - Principle: match with the real world, visibility of status.
@@ -126,7 +126,7 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 - Measured [V]:
   - Compact makes the Tester column 414 to 447 px instead of about 200 to 275, because name and date may not wrap. The table becomes 1,161 px in a 982 px box at 1280, and 1,161 in 1,142 at 1440 (English). So compact is the only mode that scrolls sideways.
   - At 1280 **Pass rate shows one letter and Judgement is off screen** (`list-compact-1280.png`). A second scroll bar appears inside the page, and a sub topic name breaks into 4 lines (93 px).
-  - It hides due date, "overdue", scenario, build, plan title, plan status and the result text, without a tooltip. 129 overdue runs look like any other. RUN-34 exists in 45 plans, so code and document number alone must identify the run.
+  - It hides due date, "overdue", scenario, build, plan title and plan status, with no tooltip. The result text is only in the tooltip of the bar. 129 overdue runs look like any other. RUN-34 exists in 45 plans, so code and document number alone must identify the run.
   - In the flat list compact still needs 81 px per row, because the topic path stays.
 - Hurts: Lead and Manager, the people who need many rows.
 - Evidence: parts:109, 120-129, 154-172, 188.
@@ -140,7 +140,9 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 - Hurts: everyone who compares runs, mostly at 1280x720.
 - Evidence: parts:109 (`max-w-[240px]` with `pl-16`), 145; `list-scrolled-1440.png`.
 - Principle: visual hierarchy, information density.
-- Do: put build on the line of the code; scenario at most 2 lines with a tooltip; give it the spare width; indent 64 to about 36 px. My estimate, not measured: about 60 px per row, so 6 to 7 rows at 1440. Nothing is removed. Also let the user drag column widths, as on Test cases (`column-resizer.tsx` exists).
+- Even a run with a short scenario is 87 px high, because Plan (number, title, pill) and Tester (name, tested date, due date) also stack three lines.
+- Do: build on the line of the code; plan pill on the line of the document number; tested and due date on one line; scenario at most 2 lines with a tooltip and the spare width; indent 64 to about 36 px. My estimate, not measured: 64 to 76 px for most rows, so about 6 rows at 1440 instead of 4. Nothing is removed.
+- Columns can be shown, hidden and pinned, but not resized or reordered. Let the user drag widths, as on Test cases (`column-resizer.tsx` exists). Reordering is not worth building for six columns.
 - Size: small, web only; needs a picture for approval.
 
 **L6. Search finds less than people expect (from about 50 runs).**
@@ -180,22 +182,24 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 
 ## 6. Minor
 
-1. "+N more" lets you remove a folded filter but not change it; a visible chip can be changed. Two chips stay visible, the rest fold (bar:45, 167; `list-more-filters.png`).
-2. All 59 plan names in the Plan menu are cut without a tooltip, so "1.1.8 regr…" repeats; the menu is 288 px wide (`value-menu.tsx:72`; `list-plan-menu.png`).
-3. The Tester menu is alphabetical and 11 of its 31 lines have 0 runs (viewers, developers, leads). Of the first 8 lines, all you see without scrolling, 6 are zeros. Put people with runs first.
-4. Topic takes one value, the other menus take several (page:213). Nothing says so; the ticks look the same.
-5. The Tester list of New test run has 31 people in a plain list without search and includes viewers. The server only checks that the person is active (`user-refs.ts:61`), so a run can be given to someone who cannot record results [C]. The form defaults to the lead who creates it.
-6. Two of three items in the row menu repeat links that are already in the row (parts:227). Only "Copy link" is new. "Open report", "Rerun" and "Edit" are only on the run page.
-7. If the group totals fail to load, the header shows the number of rows on the page as if it were the total: "Accessibility 25" instead of 38, with no message (`run-group-layout.ts:71-76`; `list-groups-error.png`).
-8. `?page=999` shows an empty table while the footer says "3001–3001 … Page 121 of 121". Happens with an old link after runs are deleted (`paging-footer.tsx:40`).
-9. Changing the grouping keeps the page number, so page 40 shows other runs (page:442). Grouping is kept per browser and not in the URL, so a shared link with `page=` can show a colleague different runs.
-10. The footer already says "26–50, Page 2" while page 1 is still shown, and the spinner is at the top of the table, out of view when you pressed Next at the bottom (`list-controls.tsx:139`).
-11. CSV: no scenario, release, remark or link to the run, although the scenario tells runs apart (`runs-csv.ts:10-33`). For 2.6 s the only feedback is a grey button; no "saved" message.
-12. "Choose a suite to filter its cases." is English in Thai (`new-run-form.tsx:228`; `list-new-run-th.png`).
-13. Keyboard: after picking a field in "+ Filter" the focus falls to the page body, and the first Tab goes to the back button, the second to the search box. Typing "tester" and Enter does nothing. The list says `role="menu"` but arrow keys do not move (bar:262-269) [V]. This bar is shared, so one fix helps every list.
-14. Screen reader: the table has no name; group rows are plain rows, so level and "belongs to" are not announced; "Actions for RUN-34" repeats when several plans have a RUN-34. The 77 links and buttons per page make Tab slow. 40 Tabs to the first run without the skip link.
-15. Export CSV has the same weight and place as View and stands before it, although it is rarely used. It could move into a "⋯" menu, or stay with a quieter style.
-16. Runs without any result and with only blocked cases differ as "—" and "0.0%". Correct, but no hint explains it.
+All are small and web only, unless noted. At the end of each: how it was checked, who it hurts, principle.
+
+- **m1.** "+N more" lets you remove a folded filter but not change it; a visible chip can be changed. Two chips stay visible, the rest fold (bar:45, 167; `list-more-filters.png`). *[V] Everyone who filters; efficiency of use.*
+- **m2.** All 59 plan names in the Plan menu are cut without a tooltip, so "1.1.8 regr…" repeats; the menu is 288 px wide (`value-menu.tsx:72`; `list-plan-menu.png`). *[V] Lead, Manager; recognition.*
+- **m3.** The Tester menu is alphabetical and 11 of its 31 lines have 0 runs (viewers, developers, leads). Of the first 8 lines, all you see without scrolling, 6 are zeros. Put people with runs first. *[V] Lead, Manager; order by relevance.*
+- **m4.** Topic takes one value, the other menus take several (page:213). Nothing says so; the ticks look the same. *[V] Lead, Manager; consistency.*
+- **m5.** The Tester list of New test run has 30 people in a plain list without search and includes viewers. The server only checks that the person is active (`user-refs.ts:61`), so a run can be given to someone who cannot record results [C]. The form defaults to the lead who creates it. *Lead; error prevention.*
+- **m6.** Two of three items in the row menu repeat links that are already in the row (parts:227). Only "Copy link" is new. "Open report", "Rerun" and "Edit" are only on the run page. *[V] Lead, Tester; efficiency of use.*
+- **m7.** If the group totals fail to load, the header shows the number of rows on the page as if it were the total: "Accessibility 25" instead of 38, with no message (`run-group-layout.ts:71-76`; `list-groups-error.png`). *[V, failure simulated] Everyone; honest system status.*
+- **m8.** `?page=999` shows an empty table while the footer says "3001–3001 … Page 121 of 121". Happens with an old link after runs are deleted (`paging-footer.tsx:40`). *[V] Everyone with an old link; system status.*
+- **m9.** Changing the grouping keeps the page number, so page 40 shows other runs (page:442). Grouping is kept per browser and not in the URL, so a shared link with `page=` can show a colleague different runs. *[V] Everyone who shares links; consistency.*
+- **m10.** The footer already says "26–50, Page 2" while page 1 is still shown, and the spinner is at the top of the table, out of view when you pressed Next at the bottom (`list-controls.tsx:139`). *[V] Everyone; system status.*
+- **m11.** CSV: no scenario, release, remark or link to the run, although the scenario tells runs apart (`runs-csv.ts:10-33`). For 2.6 s the only feedback is a grey button; no "saved" message. *[V] Manager, Executive; feedback.*
+- **m12.** "Choose a suite to filter its cases." is English in Thai (`new-run-form.tsx:228`; `list-new-run-th.png`). *[V] Thai users; consistency.*
+- **m13.** Keyboard: after picking a field in "+ Filter" the focus falls to the page body, and the first Tab goes to the back button, the second to the search box. Typing "tester" and Enter does nothing. The list says `role="menu"` but arrow keys do not move (bar:262-269) [V]. This bar is shared, so one fix helps every list. *Keyboard users; WCAG 2.4.3 focus order.*
+- **m14.** Screen reader: the table has no name; group rows are plain rows, so level and "belongs to" are not announced; "Actions for RUN-34" repeats when several plans have a RUN-34. The 77 links and buttons per page make Tab slow. 40 Tabs to the first run without the skip link. *Screen reader and keyboard users; WCAG 1.3.1. [V for names and counts; not tried with a screen reader]*
+- **m15.** Export CSV has the same weight and place as View and stands before it, although it is rarely used. It could move into a "⋯" menu, or stay with a quieter style. *Everyone; visual hierarchy. A matter of balance, low priority.*
+- **m16.** Runs without any result and with only blocked cases differ as "—" and "0.0%". Correct, but no hint explains it. *[C] Executive; help in place.*
 
 ## 7. Options for the two most important problems
 
@@ -221,15 +225,16 @@ Not looked at as defects because the data causes them: repeated scenario texts, 
 
 ## 8. Order of work I would propose
 
-1. **Small, web only:** L8 close guard, fixed button, plan prefilled; scroll to top after Next; L2 tested count; L4 compact; tooltips; Minor 7, 8, 12, 13.
+1. **Small, web only, no new look:** L8 close guard, fixed button, plan prefilled; scroll to top after Next; tooltips; m7, m8, m12, m13; in compact rows, let long names break or be cut so that the table fits again.
 2. **Small, API:** L6 search.
-3. **Needs a picture and approval:** L1 quick views and Release (A), L3 overview (A), L5 row layout, L7 sort.
+3. **Needs a picture and approval:** L1 quick views and Release (A), L3 overview (A), L2 tested count and run state, L4 and L5 row layout together, L7 sort.
 4. **Ask the owner:** "Has NG" (board 2A), ticking several runs (6C), sort by last result (X49).
 
-If more columns come later (release, due date, state, time), the 982 px at 1280 are already full. So let L5 and column widths come first, and add new columns switched off by default under View.
+If more columns come later (release, due date, state, time), 1280 has only about 100 px to spare (the column minimums add up to about 874 of 982 px). So let L5 and column widths come first, and add new columns switched off by default under View.
 
 ## 9. Not checked
 
+- The part about roles, workflow and scale has its own notes in this folder (release and overdue filters, "Collapse all" and the release preset appear there too; count them once).
 - Real screen reader, zoom at 200%, phones, print. Handing a run to a viewer was read in the code, not submitted.
 - The list with sign-offs or environment lists (not in the test data).
 - Data of real teams: whether a project really reaches 3,000 runs is unknown; M (300) is the likelier size.
