@@ -481,6 +481,7 @@ describe('what a change leaves alone', () => {
     expectBody(
       await c.as.lead.patch(`/app-versions/${v.id}`, {
         targetOn: '2027-06-30',
+        reason: 'The store review takes longer',
         updatedAt: v.updatedAt,
       }),
       200,

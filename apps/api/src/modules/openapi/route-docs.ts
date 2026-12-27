@@ -2108,7 +2108,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Change an app version',
     notes:
-      'Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first. Releasing a version changes no model. The release date cannot be cleared while models are supported since it (409 `CATALOG_VERSION_SUPPORTED`). A retired version is restored before it is edited.',
+      'Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first. Releasing a version changes no model. The release date cannot be cleared while models are supported since it (409 `CATALOG_VERSION_SUPPORTED`). A retired version is restored before it is edited. A changed `targetOn` needs a `reason`, also when the version is released (422 `CATALOG_REASON_REQUIRED`).',
     success: 200,
     response: 'AppVersionDTO',
   },

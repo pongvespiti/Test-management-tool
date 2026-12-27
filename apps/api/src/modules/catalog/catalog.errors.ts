@@ -229,6 +229,9 @@ export const versionNotReleased = (name: string) =>
 export const reasonRequired = () =>
   unprocessable(CATALOG_ERRORS.reasonRequired, 'This change of the app support needs a reason');
 
+export const targetReasonRequired = () =>
+  unprocessable(CATALOG_ERRORS.reasonRequired, 'A new planned release date needs a reason');
+
 /** An app support save; who and when = those of the newest of the stale models. */
 export const appSupportChanged = (appSupports: CatalogStaleAppSupportDTO[]) => {
   const newest = appSupports.reduce((a, b) => (b.changedAt > a.changedAt ? b : a));

@@ -44,6 +44,7 @@ export class AppVersionsController {
     CATALOG_ERRORS.versionRetired,
     CATALOG_ERRORS.versionTaken,
     CATALOG_ERRORS.versionSupported,
+    CATALOG_ERRORS.reasonRequired,
   )
   update(
     @CurrentUser() me: AuthUser,

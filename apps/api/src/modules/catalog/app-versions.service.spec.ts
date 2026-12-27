@@ -77,6 +77,56 @@ describe('AppVersionsService', () => {
     expect(changes.recordChange).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['not released', {}],
+    ['released', { releasedOn: released }],
+  ])('needs a reason for a new planned date of a version that is %s', async (_, row) => {
+    stored(appVersionRow(1, '1.1', row));
+    await expect(
+      service.update(me, 1, { updatedAt, targetOn: '2027-04-14', note: 'x' }),
+    ).rejects.toMatchObject({
+      status: 422,
+      code: 'CATALOG_REASON_REQUIRED',
+      message: 'A new planned release date needs a reason',
+    });
+    expect(mock.db.appVersion.update).not.toHaveBeenCalled();
+    expect(changes.recordChange).not.toHaveBeenCalled();
+  });
+
+  it('asks for the reason last, after every other refusal', async () => {
+    const change = { updatedAt, targetOn: '2027-04-14' };
+    const refusal = async (
+      row: object,
+      input: object,
+      ...more: ReturnType<typeof appVersionRow>[]
+    ) => {
+      stored(appVersionRow(1, '1.1', row), ...more);
+      return service.update(me, 1, { ...change, ...input }).catch((e: { code: string }) => e.code);
+    };
+    const old = '2026-01-01T00:00:00.000Z';
+    expect(await refusal({}, { updatedAt: old })).toBe('CATALOG_CHANGED');
+    expect(await refusal({ retiredAt: new Date() }, {})).toBe('CATALOG_VERSION_RETIRED');
+    expect(await refusal({}, { name: '1.2' }, appVersionRow(2, '1.2'))).toBe(
+      'CATALOG_VERSION_TAKEN',
+    );
+    expect(
+      await refusal({ releasedOn: released, sinceSupports: [model(1)] }, { releasedOn: null }),
+    ).toBe('CATALOG_VERSION_SUPPORTED');
+  });
+
+  it.each([
+    ['name', { name: '1.3' }],
+    ['release date', { releasedOn: '2026-01-10' }],
+    ['note', { note: 'x' }],
+    ['note beside the same planned date', { note: 'x', targetOn: '2027-03-31' }],
+  ])('needs no reason for a new %s', async (_, input) => {
+    const row = appVersionRow(1, '1.1');
+    if ('name' in input) stored(row, null, row);
+    else stored(row, row);
+    await expect(service.update(me, 1, { updatedAt, ...input })).resolves.toBeDefined();
+    expect(mock.db.appVersion.update).toHaveBeenCalledTimes(1);
+  });
+
   it('writes only the values sent, with a history row for each that changes', async () => {
     const row = appVersionRow(1, '1.1');
     stored(row, row);

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  appVersionEditNeedsReason,
   appVersionHistoryChanges,
   appVersionHistoryValues,
   appVersionRetiredChange,
@@ -22,7 +23,13 @@ import {
 } from './catalog-change-rows.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { assertVersionUnused } from './catalog-usage.js';
-import { recordChanged, versionRetired, versionSupported, versionTaken } from './catalog.errors.js';
+import {
+  recordChanged,
+  targetReasonRequired,
+  versionRetired,
+  versionSupported,
+  versionTaken,
+} from './catalog.errors.js';
 import { lockAppVersions } from './catalog.queries.js';
 
 /** The versions of the app. Every write takes `lockAppVersions` first and leaves a history row. */
@@ -66,7 +73,7 @@ export class AppVersionsService {
     });
   }
 
-  /** Changes the values sent; a change that changes nothing writes nothing. */
+  /** Changes the values sent, a new planned date with a reason; no change writes nothing. */
   async update(
     me: AuthUser,
     id: number,
@@ -87,6 +94,9 @@ export class AppVersionsService {
         versionModels(row.sinceSupports),
       );
       if (blockers.length > 0) throw versionSupported(row.name, blockers);
+      if (!reason && appVersionEditNeedsReason(dateOnly(row.targetOn)!, next.targetOn)) {
+        throw targetReasonRequired();
+      }
       const [first, ...others] = appVersionHistoryChanges(versionValues(row), next).map(
         (change): CatalogChangeRow => ({
           ...versionSubject(row),

@@ -54,7 +54,10 @@ const noteSchema = textSchema(CATALOG_LIMITS.maxRemark)
   .nullable()
   .optional();
 
-/** An empty reason is none; whether one is needed is a rule (`appSupportChange`), not the schema. */
+/**
+ * An empty reason is none; whether one is needed is a rule (`appSupportChange`,
+ * `appVersionEditNeedsReason`), not the schema.
+ */
 const optionalReason = textSchema(CATALOG_LIMITS.maxReason)
   .transform((v) => (v === '' ? undefined : v))
   .optional();

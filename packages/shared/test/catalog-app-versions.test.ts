@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  appVersionEditNeedsReason,
   appVersionForReleaseName,
   appVersionInUseDetails,
   appVersionSortKey,
@@ -112,6 +113,15 @@ describe('clearing the release date', () => {
     expect(releaseDateBlockers('2026-01-01', '2026-02-01', [model])).toEqual([]);
     expect(releaseDateBlockers('2026-01-01', undefined, [model])).toEqual([]);
     expect(releaseDateBlockers(null, null, [model])).toEqual([]);
+  });
+});
+
+describe('the reason of an edit', () => {
+  it('is needed only when the planned release moves', () => {
+    expect(appVersionEditNeedsReason('2027-01-20', '2027-02-03')).toBe(true);
+    expect(appVersionEditNeedsReason('2027-01-20', '2027-01-06')).toBe(true);
+    expect(appVersionEditNeedsReason('2027-01-20', '2027-01-20')).toBe(false);
+    expect(appVersionEditNeedsReason('2027-01-20', undefined)).toBe(false);
   });
 });
 

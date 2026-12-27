@@ -287,6 +287,51 @@ describe('editing', () => {
     expect(new Set(rows.slice(0, 3).map((r) => r.operationId)).size).toBe(1);
   });
 
+  it('needs a reason for a new planned date, also of a released version', async () => {
+    const open = await c.addVersion('6.5');
+    const out = await c.addVersion('6.6', { releasedOn: PAST });
+    for (const v of [open, out]) {
+      for (const reason of [undefined, '', '   ']) {
+        const res = await refused(
+          () => patch(v.id, { targetOn: '2027-04-14', note: 'not saved', reason }),
+          422,
+          'CATALOG_REASON_REQUIRED',
+        );
+        expect((res.body as { error: { message: string } }).error.message).toBe(
+          'A new planned release date needs a reason',
+        );
+      }
+      expect(await c.version(v.id)).toEqual(v);
+      // The rest is changed without one, also beside the same planned date.
+      for (const change of [{ name: `${v.name}.0` }, { releasedOn: PAST }, { note: 'n' }]) {
+        expectBody(await patch(v.id, { ...change, targetOn: TARGET }), 200);
+      }
+      const moved = expectBody<AppVersionDTO>(
+        await patch(v.id, { targetOn: '2027-04-14', reason: 'Store review' }),
+        200,
+      );
+      expect(moved.targetOn).toBe('2027-04-14');
+      expect((await rowsOf(v.id)).at(-1)?.[3]).toBe('Store review');
+    }
+  });
+
+  it('asks for the reason after every other refusal', async () => {
+    const targetOn = '2027-04-14';
+    const v = await c.addVersion('6.7', { releasedOn: PAST });
+    const model = await c.addModel('RSN**A');
+    await c.plan([model.id], 'supported', v.id);
+    const stale = { targetOn, updatedAt: '2026-01-01T00:00:00.000Z' };
+    await refused(() => c.as.lead.patch(`/app-versions/${v.id}`, stale), 409, 'CATALOG_CHANGED');
+    await refused(() => patch(v.id, { targetOn, name: '6.4.0' }), 409, 'CATALOG_VERSION_TAKEN');
+    await refused(
+      () => patch(v.id, { targetOn, releasedOn: null }),
+      409,
+      'CATALOG_VERSION_SUPPORTED',
+    );
+    expectBody(await c.as.lead.post(`/app-versions/${v.id}/retire`), 200);
+    await refused(() => patch(v.id, { targetOn }), 422, 'CATALOG_VERSION_RETIRED');
+  });
+
   it('writes nothing when nothing changes', async () => {
     const v = await c.addVersion('6.1');
     const before = await rowsOf(v.id);

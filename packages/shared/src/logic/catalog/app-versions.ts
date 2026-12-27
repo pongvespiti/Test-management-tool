@@ -90,6 +90,17 @@ export function releaseDateBlockers<M extends AppVersionModelRefDTO>(
 }
 
 /**
+ * Whether an edit of a version needs a reason: only when it moves the planned release, also of a
+ * version that is released already. `next` undefined = not changed. Adding a version needs none.
+ */
+export function appVersionEditNeedsReason(
+  currentTargetOn: string,
+  nextTargetOn: string | undefined,
+): boolean {
+  return nextTargetOn !== undefined && nextTargetOn !== currentTargetOn;
+}
+
+/**
  * What keeps a version from being deleted, else null. `models` = those supported since it or
  * planned for it, retired ones included.
  */
