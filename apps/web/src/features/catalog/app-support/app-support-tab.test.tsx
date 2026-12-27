@@ -89,11 +89,16 @@ describe('tab Status and app plan', () => {
     const timeline = await card('Timeline by app version');
     const stops = await within(timeline).findAllByTestId('timeline-stop');
     expect(stops.map((s) => s.textContent)).toEqual([
-      '1.1.6Released Sep 15Not supported in the app yet',
+      '1.1.6Released Sep 15',
       '1.1.7Released Dec 11First plan Dec 1Today',
-      '1.1.8Target Jan 21, 2027Plan: supported from 1.1.83Moved earlier Dec 21',
+      '1.1.8Target Jan 21, 20273Moved earlier Dec 21',
       '1.1.9Target Mar 31, 20272Moved later Dec 2',
     ]);
+    expect(
+      within(timeline)
+        .getAllByTestId('timeline-segment')
+        .map((s) => s.textContent),
+    ).toEqual(['Not supported in the app yet', 'Plan: supported from 1.1.8']);
     expect(within(timeline).getByText('The numbers match the table below.')).toBeInTheDocument();
   });
 
@@ -179,10 +184,10 @@ describe('tab Status and app plan', () => {
     expect(app).toHaveTextContent('Not set');
     expect(app).not.toHaveTextContent('Target date');
     expect(await screen.findByText('No changes yet')).toBeInTheDocument();
-    const stops = await within(await card('Timeline by app version')).findAllByTestId(
-      'timeline-stop',
+    const bar = await within(await card('Timeline by app version')).findAllByTestId(
+      'timeline-segment',
     );
-    expect(stops[0]).toHaveTextContent('Not set');
+    expect(bar.map((s) => s.textContent)).toEqual(['Not set']);
   });
 
   it('leaves the timeline out while there is no version at all', async () => {

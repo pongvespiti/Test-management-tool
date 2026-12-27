@@ -242,9 +242,14 @@ effect list all use it; the request never says what kind it is.
     counted for the last two, and stand in the run only when named). Evenly spaced in version order, scrolling inside
     the card; each says Released or Target with the date. Today stands right after the last released version of the run,
     before the first when none is released.
-    - Planned: "Not supported in the app yet" at the start, a band from the planned version to the end with "Plan:
-      supported from 1.1.8". Supported: the band from the since version, "Supported from 1.1.7". Not planned and Not set
-      have no band and say it in words. With no version at all the card is left out.
+    - Look 1, the colour bar (owner, 2026-12-24; `docs/mockups/drafts/app-timeline/`): names and dates above one bar over
+      all versions, the changes below it. Every colour has its words, and an icon when supported or planned:
+      - Planned: grey "Not supported in the app yet", then blue with a calendar "Plan: supported from 1.1.8". It stays
+        blue when the version is out, until the support is confirmed.
+      - Supported: grey "Not supported before 1.1.7", then green with a check "Supported from 1.1.7".
+      - Not planned and Not set: one grey bar with those words. With no version at all the card is left out.
+      - The line of Today reaches into the bar only where two colours meet, else it ends above it, so it never cuts
+        through words. The words stay in sight while a long run is scrolled.
     - A change that set a version has its number, kind and date under that version (several stack), the newest in bold,
       and "The numbers match the table below." A version is found by its id and shown with its name of today. A deleted
       version is not on the timeline; its row keeps its number and old name in the table.
