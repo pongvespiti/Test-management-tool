@@ -9,6 +9,7 @@ const d = require('./drive.cjs');
 const lang = (process.argv[2] || 'en').toLowerCase();
 const L = {
   en: {
+    result: 'Result of step 2',
     ng: /NG/,
     logDefect: /^Log defect 2/,
     stepTag: 'Step 2 (NG)',
@@ -24,11 +25,12 @@ const L = {
     note: /What was different\?/,
   },
   th: {
+    result: 'ผลของขั้นตอนที่ 2',
     ng: /NG/,
     logDefect: /^แจ้ง defect 2/,
     stepTag: 'ขั้นตอนที่ 2 (NG)',
-    expected: 'หน้าจอที่คาดไว้',
-    actual: 'หน้าจอที่เกิดจริง',
+    expected: 'หน้าจอที่คาดหวัง',
+    actual: 'หน้าจอจริง',
     attach: /ไฟล์แนบ \(เลือก \d+\)/,
     title: 'ชื่อเรื่อง',
     severity: 'ความรุนแรง',
@@ -78,7 +80,7 @@ const check = (name, ok, detail = '') => {
     await d.shot(page, `${tag}-1-run-before`);
     // Judge step 2 as NG with a note (the real controls: result group of step 2, note box).
     await page
-      .getByRole('group', { name: 'Result of step 2' })
+      .getByRole('group', { name: L.result })
       .getByRole('button', { name: L.ng })
       .click();
     const note = `Unit missing from the list ${Date.now()}`;

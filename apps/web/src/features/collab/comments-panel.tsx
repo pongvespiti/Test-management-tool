@@ -2,7 +2,7 @@
 
 import type { CommentEntityType } from '@tmt/shared';
 import { ArrowRight, MessageSquare, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { QueryState } from '@/components/common/error-alert';
 import { IconButton } from '@/components/common/icon-button';
@@ -41,6 +41,8 @@ export function CommentsPanel({
   const create = useCreateComment(projectId);
   const remove = useDeleteComment(projectId);
   const [body, setBody] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  const send = useRef<HTMLButtonElement>(null);
   const list = comments.data ?? [];
 
   const submit = async () => {
@@ -49,6 +51,9 @@ export function CommentsPanel({
     try {
       await create.mutateAsync({ entityType, entityId, body: text });
       setBody('');
+      // Sending switches the button off, which drops its focus; a person who went on keeps theirs.
+      const focused = document.activeElement;
+      if (focused === document.body || focused === send.current) box.current?.focus();
     } catch (err) {
       notifyError(err, 'Could not add the comment');
     }
@@ -120,6 +125,7 @@ export function CommentsPanel({
       {canComment && (
         <div className="flex flex-col gap-1.5">
           <Textarea
+            ref={box}
             aria-label={t('Add a comment')}
             placeholder={
               sendStyle ? t('Write a comment…') : t('Add a comment… (Ctrl+Enter to send)')
@@ -142,6 +148,7 @@ export function CommentsPanel({
               </span>
             )}
             <Button
+              ref={send}
               size="sm"
               onClick={() => void submit()}
               loading={create.isPending}

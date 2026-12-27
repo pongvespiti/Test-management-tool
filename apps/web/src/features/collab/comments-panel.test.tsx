@@ -72,6 +72,8 @@ describe('CommentsPanel', () => {
     await user.type(box, 'Looks good');
     await user.click(screen.getByRole('button', { name: 'Comment' }));
     await waitFor(() => expect(box).toHaveValue(''));
+    // The button is off now and would drop the focus to the top of the page.
+    expect(box).toHaveFocus();
     await user.type(box, 'Second note{Control>}{Enter}{/Control}');
     await waitFor(() => expect(api.find('POST', '/projects/3/comments')).toHaveLength(2));
     expect(api.find('POST', '/projects/3/comments').map((c) => c.body)).toEqual([
