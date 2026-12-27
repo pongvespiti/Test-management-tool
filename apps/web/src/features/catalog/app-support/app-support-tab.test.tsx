@@ -114,6 +114,15 @@ describe('tab Status and app plan', () => {
     expect(rows[3]).toHaveTextContent('Not plannedEntered at the start.');
   });
 
+  it('shows when a version came out in place of its target, also when it came early', async () => {
+    const early = makeVersion(8, '1.1.8', { targetOn: '2027-01-21', releasedOn: '2026-12-15' });
+    open(makeModel({ appSupport: makeSupport('planned', early) }));
+    const app = await card('App support');
+    expect(app).toHaveTextContent('Release dateDec 15, 2026, 7 days ago');
+    expect(app).not.toHaveTextContent('Target date');
+    expect(app).not.toHaveTextContent('Jan 21, 2027');
+  });
+
   it('asks before it confirms a released plan, naming the model, with no reason field', async () => {
     const out = makeModel({
       appSupport: makeSupport('planned', V7, '2026-12-05T00:00:00.000Z'),

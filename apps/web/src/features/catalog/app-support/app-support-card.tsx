@@ -12,10 +12,10 @@ import { todayHere } from '../set-form-model';
 import { AppSupportPill } from './app-support-pill';
 import { appSupportText } from './app-support-texts';
 
-/** "Jan 20, 2027, in 30 days": how far away the planned release of a version is. */
-function targetText(targetOn: string, t: TFunction): string {
-  const date = formatDate(targetOn);
-  const days = calendarDaysBetween(todayHere(), targetOn);
+/** "Jan 20, 2027, in 30 days": how far away a day is. */
+function dayText(day: string, t: TFunction): string {
+  const date = formatDate(day);
+  const days = calendarDaysBetween(todayHere(), day);
   if (days === 0) return t('{date}, today', { date });
   const count = pluralize(Math.abs(days), 'day');
   return days > 0
@@ -71,8 +71,12 @@ export function AppSupportCard({
         </div>
       )}
       <CardFacts>
-        {support?.status === 'planned' && version && (
-          <CardFact name={t('Target date')}>{targetText(version.targetOn, t)}</CardFact>
+        {/* A version that is out has no target any more: it may have come early or late. */}
+        {out && version?.releasedOn ? (
+          <CardFact name={t('Release date')}>{dayText(version.releasedOn, t)}</CardFact>
+        ) : (
+          support?.status === 'planned' &&
+          version && <CardFact name={t('Target date')}>{dayText(version.targetOn, t)}</CardFact>
         )}
         <CardFact name={t('Applies to')}>
           {appliesTo(classesInUse(model.classes).length, t)}

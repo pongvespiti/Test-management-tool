@@ -34,6 +34,7 @@ export const TH_CATALOG_APP_SUPPORT: Readonly<Record<string, string>> = {
   'Choose version': 'เลือกเวอร์ชัน',
   'Confirm support': 'ยืนยันว่ารองรับแล้ว',
   'Target date': 'กำหนดออก',
+  'Release date': 'วันที่ออก',
   '{date}, today': '{date}, วันนี้',
   '{date}, in {days}': '{date}, อีก {days}',
   '{date}, {days} ago': '{date}, {days}ที่แล้ว',
