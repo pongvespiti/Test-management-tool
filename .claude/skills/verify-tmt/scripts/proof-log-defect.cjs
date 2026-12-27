@@ -79,10 +79,7 @@ const check = (name, ok, detail = '') => {
     await d.go(page, `/projects/${pid}/runs/${run.id}?case=${rc.id}`, 2500);
     await d.shot(page, `${tag}-1-run-before`);
     // Judge step 2 as NG with a note (the real controls: result group of step 2, note box).
-    await page
-      .getByRole('group', { name: L.result })
-      .getByRole('button', { name: L.ng })
-      .click();
+    await page.getByRole('group', { name: L.result }).getByRole('button', { name: L.ng }).click();
     const note = `Unit missing from the list ${Date.now()}`;
     await page.locator('#step-note-1').fill(note);
     await d.shot(page, `${tag}-2-step2-ng`);
@@ -151,13 +148,11 @@ const check = (name, ok, detail = '') => {
     const dlg2 = page.getByRole('dialog').first();
     await dlg2.getByText(L.attach).waitFor();
     const before = (await q('run_case', rc.id)).filter((x) => x.stepIndex === 1).length;
-    await dlg2
-      .getByLabel(L.addFile)
-      .setInputFiles({
-        name: 'extra.png',
-        mimeType: 'image/png',
-        buffer: d.tinyPng([40, 40, 200]),
-      });
+    await dlg2.getByLabel(L.addFile).setInputFiles({
+      name: 'extra.png',
+      mimeType: 'image/png',
+      buffer: d.tinyPng([40, 40, 200]),
+    });
     await page.waitForTimeout(2500);
     check(
       'added file is saved as step evidence at once',
