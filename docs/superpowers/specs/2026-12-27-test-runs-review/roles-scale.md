@@ -29,3 +29,12 @@ Checked after the first pass (LARGE, SQL agrees):
 - Dashboard "Due soon & overdue": 10 of 77 (1.1.8), 10 of 161 (1.1.7), no link to the rest.
 - 214 ms of the grouped list is almost all `localeCompare(..., options)` in run-groups.ts:27: 207 ms for 3,000 rows, 3.3 ms with one shared Intl.Collator.
 - Stubbing /plans (2 MB) did not change the first row (1.21 s both, 5 loads): waste, not a felt delay here.
+
+Proved with my own temporary run in MID (deleted again):
+- Edit test run accepts a developer or a viewer as tester (200) and tells them "given to you"; Team refuses the same person (422). A tester may hand any run to anyone through Edit, but gets 403 on Team's assign. A manager may assign on Team but gets 403 on Edit and sees no assign button on the run page.
+- "Assign to" on 18 cases: no notification at all; My work shows them, the list's "Tester: Me" does not.
+- Re-run from the run page has no Build field and silently keeps the old build and drops the due date; the plan page's re-run form has the Build field.
+- Edit then Back 2.5 s after the list loaded: the list still shows the old scenario.
+- Date preset "This release (1.1.8)" returns 994 runs: 525 of 1.1.8 and 469 of 1.1.7; 26 runs of 1.1.8 are missing.
+- "Collapse all" on LARGE leaves ONE row (header says 56 sub topics).
+- Run page: 3,383 px of blank page below the panes on the big run at 1440, 5,347 at 1280, 629 on the small demo run. Cause: hidden file input, position absolute, pane not `relative`; adding `relative` in the browser gives 1,121 px.
