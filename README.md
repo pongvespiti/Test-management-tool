@@ -123,7 +123,7 @@ pattern of a project at any time under **Settings → General**.
   login rate limit and lock-out, forced password change for initial/reset passwords.
 - API tokens (hash stored, shown once) for automation; they cannot reach session-only endpoints.
 - Integration secrets (Jira token) are encrypted with `APP_SECRET`.
-- Project roles (viewer · manager · tester · lead) enforced on every route; administrators manage users.
+- Project roles (viewer · manager · developer · tester · lead) enforced on every route; administrators manage users.
 - Technician accounts reach only the test stand routes (403 `TECHNICIAN_NOT_ALLOWED` elsewhere) and
   cannot be project members.
 

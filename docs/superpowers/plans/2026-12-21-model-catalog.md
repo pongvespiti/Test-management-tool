@@ -280,21 +280,21 @@ The rules, the order of the suggestions, "clean" and "Check again" are in sectio
 
 ## 5. Who may do what
 
-| Action                                                        | Admin | Lead or manager of any project | Server team           | Tester of any project | Developer, viewer     |
-| ------------------------------------------------------------- | ----- | ------------------------------ | --------------------- | --------------------- | --------------------- |
-| Read the catalog                                              | yes   | yes                            | yes                   | yes                   | yes                   |
-| Edit models, classes, sets, spec, functions and sizes, import | yes   | yes                            | no                    | no                    | no                    |
-| Change to Final with change points, Back to Develop           | yes   | yes                            | no                    | no                    | no                    |
-| Edit app versions and app support                             | yes   | yes                            | no                    | no                    | no                    |
-| Approve proposals, decide differences, withdraw results       | yes   | yes                            | no                    | no                    | no                    |
-| Edit server features and where they are on                    | yes   | yes                            | yes                   | no                    | no                    |
-| Propose a set or an ID correction                             | yes   | yes                            | no                    | yes                   | no                    |
-| Record the unit, results and server checks of a run           | yes   | lead of that project           | no                    | in own project        | no                    |
-| Clear a result of a run while the plan is open                | yes   | lead of that project           | no                    | own results           | no                    |
-| See the units of a plan with the reasons                      | yes   | who can read the plan          | who can read the plan | who can read the plan | who can read the plan |
-| Decide which units to test, link an old run to a unit         | yes   | lead of that project           | no                    | no                    | no                    |
-| Set the app version of a release                              | yes   | lead of that project           | no                    | no                    | no                    |
-| Give the server team flag                                     | yes   | no                             | no                    | no                    | no                    |
+| Action                                                        | Admin | Lead or manager of any project  | Server team           | Tester of any project | Developer, viewer     |
+| ------------------------------------------------------------- | ----- | ------------------------------- | --------------------- | --------------------- | --------------------- |
+| Read the catalog                                              | yes   | yes                             | yes                   | yes                   | yes                   |
+| Edit models, classes, sets, spec, functions and sizes, import | yes   | yes                             | no                    | no                    | no                    |
+| Change to Final with change points, Back to Develop           | yes   | yes                             | no                    | no                    | no                    |
+| Edit app versions and app support                             | yes   | yes                             | no                    | no                    | no                    |
+| Approve proposals, decide differences, withdraw results       | yes   | yes                             | no                    | no                    | no                    |
+| Edit server features and where they are on                    | yes   | yes                             | yes                   | no                    | no                    |
+| Propose a set or an ID correction                             | yes   | yes                             | no                    | yes                   | no                    |
+| Record the unit, results and server checks of a run           | yes   | lead of that project            | no                    | in own project        | no                    |
+| Clear a result of a run while the plan is open                | yes   | lead of that project            | no                    | own results           | no                    |
+| See the units of a plan with the reasons                      | yes   | who can read the plan           | who can read the plan | who can read the plan | who can read the plan |
+| Decide which units to test, link an old run to a unit         | yes   | lead of that project            | no                    | no                    | no                    |
+| Set the app version of a release                              | yes   | lead or manager of that project | no                    | no                    | no                    |
+| Give the server team flag                                     | yes   | no                              | no                    | no                    | no                    |
 
 The Server team column is an account with only that flag. Project roles add their own rights: a server team member who is also tester or lead of a project may do what that role may do.
 

@@ -107,7 +107,10 @@ building blocks, `services` the REST client with one React Query hook set per re
 
 ## Data model
 
-Authorisation roles per project: `viewer < manager < tester < lead` (a manager sees the Team page and hands out topics like a lead, but cannot record results); administrators manage users and can see
+Authorisation roles per project: `viewer < manager = developer < tester < lead`. What a role may do is decided only by the matrix in
+`packages/shared/src/logic/permissions.ts`: a lowest role per action (`PERMISSIONS`), or an exact set where the rank does
+not fit (`ROLE_SETS`). A manager sees the Team page, hands out topics, and creates, edits and deletes releases and builds
+like a lead, but records no results; testers manage builds, not releases; a developer works on defects only. Administrators manage users and can see
 every project. The ERD shows ownership (a project owns its data); optional "created by / assigned
 to" links to `User` are omitted for readability.
 
@@ -199,7 +202,7 @@ Reports added later, all computed on request (no stored aggregates):
   run assignment, a topic handed out and a defect set to resolved (retest). Calendar events have no
   event of their own, so `ReminderScheduler` runs `RemindersService.sweepAll` every
   `REMINDER_SWEEP_MINUTES` (0 = off) and finds: runs due soon (2 days) or overdue (to the tester),
-  releases ending or past their end with open plans (to the leads), stand bookings starting soon
+  releases ending or past their end with open plans (to the leads and managers), stand bookings starting soon
   (to the booking's tester), devices held longer than `DEVICE_HELD_REMINDER_DAYS` (to the holder).
   A user listing notifications also gets their own run reminders up to date, so they still appear
   with the sweep off. Each notification has a `dedupe_key`, so a repeated sweep never notifies twice.

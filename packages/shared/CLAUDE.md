@@ -31,6 +31,9 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   tested again; Test again beats No new test, the only place that decides it), `checkCatalogChangePoints` (what is missing;
   the request schemas use the same rules), `catalogReviewValues` (before and after of the history: no `points` = no review,
   empty = nothing changed).
+- App versions and app support (`schemas/catalog-app.ts`, `logic/catalog/`): `app-versions.ts` (the only place that reads a
+  version name; what may be done with a version; `appVersionEditNeedsReason` = a changed planned date), `app-support.ts`
+  (`appSupportChange` = kind of a change and whether it needs a reason), `app-history.ts`.
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).
@@ -45,7 +48,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 - Schemas worth knowing: `deviceTableSchema`, `deviceTableSettingsSchema`, `preferencesSchema`,
   `printSetupSchema` (+ `DEFAULT_PRINT_SETUP`, `resolvePrintSetup`).
 
-Roles: `PROJECT_ROLES` = viewer, manager, developer, tester, lead. `ROLE_RANK` is a rank, but developer ties with manager, so non-linear abilities live in `ROLE_SETS` (`writeDefects`, `commentDefects`); `can()` and `requiredRole()` handle both `PERMISSIONS` and `ROLE_SETS`. Fixing teams: `schemas/defect-teams.ts`, `DefectTeamDTO`, `MAX_DEFECT_TEAMS`.
+Roles: `PROJECT_ROLES` = viewer, manager, developer, tester, lead. `ROLE_RANK` is a rank, but developer ties with manager, so non-linear abilities live in `ROLE_SETS` (`writeDefects`, `commentDefects`, `manageReleases` = manager + lead, `manageBuilds` = tester + manager + lead); never decide with `roleAtLeast` what the matrix has a key for. `requiredRole()` gives one role (`x-min-role`), `requiredRoleText()` all of a set for messages ("manager or lead"). `can()` and both handle `PERMISSIONS` and `ROLE_SETS`. Fixing teams: `schemas/defect-teams.ts`, `DefectTeamDTO`, `MAX_DEFECT_TEAMS`.
 
 Rules: no hard-coded environment values, no company/product/person names in fixtures, tests next
 to every new helper (`pnpm --filter @tmt/shared test`, 186 tests). Colours (R5): `logic/colors.ts` (contrast, readable

@@ -36,7 +36,8 @@ test/                e2e tests (`*.e2e-spec.ts`) + helpers, unit-test fixtures i
 ```
 
 - **Controllers**: one route per method, `@ProjectPermission('<permission>')` on every project
-  route (permission keys and minimum roles are in `PERMISSIONS` of `@tmt/shared`),
+  route (permission keys are in `@tmt/shared`: `PERMISSIONS` with a minimum role, `ROLE_SETS` with
+  an exact set of roles),
   `@AdminOnly()` for administration, `@SessionOnly()` where API tokens must not be accepted,
   `@ApiErrorCodes(...)` listing the domain error codes the route can return.
 - **API reference**: every route has an entry in `src/modules/openapi/route-docs.ts` (section,

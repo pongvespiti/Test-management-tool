@@ -2,8 +2,8 @@
 
 Contract for round 5 of `2026-12-21-model-catalog.md` (sections 3.3, 4.2, 5, 6, 9, 11, 12, 13; acceptance 19, 29;
 ADR-011 decisions 5 and 6). Where this file is more exact, it wins. Pictures:
-`docs/mockups/approved-queue/product-catalog-v4.1/` 1, 4, 4b, 5, 12, and for the list of versions the **draft, not yet
-approved** `docs/mockups/drafts/product-catalog-app-versions/`. Built on rounds 1 to 4; their rules for rights, locking,
+`docs/mockups/approved-queue/product-catalog-v4.1/` 1, 4, 4b, 5, 12, and for the list of versions 4c
+(`v41-4c-app-versions`, approved on 2026-12-24). Built on rounds 1 to 4; their rules for rights, locking,
 history, retire and 409 stay.
 
 After this round everybody can see which models the app supports and in which version the others are planned, a lead or
@@ -13,10 +13,14 @@ The round ships in two pushed slices: **5a** (app versions, app support of a mod
 release link) and **5b** (the board App support plan, confirm after a release, several models at once, app support on AC
 models, menu).
 
-The **layout** of the dialog App versions waits for the owner's approval of the draft. Two API rules come from that
-draft too: a version needs a planned release date, and the reason for a new one is optional (its open question). Both
-are built with this default and may change with his answer. The model tab, the release form and the board do not depend
-on the draft, but versions are added and released only in that dialog.
+**Owner's answers (2026-12-24), worked into the text below:**
+
+1. A changed planned release date of an existing version **needs a reason**, also when the version is released already.
+   Adding a version, and a new released date, note or name alone, need none.
+2. A **project manager** creates, edits and deletes releases like a lead, all fields. Testers keep the builds, and
+   managers may work on them too.
+3. The dialog App versions is approved as drawn in picture 4c.
+4. When the planned version is out, the App support card shows its release date and no longer the target.
 
 ## Not in round 5 (do not show empty places for it)
 
@@ -98,6 +102,9 @@ There is no version compare in `packages/shared` today (only `Intl.Collator` wit
   409 `CATALOG_IN_USE`; releases are given as a count only, because the person may not be a member of those projects. An
   unused retired version can be deleted too. The 409 has `models` (`id`, `code`, `retired`) and `releases` (a number)
   beside the `count` of today's in-use details.
+- **A new planned date needs a reason.** `appVersionEditNeedsReason(currentTargetOn, nextTargetOn)` in shared decides it
+  for the API and the editor: only a `target_on` that is sent and differs. Without one: 422 `CATALOG_REASON_REQUIRED`,
+  "A new planned release date needs a reason", and nothing of the edit is saved.
 - The list counts models in use, the refusals above also count retired models. So a refusal names each model and marks
   the retired ones ("ACU\*\*X, retired"). A retired model is restored before its app support can be changed.
 - **Deleting a model** is not stopped by app support (as with its spec): `assertModelUnused` stays, the app support row
@@ -139,7 +146,7 @@ effect list all use it; the request never says what kind it is.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `GET /app-versions`: by `sort_key`, retired ones included, each with `supportedModels` and `plannedModels` (models in use), `releases` and `used` (anything at all uses it)                                                        | read             |
 | `POST /app-versions` (`name`, `targetOn`, `releasedOn`, `note`)                                                                                                                                                                    | edit             |
-| `PATCH /app-versions/:id` (those, `updatedAt`, optional `reason`), `DELETE`, `POST .../retire`, `.../restore`                                                                                                                      | edit             |
+| `PATCH /app-versions/:id` (those, `updatedAt`, `reason`: required with a new `targetOn`), `DELETE`, `POST .../retire`, `.../restore`                                                                                               | edit             |
 | `GET /catalog/models`, `GET /catalog/models/:id`: each model also has `appSupport` (`status`, `updatedAt`, `version` with `id`, `name`, `targetOn`, `releasedOn`, `retired`; no version for Not planned), the whole null = Not set | read             |
 | `PUT /catalog/app-support` (`models: [{ modelId, updatedAt }]`, `status` or `not_set`, `versionId`, `reason`); answers with the named models as `GET /catalog/models` gives them                                                   | edit             |
 | the release routes take `appVersionId`; `ReleaseDTO` has `appVersionId`                                                                                                                                                            | `manageReleases` |
@@ -160,7 +167,8 @@ effect list all use it; the request never says what kind it is.
   `CATALOG_REASON_REQUIRED`).
 - The version routes: an unknown id in the path is 404 `CATALOG_VERSION_NOT_FOUND`; `PATCH` with an old `updatedAt` is
   409 `CATALOG_CHANGED`; clearing the release date of a used version is 409 `CATALOG_VERSION_SUPPORTED` (details
-  `models`: `id`, `code`, `retired`). Codes the web acts on go into `CATALOG_ERRORS` of `@tmt/shared`.
+  `models`: `id`, `code`, `retired`). Order of checks of a `PATCH`: 404, stale, retired, name taken, clearing the release
+  date, and last the missing reason. Codes the web acts on go into `CATALOG_ERRORS` of `@tmt/shared`.
 - **Confirm sends the models the person saw.** The server never adds "all models planned for V", so a model that was
   planned for V meanwhile is never confirmed silently; it stays in the column.
 - A model already at the target is checked for `updatedAt` and then left alone: no write, no history row.
@@ -178,7 +186,7 @@ effect list all use it; the request never says what kind it is.
   not the keys `name` or `version`), null = Not set. "Moved earlier" or "later" is read from those copies, so a later
   rename rewrites nothing.
 - **Version rows** (`app_version`, `model_id` null): created, updated (one row per changed value: name, target date,
-  release date, note), retired, restored, deleted, with the reason of the edit when one was typed (on each row of that
+  release date, note), retired, restored, deleted, with the reason of the edit when one was given (on each row of that
   edit). Every version row also has the key `versionName` in `before` and `after`, outside the value list of the history
   (`name` there means "English name"), so a row that only changed a date still says which version it was, also after it
   was deleted. A rename is the one row where the two differ (old, new) and reads "Renamed". The other keys are
@@ -207,22 +215,26 @@ effect list all use it; the request never says what kind it is.
   | First plan                          | แผนแรก                              |
   | Moved earlier / Moved later         | เลื่อนให้เร็วขึ้น / เลื่อนออกไป     |
 
-- **Dialog "App versions"** (the draft picture; section 9.1 asked for one): newest first; Version, Planned release,
+- **Dialog "App versions"** (picture 4c; section 9.1 asked for one): newest first; Version, Planned release,
   Released, Models planned, Supported since, Note; Mark as released (opens the editor at Released on), Edit, Retire or
   Restore, and Delete in place of Retire on an unused version; the editor in the row; Add version below (Version and
   Planned release required, Note); History of this list; retired ones in a closed group, with Restore, and Delete when
   unused.
   - A new planned date says what it does before saving ("14 days later than Jan 20, 2027. The new date moves all 4
-    models planned for 1.1.8.") and that none becomes Supported by itself; the Reason field is optional.
+    models planned for 1.1.8.") and that none becomes Supported by itself. Reason is
+    marked required as soon as the planned date differs, and Save stays off without one; for any other change it is
+    optional.
   - The question before Retire names the planned models. A refusal names the models, and releases as a count.
-  - Viewers see the list and its history without any action. In 5a it opens from the App support card; in 5b also from
-    the button of the board.
+  - Viewers see the list and its history without any action. In 5a it opens from the App support card, and for
+    people who may add a version also from the Change plan panel and the release form when there is no version to
+    choose; in 5b also from the button of the board.
   - With something typed, closing, Esc, Cancel, a link, reload and Back ask first (`hooks/use-close-guard.ts`). The
     editor keeps the `updatedAt` of the version as it was opened.
 - **Tab "Status and app plan"** (picture 5) replaces the label "Status"; the address stays `?tab=status`, so links keep
   working. Market status card as now, and:
   - card **App support**: "Planned for 1.1.8", "Supported since 1.1.7", "Not planned" or "Not set"; for a plan the
-    target date with "in 30 days", "today" or "30 days ago", and "1.1.8 is out, confirm support" once it is released;
+    target date with "in 30 days", "today" or "30 days ago"; once the version is out, "1.1.8 is out, confirm support"
+    with the **release date** in place of the target, so a version released early no longer reads as days ahead;
     Applies to: the whole model, all n classes; for editors Change plan (Choose version when Not set), and Confirm
     support when the planned version is out.
   - **Timeline by app version**: one run of versions, from the oldest to the newest of these: the versions that the
@@ -247,7 +259,7 @@ effect list all use it; the request never says what kind it is.
   retired or not), Not planned, and Not set when there is a value; the days line of a move; "This model missed 1.1.8"
   when the planned version is out; Reason, marked required when the rule says so; the last three changes and "See all
   n"; a button that says what it does ("Move to 1.1.9"), off until there is a change and a needed reason.
-  - With no version to choose it says so and offers App versions.
+  - With no version to choose it says so and opens App versions.
   - With something typed, closing, Esc, Cancel, a link, reload and Back ask first (`hooks/use-close-guard.ts`).
   - It keeps the values and `updatedAt` it showed when it opened; a refresh in the background does not replace them, so
     another person's save is met with a 409 and never overwritten.
@@ -259,7 +271,8 @@ effect list all use it; the request never says what kind it is.
   reason. `historySubject` falls back to "Class" today, so it must learn the two new entity types, and `ListHistory`
   must take `app_version`.
 - **Release form:** a select "App version" (None, then the versions not retired, plus the linked one, marked when
-  retired), disabled until the list is there; with no version to choose a line says where they are added. Releases have
+  retired), disabled until the list is there; with no version to choose a line says so and,
+  for a person who may add one, opens App versions; the typed release stays. Releases have
   no `updatedAt`, so the form sends `appVersionId` **only when the select was changed**. When the select is empty and
   the **whole** release name is a version name with the same key as an offered version (`v1.1` = 1.1; no number is taken
   out of a longer text, and `1.1.7(2.0.0)` matches nothing), a line reads "1.1 has this name." with the button **Use
@@ -345,13 +358,24 @@ effect list all use it; the request never says what kind it is.
 | See versions, app support, board, history | yes   | yes                            | yes                                    | 403        |
 | Add and change versions and app support   | yes   | yes                            | 403                                    | 403        |
 
-**The app version of a release** follows the release (`manageReleases`): an admin and a lead of that project set it; a
-manager, tester, developer or viewer of that project gets 403; anybody who is not a member gets 404, leads of other
-projects and the server team included; a technician 403.
+Releases and builds belong to a project, so there the role **in that project** counts. All fields of a release follow
+one right, its app version included:
+
+| Action                                            | Admin | Lead | Manager | Tester | Developer, viewer | Not a member | Technician |
+| ------------------------------------------------- | ----- | ---- | ------- | ------ | ----------------- | ------------ | ---------- |
+| Create, edit, delete a release (`manageReleases`) | yes   | yes  | yes     | 403    | 403               | 404          | 403        |
+| Create, edit, delete a build (`manageBuilds`)     | yes   | yes  | yes     | yes    | 403               | 404          | 403        |
+| Reminder: a release ends soon or is past its end  | no    | yes  | yes     | no     | no                | no           | no         |
+
+- "Not a member" includes the server team, and leads and managers of other projects, who may still edit versions and app
+  support. An admin gets the reminder only as a lead or manager of the project.
+- A manager ranks below a tester, so both rights are exact role sets (`ROLE_SETS` of `packages/shared`), never a lowest
+  role. The guard, `can()` of the web and the receivers of the reminder read that one matrix; messages and the 403 text
+  of the API reference name all roles of the set (`requiredRoleText`).
 
 e2e uses the account lists of `catalog.e2e-spec.ts` (with the lead of an archived project, an account with no project
-and the server team) on every new route, and the project roles on the release routes: a manager changes app support and
-gets 403 on the release.
+and the server team) on every new route, and every project role on the release and build routes: a lead of another project
+changes app support and gets 404 on the release.
 
 ## Acceptance
 
@@ -378,12 +402,11 @@ gets 403 on the release.
 11. A version that a model's history names is deleted: the table keeps its old name and number, the timeline leaves it
     out, and the version's own history still says which version each row was.
 12. A release named `v1.1` offers Use 1.1 and saves nothing by itself. Saving only its description leaves the version as
-    it is, also one that another person set while the form was open. A manager gets 403 on the release and can still
-    edit app support.
+    it is, also one that another person set while the form was open. A manager sets it like a lead; a tester gets 403.
 13. A version that is released or retired while the panel is open gives a message, keeps the reason and saves nothing.
 14. Leaving the panel or the version editor with typed values asks first: close, Esc, Cancel, link, reload and Back.
 15. Every row of the rights table, on the API, for every new route; viewers see no edit control.
-16. The model tab and history rows beside pictures 5 and 12, the panel beside 4b and the dialog beside the draft, in
+16. The model tab and history rows beside pictures 5 and 12, the panel beside 4b and the dialog beside 4c, in
     Thai and English at 1440 and 1280 px; every action works with the keyboard.
 
 ### 5b
@@ -402,26 +425,37 @@ gets 403 on the release.
     with the keyboard and every repeated button names its model; with 300 models a filter or quick view answers within
     200 ms on the test machine, measured and written down.
 
+### 5a, from the owner's answers
+
+24. A new planned date without a reason, or with blanks only, is refused and saves nothing of that edit, also on a
+    released version; with one, every history row of the edit has it. Adding a version, the same planned date sent
+    again, and a new name, released date or note alone need none. An edit that is stale, on a retired version, with a
+    taken name or that clears a used release date gets that answer first.
+25. Every role of the release and build table on create, edit and delete; managers and leads get the release reminders,
+    nobody else.
+26. App versions opens from the App support card, and from Change plan and the release form when there is no version to
+    choose and the person may add one. A planned version that is out shows its release date on the card, not the target.
+
 ## Interpreted, tell the owner
 
 The plan did not settle these; work goes on with the default unless he says otherwise.
 
-1. The list "App versions" is built from a draft picture he has not approved yet. A version must have a planned release
-   date, as drawn.
+1. **Answered 2026-12-24:** the list "App versions" is approved (picture 4c). A version must have a planned release date,
+   as drawn.
 2. A version name is numbers with dots, at most four. `1.1` and `1.1.0` are one version. No "beta" and no build.
 3. A release date cannot be in the future.
 4. A release date cannot be cleared while models are supported since it.
 5. A version with planned models may be retired; its column stays until they are moved. A retired version is not edited:
-   it is restored first (the draft offers only Restore).
+   it is restored first (the picture offers only Restore).
 6. A reason is asked for every change except the first set and the confirm. "A moved app version" in section 3.7 is read
-   as a model moved to another version; a new planned date of a version has a reason field that may stay empty (the open
-   question of the draft).
+   as a model moved to another version; **answered 2026-12-24:** a new planned date of a version needs a
+   reason as well. Read as: also for a version that is released already, and never when a version is added.
 7. A status can be cleared back to Not set, with a reason (ADR-011 decision 5).
 8. An app support has no note field; the reason is in the history.
 9. A new target date is in the version's history only, not in that of each planned model.
-10. The release form offers the matching version with a button and never fills it in by itself. Only a lead of the
-    project or an admin can set it, as for the rest of a release; a manager cannot. It is shown in the release form
-    only.
+10. The release form offers the matching version with a button and never fills it in by itself. **Answered
+    2026-12-24:** a manager of the project sets it like a lead, and creates, edits and deletes releases with all their
+    fields. Read as: the builds of a release and the release reminders too. It is shown in the release form only.
 11. The summary strip shows App support and SW/EEPROM IDs now; "Work to do" comes when its counts exist.
 12. Tick boxes are on the board and on Function support, not on AC models.
 13. Confirm all covers the cards that are shown.

@@ -15,7 +15,11 @@ description: Use when touching authentication, sessions, API tokens, roles, perm
   non-members get 404; admins act as `lead`; technicians (`isTechnician`) only reach routes marked
   `@TechnicianAllowed`.
 - Single matrix: `packages/shared/src/logic/permissions.ts` (`PERMISSIONS` min-role keys +
-  `ROLE_SETS` for fixed sets such as Make/Check/Approve). Server guards and UI both use `can()`.
+  `ROLE_SETS` for exact role sets). Server guards, UI and reminder receivers all use `can()`.
+- Rank: viewer < manager = developer < tester < lead. A manager ranks **below** a tester, so every
+  right that managers have and testers or developers lack is a set, never a min role: releases
+  (`manageReleases` = manager + lead), builds (`manageBuilds` = tester + manager + lead), Team
+  page, Make/Check/Approve.
 - Audit: `ActivityLog` through `ActivityService.log(tx, ...)`.
 
 ## Rules
@@ -23,9 +27,12 @@ description: Use when touching authentication, sessions, API tokens, roles, perm
 - Backend authorization is mandatory; the UI only hides buttons.
 - Add a new action as a key in `permissions.ts` first, then use `@ProjectPermission(key)`: never
   compare roles inline in a controller.
+- Name the roles in a refusal with `requiredRoleText(key)` (all roles of a set); the API reference
+  takes its 403 text from it too (`x-role-text`).
 - Role stays separate from permission; do not collapse Lead / Manager / Project Manager.
 - Every new write path logs an activity entry in the same transaction.
-- Add an e2e test for the allowed and the refused role (see `apps/api/test/manager-role.e2e-spec.ts`).
+- Add an e2e test for the allowed and the refused role (see `apps/api/test/release-rights.e2e-spec.ts`: every role, members
+  of other projects and technicians).
 - Secrets and tokens never in logs, DTOs or the repo; `APP_SECRET` from env.
 
 ## Open gaps (need owner decision, do not invent)
