@@ -9,7 +9,7 @@ case, step table, keys, defect from a step), but recorded work can be lost or si
 (4 Critical), and on the approved layout the work area is too small on 900 and 720 px screens.
 
 - Tested: big run 2811 (400 cases), a copy of it for writing tests, a text run (23 cases), small run, runs with
-  23 environment values, no tester, long code, overdue, completed plan. TH and EN, 1440x900 and 1280x720, all six roles.
+  23 environment values, no tester, long code, overdue, completed plan. TH and EN, 1440x900 and 1280x720, as tester, lead, manager, developer and viewer (admin not opened).
 - The copies, their defects, files and one saved divider width were removed again. LARGE is back to 2,999 runs and 318 defects.
 - Tests ran in Chromium driven by a script. Clicks are counted in the real layout: a target outside the visible
   area costs mouse wheel turns of 300 px.
@@ -20,7 +20,7 @@ case, step table, keys, defect from a step), but recorded work can be lost or si
 | --- | --- | --- |
 | 10 OK in a row, cases with 6 to 14 long steps | 20 keys, 0 scroll | 20 clicks + **95 wheel turns** |
 | 10 OK in a row, text cases (no steps) | 20 keys | 20 clicks + 7 wheel turns (5 at 1280) |
-| 10 OK at once with the bulk bar | none | about 3 clicks for a section (17 cases took 3) |
+| A whole section OK at once with the bulk bar | none | 3 clicks (17 cases) + 2 wheel turns |
 | One NG with note, picture and defect | 1 typed note | 6 clicks + 1 file choice + 13 wheel turns (same at 1280) |
 | Next untested case | no key | 1 click on "Untested" in the summary, then Save & next stays on untested cases |
 | Change the tester of the run | none | 4 clicks (lead or tester only) |
@@ -47,7 +47,7 @@ Speed is **not** a problem at 400 cases.
 **RUN-C1. A typed note is lost when Save does not reach the server and the page goes away.**
 - What happens: type an Actual result, press Save or Save & next.
   - Session expired: login page, and after signing in the text is gone (tested with Save and with Save & next).
-  - Offline, or a slow save, and the tab is closed or reloaded: gone (3 of 3 variants).
+  - Offline, or a slow save, and the tab is closed before the answer: gone (3 of 3 variants: slow Save, offline Save, offline Save & next).
   - Server error 500 with the page still open: the text is kept.
 - Cause: the draft is removed from the browser as soon as the save **starts**. The row is changed at once
   (`services/runs.ts`, `useSetResult` onMutate), so draft and "saved" look equal and `use-result-form.ts:176` deletes the draft.
@@ -75,7 +75,7 @@ Speed is **not** a problem at 400 cases.
 **RUN-C4. Bulk "Set result" overwrites existing results without a question or an undo.** (`run-07-bulk-bar.png`)
 - What happens: 17 selected cases, 10 of them already OK or NG, became NG in 3 clicks. The box in the table head selects all 400.
   `run-bulk-bar.tsx:71` has no check; "Remove" beside it does ask. Old results stay in the history of each case, so repair is by hand, case by case.
-- A bulk result also leaves no trace in the list, and bulk NG needs no note although NG steps do.
+- Bulk NG asks for no note, although an NG step does.
 - Who: testers and leads; the numbers of the report change at once.
 - Principle: error prevention; undo.
 - Suggestion: if some selected cases have a result, ask "10 of 17 already have a result": **Only the 7 untested** (default) / Overwrite all / Cancel,
