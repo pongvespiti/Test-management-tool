@@ -1,6 +1,7 @@
 import type { DefectDTO } from '@tmt/shared';
 import {
   alice,
+  bob,
   makeAttachment,
   makeDefect,
   makeDetail,
@@ -41,6 +42,8 @@ export const stepDefect: DefectDTO = makeDefect({
       entityId: 12,
       fileName: 'reference.png',
       role: 'expected_screen',
+      // Attached to the test case by Bob, copied by Alice, who logged the defect.
+      originalBy: bob,
     }),
     makeAttachment({
       id: 'act1',

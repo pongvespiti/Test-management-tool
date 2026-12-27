@@ -420,7 +420,10 @@ export interface AttachmentDTO {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
+  /** Who added the file here, and may delete it. */
   createdBy: UserRef | null;
+  /** Files copied into a defect only: who attached the original; null = not a copy, or not known. */
+  originalBy: UserRef | null;
   createdAt: string;
   /** Relative download URL. */
   url: string;

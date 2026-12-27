@@ -240,6 +240,7 @@ describe('PlanDetailPage', () => {
       mimeType: 'application/pdf',
       sizeBytes: 2048,
       createdBy: userRef(1, 'Alice Tester'),
+      originalBy: null,
       createdAt: '2026-10-07T10:00:00.000Z',
       url: '/api/v1/projects/3/attachments/abc/download',
     };

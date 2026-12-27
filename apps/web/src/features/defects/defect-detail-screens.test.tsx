@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { DefectDTO } from '@tmt/shared';
 import { screen, within } from '@testing-library/react';
+import { formatDateTime } from '@/lib/format';
 import { translate } from '@/lib/i18n';
 import { setNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
@@ -44,7 +45,7 @@ describe('Defect page of a defect logged from a failing step', () => {
     expect(images.map((i) => i.getAttribute('alt'))).toEqual(['reference.png', 'evidence.png']);
     expect(images[0]).toHaveAttribute('src', expect.stringContaining('/attachments/ref1/'));
     // A reference picture belongs to the whole case, so no step is named.
-    expect(screens).toHaveTextContent('Reference picture from UOT-003 · ');
+    expect(screens).toHaveTextContent('Reference picture from UOT-003 · Bob Lead');
     expect(screens).not.toHaveTextContent('step 2');
     expect(screens).toHaveTextContent('Evidence from RUN-2 · Alice Tester');
     expect(screens).toHaveTextContent('Both pictures are files in Evidence below.');
@@ -57,6 +58,20 @@ describe('Defect page of a defect logged from a failing step', () => {
     await user.click(within(screens).getByRole('button', { name: 'Open side by side' }));
     const both = await screen.findByRole('dialog', { name: 'Expected screen vs Actual screen' });
     expect(within(both).getAllByRole('img')).toHaveLength(2);
+  });
+
+  it('names who attached the original of a copied file; who copied it may delete it', async () => {
+    renderDetail(stepDefect);
+    const evidence = await region('Evidence (3)');
+    const copied = `Copied by Alice Tester, ${formatDateTime(stepDefect.attachments[0]!.createdAt)}`;
+    expect(within(evidence).getByText('2.0 KB · Bob Lead')).toHaveAttribute(
+      'title',
+      `Bob Lead · ${copied}`,
+    );
+    expect(within(evidence).getAllByText('2.0 KB · Alice Tester')).toHaveLength(2);
+    expect(
+      within(evidence).getByRole('button', { name: 'Delete reference.png' }),
+    ).toBeInTheDocument();
   });
 
   it('tells which file in Evidence is which screen', async () => {

@@ -30,6 +30,7 @@ import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { isModalOpen, isTextEntry, pastedImageName } from './dom';
 import { EvidenceTile, PendingEvidenceTile } from './evidence-tile';
+import { attachedBy, attachedText } from './attached-by';
 import { UploadDropZone } from './upload-drop-zone';
 
 interface Pending {
@@ -174,6 +175,7 @@ export function AttachmentsPanel({
           {attachments.map((a) => {
             const isImage = a.mimeType.startsWith('image/');
             const mayDelete = mayDeleteFile(a);
+            const uploader = attachedBy(a);
             const openUrl = attachmentUrl(projectId, a.id);
             return (
               <li key={a.id} className="flex w-[132px] min-w-0 flex-col gap-1">
@@ -216,12 +218,9 @@ export function AttachmentsPanel({
                     )}
                   </div>
                 </div>
-                <span
-                  className="truncate text-xs text-muted-foreground"
-                  title={`${a.createdBy?.displayName ?? t('Unknown')} · ${formatDateTime(a.createdAt)}`}
-                >
+                <span className="truncate text-xs text-muted-foreground" title={attachedText(a, t)}>
                   {formatBytes(a.sizeBytes)}
-                  {a.createdBy ? ` · ${a.createdBy.displayName}` : ''}
+                  {uploader ? ` · ${uploader.displayName}` : ''}
                 </span>
                 {a.role && (
                   <span

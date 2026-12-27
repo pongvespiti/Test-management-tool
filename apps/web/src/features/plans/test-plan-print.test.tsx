@@ -128,6 +128,7 @@ describe('printed test plan', () => {
       mimeType: 'image/png',
       sizeBytes: 10,
       createdBy: null,
+      originalBy: null,
       createdAt: '2026-11-30T00:00:00.000Z',
       url: '/attachments/att-77',
     };

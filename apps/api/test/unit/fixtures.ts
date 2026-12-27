@@ -260,6 +260,7 @@ export function attachmentRow(overrides: Partial<Attachment> = {}): Attachment {
     sha256: 'a'.repeat(64),
     storageKey: 'files/2026/01/x',
     createdById: 1,
+    originalById: null,
     createdAt: T0,
     ...overrides,
   };

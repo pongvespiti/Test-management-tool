@@ -17,6 +17,7 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   'No actual screen': 'ไม่มีภาพหน้าจอจริง',
   'Reference picture from {case}': 'ภาพอ้างอิงจาก {case}',
   'Reference picture from {case} · {who}': 'ภาพอ้างอิงจาก {case} · {who}',
+  'Copied by {who}, {at}': 'คัดลอกโดย {who}, {at}',
   'Evidence from the run': 'ภาพหลักฐานจากรอบทดสอบ',
   'Evidence from {run}': 'ภาพหลักฐานจาก {run}',
   'Evidence from {run} · {who}': 'ภาพหลักฐานจาก {run} · {who}',

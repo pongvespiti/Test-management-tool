@@ -28,6 +28,7 @@ import {
 } from './helpers.js';
 
 let t: TestApp;
+let lead: Client;
 let tester: Client;
 let viewer: Client;
 let P: string;
@@ -68,7 +69,7 @@ beforeAll(async () => {
   P = `/projects/${project.id}`;
   projectId = project.id;
   otherId = other.id;
-  const lead = await login(t, 'lead');
+  lead = await login(t, 'lead');
   tester = await login(t, 'tester');
   viewer = await login(t, 'viewer');
 
@@ -158,7 +159,15 @@ describe('defect from a step', () => {
       ['dump.txt', null, 'defect', d.id],
     ]);
     expect(d.attachments[1]).toMatchObject({ mimeType: 'image/png', sizeBytes: PNG.length });
+    // The reporter made the copies; the reference picture was attached by the lead.
     expect(d.attachments.every((a) => a.createdBy?.username === 'tester')).toBe(true);
+    expect(d.attachments.map((a) => a.originalBy?.username)).toEqual(['lead', 'tester', 'tester']);
+    const listed = expectBody<AttachmentDTO[]>(
+      await viewer.get(`${P}/attachments?entityType=defect&entityId=${d.id}`),
+      200,
+    );
+    expect(listed[0]!.originalBy?.username).toBe('lead');
+    expect(reference.originalBy).toBeNull();
     // The copy is the same picture, stored separately from the original.
     const copyPath = await attachmentPath(t, d.attachments[1]!.id);
     const originalPath = await attachmentPath(t, shot.id);
@@ -178,6 +187,64 @@ describe('defect from a step', () => {
     expect(fs.existsSync(copyPath)).toBe(false);
     expect(fs.existsSync(originalPath)).toBe(true);
     expect(fs.existsSync(await attachmentPath(t, reference.id))).toBe(true);
+  });
+
+  it('keeps the name of the original when the original is deleted, and the rights with the copier', async () => {
+    const spare = expectBody<AttachmentDTO>(
+      await send(
+        lead,
+        P,
+        { entityType: 'test_case', entityId: String(caseId) },
+        'spare.png',
+        'image/png',
+        'spare',
+      ),
+      201,
+    );
+    const d = expectBody<DefectDTO>(await create({ copyAttachmentIds: [spare.id] }), 201);
+    expect((await lead.delete(`${P}/attachments/${spare.id}`)).status).toBe(204);
+    const [copy] = expectBody<DefectDTO>(await viewer.get(`${P}/defects/${d.id}`), 200).attachments;
+    expect(copy).toMatchObject({
+      createdBy: { username: 'tester' },
+      originalBy: { username: 'lead' },
+    });
+    expect((await tester.delete(`${P}/attachments/${copy!.id}`)).status).toBe(204);
+  });
+
+  it('fills the name for files copied before the migration, but not for the own files of a defect', async () => {
+    const d = expectBody<DefectDTO>(
+      await create({ stepIndex: 1, copyAttachmentIds: [reference.id, log.id] }),
+      201,
+    );
+    const own = expectBody<AttachmentDTO>(
+      await send(
+        tester,
+        P,
+        { entityType: 'defect', entityId: String(d.id) },
+        'own.txt',
+        'text/plain',
+        'own',
+      ),
+      201,
+    );
+    await t.prisma.db.attachment.updateMany({
+      where: { entityType: 'defect' },
+      data: { originalById: null },
+    });
+    const sql = fs.readFileSync(
+      new URL(
+        '../../../packages/database/prisma/migrations/20261228000000_attachment_original_by/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    await t.prisma.db.$executeRawUnsafe(sql.slice(sql.indexOf('WITH ')));
+    const files = expectBody<DefectDTO>(await viewer.get(`${P}/defects/${d.id}`), 200).attachments;
+    expect(files.map((a) => [a.id === own.id, a.fileName, a.originalBy?.username])).toEqual([
+      [false, 'ref.png', 'lead'],
+      [false, 'dump.txt', 'tester'],
+      [true, 'own.txt', undefined],
+    ]);
   });
 
   it('works without a step or files (the + Defect button on the case)', async () => {

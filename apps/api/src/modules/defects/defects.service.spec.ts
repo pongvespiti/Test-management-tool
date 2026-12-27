@@ -179,6 +179,7 @@ describe('DefectsService', () => {
           entityId: 50,
           stepIndex: 1,
           storageKey: 'files/shot',
+          createdById: 7,
         }),
       ]);
       storage.copy.mockResolvedValueOnce('files/new1').mockResolvedValueOnce('files/new2');
@@ -201,6 +202,7 @@ describe('DefectsService', () => {
         entityType: string;
         entityId: number;
         createdById: number;
+        originalById: number;
       }[];
       expect(rows.map((r) => [r.role, r.storageKey])).toEqual([
         ['expected_screen', 'files/new1'],
@@ -208,6 +210,7 @@ describe('DefectsService', () => {
       ]);
       expect(rows.every((r) => r.entityType === 'defect' && r.entityId === 30)).toBe(true);
       expect(rows.every((r) => r.createdById === 1)).toBe(true);
+      expect(rows[1]!.originalById).toBe(7);
       expect(storage.removeMany).not.toHaveBeenCalled();
     });
 

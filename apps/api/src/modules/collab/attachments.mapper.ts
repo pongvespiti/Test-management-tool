@@ -18,6 +18,7 @@ export function toAttachmentDTO(a: Attachment, users: Map<number, UserRef>): Att
     mimeType: a.mimeType,
     sizeBytes: Number(a.sizeBytes),
     createdBy: refOf(users, a.createdById),
+    originalBy: refOf(users, a.originalById),
     createdAt: a.createdAt.toISOString(),
     url: attachmentUrl(a.projectId, a.id),
   };

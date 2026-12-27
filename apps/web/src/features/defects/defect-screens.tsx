@@ -25,6 +25,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { attachmentUrl } from '@/services/collab';
+import { attachedBy } from '../collab/attached-by';
 import { PictureViewer } from '../runs/picture-viewer';
 import { attachmentRoleLabel } from '@/lib/labels';
 import { hasScreens, screenOf, sourceLink } from './defect-screens-model';
@@ -174,7 +175,7 @@ type Translate = ReturnType<typeof useT>;
 /** Names no step: a reference picture belongs to the whole test case. */
 function expectedCaption(t: Translate, link: DefectLinkDTO | null, picture: AttachmentDTO | null) {
   if (!link?.caseDisplayId) return t('Reference picture');
-  const who = picture?.createdBy?.displayName;
+  const who = picture && attachedBy(picture)?.displayName;
   return who
     ? t('Reference picture from {case} · {who}', { case: link.caseDisplayId, who })
     : t('Reference picture from {case}', { case: link.caseDisplayId });
@@ -182,7 +183,7 @@ function expectedCaption(t: Translate, link: DefectLinkDTO | null, picture: Atta
 
 function actualCaption(t: Translate, link: DefectLinkDTO | null, picture: AttachmentDTO | null) {
   if (!link?.runCode) return t('Evidence from the run');
-  const who = picture?.createdBy?.displayName;
+  const who = picture && attachedBy(picture)?.displayName;
   return who
     ? t('Evidence from {run} · {who}', { run: link.runCode, who })
     : t('Evidence from {run}', { run: link.runCode });

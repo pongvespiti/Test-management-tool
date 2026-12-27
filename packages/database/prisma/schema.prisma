@@ -303,6 +303,7 @@ model User {
   defectTeamMemberships DefectTeamMember[]
   caseSetsUpdated      CaseSet[]            @relation("CaseSetUpdatedBy")
   attachments          Attachment[]
+  originalAttachments  Attachment[]         @relation("AttachmentOriginalBy")
   reportTemplates      ReportTemplate[]
   plansCreated         TestPlan[]           @relation("PlanCreatedBy")
   topicNotesUpdated    TopicReportNote[]    @relation("TopicNoteUpdatedBy")
@@ -753,10 +754,13 @@ model Attachment {
   /// Relative path inside the storage root.
   storageKey  String               @map("storage_key")
   createdById Int?                 @map("created_by_id")
+  /// Files copied into a defect: who attached the original (createdBy copied it and may delete it).
+  originalById Int?                @map("original_by_id")
   createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
   project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdBy       User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  originalBy      User?            @relation("AttachmentOriginalBy", fields: [originalById], references: [id], onDelete: SetNull)
   reportTemplates ReportTemplate[]
   signedPlans     TestPlan[]       @relation("PlanSignedCopy")
 

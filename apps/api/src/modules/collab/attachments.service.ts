@@ -77,7 +77,7 @@ export class AttachmentsService {
     const rows = await attachmentsOf(db, projectId, entityType, [entityId]);
     const users = await loadUserRefs(
       db,
-      rows.map((r) => r.createdById),
+      rows.flatMap((r) => [r.createdById, r.originalById]),
     );
     return rows.map((r) => toAttachmentDTO(r, users));
   }

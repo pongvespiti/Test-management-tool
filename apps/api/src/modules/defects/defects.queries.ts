@@ -222,7 +222,7 @@ export async function buildDefectDTO(db: Db, d: Defect): Promise<DefectDTO> {
   const users = await loadUserRefs(db, [
     d.assigneeId,
     d.reporterId,
-    ...attachments.map((a) => a.createdById),
+    ...attachments.flatMap((a) => [a.createdById, a.originalById]),
   ]);
   const releases = await releaseRefs(db, [d.releaseId]);
   const builds = await buildRefs(db, [d.foundInBuildId, d.fixedInBuildId]);

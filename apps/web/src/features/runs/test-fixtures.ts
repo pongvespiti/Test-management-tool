@@ -179,6 +179,7 @@ export function makeAttachment(overrides: Partial<AttachmentDTO> = {}): Attachme
     mimeType: 'image/png',
     sizeBytes: 2048,
     createdBy: alice,
+    originalBy: null,
     createdAt: T0,
     url: '/api/v1/projects/3/attachments/a1/download',
     ...overrides,

@@ -204,6 +204,7 @@ export class DefectsService {
               sha256: a.sha256,
               storageKey,
               createdById: me.id,
+              originalById: a.originalById ?? a.createdById,
             })),
           });
         }
