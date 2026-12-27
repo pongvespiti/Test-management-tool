@@ -5,8 +5,8 @@ review copy (production build of commit ebcbe6f) and the source. Pictures: `img/
 File names without a folder are in `apps/web/src/features/runs/`.
 
 **Verdict of this part: not ready for the pilot as it is.** The working model is right (list beside
-case, step table, keys, defect from a step), but recorded work can be lost or silently skipped
-(4 Critical), and on the approved layout the work area is too small on 900 and 720 px screens.
+case, step table, keys, defect from a step), but recorded work can be lost, silently skipped or stored on
+the wrong case (5 Critical), and on the approved layout the work area is too small on 900 and 720 px screens.
 
 - Tested: big run 2811 (400 cases), a copy of it for writing tests, a text run (23 cases), small run, runs with
   23 environment values, no tester, long code, overdue, completed plan. TH and EN, 1440x900 and 1280x720, as tester, lead, manager, developer and viewer (admin not opened).
@@ -47,13 +47,13 @@ Speed is **not** a problem at 400 cases.
 **RUN-C1. A typed note is lost when Save does not reach the server and the page goes away.**
 - What happens: type an Actual result, press Save or Save & next.
   - Session expired: login page, and after signing in the text is gone (tested with Save and with Save & next).
-  - Offline, or a slow save, and the tab is closed before the answer: gone (3 of 3 variants: slow Save, offline Save, offline Save & next).
+  - Offline, or a slow save, and the tab is closed before the answer: gone (3 of 3 variants: offline Save, offline Save & next, and a Save that had not reached the server yet). A slow server that already has the request may still store it.
   - Server error 500 with the page still open: the text is kept.
 - Cause: the draft is removed from the browser as soon as the save **starts**. The row is changed at once
   (`services/runs.ts`, `useSetResult` onMutate), so draft and "saved" look equal and `use-result-form.ts:176` deletes the draft.
 - Who: testers. A session ends after 12 idle hours by default, so "note typed in the evening, saved next morning" is a real case.
 - Principle: never lose user input; error recovery.
-- Suggestion: delete the draft only after the server has answered; keep it on 401 and network errors.
+- Suggestion: delete the draft only after the server has answered; keep it on 401 and network errors. Do RUN-m11 (draft per person) in the same step, or the next person on a shared PC gets the kept text.
 
 **RUN-C2. With the Thai keyboard layout the result keys do nothing, and Enter then skips the case.**
 - What happens: O, C, N, B, T, A and J, K are read as characters (`run-page.tsx:384,403`). With a Thai layout O gives another
@@ -81,6 +81,24 @@ Speed is **not** a problem at 400 cases.
 - Suggestion: if some selected cases have a result, ask "10 of 17 already have a result": **Only the 7 untested** (default) / Overwrite all / Cancel,
   and give the success message an Undo.
 
+**RUN-C5. Fast result keys are lost, and on a slow PC stored on the wrong case.**
+- What happens: a result key pressed before the next case is drawn goes to the case just left, as an unsaved change. Enter then
+  passes the new case, or saves it with a key that was meant for another one. No message in either case.
+- Measured, 10 cases, keys B and O in turn, one Enter after each:
+
+| Speed | Pause between keys | Missing | Saved with the **wrong** result |
+| --- | --- | --- | --- |
+| Processor slowed 4 times | 250 ms | 6 of 10 | 2 of 10 |
+| Processor slowed 4 times | 400 ms | 5 of 10 | 0 |
+| Full speed, first scripts (O on every case) | 50 / 80 / about 135 ms | 4 / 2 to 3 / 2 of 10 | cannot be seen (all O) |
+| Full speed, later script | 100, 150, 200, 250 ms | 0 | 0 |
+
+- After the slow runs, 5 cases that were already saved carried a wrong unsaved result.
+- Who: testers who go fast through easy cases. The slow PC is simulated, not a real lab PC; at full speed the result changed between runs.
+- Principle: predictable response; mode errors.
+- Suggestion: bind each key to the case that is selected, not to the form still on screen: hold the keys until its form is ready,
+  and close the old form as soon as Save & next is pressed. Test it with a slowed processor.
+
 ### Major
 
 **RUN-M1. The work area starts under the fold and is only 520 px high.** (`run-01-open-1280.png`, `run-02-best-position-1440.png`)
@@ -107,12 +125,12 @@ Speed is **not** a problem at 400 cases.
 
 **RUN-M4. Step text is squeezed into 114 to 180 px.** (`run-04-steps-1280.png`)
 - Measured: Action 180 / Expected 237 / Result 172 px at 1440; 114 / 207 / 172 at 1280. One long step is up to 393 and 633 px high, so a single step does not fit the 520 px panel. The three buttons take 172 px in every row, on all lines of the text.
-- The approved v5 picture stacks Expected under Action in the normal view; the built table uses the columns of the expanded view.
+- The table with columns was built on purpose (A3a, PENDING A23, 2026-12-18). The approved v5 picture shows stacked rows for exactly this panel width, and that part is not built.
 - Who: testers. Principle: readability, line length 45 to 75 characters.
 - Suggestion: under about 700 px panel width, build the stacked row of v5: number and buttons on the first line, Action and "Expected:" below at full width.
 
 **RUN-M5. A link to a case, and a reload, open the case but leave the list at the top.** (`run-06-deep-link-list-top.png`)
-- Tested with case 83, 251 and 391 and with reload: the case is right, list scroll = 0, the open row is not on screen. After J or K it is right. The automatic first untested case is right too.
+- Tested with case 83, 251 and 391 and with reload: the case is right, list scroll = 0, the open row is not on screen. After J or K it is right. The automatic first untested case was right in the one run tried (case 6, near the top).
 - Likely cause: `run-case-list.tsx:129` marks the scroll as done before the long list has its height (from the source, not proven).
 - Who: everybody who comes from a defect or a copied link, or who reloads. Principle: orientation, "you are here".
 - Suggestion: scroll once the list has its full height.
@@ -130,17 +148,11 @@ Speed is **not** a problem at 400 cases.
 - Suggestion: full error only when there is no data; else keep the page and show a thin "Could not refresh, retrying" line.
 
 **RUN-M8. Offline results look saved.** (`run-08-offline-shows-ok.png`)
-- Five results recorded offline: rows show OK with no mark and no message for the 12 s watched, the server had none of them. They were sent when the network returned, if the tab stayed open (if not: C1).
+- Five cases marked OK offline: every row shows OK with no mark and no message for the 12 s watched. Two of the five were untested before, and the server still had both as untested. A second try with three cases gave the same.
+- All were sent by themselves when the network returned, if the tab stayed open (if not: C1).
 - After an ordinary save error the message goes after 8 s and only a small blue dot in a 400-row list is left. Nothing tells how many cases are unsaved.
 - Who: testers in the lab with weak Wi-Fi. Principle: visibility of system status.
 - Suggestion: row mark "Saving…" until the answer; one line over the list "3 results not saved yet · Show · Try again", which filters the list to them.
-
-**RUN-M9. Fast typing puts a result on the previous case.**
-- A result key pressed before the next case is drawn goes to the case just left, as an unsaved change; Enter then passes the new case.
-- Measured: with the processor slowed four times, 7 of 10 results (250 ms between keys) and 5 of 10 (400 ms) were lost, and 4 to 5 saved cases carried a wrong draft. At full speed one run lost 2 of 10 at 120 to 150 ms and later runs lost none from 100 ms.
-- Who: fast testers on slow PCs. The slow-PC number is simulated; not checked on a real lab PC.
-- Principle: predictable response, mode errors.
-- Suggestion: send keys to the case that is selected, not to the form still on screen: hold them until the new form is ready, and close the old form when Save & next is pressed.
 
 **RUN-M10. Success messages cover Save & next.** (`run-09-toast-covers-save.png`)
 - "BUG-320 reported." and "17 cases …" appear exactly on Save and Save & next at both sizes for 3.5 s (`components/ui/sonner.tsx:10`, bottom right), errors 8 s. That is right after logging a defect, when the next action is Save & next.
@@ -167,6 +179,8 @@ Speed is **not** a problem at 400 cases.
 - Who: managers, on overdue runs and runs without a tester. Principle: act where the information is.
 - Suggestion: "Give to…" beside the tester name for managers and leads (person and due date).
 
+(RUN-M9 became RUN-C5.)
+
 ### Minor
 
 | Id | What | Evidence | Suggestion |
@@ -181,8 +195,11 @@ Speed is **not** a problem at 400 cases.
 | RUN-m8 | Back from a defect keeps the case but opens the Result tab again and the panel at the top. | tested | Keep the tab in the address |
 | RUN-m9 | "Due … (overdue)" is plain grey text in a long line, and the tester who records is not warned when the run belongs to somebody else. | `run-header.tsx`; runs 2206, 2224 | Red "Overdue 11 days" label; person chip for the tester |
 | RUN-m10 | Breadcrumb goes to Test plans while the menu marks Test runs; there is no link back to the list (Back does it in one press). | all pictures | "Test runs › doc no. › code" when opened from the list |
-| RUN-m11 | Drafts are kept per browser and run, not per person: on a shared lab PC the next person would get the other one's unsaved values. Source only, not reproduced. | `drafts.ts:100` | Add the user id to the key |
+| RUN-m11 | Drafts are kept per browser and run, not per person: on a shared lab PC the next person gets the other one's unsaved values. Seen with a time-only draft of demo.tester that was still there for rev.tester1; not seen with text only because C1 had deleted it. | `drafts.ts:100` | Add the user id to the key |
 | RUN-m12 | For managers and viewers the page opens the first **untested** case, which has nothing to read. | tested, run 2811 | Open the first NG for roles that only read |
+| RUN-m14 | Header: six buttons of equal weight in one row (Pause all timers, Log time, Test run report, Excel, More, Edit test run) and no main one; "More" stands before "Edit"; two of them are reports. | all pictures | Tester: Pause timers stays visible. Lead: Edit and Judgement. Report and Excel become one "Report" menu; Log time, Re-run, Add cases, JUnit go into "…", last in the row |
+| RUN-m15 | Section rows cut their result counts: 98 of 219 px show ("8 OK · 1 OK w/ con…"), so "1 NG" is hidden. Long section names come from the seed, the 98 px share does not. | `run-07-bulk-bar.png`, measured on run 2811 | NG and Blocked first, as coloured numbers; then OK and untested |
+| RUN-m16 | "Suggested: NOT PASS" cannot be clicked; the lead opens Edit test run, a form with 10 other fields, to set the judgement. | `run-header.tsx:311-317` | Click on Judgement opens a small box: result, note, Save (leads and testers) |
 | RUN-m13 | Type, priority, "·", then a two-line path that starts with the suite name already in the header; titles go to 6 lines at 1280. The first step starts 476 to 580 px below the top of the panel (panel: 520 px). | `case-header.tsx:15` | Leave the suite name out of the path; let the head shrink to one line while scrolling |
 
 ## 4. Good, keep it
@@ -200,13 +217,15 @@ Speed is **not** a problem at 400 cases.
 
 ## 5. Options for the main layout problem (M1, M3, M6)
 
-Heights are calculated from the measured parts, not drawn or built yet.
+Heights are calculated from the measured parts, not drawn or built yet. For A: row 1 = breadcrumb with the run code and status, actions at
+the right as in RUN-m14 (to about y = 125); row 2 = title (to 157, or 189 with two lines); row 3 = suite, tester, build, due (to 177);
+row 4 = the strip, 36 px (to 213); gap 12. The separate "Test ID" line goes, because the code is in row 1. The page keeps its 48 px bottom space.
 
 | | A. One-line run strip | B. Run information as tabs | C. Only the planned expanded view v7 |
 | --- | --- | --- | --- |
 | Idea | Title row, then one line: status, progress, Executed, Judgement, Time, Defects (8), Environment (4). Each opens its full card as an overlay or below | Cases / Environment / Time / Defects / Summary tabs; Cases fills the window | Normal view unchanged, tester presses F |
-| Work area starts at | about 190 px | about 230 px | 553 px normal, about 75 px in v7 |
-| Work area at 900 / 720 | about 660 / 480 px | about 620 / 440 px | 520 / 520 px (347 / 164 visible) normal |
+| Work area starts at | about 225 px (two-line title: 257) | about 235 px (two-line title: 267) | 553 px normal, about 75 px in v7 |
+| Work area at 900 / 720, all of it visible | about 625 / 445 px | about 615 / 435 px | 520 / 520 px (347 / 164 visible) normal |
 | For | Every number stays in view; no new place to learn; helps all roles | Room for A27 with 12 to 23 values and a full defects table | Already approved; best for long testing sessions |
 | Against | Cards need a compact form; differs from the v5 picture | Environment is not visible while testing without a click | Managers, viewers and quick visits keep the problem; one more key to know |
 
@@ -214,19 +233,20 @@ Heights are calculated from the measured parts, not drawn or built yet.
 and the same Previous / position / Next in both, so they are one component. A also gives A27 its place: pinned values in the strip, the rest behind "+N".
 The height must be calculated from the space really left (no fixed 520 px), and the open cards must not be remembered open for all runs.
 
-Suggested order: (1) C1 to C4, M2, M5, M7, M9, M10: small repairs without a design question, except that C3 and C4 need a yes to the wording;
+Suggested order: (1) C1 to C5 with m11, M2, M5, M7, M10: small repairs without a design question, except that C3 and C4 need a yes to the wording;
 (2) result buttons in the bar, position and next untested (M3, M6, M8); (3) strip, stacked steps, filters (M1, M4, M11); (4) report order and manager action (M13, M14).
 
 Questions for the owner: M12 (is text required for an NG case?), the C4 default, and M1, because it changes an approved picture.
 
 ## 6. Already planned, not reported as new
 
-Expanded view v7 (full screen, F), picture compare F2 (V), environment display A27, stacked v5 rows are approved. Findings above only say what the plans do **not** solve.
+Expanded view v7 (full screen, F), picture compare F2 (V), environment display A27 and the stacked v5 rows are approved and not built. Findings above only say what the plans do **not** solve.
 
 ## 7. Limits
 
 - No signed run in the data: what a signature locks was not tested. A completed plan was.
-- GUI-test suites use the older panel (`run-case-detail-legacy.tsx`); it was not opened. JUnit upload, Log time and the "welcome back" question were read or seen, not measured.
+- Log time was opened but nothing was saved: Kind, Minutes, Date, Note. History, Other runs and Comments were opened on one case only, the last two empty there.
+- GUI-test suites use the older panel (`run-case-detail-legacy.tsx`); it was not opened. JUnit upload, Re-run, Add cases and the "welcome back" question were read in the source or not opened.
 - Screen reader, real zoom, a real Thai keyboard and real slow PCs were not used; keys were sent as a Thai layout sends them.
 - New test run was opened only up to the form (686 px high window, 1,106 px of content at 1280x720, 24 open plans in the list); the role and list parts cover it.
 - Long texts, repeated titles and section names that repeat the suite name come from the seed.
