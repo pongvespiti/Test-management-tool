@@ -264,7 +264,7 @@ effect list all use it; the request never says what kind it is.
   retired or not), Not planned, and Not set when there is a value; the days line of a move; "This model missed 1.1.8"
   when the planned version is out; Reason, marked required when the rule says so; the last three changes and "See all
   n"; a button that says what it does ("Move to 1.1.9"), off until there is a change and a needed reason.
-  - With no version to choose it says so and opens App versions.
+  - With no version to choose it says so and opens App versions; also when the only one is the version the model has.
   - With something typed, closing, Esc, Cancel, a link, reload and Back ask first (`hooks/use-close-guard.ts`).
   - It keeps the values and `updatedAt` it showed when it opened; a refresh in the background does not replace them, so
     another person's save is met with a 409 and never overwritten.
