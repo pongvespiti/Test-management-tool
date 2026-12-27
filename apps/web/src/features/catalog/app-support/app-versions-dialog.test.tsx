@@ -320,6 +320,8 @@ describe('App versions', () => {
     expect(await screen.findByText(/2 models \(ACU\*\*X, ACU\*\*Y\)/)).toHaveTextContent(
       'This plan stays until somebody changes it.',
     );
+    // The button that asked is off now: the focus is on the question, which is read out.
+    expect(screen.getByRole('group', { name: /^Retire 1\.1\.8\? Planned for it/ })).toHaveFocus();
     expect(find('POST', '/app-versions/8/retire')).toHaveLength(0);
     // The button of the row is off; the one of the question retires.
     await user.click(screen.getAllByRole('button', { name: 'Retire 1.1.8' }).at(-1)!);

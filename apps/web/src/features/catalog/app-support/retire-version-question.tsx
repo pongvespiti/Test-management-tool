@@ -1,12 +1,17 @@
 'use client';
 
 import type { AppVersionDTO } from '@tmt/shared';
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useCatalogModels } from '@/services/catalog';
+import { NOTICE_FOCUS } from '../focus-notice';
 
-/** The question in the row below the version; it names the models that are planned for it. */
+/**
+ * The question in the row below the version; it names the models that are planned for it. It takes
+ * the focus, because the button that opened it is off while it is open.
+ */
 export function RetireVersionQuestion({
   version,
   busy,
@@ -19,6 +24,7 @@ export function RetireVersionQuestion({
   onRetire: () => void;
 }) {
   const t = useT();
+  const questionId = useId();
   const { name, plannedModels } = version;
   const planned = (useCatalogModels().data ?? [])
     .filter(
@@ -32,8 +38,13 @@ export function RetireVersionQuestion({
       ? `${pluralize(planned.length, 'model')} (${planned.join(', ')})`
       : pluralize(plannedModels, 'model');
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <p className="[overflow-wrap:anywhere]">
+    <div
+      {...NOTICE_FOCUS}
+      role="group"
+      aria-labelledby={questionId}
+      className="flex flex-col gap-3 text-sm outline-none"
+    >
+      <p id={questionId} className="[overflow-wrap:anywhere]">
         <b>{t('Retire {name}?', { name })}</b>{' '}
         {plannedModels > 0 || planned.length > 0
           ? t('Planned for it: {models}. This plan stays until somebody changes it.', {
