@@ -5,3 +5,4 @@
 - report.md A to D written; next: options (list first), then E, F
 - options/ lists and run pages drawn, being checked by eye
 - report.md complete (A to F); last: final check
+- All done; waiting for the owner.
