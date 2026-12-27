@@ -7,16 +7,18 @@
 Runs in the test projects: small 8, middle 300, large 2,999 (a stress case; whether a real project gets that big was not checked). The big run has 400 cases.
 Files: runs = `apps/web/src/features/runs/`, api = `apps/api/src/modules/`.
 
-**Severity.** Critical = in normal use, recorded test work is lost, not counted or overwritten and nobody is told. Major = a main task is slow, misleading or risky. Minor = the rest.
+**Severity.** Critical = in normal use, test work is lost, not counted or overwritten, and the user is not told or cannot get it back. Major = a main task is slow, misleading or risky. Minor = the rest.
 
 ## 1. Verdict suggestion
 
-**Pass, but should be improved (ผ่านแต่ควรปรับปรุง), with one condition: the 4 Critical findings are repaired before the run page is used for real test records. Critical 4, Major 13, Minor 24.**
+**Overall: does not pass yet (ไม่ผ่าน), only because of the 4 Critical findings about saving results. When they are repaired: pass, but should be improved (ผ่านแต่ควรปรับปรุง). Critical 4, Major 13, Minor 24.**
+
+The layout and the working model are sound; no redesign of the menu is needed.
 
 | Part | Verdict |
 | --- | --- |
-| List of all runs | Pass, but should be improved. No Critical. Good at tens of runs, usable at hundreds, an archive rather than a work tool at thousands |
-| Run page | The layout idea is right, but **saving is not safe yet: does not pass until C1 to C4 are repaired**. All four look like small or medium repairs without a new layout |
+| List of all runs | Pass, but should be improved (ผ่านแต่ควรปรับปรุง). No Critical. Good at tens of runs, usable at hundreds, an archive rather than a work tool at thousands |
+| Run page | Does not pass yet (ไม่ผ่าน): the idea is right, but saving is not safe. C1 to C4 look like small or medium repairs without a new layout |
 
 - Speed is **not** the problem: 3,000 runs and 400 cases both work.
 - PENDING A32 says the pilot was cancelled, so this report does not use a pilot date. (`run-page.md` still says "not ready for the pilot"; read it as "not ready for real records".)
@@ -51,8 +53,8 @@ Files: runs = `apps/web/src/features/runs/`, api = `apps/api/src/modules/`.
   - **Save & next, and the server answers with an error:** the message "Could not save EC56-021" appears, but the text is already gone from the page and from the browser. 6 of 6 tries, page still open. With a lost connection: gone in 1 of 3 tries.
   - Save or Save & next with an expired session: login page, text gone after signing in.
   - Save while offline, then the tab is closed: gone.
-  - Only "Save" (without next) and an error with the page open keeps the text.
-- Corrected: "typed in the evening, saved next morning" is a rare way to hit it, because the bell usually finds the expired session first. A server restart or bad Wi-Fi is the likely way.
+  - Kept: "Save" (without next) with an error and the page open, and Save & next with a lost connection in the other 2 tries.
+- Corrected: "typed in the evening, saved next morning" happens only when Save is pressed before the next bell check finds the expired session (up to 60 s). A computer waking from sleep was not tried. A server restart or bad Wi-Fi is the likelier way.
 - Cause: the screen shows the new result before the server has answered; draft and "saved" then look equal and the draft is deleted. `runs/use-result-form.ts:176`, `apps/web/src/services/runs.ts:233`.
 - Hurts: Tester. Principle: never lose user input.
 - Do: delete the draft only after the server's answer. In the same step keep drafts per person (m1), or the next person on a shared PC gets the kept text.
@@ -77,7 +79,7 @@ Files: runs = `apps/web/src/features/runs/`, api = `apps/api/src/modules/`.
 
 - What [V], run page open for tester B. Tester A then records a case as NG (first test) or Blocked (second test) with a note:
   - 16 to 20 s later B still sees the case as **Untested**. In the second test the same panel said "Untested" and "History (1)" (`verify-stale-case.png`).
-  - B presses OK, Enter. The server stores OK and **clears A's note**. Neither B nor A gets a message.
+  - B presses OK, Enter. The server stores OK and **clears A's note**. B gets no message; for A, the code sends none either.
 - Cause: the case list is loaded when the page opens and is not refreshed by saving, by moving between cases or by coming back to the window (`services/runs.ts:221`, `query-provider.tsx:20`). The save does not say which version it is based on, and always sends the text fields (`runs/result-body.ts`).
 - Softened: B must reach that case. "Save & next" walks through the whole run, and Assign for part of a run invites two people into it. With the filter "Assigned to me" it does not happen. A's result stays in the history.
 - Hurts: Testers who share a run; Lead and Executive, because an NG can turn into OK. Principle: visibility of status, error prevention.
@@ -218,7 +220,7 @@ Web only and small, unless noted.
 | m6 | Messages cover Save and Save & next for 3.5 s after a defect is logged. Was Major | [V] picture, [R] time |
 | m7 | At the allowed minimum width the list has almost no Title column (56 px for a viewer; none [R] for a tester, who also has tick boxes), and the filters stack into 6 rows. Default: 3 filter rows. Was Major | [V] |
 | m8 | Run report of 400 cases: about 95,900 px long, the NG details start at 31,900 px after the full case list, no jump links. Correct as a document; its order may follow the controlled form, so **ASK** before changing it. Links and "problems only" can be added on screen. Was Major | [V] |
-| m9 | My work lists at most 100 waiting cases, NG first ("Showing the first 100 of 2333"); its search looks only in these. For the busiest test user all 100 were NG, so no untested case showed. It needs 100 open NG cases of one person, so it is a stress case; My topics still shows the runs. Was Major. Web + API | [V] |
+| m9 | My work lists at most 100 waiting cases, NG first ("Showing the first 100 of 2333"); its search looks only in these. Untested cases disappear once one person has 100 open NG and blocked cases. Counted in the test data: only 1 person reaches that (307, all 100 rows were NG); the next has 81, and the busiest of the middle project 62. My topics still shows the runs. Was Major. Web + API | [V] |
 | m10 | Dashboard, Team, Reports and Releases have no link to a filtered Test runs list; Dashboard stops at "10 of 77 runs". Do it after M6. Was Major | [V] code |
 | m11 | `?page=999`: empty table, footer says 2976–3000 of 3,000 | [V] |
 | m12 | English in the Thai page: "Suggested: NOT PASS"; also "(No section)" and "Choose a suite to filter its cases." "Test ID" and "Tester" belong to the open word list | [V] first two in code or app, [R] third |
@@ -242,7 +244,7 @@ Smaller remarks stay in the three part reports.
 | Claim | Result |
 | --- | --- |
 | Run C1: "A 500 with the page open keeps the text" | **Wrong for Save & next**: lost 6 of 6 times. True for Save only. C1 is wider |
-| Run C1: "typed in the evening, saved next morning is a real case" | **Mostly refuted**: the 60 s check finds the expired session first and the draft survives. Possible only in the first minute after waking the PC |
+| Run C1: "typed in the evening, saved next morning is a real case" | **Narrowed, not refuted**: when the 60 s check finds the expired session first, the draft survives; the text is lost if Save is pressed before that check |
 | Run C4 (bulk) as Critical | Lowered to M4: chosen on purpose, number shown, history kept |
 | Run C5 (fast keys) as Critical | Lowered to M5: none lost at full speed in 4 series; needs a slowed processor and under about 0.8 s |
 | List L7: the order "is not what was agreed" | **Refuted as worded**: X49 says "last edited first" and that is built. The missing sort stays in M6 |
