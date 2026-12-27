@@ -25,3 +25,12 @@ Working notes, in progress. Judged from the running review copy (commit ebcbe6f)
 - Deep link `?case=` to case 83 / 251 / 391 and reload: the case opens but the list stays at the top (scrollTop 0), active row not rendered. After J/K it jumps to the right place.
 - Step table columns 1440: # 42, Action 180, Expected 237, Result 172; 1280: 42 / 114 / 207 / 172. Step rows 105 to 633 px high.
 - Back from the run goes to the list in one press (case changes do not fill the history). Back from a defect: case kept, tab falls back to Result.
+
+## Block 3: errors, drafts, navigation (raw)
+
+- Save & next goes to the next row, not the next untested one; no key or button for "next untested". The legend chip "Untested" filters in 1 click; with it Save & next works well (goes to the next remaining case).
+- Case NG without any text is saved with no message although the field says "What happened? (required for NG)". Only an NG step needs a note.
+- Unsaved text survives reload, leaving the page and Back (good). Key is per run and browser, not per user (`drafts.ts:100`).
+- 500 on save after moving on: toast 8 s, row goes back to Untested with a blue dot. Good, but nothing remains after 8 s.
+- Offline: 5 results recorded in a row; the rows show OK for the whole time (12 s), no message anywhere, server still untested. They are sent when the network returns.
+- Background refresh fails (one GET of the run, 503, three tries, 3.0 s after a save): the whole page is replaced by "Something went wrong". Try again brings case and draft back.
