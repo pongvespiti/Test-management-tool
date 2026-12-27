@@ -3,10 +3,12 @@ import {
   catalogMarketCodeSchema,
   correctCatalogSetSchema,
   recordCatalogSetSchema,
+  createAppVersionSchema,
   createCatalogClassSchema,
   createCatalogFunctionSchema,
   createCatalogModelSchema,
   createCatalogSizeSchema,
+  updateAppVersionSchema,
 } from '@tmt/shared';
 import { schemaErrors } from '@/lib/form-errors';
 import { formMessageText } from '@/lib/forms';
@@ -182,6 +184,15 @@ describe('Thai of the catalog messages', () => {
       ].flatMap((body) => [
         ...Object.values(schemaErrors(recordCatalogSetSchema, body)),
         ...Object.values(schemaErrors(correctCatalogSetSchema, body)),
+      ]),
+      ...[
+        {},
+        { name: '1.1.7(2.0.0)', targetOn: '1900-01-01', releasedOn: '2999-01-01' },
+        { name: 'next', targetOn: '2026-12-01', note: 'n'.repeat(5000), reason: 'r'.repeat(5000) },
+        { name: '1.'.repeat(200) + '1', targetOn: '2026-12-01' },
+      ].flatMap((body) => [
+        ...Object.values(schemaErrors(createAppVersionSchema, body)),
+        ...Object.values(schemaErrors(updateAppVersionSchema, body)),
       ]),
     ];
     expect(messages.length).toBeGreaterThan(10);

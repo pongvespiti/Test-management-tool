@@ -64,6 +64,7 @@ export function DateInput({
   const t = useT();
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
+  const [farthest] = useState(() => addYears(new Date(), YEARS_AHEAD));
   const selected = parseDateOnly(value);
   const first = parseDateOnly(min);
   const last = parseDateOnly(max);
@@ -94,7 +95,7 @@ export function DateInput({
             selected={selected}
             defaultMonth={selected ?? last}
             startMonth={first}
-            endMonth={last ?? addYears(new Date(), YEARS_AHEAD)}
+            endMonth={last ?? farthest}
             disabled={[...(first ? [{ before: first }] : []), ...(last ? [{ after: last }] : [])]}
             captionLayout="dropdown"
             locale={dateFnsLocale(locale)}

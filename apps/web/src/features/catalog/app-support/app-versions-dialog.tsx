@@ -51,7 +51,7 @@ export function AppVersionsDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && requestClose()}>
       <DialogContent
-        className="sm:max-w-[75rem] md:flex md:flex-col"
+        className="bg-card sm:max-w-[75rem] md:flex md:flex-col"
         onCloseAutoFocus={(event) => {
           if (!focusAfter?.current) return;
           event.preventDefault();

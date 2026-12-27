@@ -36,7 +36,7 @@ export function RetireVersionQuestion({
       <p className="[overflow-wrap:anywhere]">
         <b>{t('Retire {name}?', { name })}</b>{' '}
         {plannedModels > 0 || planned.length > 0
-          ? t('Planned for it: {models}. They keep this plan until somebody moves them.', {
+          ? t('Planned for it: {models}. This plan stays until somebody changes it.', {
               models,
             })
           : t('No model is planned for it.')}{' '}

@@ -44,18 +44,31 @@ export function AppVersionList({
   const [retiredOpen, setRetiredOpen] = useState(false);
   const [open, setOpen] = useState<OpenRow | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  // A panel closes with the focus in it: back to the button that opened it, or to the list when
-  // that button is gone. After the draw, because the buttons of the open row are off until then.
-  const closed = useRef<OpenRow | null>(null);
+  // What opens near the end of the box would else lie below its edge.
+  const panelRow = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
-    if (open || !closed.current) return;
-    const { version, panel } = closed.current;
-    closed.current = null;
-    const button = list.current?.querySelector<HTMLElement>(
-      `[data-version="${version.id}"] [data-panel="${panel}"]`,
-    );
-    (button ?? list.current)?.focus();
+    if (open) panelRow.current?.scrollIntoView?.({ block: 'nearest' });
   }, [open]);
+  // A panel closes with the focus in it: back to the button that opened it. The list that comes
+  // after a save may take that button away; then to what is left. In effects, because the buttons
+  // of the open row are off until the draw.
+  const closed = useRef<OpenRow | null>(null);
+  const focusClosed = () => {
+    const row = list.current?.querySelector(`[data-version="${closed.current?.version.id}"]`);
+    const button =
+      row?.querySelector<HTMLElement>(`[data-panel="${closed.current?.panel}"]`) ??
+      row?.querySelector('button');
+    (button ?? list.current)?.focus();
+  };
+  useEffect(() => {
+    if (!open && closed.current) focusClosed();
+  }, [open]);
+  useEffect(() => {
+    if (!closed.current) return;
+    // Lost means on the page or the dialog around the list, not on something the person chose.
+    if (document.activeElement?.contains(list.current)) focusClosed();
+    closed.current = null;
+  }, [versions]);
   const close = () => {
     closed.current = open;
     setOpen(null);
@@ -131,7 +144,7 @@ export function AppVersionList({
               <Fragment key={version.id}>
                 {row(version, panel !== null)}
                 {panel && (
-                  <TableRow className="bg-muted/60 hover:bg-muted/60">
+                  <TableRow ref={panelRow} className="bg-muted/60 hover:bg-muted/60">
                     <TableCell colSpan={columns} className="p-4 whitespace-normal">
                       {/* A new key: "Mark as released" after "Edit" starts afresh. */}
                       <Fragment key={panel}>{panelOf(version, panel)}</Fragment>

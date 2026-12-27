@@ -178,6 +178,21 @@ describe('App versions', () => {
     );
   });
 
+  it('moves the focus to Edit when Mark as released is gone after the save', async () => {
+    let saved = V8;
+    const { user } = open({
+      'GET /app-versions': () => [saved],
+      'PATCH /app-versions/8': () => (saved = { ...V8, releasedOn: '2026-12-21', updatedAt: T1 }),
+    });
+    await user.click(await button('Mark 1.1.8 as released'));
+    await pickDay(user, editor(), /Released on/, /December 21st, 2026/);
+    await user.click(save());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Mark 1.1.8 as released' })).toBeNull(),
+    );
+    await waitFor(async () => expect(await button('Edit 1.1.8')).toHaveFocus());
+  });
+
   it.each([
     [{ retired: false }, '1.1.7 is already in the list.'],
     [{ retired: true }, '1.1.7 is in the list and retired. Restore it instead.'],
@@ -303,13 +318,13 @@ describe('App versions', () => {
     });
     await user.click(await button('Retire 1.1.8'));
     expect(await screen.findByText(/2 models \(ACU\*\*X, ACU\*\*Y\)/)).toHaveTextContent(
-      'They keep this plan until somebody moves them.',
+      'This plan stays until somebody changes it.',
     );
     expect(find('POST', '/app-versions/8/retire')).toHaveLength(0);
     // The button of the row is off; the one of the question retires.
     await user.click(screen.getAllByRole('button', { name: 'Retire 1.1.8' }).at(-1)!);
     await waitFor(() => expect(find('POST', '/app-versions/8/retire')).toHaveLength(1));
-    await waitFor(() => expect(screen.queryByText(/They keep this plan/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/This plan stays/)).toBeNull());
   });
 
   it('restores a retired version', async () => {
