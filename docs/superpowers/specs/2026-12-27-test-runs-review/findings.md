@@ -48,7 +48,7 @@ Files: runs = `apps/web/src/features/runs/`, api = `apps/api/src/modules/`.
 **C1. A typed note is lost when saving fails.** (run page C1; wider than first reported)
 
 - What [V], tester types an Actual result and presses:
-  - **Save & next, and the server answers with an error:** the message "Could not save EC56-021" appears, but the text is already gone from the page and from the browser. 5 of 5 tries, page still open. With a lost connection: gone in 1 of 2 tries.
+  - **Save & next, and the server answers with an error:** the message "Could not save EC56-021" appears, but the text is already gone from the page and from the browser. 6 of 6 tries, page still open. With a lost connection: gone in 1 of 3 tries.
   - Save or Save & next with an expired session: login page, text gone after signing in.
   - Save while offline, then the tab is closed: gone.
   - Only "Save" (without next) and an error with the page open keeps the text.
@@ -241,7 +241,7 @@ Smaller remarks stay in the three part reports.
 
 | Claim | Result |
 | --- | --- |
-| Run C1: "A 500 with the page open keeps the text" | **Wrong for Save & next**: lost 5 of 5 times. True for Save only. C1 is wider |
+| Run C1: "A 500 with the page open keeps the text" | **Wrong for Save & next**: lost 6 of 6 times. True for Save only. C1 is wider |
 | Run C1: "typed in the evening, saved next morning is a real case" | **Mostly refuted**: the 60 s check finds the expired session first and the draft survives. Possible only in the first minute after waking the PC |
 | Run C4 (bulk) as Critical | Lowered to M4: chosen on purpose, number shown, history kept |
 | Run C5 (fast keys) as Critical | Lowered to M5: none lost at full speed in 4 series; needs a slowed processor and under about 0.8 s |
