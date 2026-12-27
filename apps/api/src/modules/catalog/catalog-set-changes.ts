@@ -78,8 +78,8 @@ type Correction = Omit<CorrectCatalogSetInput, 'classIds'>;
 
 /**
  * Every period of `classes` with the `wrong` set gets the right one, and one period perhaps
- * another start. Returns the right set and a history row for each class that changed. After the
- * last correction of the operation, call `linkWhenUnused`.
+ * another start. Returns the right set and a history row for each class that changed, then those of
+ * what a corrected-away record lost. After the last correction of the operation, call `linkWhenUnused`.
  */
 export async function correctClassConfigurations(
   tx: Tx,
@@ -105,15 +105,17 @@ export async function correctClassConfigurations(
 
   const possible = correctedLabel(existing, wrong);
   if (possible !== (label ?? wrong.label)) throw await labelRefused(tx, possible, existing);
-  const right = isInOwnState(existing)
-    ? existing
+  const { set: right, dropped } = isInOwnState(existing)
+    ? { set: existing, dropped: null }
     : await inheritReview(tx, userId, existing, ids, wrong);
   for (const { cls, periods } of changes) {
     await savePeriods(tx, userId, cls, periods, right.id, origin);
   }
+  const rows = changes.map(({ cls }) => correctedRow(cls, wrong, right, reason, period));
+  const given = changes.map(({ cls }) => cls);
   return {
     right,
-    rows: changes.map(({ cls }) => correctedRow(cls, wrong, right, reason, period)),
+    rows: dropped ? [...rows, ...reviewRows(right.id, given, { ...dropped, reason })] : rows,
   };
 }
 
@@ -132,7 +134,7 @@ export const correctedLabel = (
 /**
  * The right set of a correction when it is new: a wrong ID says nothing about what changed in the
  * unit, so the label, the review and copies of the change points go with it. A record that was
- * corrected away (`existing`) loses what it had.
+ * corrected away (`existing`) loses what it had, and `dropped` tells it.
  */
 async function inheritReview(
   tx: Tx,
@@ -140,19 +142,35 @@ async function inheritReview(
   existing: CatalogConfiguration | null,
   ids: CatalogIds,
   wrong: CatalogConfiguration,
-): Promise<CatalogConfiguration> {
+): Promise<PreparedSet> {
   const { label, finalisedAt, finalisedById } = wrong;
   const review = { label, finalisedAt, finalisedById, updatedById: userId };
-  if (existing) await withdrawPoints(tx, { userId, at: new Date() }, existing.id);
-  const right = existing
-    ? await tx.catalogConfiguration.update({
-        where: { id: existing.id },
-        data: { ...review, correctedToId: null },
-      })
-    : await tx.catalogConfiguration.create({ data: { ...ids, ...review, createdById: userId } });
-  await copyPoints(tx, userId, wrong.id, right.id);
-  return right;
+  if (!existing) {
+    const data = { ...ids, ...review, createdById: userId };
+    const set = await tx.catalogConfiguration.create({ data });
+    await copyPoints(tx, userId, wrong.id, set.id);
+    return { set, dropped: null };
+  }
+  // Read before they are withdrawn: the history keeps what goes.
+  const before = await reviewValues(tx, existing);
+  await withdrawPoints(tx, { userId, at: new Date() }, existing.id);
+  const set = await tx.catalogConfiguration.update({
+    where: { id: existing.id },
+    data: { ...review, correctedToId: null },
+  });
+  await copyPoints(tx, userId, wrong.id, set.id);
+  const after = await reviewValues(tx, set);
+  // Undoing a mistake at once gives the set back what it had: nothing is lost then.
+  const lost = losesState(existing, label) && JSON.stringify(before) !== JSON.stringify(after);
+  return { set, dropped: lost ? { action: 'corrected', before, after } : null };
 }
+
+const reviewValues = async (tx: Tx, set: CatalogConfiguration) =>
+  catalogReviewValues(set, toCatalogHistoryPoints(set, await loadChangePoints(tx, set.id)));
+
+/** Whether a corrected-away record has something that its next use with `label` takes away. */
+const losesState = (old: Reviewed, label: CatalogSetLabel): boolean =>
+  old.label !== label || old.finalisedAt !== null;
 
 const hasPeriod = (cls: ClassOfModelRow, id: number) => cls.periods.some((p) => p.id === id);
 
@@ -175,8 +193,8 @@ async function correctedPeriods(
   return plan.periods;
 }
 
-/** What a corrected-away record had and loses when it is recorded again. */
-type Dropped = Pick<CatalogChangeRow, 'before' | 'after'> & { action: 'recorded' };
+/** What a corrected-away record had and loses when it is used again. */
+type Dropped = Pick<CatalogChangeRow, 'before' | 'after'> & { action: 'recorded' | 'corrected' };
 
 interface PreparedSet {
   set: CatalogConfiguration;
@@ -210,7 +228,7 @@ async function startAnew(
   label: CatalogSetLabel,
 ): Promise<PreparedSet> {
   // Read before they are withdrawn: the history keeps what goes.
-  const points = toCatalogHistoryPoints(old, await loadChangePoints(tx, old.id));
+  const before = await reviewValues(tx, old);
   await withdrawPoints(tx, { userId, at: new Date() }, old.id);
   const set = await tx.catalogConfiguration.update({
     where: { id: old.id },
@@ -222,13 +240,8 @@ async function startAnew(
       updatedById: userId,
     },
   });
-  const lost = old.label !== label || old.finalisedAt !== null;
-  const dropped: Dropped = {
-    action: 'recorded',
-    before: catalogReviewValues(old, points),
-    after: catalogReviewValues(set, null),
-  };
-  return { set, dropped: lost ? dropped : null };
+  const dropped: Dropped = { action: 'recorded', before, after: catalogReviewValues(set, null) };
+  return { set, dropped: losesState(old, label) ? dropped : null };
 }
 
 /**

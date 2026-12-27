@@ -100,4 +100,23 @@ describe('history of the change points', () => {
     expect(reviewSide(same, 'before').label).toBe('final');
     expect(reviewSide(same, 'after')).toEqual({ label: 'final', points: null, same: 0 });
   });
+
+  it('words what a set lost when a correction gave it to a class again', () => {
+    const given = (before: object, after: object = { label: 'final', points: [fan] }) =>
+      entry({ action: 'corrected', reason: 'Read again', before, after });
+    const full = given({ label: 'final', points: [eco] });
+    expect(historyAction(full, t)).toBe(
+      'Set used again, old Final label and change points dropped',
+    );
+    expect(historyAction(given({ label: 'final', points: [] }), t)).toBe(
+      'Set used again, old Final label and review dropped',
+    );
+    expect(historyAction(given({ label: 'develop' }), t)).toBe(
+      'Set used again, old Develop label dropped',
+    );
+    // Both labels stand, also when the word is the same, with the points of each side.
+    expect(reviewSide(full, 'before')).toEqual({ label: 'final', points: [eco], same: 0 });
+    expect(reviewSide(full, 'after')).toEqual({ label: 'final', points: [fan], same: 0 });
+    expect(reviewReason(full, t)).toBe('Read again');
+  });
 });

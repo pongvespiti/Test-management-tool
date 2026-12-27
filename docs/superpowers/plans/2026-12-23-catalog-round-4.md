@@ -117,7 +117,10 @@ may read the catalog. The routes of plan section 6 come in round 7, when runs mu
     back from another row of the file (a swap, a chain, or a record of it) is still in use and keeps its label and
     review.
   - correcting **to** such a set, also undoing a typing mistake, is unchanged: it takes the label, the review and the
-    points of the wrong set.
+    points of the wrong set. When that takes away another label, review or other points of its own (owner, 2026-12-24),
+    the same operation writes one more history row for each class that is corrected (`entity_type` configuration, action
+    `corrected`, the reason of the correction): `before` the old label and points, `after` the new ones. A mistake that
+    is undone at once gives the set back what it had, so there is no such row.
 - A Final set without a review shows only its label. "Change points not reviewed" needs results (round 8).
 - **No back door**: recording, correcting and importing never change the label of an existing set. Their 409
   `CATALOG_SET_LABEL` stays; its text now names Change to Final. A corrected-away set is not an existing set for this

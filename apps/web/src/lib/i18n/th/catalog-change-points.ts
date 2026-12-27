@@ -155,6 +155,11 @@ export const TH_CATALOG_CHANGE_POINTS: Readonly<Record<string, string>> = {
     'บันทึกชุดนี้ใหม่เป็นรายการใหม่ ผลการตรวจจุดเปลี่ยนเดิมถูกยกเลิก',
   'Set recorded again as new, old label dropped':
     'บันทึกชุดนี้ใหม่เป็นรายการใหม่ ป้ายเดิมถูกยกเลิก',
+  'Set used again, old {label} label dropped': 'นำชุดนี้กลับมาใช้ ป้าย {label} เดิมถูกยกเลิก',
+  'Set used again, old {label} label and review dropped':
+    'นำชุดนี้กลับมาใช้ ป้าย {label} และผลการตรวจจุดเปลี่ยนเดิมถูกยกเลิก',
+  'Set used again, old {label} label and change points dropped':
+    'นำชุดนี้กลับมาใช้ ป้าย {label} และจุดเปลี่ยนเดิมถูกยกเลิก',
   '1 other point did not change': 'อีก 1 จุดไม่เปลี่ยน',
   '{n} other points did not change': 'อีก {n} จุดไม่เปลี่ยน',
 };

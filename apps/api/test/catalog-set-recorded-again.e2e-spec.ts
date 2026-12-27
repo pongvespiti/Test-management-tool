@@ -154,6 +154,10 @@ const history = async (modelId: number) =>
 const drops = (rows: CatalogHistoryEntryDTO[]) =>
   rows.filter((r) => r.entityType === 'configuration' && r.action === 'recorded');
 
+/** The rows that tell what a set lost when a correction gave it a class again. */
+const correctionDrops = (rows: CatalogHistoryEntryDTO[]) =>
+  rows.filter((r) => r.entityType === 'configuration' && r.action === 'corrected');
+
 // ---------------------------------------------------------------- by hand
 
 describe('recorded again by hand', () => {
@@ -250,8 +254,78 @@ describe('recorded again by hand', () => {
     const back = await correct(typo.id, ids, [cls.id]);
     expect(back).toMatchObject({ id: setId, label: 'develop', finalisedAt: null });
     expect(back.changePoints).toEqual([]);
-    expect(drops(await history(cls.modelId))).toEqual([]);
+    const rows = await history(cls.modelId);
+    expect(drops(rows)).toEqual([]);
+    // Its own label and points were not those of the wrong set any more.
+    expect(correctionDrops(rows)).toMatchObject([
+      {
+        entityId: setId,
+        reason: 'Read again',
+        before: { label: 'final', points: [{ text: 'Old' }] },
+        after: { label: 'develop' },
+      },
+    ]);
   });
+});
+
+describe('given to a class again by a correction', () => {
+  it.each([
+    ['reviewed', 'develop'],
+    ['reviewed', 'reviewed'],
+    ['final', 'develop'],
+    ['develop', 'reviewed'],
+  ] as const)('a %s set tells what it lost to a %s one', async (before, wrong) => {
+    const ids = newIds();
+    const { setId } = await correctedAway(ids, before);
+    const classes = [await addClass('ACB**B'), await addClass('ACC**C')];
+    const wrongIds = newIds();
+    const wrongId = await record(classes[0]!, wrongIds);
+    await record(classes[1]!, wrongIds);
+    if (wrong === 'reviewed') await finalise(wrongId, 'Colour');
+
+    const right = await correct(
+      wrongId,
+      ids,
+      classes.map((c) => c.id),
+    );
+    const now = wrong === 'reviewed' ? 'final' : 'develop';
+    const points = wrong === 'reviewed' ? ['Colour'] : [];
+    expect(right).toMatchObject({ id: setId, label: now });
+    expect(right.changePoints.map((p) => p.text)).toEqual(points);
+
+    // One row for each class, so that the history of both tells it.
+    for (const cls of classes) {
+      const rows = await history(cls.modelId);
+      const [dropped, ...others] = correctionDrops(rows);
+      expect(others).toEqual([]);
+      expect(dropped).toMatchObject({
+        entityId: setId,
+        classId: cls.id,
+        reason: 'Read again',
+        before: { ...ids, label: before === 'develop' ? 'develop' : 'final' },
+        after: { ...ids, label: now },
+      });
+      expect(dropped!.before!.points?.map((p) => p.text)).toEqual(
+        before === 'reviewed' ? ['Fan speed'] : undefined,
+      );
+      expect(dropped!.after!.points?.map((p) => p.text) ?? []).toEqual(points);
+      const corrected = rows.find((r) => r.entityType === 'class' && r.action === 'corrected')!;
+      expect(dropped!.operationId).toBe(corrected.operationId);
+    }
+  });
+
+  it.each(['reviewed', 'final', 'develop'] as const)(
+    'tells of no drop when a mistake in a %s set is undone at once',
+    async (before) => {
+      const ids = newIds();
+      const { setId, right } = await correctedAway(ids, before);
+      const { id, modelId } = right.currentClasses[0]!;
+      const back = await correct(right.id, ids, [id]);
+      expect(back.id).toBe(setId);
+      expect(back.changePoints).toHaveLength(before === 'reviewed' ? 1 : 0);
+      expect(correctionDrops(await history(modelId))).toEqual([]);
+    },
+  );
 });
 
 /** Two new classes record the same corrected-away set at once. */
@@ -508,7 +582,7 @@ describe('recorded again by the Excel import', () => {
     const wrongId = await record(first, newIds());
     await finalise(wrongId, 'Colour');
 
-    const { planned, done } = await importFile(
+    const { planned, done, id } = await importFile(
       [sheet('ACA**A', ids), sheet('ACB**B', ids)],
       [{ code: 'ACA**A', action: 'correct', size: 25, reason: 'Typing mistake' }, fill('ACB**B')],
     );
@@ -518,6 +592,15 @@ describe('recorded again by the Excel import', () => {
     expect(set).toMatchObject({ label: 'final', finalisedAt: expect.any(String) });
     expect(set.changePoints.map((p) => p.text)).toEqual(['Colour']);
     expect(set.currentClasses).toHaveLength(2);
+    expect(correctionDrops(await history(first.modelId))).toMatchObject([
+      {
+        entityId: setId,
+        import: { id },
+        reason: 'Typing mistake',
+        before: { label: 'final', points: [{ text: 'Fan speed' }] },
+        after: { label: 'final', points: [{ text: 'Colour' }] },
+      },
+    ]);
   });
 
   it('previews a correction to such a set with the label of the wrong one', async () => {

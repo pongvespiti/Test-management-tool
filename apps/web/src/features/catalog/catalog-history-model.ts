@@ -8,7 +8,11 @@ import {
   type CatalogSetLabel,
 } from '@tmt/shared';
 import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
-import { CATALOG_FITMENT_LABELS, CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
+import {
+  CATALOG_FITMENT_LABELS,
+  CATALOG_MARKET_STATUS_LABELS,
+  CATALOG_SET_LABELS,
+} from '@/lib/labels';
 import type { TFunction } from '@/lib/i18n';
 import { appSupportWordText } from './app-support/app-support-texts';
 import { versionSentence } from './app-support/app-version-history';
@@ -124,6 +128,7 @@ export function historyAction(
       if (entry.entityType === 'configuration') return recordedAgain(entry, t);
       return t('SW/EEPROM set recorded');
     case 'corrected':
+      if (entry.entityType === 'configuration') return correctedBack(entry, t);
       return changedPlaces(entry).length > 0 || entry.before?.validFrom === entry.after?.validFrom
         ? t('ID corrected')
         : t('Start date corrected');
@@ -150,6 +155,15 @@ function recordedAgain({ before }: CatalogHistoryEntryDTO, t: TFunction): string
   return before.points.length > 0
     ? t('Set recorded again as new, old change points withdrawn')
     : t('Set recorded again as new, old review dropped');
+}
+
+/** What a corrected-away set had of its own when a correction gave it to a class again. */
+function correctedBack({ before }: CatalogHistoryEntryDTO, t: TFunction): string {
+  const label = CATALOG_SET_LABELS[before?.label ?? 'develop'];
+  if (!before?.points) return t('Set used again, old {label} label dropped', { label });
+  return before.points.length > 0
+    ? t('Set used again, old {label} label and change points dropped', { label })
+    : t('Set used again, old {label} label and review dropped', { label });
 }
 
 const fieldName = (entry: CatalogHistoryEntryDTO, key: ValueKey, t: TFunction): string =>

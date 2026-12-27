@@ -339,7 +339,8 @@ export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
 /**
  * What happened to it. `recorded`: a class got a set. `corrected`: a wrong ID or start was put right.
  * `merged`: a duplicate function was put into another one. Of a set: `finalised` = changed from Develop
- * to Final, `points_changed` = its change points were edited, `reopened` = back to Develop.
+ * to Final, `points_changed` = its change points were edited, `reopened` = back to Develop, `recorded`
+ * and `corrected` = it had been corrected away and is used again, without its old label and points.
  * `confirmed`: a model planned for an app version is supported since it.
  */
 export const CATALOG_ACTIONS = [
