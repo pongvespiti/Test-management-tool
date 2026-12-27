@@ -115,6 +115,7 @@ compose ใส่ค่าที่ถูกต้องของ container ใ�
 | `REMINDER_SWEEP_MINUTES`                          | `15`                 | ตรวจกำหนดส่ง การจอง stand และอุปกรณ์ค้างทุกกี่นาที (0 = ปิด)           |
 | `DEVICE_HELD_REMINDER_DAYS`                       | `3`                  | ยืมอุปกรณ์เกินกี่วันจึงเตือนผู้ถือ                                     |
 | `TIMER_IDLE_MINUTES`                              | `10`                 | ไม่ขยับกี่นาทีตัวจับเวลาเคสหยุดเอง (0 = ไม่หยุด)                       |
+| `DATE_YEARS_AHEAD`                                | `10`                 | ปฏิทินในช่องวันที่เลือกล่วงหน้าได้กี่ปี (1–100)                        |
 | `MAX_UPLOAD_MB` / `MAX_ATTACHMENT_MB`             | `25` / `500`         | ขนาดไฟล์นำเข้า / ไฟล์หลักฐาน (รูป วิดีโอ)                              |
 | `SESSION_IDLE_HOURS` / `SESSION_MAX_DAYS`         | `12` / `7`           | อายุการเข้าระบบ                                                        |
 | `LOGIN_MAX_FAILED` / `LOGIN_LOCK_MINUTES`         | `5` / `15`           | ใส่รหัสผิดกี่ครั้งจึงล็อก และล็อกกี่นาที                               |

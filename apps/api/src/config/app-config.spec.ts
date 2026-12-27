@@ -123,6 +123,16 @@ describe('AppConfig.fromEnv', () => {
     );
   });
 
+  it('reads how many years ahead the date fields go', () => {
+    expect(AppConfig.fromEnv(base).dateYearsAhead).toBe(10);
+    expect(AppConfig.fromEnv({ ...base, DATE_YEARS_AHEAD: '3' }).dateYearsAhead).toBe(3);
+    for (const bad of ['0', '101', '2.5']) {
+      expect(() => AppConfig.fromEnv({ ...base, DATE_YEARS_AHEAD: bad })).toThrow(
+        /DATE_YEARS_AHEAD/,
+      );
+    }
+  });
+
   it('reads the idle minutes of the timer (0 turns auto-pause off)', () => {
     expect(AppConfig.fromEnv(base).timerIdleMinutes).toBe(10);
     expect(AppConfig.fromEnv({ ...base, TIMER_IDLE_MINUTES: '0' }).timerIdleMinutes).toBe(0);

@@ -152,7 +152,7 @@ MCP server, manual hour logging, SSO/LDAP (for now).
   must be in the list; the API refuses to start otherwise), `TOKEN_EXPIRY_DAYS` (default `30,90,365`,
   up to 3650), `TOKEN_DEFAULT_EXPIRY_DAYS` (default 90, must be in the list) and
   `NOTIFICATION_POLL_SECONDS` (default 60, 10–3600), `REMINDER_SWEEP_MINUTES` (default 15, 0 = off), `TIMER_IDLE_MINUTES` (default 10, 0 = off; minutes without activity before the run timers pause)
-  and `DEVICE_HELD_REMINDER_DAYS` (default 3), `LIST_PAGE_SIZES` (default `25,50,100`) and
+  and `DEVICE_HELD_REMINDER_DAYS` (default 3), `DATE_YEARS_AHEAD` (default 10, 1–100; how far the date fields go), `LIST_PAGE_SIZES` (default `25,50,100`) and
   `LIST_DEFAULT_PAGE_SIZE` (default 25, must be in the list).
 - The team still has to test with real Jira and real Excel files, try backup/restore
   (`scripts/backup.sh`, `scripts/restore.sh`) and set a backup cron.

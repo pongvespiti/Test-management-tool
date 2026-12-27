@@ -129,6 +129,7 @@ export const testOptions = (): OptionsDTO => ({
     maxDefectTeamMembers: MAX_DEFECT_TEAM_MEMBERS,
     minDefectStuckDays: MIN_DEFECT_STUCK_DAYS,
     maxDefectStuckDays: MAX_DEFECT_STUCK_DAYS,
+    dateYearsAhead: 10,
     runListPercent: { ...RUN_LIST_PERCENT },
     catalog: { ...CATALOG_LIMITS, maxBulkSpecChanges: MAX_CATALOG_BULK_SPEC_CHANGES },
   },

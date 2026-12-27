@@ -39,6 +39,7 @@ export class AppConfig {
   readonly listDefaultPageSize!: number;
   readonly reminderSweepMinutes!: number;
   readonly timerIdleMinutes!: number;
+  readonly dateYearsAhead!: number;
   readonly deviceHeldReminderDays!: number;
   readonly appSecret!: string | null;
 
@@ -94,6 +95,7 @@ export class AppConfig {
       listDefaultPageSize: e.LIST_DEFAULT_PAGE_SIZE,
       reminderSweepMinutes: e.REMINDER_SWEEP_MINUTES,
       timerIdleMinutes: e.TIMER_IDLE_MINUTES,
+      dateYearsAhead: e.DATE_YEARS_AHEAD,
       deviceHeldReminderDays: e.DEVICE_HELD_REMINDER_DAYS,
       appSecret: e.APP_SECRET ?? null,
     } as AppConfig);

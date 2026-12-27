@@ -108,6 +108,7 @@ export class OptionsService {
         maxTimeEntryNote: MAX_TIME_ENTRY_NOTE,
         minDefectStuckDays: MIN_DEFECT_STUCK_DAYS,
         maxDefectStuckDays: MAX_DEFECT_STUCK_DAYS,
+        dateYearsAhead: this.config.dateYearsAhead,
         runListPercent: { ...RUN_LIST_PERCENT },
         catalog: { ...CATALOG_LIMITS, maxBulkSpecChanges: MAX_CATALOG_BULK_SPEC_CHANGES },
       },

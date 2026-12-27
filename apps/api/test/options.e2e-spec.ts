@@ -15,6 +15,7 @@ beforeAll(async () => {
     tokenDefaultExpiryDays: 14,
     notificationPollSeconds: 30,
     timerIdleMinutes: 7,
+    dateYearsAhead: 4,
     publicUrl: 'https://tmt.example.com',
   });
   await createUser(t.prisma, 'ann');
@@ -81,6 +82,7 @@ describe('GET /options', () => {
         maxTimeEntryNote: 500,
         minDefectStuckDays: 1,
         maxDefectStuckDays: 365,
+        dateYearsAhead: 4,
         runListPercent: { min: 25, max: 60, default: 40, step: 5 },
         catalog: {
           maxModelCode: 40,

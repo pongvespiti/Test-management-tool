@@ -23,6 +23,10 @@ After changing `.env` later, run `docker compose up -d` so the containers are re
 values; `docker compose restart` keeps the old ones (`env_file` and `${VAR}` are read only when a
 container is created).
 
+`DATE_YEARS_AHEAD` (default 10, 1–100) sets how many years ahead the calendar of a date field goes when the
+field has no last day of its own; the web reads it from `GET /options`. The other optional settings are
+described in `.env.example`.
+
 Services: `db` (PostgreSQL 16) → `migrate` (one-shot `prisma migrate deploy`) → `api` → `web`.
 Data lives in the volumes `db-data` (database) and `tmt-data` (uploads, templates, generated
 secret). Web is published on `WEB_PORT` (default 3000). The API is published on

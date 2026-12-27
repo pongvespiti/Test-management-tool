@@ -2754,6 +2754,8 @@ export interface OptionsDTO {
     /** Range of the project's "stuck after N days" setting of the defects list. */
     minDefectStuckDays: number;
     maxDefectStuckDays: number;
+    /** Years from today the calendar of a date field goes when the field has no last day of its own. */
+    dateYearsAhead: number;
     /** Share (percent) of the Test run page the case list takes: range, default and arrow-key step. */
     runListPercent: { min: number; max: number; default: number; step: number };
     /** Product catalog: lengths of codes and texts, markets of one model, range of a size and a start. */

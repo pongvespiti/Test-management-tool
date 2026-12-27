@@ -124,6 +124,8 @@ export const envSchema = z
     REMINDER_SWEEP_MINUTES: z.coerce.number().int().min(0).max(1440).default(15),
     /** Minutes without activity before the case timer pauses by itself (0 = never). */
     TIMER_IDLE_MINUTES: z.coerce.number().int().min(0).max(240).default(10),
+    /** Years from today the calendar of a date field goes when the field has no last day of its own. */
+    DATE_YEARS_AHEAD: z.coerce.number().int().min(1).max(100).default(10),
     DEVICE_HELD_REMINDER_DAYS: z.coerce.number().int().min(1).max(365).default(3),
     /** Key material for sealing integration secrets (≥ 32 chars); generated into DATA_DIR if unset. */
     APP_SECRET: optional(z.string().min(32)),
