@@ -167,4 +167,44 @@ describe('safe saving of results', () => {
       'Runs',
     );
   });
+
+  it('keeps "saw no result" when a refused text comes back after somebody recorded', async () => {
+    const draft = {
+      status: 'ok',
+      actualResult: 'Refused earlier',
+      remark: '',
+      elapsedSec: 0,
+      waitingSec: 0,
+      timerStartedAt: null,
+      stepResults: [],
+    };
+    window.localStorage.setItem(
+      ENTRY,
+      JSON.stringify({
+        userId: 1,
+        projectId: 3,
+        runId: 7,
+        runCaseId: 102,
+        displayId: 'UOT-002',
+        state: 'refused',
+        saves: [{ key: 'key-of-refused', body: { status: 'ok' }, seen: null, draft }],
+        draft,
+        at: 1,
+      }),
+    );
+    const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+      handlers: {
+        [PUT]: savedRow(rc2),
+        'GET /projects/3/runs/7/cases': [{ ...rc2, lastResultId: 9 }],
+      },
+    });
+    await screen.findByDisplayValue('Refused earlier');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.find('PUT', '/projects/3/run-cases/102/result')).toHaveLength(1),
+    );
+    expect(api.find('PUT', '/projects/3/run-cases/102/result')[0]!.body).toMatchObject({
+      lastResultId: null,
+    });
+  });
 });

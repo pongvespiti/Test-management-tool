@@ -4,6 +4,7 @@ import {
   draftFromCase,
   DraftStore,
   draftsKey,
+  oldDraftsKey,
   elapsedNow,
   parseDrafts,
   pauseTimer,
@@ -185,5 +186,12 @@ describe('DraftStore', () => {
     expect(result.current.size).toBe(0);
     act(() => store.set(9, base));
     expect([...result.current]).toEqual([9]);
+  });
+
+  it('does not take over drafts without an owner: they are removed', () => {
+    window.localStorage.setItem('tmt:run-drafts:7', JSON.stringify({ 4: base }));
+    const store = new DraftStore(draftsKey(1, 7), oldDraftsKey(7));
+    expect(store.size).toBe(0);
+    expect(window.localStorage.getItem('tmt:run-drafts:7')).toBeNull();
   });
 });

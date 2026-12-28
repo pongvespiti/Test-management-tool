@@ -198,4 +198,11 @@ describe('saving a result that another person may have changed', () => {
     );
     expect(errorCode(await put(anna, freshCase().id, { status: 'ok' }))).toBe('PLAN_LOCKED');
   });
+
+  it('refuses a bulk result chosen by somebody else than the signed-in person', async () => {
+    const body = { runCaseIds: [cases[0]!.id], status: 'ok', savedBy: annaId };
+    const res = await bert.post(`${P}/runs/${run.id}/results/bulk`, body);
+    expect(res.status).toBe(403);
+    expect(errorCode(res)).toBe('SIGNED_IN_AS_OTHER');
+  });
 });

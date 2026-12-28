@@ -227,6 +227,7 @@ describe('RunPage', () => {
     expect(api.find('POST', '/projects/3/runs/7/results/bulk')[0]!.body).toEqual({
       runCaseIds: [101, 102],
       clientKey: expect.any(String),
+      savedBy: 1,
       lastResults: [
         { runCaseId: 101, lastResultId: null },
         { runCaseId: 102, lastResultId: null },

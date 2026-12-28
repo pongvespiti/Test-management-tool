@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { translateNow, useT } from '@/lib/i18n';
+import { useAuth } from '@/providers/auth-provider';
 import { useAssignRunCases, useRemoveRunCases } from '@/services/automation';
 import { ApiError } from '@/services/client';
 import { useMembers } from '@/services/projects';
@@ -51,6 +52,7 @@ export function RunBulkBar({
 }) {
   const t = useT();
   const { projectId, role } = useProject();
+  const { user } = useAuth();
   const bulk = useBulkResults(projectId);
   const assign = useAssignRunCases(projectId);
   const remove = useRemoveRunCases(projectId);
@@ -81,6 +83,7 @@ export function RunBulkBar({
         runCaseIds: seen.map((s) => s.runCaseId),
         status,
         lastResults: seen,
+        savedBy: user?.id,
         clientKey: bulkKey.current.key,
       });
       if (res.affected > 0 || res.changed.length === 0) {

@@ -275,6 +275,8 @@ export const bulkResultSchema = z.object({
     .max(2000)
     .optional(),
   clientKey: resultKeySchema.optional(),
+  /** See `setResultSchema.savedBy`. */
+  savedBy: idSchema.optional(),
 });
 export type BulkResultInput = z.infer<typeof bulkResultSchema>;
 

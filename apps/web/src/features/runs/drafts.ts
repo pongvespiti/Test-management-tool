@@ -193,13 +193,10 @@ export class DraftStore {
   private readonly listeners = new Set<() => void>();
   private ids: ReadonlySet<number>;
 
-  /** `oldKey`: drafts without an owner, taken over by the first person who opens the run. */
+  /** `oldKey`: drafts without an owner; nobody knows whose they are, so they are removed. */
   constructor(storageKey: string | null = null, oldKey: string | null = null) {
     this.storageKey = storageKey;
     this.drafts = storageKey ? parseDrafts(storageGet(storageKey)) : new Map();
-    const old = oldKey ? parseDrafts(storageGet(oldKey)) : new Map<number, ResultDraft>();
-    for (const [id, d] of old) if (!this.drafts.has(id)) this.drafts.set(id, d);
-    if (old.size > 0) this.persist();
     if (oldKey) storageSet(oldKey, null);
     this.ids = new Set(this.drafts.keys());
   }

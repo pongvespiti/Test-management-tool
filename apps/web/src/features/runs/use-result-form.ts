@@ -229,7 +229,9 @@ export function useResultForm(
   // The server refused what was sent: it comes back into the form to be corrected.
   useEffect(() => {
     if (unsent?.state !== 'refused' || !editable) return;
-    const restored = { ...unsent.draft, seen: unsent.saves[0]?.seen ?? rc.lastResultId };
+    // A stored null means "saw no result" and must stay null, or a newer result is overwritten.
+    const first = unsent.saves[0];
+    const restored = { ...unsent.draft, seen: first ? first.seen : rc.lastResultId };
     store.set(rcId, restored);
     setEdit(restored);
     outbox.takeRefused(rcId);

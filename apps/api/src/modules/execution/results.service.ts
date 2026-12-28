@@ -294,6 +294,9 @@ export class ResultsService {
     runId: number,
     input: BulkResultInput,
   ): Promise<BulkResultDTO> {
+    if (input.savedBy !== undefined && input.savedBy !== me.id) {
+      throw forbidden('This result was typed by somebody else', 'SIGNED_IN_AS_OTHER');
+    }
     const db = this.prisma.db;
     const { run, plan } = await getRunInProject(db, ctx.id, runId);
     assertPlanEditable(plan);
