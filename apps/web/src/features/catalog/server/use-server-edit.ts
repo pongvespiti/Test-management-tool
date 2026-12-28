@@ -4,10 +4,10 @@ import {
   serverContext,
   serverEffect,
   type AppVersionDTO,
-  type CatalogModelDetailDTO,
   type CatalogServerFeatureRefDTO,
   type CatalogServerValueDTO,
   type CatalogStaleServerValueDTO,
+  type ServerModel,
 } from '@tmt/shared';
 import { useMemo, useState } from 'react';
 import { useCloseGuard } from '@/hooks/use-close-guard';
@@ -36,6 +36,12 @@ import {
   type ServerRef,
 } from './server-draft-model';
 
+/** What the panel needs of a model: the model page and Function support both have it. */
+export interface ServerEditModel extends ServerModel {
+  id: number;
+  code: string;
+}
+
 /**
  * Editing one feature of one model: the draft (kept in this browser per person, model and feature),
  * what a save would change, Save, and the answer to "somebody else saved first".
@@ -47,7 +53,7 @@ export function useServerEdit({
   versions,
   onClose,
 }: {
-  model: CatalogModelDetailDTO;
+  model: ServerEditModel;
   feature: CatalogServerFeatureRefDTO;
   /** Stored now, of this model and feature only. */
   values: readonly CatalogServerValueDTO[];

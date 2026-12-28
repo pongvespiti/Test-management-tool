@@ -8,18 +8,29 @@ import type {
   CatalogValueSort,
 } from '@tmt/shared';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
-import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from 'react';
 import { ScrollEdges } from '@/components/common/scroll-edges';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { MatrixLayout } from './matrix-columns';
+import { serverColumnId, type MatrixLayout } from './matrix-columns';
 import { HEAD_HEIGHT, MatrixHead } from './matrix-head';
 import type { PinState } from './matrix-heading-menu';
 import { MatrixPanelContent } from './matrix-panel-content';
 import { readMatrixPlace, saveMatrixPlace } from './matrix-place';
 import { MatrixRow } from './matrix-row';
 import type { FunctionCount } from './matrix-rows';
+import { serverLineText, type MatrixServer } from './server/matrix-server';
 import type { ModelSelection } from './use-model-selection';
 import { matchLines } from './set-text';
 import { CONTROL_PATH_TEXTS } from './spec-texts';
@@ -35,18 +46,31 @@ const OVERSCAN = 8;
 /** Rows of the grid before the first model, and for assistive technology (two heading rows). */
 const HEAD_ROWS = 1;
 const ARIA_HEAD_ROWS = 2;
-/** Stands for the headings among the row ids, and for the model among the column ids. */
+/** Stands for the headings among the row ids; ids of models start at 1. */
 const HEADING = 0;
-/** Column id of the tick boxes; -1 stands for "no active column" in `useGridFocus`. */
-const TICK = -2;
+/** Column id of the tick boxes. */
+const TICK = 'tick';
 
-type Opened = { modelId: number; functionId: number };
+type Opened = { modelId: number; columnId: string };
+
+/** The server value that was pressed. */
+export interface OpenedServerCell {
+  modelId: number;
+  featureId: number;
+  /** Before a link of its panel leads away: Back returns to the cell. */
+  leave: () => void;
+}
+export interface MatrixHandle {
+  /** Scrolls to the server columns and puts the focus there. */
+  goToServer: () => void;
+}
 
 /**
  * Models by functions, one control path at a time. A plain table with fixed column widths that
  * scrolls in its own box under fixed headings; only the rows near the visible part are drawn. It is
  * one Tab stop, headings included (`useGridFocus`). A press on a cell opens its panel, a press on a
- * heading its menu; both are one popover that moves along.
+ * heading its menu; both are one popover that moves along. A server value opens the side panel of the
+ * page instead.
  */
 export function FunctionMatrix({
   models,
@@ -65,6 +89,10 @@ export function FunctionMatrix({
   onTogglePin,
   onHide,
   selection,
+  server,
+  canEditServer,
+  onOpenServer,
+  ref,
 }: {
   models: readonly CatalogMatrixModelDTO[];
   layout: MatrixLayout;
@@ -85,21 +113,25 @@ export function FunctionMatrix({
   onHide: (columnId: string) => void;
   /** Tick boxes before the models. */
   selection: ModelSelection;
+  server: MatrixServer;
+  canEditServer: boolean;
+  /** Must stay the same function: the rows are memoised. */
+  onOpenServer: (cell: OpenedServerCell) => void;
+  ref?: Ref<MatrixHandle>;
 }) {
   const t = useT();
-  const functions = useMemo(
-    () => layout.columns.flatMap((c) => (c.fn ? [c.fn] : [])),
+  const colIds = useMemo(
+    () => [TICK, ...layout.columns.filter((c) => c.col !== null).map((c) => c.id)],
     [layout.columns],
   );
   // Where a link of this page led away from; only read when the page opens.
   const [place] = useState(readMatrixPlace);
   const inset = { top: HEAD_HEIGHT, left: layout.pinnedWidth };
   const grid = useGridFocus({
-    // Ids of models and functions start at 1.
     rowIds: [HEADING, ...models.map((m) => m.id)],
-    colIds: [TICK, HEADING, ...functions.map((f) => f.id)],
+    colIds,
     fixedCols: 2,
-    start: place && { row: place.modelId, col: place.functionId },
+    start: place && { row: place.modelId, col: place.columnId },
     inset,
     page: () => {
       const shown = (box.current?.clientHeight ?? 0) - HEAD_HEIGHT;
@@ -115,8 +147,8 @@ export function FunctionMatrix({
   const titleId = useId();
   const openRow = models.findIndex((m) => m.id === open?.modelId);
   const openModel = models[openRow];
-  const openFunction = functions.find((f) => f.id === open?.functionId);
-  const openHeading = open?.modelId === HEADING ? open.functionId : null;
+  const openColumn = layout.columns.find((c) => c.id === open?.columnId);
+  const openHeading = open?.modelId === HEADING ? open.columnId : null;
   const close = () => setOpen(null);
   // A panel whose cell is out of view would stand beside the wrong one.
   const closeWhenAway = () => {
@@ -164,24 +196,46 @@ export function FunctionMatrix({
     box.current.scrollLeft = to.left;
   }, [drawn, box]);
 
-  const openCell = useCallback((modelId: number, functionId: number, cell: HTMLElement) => {
+  const openCell = useCallback((modelId: number, columnId: string, cell: HTMLElement) => {
     anchor.current = cell;
-    setOpen({ modelId, functionId });
+    setOpen({ modelId, columnId });
   }, []);
   const openHead = useCallback(
-    (functionId: number, heading: HTMLElement) => openCell(HEADING, functionId, heading),
+    (columnId: string, heading: HTMLElement) => openCell(HEADING, columnId, heading),
     [openCell],
   );
   const leave = useCallback(
-    (modelId: number, functionId: number) =>
+    (modelId: number, columnId: string) =>
       saveMatrixPlace({
         modelId,
-        functionId,
+        columnId,
         top: box.current?.scrollTop ?? 0,
         left: box.current?.scrollLeft ?? 0,
       }),
     [box],
   );
+  const openServer = useCallback(
+    (modelId: number, featureId: number) => {
+      // A press on a cell does not close the popover by itself.
+      setOpen(null);
+      onOpenServer({
+        modelId,
+        featureId,
+        leave: () => leave(modelId, serverColumnId(featureId)),
+      });
+    },
+    [onOpenServer, leave],
+  );
+  useImperativeHandle(ref, () => ({
+    goToServer: () => {
+      const first =
+        layout.columns.find((c) => c.kind === 'server' && c.left === null) ??
+        layout.columns.find((c) => c.kind === 'server');
+      if (!first) return;
+      if (layout.serverScroll !== null) box.current!.scrollLeft = layout.serverScroll;
+      grid.focusActive(first.id);
+    },
+  }));
 
   const pinState = (id: string): PinState => ({
     pinned: pinned.includes(id),
@@ -193,6 +247,13 @@ export function FunctionMatrix({
     },
   });
   const width = { minWidth: layout.width };
+  const shows = (kind: 'function' | 'server') => layout.columns.some((c) => c.kind === kind);
+  const gridName = [
+    shows('function') && t(CONTROL_PATH_TEXTS[path].header),
+    shows('server') && t('From server'),
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <>
@@ -206,7 +267,7 @@ export function FunctionMatrix({
         >
           <table
             role="grid"
-            aria-label={t(CONTROL_PATH_TEXTS[path].header)}
+            aria-label={gridName}
             aria-rowcount={models.length + ARIA_HEAD_ROWS}
             aria-multiselectable
             className="w-full table-fixed border-separate border-spacing-0 text-sm"
@@ -233,6 +294,7 @@ export function FunctionMatrix({
               selectState={selection.state}
               noRows={models.length === 0}
               onSelectShown={selection.toggleShown}
+              serverLine={serverLineText(server, canEditServer, t)}
             />
             <tbody>
               {rows.map((item, i) => {
@@ -252,8 +314,11 @@ export function FunctionMatrix({
                       ids={ids}
                       compact={compact}
                       activeCol={grid.row === row ? grid.col : null}
-                      openFunctionId={open?.modelId === model.id ? open.functionId : null}
+                      openColumnId={open?.modelId === model.id ? open.columnId : null}
                       onOpen={openCell}
+                      server={server}
+                      canEditServer={canEditServer}
+                      onOpenServer={openServer}
                       onLeave={leave}
                       selected={selection.ids.has(model.id)}
                       onSelect={selection.toggle}
@@ -269,13 +334,13 @@ export function FunctionMatrix({
         </div>
       </ScrollEdges>
       <Popover
-        open={openHeading === HEADING || Boolean(openFunction && (openModel || openHeading))}
+        open={Boolean(openColumn && (openModel || openHeading))}
         onOpenChange={(next) => !next && close()}
       >
         <PopoverAnchor virtualRef={anchor} />
         <PopoverContent
           // A new panel for another cell, so that it takes the focus again.
-          key={open && `${open.modelId}:${open.functionId}`}
+          key={open && `${open.modelId}:${open.columnId}`}
           // A small window scrolls the menu instead of cutting its last lines off.
           className={cn(
             'max-h-(--radix-popover-content-available-height) overflow-y-auto',
@@ -297,24 +362,26 @@ export function FunctionMatrix({
             else grid.focusActive();
           }}
         >
-          <MatrixPanelContent
-            titleId={titleId}
-            heading={openHeading !== null}
-            model={openModel}
-            fn={openFunction}
-            count={openFunction && counts.get(openFunction.id)}
-            path={path}
-            paths={paths}
-            specValues={specValues}
-            filters={filters}
-            sort={sort}
-            pinState={pinState}
-            onToggleValue={onToggleValue}
-            onSort={onSort}
-            onHide={onHide}
-            onLeave={leave}
-            onClose={close}
-          />
+          {openColumn && (
+            <MatrixPanelContent
+              titleId={titleId}
+              heading={openHeading !== null}
+              model={openModel}
+              column={openColumn}
+              counts={counts}
+              path={path}
+              paths={paths}
+              specValues={specValues}
+              filters={filters}
+              sort={sort}
+              pinState={pinState}
+              onToggleValue={onToggleValue}
+              onSort={onSort}
+              onHide={onHide}
+              onLeave={leave}
+              onClose={close}
+            />
+          )}
         </PopoverContent>
       </Popover>
     </>

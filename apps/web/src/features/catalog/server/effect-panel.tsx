@@ -45,7 +45,8 @@ export function EffectPanel({ effect, context }: { effect: ServerEffect; context
   );
 }
 
-const marketText = (
+/** An exception that will be there: "ACM35R: Off in TW." */
+export const marketText = (
   { cls, market, cell }: ServerMarketValue,
   context: ServerContext,
   t: TFunction,

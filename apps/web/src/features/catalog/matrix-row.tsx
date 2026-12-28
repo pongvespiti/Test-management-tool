@@ -14,9 +14,10 @@ import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { FoundCell } from './found-cell';
-import type { MatrixLayout } from './matrix-columns';
-import { CELL_RING, pinProps } from './matrix-cell-styles';
-import { MODEL_COL } from './matrix-head';
+import { MODEL_COL, MODEL_COLUMN, type MatrixLayout } from './matrix-columns';
+import { CELL_RING, edgeOf, pinProps } from './matrix-cell-styles';
+import { MatrixServerCell } from './server/matrix-server-cell';
+import type { MatrixServer } from './server/matrix-server';
 import { CONTROL_PATH_TEXTS, SPEC_VALUE_TEXTS } from './spec-texts';
 import { SpecChip } from './spec-value';
 
@@ -38,8 +39,11 @@ export const MatrixRow = memo(function MatrixRow({
   ids,
   compact,
   activeCol,
-  openFunctionId,
+  openColumnId,
   onOpen,
+  server,
+  canEditServer,
+  onOpenServer,
   onLeave,
   selected,
   onSelect,
@@ -55,24 +59,26 @@ export const MatrixRow = memo(function MatrixRow({
   compact: boolean;
   /** Column of the Tab stop, when it is in this row. */
   activeCol: number | null;
-  /** Function whose panel is open, when it is one of this row. */
-  openFunctionId: number | null;
-  onOpen: (modelId: number, functionId: number, cell: HTMLElement) => void;
-  onLeave: (modelId: number, functionId: number) => void;
+  /** Column whose panel is open, when it is one of this row. */
+  openColumnId: string | null;
+  onOpen: (modelId: number, columnId: string, cell: HTMLElement) => void;
+  server: MatrixServer;
+  /** A pencil beside each server value. */
+  canEditServer: boolean;
+  onOpenServer: (modelId: number, featureId: number) => void;
+  onLeave: (modelId: number, columnId: string) => void;
   selected: boolean;
   onSelect: (modelId: number, on: boolean) => void;
 }) {
   const t = useT();
   const specs = catalogSpecMap(model.specs);
   const markets = model.markets.join(', ');
-  // "Where it was found" has nothing to press and is no column of the grid.
-  const functionStart = layout.columns.findIndex((c) => c.fn);
   const background = selected ? SELECTED : 'bg-card';
   return (
     <tr aria-rowindex={ariaRow} aria-selected={selected} style={{ height }} className="group/row">
-      {layout.columns.map((column, i) => {
+      {layout.columns.map((column) => {
         const pin = pinProps(column.left);
-        if (i === 0)
+        if (column.kind === 'model')
           return (
             <th
               key={column.id}
@@ -112,7 +118,7 @@ export const MatrixRow = memo(function MatrixRow({
                     data-row={row}
                     data-col={MODEL_COL}
                     tabIndex={activeCol === MODEL_COL ? 0 : -1}
-                    onClick={() => onLeave(model.id, 0)}
+                    onClick={() => onLeave(model.id, MODEL_COLUMN)}
                   >
                     <MonoId>{model.code}</MonoId>
                   </Link>
@@ -126,33 +132,50 @@ export const MatrixRow = memo(function MatrixRow({
               </div>
             </th>
           );
-        if (!column.fn)
+        if (column.kind === 'found')
           return (
             <td key={column.id} {...pin} className={cn(CELL, background, pin.className)}>
               <FoundCell model={model} ids={ids} compact={compact} />
             </td>
           );
+        const col = column.col!;
+        const cellClass = cn(
+          CELL,
+          background,
+          'px-0.5 text-center',
+          column.first && edgeOf(column),
+          pin.className,
+        );
+        if (column.kind === 'server') {
+          const cell = server.cells.get(model.id)?.get(column.feature.id);
+          return (
+            <td key={column.id} {...pin} className={cellClass}>
+              {cell && (
+                <MatrixServerCell
+                  code={model.code}
+                  feature={column.feature}
+                  cell={cell}
+                  server={server}
+                  canEdit={canEditServer}
+                  row={row}
+                  col={col}
+                  active={activeCol === col}
+                  onOpen={() => onOpenServer(model.id, column.feature.id)}
+                />
+              )}
+            </td>
+          );
+        }
         const fn = column.fn;
-        const col = i - functionStart + 1 + MODEL_COL;
         const value = catalogSpecValue(specs, fn.id, path);
         const name = t('{model}, {cell}: {value}', {
           model: model.code,
           cell: t(CONTROL_PATH_TEXTS[path].cell, { name: fn.name }),
           value: t(SPEC_VALUE_TEXTS[value].label),
         });
-        const shown = openFunctionId === fn.id;
+        const shown = openColumnId === column.id;
         return (
-          <td
-            key={column.id}
-            {...pin}
-            className={cn(
-              CELL,
-              background,
-              'px-0.5 text-center',
-              column.first && 'border-l',
-              pin.className,
-            )}
-          >
+          <td key={column.id} {...pin} className={cellClass}>
             <button
               type="button"
               aria-label={name}
@@ -167,7 +190,7 @@ export const MatrixRow = memo(function MatrixRow({
               data-row={row}
               data-col={col}
               tabIndex={activeCol === col ? 0 : -1}
-              onClick={(e) => onOpen(model.id, fn.id, e.currentTarget)}
+              onClick={(e) => onOpen(model.id, column.id, e.currentTarget)}
             >
               <SpecChip value={value} />
             </button>

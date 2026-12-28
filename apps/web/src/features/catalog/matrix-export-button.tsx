@@ -34,7 +34,7 @@ export function MatrixExportButton({
     <Button
       variant="outline"
       title={t(
-        'Download these models as an Excel file. It has every function that fits the group and search, also hidden columns.',
+        'Download these models as an Excel file. It has every function that fits the group and search, also hidden columns, and no server features.',
       )}
       loading={exporting}
       disabled={disabled}

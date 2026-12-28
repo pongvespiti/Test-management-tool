@@ -130,6 +130,7 @@ function ServerCard({
         <ServerEditSheet
           key={editor.key}
           model={model}
+          retired={model.retiredAt !== null}
           feature={editor.target}
           support={support}
           versions={versions}

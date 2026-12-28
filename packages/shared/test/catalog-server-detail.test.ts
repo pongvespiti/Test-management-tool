@@ -10,7 +10,9 @@ import {
   serverContext,
   serverEffect,
   serverFeatureKey,
+  serverMixedClasses,
   serverOutsideValues,
+  serverSummary,
   serverValueAction,
   updateServerFeatureSchema,
   type ServerChange,
@@ -37,6 +39,40 @@ const lines = (wanted: Values, market: string | null = null, m = ACU) =>
       `${own ? `${own}: ` : ''}${cell.state} ${cell.version?.name ?? '-'} ` +
       (allClasses ? 'all' : classes.map((c) => c.size).join(', ')),
   );
+
+describe('classes that a count tells only once', () => {
+  const mixed = (wanted: Values, context = NOW, picked: string[] = []) => {
+    const stored = values(wanted);
+    const summary = serverSummary(ACU, FEATURE, stored, context, picked);
+    return serverMixedClasses(summary, ACU, FEATURE, stored, context, picked).map(
+      ({ classes, cells }) =>
+        `${classes.map((c) => c.size).join(', ')}: ` +
+        cells.map(({ market, cell }) => `${market} ${cell.state}`).join(', '),
+    );
+  };
+  const on = { 25: V117, 60: V117 };
+
+  it('says Off beside Not recorded, equal classes joined', () => {
+    expect(mixed({ ...on, '35 TH': 'off', '50 TH': 'off' })).toEqual([
+      '35, 50: TH off, TW not_recorded',
+    ]);
+    expect(mixed({ '35 TH': 'off' })).toEqual(['35: TH off, TW not_recorded']);
+  });
+
+  it('says what is on later at a chosen version', () => {
+    const at117 = serverContext(VERSIONS, V117.id);
+    expect(mixed({ ...on, 35: 'off', 50: 'off', '35 TW': V118 }, at117)).toEqual([
+      '35: TH off, TW later',
+    ]);
+  });
+
+  it('has nothing to add for equal markets, one market, or a text that names the markets', () => {
+    expect(mixed({ ...on, 35: 'off' })).toEqual([]);
+    expect(mixed({ ...on, '35 TH': 'off' }, NOW, ['TH'])).toEqual([]);
+    const th = { '25 TH': 'off', '35 TH': 'off', '50 TH': 'off', '60 TH': 'off' } as const;
+    expect(mixed(th)).toEqual([]);
+  });
+});
 
 describe('value of each class', () => {
   it('joins equal classes, by size', () => {

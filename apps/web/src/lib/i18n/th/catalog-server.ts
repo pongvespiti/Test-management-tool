@@ -164,4 +164,53 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
     'รุ่นนี้ถูกเลิกใช้ระหว่างนี้ บันทึกไม่ได้จนกว่าจะนำกลับมาใช้',
   'This feature was retired or deleted meanwhile. Nothing can be saved.':
     'ฟีเจอร์นี้ถูกเลิกใช้หรือลบไปแล้วระหว่างนี้ จึงบันทึกไม่ได้',
+
+  // Function support: the columns from the server
+  'Manage server features': 'จัดการฟีเจอร์ฝั่งเซิร์ฟเวอร์',
+  'From server': 'จากเซิร์ฟเวอร์',
+  '{name} from server': '{name} จากเซิร์ฟเวอร์',
+  'since which app version': 'เริ่มที่แอปเวอร์ชันใด',
+  'press a value to edit': 'กดที่ค่าเพื่อแก้ไข',
+  'App version|server': 'แอปเวอร์ชัน',
+  'Go to server columns': 'ไปที่คอลัมน์เซิร์ฟเวอร์',
+  'The server columns show the values for {markets}.': 'คอลัมน์เซิร์ฟเวอร์แสดงค่าของ {markets}',
+  'and|markets': 'และ',
+  '{first} to {last}|server': '{first} ถึง {last}',
+  'On, {version}|server': 'เปิด, {version}',
+  '{n} markets|server': '{n} ตลาด',
+  'Off until {version}|server': 'ปิดก่อน {version}',
+  'Class {sizes}: {values}|server': 'คลาส {sizes}: {values}',
+  'Classes {sizes}: {values}|server': 'คลาส {sizes}: {values}',
+  'Only the values for {markets}|server': 'เฉพาะค่าของ {markets}',
+  'Key of the server columns': 'ความหมายของสัญลักษณ์ในคอลัมน์เซิร์ฟเวอร์',
+  'Server|key': 'เซิร์ฟเวอร์',
+  'on since that app': 'เปิดตั้งแต่แอปนี้',
+  'app not released yet': 'จะเปิดเมื่อแอปนี้ออก',
+  'some classes': 'บางคลาส',
+  'only that market': 'เฉพาะตลาดนั้น',
+  'not the same in each class': 'แต่ละคลาสไม่เหมือนกัน',
+  'switched off': 'มีคนกำหนดว่าปิด',
+  'starts in a later version': 'เริ่มเปิดในเวอร์ชันหลังจากนี้',
+  'a value is missing for at least one class': 'มีอย่างน้อยหนึ่งคลาสที่ยังไม่มีใครกรอกค่า',
+
+  // One feature for several models
+  'Set server feature': 'ตั้งฟีเจอร์ฝั่งเซิร์ฟเวอร์',
+  'At most {max} classes can be saved at once. The ticked models have {n}.':
+    'บันทึกได้ครั้งละไม่เกิน {max} คลาส รุ่นที่เลือกไว้มี {n} คลาส',
+  'Set a server feature of {models}': 'ตั้งฟีเจอร์ฝั่งเซิร์ฟเวอร์ของ {models}',
+  'One value for all markets of every class. Values for one market stay as they are.':
+    'ค่าเดียวใช้กับทุกตลาดของทุกคลาส ค่าเฉพาะตลาดยังอยู่เหมือนเดิม',
+  'Server feature': 'ฟีเจอร์ฝั่งเซิร์ฟเวอร์',
+  'Choose a feature': 'เลือกฟีเจอร์',
+  'Values for one market': 'ค่าเฉพาะตลาด',
+  'Values for one market that stay': 'ค่าเฉพาะตลาดที่ยังอยู่',
+  'Left out, because they have no classes: {codes}.': 'ข้ามไป เพราะยังไม่มีคลาส: {codes}',
+  'None of the ticked models can be changed.': 'ไม่มีรุ่นที่เลือกไว้ที่แก้ได้',
+  'Your choice is still here. Apply it to see what it changes now.':
+    'ค่าที่คุณเลือกยังอยู่ กดใช้ค่าอีกครั้งเพื่อดูว่าตอนนี้จะเปลี่ยนอะไรบ้าง',
+  'This feature was retired or deleted meanwhile. Choose another one.':
+    'ฟีเจอร์นี้ถูกเลิกใช้หรือถูกลบไปแล้วระหว่างนี้ ให้เลือกฟีเจอร์อื่น',
+  'Version {version} was retired or deleted meanwhile. Choose another one.':
+    'เวอร์ชัน {version} ถูกเลิกใช้หรือถูกลบไปแล้วระหว่างนี้ ให้เลือกเวอร์ชันอื่น',
+  '{feature} of {models} saved.': 'บันทึก {feature} ของ {models} แล้ว',
 };

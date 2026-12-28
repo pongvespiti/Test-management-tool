@@ -10,6 +10,7 @@ import { routes } from '@/lib/routes';
 import { SetAppSupportButton } from './app-support/set-app-support-button';
 import { MIN_COMPARED } from './compare/compare-functions-model';
 import { ModelSelectionBar } from './model-selection-bar';
+import { SetServerFeatureButton } from './server/set-server-feature-button';
 
 /** Over the table while models are ticked. */
 export function MatrixSelectionBar({
@@ -17,6 +18,7 @@ export function MatrixSelectionBar({
   hidden,
   maxCompare,
   onSetAppSupport,
+  onSetServerFeature,
   onEdit,
   onClear,
 }: {
@@ -28,6 +30,8 @@ export function MatrixSelectionBar({
   /** This and `onEdit`: undefined = the person cannot edit the catalog. */
   onSetAppSupport?: () => void;
   onEdit?: () => void;
+  /** Undefined = the person cannot edit the server features. */
+  onSetServerFeature?: () => void;
   onClear: () => void;
 }) {
   const t = useT();
@@ -36,6 +40,13 @@ export function MatrixSelectionBar({
       <CompareButton selected={selected} max={maxCompare} />
       {onSetAppSupport && (
         <SetAppSupportButton variant="outline" count={selected.length} onClick={onSetAppSupport} />
+      )}
+      {onSetServerFeature && (
+        <SetServerFeatureButton
+          variant={onEdit ? 'outline' : 'default'}
+          models={selected}
+          onClick={onSetServerFeature}
+        />
       )}
       {onEdit && (
         <Button size="sm" onClick={onEdit}>

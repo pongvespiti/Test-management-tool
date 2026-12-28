@@ -40,6 +40,8 @@ export function MatrixFilterBar({
   sort,
   specValues,
   state,
+  versionField,
+  serverShown,
   actions,
 }: {
   models: readonly CatalogMatrixModelDTO[];
@@ -52,6 +54,10 @@ export function MatrixFilterBar({
   sort: CatalogValueSort | null;
   specValues: readonly CatalogSpecValue[];
   state: MatrixUrlState;
+  /** The filter App version of the server columns; null without a server feature. */
+  versionField: FilterField | null;
+  /** At least one server column is there. */
+  serverShown: boolean;
   actions: ReactNode;
 }) {
   const t = useT();
@@ -175,6 +181,7 @@ export function MatrixFilterBar({
         />
       ),
     },
+    ...(versionField ? [versionField] : []),
     ...filters.map(valueField),
     ...(sort ? [sortField(sort)] : []),
   ];
@@ -207,7 +214,16 @@ export function MatrixFilterBar({
       filters={fields}
       onClearAll={state.clearFilters}
       view={actions}
-      below={<FoundLines all={models} models={valued} q={q} markets={markets} ids={ids} />}
+      below={
+        <FoundLines
+          all={models}
+          models={valued}
+          q={q}
+          markets={markets}
+          ids={ids}
+          serverShown={serverShown}
+        />
+      }
     />
   );
 }
@@ -219,6 +235,7 @@ function FoundLines({
   q,
   markets,
   ids,
+  serverShown,
 }: {
   all: readonly CatalogMatrixModelDTO[];
   /** Those that fit the value filters. */
@@ -226,6 +243,7 @@ function FoundLines({
   q: string;
   markets: readonly string[];
   ids: string;
+  serverShown: boolean;
 }) {
   const t = useT();
   const id = normalizeCatalogId(ids);
@@ -247,6 +265,13 @@ function FoundLines({
             shown: sold.length,
             models: pluralize(all.length, 'model'),
             markets: markets.join(` ${t('or|markets')} `),
+          })}
+        </p>
+      )}
+      {markets.length > 0 && serverShown && (
+        <p>
+          {t('The server columns show the values for {markets}.', {
+            markets: markets.join(` ${t('and|markets')} `),
           })}
         </p>
       )}

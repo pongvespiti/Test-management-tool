@@ -4,9 +4,9 @@ import {
   CATALOG_ALL_MARKETS,
   serverClasses,
   type AppVersionDTO,
-  type CatalogModelDetailDTO,
   type CatalogServerValueDTO,
   type ServerClass,
+  type ServerModel,
 } from '@tmt/shared';
 import { useEffect, useRef } from 'react';
 import { MonoId } from '@/components/common/mono-id';
@@ -24,7 +24,7 @@ import { UnsavedDot } from './unsaved-dot';
 import type { ServerEdit } from './use-server-edit';
 
 interface LinesProps {
-  model: CatalogModelDetailDTO;
+  model: ServerModel;
   values: readonly CatalogServerValueDTO[];
   versions: readonly AppVersionDTO[];
   edit: ServerEdit;
@@ -83,7 +83,7 @@ export function EditLines(props: LinesProps & { disabled: boolean }) {
 /** Markets with a stored value or a change, those of the model first. */
 function marketsOf(
   cls: ServerClass,
-  model: CatalogModelDetailDTO,
+  model: ServerModel,
   values: readonly CatalogServerValueDTO[],
   edit: ServerEdit,
 ): string[] {

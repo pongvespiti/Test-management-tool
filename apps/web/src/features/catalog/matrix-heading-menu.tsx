@@ -4,6 +4,7 @@ import {
   catalogSupportedCount,
   type CatalogControlPath,
   type CatalogFunctionRefDTO,
+  type CatalogServerFeatureRefDTO,
   type CatalogSpecValue,
   type CatalogValueSort,
 } from '@tmt/shared';
@@ -110,12 +111,47 @@ export function FunctionHeadingMenu({
           </MenuButton>
         )}
       </div>
-      <div className="border-t py-1.5">
-        <PinButton pin={pin} />
-        <MenuButton icon={EyeOff} onClick={onHide}>
-          {t('Hide this column')}
-        </MenuButton>
-      </div>
+      <PlaceButtons pin={pin} onHide={onHide} />
+    </div>
+  );
+}
+
+/** Menu of a server feature: its values filter and order nothing, so it only pins and hides. */
+export function ServerHeadingMenu({
+  titleId,
+  feature,
+  pin,
+  onHide,
+  onClose,
+}: {
+  titleId: string;
+  feature: CatalogServerFeatureRefDTO;
+  pin: PinState;
+  onHide: () => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  return (
+    <div className="text-[13px]">
+      <MenuTitle
+        titleId={titleId}
+        title={<FunctionName fn={feature} />}
+        text={t('From server')}
+        onClose={onClose}
+      />
+      <PlaceButtons pin={pin} onHide={onHide} />
+    </div>
+  );
+}
+
+function PlaceButtons({ pin, onHide }: { pin: PinState; onHide: () => void }) {
+  const t = useT();
+  return (
+    <div className="border-t py-1.5">
+      <PinButton pin={pin} />
+      <MenuButton icon={EyeOff} onClick={onHide}>
+        {t('Hide this column')}
+      </MenuButton>
     </div>
   );
 }

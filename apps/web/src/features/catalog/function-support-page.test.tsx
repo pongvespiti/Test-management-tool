@@ -47,9 +47,15 @@ const models = [
 
 const matrix: CatalogFunctionMatrixDTO = { functions, models };
 
+/** The page reads the server features too; `matrix-server.test.tsx` has tests with some. */
+const noServer = {
+  'GET /catalog/server-support': { features: [], models: [] },
+  'GET /app-versions': [],
+};
+
 function open(query = '') {
   openUrl(`/catalog/functions${query}`);
-  const { calls } = mockApi({ 'GET /catalog/function-matrix': matrix });
+  const { calls } = mockApi({ ...noServer, 'GET /catalog/function-matrix': matrix });
   const view = renderWithProviders(<FunctionSupportPage />);
   return { calls, ...view };
 }
@@ -152,7 +158,7 @@ describe('page "Function support"', () => {
 
   it('says when there is no function yet', async () => {
     openUrl('/catalog/functions');
-    mockApi({ 'GET /catalog/function-matrix': { functions: [], models } });
+    mockApi({ ...noServer, 'GET /catalog/function-matrix': { functions: [], models } });
     renderWithProviders(<FunctionSupportPage />);
     expect(await screen.findByText('No functions yet')).toBeInTheDocument();
   });
@@ -311,7 +317,7 @@ describe('page "Function support"', () => {
     const openMany = ({ back = false } = {}) => {
       // Back keeps the state that the page left in the history entry.
       if (!back) openUrl('/catalog/functions');
-      mockApi({ 'GET /catalog/function-matrix': many });
+      mockApi({ ...noServer, 'GET /catalog/function-matrix': many });
       return renderWithProviders(<FunctionSupportPage />);
     };
     const link = (n: string) => screen.queryByRole('link', { name: `ACU${n}**X` });
@@ -357,7 +363,7 @@ describe('page "Function support"', () => {
       const main = document.body.appendChild(document.createElement('main'));
       main.tabIndex = -1;
       main.focus();
-      mockApi({ 'GET /catalog/function-matrix': many });
+      mockApi({ ...noServer, 'GET /catalog/function-matrix': many });
       renderWithProviders(<FunctionSupportPage />, { container: main });
       await table();
       expect(link('002')).toHaveFocus();
@@ -415,6 +421,7 @@ describe('Set app support of the ticked models', () => {
   function openAs(editor: boolean) {
     openUrl('/catalog/functions');
     const api = mockApi({
+      ...noServer,
       'GET /catalog/function-matrix': matrix,
       'GET /catalog/models': list,
       'GET /app-versions': [next],

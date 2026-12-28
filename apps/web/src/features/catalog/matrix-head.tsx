@@ -14,27 +14,28 @@ import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { FunctionName } from './function-name';
-import { CELL_RING, pinProps } from './matrix-cell-styles';
-import type { MatrixLayout } from './matrix-columns';
+import { CELL_RING, edgeOf, HEAD_BUTTON, pinProps, SERVER_EDGE } from './matrix-cell-styles';
+import {
+  functionColumnId,
+  MODEL_COL,
+  MODEL_COLUMN,
+  type MatrixGroup,
+  type MatrixLayout,
+} from './matrix-columns';
 import { valuesFor, type FunctionCount } from './matrix-rows';
+import { ServerGroupName, ServerHeading } from './server/matrix-server-heading';
 
 /** Fixed, so that the table knows how much of its box the headings cover (px). */
 const GROUP_HEIGHT = 24;
 const NAME_HEIGHT = 48;
 export const HEAD_HEIGHT = GROUP_HEIGHT + NAME_HEIGHT;
-/** Column of the grid with the model; the tick box is column 0, the functions come after. */
-export const MODEL_COL = 1;
 /** Space before a group name, also while it stays in view. */
 const GROUP_INDENT = 8;
 
 const TH = 'border-b bg-muted p-0 text-xs font-semibold text-muted-foreground';
-const HEAD_BUTTON = 'flex size-full flex-col px-1 hover:bg-secondary aria-expanded:bg-secondary';
 const SMALL = 'text-[11px] leading-[13px] font-normal';
 
-/** The heading whose menu is open: a function, 0 for the model column, or none. */
-export type OpenHeading = number | null;
-
-/** Group names over function names; each function heading opens its menu and shows its count. */
+/** Group names over column names; each heading opens its menu, that of a function shows its count. */
 export const MatrixHead = memo(function MatrixHead({
   layout,
   counts,
@@ -47,6 +48,7 @@ export const MatrixHead = memo(function MatrixHead({
   selectState,
   noRows,
   onSelectShown,
+  serverLine,
 }: {
   layout: MatrixLayout;
   counts: ReadonlyMap<number, FunctionCount>;
@@ -55,18 +57,21 @@ export const MatrixHead = memo(function MatrixHead({
   sort: CatalogValueSort | null;
   /** Column of the Tab stop, when it is in the headings. */
   activeCol: number | null;
-  openHeading: OpenHeading;
-  onOpen: (functionId: number, heading: HTMLElement) => void;
+  /** Id of the column whose menu is open. */
+  openHeading: string | null;
+  onOpen: (columnId: string, heading: HTMLElement) => void;
   /** Tick box over the models shown. */
   selectState: boolean | 'indeterminate';
   noRows: boolean;
   onSelectShown: (on: boolean) => void;
+  /** Beside "From server". */
+  serverLine: string;
 }) {
   const t = useT();
   const model = pinProps(layout.columns[0]!.left);
-  const found = layout.columns.find((c) => c.fn === null && c !== layout.columns[0]);
+  const found = layout.columns.find((c) => c.kind === 'found');
   const foundPin = pinProps(found?.left ?? null);
-  const functions = layout.columns.filter((c) => c.fn !== null);
+  const hasFunctions = layout.columns.some((c) => c.kind === 'function');
   return (
     <thead data-fixed-row className="sticky top-0 z-20">
       <tr aria-rowindex={1} style={{ height: GROUP_HEIGHT }}>
@@ -95,7 +100,7 @@ export const MatrixHead = memo(function MatrixHead({
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-expanded={openHeading === 0}
+              aria-expanded={openHeading === MODEL_COLUMN}
               className={cn(
                 HEAD_BUTTON,
                 CELL_RING,
@@ -104,21 +109,23 @@ export const MatrixHead = memo(function MatrixHead({
               data-row={0}
               data-col={MODEL_COL}
               tabIndex={activeCol === MODEL_COL ? 0 : -1}
-              onClick={(e) => onOpen(0, e.currentTarget)}
+              onClick={(e) => onOpen(MODEL_COLUMN, e.currentTarget)}
             >
               <span className="mb-auto flex items-center gap-1 pt-3 text-sm text-foreground">
                 {t('Model')}
                 {!sort && <ArrowUp aria-hidden className="size-3" />}
               </span>
               {/* Says what the numbers of this line count. */}
-              <span
-                title={t(
-                  'Models with Read/Write or Read only, of the models that fit the other filters.',
-                )}
-                className={SMALL}
-              >
-                {t('Models that have it')}
-              </span>
+              {hasFunctions && (
+                <span
+                  title={t(
+                    'Models with Read/Write or Read only, of the models that fit the other filters.',
+                  )}
+                  className={SMALL}
+                >
+                  {t('Models that have it')}
+                </span>
+              )}
             </button>
           </div>
         </th>
@@ -136,11 +143,16 @@ export const MatrixHead = memo(function MatrixHead({
           const pin = pinProps(g.left);
           return (
             <th
-              key={g.name ?? ''}
+              key={`${g.kind}:${g.name}`}
               scope="colgroup"
               colSpan={g.size}
               {...pin}
-              className={cn(TH, 'border-l text-left', pin.className)}
+              className={cn(
+                TH,
+                g.kind === 'server' ? SERVER_EDGE : 'border-l',
+                'text-left',
+                pin.className,
+              )}
             >
               {/* Stays in view as long as one of its columns is. */}
               <span
@@ -152,8 +164,7 @@ export const MatrixHead = memo(function MatrixHead({
                 }}
                 title={g.name ?? undefined}
               >
-                {g.name ?? t('Pinned|columns')}{' '}
-                <span className="font-normal text-muted-foreground">{g.size}</span>
+                <GroupName group={g} serverLine={serverLine} />
               </span>
             </th>
           );
@@ -161,10 +172,20 @@ export const MatrixHead = memo(function MatrixHead({
         <th aria-hidden rowSpan={2} className={TH} />
       </tr>
       <tr aria-rowindex={2} style={{ height: NAME_HEIGHT }}>
-        {functions.map((column, i) => {
-          const fn = column.fn!;
+        {layout.columns.map((column) => {
+          if (column.kind !== 'function' && column.kind !== 'server') return null;
           const pin = pinProps(column.left);
-          const sorted = sort?.functionId === fn.id && sort.controlPath === path ? sort.dir : null;
+          const own = {
+            open: openHeading === column.id,
+            col: column.col!,
+            active: activeCol === column.col,
+          };
+          const sorted =
+            column.kind === 'function' &&
+            sort?.functionId === column.fn.id &&
+            sort.controlPath === path
+              ? sort.dir
+              : null;
           return (
             <th
               key={column.id}
@@ -173,19 +194,21 @@ export const MatrixHead = memo(function MatrixHead({
                 sorted === null ? undefined : sorted === 'asc' ? 'ascending' : 'descending'
               }
               {...pin}
-              className={cn(TH, column.first && 'border-l', pin.className)}
+              className={cn(TH, column.first && edgeOf(column), pin.className)}
               style={{ ...pin.style, height: NAME_HEIGHT }}
             >
-              <FunctionHeading
-                fn={fn}
-                count={counts.get(fn.id)!}
-                filtered={valuesFor(filters, fn.id, path).length > 0}
-                sorted={sorted}
-                open={openHeading === fn.id}
-                col={i + 1 + MODEL_COL}
-                active={activeCol === i + 1 + MODEL_COL}
-                onOpen={onOpen}
-              />
+              {column.kind === 'server' ? (
+                <ServerHeading feature={column.feature} {...own} onOpen={onOpen} />
+              ) : (
+                <FunctionHeading
+                  fn={column.fn}
+                  count={counts.get(column.fn.id)!}
+                  filtered={valuesFor(filters, column.fn.id, path).length > 0}
+                  sorted={sorted}
+                  {...own}
+                  onOpen={onOpen}
+                />
+              )}
             </th>
           );
         })}
@@ -193,6 +216,17 @@ export const MatrixHead = memo(function MatrixHead({
     </thead>
   );
 });
+
+function GroupName({ group, serverLine }: { group: MatrixGroup; serverLine: string }) {
+  const t = useT();
+  if (group.kind === 'server') return <ServerGroupName line={serverLine} />;
+  return (
+    <>
+      {group.name ?? t('Pinned|columns')}{' '}
+      <span className="font-normal text-muted-foreground">{group.size}</span>
+    </>
+  );
+}
 
 function FunctionHeading({
   fn,
@@ -211,7 +245,7 @@ function FunctionHeading({
   open: boolean;
   col: number;
   active: boolean;
-  onOpen: (functionId: number, heading: HTMLElement) => void;
+  onOpen: (columnId: string, heading: HTMLElement) => void;
 }) {
   const t = useT();
   const supported = catalogSupportedCount(counts);
@@ -248,7 +282,7 @@ function FunctionHeading({
       data-row={0}
       data-col={col}
       tabIndex={active ? 0 : -1}
-      onClick={(e) => onOpen(fn.id, e.currentTarget)}
+      onClick={(e) => onOpen(functionColumnId(fn.id), e.currentTarget)}
     >
       <span className="line-clamp-2 max-w-full px-1 leading-[14px] [overflow-wrap:anywhere]">
         <FunctionName fn={fn} withThai={false} />

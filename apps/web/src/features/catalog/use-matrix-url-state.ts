@@ -28,6 +28,8 @@ export function useMatrixUrlState() {
   const values = useMemo(() => readCatalogValueFilters(params.get('values')), [params]);
   const sort = useMemo(() => readCatalogValueSort(params.get('sort')), [params]);
 
+  const version = Number(params.get('version'));
+
   return {
     model,
     fn,
@@ -38,9 +40,12 @@ export function useMatrixUrlState() {
     path: params.get('path'),
     values,
     sort,
+    /** Id of the app version the server columns look at; the page knows which there are. */
+    versionId: Number.isSafeInteger(version) && version > 0 ? version : null,
     setMarkets: (next: string[]) => patch(catalogFilterParams({ markets: next })),
     setIds: (next: string) => patch(catalogFilterParams({ ids: next })),
     setGroup: (next: string | null) => patch({ group: next }),
+    setVersion: (next: number | null) => patch({ version: next === null ? null : String(next) }),
     setPath: (next: CatalogControlPath) => patch({ path: next }),
     /** Without values the filter of that function goes. */
     setValues: (next: CatalogValueFilter) =>
@@ -67,7 +72,7 @@ export function useMatrixUrlState() {
     clearFilters: () => {
       model.clear();
       fn.clear();
-      patch({ market: null, ids: null, group: null, values: null, sort: null });
+      patch({ market: null, ids: null, group: null, values: null, sort: null, version: null });
     },
   };
 }

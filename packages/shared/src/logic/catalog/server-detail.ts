@@ -4,12 +4,14 @@ import {
   CATALOG_ALL_MARKETS,
   serverCell,
   serverClasses,
+  serverMarkets,
   serverStoredCell,
   serverSummary,
   type ServerCell,
   type ServerClass,
   type ServerContext,
   type ServerModel,
+  type ServerState,
   type ServerSummary,
   type ServerValue,
   type ServerVersion,
@@ -132,6 +134,58 @@ export const serverOutsideValues = (
   { at }: Pick<ServerContext, 'at'>,
 ): ServerMarketValue[] =>
   marketValues(model, featureId, values, at, (m) => !model.markets.includes(m));
+
+/** Classes that are on in no market and not the same in each, with what they have where. */
+export interface ServerMixedClasses {
+  classes: ServerClass[];
+  cells: { market: string; cell: ServerCell }[];
+}
+
+/**
+ * What a sentence with numbers of classes leaves out: it counts such a class once, so "1 not
+ * recorded" may be a class that is Off in TH and has no value in TW. Classes with equal values are
+ * joined. Empty for a text that names the markets itself. `picked`: as for `serverSummary`.
+ */
+export function serverMixedClasses(
+  { state }: Pick<ServerSummary, 'state'>,
+  model: ServerModel,
+  featureId: number,
+  values: readonly ServerValue[],
+  { at }: Pick<ServerContext, 'at'>,
+  picked: readonly string[] = [],
+): ServerMixedClasses[] {
+  if (!countsClasses(state)) return [];
+  const markets = serverMarkets(model, picked);
+  const found = new Map<string, ServerMixedClasses>();
+  for (const cls of serverClasses(model)) {
+    const cells = markets.map((market) => ({
+      market,
+      cell: serverCell(values, { featureId, classId: cls.id, market }, at),
+    }));
+    const keys = cells.map(({ cell }) => cellKey(cell));
+    if (cells.some(({ cell }) => cell.state === 'on') || new Set(keys).size === 1) continue;
+    const key = keys.join(' ');
+    const same = found.get(key);
+    if (same) same.classes.push(cls);
+    else found.set(key, { classes: [cls], cells });
+  }
+  return [...found.values()];
+}
+
+/** The text of this state says for how many classes something holds. */
+function countsClasses(state: ServerState): boolean {
+  switch (state.kind) {
+    case 'some_classes':
+    case 'some_markets':
+      return true;
+    case 'off':
+      return state.later?.part.kind === 'classes';
+    case 'not_recorded':
+      return [state.off, state.later?.part].some((part) => part?.kind === 'classes');
+    default:
+      return false;
+  }
+}
 
 // ---------------------------------------------------------------- what a save changes
 

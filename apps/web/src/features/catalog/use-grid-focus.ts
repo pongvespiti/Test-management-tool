@@ -6,7 +6,7 @@ const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>
 
 export interface GridPlace {
   row: number;
-  col: number;
+  col: string;
 }
 
 /** Room at the edges of the scroll box that fixed rows and columns take (px). */
@@ -70,7 +70,7 @@ export function useGridFocus({
   fixedCols = 1,
 }: {
   rowIds: readonly number[];
-  colIds: readonly number[];
+  colIds: readonly string[];
   start: GridPlace | null;
   inset: GridInset;
   /** Rows a Page Up or Page Down skips. */
@@ -84,7 +84,7 @@ export function useGridFocus({
 
   const foundRow = rowIds.indexOf(active?.row ?? -1);
   const row = foundRow >= 0 ? foundRow : Math.min(1, rowIds.length - 1);
-  const foundCol = colIds.indexOf(active?.col ?? -1);
+  const foundCol = colIds.indexOf(active?.col ?? '');
   const col = foundCol >= 0 ? foundCol : Math.min(fixedCols, colIds.length - 1);
 
   // Without a dependency list: the row of the cell may be drawn a render later.
@@ -167,10 +167,13 @@ export function useGridFocus({
     col,
     onFocus,
     onKeyDown,
-    /** Puts the focus on the active cell, e.g. after the control that had it is gone. */
-    focusActive: () => {
+    /**
+     * Puts the focus on the active cell, e.g. after the control that had it is gone, or on the cell
+     * of another column in its row.
+     */
+    focusActive: (colId = colIds[col]!) => {
       moveFocus.current = true;
-      setActive({ row: rowIds[row]!, col: colIds[col]! });
+      setActive({ row: rowIds[row]!, col: colId });
     },
   };
 }

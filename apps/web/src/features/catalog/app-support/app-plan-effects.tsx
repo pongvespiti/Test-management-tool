@@ -1,8 +1,7 @@
 'use client';
 
 import { appSupportChange } from '@tmt/shared';
-import { useId, useMemo, useState } from 'react';
-import { ExpandToggle } from '@/components/common/expand-toggle';
+import { useId, useMemo } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import {
   Table,
@@ -12,8 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { UnchangedModels } from '../unchanged-models';
 import { choiceText, effectText, supportState, type PlanChoice } from './app-plan-choice';
 import { supportText } from './app-support-texts';
 import type { PlanModel } from './use-app-plan';
@@ -75,27 +74,7 @@ export function AppPlanEffects({
           </TableBody>
         </Table>
       )}
-      {same.length > 0 && <Unchanged models={same} />}
+      {same.length > 0 && <UnchangedModels models={same} />}
     </section>
-  );
-}
-
-function Unchanged({ models }: { models: readonly PlanModel[] }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const text =
-    models.length === 1
-      ? t('1 model stays as it is')
-      : t('{models} stay as they are', { models: pluralize(models.length, 'model') });
-  return (
-    <div className="text-muted-foreground">
-      <p className="flex items-center gap-1">
-        <ExpandToggle open={open} label={text} onClick={() => setOpen((v) => !v)} />
-        {text}
-      </p>
-      {open && (
-        <p className="pl-7 [overflow-wrap:anywhere]">{models.map((m) => m.code).join(', ')}</p>
-      )}
-    </div>
   );
 }

@@ -26,11 +26,15 @@ export function useServerFeatures(enabled = true) {
   });
 }
 
-/** The features in use and the stored values of every model; `@tmt/shared` says what they mean. */
-export function useServerSupport() {
+/**
+ * The features in use and the stored values of every model; `@tmt/shared` says what they mean.
+ * `fresh` = read again when the place opens, also when an answer of a moment ago is there.
+ */
+export function useServerSupport({ fresh = false } = {}) {
   return useQuery({
     queryKey: qk.catalogServerSupport,
     queryFn: () => api.get<CatalogServerSupportDTO>('/catalog/server-support'),
+    refetchOnMount: fresh ? 'always' : true,
   });
 }
 

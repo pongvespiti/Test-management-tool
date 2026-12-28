@@ -245,8 +245,8 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'All columns that match are hidden': 'คอลัมน์ที่ตรงถูกซ่อนไว้ทั้งหมด',
   'Show these columns': 'แสดงคอลัมน์เหล่านี้',
   'You came from this function.': 'คุณเปิดมาจากฟังก์ชันนี้',
-  'Download these models as an Excel file. It has every function that fits the group and search, also hidden columns.':
-    'ดาวน์โหลดรุ่นเหล่านี้เป็นไฟล์ Excel มีทุกฟังก์ชันที่ตรงกับกลุ่มและคำค้น รวมคอลัมน์ที่ซ่อนไว้',
+  'Download these models as an Excel file. It has every function that fits the group and search, also hidden columns, and no server features.':
+    'ดาวน์โหลดรุ่นเหล่านี้เป็นไฟล์ Excel มีทุกฟังก์ชันที่ตรงกับกลุ่มและคำค้น รวมคอลัมน์ที่ซ่อนไว้ แต่ไม่มีฟีเจอร์ฝั่งเซิร์ฟเวอร์',
 
   // Manage lists: functions
   'All models in all projects use these lists. The order here is the order in every table.':

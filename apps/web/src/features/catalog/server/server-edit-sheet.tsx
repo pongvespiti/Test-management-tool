@@ -4,28 +4,24 @@ import {
   serverClasses,
   serverContext,
   type AppVersionDTO,
-  type CatalogModelDetailDTO,
   type CatalogServerFeatureRefDTO,
   type CatalogServerSupportDTO,
 } from '@tmt/shared';
 import { ListChecks } from 'lucide-react';
-import { useId, useMemo, useRef } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useT } from '@/lib/i18n';
-import { useOptions } from '@/services/options';
-import { AppVersionsDialog } from '../app-support/app-versions-dialog';
 import { FunctionName } from '../function-name';
-import { useCanEditCatalog } from '../use-catalog-rights';
 import { EditLines } from './edit-lines';
 import { EditNotices } from './edit-notices';
 import { EffectPanel } from './effect-panel';
+import { MissingVersion } from './missing-version';
+import { ReasonField } from './reason-field';
 import { SetAllLine } from './set-all-line';
 import { UnsavedDot } from './unsaved-dot';
-import { useServerEdit } from './use-server-edit';
+import { useServerEdit, type ServerEditModel } from './use-server-edit';
 
 /**
  * The side panel that edits one feature of one model (picture 6b). Mounted only while it is open;
@@ -33,16 +29,22 @@ import { useServerEdit } from './use-server-edit';
  */
 export function ServerEditSheet({
   model,
+  retired,
   feature,
   support,
   versions,
+  pageLink,
   onClose,
 }: {
-  model: CatalogModelDetailDTO;
+  model: ServerEditModel;
+  /** The model was retired while the panel was open. */
+  retired: boolean;
   /** As it was when the panel was opened. */
   feature: CatalogServerFeatureRefDTO;
   support: CatalogServerSupportDTO;
   versions: readonly AppVersionDTO[];
+  /** The way to the model, when the panel is not on its page. */
+  pageLink?: ReactNode;
   onClose: () => void;
 }) {
   const t = useT();
@@ -58,7 +60,7 @@ export function ServerEditSheet({
     [support, model.id, feature.id],
   );
   const edit = useServerEdit({ model, feature, values, versions, onClose });
-  const blocked = model.retiredAt
+  const blocked = retired
     ? t('This model was retired meanwhile. Nothing can be saved until it is restored.')
     : support.features.some((f) => f.id === feature.id)
       ? null
@@ -77,6 +79,7 @@ export function ServerEditSheet({
               'Off means somebody switched it off. Not recorded means nobody has entered a value.',
             )}
           </SheetDescription>
+          {pageLink && <div className="pt-1">{pageLink}</div>}
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <EditNotices edit={edit} blocked={blocked} />
@@ -155,48 +158,5 @@ export function ServerEditSheet({
         </div>
       </SheetContent>
     </Sheet>
-  );
-}
-
-/** Who adds a version that is not in From; the button is for people who may do it. */
-function MissingVersion() {
-  const t = useT();
-  const canEdit = useCanEditCatalog();
-  const [opened, dialog] = useDisclosure();
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-      {canEdit ? (
-        <>
-          {t('Is a version missing? Add it to the list.')}
-          <Button size="sm" variant="outline" onClick={dialog.open}>
-            {t('App versions')}
-          </Button>
-        </>
-      ) : (
-        t('Is a version missing? A lead, a manager or an administrator adds it under App versions.')
-      )}
-      {opened && <AppVersionsDialog onClose={dialog.close} />}
-    </div>
-  );
-}
-
-function ReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const t = useT();
-  const id = useId();
-  const max = useOptions().data?.limits.catalog.maxReason;
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="gap-1">
-        {t('Reason')}
-        <span className="font-normal text-muted-foreground">{t('(optional)')}</span>
-      </Label>
-      <Input
-        id={id}
-        autoComplete="off"
-        maxLength={max}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
   );
 }

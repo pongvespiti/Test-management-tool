@@ -54,6 +54,8 @@ function open({
   const api = mockApi({
     'GET /options': options,
     'GET /catalog/function-matrix': () => matrix,
+    'GET /catalog/server-support': { features: [], models: [] },
+    'GET /app-versions': [],
     'PUT /catalog/specs': save ?? { models: 2, values: 2 },
   });
   const view = renderWithProviders(<FunctionSupportPage />, { auth });

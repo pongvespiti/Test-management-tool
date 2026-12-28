@@ -7,13 +7,13 @@ import {
   type CatalogFunctionRefDTO,
   type CatalogMatrixModelDTO,
 } from '@tmt/shared';
-import { ExternalLink, X } from 'lucide-react';
-import Link from 'next/link';
+import { X } from 'lucide-react';
 import { MonoId } from '@/components/common/mono-id';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { FunctionName } from './function-name';
+import { OpenModelLink } from './open-model-link';
 import { CONTROL_PATH_TEXTS } from './spec-texts';
 import { SpecValueText } from './spec-value';
 
@@ -65,14 +65,11 @@ export function MatrixCellPanel({
         ))}
       </dl>
       <div className="flex border-t pt-2">
-        <Link
+        <OpenModelLink
           href={routes.catalogModelFunction(model.id, fn.id)}
-          onClick={onLeave}
-          className="inline-flex min-h-6 items-center gap-2 self-start rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ExternalLink aria-hidden className="size-4" />
-          {t('Open on the {code} page', { code: model.code })}
-        </Link>
+          code={model.code}
+          onLeave={onLeave}
+        />
       </div>
     </div>
   );

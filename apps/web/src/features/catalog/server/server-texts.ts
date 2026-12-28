@@ -5,8 +5,10 @@ import {
   type ServerContext,
   type ServerDiffer,
   type ServerLater,
+  type ServerMixedClasses,
   type ServerPart,
   type ServerRest,
+  type ServerShortText,
   type ServerStarts,
   type ServerSummary,
   type ServerVersionPart,
@@ -264,3 +266,74 @@ export function storedValueText(
     ? t('On from {version}|server', { version: value.version.name })
     : t('On in every version|server');
 }
+
+/** "in 1.1.8": beside a heading that says what is on. */
+export const atVersionText = (version: { name: string }, t: TFunction): string =>
+  t('in {version}|server', { version: version.name });
+
+/** The short text of a matrix cell: "1.1.7, 1.1.8", "2/4", "TH", "Off until 1.1.8". */
+export function serverShortLabel(short: ServerShortText, t: TFunction): string {
+  switch (short.kind) {
+    case 'no_classes':
+      return t('No classes yet');
+    case 'on':
+      return t('On|server');
+    case 'some_markets':
+      return t('Some markets|server');
+    case 'off':
+      return serverOffText(t);
+    case 'not_recorded':
+      return notRecordedText(t);
+    case 'versions':
+      return short.versions.map((v) => v.name).join(', ');
+    case 'range':
+      return t('{first} to {last}|server', { first: short.first.name, last: short.last.name });
+    case 'on_some':
+      return t('On, {version}|server', { version: short.version.name });
+    case 'classes':
+      return `${short.on}/${short.total}`;
+    case 'markets':
+      return short.markets.join(', ');
+    case 'market_count':
+      return t('{n} markets|server', { n: short.count });
+    case 'off_until':
+      return t('Off until {version}|server', { version: short.version.name });
+  }
+}
+
+/** "Classes 35, 50: TH: Off; TW: Not recorded". */
+const mixedText = (
+  { classes, cells }: ServerMixedClasses,
+  context: ServerContext,
+  t: TFunction,
+): string => {
+  const values = {
+    sizes: classes.map((c) => c.size).join(', '),
+    values: cells
+      .map(({ market, cell }) =>
+        t('{market}: {value}|server', { market, value: serverCellText(cell, context, t) }),
+      )
+      .join('; '),
+  };
+  return classes.length === 1
+    ? t('Class {sizes}: {values}|server', values)
+    : t('Classes {sizes}: {values}|server', values);
+};
+
+/** Everything a matrix cell has to say: the state, what its short text leaves out, the markets. */
+export const serverFullText = (
+  { summary, mixed }: { summary: ServerSummary; mixed: readonly ServerMixedClasses[] },
+  { context, byMarket }: { context: ServerContext; byMarket: boolean },
+  t: TFunction,
+): string =>
+  [
+    serverSummaryText(summary, t),
+    ...serverRestTexts(summary, t),
+    ...mixed.map((m) => mixedText(m, context, t)),
+    byMarket &&
+      summary.markets.length > 0 &&
+      t('Only the values for {markets}|server', { markets: summary.markets.join(', ') }),
+    notReleasedText(summary.notLive, t),
+  ]
+    .filter(Boolean)
+    .join('. ');

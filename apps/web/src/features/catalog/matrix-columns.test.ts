@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { groupCatalogFunctions } from '@tmt/shared';
-import { functionColumnWidth, matrixLayout } from './matrix-columns';
+import { functionColumnWidth, matrixLayout, serverColumnWidth } from './matrix-columns';
 import { makeFunction } from './test-fixtures';
 
 const groups = groupCatalogFunctions([
@@ -75,5 +75,51 @@ describe('matrixLayout', () => {
     const l = layout({ pinned: ['model', '99'] });
     expect(ids(l)).toEqual(['model', '1', '2', '3']);
     expect(l.noRoomFor('99')).toBe(false);
+  });
+});
+
+describe('server columns', () => {
+  const server = [
+    { feature: { id: 1, name: 'Air card', nameTh: null }, width: 100 },
+    { feature: { id: 2, name: 'Usage tips', nameTh: null }, width: 120 },
+  ];
+
+  it('come after the functions, under one heading, also with the id of a function', () => {
+    const l = layout({ server });
+    expect(ids(l)).toEqual(['model', '1', '2', '3', 's1', 's2']);
+    expect(l.groups.map((g) => [g.kind, g.size, g.width])).toEqual([
+      ['functions', 2, 152],
+      ['functions', 1, 76],
+      ['server', 2, 220],
+    ]);
+    expect(l.columns.map((c) => c.col)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(l.serverScroll).toBe(152 + 76);
+  });
+
+  it('are pinned beside functions in the order of the person', () => {
+    const l = layout({ server, pinned: ['model', 's1', '1'] });
+    expect(ids(l)).toEqual(['model', 's1', '1', '2', '3', 's2']);
+    expect(l.groups.map((g) => [g.kind, g.size])).toEqual([
+      ['pinned', 2],
+      ['functions', 1],
+      ['functions', 1],
+      ['server', 1],
+    ]);
+    expect(layout({ server, pinned: ['s1', 's2'] }).serverScroll).toBeNull();
+  });
+
+  it('are there without a function', () => {
+    const l = layout({ server, groups: [] });
+    expect(ids(l)).toEqual(['model', 's1', 's2']);
+    expect(l.serverScroll).toBe(0);
+  });
+
+  it('are as wide as the longest value on one line, wider with a pencil', () => {
+    const texts = ['Off', 'Not recorded', '1.1.6 to 1.1.10'];
+    const width = serverColumnWidth('Air card', texts, false);
+    expect(width).toBeGreaterThan(serverColumnWidth('Air card', ['Not recorded'], false));
+    expect(serverColumnWidth('Air card', texts, true)).toBeGreaterThan(width);
+    // Marks over and under a Thai letter take no room.
+    expect(serverColumnWidth('A', ['ที่นี่'], false)).toBe(serverColumnWidth('A', ['ทน'], false));
   });
 });

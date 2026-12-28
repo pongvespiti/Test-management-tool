@@ -45,7 +45,7 @@ export function EditNotices({ edit, blocked }: { edit: ServerEdit; blocked: stri
   );
 }
 
-function Notice({ children }: { children: React.ReactNode }) {
+export function Notice({ children }: { children: React.ReactNode }) {
   return (
     <Alert variant="warning" {...NOTICE_FOCUS} className="outline-none">
       <TriangleAlert />
@@ -91,6 +91,30 @@ function goneTexts({ classGone, marketGone, versionGone }: ServerEdit, t: TFunct
   ];
 }
 
+/** Every value that somebody else changed, as it is now, with who and when. */
+export function StaleValues({ stale }: { stale: readonly CatalogStaleServerValueDTO[] }) {
+  const t = useT();
+  return (
+    <ul className="flex flex-col gap-1">
+      {stale.map((s) => {
+        const values = {
+          name: s.market
+            ? t('{code}, {market} only|server', { code: s.classCode, market: s.market })
+            : s.classCode,
+          value: storedValueText(s.value, t),
+          person: s.changedBy?.displayName ?? t('Unknown'),
+          date: formatDateTime(s.changedAt),
+        };
+        return (
+          <li key={`${s.classId}:${s.market}`}>
+            {t('{name} is now: {value} ({person}, {date})|server', values)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Answer to a 409: every value somebody else changed, with theirs, and what to do about it. */
 function Conflict({
   stale,
@@ -109,23 +133,7 @@ function Conflict({
         {t('Nothing was saved. Somebody else changed some of these values.')}
       </AlertTitle>
       <AlertDescription className="gap-2 text-foreground">
-        <ul className="flex flex-col gap-1">
-          {stale.map((s) => {
-            const values = {
-              name: s.market
-                ? t('{code}, {market} only|server', { code: s.classCode, market: s.market })
-                : s.classCode,
-              value: storedValueText(s.value, t),
-              person: s.changedBy?.displayName ?? t('Unknown'),
-              date: formatDateTime(s.changedAt),
-            };
-            return (
-              <li key={`${s.classId}:${s.market}`}>
-                {t('{name} is now: {value} ({person}, {date})|server', values)}
-              </li>
-            );
-          })}
-        </ul>
+        <StaleValues stale={stale} />
         <p>{t('Your changes are still here. With “Keep mine” the next save replaces theirs.')}</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={onTake}>

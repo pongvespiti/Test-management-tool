@@ -4,6 +4,7 @@ import {
   filterCatalogFunctions,
   type CatalogFunctionGroup,
   type CatalogFunctionRefDTO,
+  type CatalogServerFeatureRefDTO,
 } from '@tmt/shared';
 import { Pin, PinOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -13,16 +14,31 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useT } from '@/lib/i18n';
 import { FunctionName } from './function-name';
-import { FOUND_COLUMN, functionColumnId, MODEL_COLUMN, type MatrixLayout } from './matrix-columns';
+import {
+  FOUND_COLUMN,
+  functionColumnId,
+  MODEL_COLUMN,
+  serverColumnId,
+  type MatrixLayout,
+} from './matrix-columns';
 import type { MatrixView } from './use-matrix-view';
 
-const idsOf = (group: CatalogFunctionGroup<CatalogFunctionRefDTO>) =>
-  group.functions.map((f) => functionColumnId(f.id));
+/** A group of the list: functions, or the features from the server. */
+interface PickerGroup {
+  key: string;
+  name: string;
+  columns: { id: string; fn: Pick<CatalogFunctionRefDTO, 'name' | 'nameTh'> }[];
+  /** Name of the function group; the server features have no "Only", they do not follow it. */
+  only: string | null;
+}
 
-/** Tick boxes and pins of the columns, functions by group. */
+const idsOf = (group: PickerGroup) => group.columns.map((c) => c.id);
+
+/** Tick boxes and pins of the columns, functions by group, then the server features. */
 export function MatrixColumnPicker({
   view,
-  groups,
+  groups: functionGroups,
+  features,
   layout,
   showFound,
   group: onlyGroup,
@@ -32,6 +48,7 @@ export function MatrixColumnPicker({
 }: {
   view: MatrixView;
   groups: readonly CatalogFunctionGroup<CatalogFunctionRefDTO>[];
+  features: readonly CatalogServerFeatureRefDTO[];
   layout: MatrixLayout;
   showFound: boolean;
   group: string | null;
@@ -44,18 +61,33 @@ export function MatrixColumnPicker({
   const [q, setQ] = useState('');
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const searching = q.trim() !== '';
-  const listed = searching
-    ? groups
-        .map((g) => ({
-          ...g,
-          functions: filterCatalogFunctions(g.functions, { q, groupName: null }),
-        }))
-        .filter((g) => g.functions.length > 0)
-    : groups;
-  const toggleOpen = (name: string) =>
+  const pickerGroups = (text: string): PickerGroup[] =>
+    [
+      ...functionGroups.map(({ groupName, functions }) => ({
+        key: `functions:${groupName}`,
+        name: groupName,
+        columns: filterCatalogFunctions(functions, { q: text, groupName: null }).map((fn) => ({
+          id: functionColumnId(fn.id),
+          fn,
+        })),
+        only: groupName,
+      })),
+      {
+        key: 'server',
+        name: t('From server'),
+        columns: filterCatalogFunctions(
+          features.map((f) => ({ ...f, groupName: '' })),
+          { q: text, groupName: null },
+        ).map((fn) => ({ id: serverColumnId(fn.id), fn })),
+        only: null,
+      },
+    ].filter((g) => g.columns.length > 0);
+  const groups = pickerGroups('');
+  const listed = searching ? pickerGroups(q) : groups;
+  const toggleOpen = (key: string) =>
     setOpened((before) => {
       const next = new Set(before);
-      if (!next.delete(name)) next.add(name);
+      if (!next.delete(key)) next.add(key);
       return next;
     });
   const allIds = [MODEL_COLUMN, ...(showFound ? [FOUND_COLUMN] : []), ...groups.flatMap(idsOf)];
@@ -78,9 +110,11 @@ export function MatrixColumnPicker({
       <div className="flex flex-col gap-2 px-3.5 pt-2.5 pb-2">
         <p className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">{t('Columns')}</span>
-          <span className="text-xs text-muted-foreground">
-            {t('{shown} of {total} functions shown', { shown, total })}
-          </span>
+          {total > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {t('{shown} of {total} functions shown', { shown, total })}
+            </span>
+          )}
         </p>
         <SearchInput
           aria-label={t('Find a column')}
@@ -114,39 +148,39 @@ export function MatrixColumnPicker({
         {listed.map((g) => {
           const ids = idsOf(g);
           const on = ids.filter((id) => !view.hidden.has(id)).length;
-          const open = searching || opened.has(g.groupName);
-          const only = onlyGroup === g.groupName;
+          const open = searching || opened.has(g.key);
+          const only = g.only !== null && onlyGroup === g.only;
           return (
-            <div key={g.groupName} role="group" aria-label={g.groupName}>
+            <div key={g.key} role="group" aria-label={g.name}>
               <div className="flex min-h-8 items-center gap-1.5 pr-3.5 pl-2 hover:bg-muted">
                 <ExpandToggle
                   open={open}
-                  label={t(open ? 'Collapse {name}' : 'Expand {name}', { name: g.groupName })}
+                  label={t(open ? 'Collapse {name}' : 'Expand {name}', { name: g.name })}
                   disabled={searching}
-                  onClick={() => toggleOpen(g.groupName)}
+                  onClick={() => toggleOpen(g.key)}
                 />
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1">
                   <Checkbox
-                    aria-label={t('Show all of {name}', { name: g.groupName })}
+                    aria-label={t('Show all of {name}', { name: g.name })}
                     checked={on === ids.length ? true : on > 0 ? 'indeterminate' : false}
                     onCheckedChange={(next) => view.setHidden(ids, next !== true)}
                   />
-                  <span className="truncate font-semibold">{g.groupName}</span>
+                  <span className="truncate font-semibold">{g.name}</span>
                   <span className="flex-none text-xs text-muted-foreground tabular-nums">
                     {on === ids.length
                       ? ids.length
                       : t('{shown} of {total}|columns', { shown: on, total: ids.length })}
                   </span>
                 </label>
-                {!searching && (
+                {!searching && g.only !== null && (
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
                     className="h-6 px-1.5 text-xs text-primary"
                     // Pressed, it says and does something else.
-                    aria-label={only ? undefined : t('Only {name}', { name: g.groupName })}
-                    onClick={() => onGroup(only ? null : g.groupName)}
+                    aria-label={only ? undefined : t('Only {name}', { name: g.name })}
+                    onClick={() => onGroup(only ? null : g.only)}
                   >
                     {only ? t('All groups') : t('Only|group')}
                   </Button>
@@ -154,18 +188,15 @@ export function MatrixColumnPicker({
               </div>
               {open && (
                 <ul>
-                  {g.functions.map((fn) => {
-                    const id = functionColumnId(fn.id);
-                    return (
-                      <ColumnLine
-                        key={fn.id}
-                        name={<FunctionName fn={fn} />}
-                        checked={!view.hidden.has(id)}
-                        onToggle={() => view.toggleHidden(id)}
-                        pin={view.hidden.has(id) ? null : pin(id, fn.name)}
-                      />
-                    );
-                  })}
+                  {g.columns.map(({ id, fn }) => (
+                    <ColumnLine
+                      key={id}
+                      name={<FunctionName fn={fn} />}
+                      checked={!view.hidden.has(id)}
+                      onToggle={() => view.toggleHidden(id)}
+                      pin={view.hidden.has(id) ? null : pin(id, fn.name)}
+                    />
+                  ))}
                 </ul>
               )}
             </div>
