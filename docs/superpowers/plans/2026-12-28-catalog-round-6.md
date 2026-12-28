@@ -527,9 +527,10 @@ The column Server team is an account with only the flag. Project roles add their
 26. With 300 models of 4 classes and 4 features, a market, version or quick filter answers within 200 ms on the test machine on
     Function support and AC models, measured and written down.
     Measured 2026-12-28, production build, 308 models. Function support: market 78 to 114 ms, version 94 to 121 ms.
-    AC models, until the new list is on screen: market 28 to 60 ms, quick filters 96 to 110 ms, Server feature 30 to
-    152 ms. When 300 rows come back at once (a narrow filter is cleared) the first 40 are there after 52 to 59 ms and
-    the last after 314 to 355 ms.
+    AC models draws the first 40 rows, then the rest; "first" is when those are on screen, "last" is the whole list.
+    (Measured this way since drawing everything at once took up to 374 ms.) Quick filters: first 96 to 110, last 101 to
+    166 ms. Server feature: first 30 to 152, last up to 297 ms. Market, on a list already cut to about 104 rows: 28 to
+    67 ms. Market cleared, 300 rows back at once: first 52 to 59, last 314 to 355 ms, so the whole list is over 200 ms.
 27. The pages beside pictures 1, 7, 7b, 7c and 8b in Thai and English at 1440 and 1280 px, with every difference listed.
 
 ### Both
