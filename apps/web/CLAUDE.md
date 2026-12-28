@@ -276,12 +276,12 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - App support elsewhere (round 5b): AC models has the column (`AppSupportPill`), the filter `?app=` (the
   statuses of `/options` plus `CATALOG_APP_NOT_SET`) and the summary strip `catalog-summary.tsx`. The strip
   counts everything in use (`catalogModelTotals`), so a press takes the place of all other filters
-  (`showOnly` of `use-catalog-url-state.ts`) and the list always has as many models as the number says. A
+  (`showOnly` of `use-catalog-url-state.ts`) and an App support number is the number of models in the list. "With some" and "with none" count classes; they open the models that miss an ID. A
   new filter goes into `NO_FILTERS` there and into `isFilteringCatalog`.
   - Names of the four places: `APP_CHOICE_TEXTS` in `app-support-texts.ts`, for filter, strip and board.
   - The table needs 940 px and fits 1280 px beside the menu, also with "1.0 is out, confirm support"; check
     English when a column changes. 302 models, 1440 px, production build, 2026-12-28: a press in the strip
-    38 ms (longest 57), the filter on 52 (58) and off 132 (136), a quick view 55 (66), Clear all 145 (168).
+    38 ms (longest 57), the filter on 52 (58) and off 132 (136), a quick view 55 (66, the rows stayed the same), Clear all 145 (168).
 
 ## Focus after a dialog
 

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { screen, waitFor, within } from '@testing-library/react';
 import type { AppVersionRefDTO, CatalogModelDTO } from '@tmt/shared';
 import { apiError, mockApi, userRef } from '@/features/cases/test-utils';
-import { renderWithProviders } from '@/test/render';
+import { qk } from '@/services/keys';
+import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { editorAuth, freezeToday, makeModel, makeSupport, makeVersion } from '../test-fixtures';
 import { AppPlanModelsSheet } from './app-plan-models-sheet';
 
@@ -206,5 +207,19 @@ describe('Set app support of several models', () => {
     expect(rows().map((r) => r[0])).toEqual(['ACB**H']);
     expect(button('Save 1 change')).toBeEnabled();
     expect(page.onClose).not.toHaveBeenCalled();
+  });
+
+  it('reads the models again when it opens, also when a list of a moment ago is there', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({ queries: { staleTime: 15_000, retry: false } });
+    queryClient.setQueryData(qk.catalogModels, [{ ...FIRST, appSupport: planned(V8, 1) }]);
+    const { find } = mockApi({ 'GET /catalog/models': ALL, 'GET /app-versions': [V7, V8, V9] });
+    renderWithProviders(<AppPlanModelsSheet modelIds={[FIRST.id]} onClose={jest.fn()} />, {
+      auth: editorAuth(),
+      queryClient,
+    });
+    await newPlan();
+    expect(rows()).toEqual([['ACA**H', 'Planned for 1.1.9']]);
+    expect(find('GET', '/catalog/models')).toHaveLength(1);
   });
 });
