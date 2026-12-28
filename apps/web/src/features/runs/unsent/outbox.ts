@@ -3,6 +3,7 @@
  * server has answered; while it is stored it is shown as waiting. It runs for one person.
  */
 import type { SavedRunCaseDTO } from '@tmt/shared';
+import { ApiError } from '@/services/client';
 import type { SetResultBody } from '@/services/runs';
 import type { ResultDraft } from '../drafts';
 import { wholeResultBody } from '../result-body';
@@ -24,6 +25,8 @@ export interface OutboxEvents {
   onSameAnswer: (entry: UnsentResult) => void;
   /** The server answered that the run case is not what this computer thinks. */
   onStale: (entry: UnsentResult) => void;
+  /** Who the session belongs to now. */
+  sessionUserId: () => Promise<number>;
 }
 
 export interface LastSaved {
@@ -117,6 +120,7 @@ export class Outbox {
       saves: [...queued, save],
       draft,
       kept: stuck ? old.draft : old?.kept,
+      keepKept: stuck || old?.keepKept,
       failed: queued.length > 0 && old?.failed,
       at: Date.now(),
     });
@@ -215,7 +219,7 @@ export class Outbox {
       });
       this.accept(id, head.key, saved);
     } catch (err) {
-      this.refuse(id, head.key, err);
+      this.refuse(id, head.key, await this.reason(err));
     } finally {
       this.sending.delete(id);
       this.refresh();
@@ -227,6 +231,20 @@ export class Outbox {
     }
   }
 
+  /**
+   * A refusal that would end the retries counts only for the writer's own session: somebody else
+   * signed in on this computer is refused by the role check before `savedBy` is looked at.
+   */
+  private async reason(err: unknown): Promise<unknown> {
+    if (failureKind(err) !== 'closed') return err;
+    try {
+      if ((await this.events.sessionUserId()) === this.userId) return err;
+    } catch (probe) {
+      return probe;
+    }
+    return new ApiError(403, 'SIGNED_IN_AS_OTHER', 'Signed in as somebody else');
+  }
+
   private accept(runCaseId: number, key: string, saved: SavedRunCaseDTO): void {
     const entry = this.storage.get(runCaseId);
     const head = entry?.saves[0];
@@ -236,7 +254,7 @@ export class Outbox {
     this.events.onSaved(entry, saved);
     this.lastSaved = { runId: entry.runId, displayId: entry.displayId, at: Date.now() };
     const [, next, ...rest] = entry.saves;
-    if (!next) this.storage.remove(runCaseId);
+    if (!next) this.settle(entry);
     else {
       this.storage.put({
         ...entry,
@@ -245,6 +263,12 @@ export class Outbox {
         saves: [{ ...next, seen: saved.savedResultId }, ...rest],
       });
     }
+  }
+
+  /** Nothing is left to send: the entry goes, unless typed work nobody has seen is in it. */
+  private settle(entry: UnsentResult): void {
+    if (!entry.keepKept || !entry.kept) this.storage.remove(entry.runCaseId);
+    else this.storage.put({ ...entry, state: 'held', saves: [], theirs: undefined, failed: false });
   }
 
   private refuse(runCaseId: number, key: string, err: unknown): void {
@@ -275,7 +299,7 @@ export class Outbox {
     this.events.onStale(folded);
     const status = last.body.status;
     if (sameAnswer(theirs, last.draft, status)) {
-      this.storage.remove(runCaseId);
+      this.settle(folded);
       this.events.onSameAnswer({ ...folded, theirs });
       return;
     }

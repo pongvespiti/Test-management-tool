@@ -13,6 +13,8 @@ import type {
   SavedRunCaseDTO,
 } from '@tmt/shared';
 import {
+  anon,
+  API,
   createCase,
   createProject,
   createSection,
@@ -55,7 +57,7 @@ beforeAll(async () => {
   bert = await login(t, 'bert');
   const suite = await createSuite(t, projectId, { name: 'Basic', prefix: 'BAS' });
   const section = await createSection(t, suite.id, 'A');
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 24; i++) {
     await createCase(t, suite, l.id, { title: `Case ${i}`, sectionId: section.id });
   }
   plan = expectBody<PlanDTO>(
@@ -144,6 +146,27 @@ describe('saving a result that another person may have changed', () => {
     );
   });
 
+  it('asks also when the colleague only added a note to the same result', async () => {
+    const rc = freshCase();
+    const first = expectBody<SavedRunCaseDTO>(await put(anna, rc.id, { status: 'ok' }), 200);
+    await put(anna, rc.id, { status: 'ok', remark: 'Seen twice' });
+    const res = await put(bert, rc.id, { status: 'ok', lastResultId: first.savedResultId });
+    expect(errorCode(res)).toBe('RESULT_CHANGED');
+    expect(conflictOf(res)).toMatchObject({ remark: 'Seen twice' });
+  });
+
+  it('takes an API token request without the new fields', async () => {
+    const rc = freshCase();
+    await put(anna, rc.id, { status: 'ng' });
+    const { token } = expectBody(await bert.post('/auth/tokens', { name: 'CI' }), 201);
+    const res = await anon(t)
+      .put(`${API}${P}/run-cases/${rc.id}/result`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ status: 'ok' });
+    expectBody(res, 200);
+    expect((await history(rc.id)).map((h) => h.source)).toEqual(['api', 'ui']);
+  });
+
   it('does not check when the field is left out (API tokens, imports)', async () => {
     const rc = freshCase();
     await put(anna, rc.id, { status: 'ng' });
@@ -222,11 +245,15 @@ describe('saving a result that another person may have changed', () => {
   it('still answers a retried save as saved after the plan was completed', async () => {
     const rc = freshCase();
     const body = { status: 'ok', lastResultId: null, clientKey: 'key-closed-0001' };
+    const url = `${P}/runs/${run.id}/results/bulk`;
+    const bulk = { runCaseIds: [freshCase().id], status: 'ok', clientKey: 'key-closed-bulk-01' };
+    expectBody(await anna.post(url, bulk), 200);
     const first = expectBody<SavedRunCaseDTO>(await put(anna, rc.id, body), 200);
     expectBody(await lead.post(`${P}/plans/${plan.id}/complete`), 200);
     expect(expectBody<SavedRunCaseDTO>(await put(anna, rc.id, body), 200).savedResultId).toBe(
       first.savedResultId,
     );
+    expect(expectBody<BulkResultDTO>(await anna.post(url, bulk), 200).affected).toBe(1);
     expect(errorCode(await put(anna, freshCase().id, { status: 'ok' }))).toBe('PLAN_LOCKED');
   });
 

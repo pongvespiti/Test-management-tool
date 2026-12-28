@@ -45,6 +45,8 @@ export interface UnsentResult {
   draft: ResultDraft;
   /** Typed work kept after "keep the other result", until it is deleted or a save is answered. */
   kept?: ResultDraft;
+  /** `kept` was never offered (it could not go when a new save came): a save does not delete it. */
+  keepKept?: boolean;
   /** The result in the way (state `conflict`). */
   theirs?: TheirResult;
   /** What the server said (states `refused`, `closed`). */

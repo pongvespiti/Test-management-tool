@@ -321,6 +321,13 @@ export class ResultsService {
     }
     const db = this.prisma.db;
     const { run, plan } = await getRunInProject(db, ctx.id, runId);
+    // As in `setResult`: a save that did land is answered as saved after the plan was completed.
+    // It was one transaction, so any row of its key means that it landed.
+    if (plan.status === 'completed') {
+      const asked = input.runCaseIds.map((id) => ({ id }));
+      const landed = await bulkReplaysOf(db, me.id, input.clientKey, asked);
+      if (landed.size > 0) return { affected: landed.size, changed: [] };
+    }
     assertPlanEditable(plan);
     return db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);

@@ -3,11 +3,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import { translateNow } from '@/lib/i18n';
 import { RESULT_LABELS } from '@/lib/labels';
 import { notifyInfo } from '@/lib/notify';
+import { fetchSessionUserId } from '@/services/auth';
 import { qk } from '@/services/keys';
 import { applySavedResult, sendResult } from '@/services/runs';
 import type { OutboxEvents } from './outbox';
 
 export const eventsFor = (qc: QueryClient): OutboxEvents => ({
+  sessionUserId: fetchSessionUserId,
   send: (entry, body) => sendResult(entry.projectId, entry.runCaseId, body),
   onSaved: (entry, saved) => applySavedResult(qc, entry.projectId, saved),
   onStale: (entry) => {

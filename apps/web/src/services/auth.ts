@@ -24,6 +24,12 @@ export function useMe() {
   });
 }
 
+/** The id of the person the session belongs to right now (401 when nobody is signed in). */
+export async function fetchSessionUserId(): Promise<number> {
+  const me = await api.get<MeDTO>('/auth/me', undefined, { skipAuthRedirect: true });
+  return me.user.id;
+}
+
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
