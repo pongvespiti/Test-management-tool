@@ -25,6 +25,8 @@ export const qk = {
   catalogSpecs: (modelId: number) => ['catalog', 'model', modelId, 'specs'] as const,
   catalogFunctions: ['catalog', 'functions'] as const,
   catalogFunctionMatrix: ['catalog', 'function-matrix'] as const,
+  catalogServerFeatures: ['catalog', 'server-features'] as const,
+  catalogServerSupport: ['catalog', 'server-support'] as const,
   catalogMergePreviews: ['catalog', 'merge-preview'] as const,
   catalogMergePreview: (targetId: number, fromId: number) =>
     ['catalog', 'merge-preview', targetId, fromId] as const,

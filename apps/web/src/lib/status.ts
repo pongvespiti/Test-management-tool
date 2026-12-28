@@ -20,6 +20,7 @@ import {
   type PlanStatus,
   type ReleaseStatus,
   type ResultStatus,
+  type ServerTone,
   type StandRequestStatus,
 } from '@tmt/shared';
 import {
@@ -221,6 +222,15 @@ export const APP_SUPPORT_TONES: Record<AppSupportFace, Tone> = {
   out: ORANGE,
   not_planned: { fg: GRAY.fg, bg: '#FFFFFF', border: '#ADB5BD' },
   not_set: OUTLINE,
+};
+
+/** A server feature: live, planned, live in part, switched off, or nothing entered. */
+export const SERVER_TONES: Record<ServerTone | 'off', Tone> = {
+  live: GREEN,
+  planned: BLUE,
+  part: GRAY,
+  off: { fg: GRAY.fg, bg: '#FFFFFF', border: '#ADB5BD' },
+  none: OUTLINE,
 };
 
 /** Something of the catalog a person should look at: a question of the import, a model the last file misses. */
