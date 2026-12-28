@@ -203,4 +203,8 @@ export const TH_API_THINGS: Readonly<Record<string, string>> = {
   'The fixing team does not belong to this project': 'ทีมที่แก้นี้ไม่ได้อยู่ในโปรเจกต์นี้',
   'The team lead must be an active member of this project who can work on defects':
     'หัวหน้าทีมต้องเป็นสมาชิกที่ใช้งานอยู่ของโปรเจกต์นี้และทำงานกับ defect ได้',
+  'Somebody recorded a result for this case after you opened it':
+    'มีคนบันทึกผลของเคสนี้หลังจากคุณเปิด',
+  'This result was typed by somebody else': 'ผลนี้พิมพ์โดยคนอื่น',
+  'This save key was already used for another result': 'รหัสการบันทึกนี้ถูกใช้กับผลอื่นแล้ว',
 };

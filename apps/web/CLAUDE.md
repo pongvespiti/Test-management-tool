@@ -385,3 +385,5 @@ Team page step 1 (2026-12-28, PENDING A37; a refused `?release=` shows `features
   then "and n more". A run whose `place` is null has no link and no word about its plan.
 - A set that only runs still have has no period: use `UsedSet` (`features/catalog/used-set.ts`), whose
   `id` is null then, in the correction dialogs.
+
+Safe saving of results (2026-12-28, contract `docs/superpowers/plans/2026-12-29-approved-fixes.md` part 2): a result is saved through `features/runs/unsent/` only. `OutboxProvider` (inside `RequireAuth`) holds the signed-in person's queue (`outbox.ts`, `unsent-storage.ts`, localStorage `tmt:unsent:<userId>:<runCaseId>`); an entry is removed only after the server answered, each save keeps its `clientKey`, and `lastResultId` says what the person had seen (409 `RESULT_CHANGED` = `conflict-dialog.tsx`). Never write the run-case cache before the answer, and test the queue with `renderWithProviders` (it includes the provider). Drafts are per person (`tmt:run-drafts:<userId>:<runId>`). Run page keys are in `use-run-keys.ts`: read `event.code` for letters (Thai layout), and keys pressed before the chosen case is on screen are held for it.
