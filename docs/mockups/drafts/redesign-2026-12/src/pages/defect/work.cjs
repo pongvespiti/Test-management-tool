@@ -26,13 +26,18 @@ module.exports = (ui, D, B) => {
   };
 
   /** Steps at the left, the answer at the right, so that nobody scrolls between doing and recording. */
-  const RESULT = { ok: ['ok', 'Check', 'retestOk'], ng: ['ng', 'X', 'retestNg'], wait: ['wait', 'Clock', 'retestWaitPick'] };
+  const RESULT = {
+    ok: ['ok', 'Check', 'retestOk'],
+    ng: ['ng', 'X', 'retestNg'],
+    wait: ['wait', 'Clock', 'retestWaitPick'],
+  };
   const retest = (d, { result = 'ok' } = {}) => {
     const pick = (k) => {
       const [look, icon, word] = RESULT[k];
       return `<button class="${ui.cls('pick', result === k && look)}">${ui.icon(icon, 16, 3)}${t(word)}</button>`;
     };
-    const box = (v) => `<span class="input s" style="width:46px;justify-content:center">${v}</span>`;
+    const box = (v) =>
+      `<span class="input s" style="width:46px;justify-content:center">${v}</span>`;
     const wait = result === 'wait';
     const times = `<div class="row wrap" style="gap:6px 8px"><span class="label" style="margin:0">${t('sawAgain')}</span>${box(0)}<span class="muted sm">${t('ofTimes')}</span>${box(3)}<span class="muted sm">${t('times')}</span><span class="xs muted">${t('beforeSeen')}</span></div>`;
     const why = ui.field(t('waitWhy'), ui.select(t('waitNoUnit')), { required: true });

@@ -218,7 +218,10 @@ module.exports = {
     'From {p} › {r} › {c} › step {s} · build {b}',
   ],
   known: ['ขั้นตอนนี้มี {key} เปิดอยู่แล้ว', '{key} is already open for this step'],
-  knownHint: ['ถ้าเป็นอาการเดียวกัน ให้ผูก NG กับ Defect เดิม', 'If it is the same fault, link the NG to it'],
+  knownHint: [
+    'ถ้าเป็นอาการเดียวกัน ให้ผูก NG กับ Defect เดิม',
+    'If it is the same fault, link the NG to it',
+  ],
   linkNg: ['ผูก NG กับ {key}', 'Link the NG to {key}'],
   openIt: ['เปิดดู', 'Open it'],
   reportAnyway: ['แจ้งเป็นเรื่องใหม่', 'Report a new one'],

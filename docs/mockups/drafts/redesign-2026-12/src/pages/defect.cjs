@@ -8,7 +8,6 @@ const list = require('./defect/list.cjs');
 const { bySeverity } = require('./defect/rules.cjs');
 const css = `${style}.only-phone{display:none}@media(max-width:639px){.only-phone{display:inline}}`;
 
-
 /** One page for every state and role: only the band, the fix and the buttons differ. */
 const detail =
   (state, user, option = () => ({}), change = (d) => d) =>
@@ -60,7 +59,11 @@ const report = (option) => (ui, D) => {
 };
 const states = {
   tester: detail('resolved', 'tA', ({ D }) => ({ at: openAt(D) })),
-  new: detail('new', 'lead', mine('lead', 'new', () => ({}))),
+  new: detail(
+    'new',
+    'lead',
+    mine('lead', 'new', () => ({})),
+  ),
   resolve: detail(
     'in_progress',
     'dA',
