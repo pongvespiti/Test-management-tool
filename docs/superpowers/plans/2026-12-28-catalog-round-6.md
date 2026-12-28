@@ -44,8 +44,7 @@ values per SW/EEPROM set, server values in the Excel import (it never sets them)
     `enabled`, `from_version_id` (`Restrict`, null = every version), audit columns. Unique (`class_id`, `feature_id`,
     `market`); indexes `feature_id` and `from_version_id`. Check: a row that is off has no version.
   - The four starting features of the plan are inserted here, so a real installation has them: Energy monitoring
-    (ดูการใช้พลังงาน), Air card (แอร์การ์ด), GPS Interlock (no Thai name), Service linkage (เชื่อมต่อบริการ). They have no
-    author and no history row. `name_key` is what the shared function gives (tested).
+    (ดูการใช้พลังงาน), Air card (แอร์การ์ด), GPS Interlock (no Thai name), Service linkage (เชื่อมต่อบริการ). They have no author and no history row; the SQL sets `updated_at` itself, as Prisma gives it no default. `name_key` is what the shared function gives (tested).
 - The `note` of plan 3.4 is not created: no picture has a field for it, and the reason of a change is in the history.
 - Both tables go into `ALL_TABLES` and the schema test. The e2e tests empty all tables, so they add the features they
   need.
@@ -85,6 +84,9 @@ line that fits:
 
 - Line 2 with no market where every class is on (class 25 only in TH, class 35 only in TW) reads "Some markets" without
   names; the column "Value of each class" has the detail.
+- **Lines 1 and 2 never leave the rest open.** The short pill stays, but the detail column, the full sentence of a cell and
+  the effect list say what the others are: "TW: Off" or "TW: Not recorded", "2 classes Off, 1 not recorded". So a missing
+  value never looks like an Off.
 - Line 5 also covers a mix of Off and nothing. The state stays Not recorded, but never alone: "Not recorded, Off for 1 of
   4 classes". The key says "Not recorded: a value is missing for at least one class". With a chosen version the same is
   said for classes that come later ("on from 1.1.8 for 1 of 4 classes").
@@ -107,12 +109,16 @@ Start versions are those of the classes and markets that are on.
 - As below: blue when any start version in it is not released, green when the feature is live in every class and market,
   neutral when it is live only in part. The words always say it; colour never does alone. The hidden text adds "1.1.8 is
   not released yet".
+- In a matrix cell a value for a part of the classes is always neutral, as in picture 7; on the tab it is blue when a start
+  version is not released, as in picture 6b.
 - With a chosen version: "On in 1.1.8" (green when that version is released, else blue), "2 of 4 classes in 1.1.8", "TH
   only, in 1.1.8", "Off", "Off, on from 1.1.8".
 - The Thai words are those of pictures 6, 6b, 7 and 14.
 
 ### Start versions
 
+- **The next version** (shared, used by the tab and by Compare) is the earliest one that is not released, not retired and
+  later than the newest released version. Without a released one it is the earliest that is not released and not retired.
 - **Choices for From:** Every version, and all versions that are not retired, released or not. Nothing is preselected; On
   without a choice cannot be saved. A value that has a retired version keeps it and shows "Retired"; it cannot be newly
   chosen.
@@ -212,8 +218,7 @@ Start versions are those of the classes and markets that are on.
 - `?tab=server`, between Status and History; `routes.catalogModel` learns it.
 - **Banner** of picture 6, for people with `editServerFeatures` and without `edit`: "You can edit server features, and your
   changes need no approval. Everything else in Products is read only for you." with See all models.
-- **Head:** "The app is now 1.1.7. 1.1.8 is planned for Jan 20, 2027." The first is the newest released version, the second
-  the earliest version that is neither released nor retired. A part without its version is left out. A planned date that has
+- **Head:** "The app is now 1.1.7. 1.1.8 is planned for Jan 20, 2027." The first is the newest released version, the second the next version (Rules). A part without its version is left out. A planned date that has
   passed is shown as it is.
 - **Show values for:** All markets or one market of the model, only when it has two or more. It is a view, kept in the address
   (`market`), and never changes what the panel edits.
@@ -247,7 +252,7 @@ Start versions are those of the classes and markets that are on.
 ### Web: Manage lists, tab Server features (picture 14)
 
 - First tab of `manage-lists-dialog.tsx`: English name, Thai name ("No Thai name yet"), "Recorded in n models", Edit names,
-  Retire or, when unused, Delete; the closed group Retired with Restore; Add feature; the history of the list.
+  Retire or, when unused, Delete; the closed group Retired with Restore, and Delete for an unused one; Add feature; the history of the list. A feature that only retired models use says "Recorded in retired models only".
 - The question before retiring is in the row, with an optional reason: "Retire Air card? 7 models have a value for it. Their
   values and history stay, but the feature leaves the pages and pick lists. You can restore it later."
 - **Who sees which tab.** People with `edit` see the three tabs and open the dialog from AC models as today; it opens on Server
@@ -263,8 +268,18 @@ Start versions are those of the classes and markets that are on.
   for editors "press a value to edit". The key gets one line "Server". Server columns have no App or Remote.
 - They do not depend on the function group or the function search. The view menu can hide and pin them like functions. The
   heading menu offers hide and pin, but no value filter and no sort. "No columns" is shown only when neither kind is left.
-- **Cell:** a short text ("1.1.7", "2/4", "TH", "On", "Off", "Not recorded") with the look above and the full sentence as its
-  name.
+- **Cell:** a short text with the look above. The full sentence, with the rest as in the rules, is its name.
+
+  | State                                           | Short text                                  |
+  | ----------------------------------------------- | ------------------------------------------- |
+  | on everywhere: one version, two, three or more  | "1.1.7", "1.1.7, 1.1.8", "1.1.6 to 1.1.8"   |
+  | on everywhere: every version, or mixed with one | "On", "On, 1.1.8"                           |
+  | some classes                                    | "2/4"                                       |
+  | some markets: one, two, more, none complete     | "TH", "TH, VN", "3 markets", "Some markets" |
+  | Off, Not recorded (also mixed with Off)         | "Off", "Not recorded"                       |
+  | a chosen version: on, not on yet                | "On", "Off until 1.1.8"                     |
+  | no class in use                                 | "No classes"                                |
+
 - Pressing a cell opens the panel of 6a for that model and feature, for readers as a read only view. The place, focus and
   scroll come back when it closes.
 - **Keys:** columns, focus, open panel and the saved place are numbers of functions today, and a feature may have the same
@@ -295,7 +310,7 @@ Start versions are those of the classes and markets that are on.
   | off          | Off                                                                                             |
   | not recorded | Not recorded                                                                                    |
 
-- Words: "2 of 4 on", "1 of 4 from 1.1.8", "1 of 4 off", "others not recorded"; one line for each that is not zero, and only
+- Words: "2 of 4 on", "1 of 4 from 1.1.8", "1 of 4 off", "others not recorded"; one line for each that is not zero (one per version for "from"), and only
   "Not recorded" when nothing else is. The hidden text says which features, and that a part of the classes counts as on. No
   column when no feature is in use.
 - Filter **Server feature**: one feature and one or more of On, Will be on, Off, Not recorded, by the same table; in the address
@@ -304,14 +319,13 @@ Start versions are those of the classes and markets that are on.
 
 ### Compare functions (picture 8b)
 
-- A last group **From server** for `?sw=` and `?models=`, with the select **App version**. At first the earliest version that is
-  neither released nor retired, else the newest released one; the choice is in the address (`app`). Without any version there is
+- A last group **From server** for `?sw=` and `?models=`, with the select **App version**. At first the next version (Rules), else the newest released one; the choice is in the address (`app`). Without any version there is
   no select, and only values "on in every version" count as on.
-- The value of a unit is taken in its own markets, that of a model over its classes: On, Off (also not on yet), **In part**
-  (classes or markets differ) or Not recorded. Market names are not compared: a TH unit and a VN unit with the feature on are the
+- A column has one value per feature, a unit over its own markets, a model over its classes too. The first that fits: a
+  value is missing for any class or market = Not recorded; on everywhere = On; on nowhere = Off (also not on yet); else
+  **In part**. Market names are not compared: a TH unit and a VN unit with the feature on are the
   same.
-- `different`: two known values differ. `unknown` ("Cannot be compared"): a value is missing for a class or market, or two are
-  both In part. Else `same`. As in round 4, `different` wins over `unknown`.
+- `different`: two known values differ. `unknown` ("Cannot be compared"): one is Not recorded, or two are In part. Else `same`. As in round 4, `different` wins over `unknown`.
 - Only differences shows features that differ or cannot be compared, and one line "No difference in 4 features: ..." for the
   rest. All functions shows every feature.
 - "Same in n of 37", the numbers of the switches and the line of a group on Compare SW/EEPROM stay counts of unit functions; the
@@ -354,8 +368,8 @@ The column Server team is an account with only the flag. Project roles add their
 4. On from 1.1.8: at 1.1.7 it is not on and reads "Off, on from 1.1.8"; at 1.1.8 and 1.1.10 it is on. While 1.1.8 is not
    released it reads "Will be on in 1.1.8" and never looks live; filling in the release date changes that, clearing it changes it
    back.
-5. TW Off with all markets On reads "TH only". Removing the TW value makes TW follow all markets again. An exception for a market
-   the model does not have is refused; one left from a removed market counts nowhere and can be removed.
+5. TW Off with all markets On reads "TH only". Removing the TW value makes TW follow all markets again. A TH value alone also reads "TH only", and the detail, cell sentence and effect say "TW: Not recorded", not "TW: Off".
+   The same holds for classes. An exception for a market the model does not have is refused; one left from a removed market counts nowhere and can be removed.
 6. The roll-up gives the right line for: all on, one class off, one class without a value, classes on in different markets, all
    off, off and nothing mixed (says "Off for n of m classes"), no class in use, a retired class (not counted), one and three
    start versions, every version mixed with 1.1.8.
@@ -372,34 +386,36 @@ The column Server team is an account with only the flag. Project roles add their
 12. "Edit details" opened before a server save still saves, and an open import preview can still be confirmed.
 13. One save is one history entry that names the features and, inside, sizes, market, before, after and reason. A later rename of
     a feature, size or version does not change it. No row reads "Class" by mistake. "See all n changes" opens a view with exactly n
-    entries.
+    entries. The quick views keep their address, work with the class filter, and one without entries is not shown.
 14. A reload brings the draft back; another person on the same browser does not see it. Close, Esc, link, reload and Back ask
     first.
 15. Readers see the tab without Edit, Manage features or banner (picture 15). The banner shows only for the server team. The server
     team cannot reach Functions or Sizes in Manage lists, also with `?lists=functions`.
 16. The user form, its Thai text and the help no longer say that the flag gives no rights.
-17. Tab, panel, dialog and history beside pictures 6, 6b, 12, 14 and 15 in Thai and English at 1440 and 1280 px, with every
+17. "Show values for" changes only what the table shows, never the panel or what is saved. The head is right with no released
+    version, with no next version, and with an old version that was never released (1.1.6 is not "planned" after 1.1.7).
+18. Tab, panel, dialog and history beside pictures 6, 6b, 12, 14 and 15 in Thai and English at 1440 and 1280 px, with every
     difference listed. Every action works with the keyboard, and repeated buttons name their class or feature.
 
 ### 6b
 
-18. The markets TH and VN list the models of either one, and the server columns show those markets only (plan 27).
-19. A function and a feature with the same id do not open, focus, hide or pin each other. The grid is one Tab stop. Back returns to
+19. The markets TH and VN list the models of either one, and the server columns show those markets only (plan 27).
+20. A function and a feature with the same id do not open, focus, hide or pin each other. The grid is one Tab stop. Back returns to
     the cell.
-20. A function group or search leaves the server columns. The filter App version changes only the server columns.
-21. The Excel file has the models of the screen and no server column, and the menu says so.
-22. Set server feature for five models, one with a stale value: nothing is saved. With all fresh: all classes are set, exceptions
+21. A function group or search leaves the server columns. The filter App version changes only the server columns.
+22. The Excel file has the models of the screen and no server column, and the menu says so.
+23. Set server feature for five models, one with a stale value: nothing is saved. With all fresh: all classes are set, exceptions
     stay and were named before. The server team sees no Edit spec.
-23. AC models: "2 of 4 on, 1 of 4 from 1.1.8" and the filter give the same models as the table of rules, for each state.
-24. Compare: a TH and a VN unit with the feature on are the same; on from 1.1.8 against Off is the same at 1.1.7 and different at
-    1.1.8; a missing value cannot be compared. "Same in n of 37" does not change.
-25. With 300 models of 4 classes and 4 features, a market, version or quick filter answers within 200 ms on the test machine on
+24. AC models: "2 of 4 on, 1 of 4 from 1.1.8" and the filter give the same models as the table of rules, for each state.
+25. Compare: a TH and a VN unit with the feature on are the same; on from 1.1.8 against Off is the same at 1.1.7 and different at
+    1.1.8; a value missing for one market or class cannot be compared; On against In part differs, two In part cannot be compared. A group that differs only in server features shows them. "Same in n of 37" does not change.
+26. With 300 models of 4 classes and 4 features, a market, version or quick filter answers within 200 ms on the test machine on
     Function support and AC models, measured and written down.
-26. The pages beside pictures 1, 7, 7b, 7c and 8b in Thai and English at 1440 and 1280 px, with every difference listed.
+27. The pages beside pictures 1, 7, 7b, 7c and 8b in Thai and English at 1440 and 1280 px, with every difference listed.
 
 ### Both
 
-27. No page, help text, key, empty state or message speaks of a test, run or difference of a server feature.
+28. No page, help text, key, empty state or message speaks of a test, run or difference of a server feature.
 
 ## Interpreted, tell the owner
 
@@ -428,3 +444,9 @@ The column Server team is an account with only the flag. Project roles add their
 20. Compare starts with the next version that is not released, as in picture 8b. Two units that are both on in part cannot be
     compared.
 21. The server team sees only its own tab of Manage lists and has no button for it on AC models.
+22. Server columns have no value filter and no sort, and their counts on AC models are over all markets of a model, also with a
+    market filter on.
+23. `GET /catalog/server-support` takes no market or version; the shared rules work them out for every page.
+24. The key says "a value is missing for at least one class" for Not recorded; picture 7 says that nobody entered it.
+25. The pill "TH only" stays short as drawn; what the other markets are (Off or Not recorded) stands beside it or in the full
+    text.
