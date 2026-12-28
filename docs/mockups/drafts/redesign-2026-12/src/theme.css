@@ -402,6 +402,15 @@ kbd {
   background: var(--primary);
   border-color: var(--primary);
 }
+/* The box is drawn at 16px; the area that takes a press is 24px on a computer and 40px on a phone. */
+.check {
+  position: relative;
+}
+.check::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
 .radio {
   width: 16px;
   height: 16px;
@@ -1031,8 +1040,13 @@ tr:last-child td {
   .btn,
   .input,
   .qv,
-  .res {
+  .res,
+  .seg > *,
+  .tabs > * {
     min-height: 40px;
+  }
+  .check::after {
+    inset: -13px;
   }
   .seg,
   .tabs,

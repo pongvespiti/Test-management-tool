@@ -23,7 +23,7 @@ module.exports = (c, k, s) => {
     `<div class="shade"><div class="dialog" role="dialog" style="max-width:${width}px"><header><h2>${title}</h2>${hint ? `<p class="muted sm" style="margin-top:3px">${hint}</p>` : ''}</header><span class="x">${k.iconButton('X', t('close'))}</span><section>${body}</section>${footer.length ? `<footer>${left}<span class="sp"></span>${footer.join('')}</footer>` : ''}</div></div>`;
   /** Bottom right, above a bottom bar when the page has one (set --bottom on it), so it never covers Save. */
   const toast = (text, { undo = true, tone = 'ok' } = {}) =>
-    `<div class="toasts"><div class="toast" role="status"><span style="color:${tone === 'ok' ? 'var(--success)' : 'var(--destructive)'}">${icon(tone === 'ok' ? 'CircleCheck' : 'CircleAlert', 18)}</span><span style="flex:1">${text}</span>${undo ? k.button(t('undo'), { icon: 'Undo2', size: 'xs' }) : ''}</div></div>`;
+    `<div class="toasts"><div class="toast" role="status"><span style="color:${tone === 'ok' ? 'var(--success)' : 'var(--destructive)'}">${icon(tone === 'ok' ? 'CircleCheck' : 'CircleAlert', 18)}</span><span style="flex:1">${text}</span>${undo ? k.button(typeof undo === 'string' ? undo : t('undo'), { icon: 'Undo2', size: 'xs' }) : ''}</div></div>`;
   const BANNER = {
     warning: ['#b45309', '#fff4e6', '#f3d9ad', 'TriangleAlert'],
     error: ['#c92a2a', '#fff5f5', '#ffc9c9', 'CircleAlert'],

@@ -136,7 +136,7 @@ Buttons say what happens and keep their name in the message after it. Errors say
 5. Nothing overwrites a result or a text without a question. A result counts as saved only after the server's answer.
 6. Information may be folded or moved, never dropped. Write in your summary where it went.
 7. Roles: lead, manager, tester, developer, viewer. Buttons a role cannot use are not drawn; a short line says why when people would look for them.
-8. 1440x900 and 1280x720 first: no sideways page scroll, controls at least 28 px, main ones 36. On a phone lists become cards and controls are 40 px.
+8. 1440x900 and 1280x720 first: no sideways page scroll, controls at least 28 px, main ones 36. On a phone lists become cards and controls are 40 px, also segments and tabs (the shared `theme.css` does this). A tick box is drawn at 16 px; the area that takes a press is 24 px or more on a computer and 40 px on a phone.
 9. Keyboard: everything reachable, visible focus, single-key shortcuts only outside text fields and also with the Thai layout.
 10. Not to propose: Kanban board (after the pilot), hour logging, AI test generation, new palette, typeface or UI system. Test plans stay the controlled documents.
 
