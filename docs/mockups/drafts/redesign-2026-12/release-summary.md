@@ -1,6 +1,6 @@
 # Release summary (Reports): options A and B (drafts, the owner chooses)
 
-Date 2026-12-28. Pictures `release-summary-*.png` in this folder, sources `src/pages/release-summary*.cjs` and `src/pages/release-summary/`. Data is made up.
+Date 2026-12-28, repaired the same day after two reviews (section 12). Pictures `release-summary-*.png` in this folder, sources `src/pages/release-summary*.cjs` and `src/pages/release-summary/`. Data is made up.
 
 Evidence: the owner's messages (rows A20 and A26 of `PENDING.md`), the present page and its API in the source. **No users were interviewed.** How often a job is done is an assumption of ours, marked (a). Clicks are counted by hand from the pictures.
 
@@ -26,7 +26,7 @@ J1, J2 and J4 end in an action or a decision. J3, J5, J6 are reading.
 
 Sketch: `release-summary-sketch-ideas-th-1440.png`.
 
-- **A, decision first.** Verdict and what to do first, then the four criteria as gauges with a mark at the limit, then what still blocks, trend, results.
+- **A, decision first.** Verdict, the four criteria as gauges with a mark at the limit, what to do first, then what still blocks, trend, results.
 - **B, report.** The four criteria are the headline figures, then a row per build with three small charts, the sources of defects, results.
 - **M, topic by criterion matrix.** Each topic gets its own verdict. Not drawn further: the criteria are set for the release, not for a topic, so 12 topics would be red while the release is allowed two major defects. Its useful part, the pass rate and defects per topic, is in the results table of both A and B.
 
@@ -39,15 +39,15 @@ Release 1.1.8 of the sample data. "Today" is the page in the app.
 | Ready or not                                      | 0 clicks                          | 0                              | 0                                     |
 | What is missing per criterion ("test 931 more")   | not shown, work it out            | 0                              | 0                                     |
 | What to do first                                  | not shown                         | **0**                          | not shown                             |
-| Names of blocking defects with assignee and age   | not on the page, no link          | **0 clicks, scroll at 1280**   | 1, another page                       |
+| Names of blocking defects with assignee and age   | not on the page, no link          | **0 clicks, scroll**           | 1, another page                       |
 | Open the defect that waits for a retest           | Defects page and filter           | **1**                          | 2                                     |
 | Untested cases per sub topic, most left first     | not shown                         | **0 clicks, scroll**           | 1 per topic, or Expand all            |
 | New defects per build by severity                 | 0 clicks, scroll                  | 1 (Table)                      | **0 clicks**                          |
 | Build trend visible without scrolling, 1440x900   | not measured                      | no                             | **yes**                               |
 | Four criteria visible without scrolling, 1280x720 | not measured                      | yes                            | yes                                   |
-| First screen at 1440x900 ends at                  | not measured                      | first two blocking defects     | the last build row                    |
+| First screen at 1440x900 ends at                  | not measured                      | heading of blocking defects    | the last build row                    |
 | Defects per sub topic, ranked                     | 0 clicks, scroll (suite, section) | 3 (Expand all, then sort)      | **0 clicks**, closed and open as bars |
-| Page height in Thai at 1440, one topic open       |                                   | 2,280 px                       | **1,808 px**                          |
+| Page height in Thai at 1440, one topic open       |                                   | 2,640 px                       | **1,830 px**                          |
 | Same page printed (A4)                            | a print of the screen             | 1 page to sign, 1 page results | 1 page of charts, 1 results + sign    |
 | Lost against the other                            |                                   | severity per build is 1 click  | steps, blocker names, cases left      |
 
@@ -81,38 +81,39 @@ Choose **B** if the page is mainly shown in meetings or pasted into slides: figu
 | 9 Recovery         | Loading fails                                                                              | Last figures stay, faded, with their time; Print and Excel off, Retry                          |
 | 10 Help            | How is pass rate counted?                                                                  | "Counts 27 OK w/ cond. as passed" in the row, rest under the (i) of the page                   |
 
-Weak points that stay: A is long (2,280 px), the steps can hold at most four things, and the trend needs a scroll.
+Weak points that stay: A is long (2,640 px for 1.1.8), there can be up to seven steps (at 1280x720 the first four are visible), and the blocking defects and the trend need a scroll.
 
 ### Size
 
 | Runs in a release | What changes                                                                                                                                                                                                            |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 50                | As drawn. With one build the line becomes one point; the chart stays because the limit still says something.                                                                                                            |
-| 300               | As drawn. Lists stop at 6 rows with "See n more".                                                                                                                                                                       |
+| 300               | As drawn. Lists stop at 6 rows with "See n more", except the blocking defects, which are all named. Over 30 of them: the page shows the critical ones and 20 more, with a link.                                         |
 | 3,000             | The server adds up, the page never gets runs or cases. Rows of the results table are topics; sub topics load when opened. Over 8 builds: charts show the last 8, the table all. Over 20 open defects: bar, not squares. |
 
 ## 4. Layout, from top to bottom (A)
 
 1. Tabs of Reports (11, unchanged), release picker, time of the figures, Print / PDF, Excel.
-2. **Verdict**: icon, words, "n of 4 criteria met", what it is stuck on, target date, latest build, Set criteria (lead). Beside it "Do first".
+2. **Verdict**: icon, words, "n of 4 criteria met", what it is stuck on; beside it the latest build with how much of it is tested, target date, Set criteria (lead).
 3. **Four criteria**: state, limit, gauge, value, gap, why, link.
-4. **Filter line**: Build, Plan, Not counted. It changes only what is below.
-5. **Open critical and major defects** (6 rows, critical first, then oldest) beside **untested and blocked cases** by sub topic (6 rows, most left first).
-6. **Trend per build**: pass rate and open defects as two charts, or the table.
-7. **Results by topic**, sub topic, section.
+4. **Do first**: the steps, in the same card.
+5. **Filter line**: Build, Plan. It changes only what is below. It also says how many rejected defects are not counted.
+6. **Open critical and major defects** (all of them) beside **untested and blocked cases** by sub topic (6 rows, most left first).
+7. **Trend per build**: pass rate and open defects as two charts, or the table.
+8. **Results by topic**, sub topic, section.
 
-B: verdict in one line, the four criteria as tiles, filter line, "Per build" (chart rows or table) beside "Where defects come from", results by topic.
+B: verdict in one line with the latest build, the four criteria as tiles, filter line, "Per build" (chart rows or table) beside "Where defects come from", results by topic.
 
 ## 5. Rules
 
 ### Verdict
 
-| Case                                      | Words                                      | Colour  |
-| ----------------------------------------- | ------------------------------------------ | ------- |
-| One or more criteria fail                 | Not ready to release                       | red     |
-| All four met                              | All criteria met                           | green   |
-| All four met and the release is completed | the same, plus "This release is completed" | green   |
-| No case to count                          | No verdict yet, link to Test plans         | neutral |
+| Case                                      | Words                              | Colour  |
+| ----------------------------------------- | ---------------------------------- | ------- |
+| One or more criteria fail                 | Not ready to release               | red     |
+| All four met                              | All criteria met                   | green   |
+| All four met and the release is completed | the same, plus "Released"          | green   |
+| No case to count                          | No verdict yet, link to Test plans | neutral |
 
 - TMT never says "release it": people decide, on the sheet.
 - Rejected defects do not count. A defect without a build or without a case does count for the criteria.
@@ -122,23 +123,39 @@ B: verdict in one line, the four criteria as tiles, filter line, "Per build" (ch
 - **Pace**: (cases needed) / (cases tested in the last 7 days / 7). Shown only when it is 7 days or more away and at least one case was tested; otherwise the line is left out.
 - When the cases left are in completed plans, the row says so. Somebody must reopen a plan before those can be tested.
 
+### Which result counts (owner question 1, recommended; blocks coding)
+
+The same rule for the gate, the topic table, Excel and A4:
+
+1. Every case of every run of the release counts once, with its **latest** result.
+2. A retest recorded on a defect is a result of the run case the defect links to. OK turns that NG into passed; NG leaves it. Only an OK retest does this: a defect that is rejected, or closed without a retest, changes nothing. A case with several defects passes when all of them are retested OK. A reopened defect makes it NG again.
+3. A **re-run** (a run made from another run, `test_runs.sourceRunId`) replaces the result of the same library case in its source run. Runs that are not re-runs of each other are different environments and each counts.
+4. The old NG stays in its run and in the case history. The row says "n NG retested OK count as passed".
+5. Figures **per build** show what was recorded on that build, and say so. Their tested counts add up to the release; their pass rates do not. With one build chosen, everything below the verdict is as recorded on that build.
+
+In the sample data this turns 7 (1.1.8), 34 (1.1.7) and 18 (1.1.6) NG into passed; 1.1.8 reads 90% instead of 89%. The verdicts stay 0, 2 and 4 of 4. The pictures apply point 2 only (the sample re-runs share no case ids), and take a closed defect as retested OK. The Test runs and run pages count inside one run and need no change; the run page's own retest is already "latest result".
+
+### Latest build
+
+Beside the verdict and on A4: "Latest build x: a/b tested, p% passed", with a warning when not all of it is tested or it is under the pass limit. It informs; it does not change the verdict. With no run on the newest build: "no result yet".
+
 ### Numbers per build
 
 - **New** = found in the build. **Closed in it** = closed with this build as the fix build, whatever build it was found in.
 - **Open so far** and **Closed so far (%)** run over the whole release up to that build, so the columns say "so far".
-- With one build chosen, the head of the card says something else on purpose: "13 found in this build, 2 of them closed by now". The row keeps the numbers of the release up to that build, and there is no total row.
+- With one build chosen, the head of the card says something else on purpose: "13 found in this build, 2 of them closed by now · 1 without a build not included". The row keeps the numbers of the release up to that build, and there is no total row.
 
 ### Do first
 
-Fixed order, at most four, only for criteria that fail:
+Only for criteria that fail, worst first. Every open defect of a failing criterion is named by one step; up to two numbers are shown, then "+n".
 
-1. Retest blocking defects that are ready for verification.
-2. Find someone for blocking defects without an assignee.
-3. Follow up open critical defects, with the names of their developers.
-4. Assign runs without a tester.
-5. Follow up overdue runs. Runs of completed plans never count as overdue.
+1. Critical defects, in any state.
+2. Major defects.
+3. Inside each severity: ready for verification (retest), without assignee (find someone), resolved without a build (set the build), then those being fixed (follow up, with names).
+4. Runs without a tester, with the number overdue in the same step. Lead and manager read "Assign n runs"; others "See n runs without tester". With every run taken: follow up overdue runs.
+5. NG and blocked cases to retest, with how many must pass.
 
-When all are met: print the sheet to sign, see the defects still open. Up to two defect numbers are named, then "+n". When there is no room for step 5, the number of overdue runs is added to the text of step 4.
+All met: print the sheet to sign, see the defects still open. A completed release shows "Released" and a plain print button instead of steps.
 
 ### What happens
 
@@ -147,8 +164,8 @@ When all are met: print the sheet to sign, see the defects still open. Up to two
 | Choose a release                   | URL `release`; build and plan filters are cleared. Old figures stay, faded, until the new ones arrive (skeleton only the first time).                                                                       |
 | Opening without a release          | The running release with the nearest target date. Today `pickRelease` takes the first running one in the list, which may be the later one.                                                                  |
 | A step or a "See" link             | Opens Defects or Test runs filtered to exactly those rows. The count there must equal the count here. No link when there is nothing to see.                                                                 |
-| "Assign 18 runs"                   | Lead and manager: Team, view "no tester". Others: Test runs with the same filter.                                                                                                                           |
-| Build, Plan, Not counted           | Tick list, applied when it closes, kept in the URL. Values that would show nothing are off with a 0. Active filter is a blue chip with a cross; Clear all.                                                  |
+| "Assign 18 runs"                   | Lead and manager: Team, view "no tester". Others see "See 18 runs": Test runs with the same filter.                                                                                                         |
+| Build, Plan                        | Tick list, applied when it closes, kept in the URL. Values that would show nothing are off with a 0. Active filter is a blue chip with a cross; Clear all.                                                  |
 | Chart / Table                      | Changes at once, remembered per person in the browser.                                                                                                                                                      |
 | Row of a topic                     | Opens its sub topics, then sections. Expand all / Collapse all. Sort: topic, pass rate, untested, open defects.                                                                                             |
 | Number in the results table        | Opens Test runs or Defects with topic, sub topic and state as the filter.                                                                                                                                   |
@@ -190,7 +207,9 @@ One axis per chart, the limit as a dashed line with its name. The pass rate axis
 
 `release-summary-a-a4*.png`, `release-summary-b-a4*.png`.
 
-- **A**: page 1 verdict, criteria, open defects (up to 12 by name; with more, only critical and major, and a count of the rest), per build table, decision (release, release with conditions, do not release, reason), three empty signature boxes. Page 2 results by topic and sub topic.
+- **A**: page 1 verdict, latest build, criteria, open defects, per build table, decision (release, release with conditions, do not release, reason), three empty signature boxes. Page 2 results by topic and sub topic. Drawn for 1.1.8 (29 open, 10 blocking): page 1 holds it.
+- Defects on page 1: all by name up to 12; with more, only critical and major, up to 12, and a count of the rest. Blocking ones beyond 12 go to the top of page 2 (not drawn).
+- A release that fails a criterion prints "(n criteria not met)" beside the box "Release".
 - **B**: page 1 figures and charts, page 2 results and signature boxes, no decision box.
 - The boxes are for a pen. The note says that this is not a controlled document and that results are signed in the test plans.
 - More than about 42 topic rows: page 2 continues with repeated heads, page numbers count up.
@@ -215,34 +234,34 @@ New: gap per criterion, results by topic / sub topic / section, plan filter, tim
 
 ## 8. API and database
 
-**No migration is needed.** Changes to `GET /projects/:id/reports/release-summary` and its DTO in `packages/shared`:
+The page itself needs no new table. The counting rule needs the stored retest results of `defect.md` section 11 (`defect_fix_rounds`), which is a migration. Changes to `GET /projects/:id/reports/release-summary` and its DTO in `packages/shared`:
 
-| Need                                                                                                                                                                                                   | For  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| **Gate always over the whole release**, leaving out only rejected defects. Today it follows the chosen builds and states                                                                               | both |
-| Each criterion with its gap and reasons, worked out in `packages/shared`; limit from the settings, never in the web                                                                                    | both |
-| Third gate state "no verdict" when there is no case                                                                                                                                                    | both |
-| Target date and state of the release, cases tested in the last 7 days, `generatedAt`                                                                                                                   | both |
-| `plans` filter                                                                                                                                                                                         | both |
-| Results and defects per topic, sub topic, section (today: only defects, by suite and top section)                                                                                                      | both |
-| Tested and total per build                                                                                                                                                                             | both |
-| **Pass rate per build from the same cases as the criteria.** Today per build it is the latest result per library case, while the criteria count every case in every run, so the two cannot be added up | both |
-| Row "without a build" in the per build table                                                                                                                                                           | both |
-| Small "anything newer than" answer                                                                                                                                                                     | both |
-| Excel: new sheets for criteria with gaps, results, open defects                                                                                                                                        | both |
-| Open critical and major defects with number, title, state, assignee, days open                                                                                                                         | A    |
-| Untested and blocked per sub topic; NG when all is tested                                                                                                                                              | A    |
-| Runs without a tester and overdue runs of the release                                                                                                                                                  | A    |
+| Need                                                                                                                     | For  |
+| ------------------------------------------------------------------------------------------------------------------------ | ---- |
+| **Gate always over the whole release**, leaving out only rejected defects. Today it follows the chosen builds and states | both |
+| Latest result per run case as in section 5 (retest of a defect, re-run), and the number of NG cleared that way           | both |
+| Each criterion with its gap and reasons, worked out in `packages/shared`; limit from the settings, never in the web      | both |
+| Third gate state "no verdict" when there is no case                                                                      | both |
+| Target date and state of the release, cases tested in the last 7 days, `generatedAt`                                     | both |
+| `plans` filter                                                                                                           | both |
+| Results and defects per topic, sub topic, section (today: only defects, by suite and top section)                        | both |
+| Tested, total and pass rate per build as recorded on it (today: latest result per library case); latest build            | both |
+| Row "without a build" in the per build table                                                                             | both |
+| Small "anything newer than" answer                                                                                       | both |
+| Excel: new sheets for criteria with gaps, results, open defects                                                          | both |
+| All open critical and major defects with number, title, state, assignee, days open                                       | A    |
+| Untested and blocked per sub topic; NG when all is tested                                                                | A    |
+| Runs without a tester and overdue runs of the release                                                                    | A    |
 
 Defects and Test runs must accept these links as filters (release, severity, state, assignee, topic, sub topic, build). Missing ones are part of step 4.
 
 Shared drawing data: `D.summaryPage` counts rejected defects in the numbers per build but not in the closure rate, and follows dates instead of builds for "still open". These pages count again with the app's rule in `src/pages/release-summary/figures.cjs`, which stops when totals disagree. If another screen shows defects per build from it, compare the numbers first.
 
-## 9. Size
+## 9. Build steps, in order
 
 | Step | What                                                                    | A   | B   |
 | ---- | ----------------------------------------------------------------------- | --- | --- |
-| 1    | Counting rules, gaps and gate in `packages/shared`, with tests          | M   | M   |
+| 1    | Counting rule, gaps and gate in `packages/shared`, with tests           | L   | L   |
 | 2    | API: DTO, queries, plan filter, tests with PostgreSQL                   | L   | M   |
 | 3    | Page: verdict, criteria, filter line, all states                        | M   | M   |
 | 4    | Page: lists with links (A) or chart rows and sources (B), results table | L   | M   |
@@ -258,7 +277,9 @@ S, M, L compare the steps with each other. A is about one step larger than B. St
 2. **Keep the release decision in TMT as well** (who, when, conditions, frozen figures)? Recommendation: first print and sign by pen, add it after the pilot if it is missed. This one would need a migration.
 3. **Does the sheet need a document number or your form?** Recommendation: no; it is a working paper and the test plans stay the controlled documents.
 
-Decided here, tell us if you disagree: "Not counted" and the build filter no longer change the verdict.
+Before these: **which result counts** (section 5). Recommendation: the latest one; the old NG stays in history.
+
+Decided here, tell us if you disagree: the "Not counted" tick list is gone (only rejected defects are left out, and the page says so), and the build filter no longer changes the verdict.
 
 ## 11. Pictures
 
@@ -266,8 +287,18 @@ For both `a` and `b`, `release-summary-<a|b>-…`:
 
 - `notready-th-1440`, `notready-en-1440`, `notready-th-1280`, `notready-th-390`: release 1.1.8, 0 of 4
 - `nearly-th-1440`: release 1.1.7, 2 of 4
-- `ready-th-1440`: release 1.1.6, 4 of 4, completed. No running release of the sample data meets all four, so "all met, not released yet" is not drawn; it differs only in the missing words "This release is completed"
+- `met-th-1440`: all met, not released yet. An example state: the sample release 1.1.6 drawn as if still running, and the picture says so
+- `ready-th-1440`: release 1.1.6, completed
+- `viewer-th-1440`: what a read-only role gets
 - `filtered-th-1440`: one build chosen, table instead of charts
-- `a4-th-900` (all met), `a4nearly-th-900` (not ready)
+- `a4-th-900` (all met), `a4nearly-th-900` (1.1.7), `a4notready-th-900` (1.1.8)
 
 And `release-summary-sketch-ideas-th-1440.png`, `release-summary-states-other-th-1440.png`.
+
+## 12. Reviews of 2026-12-28
+
+Repaired: one counting rule; latest build beside the verdict and on A4; steps ordered by severity with nothing left out; "Ready for verification" no longer called fixed; all blocking defects named; A4 of 1.1.8 drawn; "(n criteria not met)" beside "Release"; "all met, not released" and a read-only view drawn; assign wording by role; note on the defect without a build; "Not counted" is now a sentence, not a control; white text on orange replaced by dark; open and closed per source also written as numbers; 40 px controls on phones (measured, none below). The layout of A changed for the longer list of steps: they moved below the criteria, so that the four criteria stay visible at 1280x720.
+
+Partly followed: "the other blocking defects on page 2 of the A4" is written as a rule, not drawn, because no sample release has more than 12.
+
+A against B after the repairs: A is now clearly the longer page. B's one advantage from the review (the trend, which shows how little the latest build is tested) is covered by the latest-build line.
