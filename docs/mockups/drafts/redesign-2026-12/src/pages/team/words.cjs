@@ -1,32 +1,44 @@
 // Words that only the Team page uses: [Thai, English].
 module.exports = {
-  sub: [
-    'ใครถือรอบทดสอบไหน เหลือเท่าไร และรอบไหนยังไม่มีคนทำ',
-    'Who has which test runs, what is left, and which runs still need someone',
+  noAccessTitle: [
+    'หน้านี้สำหรับหัวหน้าทีมและผู้จัดการ',
+    'This page is for the lead and the manager',
   ],
+  noAccessText: ['งานของคุณอยู่ที่หน้า งานของฉัน', 'Your own work is on the My work page'],
+  toMyWork: ['ไปที่ งานของฉัน', 'Go to My work'],
+  ...require('../handout/words.cjs'),
+  hiddenRuns: ['อีก {n} รอบอยู่ในรุ่น {rel} ที่เสร็จแล้ว', '{n} more runs are in {rel}, completed'],
+  allReleases: ['ดูทุกรุ่น', 'Show all releases'],
+  notInLeft: [
+    'ในยังไม่ทดสอบมี {n} เคสของแผนที่เสร็จแล้ว ไม่นับเป็นเคสที่เหลือ',
+    'Untested includes {n} cases of completed plans; they are not counted as cases left',
+  ],
+  plusClosed: ['ปิดแผนแล้ว {n}', '{n} in closed plans'],
+  doneFold: ['เสร็จแล้ว {n} รอบ', ['{n} finished run', '{n} finished runs']],
+  messageGiven: [
+    'มอบหมาย {n} รอบให้ {who} แล้ว ({list})',
+    ['Assigned {n} run to {who} ({list})', 'Assigned {n} runs to {who} ({list})'],
+  ],
+  undoAll: ['เลิกทำทั้ง {n} รอบ', 'Undo all {n}'],
   byTopic: ['ตามหัวข้อ', 'By topic'],
   byPerson: ['ตามคน', 'By person'],
   searchTeam: ['ค้นหารอบ หัวข้อ คน', 'Search run, topic, person'],
   colTree: ['หัวข้อ › หัวข้อย่อย › รอบ', 'Topic › Sub topic › Run'],
   runsDone: ['{n} รอบ · เสร็จ {d}', ['{n} run · {d} done', '{n} runs · {d} done']],
-  late: ['เลย {n} รอบ', '{n} late'],
-  lateShort: ['เลย {n}', '{n} late'],
-  missing: ['ยังไม่มี {n}', '{n} missing'],
   openAllRows: ['ขยายทั้งหมด', 'Expand all'],
   // panel, resting
   people: ['คนในทีม', 'People'],
   leastFirst: ['งานเหลือน้อยก่อน', 'Least left first'],
   mostFirst: ['เหลือมากก่อน', 'Most left first'],
   colPerson: ['คน', 'Person'],
-  colRuns: ['ค้าง/ทั้งหมด', 'Open/all'],
+  colRuns: ['ค้าง/รวม', 'Open/all'],
   colLeft: ['เคสที่เหลือ', 'Cases left'],
-  colLate: ['เลย', 'Late'],
   hintTick: [
-    'ติ๊กรอบในตารางเพื่อแจก หรือกดชื่อเพื่อดูงานของคนนั้น',
-    'Tick runs in the table to hand them out, or press a name to see their work',
+    'ติ๊กรอบในตารางเพื่อมอบหมาย หรือกดชื่อเพื่อดูงานของคนนั้น',
+    'Tick runs in the table to assign them, or press a name to see their work',
   ],
   hintPhone: [
-    'ติ๊กรอบแล้วเลือกคนที่จะให้ เปิดหัวข้อเพื่อดูรอบ',
+    'ติ๊กรอบแล้วเลือกคนที่จะมอบหมาย เปิดหัวข้อเพื่อดูรอบ',
     'Tick runs, then choose who gets them. Open a topic to see its runs',
   ],
   wholeTeam: ['ทั้งทีม', 'Whole team'],
@@ -34,43 +46,20 @@ module.exports = {
     '+ คือเคสที่เหลือในรุ่นอื่นที่กำลังทดสอบ',
     '+ means cases left in other releases being tested',
   ],
-  srcFree: ['ยังไม่มี Tester {n} รอบ', '{n} without a tester'],
-  srcFrom: ['เอามาจาก {who} {n} รอบ', '{n} taken from {who}'],
   otherRel: ['รุ่นอื่น', 'other releases'],
   // panel, runs ticked
-  giveTitle: ['ให้ใครทำ', 'Who gets them'],
-  picked: [
-    'เลือก {n} รอบ · เหลือ {c} เคส · ราว {m}',
-    ['{n} run · {c} cases left · about {m}', '{n} runs · {c} cases left · about {m}'],
-  ],
-  lateGoes: [
-    'มี {n} รอบที่เลยกำหนด จะไปอยู่กับคนรับด้วย',
-    [
-      '{n} of them is overdue and stays overdue with the new person',
-      '{n} of them are overdue and stay overdue with the new person',
-    ],
-  ],
-  keepDueShort: ['คงเดิม', 'Keep'],
-  colAfter: ['เหลือ → หลังให้', 'Left → after'],
-  give: ['ให้', 'Give'],
-  givesAway: ['ให้ออก', 'gives away'],
-  takeBackShort: ['เอาคืน', 'Take back'],
   nowAssign: ['มอบหมาย', 'Assign'],
   // after a hand-out
-  givenToast: [
-    'ให้ {who} {n} รอบแล้ว ({list})',
-    ['Gave {who} {n} run ({list})', 'Gave {who} {n} runs ({list})'],
-  ],
-  givenRow: ['เพิ่งให้', 'Just given'],
+  givenRow: ['เพิ่งมอบหมาย', 'Just assigned'],
   staysHere: [
-    'รอบที่เพิ่งให้ยังอยู่ที่เดิมจนกว่าจะเปลี่ยนมุมมอง',
-    'Runs you just gave stay here until you change the view',
+    'รอบที่เพิ่งมอบหมายยังอยู่ที่เดิมจนกว่าจะเปลี่ยนมุมมอง',
+    'Runs you just assigned stay here until you change the view',
   ],
-  partToast: [
-    'ให้ {who} ได้ {n} จาก {of} รอบ อีก 1 รอบ {other} เพิ่งได้ไปจากหัวหน้าอีกคน',
-    'Gave {who} {n} of {of} runs. Another lead has just given one to {other}',
+  partMessage: [
+    'มอบหมายให้ {who} ได้ {n} จาก {of} รอบ · {run} ของแผน {doc} หัวหน้าอีกคนเพิ่งมอบหมายให้ {other}',
+    'Assigned {n} of {of} runs to {who}. Another lead has just given {run} of plan {doc} to {other}',
   ],
-  takenRow: ['หัวหน้าอีกคนให้ไปก่อน', 'Given by another lead first'],
+  takenRow: ['หัวหน้าอีกคนมอบหมายไปก่อน', 'Assigned by another lead first'],
   // one person
   allPeople: ['ทุกคน', 'Everyone'],
   prevPerson: ['คนก่อนหน้า', 'Previous person'],
@@ -78,10 +67,10 @@ module.exports = {
   openWork: ['เปิดงานของเขา', 'Open their work'],
   stillOpen: ['ค้าง', 'Open'],
   closedPlan: [
-    'รอบทั้งหมดรวม {n} รอบที่ยังไม่เสร็จในแผนที่เสร็จแล้ว รอบเหล่านี้แจกไม่ได้ และไม่นับเป็นงานที่เหลือ',
+    'รอบทั้งหมดรวม {n} รอบที่ยังไม่เสร็จในแผนที่เสร็จแล้ว รอบเหล่านี้มอบหมายไม่ได้ และไม่นับเป็นงานที่เหลือ',
     [
-      'All runs include {n} unfinished run of a completed plan. It cannot be handed out and is not counted as work left',
-      'All runs include {n} unfinished runs of completed plans. They cannot be handed out and are not counted as work left',
+      'All runs include {n} unfinished run of a completed plan. It cannot be assigned and is not counted as work left',
+      'All runs include {n} unfinished runs of completed plans. They cannot be assigned and are not counted as work left',
     ],
   ],
   runsHeld: ['รอบทั้งหมด', 'All runs'],
@@ -93,7 +82,6 @@ module.exports = {
   sortDue: ['กำหนดส่งใกล้ก่อน', 'Nearest due first'],
   colRun: ['รอบทดสอบ', 'Test run'],
   finishedFold: ['เสร็จแล้ว {n} รอบ', ['{n} finished run', '{n} finished runs']],
-  nobodyRow: ['ยังไม่มี Tester', 'No tester'],
   quickEveryone: ['ทุกคน', 'Everyone'],
   quickLate: ['มีงานเลยกำหนด', 'Has overdue work'],
   quickFree: ['ไม่มีงานค้าง', 'Nothing left'],
@@ -107,8 +95,8 @@ module.exports = {
   showLate: ['ดูรอบที่เลยกำหนด', 'Show overdue runs'],
   noneTitle: ['ยังไม่มีรอบทดสอบในรุ่นที่กำลังทดสอบ', 'No test runs in the releases being tested'],
   noneText: [
-    'สร้างรอบทดสอบในแผนก่อน แล้วกลับมาแจกให้คนในทีมที่หน้านี้',
-    'Create test runs in a plan first, then hand them out here',
+    'สร้างรอบทดสอบในแผนก่อน แล้วกลับมามอบหมายให้คนในทีมที่หน้านี้',
+    'Create test runs in a plan first, then assign them here',
   ],
   toPlans: ['ไปที่แผนการทดสอบ', 'Go to test plans'],
   subsWithout: [

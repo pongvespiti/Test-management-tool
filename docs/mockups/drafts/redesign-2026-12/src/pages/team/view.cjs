@@ -1,35 +1,27 @@
 // The Team page as drawn: one filter bar, the runs at the left, the people at the right.
 const D = require('../../data.cjs');
 const M = require('./model.cjs');
+const H = require('../handout/chooser.cjs');
 
 const CSS = `
 .stickbar{position:sticky;top:var(--head);z-index:6;background:var(--card);border-radius:16px 16px 0 0}
-.card.team{--stick:117px}
+.card.team{--stick:145px}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) 328px;border-top:1px solid var(--border)}
 .desk th{border-top-width:0}
 .desk .runs{min-width:0}
-.who{position:sticky;top:117px;align-self:start;max-height:calc(100vh - 118px);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
+.who{position:sticky;top:145px;align-self:start;max-height:calc(100vh - 146px);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
 .who>header{padding:10px 16px 8px;display:flex;flex-direction:column;gap:6px}
 .who .plist{overflow:auto;flex:1;min-height:0;scrollbar-width:thin}
-.who .pcols,.who .prow{display:grid;grid-template-columns:minmax(0,1fr) 62px 73px 25px;gap:5px;align-items:center;padding:0 16px}
+.who .pcols,.who .prow{display:grid;grid-template-columns:minmax(0,1fr) 52px 66px 60px;gap:5px;align-items:center;padding:0 12px}
 .who .pcols{flex:none;font-size:12px;font-weight:600;color:var(--muted-foreground);background:var(--muted);height:34px;border:solid var(--border);border-width:0 0 1px;white-space:nowrap}
 
 .who .prow{min-height:35px;border-bottom:1px solid var(--divider);width:100%;text-align:left;font-size:13px}
 .who .prow.hot{background:var(--accent)}
 .who .prow.none{background:#fffaf2}
-.who.give .pcols,.who.give .prow{grid-template-columns:minmax(0,1fr) 118px 56px}
-.who.give .prow{min-height:44px}
-.who.give>header{background:var(--accent);border-bottom:1px solid #c5d2f6}
 .who>footer{padding:8px 16px 10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-foreground);display:flex;flex-direction:column;gap:4px}
-.lbar{display:flex;height:8px;border-radius:99px;background:#e9ecef;overflow:hidden;width:100%}
-.lbar i{display:block;height:100%}
-.r0{background:var(--primary)}.r1{background:#8ea6ef}.r2{background:#868e96}.rx{background:#c9d4f7}
-.new{background:repeating-linear-gradient(135deg,var(--primary) 0 3px,#c5d2f6 3px 6px)}
-.off{background:repeating-linear-gradient(135deg,#adb5bd 0 2px,#fff 2px 5px)}
 td.tk{padding-right:0}
 .runs td{height:40px}
 .runs tr.g1 td{position:sticky;top:calc(var(--stick) + 34px);z-index:2}
-.toasts{right:calc(var(--pad) + 344px)}
 .runs tr.run td{height:54px}
 .runs tr.given td{background:#f3fbf5}
 .runs tr.taken td{background:#fff4e6}
@@ -45,9 +37,11 @@ td.tk{padding-right:0}
 .only-phone{display:none}
 col.wide,th.wide,td.wide{}
 .narrow{display:none}
-@media (max-width:1300px){col.wide,th.wide,td.wide{display:none}.narrow{display:inline-flex}.wideonly{display:none}.desk{grid-template-columns:minmax(0,1fr) 296px}.who .pcols,.who .prow{grid-template-columns:minmax(0,1fr) 62px 62px 22px;gap:4px;padding:0 12px}.who>header,.who>footer{padding-left:12px;padding-right:12px}.who.give .pcols,.who.give .prow{grid-template-columns:minmax(0,1fr) 98px 54px}}
-@media (max-width:639px){.desk{display:block}.who{position:static;height:auto;max-height:none;border-left:0}.only-phone{display:block}.stickbar{position:static}.who .prow{min-height:48px}.who .plist{max-height:none}.who.sheet{align-self:end;background:var(--card);border-radius:16px 16px 0 0;max-height:78vh;overflow:hidden}.who.sheet .plist{overflow:auto}.who.sheet .prow{min-height:56px}.who.sheet .btn{min-height:40px}.toasts{right:12px}}
-`;
+@media (max-width:1300px){col.wide,th.wide,td.wide{display:none}.narrow{display:inline-flex}.wideonly{display:none}.desk{grid-template-columns:minmax(0,1fr) 296px}.who:not(.give) .pcols,.who:not(.give) .prow{grid-template-columns:minmax(0,1fr) 52px 52px 58px;gap:3px;padding:0 10px}.who>header,.who>footer{padding-left:12px;padding-right:12px}}
+@media (max-width:639px){.desk{display:block}.who{position:static;height:auto;max-height:none;border-left:0}.only-phone{display:block}.stickbar{position:static}.who .prow{min-height:48px}.who .plist{max-height:none}.who.sheet{align-self:end;background:var(--card);border-radius:16px 16px 0 0;max-height:78vh;overflow:hidden}.who.sheet .plist{overflow:auto}.who.sheet .prow{min-height:56px}.who.sheet .chosen{display:none}.who.sheet .btn{min-height:40px}}
+.hmsg{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px 10px;margin-bottom:8px;border-radius:8px;background:#ebfbee;border:1px solid #b2f2bb;font-size:12.5px;line-height:18px}
+.hmsg.bad{background:#fff5f5;border-color:#ffc9c9}
+${H.CSS}`;
 
 module.exports = (ui) => {
   const { t, x, n } = ui;
@@ -56,8 +50,13 @@ module.exports = (ui) => {
   const relBar = (parts, max, extra = '') =>
     `<span class="lbar">${parts.map((v, i) => (v ? `<i class="r${i}" style="width:${(v / max) * 100}%"></i>` : '')).join('')}${extra}</span>`;
   const buildChip = (r) =>
-    r.build ? `<span class="chip">${r.build}</span>` : ui.releaseChip(r.release);
+    `${ui.releaseChip(r.release)}<span class="nw">${r.build ? `Build ${r.build}` : t('noBuild')}</span>`;
   const tick = (on) => `<span style="display:grid">${ui.check(on)}</span>`;
+  const hidden = () => {
+    const old = D.runs.filter((r) => !D.DEFAULT_SCOPE.includes(r.release));
+    const rel = [...new Set(old.map((r) => r.release))].join(', ');
+    return `<span class="cut">${t('hiddenRuns', { n: n(old.length), rel })} · <a class="link">${t('allReleases')}</a></span>`;
+  };
   const bar = ({ mode = 'topic', quick = 'all', team, chips = [], search }) => {
     const s = team.sum;
     const seg = ui.segmented([
@@ -84,6 +83,7 @@ module.exports = (ui) => {
         quick,
       ),
       chips,
+      sub: hidden(),
     })}</div>`;
   };
 
@@ -91,14 +91,14 @@ module.exports = (ui) => {
   const COLS = (head) => [
     { label: head.tick ?? '', width: 40 },
     { label: head.name },
-    { label: head.who ?? t('tester'), width: head.who ? 160 : 112 },
-    { label: t('due'), width: 96 },
+    { label: head.who ?? t('tester'), width: head.who ? 160 : 136 },
+    { label: t('due'), width: 108 },
     { label: t('tested'), width: 136 },
     { label: t('state'), width: 110, class: 'wide' },
   ];
   const progress = (g, words, state) =>
     `<span class="col" style="gap:3px"><span class="row" style="gap:8px"><span style="flex:1;min-width:0">${ui.bar(g.counts, { height: 7 })}</span><span class="xs">${ui.testedOf(g)}</span></span>${words ? `<span class="row" style="gap:6px">${state ? `<span class="narrow">${ui.runState(state)}</span>` : ''}${state === 'not_started' ? ui.resultWords(g.counts).replace('class="cut', 'class="wideonly cut') : ui.resultWords(g.counts)}</span>` : ''}</span>`;
-  const groupRow = (g, name, { level = 1, open = false, on = false, plain = false }) =>
+  const groupRow = (g, name, { level = 1, open = false, on = false }) =>
     ui.tr(
       [
         { class: 'tk', html: g.unfinished ? tick(on) : '' },
@@ -108,10 +108,10 @@ module.exports = (ui) => {
             { open, level },
           )
           .replace('class="cut"', `class="cut" title="${ui.esc(name)}"`),
-        g.noTester ? ui.pill(t('missing', { n: n(g.noTester) }), 'orange') : '',
-        g.overdue ? ui.pill(t('late', { n: n(g.overdue) }), 'red') : '',
+        ui.noTesterCount(g.noTester),
+        ui.overdueCount(g.overdue),
         progress(g, false),
-        { class: 'wide', html: plain ? '' : ui.runState(g.state) },
+        { class: 'wide', html: '' },
       ],
       { class: `g${level}` },
     );
@@ -152,6 +152,23 @@ module.exports = (ui) => {
       { class: ui.cls('run', o.on && 'sel', o.given && 'given', o.taken && 'taken') },
     );
   };
+  /** Inside a topic: overdue first, then without a tester, then by due date. Finished runs are folded into one line. */
+  const openFirst = (runs) => {
+    const rank = (r) => (r.overdue ? 0 : r.noTester ? 1 : 2);
+    return runs.filter((r) => r.state !== 'done').sort((a, b) => rank(a) - rank(b) || byDue(a, b));
+  };
+  const doneRow = (count, indent = 0) =>
+    ui.tr(
+      [
+        '',
+        `<span class="row sm muted" style="gap:6px;padding-left:${indent}px">${ui.icon('ChevronRight', 15)}${t('doneFold', { n: n(count) })}</span>`,
+        '',
+        '',
+        '',
+        { class: 'wide', html: '' },
+      ],
+      { class: 'sec' },
+    );
   const sectionRows = (r) => {
     const names = [...new Set(r.cases.map((c) => c.section))];
     return names.map((s) => {
@@ -183,74 +200,33 @@ module.exports = (ui) => {
     );
 
   // ---- the people
-  /** ticked: runs to give; hot: person whose button has the focus; picked: person opened or just served. */
+  /** ticked: runs to assign (then the shared chooser is drawn); picked: person opened or just served. */
   const panel = (
     team,
-    { ticked = [], hot = null, picked = null, one = false, cls: extra = '' } = {},
+    { ticked = [], picked = null, one = false, cls: extra = '', message = '', ...give } = {},
   ) => {
-    const giving = ticked.length > 0;
-    const sum = (runs) => runs.reduce((a, r) => a + r.counts.untested, 0);
-    const pickedLeft = sum(ticked);
-    const late = ticked.filter((r) => r.overdue).length;
-    const scale = giving
-      ? Math.max(
-          ...team.people.map(
-            (p) => p.leftAll + sum(ticked.filter((r) => r.tester !== p.person.id)),
-          ),
-        )
-      : team.max;
+    if (ticked.length || give.failed)
+      return H.chooser(ui, { ticked, team, message, cls: extra, ...give });
+    const scale = team.max;
     const parts = (p) => (one ? [p.left, 0, 0] : p.perRelease);
     const rest = (p) =>
       one && p.leftAll - p.left
         ? `<i class="rx" style="width:${((p.leftAll - p.left) / scale) * 100}%"></i>`
         : '';
-    const nobody = team.nobody;
-    const givesAway = (p) => ticked.some((r) => r.tester === p.person.id);
-    // whose runs are taken: "3 without tester · 3 taken from Tester B"
-    const free = ticked.filter((r) => !r.tester).length;
-    const takenFrom = team.people.filter(givesAway);
-    const source = [
-      free && t('srcFree', { n: free }),
-      takenFrom.length &&
-        t('srcFrom', {
-          n: ticked.length - free,
-          who: takenFrom.map((p) => p.person.name).join(', '),
-        }),
-    ]
-      .filter(Boolean)
-      .join(' · ');
     const row = (p) => {
       const id = p.person?.id ?? null;
       const name = id
         ? ui.person(id)
-        : `<span class="row">${ui.avatar(null)}<span class="cut ${p.openRuns || giving ? 'warn' : 'muted'}" style="font-weight:600" title="${t('nobodyRow')}">${t('nobodyRow')}</span></span>`;
-      if (!giving)
-        return `<button class="${ui.cls('prow', id === picked && (id || picked === 'nobody') && 'hot', !id && p.openRuns && 'none')}">${name}<span class="num nw">${id ? `<b>${n(p.openRuns)}</b><span class="muted"> / ${n(p.runs)}</span>` : `<b>${n(p.openRuns)}</b>`}</span><span class="row" style="gap:7px">${relBar(parts(p), scale, rest(p))}<span class="num" style="min-width:24px;text-align:right;line-height:1.05"><b>${n(one ? p.left : p.leftAll)}</b>${one && p.leftAll - p.left ? `<span class="muted xs"> +${n(p.leftAll - p.left)}</span>` : ''}</span></span><span class="num right">${p.overdue ? `<b class="danger">${n(p.overdue)}</b>` : '<span class="muted">0</span>'}</span></button>`;
-      const own = sum(ticked.filter((r) => r.tester === id));
-      const gets = id ? pickedLeft - own : 0;
-      const after = p.leftAll + gets;
-      if (!id && !ticked.some((r) => r.tester)) return '';
-      if (!id)
-        return `<div class="prow none"><span style="grid-column:span 2">${name}</span>${ui.button(t('takeBackShort'), { size: 'xs' })}</div>`;
-      const gone = own && !gets;
-      const bars = gone
-        ? `<span class="lbar"><i class="r0" style="width:${((p.leftAll - own) / scale) * 100}%"></i><i class="off" style="width:${(own / scale) * 100}%"></i></span>`
-        : `<span class="lbar"><i class="r0" style="width:${(p.leftAll / scale) * 100}%"></i><i class="new" style="width:${(gets / scale) * 100}%"></i></span>`;
-      return `<div class="${ui.cls('prow', id === hot && 'hot')}">${name}<span class="col" style="gap:3px"><span class="num nw sm">${n(p.leftAll)} → <b>${n(gone ? p.leftAll - own : after)}</b>${p.overdueAll ? ` <span class="danger xs">· ${t('lateShort', { n: p.overdueAll })}</span>` : ''}</span>${bars}</span>${gone ? `<span class="xs muted nw">${t('givesAway')}</span>` : ui.button(t('give'), { size: 'xs', kind: id === hot ? 'primary' : 'outline' }).replace('class="btn', 'style="width:100%" class="btn')}</div>`;
+        : `<span class="row">${ui.avatar(null)}<span class="${p.openRuns ? 'warn' : 'muted'}" style="font-weight:600;line-height:1.3">${t('noTester')}</span></span>`;
+      return `<button class="${ui.cls('prow', id === picked && (id || picked === 'nobody') && 'hot', !id && p.openRuns && 'none')}">${name}<span class="num nw">${id ? `<b>${n(p.openRuns)}</b><span class="muted"> / ${n(p.runs)}</span>` : `<b>${n(p.openRuns)}</b>`}</span><span class="row" style="gap:5px">${relBar(parts(p), scale, rest(p))}<span class="num" style="min-width:24px;text-align:right;line-height:1.05"><b>${n(one ? p.left : p.leftAll)}</b>${one && p.leftAll - p.left ? `<span class="muted xs"> +${n(p.leftAll - p.left)}</span>` : ''}</span></span><span class="num right">${p.overdue ? `<b class="danger">${n(p.overdue)}</b>` : '<span class="muted">0</span>'}</span></button>`;
     };
     const legend = one
       ? `<span class="row wrap" style="gap:4px 12px"><span class="row" style="gap:5px"><span class="sq r0"></span>${team.scope[0] ?? t('noRelease')}</span><span class="row" style="gap:5px"><span class="sq rx"></span>+ ${t('otherRel')}</span></span>`
       : `<span class="row wrap" style="gap:4px 12px">${M.REL.map((r, i) => `<span class="row" style="gap:5px"><span class="sq r${i}"></span>${r ?? t('noRelease')}</span>`).join('')}</span>`;
-    const head = giving
-      ? `<div class="row"><h2>${t('giveTitle')}</h2><span class="sp"></span>${ui.button(t('clear'), { kind: 'ghost', size: 'xs' })}</div><p class="sm">${t('picked', { n: n(ticked.length), c: n(pickedLeft), m: ui.minutes(M.minutesOf(ticked)) })}</p><p class="xs">${source}</p>${late ? `<p class="xs danger">${t('lateGoes', { n: late })}</p>` : ''}<div class="row" style="gap:8px">${ui.search(t('findPerson'), {})}<span class="muted xs nw">${t('due')}</span>${ui.select(t('keepDueShort'), { size: 's', width: 92 })}</div>`
-      : `<div class="row"><h2>${t('people')} <span class="pcount sm">${n(team.people.length)}</span></h2><span class="sp"></span>${ui.button(t('leastFirst'), { kind: 'ghost', size: 'xs', after: 'ArrowUpDown' })}</div>${one ? `<p class="xs muted">${t('plusOther')}</p>` : ''}`;
-    const cols = giving
-      ? `<div class="pcols"><span>${t('colPerson')}</span><span>${t('colAfter')}</span><span></span></div>`
-      : `<div class="pcols"><span>${t('colPerson')}</span><span>${t('colRuns')}</span><span>${t('colLeft')}</span><span class="right">${t('colLate')}</span></div>`;
-    const foot = giving
-      ? ''
-      : `<footer><span class="row"><b style="color:var(--foreground)">${t('wholeTeam')}</b><span class="sp"></span><span class="num">${t('casesLeft', { n: n(team.left) })} · ${ui.minutes(team.minutes)}</span></span>${legend}<span>${t('hintTick')}</span></footer>`;
-    return `<aside class="${ui.cls('who', giving && 'give', extra)}"><header>${head}</header>${cols}<div class="plist">${row(nobody)}${[...team.people.filter(givesAway), ...team.people.filter((p) => !givesAway(p))].map(row).join('')}</div>${foot}</aside>`;
+    const head = `${message}<div class="row"><h2>${t('people')} <span class="pcount sm">${n(team.people.length)}</span></h2><span class="sp"></span>${ui.button(t('leastFirst'), { kind: 'ghost', size: 'xs', after: 'ArrowUpDown' })}</div>${one ? `<p class="xs muted">${t('plusOther')}</p>` : ''}`;
+    const cols = `<div class="pcols"><span>${t('colPerson')}</span><span>${t('colRuns')}</span><span>${t('colLeft')}</span><span class="right">${t('overdue')}</span></div>`;
+    const foot = `<footer><span class="row"><b style="color:var(--foreground)">${t('wholeTeam')}</b><span class="sp"></span><span class="num">${t('casesLeft', { n: n(team.left) })} · ${ui.minutes(team.minutes)}</span></span>${legend}<span>${t('hintTick')}</span></footer>`;
+    return `<aside class="${ui.cls('who', extra)}"><header>${head}</header>${cols}<div class="plist">${row(team.nobody)}${team.people.map(row).join('')}</div>${foot}</aside>`;
   };
 
   // ---- everybody, full width
@@ -282,9 +258,12 @@ module.exports = (ui) => {
     const rows = [team.nobody, ...[...team.people].reverse()].map((p) =>
       ui.tr(
         [
-          p.person
+          (p.person
             ? ui.person(p.person.id)
-            : `<span class="row">${ui.avatar(null)}<b class="warn cut" title="${t('nobodyRow')}">${t('nobodyRow')}</b></span>`,
+            : `<span class="row">${ui.avatar(null)}<b class="warn cut" title="${t('noTester')}">${t('noTester')}</b></span>`) +
+            (p.runs - p.done - p.openRuns
+              ? `<span class="xs muted nw" style="display:block;padding-left:36px">${t('plusClosed', { n: n(p.runs - p.done - p.openRuns) })}</span>`
+              : ''),
           num(`<b>${n(p.runs)}</b>`),
           num(n(p.done)),
           num(n(p.openRuns)),
@@ -343,7 +322,7 @@ module.exports = (ui) => {
   const topicCard = (g, { open = false, on = false } = {}) =>
     ui.listCard({
       title: `<span class="row">${tick(on)}${ui.icon(open ? 'ChevronDown' : 'ChevronRight', 16)}<span>${topicName(g.topic)}</span></span>`,
-      meta: `<span>${t('runsDone', { n: n(g.runs), d: n(g.done) })}</span>${g.noTester ? ui.pill(t('missing', { n: g.noTester }), 'orange') : ''}${g.overdue ? ui.pill(t('late', { n: g.overdue }), 'red') : ''}`,
+      meta: `<span>${t('runsDone', { n: n(g.runs), d: n(g.done) })}</span>${ui.noTesterCount(g.noTester)}${ui.overdueCount(g.overdue)}`,
       body: progress(g, false),
     });
   const runCard = (r, { on = false } = {}) =>
@@ -358,11 +337,13 @@ module.exports = (ui) => {
     `<div class="shade" style="place-items:end stretch;padding:0">${panel(team, { ticked, hot: 'tM', cls: 'sheet' })}</div>`;
   const line = (html) => `<div class="foot muted">${html}</div>`;
 
-  const sums = (team) =>
-    `<div class="foot"><b class="nw">${t('sumAll')}</b>${ui.legend(team.sum.counts)}</div>`;
+  /** Untested of all runs, and why it is more than the cases left in the panel. */
+  const sums = (team) => {
+    const closed = team.sum.counts.untested - team.left;
+    return `<div class="foot"><b class="nw">${t('sumAll')}</b>${ui.legend(team.sum.counts)}${closed ? `<span class="xs muted">${t('notInLeft', { n: n(closed) })}</span>` : ''}</div>`;
+  };
 
-  const header = (picker) =>
-    ui.pageHeader({ title: t('team'), subtitle: t('sub'), actions: picker });
+  const header = (picker) => ui.pageHeader({ title: t('team'), actions: picker });
   const desk = (left, right) => `<div class="desk"><div class="runs">${left}</div>${right}</div>`;
   const card = (html) => `<div class="card team">${html}</div>`;
 
@@ -373,6 +354,8 @@ module.exports = (ui) => {
     topicName,
     runRow,
     sectionRows,
+    openFirst,
+    doneRow,
     list,
     panel,
     peopleTable,

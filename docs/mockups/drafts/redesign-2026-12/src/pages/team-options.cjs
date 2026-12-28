@@ -58,8 +58,8 @@ const states = {
             ui.groupName(
               `${v.topicName(g.topic)} <span class="pcount xs">${t('runsDone', { n: g.runs, d: g.done })}</span>`,
             ),
-            ui.pill(t('missing', { n: g.noTester }), 'orange'),
-            g.overdue ? ui.pill(t('late', { n: g.overdue }), 'red') : '',
+            ui.noTesterCount(g.noTester),
+            ui.overdueCount(g.overdue),
             v.progress(g, false),
             { span: 2, html: ui.runState(g.state) },
           ],

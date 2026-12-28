@@ -1,4 +1,5 @@
 // Team page, the chosen layout: tick runs at the left, everybody's load at the right, one press gives.
+const D = require('../data.cjs');
 const M = require('./team/model.cjs');
 const view = require('./team/view.cjs');
 
@@ -46,15 +47,24 @@ const states = {
       return [
         v.groupRow(g, v.topicName(g.topic), { open }),
         ...(open
-          ? g.subs.flatMap((s, i) => [
-              v.groupRow(s, ui.x(s.name), { level: 2, open: i === 0 }),
-              ...(i === 0
-                ? s.list.flatMap((r) => {
-                    const o = r.id === 147;
-                    return [v.runRow(r, { indent: 36, open: o }), ...(o ? v.sectionRows(r) : [])];
-                  })
-                : []),
-            ])
+          ? g.subs.flatMap((s, i) => {
+              const done = s.list.length - v.openFirst(s.list).length;
+              return [
+                v.groupRow(s, ui.x(s.name), { level: 2, open: i === 0 }),
+                ...(i === 0
+                  ? [
+                      ...v.openFirst(s.list).flatMap((r) => {
+                        const o = r.id === 147;
+                        return [
+                          v.runRow(r, { indent: 36, open: o }),
+                          ...(o ? v.sectionRows(r) : []),
+                        ];
+                      }),
+                      ...(done ? [v.doneRow(done, 36)] : []),
+                    ]
+                  : []),
+              ];
+            })
           : []),
       ];
     });
@@ -83,6 +93,59 @@ const states = {
         ),
     );
   },
+  // one tick on a folded topic takes only the runs nobody has; the others are a second, explicit press
+  giveTopic: (ui) => {
+    const v = view(ui);
+    const team = M.team();
+    const g = team.tree.find((e) => e.topic.id === '03');
+    const open = g.list.filter(M.R.canChangeHands);
+    const ticked = open.filter((r) => r.noTester);
+    const rows = team.tree.map((e) =>
+      v.groupRow(e, v.topicName(e.topic), { on: e === g ? 'some' : false }),
+    );
+    return page(
+      v.header(ui.releasePicker({})) +
+        v.card(
+          v.bar({ team }) +
+            v.desk(
+              v.list(rows, { tickAll: v.tick('some') }) + v.sums(team),
+              v.panel(team, { ticked, hot: 'tM', extra: open.length - ticked.length }),
+            ),
+        ),
+    );
+  },
+  loadFail: (ui) => {
+    const v = view(ui);
+    const team = M.team();
+    const ticked = pickIds(team, GIVE);
+    const rows = listOf(v, team, {
+      keep: (r) => r.noTester,
+      ticked: true,
+      opts: (r) => ({ on: GIVE.includes(r.id), asking: true }),
+      onTopic: (g) => g.topic.id === '03',
+    });
+    return page(
+      v.header(ui.releasePicker({})) +
+        v.card(
+          v.bar({ team, quick: 'noTester' }) +
+            v.desk(rows, v.panel(team, { ticked, failed: true })),
+        ),
+    );
+  },
+  noaccess: (ui) => {
+    const v = view(ui);
+    return page(
+      v.header('') +
+        v.card(
+          ui.empty(
+            ui.t('noAccessTitle'),
+            ui.t('noAccessText'),
+            ui.button(ui.t('toMyWork'), { kind: 'primary', size: 's' }),
+          ),
+        ),
+      { user: 'tB' },
+    );
+  },
   // the same page scrolled: filter bar, titles, current topic and people stay
   giveScrolled: (ui) => states.give(ui),
   given: (ui) => {
@@ -96,13 +159,14 @@ const states = {
       v.header(ui.releasePicker({})) +
         v.card(
           v.bar({ team, quick: 'noTester' }) +
-            v.desk(rows + v.line(ui.t('staysHere')), v.panel(team, { picked: 'tM' })),
+            v.desk(
+              rows + v.line(ui.t('staysHere')),
+              v.panel(team, {
+                picked: 'tM',
+                message: `<div class="hmsg" role="status"><span>${ui.t('messageGiven', { who: 'Tester M', n: 3, list: '03 Adapter operation test' })}</span>${ui.button(ui.t('undoAll', { n: 3 }), { icon: 'Undo2', size: 'xs' })}</div>`,
+              }),
+            ),
         ),
-      {
-        overlay: ui.toast(
-          ui.t('givenToast', { who: 'Tester M', n: 3, list: '03 Adapter operation test' }),
-        ),
-      },
     );
   },
   people: (ui) => {
@@ -142,12 +206,16 @@ const states = {
     });
     return page(
       v.header(ui.releasePicker({})) +
-        v.card(v.bar({ team, quick: 'noTester' }) + v.desk(rows, v.panel(team, { picked: 'tM' }))),
-      {
-        overlay: ui.toast(ui.t('partToast', { who: 'Tester M', n: 2, of: 3, other: 'Tester N' }), {
-          tone: 'error',
-        }),
-      },
+        v.card(
+          v.bar({ team, quick: 'noTester' }) +
+            v.desk(
+              rows,
+              v.panel(team, {
+                picked: 'tM',
+                message: `<div class="hmsg bad" role="alert"><span>${ui.t('partMessage', { who: 'Tester M', n: 2, of: 3, run: D.runs.find((r) => r.id === 135).code, doc: D.runs.find((r) => r.id === 135).docNo, other: 'Tester N' })}</span>${ui.button(ui.t('undoAll', { n: 2 }), { icon: 'Undo2', size: 'xs' })}</div>`,
+              }),
+            ),
+        ),
     );
   },
   allgiven: (ui) => {
@@ -180,6 +248,31 @@ const states = {
     return page(
       v.header(ui.releasePicker({})) +
         v.card(v.bar({ team }) + ui.cards(team.tree.map((g) => v.topicCard(g)))),
+    );
+  },
+  // ticks made, sheet not yet opened
+  phonebar: (ui) => {
+    const v = view(ui);
+    const team = M.team();
+    const g = team.tree[2];
+    const ticked = pickIds(team, GIVE);
+    return page(
+      v.header(ui.releasePicker({})) +
+        v.card(
+          v.bar({ team, quick: 'noTester' }) +
+            ui.cards([
+              v.topicCard(g, { open: true, on: true }),
+              ...g.list
+                .filter((r) => r.noTester)
+                .map((r) => v.runCard(r, { on: GIVE.includes(r.id) })),
+            ]),
+        ),
+      {
+        overlay: ui.bottomBar(
+          `<span class="sm" style="font-weight:600">${ui.t('phonePick', { n: ticked.length, c: ticked.reduce((a, r) => a + r.counts.untested, 0) })}</span><span class="sp"></span>${ui.button(ui.t('choosePerson'), { kind: 'primary' })}`,
+          { fixed: true },
+        ),
+      },
     );
   },
   phonegive: (ui) => {
@@ -283,6 +376,9 @@ module.exports = {
     { state: 'main', lang: 'th', width: 1280 },
     { state: 'topic', lang: 'th', width: 1440 },
     { state: 'give', lang: 'th', width: 1440 },
+    { state: 'giveTopic', lang: 'th', width: 1440 },
+    { state: 'loadFail', lang: 'th', width: 1440 },
+    { state: 'noaccess', lang: 'th', width: 1440 },
     { state: 'give', lang: 'th', width: 1280 },
     { state: 'give', lang: 'en', width: 1440 },
     { state: 'given', lang: 'th', width: 1440 },
@@ -296,6 +392,7 @@ module.exports = {
     { state: 'empty', lang: 'th', width: 1440 },
     { state: 'giveScrolled', lang: 'th', width: 1440, scroll: 520 },
     { state: 'phone', lang: 'th', width: 390 },
+    { state: 'phonebar', lang: 'th', width: 390 },
     { state: 'phonegive', lang: 'th', width: 390 },
     { state: 'phonepeople', lang: 'th', width: 390 },
   ],

@@ -42,7 +42,9 @@ const inspect = () => {
   const spill = all
     .filter(
       (e) =>
-        !e.matches('.cut, .cut2, .bar, .phone *') &&
+        // a tick box carries a larger invisible press area, which counts as overflow of it and of its holder
+        !e.matches('.cut, .cut2, .bar, .phone *, .check') &&
+        !e.querySelector(':scope > .check') &&
         getComputedStyle(e).display !== 'inline' &&
         e.clientWidth &&
         e.scrollWidth > e.clientWidth + 1 &&
