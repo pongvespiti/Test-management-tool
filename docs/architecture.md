@@ -60,6 +60,7 @@ from the others.
 | `modules/requirements`                             | requirements table, Excel import, read-only Jira import/refresh, links to cases                                                       |
 | `modules/sessions`                                 | exploratory sessions: charter, time box, notes timeline, linked defects                                                               |
 | `modules/dashboard`                                | release overview, results per build, readiness, retest queue, topics, due runs, requirement coverage                                  |
+| `modules/run-units`                                | the AC unit a run tested: IDs as read, matching with the catalog, environment fill, check before a plan is completed                  |
 | `modules/topics`                                   | progress by topic → suite → run in a release (whole team or one person), runs still to hand out, handing a run to a person            |
 | `modules/my-work`                                  | cases waiting for the signed-in user and a day/week summary of their results                                                          |
 | `modules/notifications`                            | in-app notifications: assignment, calendar reminders (sweep), retest, changed requirement                                             |
@@ -222,7 +223,10 @@ Reports added later, all computed on request (no stored aggregates):
   not Off), since which app version; what a whole model shows is worked out by pure functions of `packages/shared`.
   `catalog_proposals` are requests of testers to change the SW/EEPROM set of a class, each with a run as evidence and at
   most one waiting per class and four IDs; approving one writes the set like a direct change. `run_configurations` holds the
-  unit of a run (one row per run, a snapshot of what was read; filled from round 7b on). What a person sees of the run
+  unit of a run (one row per run): the class and four IDs as they were read, which never change, and the link to the set or
+  the request they stand for. A correction moves links, also of completed plans, and never writes `test_runs`, so reports
+  and signatures stay. The environment text of the run stays the only source of the reports; saving a unit fills its empty
+  rows. What a person sees of the run
   behind a request is decided in one mapper of the API: its members and admins all, other leads and managers no project,
   plan and environment, everybody else no sender, note and reason either. Every
   write takes its locks in one order: codes, sets, functions, server features, app versions, then models, classes and

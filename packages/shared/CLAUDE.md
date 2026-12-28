@@ -44,8 +44,14 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `server-features.ts` (name key, order). They return codes and parts, never sentences; the web has the words.
 - Requests to change model data (`schemas/catalog-proposals.ts`, `dto-catalog-proposals.ts`, `logic/catalog/proposals.ts`):
   `placesNotRead` / `fillNotRead` (an empty place = not read, never "no ID"), `proposedStart` (test date, else the day it was
-  sent), `usedSetByIds`, `proposalEffect` (what an approval writes: `nothing`, `record`, `correct` or why it is refused; the
-  API and the page both ask it, so the page says beforehand what will happen). Right `catalogRights().propose`.
+  sent), `proposalStep` / `proposalEffect` (what an approval writes: `nothing`, `record`, `correct` or why it is refused; the
+  API and the page both ask it, so the page says beforehand what will happen). Both take the record as `{ periods, linkedSets }`: a set that only runs of
+  the class still have counts as used. Right `catalogRights().propose`.
+- The unit of a run (`schemas/run-unit.ts`, `dto-run-unit.ts`, `logic/catalog/run-unit.ts`, `run-unit-environment.ts`):
+  `runUnitPlan` (reading → `link`, `join`, `request`, `ask` or `set_differs`; the editor and the API both ask it),
+  `runUnitState` (the first state that fits), `runLabelIsOpen` (Develop or Final is asked again), `runUnitCheckReason` (the
+  question before a plan is completed), `runUnitRecord(cls)` (what a reading is compared with, from a `CatalogClassDTO`),
+  `runUnitEnvironment` (which rows a save fills, replaces or empties) and `runUnitEnvDifferences`.
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).

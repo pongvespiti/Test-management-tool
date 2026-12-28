@@ -81,8 +81,9 @@ type Correction = Omit<CorrectCatalogSetInput, 'classIds' | 'reason'> &
 
 /**
  * Every period of `classes` with the `wrong` set gets the right one, and one period perhaps
- * another start. The runs of the classes move with it, also when no period has the wrong set. Returns the right set and a history row for each class that changed, then those of
- * what a corrected-away record lost. After the last correction of the operation, call `linkWhenUnused`.
+ * another start. The runs of the classes move with it, also when no period has the wrong set. Returns
+ * the right set and a history row for each class that changed, then those of what a corrected-away
+ * record lost. After the last correction of the operation, call `linkWhenUnused`.
  */
 export async function correctClassConfigurations(
   tx: Tx,
@@ -259,7 +260,8 @@ async function startAnew(
 
 /**
  * Marks the wrong set as corrected away, pointing at the right one, when no period of any class and
- * no run has it. Not between the corrections of one operation: a set can get a class back from the next one.
+ * no run has it. Not between the corrections of one operation: a set can get a class back from the
+ * next one.
  */
 export async function linkWhenUnused(
   tx: Tx,
@@ -296,8 +298,8 @@ function correctedValues(
 
 /**
  * One row per class, also when several of its periods had the wrong set. The start is that of the
- * period in the request, else of the newest one, as the person sees it: before neighbours join. There
- * is none when only runs of the class had the wrong set.
+ * period in the request, else of the newest one, as the person sees it: before neighbours join.
+ * There is none when only runs of the class had the wrong set.
  */
 function correctedRow(
   cls: ClassOfModelRow,
