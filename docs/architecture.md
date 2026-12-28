@@ -228,7 +228,9 @@ Reports added later, all computed on request (no stored aggregates):
   and signatures stay. The environment text of the run stays the only source of the reports; saving a unit fills its empty
   rows. What a person sees of the run
   behind a request is decided in one mapper of the API: its members and admins all, other leads and managers no project,
-  plan and environment, everybody else no sender, note and reason either. Every
+  plan and environment, everybody else no sender, note and reason either. Earlier tests of a
+  unit (Compare SW/EEPROM, the page of a model) are not stored: they are read from `run_configurations` and the results,
+  a test being a linked run with a case that is OK, OK with condition or NG, of its own class only. Every
   write takes its locks in one order: codes, sets, functions, server features, app versions, then models, classes and
   sizes. Leads and managers edit and approve; testers send requests; the server team (`users.is_server_team`) edits the server features and nothing else;
   everyone signed in but technicians reads.

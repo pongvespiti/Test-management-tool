@@ -250,8 +250,9 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - Compare (round 4) in `features/catalog/compare`; no API route of its own, both pages read
   `useCatalogFunctionMatrix()`. The rules are in `@tmt/shared` (`groupByIndoorSw`, `compareSpecs`).
   - `/catalog/compare` (`compare-page.tsx`, `compare-units-*`): group and compare first, filter after,
-    so that a filter never changes the count, the first unit or the function line of a group. Row
-    heights are fixed, because only the rows near the view are drawn.
+    so that a filter never changes the count, the first unit or the function line of a group. Only the
+    rows near the view are drawn; since 7c their height differs (waiting IDs, opened runs), so the
+    virtualizer measures each one, and the saved scroll place also keeps the opened units.
   - `/catalog/compare/functions?sw=` or `?models=` (`compare-functions-*`): one column per unit or per
     model; with many, only the columns near the view and the one with the focus are drawn.
   - Its last group "From server" (round 6b): `compare-server-model.ts` (rules in `@tmt/shared`), `compare-server-rows.tsx`.
@@ -354,6 +355,19 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - Reports › Release summary (first, default tab; `features/reports/release-summary-*.tsx`, `release-gate-panel.tsx`, `release-defects-chart.tsx`, `release-source-card.tsx`, `release-build-table.tsx`, pure helpers `release-summary-format.ts`): own toolbar (Release, Builds, Not counted from `values.defectStatuses`, Print / PDF via `window.print`, Excel via `downloadReleaseSummary`); URL params `release`, `builds`, `exclude` (`none` = count all). Gate criteria come from `ProjectDTO.releaseGate`, edited in `features/settings/release-gate-settings-card.tsx` (anchor `#release-gate`).
 
 Team page step 1 (2026-12-28, PENDING A37; a refused `?release=` shows `features/topics/release-gone.tsx` on Team and My work, ids from the URL go through `toId`): `features/topics/topic-tree.tsx` (shared with My work; cells in `topic-cells.tsx`, opened run in `run-sections.tsx`) always shows the real tester; in a person's list `counts` are labelled "Their cases" / "Your cases" (`own`) above "All cases" (`runCounts`), while state, due date and overdue are those of the whole run. Untested has its own column; the columns need 948 px and fit 1280 px beside the menu, so check Thai when one changes. "Unassigned" is always `runNeedsTester`: the filter number, the rows and the card come from `handOutOf` (`features/team/team-model.ts`); choosing it clears the person. `RunAction` shows Assign, Change or "Plan completed". `components/common/cut-text.tsx` (`CutText`): one line of text whose tooltip opens on hover and keyboard focus, only when it is really cut. Load per person: `features/reports/workload-runs.tsx`; the total row takes its runs from `TopicsDTO.openRuns`, never from the sum of the rows.
+
+## Earlier tests (round 7c)
+
+- `services/catalog-tests.ts` (`GET /catalog/compare`, `GET /catalog/models/:id/runs`), read again
+  whenever the place opens: a result changes them without a change of the catalog.
+- Compare: `compare-tests-*`. The groups still come from the matrix; the tests only add to it. While
+  they load or fail nothing is called "Not tested yet", also not by the quick view or its count. When
+  a set was saved between the two answers, both are read again once.
+- A waiting ID is shown below the recorded one and never groups, filters or compares.
+- Model page: `model-runs-button.tsx` / `model-runs-sheet.tsx` (every run that names a class) and
+  `tested-in.tsx` (only the runs that count as a test).
+- AC models: `waiting` per model gives the strip block, the pill and the quick view `waiting`, which
+  also lists a retired model with a request, so that the number is that of the menu.
 
 ## The unit of a run (round 7b)
 

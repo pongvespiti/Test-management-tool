@@ -52,6 +52,10 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `runUnitState` (the first state that fits), `runLabelIsOpen` (Develop or Final is asked again), `runUnitCheckReason` (the
   question before a plan is completed), `runUnitRecord(cls)` (what a reading is compared with, from a `CatalogClassDTO`),
   `runUnitEnvironment` (which rows a save fills, replaces or empties) and `runUnitEnvDifferences`.
+- Earlier tests (`dto-catalog-tests.ts`, `schemas/catalog-tests.ts`, `logic/catalog/earlier-tests.ts`): `isEarlierTest`
+  (a linked set and a case OK, OK with condition or NG), `earlierTestState` (the first state that fits), `compareTests`
+  (newest first; without a test date the day the unit was recorded). `list-filter.ts`: quick view `waiting`,
+  `isCatalogModelListed`.
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).
