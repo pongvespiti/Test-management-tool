@@ -80,4 +80,34 @@ describe('keys of the run page with a Thai layout', () => {
     expect(api.find('PUT', PUT_103)[0]!.body).toMatchObject({ status: 'blocked' });
     expect(api.find('PUT', PUT_102)).toHaveLength(0);
   });
+
+  it('drops held keys when the case is left before it is on screen', async () => {
+    const { api, sync } = open();
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    thai('\u0e48', 'KeyJ');
+    thai('\u0e34', 'KeyB');
+    thai('\u0e32', 'KeyK');
+    sync();
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await new Promise((done) => setTimeout(done, 20));
+    thai('\u0e48', 'KeyJ');
+    sync();
+    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    await new Promise((done) => setTimeout(done, 20));
+    expect(pressed('Blocked')).not.toBeInTheDocument();
+    expect(api.find('PUT', PUT_103)).toHaveLength(0);
+  });
+
+  it('does not move on while an Enter waits for its case', async () => {
+    const { api, sync } = open();
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    thai('\u0e48', 'KeyJ');
+    thai('\u0e34', 'KeyB');
+    thai('Enter', 'Enter');
+    thai('\u0e48', 'KeyJ');
+    expect(urlParams().case).toBe('103');
+    sync();
+    await waitFor(() => expect(api.find('PUT', PUT_103)).toHaveLength(1));
+    expect(api.find('PUT', PUT_103)[0]!.body).toMatchObject({ status: 'blocked' });
+  });
 });

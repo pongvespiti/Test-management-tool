@@ -9,7 +9,7 @@ export const TH_UNSENT: Readonly<Record<string, string>> = {
   'Choose a result first, or press J to skip': 'เลือกผลก่อนบันทึก หรือกด J เพื่อข้าม',
   'Step {n} is {step} but the case result is {result}':
     'ขั้นตอนที่ {n} เป็น {step} แต่ผลเคสเป็น {result}',
-  '{n} more steps not judged yet': 'อีก {n} ขั้นตอนยังไม่ตัดสิน',
+  '{steps} not judged yet': 'อีก {steps}ยังไม่ตัดสิน',
   'Suggested result: {status}': 'ผลที่แนะนำ: {status}',
   'Save as {status} and next': 'บันทึกเป็น {status} และถัดไป',
   'Saving {displayId}…': 'กำลังบันทึก {displayId}…',

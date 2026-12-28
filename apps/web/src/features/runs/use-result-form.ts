@@ -275,8 +275,9 @@ export function useResultForm(
     if (chosen) {
       d = { ...d, status: chosen, seen: d.seen !== undefined ? d.seen : rc.lastResultId };
     }
-    // Nothing chosen: what the steps suggest is what the button says, so it is what is saved.
-    const offered = d.status === 'untested' ? suggestionOf(d) : null;
+    // Nothing chosen: what the steps suggest is what the "and next" button says, so it is what
+    // is saved there. A plain Save keeps the case as it is.
+    const offered = next && d.status === 'untested' ? suggestionOf(d) : null;
     if (offered) {
       d = { ...d, status: offered, seen: d.seen !== undefined ? d.seen : rc.lastResultId };
     }

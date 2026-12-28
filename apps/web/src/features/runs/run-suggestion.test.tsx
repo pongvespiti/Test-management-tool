@@ -47,12 +47,21 @@ describe('the suggested result and Enter without a result', () => {
     const { user } = open(104);
     await screen.findByRole('heading', { name: 'Timer schedule' });
     await user.click(within(step(1)).getByRole('button', { name: 'NG' }));
-    expect(screen.getByText('1 more steps not judged yet')).toBeInTheDocument();
+    expect(screen.getByText('1 step not judged yet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Save as NG and next/ })).toBeInTheDocument();
     await user.click(
       within(screen.getByRole('group', { name: 'Result' })).getByRole('button', { name: 'OK' }),
     );
     expect(screen.getByText('Step 1 is NG but the case result is OK')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save & next' })).toBeInTheDocument();
+  });
+
+  it('keeps the case untested with a plain Save of judged steps', async () => {
+    const { user, api } = open(104);
+    await screen.findByRole('heading', { name: 'Timer schedule' });
+    await user.click(screen.getByRole('button', { name: /Mark all OK/ }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.find('PUT', PUT_104)).toHaveLength(1));
+    expect(api.find('PUT', PUT_104)[0]!.body).toMatchObject({ status: 'untested' });
   });
 });

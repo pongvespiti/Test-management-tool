@@ -1,6 +1,7 @@
 'use client';
 
 import type { RunCaseDTO } from '@tmt/shared';
+import { pluralize } from '@/lib/format';
 import { RESULT_LABELS } from '@/lib/labels';
 import { ArrowRight, Check, Ellipsis, Pause, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -154,7 +155,7 @@ function SuggestionLine({
       )}
       {unjudged > 0 && (
         <span className="text-muted-foreground">
-          {t('{n} more steps not judged yet', { n: unjudged })}
+          {t('{steps} not judged yet', { steps: pluralize(unjudged, 'step') })}
         </span>
       )}
     </p>
