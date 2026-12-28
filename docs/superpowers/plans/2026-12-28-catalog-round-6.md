@@ -162,6 +162,10 @@ A text has a **state part** and a **version part**. The start versions are those
   | others not recorded                                         | ที่เหลือยังไม่มีข้อมูล                                                                 |
   | From server; since which app version; press a value to edit | จากเซิร์ฟเวอร์; เริ่มที่แอปเวอร์ชันใด; กดที่ค่าเพื่อแก้ไข                              |
   | Set server feature *                                        | ตั้งฟีเจอร์ฝั่งเซิร์ฟเวอร์                                                             |
+  | Off, on from 1.1.8 for 1 of 2 classes *                     | ปิด จะเปิดตั้งแต่ 1.1.8 1 จาก 2 คลาส                                                   |
+  | TW: on for 1 of 2 classes *                                 | TW: เปิด 1 จาก 2 คลาส                                                                  |
+  | Air card not on in 1.1.7 *                                  | Air card ยังไม่เปิดใน 1.1.7                                                            |
+  | Go to server columns *                                      | ไปที่คอลัมน์เซิร์ฟเวอร์                                                                |
 
 ### Start versions
 
@@ -526,7 +530,8 @@ The column Server team is an account with only the flag. Project roles add their
 
 ### Both
 
-28. No page, help text, key, empty state or message speaks of a test, run or difference of a server feature.
+28. No page, help text, key, empty state or message speaks of a test or run of a server feature, or of a difference between
+    a test and the server. (Compare functions does compare the server values of units with each other.)
 
 ## Interpreted, tell the owner
 
@@ -572,3 +577,5 @@ The column Server team is an account with only the flag. Project roles add their
     make it untrue.
 31. A save from the web has one feature and one reason; picture 12 draws several features in one entry.
 32. The Thai words marked * are proposed; no picture has them.
+33. The App version filter of Function support and the read only panel have no picture. At most 5,000 changes in one save is a
+    proposal. A model without markets is worked out as if it had one market.
