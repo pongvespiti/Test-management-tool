@@ -4,6 +4,16 @@ const makeParts = require('./parts.cjs');
 
 // Made-up case titles for runs whose cases have no titles in the shared data.
 const TITLES = {
+  basic: [
+    'เปิดเครื่องจากแอป|Switch the unit on from the app',
+    'ปิดเครื่องจากแอป|Switch the unit off from the app',
+    'ตั้งอุณหภูมิ 24 °C|Set 24 °C',
+    'เปลี่ยนโหมดเป็นทำความร้อน|Change the mode to Heat',
+    'ตั้งความเร็วพัดลมสูงสุด|Set the highest fan speed',
+    'สถานะตรงกับรีโมตมีสาย|The state matches the wired remote',
+    'ชื่อห้องแสดงถูกต้อง|The room name is right',
+    'สั่งจากสองมือถือพร้อมกัน|Commands from two phones together',
+  ],
   api: [
     'เข้าสู่ระบบด้วย REST|Sign in over REST',
     'อ่านรายการเครื่อง|List the units',
@@ -28,12 +38,12 @@ const TITLES = {
 const partsOf = (ui, D, id, kind, { at = 0, user } = {}) => {
   const run = D.runs.find((r) => r.id === id);
   const names = TITLES[kind] ?? TITLES.text;
-  const prefix = kind === 'api' ? 'API' : 'NT';
+  const prefix = kind === 'api' ? 'API' : kind === 'basic' ? 'UO' : 'NT';
   const cases = run.cases.map((c, i) => {
     const [th, en] = names[i % names.length].split('|');
     return {
       no: i + 1,
-      code: `${prefix}-${String(i + (kind === 'api' ? 7 : 1)).padStart(3, '0')}`,
+      code: `${prefix}-${String(i + (kind === 'api' ? 7 : kind === 'basic' ? 101 : 1)).padStart(3, '0')}`,
       section: 0,
       title: { th, en },
       status: c.status,
@@ -89,9 +99,9 @@ const api = (ui, D) => {
   const step = (s, i) => {
     const open = i === 1;
     const got = s.gotStatus ? `<b class="danger nw">${t('got', { n: s.gotStatus })}</b>` : '';
-    const head = `<div class="row" style="gap:8px;min-width:0"><span class="no">${i + 1}</span><span class="method">${s.method}</span><span class="mono cut" style="flex:1" title="${s.path}">${s.path}</span><span class="chip">${t('expectStatus', { n: s.expectStatus })}</span>${got}${pill(s.status)}</div>`;
+    const head = `<div class="row" style="gap:8px;min-width:0"><span class="no">${i + 1}</span><span class="method">${s.method}</span><span class="mono cut" style="flex:1" title="${s.path}">${s.path}</span><span class="chip">${t('expectStatus', { n: s.expectStatus })}</span>${got}${pill(s.status)}${open || s.status === 'untested' ? '' : `<a class="link xs nw">${t('change')}</a>`}</div>`;
     const more = open
-      ? `<div class="row" style="align-items:stretch;gap:8px;margin-top:8px">${json(t('request'), s.request)}${json(t('expectedResponse'), s.expected)}</div><div class="row" style="margin-top:8px">${json(t('actualResponse'), s.actual, 'bad')}</div>`
+      ? `<div class="row" style="align-items:stretch;gap:8px;margin-top:8px">${json(t('request'), s.request)}${json(t('expectedResponse'), s.expected)}</div><div class="row" style="margin-top:8px">${json(t('actualResponse'), s.actual, 'bad')}</div><div class="row" style="margin-top:8px;gap:8px">${p.tri({ keys: true, hit: 'ng' })}<span class="input" style="flex:1;min-width:0;height:auto;min-height:36px;white-space:normal;padding:6px 11px;font-size:13px">${t('apiNote')}</span></div><p class="xs muted" style="margin-top:3px">${t('apiNoteHint')}</p>`
       : s.note
         ? `<p class="xs muted" style="margin:4px 0 0 34px">${x(s.note)}</p>`
         : '';
@@ -129,14 +139,14 @@ const text = (ui, D) => {
 
 const finished = (ui, D) => {
   const { t } = ui;
-  const o = partsOf(ui, D, 145, 'text', { user: 'lead' });
+  const o = partsOf(ui, D, 145, 'basic', { user: 'lead' });
   const { p, run } = o;
   const at = o.cases.findIndex((k) => k.status === 'ng') + 1;
   return frame(o, {
     left: p.panels() + p.list({ from: 1, open: at }),
     pos: p.positionRow(at),
-    body: `<div class="pre1" style="background:var(--accent)"><b style="flex:1">${t('allTested', { n: run.total })}</b><span class="sm">${t('ngBlockedLeft', { ng: run.counts.ng, blocked: run.counts.blocked })}</span></div>${p.caseHead(o.cases[at - 1], { author: 'lead', precondition: D.hero.textCase.precondition })}${p.resultTabs()}${p.resultFields({ actual: t('finishedActual') }).replace(/<p class="xs muted"[^>]*>[^<]*<\/p>/, '')}`,
-    bar: `<div class="bar2"><span class="sm"><b>${t('judgeRun')}</b> <span class="muted">${t('suggestedShort', { result: t(`j_${run.suggested}`) })}</span></span><span class="sp"></span>${ui.button(t('j_not_pass'))}${ui.button(t('j_pass_with_condition'))}${ui.button(t('j_pass'))}<span style="width:12px"></span>${ui.button(t('report'), { kind: 'primary', icon: 'FileChartColumn' })}</div>`,
+    body: `<div class="pre1" style="background:var(--accent)"><b style="flex:1">${t('allTested', { n: run.total })}</b><span class="sm">${t('ngBlockedLeft', { ng: run.counts.ng, blocked: run.counts.blocked })}</span></div>${p.caseHead(o.cases[at - 1], { author: 'lead', precondition: D.hero.apiCase.precondition })}${p.resultTabs()}${p.resultFields({ actual: t('finishedActual') }).replace(/<p class="xs muted"[^>]*>[^<]*<\/p>/, '')}`,
+    bar: `<div class="bar2"><span class="sm"><b>${t('judgeRun')}</b> <span class="muted">${t('suggestedShort', { result: t(`j_${run.suggested}`) })}</span></span>${ui.button(t('editThis'), { icon: 'Pencil' })}<span class="sp"></span>${ui.button(t('j_not_pass'))}${ui.button(t('j_pass_with_condition'))}${ui.button(t('j_pass'))}<span style="width:12px"></span>${ui.button(t('report'), { icon: 'FileChartColumn' })}</div>`,
   });
 };
 
@@ -150,7 +160,10 @@ const viewer = (ui, D) => {
     {
       left: p.panels() + p.list({ from: 51, open: 58 }),
       pos: p.positionRow(58),
-      body: `${p.caseHead(c, d)}${p.steps(d.steps, {})}`,
+      body: `${p.caseHead(c, d)}${p.steps(
+        d.steps.map((k) => ({ ...k, status: 'untested' })),
+        {},
+      )}`,
       bar: `<div class="bar2"><span class="muted">${ui.icon('Eye', 16)}</span><span class="sm muted">${t('readOnly')}</span></div>`,
       // no controls that change anything
       css: '.tri,.tap,.sh .btn,.sh .sm,.cr .check,.sec .check,.hd .btn:nth-of-type(2){display:none!important}@media (max-width:1300px){.scroll .cr:nth-child(-n+5){display:none}}',

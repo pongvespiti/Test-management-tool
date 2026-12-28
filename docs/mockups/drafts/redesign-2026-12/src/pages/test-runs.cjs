@@ -10,7 +10,7 @@ const CSS = `
 .phead{margin-bottom:12px;align-items:center}
 .fbar{padding:10px 16px 8px}
 .line2{display:flex;align-items:center;gap:6px 12px;height:42px;padding:0 16px 8px;font-size:13px;color:var(--muted-foreground);white-space:nowrap}
-.cut2{line-height:19px}
+.cut2{line-height:19px;max-height:38px}
 .wrapw .nw{white-space:normal;line-height:16px;display:block}
 tr.g1 .pill,tr.g2 .pill{padding:0 6px;font-size:11.5px}
 .bulk{height:42px;min-height:0;padding:0 16px}
@@ -137,7 +137,7 @@ const page = (ui, D) => {
     { label: t('due'), width: 88 },
     { label: `${t('results')} · ${t('tested')}`, width: '20%' },
     { label: t('state'), width: 114 },
-    { label: `<span class="wide">${t('nextStep')}</span>`, width: 128, right: true },
+    { label: `<span class="wide">${t('nextStep')}</span>`, width: 156, right: true },
   ];
   const run = (r, picked) =>
     ui.tr(
@@ -224,7 +224,7 @@ const page = (ui, D) => {
     ...SCOPE_COLS.map((rel) => ({ label: rel ?? t('noRelease'), width: rel ? '9%' : '8.6%' })),
     { label: t('total'), width: 102, right: true },
     { label: t('state'), width: 118 },
-    { label: t('nextStep'), width: 128, right: true },
+    { label: t('nextStep'), width: 156, right: true },
   ];
   const cell = (list) => {
     if (!list.length) return `<span class="muted" title="${t('notHere')}">—</span>`;

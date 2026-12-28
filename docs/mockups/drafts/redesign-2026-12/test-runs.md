@@ -27,16 +27,16 @@ Sketches: `test-runs-options-list-th-1440.png` and `test-runs-options-run-th-144
 
 ### List
 
-|                                              | LA topic table                    | LB urgency queue                         | LC topic x release     | **LD: LB and LC in one table (chosen)**                                            |
-| -------------------------------------------- | --------------------------------- | ---------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| "What is late, and what do I do about it?"   | 1 click, then open the row        | 0 clicks                                 | 1 click per topic      | **0 clicks; the action is on the row**                                             |
-| "How far is topic X in both releases?"       | 1 click, one sum for both         | Not answered                             | 0 clicks               | **1 click, releases side by side**                                                 |
-| Give a run without a tester to somebody      | 1 click, then the dialog          | 0, then the dialog                       | 2, then the dialog     | **0, then the dialog**                                                             |
-| Full run rows on the first screen, 1440/1280 | 9 / 5                             | 9 / 5                                    | 4 with one cell open   | **9 / 5 [M]**                                                                      |
-| All 12 topics on one screen, 1440/1280       | Yes / short scroll                | No                                       | Yes                    | **Yes [Est] / 9 of 12 [M]**                                                        |
-| 3,000 runs                                   | 300 pages, action found by filter | Open work stays small, closed part grows | Grows with topics only | **Open groups stay small; the closed group is folded; the overview stays 12 rows** |
-| What is lost                                 | Urgency only by filter            | Topic order (needed next to the report)  | Two steps to every run | Topic order needs one click; one more switch to understand                         |
-| Score (of 5): usefulness / speed / clarity   | 3 / 3 / 4                         | 4 / 5 / 4                                | 3 / 2 / 3              | **5 / 5 / 4**                                                                      |
+|                                              | LA topic table                    | LB urgency queue                         | LC topic x release         | **LD: LB and LC in one table (chosen)**                                            |
+| -------------------------------------------- | --------------------------------- | ---------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| "What is late, and what do I do about it?"   | 1 click, then open the row        | 0 clicks                                 | 1 click per topic          | **0 clicks; the action is on the row**                                             |
+| "How far is topic X in both releases?"       | 1 click, one sum for both         | Not answered                             | 0 clicks                   | **1 click, releases side by side**                                                 |
+| Give a run without a tester to somebody      | 1 click, then the dialog          | 0, then the dialog                       | 2, then the dialog         | **0, then the dialog**                                                             |
+| Full run rows on the first screen, 1440/1280 | 9 / 6 [Est]                       | 9 / 6 [Est]                              | 4 with one cell open [Est] | **9 / 5 [M]**                                                                      |
+| All 12 topics on one screen, 1440/1280       | Yes / short scroll [Est]          | No                                       | Yes [Est]                  | **Yes / 9 of 12 [M]**                                                              |
+| 3,000 runs                                   | 300 pages, action found by filter | Open work stays small, closed part grows | Grows with topics only     | **Open groups stay small; the closed group is folded; the overview stays 12 rows** |
+| What is lost                                 | Urgency only by filter            | Topic order (needed next to the report)  | Two steps to every run     | Topic order needs one click; one more switch to understand                         |
+| Score (of 5): usefulness / speed / clarity   | 3 / 3 / 4                         | 4 / 5 / 4                                | 3 / 2 / 3                  | **5 / 5 / 4**                                                                      |
 
 Also looked at: a plain "sort by urgency" (loses the counts per kind), tiles with numbers on top (80 px, repeats the quick views), a different start view per role (two people would see different things under one address; the Team page answers "who", this page "which run").
 
@@ -107,7 +107,8 @@ All numbers come from the shared made-up data and are checked by `src/check.cjs`
 - Quick view "รอตัดสินผล" (60) stands beside the others for leads and managers, because that group is fourth on the page and was easy to miss.
 - The row is the same in all three groupings: tick box, plan number, next action. In "หัวข้อ" a tick on a topic or sub topic takes only the runs without a tester, as on the Team page (team.md 4.4).
 - A run code is unique only inside its plan, so wherever a code stands outside its plan (rows, the assign panel, messages, notifications) the plan number and topic stand with it.
-- A row shows NG and blocked counts first, then "+n". Up to 1300 px "เปลี่ยนคน/วัน" moves into "⋯" and the pass rate into "มุมมอง", so that names and plan numbers stay whole.
+- A row shows NG and blocked counts first, then "+n". Up to 1300 px "เปลี่ยนคน/วัน" moves into "⋯" and the pass rate into "มุมมอง". Plan numbers then stay whole and names get two lines; a very long scenario or topic name is still cut.
+- A tick on an urgency group header takes only the runs without a tester; the others of the group are the second, explicit choice ("รวมอีก N รอบที่มีคนทำอยู่"), as for a topic. In the group "เลยกำหนด" most runs belong to somebody.
 - The groups add up to the number of runs in view (14 + 17 + 17 + 60 + 54 + 74 = 236). The button "ยังไม่มี Tester" says 20; the group header therefore says "อีก 3 รอบอยู่ในกลุ่มเลยกำหนด". Never show the two numbers without that text.
 - Every group opens with 5 rows and "แสดงอีก N รอบ" (loads the rest, 50 at a time). Closed is folded. An empty group is not shown.
 - For a tester's own run the action is "เริ่มทดสอบ" or "ทดสอบต่อ" and opens the next untested case. A viewer or developer has no button; the row opens the run.
@@ -151,6 +152,8 @@ All numbers come from the shared made-up data and are checked by `src/check.cjs`
 - **Finished run:** a line above the case says "ทดสอบครบ N เคสแล้ว รอตัดสินผล" with the NG and blocked counts; the case stays readable and changeable, and the bar offers the three judgements and the report to those who may.
 - **Read-only** (viewer, developer, completed plan): no result buttons, no step buttons, no tick boxes, no Edit; one line in the place of the bar says why.
 - **Text case** (no steps): procedure and expected result in full, then the result fields, same bar. **API case:** variables of the run (an unset one is marked), one row per call with method, path, expected and received status; request, expected and actual answer as code with "คัดลอก". JSON fits the 60% column at 1280 [M]; long lines wrap.
+- On an API step the NG text is required as anywhere else; the actual response does not count as that text. The open step has the three step buttons under the responses.
+- "+อีก N ค่า" counts the values that are not visible in the strip (the unit model is visible in the unit button).
 - **Unit panel:** each ID once, in the mono font; "●" marks pinned values and a line says so; copy and Edit. The states of round 7 other than waiting and approved: not recorded (บันทึกเครื่อง), not confirmed (เลขเดิม, พิมพ์เลขอื่น), reading rejected with reason, who and when (อ่านเลขใหม่), request withdrawn (อ่านเลขใหม่).
 
 ### 5.3 Keys
@@ -189,6 +192,8 @@ Keys pressed while the next case is loading are kept and used on that case only 
 **NG needs a text.** The note of an NG step counts; it is copied into "ผลที่เกิดขึ้นจริง" until somebody edits that field. If all are empty, Save stays, moves the cursor into the field and says "บอกสั้น ๆ ว่าต่างจากที่คาดอย่างไร". The server refuses it too (`NG_NEEDS_TEXT`), also for bulk results. Import and API tokens: see section 8, question 4.
 
 **Retest inside the same run.** A new result replaces the old one, which stays in the history. How such results count for a release is **not decided here**: see question 5.
+
+**A kept draft** (after keeping the other result, or after a failed save) is shown above the result fields when the case opens: "มีร่างในเครื่องนี้ (OK) · ใช้ร่าง · ลบร่าง". It goes only by "ลบร่าง" or after a save that the server answered. This line is not drawn.
 
 **What happens on save**
 
@@ -307,7 +312,7 @@ Two small columns and two indexes in total. One backfill (`last_result_at`), no 
 | List: run code, scenario, build, plan number            | On the row; cut text has a tooltip                                                                                                  |
 | List: plan title, plan status, typed tested date, suite | Columns under "มุมมอง"; plan title also in the tooltip of the number                                                                |
 | List: judgement                                         | State column: "รอตัดสินผล", "PASS", "PASS w/ cond.", "NOT PASS"                                                                     |
-| List: pass rate                                         | Under the bar; at 1280 in its tooltip or as a column                                                                                |
+| List: pass rate                                         | Under the bar; up to 1300 px in "มุมมอง"                                                                                            |
 | List: CSV, columns, row height                          | "มุมมอง"                                                                                                                            |
 | List: grouped pages of 25                               | Groups load on their own; pages only without grouping                                                                               |
 | Run head: suite, tested date, re-run of, report doc no. | The link "รายละเอียดรอบ" beside the title (ⓘ stays the page help); "ทดสอบซ้ำจาก RUN-3" also stands as a small link beside the title |

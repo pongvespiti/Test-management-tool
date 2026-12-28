@@ -1,4 +1,17 @@
 module.exports = {
+  editThis: ['แก้ผลเคสนี้', 'Change this result'],
+  apiNote: [
+    'ค่า 25.5 ถูกปฏิเสธ ระบบรับเฉพาะจำนวนเต็ม',
+    'The value 25.5 is refused; only whole numbers are accepted',
+  ],
+  apiNoteHint: [
+    'ข้อความ NG ต้องใส่ ระบบไม่นำคำตอบที่ได้มาใช้แทน',
+    'The NG text is required; the actual response does not replace it',
+  ],
+  sharedInTable: [
+    'เลข SW และ EEPROM อยู่ในตารางด้านบน',
+    'SW and EEPROM IDs are in the table above',
+  ],
   copy: ['คัดลอก', 'Copy'],
   got: ['ได้ {n}', 'Got {n}'],
   expectStatus: ['คาดหวัง {n}', 'Expect {n}'],
@@ -11,7 +24,10 @@ module.exports = {
   allTested: ['ทดสอบครบ {n} เคสแล้ว รอตัดสินผล', 'All {n} cases tested, waiting to be judged'],
   ngBlockedLeft: ['{ng} NG · {blocked} ถูกบล็อก', '{ng} NG · {blocked} blocked'],
   judgeRun: ['ตัดสินผลรอบนี้', 'Judge this run'],
-  finishedActual: ['ไม่มีการแจ้งเตือนภายใน 2 นาที', 'No alert within 2 minutes'],
+  finishedActual: [
+    'แอปค้างที่ “กำลังเปิด” เครื่องไม่ทำงานภายใน 1 นาที',
+    'The app stays at “Switching on”; the unit does not start within 1 minute',
+  ],
   readOnly: [
     'ดูได้อย่างเดียว บทบาทนี้บันทึกผลไม่ได้',
     'Read only. This role does not record results.',

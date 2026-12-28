@@ -21,7 +21,7 @@ module.exports = (ui, D, over = {}) => {
   // on a narrower screen the last pinned value is counted with the others
   const more = (k, cls) => `<a class="link xs nw ${cls}">${t('moreValues', { n: k })}</a>`;
   const envLine = (on) =>
-    `${unitButton(on)}${pins.map((v, i) => `<span class="pinv ${i === pins.length - 1 ? 'wide' : ''}">${v.label} <b>${v.value}</b></span>`).join('')}${more(values.length - pins.length, 'wide')}${more(values.length - pins.length + 1, 'narrow')}`;
+    `${unitButton(on)}${pins.map((v, i) => `<span class="pinv ${i === pins.length - 1 ? 'wide' : ''}">${v.label} <b>${v.value}</b></span>`).join('')}${more(values.length - pins.length - 1, 'wide')}${more(values.length - pins.length, 'narrow')}`;
   const timeButton = `<button class="sbtn">${ui.icon('Clock', 14)}${t('timeSpent', { t: `<b>${ui.minutes(H.time.spent)}</b>` })}<span class="wide muted">· ${t('timeLeft', { t: ui.minutes(H.time.remaining) })}</span></button>`;
   const defects = D.defects.filter((d) => d.runId === run.id);
   const defectButton = `<button class="sbtn">${ui.icon('Bug', 14)}${t('defects')} <b>${defects.length}</b></button>`;
@@ -80,7 +80,7 @@ module.exports = (ui, D, over = {}) => {
       <div class="ids"><span class="h"></span><span class="h">${t('recorded')}</span><span class="h">${t('read')}</span>${['swIn', 'eeIn', 'swOut', 'eeOut'].map(place).join('')}</div>
       <div class="row">${ui.button(t('change'), { size: 's' })}${ui.button(t('withdraw'), { size: 's', kind: 'ghost' })}</div>
       <div class="row" style="border-top:1px solid var(--border);padding-top:10px"><h2 style="font-size:14px">${t('environment')}</h2><span class="muted sm">${t('nValues', { n: values.length })}</span><span class="sp"></span>${ui.button(t('copyAll'), { icon: 'Copy', size: 'xs' })}${ui.button(t('edit'), { icon: 'Pencil', size: 'xs' })}</div>
-      <p class="xs muted" style="margin-top:-6px">${t('pinLegend')}</p>
+      <p class="xs muted" style="margin-top:-6px">${t('pinLegend')} · ${t('sharedInTable')}</p>
       ${H.environment
         .map(
           (g) =>

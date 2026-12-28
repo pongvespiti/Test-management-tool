@@ -203,27 +203,27 @@ Topics as cards. Ticks open a bar at the bottom "3 runs · 38 cases · Choose pe
 
 ## 5. Where today's information went
 
-| Today                                        | New place                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| Load table above the topics (all columns)    | By person, all columns; short form always in the panel                           |
-| Runs per person (added in step 1)            | Panel "open / all", By person                                                    |
-| Page subtitle, state pill of a topic row     | Removed: the pill said the same on all 12 rows. The counts of done runs stay     |
-| Finished runs inside a topic                 | Folded as "เสร็จแล้ว N รอบ", after the open ones (overdue, no tester, due date)  |
-| Topic header with results and state          | Same; totals of all results under the list                                       |
-| Sub topics without runs, one empty line each | One count line that opens the list                                               |
-| Judgement OK/NG of a run                     | Test runs and the run page; not needed to hand out. NG count stays in the row    |
-| Sections of a run                            | Arrow in the run row                                                             |
-| Assign dialog: person, date                  | Assign panel                                                                     |
-| Group by menu in View options                | Buttons By topic, By person                                                      |
-| Release chip, one release                    | Release buttons, all by default                                                  |
-| Person, unassigned, overdue filters          | Click a person; quick views; "+ Filter" (person, team, topic, state, build, due) |
-| Last 7 days, time left, NG per person        | By person and the opened person                                                  |
+| Today                                        | New place                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Load table above the topics (all columns)    | By person, all columns; short form always in the panel                                            |
+| Runs per person (added in step 1)            | Panel "open / all", By person                                                                     |
+| Page subtitle, state pill of a topic row     | Removed: the pill said the same on all 12 rows. The counts of done runs stay                      |
+| Finished runs inside a topic                 | Folded as "เสร็จแล้ว N รอบ", after the open ones (overdue, no tester, due date)                   |
+| Topic header with results and state          | Results and counts the same, the state pill removed (above); totals of all results under the list |
+| Sub topics without runs, one empty line each | One count line that opens the list                                                                |
+| Judgement OK/NG of a run                     | Test runs and the run page; not needed to hand out. NG count stays in the row                     |
+| Sections of a run                            | Arrow in the run row                                                                              |
+| Assign dialog: person, date                  | Assign panel                                                                                      |
+| Group by menu in View options                | Buttons By topic, By person                                                                       |
+| Release chip, one release                    | Release buttons, all by default                                                                   |
+| Person, unassigned, overdue filters          | Click a person; quick views; "+ Filter" (person, team, topic, state, build, due)                  |
+| Last 7 days, time left, NG per person        | By person and the opened person                                                                   |
 
 ## 6. Critique of the choice
 
 **Nielsen.** Status: load and counts always in view; good. Match with the real world: "Give" and "Take back" are plain words. Control: Undo, Clear, nothing is a mode. Consistency: the same filter bar as Test runs and Defects; the panel is new, but one pattern in two views. Error prevention: preview, hidden ticks named, no box where nothing can change; **risk**: tick all and Give is two clicks for 20 runs, answered by the line with runs and cases, and Undo. Recognition: names and loads are listed, no memory needed. Efficiency: section 2, keys. Minimal design: the panel is dense; bars use one colour family, red only for overdue. Error recovery: 4.8. Help: page help and one hint line in the panel's foot.
 
-**What I corrected after looking at the pictures**: names were cut in the panel; the message covered the panel and now lies over the list; the conflict row had colour without words; with one release the order looked wrong until "+ other releases" was added; the phone sheet stuck to the top; in a move the person who gives was at the end of the panel, out of sight, and is now first.
+**What I corrected after looking at the pictures**: names were cut in the panel; the message covered the panel; it now stands inside the panel; the conflict row had colour without words; with one release the order looked wrong until "+ other releases" was added; the phone sheet stuck to the top; in a move the person who gives was at the end of the panel, out of sight, and is now first.
 
 **After the review of 2026-12-28:** a topic tick no longer takes other people's runs; the preview counts overdue runs; open runs come before finished ones; "เลย" reads "เลยกำหนด" and the taking person's line reads "งานลดลง"; the Undo text names the number of runs; rows of the people table that do not add up say "ปิดแผนแล้ว N"; a note under the totals says why untested (1,172) and cases left (1,155) differ. All findings for this page were taken.
 
