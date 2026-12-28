@@ -8,3 +8,5 @@ packages/database/src/generated
 packages/database/prisma/migrations
 **/*.xlsx
 next-env.d.ts
+# Written by the mockup render script (src/render.cjs)
+docs/mockups/drafts/*/src/html
