@@ -267,7 +267,7 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   - Ticks: `useModelSelection(all, shown, 'appBoard')`, apart from those of Function support; the bar
     is `ModelSelectionBar` for both.
   - Several models: `SetAppSupportButton` (off above `maxAppSupportModels`) opens
-    `AppPlanModelsSheet`, which needs only `modelIds` and reads the models itself. It shows the effect
+    `AppPlanModelsSheet`, which needs only the ids and codes (`chosen`) and reads the models itself. It shows the effect
     on each model first; after a 409 "Apply mine again" renews that list and waits for Save. Models
     that are gone or retired meanwhile are left out by name. The fields are `app-plan-fields.tsx`,
     shared with the panel of one model.
