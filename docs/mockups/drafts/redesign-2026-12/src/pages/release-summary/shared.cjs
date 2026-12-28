@@ -218,8 +218,8 @@ module.exports = (ui) => {
           'trivial',
           'newFound',
           'closedIn',
-          'stillOpen',
-          'closureRate',
+          'openSoFar',
+          'rateSoFar',
           'tested',
           'passRate',
         ].map((k) => ({ label: t(k), right: true, ...(k === 'tested' ? { width: '13%' } : {}) })),
@@ -352,12 +352,16 @@ module.exports = (ui) => {
       { label: t('chart'), on: !table, icon: 'ChartColumn' },
       { label: t('table'), on: table, icon: 'Table2' },
     ]);
-  const buildNote = (f) =>
-    t('buildNote', {
-      found: f.defects.found,
-      closed: f.defects.closed,
-      pct: pct(f.defects.closureRate),
-    }) + (f.defects.noBuild ? t('buildNoteNone', { n: f.defects.noBuild }) : '');
+  const buildNote = (f) => {
+    if (f.build) return t('buildNoteOne', { found: f.defects.found, closed: f.defects.closed });
+    return (
+      t('buildNote', {
+        found: f.defects.found,
+        closed: f.defects.closed,
+        pct: pct(f.defects.closureRate),
+      }) + (f.defects.noBuild ? t('buildNoteNone', { n: f.defects.noBuild }) : '')
+    );
+  };
 
   return {
     GATE,

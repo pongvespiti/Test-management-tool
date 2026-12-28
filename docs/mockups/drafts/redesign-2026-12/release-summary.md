@@ -34,35 +34,35 @@ Sketch: `release-summary-sketch-ideas-th-1440.png`.
 
 Release 1.1.8 of the sample data. "Today" is the page in the app.
 
-| Question                                          | Today                    | A                              | B                                  |
-| ------------------------------------------------- | ------------------------ | ------------------------------ | ---------------------------------- |
-| Ready or not                                      | 0 clicks                 | 0                              | 0                                  |
-| What is missing per criterion ("test 931 more")   | not shown, work it out   | 0                              | 0                                  |
-| What to do first                                  | not shown                | **0**                          | not shown                          |
-| Names of blocking defects with assignee and age   | not on the page, no link | **0 clicks, scroll at 1280**   | 1, another page                    |
-| Open the defect that waits for a retest           | Defects page and filter  | **1**                          | 2                                  |
-| Untested cases per sub topic, most left first     | not shown                | **0 clicks, scroll**           | 1 per topic, or Expand all         |
-| New defects per build by severity                 | 0 clicks, scroll         | 1 (Table)                      | **0 clicks**                       |
-| Build trend visible without scrolling, 1440x900   | not measured             | no                             | **yes**                            |
-| Four criteria visible without scrolling, 1280x720 | not measured             | yes                            | yes                                |
-| First screen at 1440x900 ends at                  | not measured             | first two blocking defects     | the last build row                 |
-| Defects per sub topic                             | bars                     | a column in the results table  | **bars and the column**            |
-| Page height in Thai at 1440, one topic open       |                          | 2,280 px                       | **1,808 px**                       |
-| Same page printed (A4)                            | a print of the screen    | 1 page to sign, 1 page results | 1 page of charts, 1 results + sign |
-| Lost against the other                            |                          | severity per build is 1 click  | steps, blocker names, cases left   |
+| Question                                          | Today                             | A                              | B                                     |
+| ------------------------------------------------- | --------------------------------- | ------------------------------ | ------------------------------------- |
+| Ready or not                                      | 0 clicks                          | 0                              | 0                                     |
+| What is missing per criterion ("test 931 more")   | not shown, work it out            | 0                              | 0                                     |
+| What to do first                                  | not shown                         | **0**                          | not shown                             |
+| Names of blocking defects with assignee and age   | not on the page, no link          | **0 clicks, scroll at 1280**   | 1, another page                       |
+| Open the defect that waits for a retest           | Defects page and filter           | **1**                          | 2                                     |
+| Untested cases per sub topic, most left first     | not shown                         | **0 clicks, scroll**           | 1 per topic, or Expand all            |
+| New defects per build by severity                 | 0 clicks, scroll                  | 1 (Table)                      | **0 clicks**                          |
+| Build trend visible without scrolling, 1440x900   | not measured                      | no                             | **yes**                               |
+| Four criteria visible without scrolling, 1280x720 | not measured                      | yes                            | yes                                   |
+| First screen at 1440x900 ends at                  | not measured                      | first two blocking defects     | the last build row                    |
+| Defects per sub topic, ranked                     | 0 clicks, scroll (suite, section) | 3 (Expand all, then sort)      | **0 clicks**, closed and open as bars |
+| Page height in Thai at 1440, one topic open       |                                   | 2,280 px                       | **1,808 px**                          |
+| Same page printed (A4)                            | a print of the screen             | 1 page to sign, 1 page results | 1 page of charts, 1 results + sign    |
+| Lost against the other                            |                                   | severity per build is 1 click  | steps, blocker names, cases left      |
 
 Both have the same toolbar, filters, results table, Excel and data. The quality and the states drawn are the same.
 
 ### Recommendation: A
 
-1. The page exists to answer J1, and the owner's own words for A26 start there: verdict, reason, next step. A answers "and now?", B stops at the figures.
+1. We take "can we release, and if not, what now?" (J1, J2) as the main question of this page. That is our assumption: the owner said that he does not like the present page, not which job comes first. A answers both parts, B stops at the figures.
 2. The two jobs of the last weeks before a release (J2, J4) take 0 or 1 click in A. In B they lead to another page.
 3. What B does better is reading per build. A has the same facts one click away (Table), and they are asked per build, not daily.
 4. The signed sheet of A fits the decision on **one** page.
 
 Choose **B** if the page is mainly shown in meetings or pasted into slides: figures are larger, trends are seen first and the page is shorter.
 
-**No hybrid C.** A already holds all facts of B. Adding B's charts to the top of A pushes the blocking defects off the first screen, which is A's only reason to exist.
+**No hybrid C.** A already holds the facts of B, but the severity per build and the ranked sources need 1 to 3 clicks. Adding B's charts to the top of A pushes the blocking defects off the first screen, which is A's only reason to exist.
 
 ## 3. Critique of A
 
@@ -122,6 +122,12 @@ B: verdict in one line, the four criteria as tiles, filter line, "Per build" (ch
 - **Pace**: (cases needed) / (cases tested in the last 7 days / 7). Shown only when it is 7 days or more away and at least one case was tested; otherwise the line is left out.
 - When the cases left are in completed plans, the row says so. Somebody must reopen a plan before those can be tested.
 
+### Numbers per build
+
+- **New** = found in the build. **Closed in it** = closed with this build as the fix build, whatever build it was found in.
+- **Open so far** and **Closed so far (%)** run over the whole release up to that build, so the columns say "so far".
+- With one build chosen, the head of the card says something else on purpose: "13 found in this build, 2 of them closed by now". The row keeps the numbers of the release up to that build, and there is no total row.
+
 ### Do first
 
 Fixed order, at most four, only for criteria that fail:
@@ -132,7 +138,7 @@ Fixed order, at most four, only for criteria that fail:
 4. Assign runs without a tester.
 5. Follow up overdue runs. Runs of completed plans never count as overdue.
 
-When all are met: print the sheet to sign, see the defects still open. Up to two defect numbers are named, then "+n".
+When all are met: print the sheet to sign, see the defects still open. Up to two defect numbers are named, then "+n". When there is no room for step 5, the number of overdue runs is added to the text of step 4.
 
 ### What happens
 
@@ -260,7 +266,7 @@ For both `a` and `b`, `release-summary-<a|b>-…`:
 
 - `notready-th-1440`, `notready-en-1440`, `notready-th-1280`, `notready-th-390`: release 1.1.8, 0 of 4
 - `nearly-th-1440`: release 1.1.7, 2 of 4
-- `ready-th-1440`: release 1.1.6, 4 of 4, completed
+- `ready-th-1440`: release 1.1.6, 4 of 4, completed. No running release of the sample data meets all four, so "all met, not released yet" is not drawn; it differs only in the missing words "This release is completed"
 - `filtered-th-1440`: one build chosen, table instead of charts
 - `a4-th-900` (all met), `a4nearly-th-900` (not ready)
 

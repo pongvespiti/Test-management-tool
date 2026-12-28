@@ -63,6 +63,8 @@ const nextSteps = (ui, f) => {
     steps.push([t('printSign'), t('printSignSub')]);
     if (list.length) steps.push([t('seeOpen', { n: list.length }), t('seeOpenSub')]);
   }
+  // no room for the overdue step: its number goes into the last one, so that it is never lost
+  if (steps.length > 4) steps[3][1] += ` · ${t('lateToo', { n: f.whole.overdue })}`;
   return steps.slice(0, 4);
 };
 
