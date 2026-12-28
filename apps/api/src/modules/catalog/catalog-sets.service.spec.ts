@@ -383,7 +383,7 @@ describe('CatalogSetsService', () => {
         model: { code: 'ACU**X', retiredAt: new Date() },
       }),
     );
-    await expect(service.get(1)).resolves.toMatchObject({
+    await expect(service.get(me, 1)).resolves.toMatchObject({
       id: 1,
       currentClasses: [
         { code: 'ACU25X', modelCode: 'ACU**X', retired: false },

@@ -20,6 +20,11 @@ export interface CatalogReader {
 export class CatalogReaderService {
   constructor(private readonly config: AppConfig) {}
 
+  /** Of the reports. */
+  get timeZone(): string {
+    return this.config.reportTimezone;
+  }
+
   async of(db: Db, me: AuthUser): Promise<CatalogReader> {
     const memberships = await db.projectMember.findMany({
       where: { userId: me.id },
@@ -30,7 +35,7 @@ export class CatalogReaderService {
       isAdmin: me.isAdmin,
       edit: catalogRights({ ...me, roles: memberships.map((m) => m.role) }).edit,
       projectIds: new Set(memberships.map((m) => m.projectId)),
-      timeZone: this.config.reportTimezone,
+      timeZone: this.timeZone,
     };
   }
 }

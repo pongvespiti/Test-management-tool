@@ -24,6 +24,9 @@ export function createPrismaMock(): PrismaMock {
   db.reportReview.findMany.mockResolvedValue([]);
   db.testPlanRow.findMany.mockResolvedValue([]);
   db.testPlanTopic.findMany.mockResolvedValue([]);
+  // No run has a unit unless a test says so (a correction looks them up).
+  db.runConfiguration.findMany.mockResolvedValue([]);
+  db.runConfiguration.count.mockResolvedValue(0);
   // No project roles unless a test says so (the profile looks them up).
   db.projectMember.findMany.mockResolvedValue([]);
   // No time logged outside cases unless a test says so.

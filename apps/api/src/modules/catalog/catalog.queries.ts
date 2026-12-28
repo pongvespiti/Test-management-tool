@@ -53,6 +53,13 @@ const CLASS_INCLUDE = {
     include: PROPOSAL_INCLUDE,
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
+  // One run for each set that runs of the class are linked to.
+  runs: {
+    where: { configurationId: { not: null } },
+    distinct: ['configurationId'],
+    select: { configurationId: true, configuration: true },
+    orderBy: { configurationId: 'desc' },
+  },
   // Requests of any status and runs of any plan: the class cannot be deleted.
   _count: { select: { proposals: true, runs: true } },
 } satisfies Prisma.CatalogClassInclude;

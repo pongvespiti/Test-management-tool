@@ -33,6 +33,8 @@ export async function endProposal(
   end: End,
 ): Promise<void> {
   const now = new Date();
+  // An editor of one of its runs that was opened before is out of date now.
+  await tx.runConfiguration.updateMany({ where: { proposalId: p.id }, data: { updatedAt: now } });
   await tx.catalogProposal.update({
     where: { id: p.id },
     data: {

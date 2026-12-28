@@ -27,6 +27,7 @@ import {
   BULK_TX,
   buildPlanDTOs,
   getPlanInProject,
+  holdProject,
   lockEditablePlan,
 } from './execution.queries.js';
 import { markReviewsChanged } from './review-changes.js';
@@ -252,6 +253,7 @@ export class PlansService {
     assertPlanEditable(plan);
     const keys = await db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);
+      await holdProject(tx, ctx.id);
       const runCases = await tx.runCase.findMany({
         where: { run: { planId: plan.id } },
         select: { id: true },

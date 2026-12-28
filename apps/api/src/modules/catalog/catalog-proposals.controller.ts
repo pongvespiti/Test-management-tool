@@ -85,7 +85,11 @@ export class CatalogProposalsController {
   @Post(':proposalId/withdraw')
   @HttpCode(200)
   @CatalogPermission('propose')
-  @ApiErrorCodes(CATALOG_ERRORS.proposalNotFound, CATALOG_ERRORS.changed)
+  @ApiErrorCodes(
+    CATALOG_ERRORS.proposalNotFound,
+    CATALOG_ERRORS.changed,
+    CATALOG_ERRORS.proposalShared,
+  )
   withdraw(
     @CurrentUser() me: AuthUser,
     @Param('proposalId', ID) proposalId: number,

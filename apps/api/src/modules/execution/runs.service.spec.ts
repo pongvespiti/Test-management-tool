@@ -13,6 +13,7 @@ import {
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
 import type { ActivityService } from '../activity/activity.service.js';
 import type { StorageService } from '../storage/storage.service.js';
+import type { RunUnitsService } from '../run-units/run-units.service.js';
 import { RunsService } from './runs.service.js';
 
 const codeTaken = new Prisma.PrismaClientKnownRequestError('dup', {
@@ -27,12 +28,20 @@ describe('RunsService', () => {
   let mock: PrismaMock;
   let activity: { log: jest.Mock<ActivityService['log']> };
   let storage: { removeMany: jest.Mock<StorageService['removeMany']> };
+  let units: {
+    copy: jest.Mock<RunUnitsService['copy']>;
+    notify: jest.Mock<RunUnitsService['notify']>;
+  };
   let service: RunsService;
 
   beforeEach(() => {
     mock = createPrismaMock();
     activity = { log: jest.fn<ActivityService['log']>().mockResolvedValue(undefined) };
     storage = { removeMany: jest.fn<StorageService['removeMany']>().mockResolvedValue(undefined) };
+    units = {
+      copy: jest.fn<RunUnitsService['copy']>().mockResolvedValue(undefined),
+      notify: jest.fn<RunUnitsService['notify']>().mockResolvedValue(undefined),
+    };
     service = new RunsService(
       mock.prisma,
       activity as unknown as ActivityService,
@@ -41,6 +50,7 @@ describe('RunsService', () => {
       {
         canonicalize: async (_tx: unknown, _id: number, e: unknown) => e,
       } as unknown as DimensionsService,
+      units as unknown as RunUnitsService,
     );
     // Queries behind the returned RunDTO and the plan lock.
     mock.db.suite.findMany.mockResolvedValue([suiteRow()]);

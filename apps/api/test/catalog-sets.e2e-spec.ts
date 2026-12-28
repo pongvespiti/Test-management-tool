@@ -180,6 +180,7 @@ describe('recording a set', () => {
         set: {
           ...second.currentSet,
           finalisedAt: null,
+          finalisedOn: null,
           changePointCounts: { test_again: 0, no_new_test: 0 },
         },
         validFrom: SECOND,

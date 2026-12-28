@@ -23,6 +23,7 @@ import { purgeCollab } from '../collab/attachments.queries.js';
 import { envTemplateOf } from '../library/library.mapper.js';
 import { loadSharedStepLookup } from '../library/library.queries.js';
 import { loadSectionTree } from '../library/section-tree.js';
+import { RunUnitsService } from '../run-units/run-units.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { envInput, envOf } from './execution.mapper.js';
 import {
@@ -31,6 +32,7 @@ import {
   BULK_TX,
   buildRunDTOs,
   getRunInProject,
+  holdProject,
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
@@ -90,6 +92,7 @@ export class RunChangesService {
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
     private readonly storage: StorageService,
+    private readonly units: RunUnitsService,
   ) {}
 
   /** Appends library cases (tree order) that are not in the run yet. */
@@ -192,7 +195,10 @@ export class RunChangesService {
     return { removed: result.removed };
   }
 
-  /** New run in the same plan with the source run's cases whose result is in `statuses`. */
+  /**
+   * New run in the same plan with the source run's cases whose result is in `statuses`. The class of
+   * the unit comes along only with the environment.
+   */
   async rerun(
     ctx: ProjectContext,
     me: AuthUser,
@@ -246,6 +252,7 @@ export class RunChangesService {
     try {
       const created = await db.$transaction(async (tx) => {
         await lockEditablePlan(tx, plan.id);
+        await holdProject(tx, ctx.id);
         const r = await tx.testRun.create({
           data: {
             planId: plan.id,
@@ -290,6 +297,7 @@ export class RunChangesService {
           note: `Run ${r.code} added (re-run of ${source.code})`,
           runIds: [r.id],
         });
+        if (input.copyEnvironment) await this.units.copy(tx, me, source.id, r.id);
         return r;
       }, BULK_TX);
       return (await buildRunDTOs(db, [{ run: created, plan }]))[0]!;

@@ -3,12 +3,15 @@ import type { ListCatalogProposalsQuery } from '@tmt/shared';
 import { escapeLike, pageWindow } from '../../common/http/pagination.js';
 import type { Db } from '../../prisma/prisma.service.js';
 import { EVIDENCE_INCLUDE } from './catalog-evidence.queries.js';
+import { OLDEST_TEST_FIRST, RUN_REF_INCLUDE, usedSetOf } from './catalog-run-links.js';
 import { proposalNotFound } from './catalog.errors.js';
+import type { ClassRow } from './catalog.queries.js';
 
 const USER = { select: { id: true, username: true, displayName: true } } as const;
 
 export const PROPOSAL_INCLUDE = {
   ...EVIDENCE_INCLUDE,
+  runs: { include: RUN_REF_INCLUDE, orderBy: OLDEST_TEST_FIRST },
   createdBy: USER,
   decidedBy: USER,
   configuration: true,
@@ -88,19 +91,19 @@ export const countWaiting = (db: Db) => db.catalogProposal.count({ where: WAITIN
  */
 export async function loadWrongSet(
   db: Db,
-  periods: readonly { validTo: Date | null; configuration: CatalogConfiguration }[],
+  cls: Pick<ClassRow, 'periods' | 'runs'>,
   requested: CatalogConfiguration | null,
 ): Promise<CatalogConfiguration | null> {
   const seen = new Set<number>();
   let set = requested;
   while (set && !seen.has(set.id)) {
     const { id, correctedToId } = set;
-    if (periods.some((p) => p.configuration.id === id)) return set;
+    if (usedSetOf(cls, id)) return set;
     seen.add(id);
     set =
       correctedToId === null
         ? null
         : await db.catalogConfiguration.findUnique({ where: { id: correctedToId } });
   }
-  return periods.find((p) => p.validTo === null)?.configuration ?? null;
+  return cls.periods.find((p) => p.validTo === null)?.configuration ?? null;
 }

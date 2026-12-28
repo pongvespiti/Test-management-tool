@@ -44,8 +44,11 @@ export class CatalogSetsController {
   @Get('configurations/:configurationId')
   @CatalogPermission('read')
   @ApiErrorCodes(CATALOG_NOT_FOUND.set)
-  get(@Param('configurationId', ID) configurationId: number): Promise<CatalogSetDetailDTO> {
-    return this.sets.get(configurationId);
+  get(
+    @CurrentUser() me: AuthUser,
+    @Param('configurationId', ID) configurationId: number,
+  ): Promise<CatalogSetDetailDTO> {
+    return this.sets.get(me, configurationId);
   }
 
   @Post('configurations/:configurationId/correct')

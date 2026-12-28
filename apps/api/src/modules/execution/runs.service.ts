@@ -24,6 +24,7 @@ import { keepEvidence } from '../catalog/catalog-evidence.queries.js';
 import { lockSets } from '../catalog/catalog.queries.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { envTemplateOf } from '../library/library.mapper.js';
+import { RunUnitsService } from '../run-units/run-units.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { envInput, envOf } from './execution.mapper.js';
 import {
@@ -34,6 +35,7 @@ import {
   countsByRun,
   getPlanInProject,
   getRunInProject,
+  holdProject,
   lockEditablePlan,
   nextRunSortOrder,
 } from './execution.queries.js';
@@ -65,6 +67,7 @@ export class RunsService {
     private readonly activity: ActivityService,
     private readonly storage: StorageService,
     private readonly dimensions: DimensionsService,
+    private readonly units: RunUnitsService,
   ) {}
 
   async listForPlan(projectId: number, planId: number): Promise<RunDTO[]> {
@@ -175,7 +178,10 @@ export class RunsService {
     return this.dto(run, plan);
   }
 
-  /** New run with snapshots of the selected library cases (environment from the suite template). */
+  /**
+   * New run with snapshots of the selected library cases (environment from the suite template). Its
+   * unit, with the request it may send, is saved with it or not at all.
+   */
   async create(
     ctx: ProjectContext,
     me: AuthUser,
@@ -198,8 +204,9 @@ export class RunsService {
         ? input.environment
         : envTemplateOf(suite).map((label) => ({ label, value: '' }));
     try {
-      const run = await db.$transaction(async (tx) => {
+      const { run, sent } = await db.$transaction(async (tx) => {
         await lockEditablePlan(tx, plan.id);
+        await holdProject(tx, ctx.id);
         const listed = await this.dimensions.canonicalize(tx, ctx.id, environment);
         const r = await tx.testRun.create({
           data: {
@@ -250,8 +257,13 @@ export class RunsService {
           ],
           me.id,
         );
-        return r;
+        if (!input.unit) return { run: r, sent: null };
+        const owner = { ctx, me, plan, run: r };
+        const request = await this.units.saveNew(tx, owner, input.unit);
+        // Read again: empty rows of its environment say now what was read.
+        return { run: await tx.testRun.findUniqueOrThrow({ where: { id: r.id } }), sent: request };
       }, BULK_TX);
+      await this.units.notify(me, sent);
       return await this.dto(run, plan);
     } catch (e) {
       if (isUniqueViolation(e, RUN_CODE_KEY)) throw runCodeTaken(input.code);
@@ -346,6 +358,7 @@ export class RunsService {
     assertPlanEditable(plan);
     const keys = await db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);
+      await holdProject(tx, ctx.id);
       const runCases = await tx.runCase.findMany({
         where: { runId: run.id },
         select: { id: true },
@@ -380,7 +393,7 @@ export class RunsService {
     await this.storage.removeMany(keys);
   }
 
-  /** Same case snapshot (steps included), fresh untested results. */
+  /** Same case snapshot (steps included), fresh untested results; of the unit only its class. */
   async duplicate(
     ctx: ProjectContext,
     me: AuthUser,
@@ -395,6 +408,7 @@ export class RunsService {
     try {
       const created = await db.$transaction(async (tx) => {
         await lockEditablePlan(tx, plan.id);
+        await holdProject(tx, ctx.id);
         const listed = await this.dimensions.canonicalize(
           tx,
           ctx.id,
@@ -433,6 +447,7 @@ export class RunsService {
           note: `Run ${r.code} added (copy of ${run.code})`,
           runIds: [r.id],
         });
+        await this.units.copy(tx, me, run.id, r.id);
         return r;
       }, BULK_TX);
       return await this.dto(created, plan);

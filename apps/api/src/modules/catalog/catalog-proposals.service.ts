@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import {
   can,
   catalogIdsOf,
-  catalogSetValues,
   fillNotRead,
   placesNotRead,
   proposalStep,
@@ -20,29 +19,24 @@ import { forbidden, notFound } from '../../common/errors/app.exception.js';
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import { paged } from '../../common/http/pagination.js';
 import type { AuthUser } from '../../common/types/auth.js';
-import { dateOnly } from '../../common/users/user-refs.js';
 import { type Db, PrismaService, type Tx } from '../../prisma/prisma.service.js';
 import { LONG_TX } from '../library/library.errors.js';
-import { fromProposal, proposalSubject } from './catalog-change-rows.js';
-import {
-  evidenceCopies,
-  type EvidenceRunRow,
-  holdEvidenceRun,
-} from './catalog-evidence.queries.js';
-import { CatalogHistoryService } from './catalog-history.service.js';
+import { type EvidenceRunRow, holdEvidenceRun } from './catalog-evidence.queries.js';
 import { notifyProposed } from './catalog-proposal-notify.js';
-import { assertWaiting, endProposal, proposedValues } from './catalog-proposal-write.js';
-import { toCatalogProposalDTO, toProposalPeriods } from './catalog-proposal.mapper.js';
+import { assertWaiting } from './catalog-proposal-write.js';
+import { CatalogProposalWriterService } from './catalog-proposal-writer.service.js';
+import { isShared, toCatalogProposalDTO, toProposalRecord } from './catalog-proposal.mapper.js';
 import {
   countWaiting,
   loadProposal,
   loadProposals,
   loadWrongSet,
-  type ProposalRow,
 } from './catalog-proposal.queries.js';
 import { CatalogReaderService } from './catalog-reader.service.js';
+import { loadRunsOfSet, usedSetOf } from './catalog-run-links.js';
 import { isInOwnState } from './catalog-set-changes.js';
 import { setsChanged } from './catalog-set-conflicts.js';
+import { toCatalogRunRefDTO } from './catalog-evidence.mapper.js';
 import { toCatalogSetClassDTO, toCatalogSetDTO } from './catalog-set.mapper.js';
 import { findSetByIds, loadClassesOfSet } from './catalog-sets.queries.js';
 import {
@@ -50,6 +44,7 @@ import {
   classRetired,
   noSet,
   nothingToCorrect,
+  proposalShared,
   proposalWaiting,
   recordChanged,
   setKnown,
@@ -63,7 +58,7 @@ const WAITING_KEY = 'catalog_proposals_waiting_key';
 export class CatalogProposalsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly history: CatalogHistoryService,
+    private readonly writer: CatalogProposalWriterService,
     private readonly readers: CatalogReaderService,
   ) {}
 
@@ -89,15 +84,19 @@ export class CatalogProposalsService {
     // First: what changes meanwhile then comes with the old `updatedAt`.
     const p = await loadProposal(db, id);
     const cls = await loadClass(db, p.classId);
-    const wrong = await loadWrongSet(db, cls.periods, p.configuration);
+    const wrong = await loadWrongSet(db, cls, p.configuration);
     const classes = wrong ? await loadClassesOfSet(db, wrong.id) : [];
+    const runs = wrong ? await loadRunsOfSet(db, wrong.id) : [];
     const existing = await findSetByIds(db, { ...catalogIdsOf(p), ...ids });
+    const reader = await this.readers.of(db, me);
     return {
-      ...toCatalogProposalDTO(p, await this.readers.of(db, me)),
+      ...toCatalogProposalDTO(p, reader),
       currentPeriodId: currentPeriodId(cls),
-      periods: toProposalPeriods(cls),
+      ...toProposalRecord(cls),
       wrongSet: wrong && toCatalogSetDTO(wrong),
       otherClasses: classes.filter((c) => c.id !== cls.id).map(toCatalogSetClassDTO),
+      wrongSetRuns: runs.map((r) => toCatalogRunRefDTO(r, reader)),
+      shared: isShared(p),
       existingSet: isInOwnState(existing) ? toCatalogSetDTO(existing) : null,
     };
   }
@@ -113,25 +112,9 @@ export class CatalogProposalsService {
         const sent = await checkProposal(tx, cls, input);
         const waiting = await findWaiting(tx, cls.id, sent.ids);
         if (waiting) throw proposalWaiting(waiting.id);
-        const { id } = await tx.catalogProposal.create({
-          data: {
-            kind: input.kind,
-            origin: 'classes',
-            classId: cls.id,
-            configurationId: input.wrongConfigurationId,
-            ...sent.ids,
-            notRead: sent.notRead,
-            label: input.label,
-            note: input.note,
-            runId: run.id,
-            runProjectId: run.plan.projectId,
-            ...evidenceCopies(run),
-            createdById: me.id,
-          },
-        });
-        const p = await loadProposal(tx, id);
-        await this.recordProposed(tx, me, cls, p);
-        return p;
+        const { kind, label, note, wrongConfigurationId: wrongSetId } = input;
+        const request = { kind, origin: 'classes', ...sent, label, note, wrongSetId } as const;
+        return this.writer.send(tx, me, cls, run, request);
       }, LONG_TX),
     );
     await notifyProposed(this.prisma.db, me, row);
@@ -150,42 +133,10 @@ export class CatalogProposalsService {
         throw forbidden('Only the person who sent a request can withdraw it');
       }
       assertWaiting(p);
-      const reader = await this.readers.of(tx, me);
-      await endProposal(tx, me, p, reader.timeZone, {
-        status: 'withdrawn',
-        decisionNote: note ?? null,
-      });
-      const row = {
-        ...proposalSubject(p.id, p.class),
-        action: 'withdrawn' as const,
-        before: null,
-        after: proposedValues(p, reader.timeZone),
-      };
-      const summary = `Withdrew a request for class ${p.class.code}`;
-      await this.history.recordChange(tx, me.id, summary, [row], fromProposal(p.id));
-      return toCatalogProposalDTO(await loadProposal(tx, id), reader);
+      if (isShared(p)) throw proposalShared();
+      await this.writer.withdraw(tx, me, p, note ?? null);
+      return toCatalogProposalDTO(await loadProposal(tx, id), await this.readers.of(tx, me));
     });
-  }
-
-  private async recordProposed(
-    tx: Tx,
-    me: AuthUser,
-    cls: ClassOfModelRow,
-    p: ProposalRow,
-  ): Promise<void> {
-    const { timeZone } = await this.readers.of(tx, me);
-    const current = cls.periods.find((period) => period.validTo === null);
-    const before = p.configuration
-      ? catalogSetValues(p.configuration, null)
-      : current && catalogSetValues(current.configuration, dateOnly(current.validFrom));
-    const row = {
-      ...proposalSubject(p.id, cls),
-      action: 'proposed' as const,
-      before: before ?? null,
-      after: proposedValues(p, timeZone),
-    };
-    const summary = `Sent a request for class ${cls.code}`;
-    await this.history.recordChange(tx, me.id, summary, [row], fromProposal(p.id));
   }
 
   /** What the check inside does not see (a writer without `lockSets`) gives the same 409. */
@@ -241,10 +192,10 @@ async function checkProposal(
     throw classRetired(cls.code);
   }
   if (currentPeriodId(cls) !== input.currentPeriodId) throw await setsChanged(db, cls);
-  const wrong = cls.periods.find((p) => p.configurationId === wrongConfigurationId)?.configuration;
+  const wrong = usedSetOf(cls, wrongConfigurationId);
   const typed = catalogIdsOf(input);
   const ids = wrong ? fillNotRead(typed, wrong) : typed;
-  const step = proposalStep(toProposalPeriods(cls), {
+  const step = proposalStep(toProposalRecord(cls), {
     kind,
     ids,
     wrongSetId: wrongConfigurationId,

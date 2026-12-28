@@ -49,10 +49,15 @@ export type ClassOfSetRow = Prisma.CatalogClassGetPayload<{
   include: ReturnType<typeof classOfSetInclude>;
 }>;
 
+/** The classes that have or had the set, also those of which only a run is linked to it. */
+const usesSet = (configurationId: number): Prisma.CatalogClassWhereInput => ({
+  OR: [{ periods: { some: { configurationId } } }, { runs: { some: { configurationId } } }],
+});
+
 /** Every class that has or had the set, by code, each with its periods of this set only. */
 export function loadClassesOfSet(db: Db, configurationId: number): Promise<ClassOfSetRow[]> {
   return db.catalogClass.findMany({
-    where: { periods: { some: { configurationId } } },
+    where: usesSet(configurationId),
     include: classOfSetInclude(configurationId),
     orderBy: { code: 'asc' },
   });
@@ -61,7 +66,7 @@ export function loadClassesOfSet(db: Db, configurationId: number): Promise<Class
 /** Locks every class that has or had the set, with its model. Call it after `lockSets`. */
 export async function lockClassesOfSet(tx: Tx, configurationId: number): Promise<void> {
   const classes = await tx.catalogClass.findMany({
-    where: { periods: { some: { configurationId } } },
+    where: usesSet(configurationId),
     select: { id: true },
   });
   if (classes.length > 0) {

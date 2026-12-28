@@ -32,8 +32,9 @@ export class CatalogSetsService {
     private readonly readers: CatalogReaderService,
   ) {}
 
-  get(id: number): Promise<CatalogSetDetailDTO> {
-    return loadSetDetail(this.prisma.db, id);
+  async get(me: AuthUser, id: number): Promise<CatalogSetDetailDTO> {
+    const db = this.prisma.db;
+    return loadSetDetail(db, id, await this.readers.of(db, me));
   }
 
   /** The first set of a class, or a new one that ends the current one. */
@@ -92,7 +93,7 @@ export class CatalogSetsService {
           first!,
           ...others,
         ]);
-        return loadSetDetail(tx, right.id);
+        return loadSetDetail(tx, right.id, await this.readers.of(tx, me));
       }, LONG_TX),
     );
   }

@@ -144,6 +144,15 @@ export async function lockEditablePlan(tx: Db, planId: number): Promise<TestPlan
   return plan;
 }
 
+/**
+ * Keeps the project as it is until the end of the transaction. The device library locks it before
+ * it writes runs, so a change that locks runs takes this first; else the two could wait for each
+ * other.
+ */
+export async function holdProject(tx: Db, projectId: number): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR KEY SHARE`;
+}
+
 /** Plans move from draft to in progress with their first recorded result. */
 export async function markPlanInProgress(db: Db, planId: number): Promise<void> {
   await db.testPlan.updateMany({

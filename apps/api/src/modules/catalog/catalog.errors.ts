@@ -174,6 +174,12 @@ export const proposalWaiting = (proposalId: number) =>
     proposalId,
   } satisfies CatalogProposalWaitingDetails);
 
+export const proposalShared = () =>
+  conflict(
+    CATALOG_ERRORS.proposalShared,
+    'Somebody else read a unit with these IDs too, so only a lead or manager can end the request',
+  );
+
 export const setKnown = () =>
   unprocessable(CATALOG_ERRORS.setKnown, 'The class uses or used these four IDs already');
 

@@ -18,6 +18,7 @@ import { CatalogModelsController } from './catalog-models.controller.js';
 import { CatalogModelsService } from './catalog-models.service.js';
 import { CatalogProposalDecisionsService } from './catalog-proposal-decisions.service.js';
 import { CatalogProposalsController } from './catalog-proposals.controller.js';
+import { CatalogProposalWriterService } from './catalog-proposal-writer.service.js';
 import { CatalogProposalsService } from './catalog-proposals.service.js';
 import { CatalogReaderService } from './catalog-reader.service.js';
 import { CatalogServerFeaturesController } from './catalog-server-features.controller.js';
@@ -70,6 +71,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogImportsService,
     CatalogHistoryService,
     CatalogReaderService,
+    CatalogProposalWriterService,
     CatalogProposalsService,
     CatalogProposalDecisionsService,
     AppVersionsService,
@@ -77,5 +79,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogServerFeaturesService,
     CatalogServerValuesService,
   ],
+  // For the unit of a run, whose reading can send, join or leave a request.
+  exports: [CatalogProposalWriterService, CatalogReaderService],
 })
 export class CatalogModule {}

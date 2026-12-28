@@ -115,6 +115,7 @@ export function catalogClassRow(
     model: { code: modelCode, retiredAt: null },
     periods: [],
     proposals: [],
+    runs: [],
     _count: { proposals: 0, runs: 0 },
     updatedBy: BOB,
     ...overrides,

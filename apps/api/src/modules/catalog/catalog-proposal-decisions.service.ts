@@ -16,9 +16,10 @@ import { type CatalogChangeRow, fromProposal, proposalSubject } from './catalog-
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { notifyDecided } from './catalog-proposal-notify.js';
 import { assertAsSeen, endProposal, proposedValues } from './catalog-proposal-write.js';
-import { toCatalogProposalDTO, toProposalPeriods } from './catalog-proposal.mapper.js';
+import { toCatalogProposalDTO, toProposalRecord } from './catalog-proposal.mapper.js';
 import { loadProposal, type ProposalRow } from './catalog-proposal.queries.js';
 import { CatalogReaderService } from './catalog-reader.service.js';
+import { linkRunsOfProposal } from './catalog-run-links.js';
 import {
   correctClassConfigurations,
   correctedLabel,
@@ -63,6 +64,7 @@ export class CatalogProposalDecisionsService {
           throw correctionReasonRequired();
         }
         const { set, rows } = await writeApproval(tx, me, p, input);
+        await linkRunsOfProposal(tx, p.id, set);
         const { timeZone } = await this.readers.of(tx, me);
         await endProposal(tx, me, p, timeZone, {
           status: 'approved',
@@ -133,7 +135,7 @@ async function writeApproval(
   if ((current?.id ?? null) !== input.currentPeriodId) throw await setsChanged(tx, cls);
 
   const ids = catalogIdsOf(input);
-  const step = proposalStep(toProposalPeriods(cls), {
+  const step = proposalStep(toProposalRecord(cls), {
     kind: input.kind,
     ids,
     wrongSetId: input.wrongConfigurationId,

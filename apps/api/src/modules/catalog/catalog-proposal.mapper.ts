@@ -5,28 +5,38 @@ import {
   type CatalogIdPlace,
   type CatalogProposalDecisionDTO,
   type CatalogProposalDTO,
+  type ProposalRecord,
 } from '@tmt/shared';
 import { dateOnly, iso } from '../../common/users/user-refs.js';
 import { localDate } from '../reports/report-dates.js';
-import { isSenderHidden, toCatalogEvidenceDTO } from './catalog-evidence.mapper.js';
-import { type EvidenceRow, testedOn } from './catalog-evidence.queries.js';
+import {
+  isSenderHidden,
+  toCatalogEvidenceDTO,
+  toCatalogRunRefDTO,
+} from './catalog-evidence.mapper.js';
+import { testedOn } from './catalog-evidence.queries.js';
 import type { ProposalRow } from './catalog-proposal.queries.js';
 import type { CatalogReader } from './catalog-reader.service.js';
+import { linkedSetsOf } from './catalog-run-links.js';
 import { toCatalogSetClassDTO, toCatalogSetDTO } from './catalog-set.mapper.js';
 import type { ClassRow } from './catalog.queries.js';
+
+/** After the run of the request was read again, the oldest test of those that are left counts. */
+const testOf = (p: ProposalRow): string | null =>
+  p.runLeftAt !== null && p.runs.length > 0 ? dateOnly(p.runs[0]!.run.testedDate) : testedOn(p);
 
 /**
  * The start of the new set that a request asks for: while it waits it follows the test date, then it
  * is what was proposed when it ended. Null for a correction.
  */
 export function startOfProposal(
-  p: EvidenceRow,
+  p: ProposalRow,
   timeZone: string,
   now: Date = new Date(),
 ): string | null {
   if (p.kind === 'id_correction') return null;
   if (p.status !== 'waiting') return dateOnly(p.validFrom);
-  return proposedStart(testedOn(p), {
+  return proposedStart(testOf(p), {
     sentOn: localDate(p.createdAt, timeZone),
     today: localDate(now, timeZone),
   });
@@ -37,6 +47,17 @@ function toRecorded({ kind, status, configuration, class: cls }: ProposalRow) {
   const [current] = cls.periods;
   return status === 'waiting' && current ? toCatalogSetDTO(current.configuration) : null;
 }
+
+/** The run of a waiting correction whose own reading has the wrong ID. */
+const keepsWrongId = ({ kind, status, run, configurationId }: ProposalRow): boolean =>
+  kind === 'id_correction' &&
+  status === 'waiting' &&
+  configurationId !== null &&
+  run?.unit?.configurationId === configurationId;
+
+/** A reading of somebody else belongs to the request: the sender cannot withdraw it. */
+export const isShared = ({ runs, createdById }: Pick<ProposalRow, 'runs' | 'createdById'>) =>
+  runs.some((r) => r.linkedById !== createdById);
 
 function toDecision(p: ProposalRow, senderHidden: boolean): CatalogProposalDecisionDTO | null {
   if (!p.decidedAt) return null;
@@ -72,16 +93,21 @@ export function toCatalogProposalDTO(p: ProposalRow, reader: CatalogReader): Cat
     createdAt: p.createdAt.toISOString(),
     own: p.createdById === reader.userId,
     evidence: toCatalogEvidenceDTO(p, reader),
+    runs: p.runs.map((r) => toCatalogRunRefDTO(r, reader)),
+    runLeftAt: iso(p.runLeftAt),
+    runKeepsId: keepsWrongId(p),
     decision: toDecision(p, senderHidden),
     updatedAt: iso(p.updatedAt)!,
   };
 }
 
-/** The periods of a class, newest first, as `proposalStep` takes them. */
-export const toProposalPeriods = ({ periods }: Pick<ClassRow, 'periods'>) =>
-  periods.map((p) => ({
+/** What is recorded for a class, as `proposalStep` takes it; the periods newest first. */
+export const toProposalRecord = (cls: Pick<ClassRow, 'periods' | 'runs'>): ProposalRecord => ({
+  periods: cls.periods.map((p) => ({
     id: p.id,
     set: toCatalogSetDTO(p.configuration),
     validFrom: dateOnly(p.validFrom),
     validTo: dateOnly(p.validTo),
-  }));
+  })),
+  linkedSets: linkedSetsOf(cls).map(toCatalogSetDTO),
+});

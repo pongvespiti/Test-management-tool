@@ -11,6 +11,7 @@ import {
 } from '../../../test/unit/fixtures.js';
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
 import type { ActivityService } from '../activity/activity.service.js';
+import type { RunUnitsService } from '../run-units/run-units.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { assertAssignee, RunChangesService, runCasesOfRun } from './run-changes.service.js';
 
@@ -25,16 +26,19 @@ describe('RunChangesService', () => {
   let mock: PrismaMock;
   let activity: { log: jest.Mock<ActivityService['log']> };
   let storage: { removeMany: jest.Mock<StorageService['removeMany']> };
+  let units: { copy: jest.Mock<RunUnitsService['copy']> };
   let service: RunChangesService;
 
   beforeEach(() => {
     mock = createPrismaMock();
     activity = { log: jest.fn<ActivityService['log']>().mockResolvedValue(undefined) };
     storage = { removeMany: jest.fn<StorageService['removeMany']>().mockResolvedValue(undefined) };
+    units = { copy: jest.fn<RunUnitsService['copy']>().mockResolvedValue(undefined) };
     service = new RunChangesService(
       mock.prisma,
       activity as unknown as ActivityService,
       storage as unknown as StorageService,
+      units as unknown as RunUnitsService,
     );
     mock.db.testRun.findFirst.mockResolvedValue({ ...runRow(), plan: planRow() } as never);
     mock.db.testPlan.findUnique.mockResolvedValue(planRow());

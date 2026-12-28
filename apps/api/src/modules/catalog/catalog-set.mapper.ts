@@ -1,9 +1,24 @@
 import type { CatalogClass, CatalogConfiguration, CatalogModel } from '@tmt/database';
-import { catalogIdsOf, type CatalogSetClassDTO, type CatalogSetDTO } from '@tmt/shared';
+import {
+  catalogIdsOf,
+  type CatalogSetClassDTO,
+  type CatalogSetDTO,
+  type CatalogUsedSetDTO,
+} from '@tmt/shared';
+import { localDate } from '../reports/report-dates.js';
 
 export function toCatalogSetDTO(set: CatalogConfiguration): CatalogSetDTO {
   return { id: set.id, ...catalogIdsOf(set), label: set.label };
 }
+
+/** With the calendar day it became Final, to compare a test date with. */
+export const toCatalogUsedSetDTO = (
+  set: CatalogConfiguration,
+  timeZone: string,
+): CatalogUsedSetDTO => ({
+  ...toCatalogSetDTO(set),
+  finalisedOn: set.finalisedAt && localDate(set.finalisedAt, timeZone),
+});
 
 type NamedClass = Pick<CatalogClass, 'id' | 'code' | 'modelId' | 'retiredAt'> & {
   size: { size: number };

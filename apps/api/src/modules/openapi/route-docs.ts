@@ -821,6 +821,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'POST /api/v1/projects/{projectId}/plans/{planId}/runs': {
     tag: 'Runs',
     summary: 'Create a run from suite cases (sections, cases, priorities, tags, statuses)',
+    notes:
+      'Optional `unit`: the AC unit that is tested, as in `PUT …/runs/{runId}/configuration`. The run, its unit, the filled environment rows and the request are saved together or not at all, with the same answers when something is missing.',
     success: 201,
     response: 'RunDTO',
   },
@@ -864,6 +866,8 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'POST /api/v1/projects/{projectId}/runs/{runId}/duplicate': {
     tag: 'Runs',
     summary: 'Duplicate a run (same cases, fresh results)',
+    notes:
+      'The class of the unit comes along, its IDs do not: they are offered until somebody confirms them.',
     success: 201,
     response: 'RunDTO',
   },
@@ -889,9 +893,42 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Runs',
     summary: 'Re-run the cases of a run whose result is in `statuses`',
     notes:
-      'Optional `runCaseIds` limits the re-run to those cases; `buildId` is the build to test.',
+      'Optional `runCaseIds` limits the re-run to those cases; `buildId` is the build to test. With `copyEnvironment` the class of the unit comes along, its IDs do not.',
     success: 201,
     response: 'RunDTO',
+  },
+  'GET /api/v1/projects/{projectId}/runs/{runId}/configuration': {
+    tag: 'Runs',
+    summary:
+      'The AC unit that a run tested: IDs as read, the linked set or the request, and its state',
+    notes:
+      'Always 200; without a unit `state` is `not_recorded` and `fromEnvironment` says what the environment names. `offer`: the IDs of the run it was copied from, while nobody confirmed them. `differences`: environment rows that say something else than the reading. Of the request only what you may see of its run is sent.',
+    success: 200,
+    response: 'RunUnitDTO',
+  },
+  'PUT /api/v1/projects/{projectId}/runs/{runId}/configuration': {
+    tag: 'Runs',
+    summary: 'Record or change the unit of a run',
+    notes:
+      'Send `updatedAt` as you saw it, null when the run had no unit; 409 `RUN_UNIT_CHANGED` has the unit as it is now in `details.unit`. An empty ID means not read; `configurationId` alone takes the IDs of that set. IDs that the class uses or used link the run at once. Others join a waiting request with the same IDs or send a new one. 422 `RUN_UNIT_ANSWER_REQUIRED` says in `details.ask` what is missing: `set` (choose one of `details.sets`), `kind` (what happened; a correction also needs `wrongConfigurationId`, the id of `details.recorded`), `label` (Develop or Final). 422 `RUN_UNIT_SET_DIFFERS`: the chosen set does not have the IDs. Empty environment rows that name the unit are filled; signatures are cleared only when a row changed.',
+    success: 200,
+    response: 'RunUnitDTO',
+  },
+  'DELETE /api/v1/projects/{projectId}/runs/{runId}/configuration': {
+    tag: 'Runs',
+    summary: 'Remove the unit of a run that tested none',
+    notes:
+      'Empties the environment rows that TMT filled in. A waiting request that no other run belongs to is withdrawn.',
+    success: 200,
+    response: 'RunUnitDTO',
+  },
+  'GET /api/v1/projects/{projectId}/plans/{planId}/unit-check': {
+    tag: 'Runs',
+    summary: 'Runs whose unit cannot be put right after the plan is completed',
+    notes:
+      'In the order of the plan, each with its `reason`. A run without a unit is named only when another run of the plan has one. It is a warning: the plan can be completed.',
+    success: 200,
+    response: 'RunUnitCheckDTO',
   },
   'GET /api/v1/projects/{projectId}/topics': {
     tag: 'Runs',
@@ -1884,7 +1921,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'One set of SW/EEPROM IDs with the classes that use it now and those that used it',
     notes:
-      'With its change points. `finalisedAt` and no change point: nothing changed in the unit. No `finalisedAt`: nobody reviewed what changed.',
+      'With its change points. `finalisedAt` and no change point: nothing changed in the unit. No `finalisedAt`: nobody reviewed what changed. `runs`: the test runs linked to it, which a correction of their class moves; `place` is null when you may not see where a run is.',
     success: 200,
     response: 'CatalogSetDetailDTO',
   },
@@ -1892,7 +1929,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Put a wrong SW/EEPROM ID or start date right',
     notes:
-      'Changes every period of the classes in `classIds` that has this set; other classes keep it. `period` gives one of these periods another start and moves the end of the one before it. Answers with the right set. 409 `CATALOG_SET_LABEL` names the label the right set has: send it as `label` to accept it. A right set that is new, or that was itself corrected away, takes the label, the review and copies of the change points of the wrong one; a set that is in use keeps its own.',
+      'Changes every period of the classes in `classIds` that has this set; other classes keep it. `period` gives one of these periods another start and moves the end of the one before it. Answers with the right set. 409 `CATALOG_SET_LABEL` names the label the right set has: send it as `label` to accept it. A right set that is new, or that was itself corrected away, takes the label, the review and copies of the change points of the wrong one; a set that is in use keeps its own. The runs of the chosen classes that are linked to the wrong set move to the right one, in every project and also in completed plans; the IDs read in them stay. A class of which only runs have the wrong set can be corrected too.',
     success: 200,
     response: 'CatalogSetDetailDTO',
   },
@@ -2214,7 +2251,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'One request with what is recorded for the class now',
     notes:
-      'Everything that says what an approval does: the periods of the class, the set that a correction would put right, the other classes that have it, and `existingSet`, the set that has the proposed IDs already. Send all four IDs in the query to look up `existingSet` for others. The same values are left out as in the list.',
+      'Everything that says what an approval does: the periods of the class, the set that a correction would put right, the other classes that have it, and `existingSet`, the set that has the proposed IDs already. Send all four IDs in the query to look up `existingSet` for others. The same values are left out as in the list. `runs`: the runs that an approval links; `wrongSetRuns`: those that a correction moves; `linkedSets`: sets that only runs of the class still have, which count as used.',
     success: 200,
     response: 'CatalogProposalDetailDTO',
   },
@@ -2229,6 +2266,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'POST /api/v1/catalog/proposals/{proposalId}/withdraw': {
     tag: 'Product catalog',
     summary: 'Withdraw a request you sent, while it waits',
+    notes: '409 `CATALOG_PROPOSAL_SHARED`: somebody else read a unit with these IDs too.',
     success: 200,
     response: 'CatalogProposalDTO',
   },
@@ -2236,7 +2274,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Approve a request, with changes if needed',
     notes:
-      'Saves the kind, IDs, label, start and classes that you send; the request keeps what was asked for. A new set needs `validFrom`, a correction `wrongConfigurationId`, and a `note` when the request has none. When the class has the set already, nothing in the catalog changes. The label is used only for IDs that no set has yet; it never refuses an approval. 409 `CATALOG_CHANGED` with who and when: the request was decided, or the class has another set now. 409 `CATALOG_PERIOD_OVERLAP`: the start is before that of the current set.',
+      'Saves the kind, IDs, label, start and classes that you send; the request keeps what was asked for. A new set needs `validFrom`, a correction `wrongConfigurationId`, and a `note` when the request has none. When the class has the set already, nothing in the catalog changes. The label is used only for IDs that no set has yet; it never refuses an approval. 409 `CATALOG_CHANGED` with who and when: the request was decided, or the class has another set now. 409 `CATALOG_PERIOD_OVERLAP`: the start is before that of the current set. Every run whose reading belongs to the request is linked to the set, also in a completed plan; nothing else of the run changes.',
     success: 200,
     response: 'CatalogProposalDTO',
   },

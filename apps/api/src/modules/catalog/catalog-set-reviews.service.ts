@@ -26,6 +26,8 @@ import {
 } from './catalog-change-points.queries.js';
 import { namedClasses, reviewRows, type ReviewAction } from './catalog-change-rows.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+import { CatalogReaderService } from './catalog-reader.service.js';
+import { lowerRunLabels } from './catalog-run-links.js';
 import { setsChanged } from './catalog-set-conflicts.js';
 import { loadSetDetail } from './catalog-set-detail.js';
 import {
@@ -72,6 +74,7 @@ export class CatalogSetReviewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly history: CatalogHistoryService,
+    private readonly readers: CatalogReaderService,
   ) {}
 
   finalise(
@@ -119,7 +122,7 @@ export class CatalogSetReviewsService {
     });
   }
 
-  /** Also for a set that was recorded as Final and never reviewed. */
+  /** Also for a set that was recorded as Final and never reviewed. Its Final runs become Develop. */
   reopen(
     me: AuthUser,
     id: number,
@@ -128,6 +131,7 @@ export class CatalogSetReviewsService {
     return this.inChange(me, id, updatedAt, async (tx, open) => {
       if (open.set.label === 'develop') throw setNotFinal();
       await withdrawPoints(tx, open, id);
+      await lowerRunLabels(tx, id);
       await this.save(tx, open, {
         action: 'reopened',
         summary: (classes) => `Changed the SW/EEPROM IDs of ${classes} back to Develop`,
@@ -156,7 +160,7 @@ export class CatalogSetReviewsService {
       const classes = await loadClassesOfSet(tx, id);
       const points = await loadChangePoints(tx, id);
       await change(tx, { set, classes, points, userId: me.id, at: new Date() });
-      return loadSetDetail(tx, id);
+      return loadSetDetail(tx, id, await this.readers.of(tx, me));
     }, LONG_TX);
   }
 

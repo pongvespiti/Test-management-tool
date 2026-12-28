@@ -4,6 +4,7 @@ import { dateOnly } from '../../common/users/user-refs.js';
 import type { Db, Tx } from '../../prisma/prisma.service.js';
 
 const EVIDENCE_RUN_INCLUDE = {
+  unit: { select: { configurationId: true } },
   plan: {
     select: {
       docNo: true,
@@ -63,11 +64,17 @@ export function loadEvidenceRun(db: Db, id: number): Promise<EvidenceRunRow | nu
 
 /**
  * Before runs are deleted: writes what their requests keep of them. It also changes `updatedAt` of
- * the requests, so that a person who decides sees that the run is gone. Call it under `lockSets`.
+ * the requests, those that a run only joined too, so that a person who decides sees that the run is
+ * gone. Call it under `lockSets`.
  */
 export async function keepEvidence(tx: Tx, runIds: readonly number[]): Promise<void> {
+  const ids = [...runIds];
+  await tx.catalogProposal.updateMany({
+    where: { status: 'waiting', runs: { some: { runId: { in: ids } } } },
+    data: { updatedAt: new Date() },
+  });
   const runs = await tx.testRun.findMany({
-    where: { id: { in: [...runIds] }, catalogProposals: { some: {} } },
+    where: { id: { in: ids }, catalogProposals: { some: {} } },
     include: EVIDENCE_RUN_INCLUDE,
   });
   for (const run of runs) {

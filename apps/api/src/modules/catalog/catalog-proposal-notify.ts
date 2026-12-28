@@ -47,37 +47,53 @@ export async function notifyProposed(db: Db, me: AuthUser, p: ProposalRow): Prom
   );
 }
 
-/** Tells the sender how the request ended, with the reason. */
+/** Who read a unit in one of the runs of the request, each with one of these runs. */
+const readersOf = (p: ProposalRow): Map<number, ProposalRow['runs'][number]> =>
+  new Map(p.runs.flatMap((r) => (r.linkedById === null ? [] : [[r.linkedById, r] as const])));
+
+/**
+ * Tells the sender how the request ended, with the reason, and everybody else who read a unit with
+ * these IDs: without the reason, which they may not be allowed to see, and with their own run.
+ */
 export async function notifyDecided(db: Db, me: AuthUser, p: ProposalRow): Promise<void> {
-  const sender =
-    p.createdById === null
-      ? null
-      : await db.user.findFirst({
-          where: { id: p.createdById, isActive: true, isTechnician: false },
-          select: { id: true, memberships: { select: { projectId: true } } },
-        });
-  if (!sender) return;
-  const isMember = sender.memberships.some((m) => m.projectId === p.runProjectId);
+  const readers = readersOf(p);
+  const users = await db.user.findMany({
+    where: {
+      id: { in: [...readers.keys(), ...(p.createdById === null ? [] : [p.createdById])] },
+      isActive: true,
+      isTechnician: false,
+    },
+    select: { id: true, isAdmin: true, memberships: { select: { projectId: true } } },
+  });
   const key =
     p.status === 'approved'
       ? ('catalog_proposal_approved' as const)
       : ('catalog_proposal_rejected' as const);
+  const notice = { title: { key, vars: varsOf(me, p) } };
   await notifyUsers(
     db,
-    [
-      {
-        userId: sender.id,
-        // A sender who left the project cannot open its bell.
-        projectId: isMember ? p.runProjectId : null,
-        kind: 'catalog_proposal_decided',
-        message: {
-          title: { key, vars: varsOf(me, p) },
-          body: p.decisionNote === null ? null : textMessage(p.decisionNote),
-        },
-        link: linkOf(p),
+    users.flatMap(({ id: userId, isAdmin, memberships }) => {
+      const isMember = (projectId: number | null) =>
+        memberships.some((m) => m.projectId === projectId);
+      const common = {
+        userId,
+        kind: 'catalog_proposal_decided' as const,
         dedupeKey: `catalog_proposal_decided:${p.id}`,
-      },
-    ],
+      };
+      if (userId === p.createdById) {
+        const body = p.decisionNote === null ? null : textMessage(p.decisionNote);
+        // A sender who left the project cannot open its bell.
+        const projectId = isMember(p.runProjectId) ? p.runProjectId : null;
+        return [{ ...common, projectId, message: { ...notice, body }, link: linkOf(p) }];
+      }
+      const { run } = readers.get(userId)!;
+      const { projectId } = run.plan;
+      if (!isAdmin && !isMember(projectId)) return [];
+      const link = `/projects/${projectId}/runs/${run.id}`;
+      return [
+        { ...common, projectId: isMember(projectId) ? projectId : null, message: notice, link },
+      ];
+    }),
     me.id,
   );
 }

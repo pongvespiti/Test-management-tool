@@ -5,6 +5,7 @@ import {
   catalogClassRow,
   catalogFunctionRow,
   catalogHistoryMock,
+  catalogReadersMock,
   catalogSetRow,
 } from '../../../test/unit/catalog-fixtures.js';
 import { authUser } from '../../../test/unit/fixtures.js';
@@ -53,7 +54,7 @@ describe('CatalogSetReviewsService', () => {
   beforeEach(() => {
     mock = createPrismaMock();
     changes = catalogHistoryMock();
-    service = new CatalogSetReviewsService(mock.prisma, changes.history);
+    service = new CatalogSetReviewsService(mock.prisma, changes.history, catalogReadersMock());
     stored();
     mock.db.catalogClass.findMany.mockResolvedValue([
       { ...catalogClassRow(25), periods: [{ validTo: null }] },

@@ -235,6 +235,7 @@ describe('Change to Final', () => {
         ...ids,
         label: 'final',
         finalisedAt: set.finalisedAt,
+        finalisedOn: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
         changePointCounts: { test_again: 1, no_new_test: 1 },
       });
     }

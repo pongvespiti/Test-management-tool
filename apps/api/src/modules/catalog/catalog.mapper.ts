@@ -17,34 +17,50 @@ import { dateOnly, iso } from '../../common/users/user-refs.js';
 import { toCatalogAppSupportDTO } from './app-version.mapper.js';
 import { changePointCounts, toCatalogChangePointDTO } from './catalog-change-point.mapper.js';
 import type { ChangePointRow } from './catalog-change-points.queries.js';
-import { toCatalogProposalRefDTO } from './catalog-evidence.mapper.js';
+import { toCatalogProposalRefDTO, toCatalogRunRefDTO } from './catalog-evidence.mapper.js';
 import type { HistoryRow } from './catalog-history.queries.js';
 import { toCatalogProposalDTO } from './catalog-proposal.mapper.js';
 import type { CatalogReader } from './catalog-reader.service.js';
-import { toCatalogSetClassDTO, toCatalogSetDTO } from './catalog-set.mapper.js';
+import { linkedSetsOf, type RunRefRow } from './catalog-run-links.js';
+import {
+  toCatalogSetClassDTO,
+  toCatalogSetDTO,
+  toCatalogUsedSetDTO,
+} from './catalog-set.mapper.js';
 import type { ClassOfSetRow, ReviewedSetRow } from './catalog-sets.queries.js';
 import { classUses } from './catalog-usage.js';
 import type { ClassRow, ModelDetailRow, ModelRow, PeriodRow, SizeRow } from './catalog.queries.js';
 
-function toCatalogPeriodSetDTO(set: PeriodRow['configuration']): CatalogPeriodSetDTO {
+function toCatalogPeriodSetDTO(
+  set: PeriodRow['configuration'],
+  timeZone: string,
+): CatalogPeriodSetDTO {
   return {
-    ...toCatalogSetDTO(set),
+    ...toCatalogUsedSetDTO(set, timeZone),
     finalisedAt: iso(set.finalisedAt),
     changePointCounts: changePointCounts(set.changePoints),
   };
 }
 
-/** `classes`: all that have or had the set; `points`: those that are not withdrawn, in order. */
+interface SetUses {
+  /** All that have or had the set. */
+  classes: readonly ClassOfSetRow[];
+  /** Those that are not withdrawn, in order. */
+  points: readonly ChangePointRow[];
+  runs: readonly RunRefRow[];
+}
+
 export function toCatalogSetDetailDTO(
   set: ReviewedSetRow,
-  classes: readonly ClassOfSetRow[],
-  points: readonly ChangePointRow[],
+  { classes, points, runs }: SetUses,
+  reader: CatalogReader,
 ): CatalogSetDetailDTO {
   const usesItNow = (c: ClassOfSetRow) => c.periods.some((p) => p.validTo === null);
   return {
     ...toCatalogSetDTO(set),
     currentClasses: classes.filter(usesItNow).map(toCatalogSetClassDTO),
     pastClasses: classes.filter((c) => !usesItNow(c)).map(toCatalogSetClassDTO),
+    runs: runs.map((r) => toCatalogRunRefDTO(r, reader)),
     finalisedAt: iso(set.finalisedAt),
     finalisedBy: set.finalisedBy,
     changePoints: points.map(toCatalogChangePointDTO),
@@ -59,7 +75,7 @@ const toImportRef = (i: CatalogImportRefDTO | null): CatalogImportRefDTO | null 
 export function toCatalogPeriodDTO(p: PeriodRow, reader: CatalogReader): CatalogPeriodDTO {
   return {
     id: p.id,
-    set: toCatalogPeriodSetDTO(p.configuration),
+    set: toCatalogPeriodSetDTO(p.configuration, reader.timeZone),
     validFrom: dateOnly(p.validFrom),
     validTo: dateOnly(p.validTo),
     source: p.source,
@@ -123,6 +139,7 @@ export function toCatalogClassDTO(c: ClassRow, reader: CatalogReader): CatalogCl
     ...toClassRef(c),
     modelId: c.modelId,
     periods: c.periods.map((p) => toCatalogPeriodDTO(p, reader)),
+    linkedSets: linkedSetsOf(c).map((set) => toCatalogUsedSetDTO(set, reader.timeZone)),
     waiting: c.proposals.map((p) => toCatalogProposalDTO(p, reader)),
     canDelete: classUses(c) === 0,
     createdAt: c.createdAt.toISOString(),

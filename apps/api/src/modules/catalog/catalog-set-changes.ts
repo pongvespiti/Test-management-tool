@@ -25,6 +25,7 @@ import {
   TYPED,
 } from './catalog-change-rows.js';
 import { savePeriods, storedPeriods } from './catalog-periods.js';
+import { hasRunsOf, moveRuns } from './catalog-run-links.js';
 import { labelRefused, planRefused, setsChanged } from './catalog-set-conflicts.js';
 import { findSetByIds } from './catalog-sets.queries.js';
 import { nothingToCorrect } from './catalog.errors.js';
@@ -80,7 +81,7 @@ type Correction = Omit<CorrectCatalogSetInput, 'classIds' | 'reason'> &
 
 /**
  * Every period of `classes` with the `wrong` set gets the right one, and one period perhaps
- * another start. Returns the right set and a history row for each class that changed, then those of
+ * another start. The runs of the classes move with it, also when no period has the wrong set. Returns the right set and a history row for each class that changed, then those of
  * what a corrected-away record lost. After the last correction of the operation, call `linkWhenUnused`.
  */
 export async function correctClassConfigurations(
@@ -94,7 +95,12 @@ export async function correctClassConfigurations(
   const ids = catalogIdsOf(typed);
   const existing = await findSetByIds(tx, ids);
   const changes: { cls: ClassOfModelRow; periods: CatalogPeriodSpan[] }[] = [];
+  const isOther = existing?.id !== wrong.id;
   for (const cls of classes) {
+    if (isOther && !hasSet(cls, wrong.id) && hasRunsOf(cls, wrong.id)) {
+      changes.push({ cls, periods: storedPeriods(cls) });
+      continue;
+    }
     const periods = await correctedPeriods(tx, cls, wrong.id, existing?.id ?? null, period);
     if (catalogPeriodWrites(storedPeriods(cls), periods).length > 0) changes.push({ cls, periods });
   }
@@ -113,6 +119,8 @@ export async function correctClassConfigurations(
   for (const { cls, periods } of changes) {
     await savePeriods(tx, userId, cls, periods, right.id, origin);
   }
+  const changedIds = changes.map(({ cls }) => cls.id);
+  await moveRuns(tx, userId, changedIds, wrong.id, right);
   const rows = changes.map(({ cls }) => correctedRow(cls, wrong, right, reason, period));
   const given = changes.map(({ cls }) => cls);
   return {
@@ -175,6 +183,9 @@ const losesState = (old: Reviewed, label: CatalogSetLabel): boolean =>
   old.label !== label || old.finalisedAt !== null;
 
 const hasPeriod = (cls: ClassOfModelRow, id: number) => cls.periods.some((p) => p.id === id);
+
+const hasSet = (cls: ClassOfModelRow, configurationId: number) =>
+  cls.periods.some((p) => p.configurationId === configurationId);
 
 async function correctedPeriods(
   tx: Tx,
@@ -247,8 +258,8 @@ async function startAnew(
 }
 
 /**
- * Marks the wrong set as corrected away, pointing at the right one, when no period of any class has
- * it. Not between the corrections of one operation: a set can get a class back from the next one.
+ * Marks the wrong set as corrected away, pointing at the right one, when no period of any class and
+ * no run has it. Not between the corrections of one operation: a set can get a class back from the next one.
  */
 export async function linkWhenUnused(
   tx: Tx,
@@ -257,17 +268,36 @@ export async function linkWhenUnused(
   rightId: number,
 ): Promise<void> {
   if (rightId === wrongId) return;
-  const used = await tx.catalogClassConfiguration.count({ where: { configurationId: wrongId } });
-  if (used > 0) return;
+  const where = { configurationId: wrongId };
+  if ((await tx.catalogClassConfiguration.count({ where })) > 0) return;
+  if ((await tx.runConfiguration.count({ where })) > 0) return;
   await tx.catalogConfiguration.update({
     where: { id: wrongId },
     data: { correctedToId: rightId, updatedById: userId },
   });
 }
 
+function correctedValues(
+  wrong: CatalogConfiguration,
+  right: CatalogConfiguration,
+  start: { before: string | null; after: string | null } | undefined,
+): Pick<CatalogChangeRow, 'before' | 'after'> {
+  if (start) {
+    return {
+      before: catalogSetValues(wrong, start.before),
+      after: catalogSetValues(right, start.after),
+    };
+  }
+  return {
+    before: { ...catalogIdsOf(wrong), label: wrong.label },
+    after: { ...catalogIdsOf(right), label: right.label },
+  };
+}
+
 /**
  * One row per class, also when several of its periods had the wrong set. The start is that of the
- * period in the request, else of the newest one, as the person sees it: before neighbours join.
+ * period in the request, else of the newest one, as the person sees it: before neighbours join. There
+ * is none when only runs of the class had the wrong set.
  */
 function correctedRow(
   cls: ClassOfModelRow,
@@ -277,13 +307,18 @@ function correctedRow(
   period: Correction['period'],
 ): CatalogChangeRow {
   const named = cls.periods.find((p) => p.id === period?.id);
-  const shown = named ?? cls.periods.find((p) => p.configurationId === wrong.id)!;
-  const start = dateOnly(shown.validFrom);
+  const shown = named ?? cls.periods.find((p) => p.configurationId === wrong.id);
   return {
     ...classSubject(cls, cls.model.code),
     action: 'corrected',
-    before: catalogSetValues(wrong, start),
-    after: catalogSetValues(right, period && named ? period.validFrom : start),
+    ...correctedValues(
+      wrong,
+      right,
+      shown && {
+        before: dateOnly(shown.validFrom),
+        after: period && named ? period.validFrom : dateOnly(shown.validFrom),
+      },
+    ),
     reason,
   };
 }

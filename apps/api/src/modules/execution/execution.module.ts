@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DimensionsModule } from '../dimensions/dimensions.module.js';
+import { RunUnitsModule } from '../run-units/run-units.module.js';
 import { PlansController } from './plans.controller.js';
 import { PlansService } from './plans.service.js';
 import { ResultsController } from './results.controller.js';
@@ -21,7 +22,7 @@ import { TopicSummaryService } from './topic-summary.service.js';
  * the run report (JSON + Excel). Shared read helpers live in `execution.queries.ts`.
  */
 @Module({
-  imports: [DimensionsModule],
+  imports: [DimensionsModule, RunUnitsModule],
   controllers: [
     PlansController,
     TopicSummaryController,
