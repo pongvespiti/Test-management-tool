@@ -109,8 +109,8 @@ export function moveText(
 }
 
 /**
- * What a choice does to a model, in words. Whether a plan is the first one is known only from the
- * history of the model, so a new plan reads "Planned for 1.1.8" here.
+ * What a choice does to a model, in words. Only the history of a model knows whether a plan is its
+ * first one, so every plan that is not a move reads "New plan" here.
  */
 export function effectText(
   support: CatalogAppSupportDTO | null,
@@ -136,7 +136,5 @@ export function effectText(
       break;
   }
   if (choice.state?.status === 'not_planned') return t('Set to Not planned');
-  return choice.state?.status === 'planned'
-    ? t('Planned for {version}', { version: choice.version?.name })
-    : t('Set to Supported');
+  return choice.state?.status === 'planned' ? t('New plan') : t('Set to Supported');
 }

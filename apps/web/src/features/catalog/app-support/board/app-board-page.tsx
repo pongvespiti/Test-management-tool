@@ -120,7 +120,7 @@ function BoardCard({
     );
   const found = columns.reduce((sum, c) => sum + c.models.length, 0);
   return (
-    <Card className="gap-0 overflow-hidden py-0 lg:h-[max(420px,calc(100dvh-172px))]">
+    <Card className="gap-0 overflow-hidden py-0 lg:h-[max(420px,calc(100dvh-184px))]">
       <AppBoardFilterBar models={inUse} statuses={statuses} state={state} />
       {canEdit && selected.length > 0 && (
         <ModelSelectionBar count={selected.length} hidden={hidden} onClear={clear}>

@@ -79,8 +79,8 @@ describe('Set app support of several models', () => {
     await pick(page, 'Planned for 1.1.8');
     expect(rows()).toEqual([
       ['ACA**H', 'Planned for 1.1.9', 'Planned for 1.1.8', 'Moved earlier'],
-      ['ACB**H', 'Not set', 'Planned for 1.1.8', 'Planned for 1.1.8'],
-      ['ACD**H', 'Supported since 1.1.7', 'Planned for 1.1.8', 'Planned for 1.1.8'],
+      ['ACB**H', 'Not set', 'Planned for 1.1.8', 'New plan'],
+      ['ACD**H', 'Supported since 1.1.7', 'Planned for 1.1.8', 'New plan'],
     ]);
     // The one that is there already is folded, with its count.
     expect(screen.queryByText('ACC**H')).not.toBeInTheDocument();

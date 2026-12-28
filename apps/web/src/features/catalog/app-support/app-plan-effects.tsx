@@ -18,8 +18,8 @@ import { choiceText, effectText, supportState, type PlanChoice } from './app-pla
 import { supportText } from './app-support-texts';
 import type { PlanModel } from './use-app-plan';
 
-const HEAD = 'px-3 first:pl-0 last:pr-0';
-const CELL = 'px-3 py-2 align-top whitespace-normal first:pl-0 last:pr-0';
+const HEAD = 'px-3';
+const CELL = 'px-3 py-2 align-top whitespace-normal';
 
 /** What the chosen plan does to each model, before it is saved; those it leaves alone are folded. */
 export function AppPlanEffects({
