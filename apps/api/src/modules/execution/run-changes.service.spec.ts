@@ -159,6 +159,8 @@ describe('RunChangesService', () => {
         sourceRunId: 3,
         environment: [{ label: 'OS', value: '' }],
       });
+      // The unit comes along only with the environment.
+      expect(units.copy).not.toHaveBeenCalled();
       expect(
         (
           mock.db.runCase.createManyAndReturn.mock.calls[0]![0]!.data as {

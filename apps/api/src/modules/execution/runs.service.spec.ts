@@ -201,5 +201,8 @@ describe('RunsService', () => {
       summary: 'Duplicated run KR_01 as DUP in 26TR-TEAM-10-001',
       data: { sourceRunId: 3 },
     });
+    expect(units.copy.mock.calls.map((call) => call.slice(1))).toEqual([
+      [me, 3, expect.any(Number)],
+    ]);
   });
 });

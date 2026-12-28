@@ -1,7 +1,7 @@
 /** Requests that a reading sends, joins and leaves, copies of runs, and who sees what of them. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import type { CatalogRunRefDTO, RunDTO } from '@tmt/shared';
-import { queued } from './catalog-helpers.js';
+import { details, queued } from './catalog-helpers.js';
 import { HIDDEN, ids, PROPOSALS, shownOf } from './catalog-proposal-helpers.js';
 import { tokenClient, type ServerClass } from './catalog-server-helpers.js';
 import { anon, API, errorCode, expectBody } from './helpers.js';
@@ -230,6 +230,33 @@ describe('leaving a request', () => {
     expect(again.state).toBe('waiting');
     expect(again.proposal!.id).not.toBe(id);
   });
+});
+
+describe('an editor that was open', () => {
+  it.each(['approval', 'withdrawal', 'correction'] as const)(
+    'before an %s answers 409 with the new state',
+    async (change) => {
+      const a = await run();
+      const seen =
+        change === 'correction' ? await c.read(a, c25, NOW) : await c.read(a, c25, NEXT, isNew);
+      if (change === 'approval') await c.approve(seen.proposal!.id);
+      if (change === 'withdrawal') expectBody(await withdraw(seen.proposal!.id), 200);
+      if (change === 'correction') {
+        const body = { ...NEXT, classIds: [c25.id], reason: 'Digits swapped.' };
+        const url = `/catalog/configurations/${seen.set!.id}/correct`;
+        expectBody(await c.as.lead.post(url, body), 200);
+      }
+      const unit = { ...NOW, classId: c25.id };
+      const res = await c.as.tester.put(await c.unitUrl(a), { unit, updatedAt: seen.updatedAt });
+      expect([res.status, errorCode(res)]).toEqual([409, 'RUN_UNIT_CHANGED']);
+      const state = {
+        approval: 'approved',
+        withdrawal: 'withdrawn',
+        correction: 'corrected_later',
+      };
+      expect(details(res)).toMatchObject({ unit: { state: state[change] } });
+    },
+  );
 });
 
 describe('a copied run', () => {

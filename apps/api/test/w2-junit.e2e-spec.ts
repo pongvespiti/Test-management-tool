@@ -129,6 +129,7 @@ describe('POST runs/:runId/junit', () => {
     expect(res.dryRun).toBe(false);
     expect(res.importId).toEqual(expect.any(Number));
     expect(res.fileName).toBe('pytest.xml');
+    expect(await t.prisma.db.runConfiguration.count()).toBe(0);
     expect(res.counts).toMatchObject({ ok: 1, ng: 2, nt: 1, untested: 0 });
     expect(res.items.map((i) => [i.displayId, i.previous, i.status, i.tests, i.created])).toEqual([
       [cases.c1!.displayId, 'untested', 'ok', 1, false],
