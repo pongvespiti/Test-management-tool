@@ -68,6 +68,7 @@ export * from './dto-catalog-app';
 export * from './schemas/catalog-app';
 export * from './logic/catalog/app-versions';
 export * from './logic/catalog/app-support';
+export * from './logic/catalog/app-board';
 export * from './logic/catalog/app-history';
 export * from './dto-catalog-import';
 export * from './schemas/catalog-import';

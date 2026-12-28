@@ -1,7 +1,9 @@
 import type { CatalogMarketStatus } from '../../enums';
 import type { CatalogModelDTO } from '../../dto';
+import { appSupportChoice, appSupportCounts, type CatalogAppChoice } from './app-support';
 import { catalogCodeKey, CATALOG_SIZE_MARK } from './codes';
 import {
+  catalogIdCounts,
   classesInUse,
   matchCatalogIds,
   modelMissesIds,
@@ -20,6 +22,8 @@ export interface CatalogModelFilter {
   view: CatalogQuickView;
   /** Market status of the model; empty = every status. */
   marketStatuses: readonly CatalogMarketStatus[];
+  /** Place in the app support plan (`appSupportChoice`); empty = every one. */
+  appSupports: readonly CatalogAppChoice[];
   /** Part of an SW or EEPROM ID of a current set (`matchCatalogIds`); empty = no filter. */
   ids: string;
   /** A model fits when it is sold in one of these; empty = every market. */
@@ -34,6 +38,7 @@ export const DEFAULT_CATALOG_MODEL_FILTER: CatalogModelFilter = {
   q: '',
   view: 'all',
   marketStatuses: [],
+  appSupports: [],
   ids: '',
   markets: [],
   gen: null,
@@ -42,9 +47,23 @@ export const DEFAULT_CATALOG_MODEL_FILTER: CatalogModelFilter = {
 
 export type CatalogFilterRow = Pick<
   CatalogModelDTO,
-  'code' | 'remark' | 'markets' | 'gen' | 'marketStatus' | 'retiredAt'
+  'code' | 'remark' | 'markets' | 'gen' | 'marketStatus' | 'retiredAt' | 'appSupport'
 > &
   CatalogModelIds<CatalogClassIds & { code: string }>;
+
+/** The filters that AC models and the App support plan share. */
+export type CatalogTraitFilter = Pick<CatalogModelFilter, 'markets' | 'marketStatuses' | 'gen'>;
+
+export function matchesCatalogTraits(
+  model: Pick<CatalogModelDTO, 'markets' | 'marketStatus' | 'gen'>,
+  filter: CatalogTraitFilter,
+): boolean {
+  return (
+    (filter.gen === null || model.gen === filter.gen) &&
+    (filter.markets.length === 0 || filter.markets.some((m) => model.markets.includes(m))) &&
+    (filter.marketStatuses.length === 0 || filter.marketStatuses.includes(model.marketStatus))
+  );
+}
 
 /** A search of model codes, with or without `-` and `/`; an empty text matches every code. */
 export function matchesCatalogCode(code: string, q: string): boolean {
@@ -79,9 +98,9 @@ function matchesText(model: CatalogFilterRow, q: string): boolean {
 function matchesFilters(model: CatalogFilterRow, filter: CatalogModelFilter): boolean {
   return (
     (model.retiredAt !== null) === filter.retired &&
-    (filter.gen === null || model.gen === filter.gen) &&
-    (filter.markets.length === 0 || filter.markets.some((m) => model.markets.includes(m))) &&
-    (filter.marketStatuses.length === 0 || filter.marketStatuses.includes(model.marketStatus)) &&
+    matchesCatalogTraits(model, filter) &&
+    (filter.appSupports.length === 0 ||
+      filter.appSupports.includes(appSupportChoice(model.appSupport))) &&
     (normalizeCatalogId(filter.ids) === '' || matchCatalogIds(model, filter.ids).length > 0) &&
     matchesText(model, filter.q)
   );
@@ -103,4 +122,25 @@ export function catalogQuickViewCounts(
 ): Record<CatalogQuickView, number> {
   const rows = models.filter((m) => matchesFilters(m, filter));
   return { all: rows.length, ids_missing: rows.filter(modelMissesIds).length };
+}
+
+export interface CatalogModelTotals {
+  /** Models by their place in the app support plan. */
+  appSupport: Record<CatalogAppChoice, number>;
+  /** Classes: all, with all four IDs, with some, with none. */
+  ids: { total: number; complete: number; partial: number; none: number };
+}
+
+/** The summary strip of AC models: models and classes in use, whatever the filters are. */
+export function catalogModelTotals(models: readonly CatalogFilterRow[]): CatalogModelTotals {
+  const inUse = models.filter((m) => m.retiredAt === null);
+  const ids = { total: 0, complete: 0, partial: 0, none: 0 };
+  for (const model of inUse) {
+    const { total, complete, none } = catalogIdCounts(model);
+    ids.total += total;
+    ids.complete += complete;
+    ids.none += none;
+    ids.partial += total - complete - none;
+  }
+  return { appSupport: appSupportCounts(inUse), ids };
 }

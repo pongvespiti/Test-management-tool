@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   appSupportChange,
   appSupportChoices,
+  appSupportChoicesForAll,
   appSupportFace,
   appSupportNeedsReason,
   appSupportVersionError,
@@ -133,6 +134,22 @@ describe('appSupportChoices', () => {
       supported: [1, 2],
     });
     expect(ids(appSupportChoices(planned(5), list)).supported).toEqual([5, 1, 2]);
+  });
+});
+
+describe('appSupportChoicesForAll', () => {
+  const choices = (...currents: AppSupportState[]) => ids(appSupportChoicesForAll(currents, list));
+
+  it('is that of one model when there is one, and of Not set when there is none', () => {
+    expect(choices(planned(5))).toEqual(ids(appSupportChoices(planned(5), list)));
+    expect(choices()).toEqual(ids(appSupportChoices(notSet, list)));
+  });
+
+  it('offers only what every model can take', () => {
+    const usual = { planned: [3, 4], supported: [1, 2] };
+    expect(choices(planned(2), planned(5), supported(5))).toEqual(usual);
+    expect(choices(planned(2), planned(3))).toEqual(usual);
+    expect(choices(planned(5), planned(5)).supported).toEqual([5, 1, 2]);
   });
 });
 

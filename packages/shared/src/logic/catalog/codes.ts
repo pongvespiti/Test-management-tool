@@ -31,3 +31,12 @@ export function catalogClassCode(modelCode: string, size: number): string {
 export function catalogRefNo(n: number): string {
   return `FAM-${String(n).padStart(2, '0')}`;
 }
+
+// One collator for all: `localeCompare` is slow with a thousand units.
+const collator = new Intl.Collator('en', { numeric: true });
+
+/** The order of codes and IDs in every list: numbers in them by their value. */
+export const compareCatalogText = (a: string, b: string): number => collator.compare(a, b);
+
+export const compareCatalogCodes = (a: { code: string }, b: { code: string }): number =>
+  compareCatalogText(a.code, b.code);

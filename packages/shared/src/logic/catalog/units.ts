@@ -1,5 +1,6 @@
 /** Units of the catalog and which of them share an indoor SW number. */
 import { CATALOG_ID_PLACES } from '../../enums';
+import { compareCatalogCodes, compareCatalogText } from './codes';
 import { classesInUse, type CatalogClassIds, type CatalogModelIds } from './ids';
 
 export interface CatalogUnitClass extends CatalogClassIds {
@@ -35,9 +36,6 @@ export interface CatalogIndoorSwGroups<M extends CatalogUnitModel = CatalogUnitM
   withoutNumber: CatalogUnit<M>[];
 }
 
-// One collator for all: `localeCompare` is slow with a thousand units.
-const collator = new Intl.Collator('en', { numeric: true });
-
 const recordedIds = ({ cls }: CatalogUnit): number =>
   CATALOG_ID_PLACES.filter((place) => cls.currentSet && cls.currentSet[place] !== '').length;
 
@@ -45,7 +43,7 @@ const recordedIds = ({ cls }: CatalogUnit): number =>
 export function catalogUnits<M extends CatalogUnitModel>(models: readonly M[]): CatalogUnit<M>[] {
   return models
     .filter((model) => (model.retiredAt ?? null) === null)
-    .toSorted((a, b) => collator.compare(a.code, b.code))
+    .toSorted(compareCatalogCodes)
     .flatMap((model) =>
       classesInUse(model)
         .toSorted((a, b) => a.size - b.size)
@@ -83,7 +81,7 @@ export function groupByIndoorSw<M extends CatalogUnitModel>(
   const groups = [...byNumber]
     .map(([number, units]) => toGroup(number, units))
     .toSorted(
-      (a, b) => b.units.length - a.units.length || collator.compare(a.swIndoor, b.swIndoor),
+      (a, b) => b.units.length - a.units.length || compareCatalogText(a.swIndoor, b.swIndoor),
     );
   return { groups, withoutNumber };
 }

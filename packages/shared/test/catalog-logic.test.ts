@@ -134,6 +134,7 @@ describe('catalog list filter', () => {
     marketStatus: 'current',
     retiredAt: null,
     classes: [],
+    appSupport: null,
     ...values,
   });
   const cls = (swIndoor: string, eepromOutdoor = 'EE-3310') => ({

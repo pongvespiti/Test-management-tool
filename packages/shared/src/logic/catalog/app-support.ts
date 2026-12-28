@@ -2,7 +2,7 @@
  * The app support of a model: what a change of it is, what it needs and what can be chosen. The
  * only place that decides it; the API and the web use it.
  */
-import { CATALOG_ERRORS } from '../../constants';
+import { CATALOG_APP_NOT_SET, CATALOG_ERRORS } from '../../constants';
 import type { CatalogAction, CatalogAppStatus } from '../../enums';
 import { compareAppVersions } from './app-versions';
 
@@ -111,15 +111,40 @@ export function appSupportChoices<V extends ChoosableVersion>(
   current: AppSupportState,
   versions: readonly V[],
 ): { planned: V[]; supported: V[] } {
-  const has = (status: CatalogAppStatus, v: V) =>
-    current?.status === status && current.versionId === v.id;
+  return appSupportChoicesForAll([current], versions);
+}
+
+/** The same for several models that get one new plan: only what every one of them can take. */
+export function appSupportChoicesForAll<V extends ChoosableVersion>(
+  currents: readonly AppSupportState[],
+  versions: readonly V[],
+): { planned: V[]; supported: V[] } {
+  const befores = currents.length > 0 ? currents : [null];
   const sorted = versions.toSorted(compareAppVersions);
-  return {
-    planned: sorted.filter((v) => has('planned', v) || (v.releasedOn === null && !v.retired)),
-    supported: sorted.filter(
-      (v) => has('supported', v) || (v.releasedOn !== null && (!v.retired || has('planned', v))),
-    ),
-  };
+  const fit = (status: 'planned' | 'supported') =>
+    sorted.filter((v) =>
+      befores.every(
+        (before) => appSupportVersionError(before, { status, versionId: v.id }, v) === null,
+      ),
+    );
+  return { planned: fit('planned'), supported: fit('supported') };
+}
+
+/** The place of a model in the plan: its status, or Not set. */
+export type CatalogAppChoice = CatalogAppStatus | typeof CATALOG_APP_NOT_SET;
+
+/** A plan for a version that is out is still `planned`. The filters, counts and columns use this. */
+export function appSupportChoice(support: { status: CatalogAppStatus } | null): CatalogAppChoice {
+  return support?.status ?? CATALOG_APP_NOT_SET;
+}
+
+/** How many of the models stand in each place of the plan. */
+export function appSupportCounts(
+  models: readonly { appSupport: { status: CatalogAppStatus } | null }[],
+): Record<CatalogAppChoice, number> {
+  const counts = { supported: 0, planned: 0, not_planned: 0, not_set: 0 };
+  for (const m of models) counts[appSupportChoice(m.appSupport)] += 1;
+  return counts;
 }
 
 /** The faces of the app support pill; `out` = planned for a version that is released. */
