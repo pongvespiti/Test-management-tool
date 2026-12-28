@@ -196,4 +196,22 @@ describe('completing a plan with open units', () => {
     expect(dialog).toHaveTextContent('Complete the plan and lock its results?');
     expect(dialog).not.toHaveTextContent('Units that are not settled');
   });
+
+  it('asks wholly in Thai', async () => {
+    window.localStorage.setItem('tmt.locale', 'th');
+    setNavigation({ params: { projectId: '3', planId: '7' } });
+    mockApi({
+      'GET /projects/3/plans/7': makePlan(),
+      [`GET ${RUNS}`]: [makeRun()],
+      'GET /projects/3/members': [],
+      [`GET ${CHECK}`]: { runs: [check(1)] },
+    });
+    const { user } = renderWithProviders(<PlanDetailPage />, {
+      project: makeProject({ myRole: 'tester' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'เสร็จสิ้นและล็อกผล' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).not.toHaveTextContent(/until you|only a lead|read-only|No overall/);
+    window.localStorage.removeItem('tmt.locale');
+  });
 });

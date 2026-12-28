@@ -158,17 +158,21 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
           )}
           {!plan.overallJudgement && (
             <span>
-              {t('No overall judgement is set')}
               {plan.suggestedJudgement
-                ? ` (suggested: ${JUDGEMENT_LABELS[plan.suggestedJudgement]})`
-                : ''}
-              .
+                ? t('No overall judgement is set (suggested: {judgement}).', {
+                    judgement: t(JUDGEMENT_LABELS[plan.suggestedJudgement]),
+                  })
+                : t('No overall judgement is set.')}
             </span>
           )}
           <span>
-            {t('Results, runs and plan details become read-only')}
-            {can('reopenPlan') ? ' until you reopen the plan' : ' — only a lead can reopen it'}
-            {t('. Then export the report, sign it and attach the scan.')}
+            {can('reopenPlan')
+              ? t(
+                  'Results, runs and plan details become read-only until you reopen the plan. Then export the report, sign it and attach the scan.',
+                )
+              : t(
+                  'Results, runs and plan details become read-only — only a lead can reopen it. Then export the report, sign it and attach the scan.',
+                )}
           </span>
           <UnitCheckWarning runs={units} />
         </span>

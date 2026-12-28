@@ -58,6 +58,8 @@ export function UnitEditor({
   /** The unit the person has seen: a save of somebody else is answered with 409 against it. */
   const [seen, setSeen] = useState(unit);
   const [error, setError] = useState<unknown>(null);
+  /** What was refused was the removal, so "Apply mine again" removes, and saves nothing. */
+  const [isRemoval, setRemoval] = useState(false);
   const save = useSaveRunUnit(projectId, run.id);
   const remove = useRemoveRunUnit(projectId, run.id);
   const form = useUnitForm({ initial, unit: seen, test: testOf(run) });
@@ -80,6 +82,7 @@ export function UnitEditor({
     const input = await form.check();
     if (!input) return;
     setError(null);
+    setRemoval(false);
     try {
       await save.mutateAsync({ unit: input, updatedAt });
       notifySuccess(
@@ -92,10 +95,24 @@ export function UnitEditor({
       setError(failure);
     }
   };
+  const removeUnit = async (updatedAt: string) => {
+    setError(null);
+    setRemoval(true);
+    try {
+      await remove.mutateAsync(updatedAt);
+      notifySuccess(translateNow('Unit of {run} removed.', { run: run.code }));
+      onClose();
+    } catch (failure) {
+      setError(failure);
+    }
+  };
   const applyMine = () => {
     if (!conflict) return;
     setSeen(conflict);
-    void submit(conflict.updatedAt);
+    if (!isRemoval) void submit(conflict.updatedAt);
+    // Somebody else removed it meanwhile: there is nothing left to remove.
+    else if (conflict.updatedAt === null) onClose();
+    else void removeUnit(conflict.updatedAt);
   };
   const askToRemove = () =>
     confirmAction({
@@ -113,16 +130,7 @@ export function UnitEditor({
       ),
       confirmLabel: 'Remove unit',
       danger: true,
-      onConfirm: async () => {
-        setError(null);
-        try {
-          await remove.mutateAsync(seen.updatedAt!);
-          notifySuccess(translateNow('Unit of {run} removed.', { run: run.code }));
-          onClose();
-        } catch (failure) {
-          setError(failure);
-        }
-      },
+      onConfirm: () => removeUnit(seen.updatedAt!),
     });
 
   const { fromEnvironment } = seen;

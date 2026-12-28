@@ -407,6 +407,49 @@ describe('recording the unit of a run', () => {
     await user.click(within(question()!).getByRole('button', { name: 'Remove unit' }));
     expect(await screen.findByText('No unit is recorded for this run.')).toBeInTheDocument();
     expect(api.find('DELETE', UNIT)[0]!.query.get('updatedAt')).toBe(AT);
+    await waitFor(() => expect(question()).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'Unit tested' })).toContainElement(
+        document.activeElement as HTMLElement,
+      ),
+    );
+  });
+});
+
+describe('after an action of the unit box', () => {
+  it('removes again, and saves nothing, when somebody else saved before the removal', async () => {
+    const newer = makeUnit({ updatedAt: '2026-12-21T01:00:00.000Z', readLabel: 'develop' });
+    let removals = 0;
+    const { user, api } = open(makeUnit(), {
+      api: {
+        [`DELETE ${UNIT}`]: () =>
+          (removals += 1) === 1
+            ? apiError(409, 'RUN_UNIT_CHANGED', 'Changed', { unit: newer })
+            : makeUnit({ state: 'not_recorded' }),
+      },
+    });
+    await openBox(user);
+    await press(user, 'Change');
+    await user.click((await editor()).getByRole('button', { name: 'Remove unit' }));
+    await user.click(within(question()!).getByRole('button', { name: 'Remove unit' }));
+    await press(user, 'Apply mine again');
+    expect(await screen.findByText('No unit is recorded for this run.')).toBeInTheDocument();
+    expect(puts(api.calls)).toHaveLength(0);
+    expect(api.find('DELETE', UNIT)[1]!.query.get('updatedAt')).toBe(newer.updatedAt);
+  });
+
+  it('keeps the focus in the box after "Same IDs", so that Enter records no result', async () => {
+    const { user, api } = open(makeUnit({ state: 'unconfirmed' }));
+    await openBox(user);
+    const same = await screen.findByRole('button', { name: 'Same IDs' });
+    await waitFor(() => expect(same).toBeEnabled());
+    await user.click(same);
+    await waitFor(() => expect(puts(api.calls)).toHaveLength(1));
+    expect(screen.getByRole('group', { name: 'Unit tested' })).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+    await user.keyboard('{Enter}1');
+    expect(results(api.calls)).toHaveLength(0);
   });
 });
 

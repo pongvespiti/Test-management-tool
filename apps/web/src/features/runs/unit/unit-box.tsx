@@ -10,7 +10,7 @@ import {
 } from '@tmt/shared';
 import { Check, Pencil, Plus, RefreshCw, RotateCcw, Undo2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { Button } from '@/components/ui/button';
@@ -69,7 +69,10 @@ export function UnitBox({
   const model = useCatalogModel(isUnconfirmed && cls ? cls.modelId : null);
   const copied = model.data?.classes.find((c) => c.id === cls?.id);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const send = async (input: RunUnitInput) => {
+    // The pressed button goes with the old state; on the page the next key would record a result.
+    rootRef.current?.closest<HTMLElement>('[data-unit-box]')?.focus();
     try {
       await save.mutateAsync({ unit: input, updatedAt: unit.updatedAt });
       notifySuccess(translateNow('Unit of {run} saved.', { run: run.code }));
@@ -100,7 +103,7 @@ export function UnitBox({
   );
   const isNothingToDo = state === 'corrected_later' && !unit.finalSince && !unit.labelQuestion;
   return (
-    <div className="flex min-w-0 flex-col items-start gap-3 text-sm">
+    <div ref={rootRef} className="flex min-w-0 flex-col items-start gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         {cls ? (
           <Link

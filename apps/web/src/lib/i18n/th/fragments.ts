@@ -92,11 +92,13 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'rows but only': 'แถว แต่ใส่ได้เพียง',
   'more fit. Tick fewer items.': 'แถวเพิ่มเติม ให้ติ๊กน้อยลง',
   'still untested.': 'ยังไม่ทดสอบ',
-  'No overall judgement is set': 'ยังไม่ได้ตั้งผลตัดสินรวม',
-  'Results, runs and plan details become read-only':
-    'ผล รอบทดสอบ และรายละเอียดแผนจะเป็นแบบอ่านอย่างเดียว',
-  '. Then export the report, sign it and attach the scan.':
-    '. จากนั้นส่งออกรายงาน เซ็น และแนบไฟล์สแกน',
+  'No overall judgement is set.': 'ยังไม่ได้ตั้งผลตัดสินรวม',
+  'No overall judgement is set (suggested: {judgement}).':
+    'ยังไม่ได้ตั้งผลตัดสินรวม (แนะนำ: {judgement})',
+  'Results, runs and plan details become read-only until you reopen the plan. Then export the report, sign it and attach the scan.':
+    'ผล รอบทดสอบ และรายละเอียดแผนจะเป็นแบบอ่านอย่างเดียวจนกว่าคุณจะเปิดแผนอีกครั้ง จากนั้นส่งออกรายงาน เซ็น และแนบไฟล์สแกน',
+  'Results, runs and plan details become read-only — only a lead can reopen it. Then export the report, sign it and attach the scan.':
+    'ผล รอบทดสอบ และรายละเอียดแผนจะเป็นแบบอ่านอย่างเดียว เปิดแผนอีกครั้งได้เฉพาะหัวหน้าทีม จากนั้นส่งออกรายงาน เซ็น และแนบไฟล์สแกน',
   Its: 'ของมัน',
   'are deleted too.': 'จะถูกลบด้วย',
   'Complete & lock results': 'เสร็จสิ้นและล็อกผล',
