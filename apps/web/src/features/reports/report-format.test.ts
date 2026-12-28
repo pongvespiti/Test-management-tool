@@ -129,6 +129,17 @@ describe('report formatting', () => {
     );
   });
 
+  it('sorts by the runs a person holds, then by those not finished', () => {
+    const [free, bob, alice] = makeWorkload();
+    const ann = { ...bob!, user: userRef(4, 'Ann'), unfinishedRuns: 3 };
+    const names = (direction: 'asc' | 'desc') =>
+      sortWorkloadBy([free!, bob!, alice!, ann], { key: 'runs', direction }).map((r) =>
+        personName(r.user),
+      );
+    expect(names('desc')).toEqual(['Alice Tester', 'Ann', 'Bob Lead', 'Unassigned']);
+    expect(names('asc')).toEqual(['Bob Lead', 'Ann', 'Alice Tester', 'Unassigned']);
+  });
+
   it('orders and sums the workload', () => {
     const rows = makeWorkload();
     expect(sortWorkload(rows).map((r) => personName(r.user))).toEqual([
@@ -154,6 +165,8 @@ describe('report formatting', () => {
     expect(workloadRows([{ ...rows[0]!, executed: 1, ng: 3 }])[0]!.done).toBe(0);
     expect(workloadTotals(rows)).toEqual({
       runCases: 35,
+      executed: 20,
+      ng: 2,
       untested: 15,
       executedLast7Days: 14,
       remainingEstimateMinutes: 120,

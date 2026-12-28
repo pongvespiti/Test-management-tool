@@ -21,6 +21,12 @@ export function countsSummary(counts: StatusCounts): string {
   return parts.length ? parts.join(' · ') : translateNow('No cases');
 }
 
+/** `countsSummary` without the untested cases, for a row that shows those in a place of their own. */
+export function testedSummary(counts: StatusCounts): string {
+  if (totalOf(counts) > 0 && executedOf(counts) === 0) return translateNow('No results yet');
+  return countsSummary({ ...counts, untested: 0 });
+}
+
 /** Stacked result bar: executed statuses in colour, untested as the remaining grey track. */
 export function StackedProgress({
   counts,

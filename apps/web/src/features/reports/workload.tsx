@@ -1,7 +1,7 @@
 'use client';
 
 /** Workload per person (effective assignee) — table and stacked bar chart. */
-import { formatMinutes, type WorkloadRowDTO } from '@tmt/shared';
+import { formatMinutes, type OpenRunsDTO, type WorkloadRowDTO } from '@tmt/shared';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import {
@@ -35,6 +35,7 @@ import {
   workloadRows,
 } from './report-format';
 import { HEAD_ROW, TH, type LegendItem } from './report-ui';
+import { RunsButton, runsText, WorkloadTotalRow } from './workload-runs';
 
 export const WORKLOAD_LEGEND: LegendItem[] = WORKLOAD_SERIES.map((s) => ({
   label: s.label,
@@ -109,6 +110,8 @@ export function WorkloadTable({
   compact = false,
   picked = null,
   onPick,
+  releaseId = null,
+  openRuns,
 }: {
   rows: WorkloadRowDTO[];
   /** Dashboard version: person, untested, remaining estimate, last 7 days. */
@@ -119,6 +122,10 @@ export function WorkloadTable({
    */
   picked?: number | null;
   onPick?: (userId: number | null) => void;
+  /** Release of the table: the links to a person's work open the same one. */
+  releaseId?: number | null;
+  /** Adds the total row: every run of the open plans counted once (`null` = not known yet). */
+  openRuns?: OpenRunsDTO | null;
 }) {
   const t = useT();
   const { projectId, can } = useProject();
@@ -141,7 +148,7 @@ export function WorkloadTable({
   const align = plain ? 'left' : 'right';
   const num = plain ? '' : 'text-right';
   return (
-    <Table className={compact ? 'min-w-[400px]' : 'min-w-[820px]'}>
+    <Table className={compact ? 'min-w-[400px]' : 'min-w-[900px]'}>
       <TableHeader>
         <TableRow className={HEAD_ROW}>
           {sortable ? (
@@ -151,6 +158,23 @@ export function WorkloadTable({
           ) : (
             <TableHead className={cn(th, 'pl-5')}>{t('Person')}</TableHead>
           )}
+          {!compact &&
+            (sortable ? (
+              <SortHead
+                className={th}
+                id="runs"
+                sort={sort}
+                onSort={sortBy}
+                align={align}
+                title={t(
+                  'Runs of open plans that the person tests or has a case in. A shared run counts for each person.',
+                )}
+              >
+                {t('Test runs')}
+              </SortHead>
+            ) : (
+              <TableHead className={right}>{t('Test runs')}</TableHead>
+            ))}
           {!compact &&
             (sortable ? (
               <SortHead className={th} id="runCases" sort={sort} onSort={sortBy} align={align}>
@@ -221,7 +245,7 @@ export function WorkloadTable({
                   </button>
                   {can('viewTeam') && (
                     <Link
-                      href={routes.myWork(projectId, { user: r.user.id })}
+                      href={routes.myWork(projectId, { user: r.user.id, release: releaseId })}
                       aria-label={t('Open the work of {name}', { name: personName(r.user) })}
                       title={t("Open this person's waiting cases and day / week summary")}
                       className="rounded p-1 text-muted-foreground opacity-0 group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100"
@@ -232,7 +256,7 @@ export function WorkloadTable({
                 </div>
               ) : r.user && can('viewTeam') ? (
                 <Link
-                  href={routes.myWork(projectId, { user: r.user.id })}
+                  href={routes.myWork(projectId, { user: r.user.id, release: releaseId })}
                   className="text-sm font-medium text-primary hover:underline"
                   title={t("Open this person's waiting cases and day / week summary")}
                 >
@@ -249,6 +273,20 @@ export function WorkloadTable({
                 </p>
               )}
             </TableCell>
+            {!compact && (
+              <TableCell className={cn(num, 'whitespace-nowrap')}>
+                {r.user && onPick ? (
+                  <RunsButton
+                    row={r}
+                    name={personName(r.user)}
+                    picked={picked === r.user.id}
+                    onClick={() => onPick(picked === r.user!.id ? null : r.user!.id)}
+                  />
+                ) : (
+                  runsText(r, t)
+                )}
+              </TableCell>
+            )}
             {!compact && <TableCell className={num}>{formatNumber(r.runCases)}</TableCell>}
             {!compact && (
               <TableCell>
@@ -273,6 +311,7 @@ export function WorkloadTable({
           </TableRow>
         ))}
       </TableBody>
+      {!compact && openRuns !== undefined && <WorkloadTotalRow rows={rows} openRuns={openRuns} />}
     </Table>
   );
 }

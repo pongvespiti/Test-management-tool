@@ -186,7 +186,7 @@ export function sortWorkload(rows: readonly WorkloadRowDTO[]): WorkloadRowDTO[] 
 }
 
 /** Columns of the workload table that can be sorted. */
-export type WorkloadSortKey = 'person' | 'runCases' | 'ng' | 'untested' | 'remaining';
+export type WorkloadSortKey = 'person' | 'runs' | 'runCases' | 'ng' | 'untested' | 'remaining';
 
 export interface WorkloadSort {
   key: WorkloadSortKey;
@@ -208,7 +208,8 @@ export function sortWorkloadBy(
     const by =
       key === 'person'
         ? personName(a.user).localeCompare(personName(b.user))
-        : workloadValue(a, key) - workloadValue(b, key);
+        : workloadValue(a, key) - workloadValue(b, key) ||
+          (key === 'runs' ? a.unfinishedRuns - b.unfinishedRuns : 0);
     return sign * by || personName(a.user).localeCompare(personName(b.user));
   });
 }
@@ -224,10 +225,19 @@ export function workloadRows(rows: readonly WorkloadRowDTO[]) {
 }
 
 export function workloadTotals(rows: readonly WorkloadRowDTO[]) {
-  const sum = (key: 'runCases' | 'untested' | 'executedLast7Days' | 'remainingEstimateMinutes') =>
-    rows.reduce((total, r) => total + r[key], 0);
+  const sum = (
+    key:
+      | 'runCases'
+      | 'executed'
+      | 'ng'
+      | 'untested'
+      | 'executedLast7Days'
+      | 'remainingEstimateMinutes',
+  ) => rows.reduce((total, r) => total + r[key], 0);
   return {
     runCases: sum('runCases'),
+    executed: sum('executed'),
+    ng: sum('ng'),
     untested: sum('untested'),
     executedLast7Days: sum('executedLast7Days'),
     remainingEstimateMinutes: sum('remainingEstimateMinutes'),

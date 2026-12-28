@@ -19,6 +19,13 @@ describe('routes', () => {
     expect(routes.run(3, 7, { case: 11, step: null })).toBe('/projects/3/runs/7?case=11');
   });
 
+  it('keeps the release in the links to Team and My work', () => {
+    expect(routes.team(3, { release: 5 })).toBe('/projects/3/team?release=5');
+    expect(routes.team(3, { release: null })).toBe('/projects/3/team');
+    expect(routes.myWork(3, { user: 5, release: 4 })).toBe('/projects/3/my-work?user=5&release=4');
+    expect(routes.myWork(3, { user: 5, release: null })).toBe('/projects/3/my-work?user=5');
+  });
+
   it('builds the links of Compare', () => {
     expect(routes.catalogCompare()).toBe('/catalog/compare');
     expect(routes.catalogCompare({ q: 'SW-4121' })).toBe('/catalog/compare?q=SW-4121');

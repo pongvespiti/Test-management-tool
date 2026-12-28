@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
+import type { TopicRunDTO } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
-import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
+import { apiError, followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
 import { makeTopics, makeTopicRun, makeTopicSuite } from '@/features/topics/test-fixtures';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { TeamPage } from './team-page';
@@ -16,6 +17,8 @@ const workload = [
     untested: 2,
     remainingEstimateMinutes: 20,
     executedLast7Days: 2,
+    runs: 5,
+    unfinishedRuns: 4,
   },
 ];
 
@@ -25,6 +28,19 @@ function stubs(extra: Record<string, unknown> = {}) {
     'GET /projects/3/reports/workload': workload,
     ...extra,
   } as never);
+}
+
+const members = [{ user: workload[0]!.user, role: 'tester', joinedAt: '2026-01-01T00:00:00.000Z' }];
+
+/** The team's list with one suite that has these runs. */
+function oneSuite(runs: TopicRunDTO[]) {
+  const base = makeTopics();
+  return {
+    'GET /projects/3/topics': {
+      ...base,
+      topics: [{ ...base.topics[0]!, suites: [makeTopicSuite({ runs })] }],
+    },
+  };
 }
 
 describe('TeamPage', () => {
@@ -40,7 +56,7 @@ describe('TeamPage', () => {
     renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
     expect(await screen.findByRole('link', { name: 'Open the work of Tom' })).toHaveAttribute(
       'href',
-      '/projects/3/my-work?user=5',
+      '/projects/3/my-work?user=5&release=5',
     );
     expect(await screen.findByRole('button', { name: 'Change' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Assign' })).toHaveLength(1);
@@ -72,10 +88,9 @@ describe('TeamPage', () => {
   });
 
   it('hands one run to a person, keeping its due date when it was not touched', async () => {
-    const topics = makeTopics();
     const api = stubs({
       'POST /projects/3/topics/assign-run': { runId: 8, testerId: 5, dueDate: '2026-11-05' },
-      'GET /projects/3/members': [],
+      'GET /projects/3/members': members,
     });
     const { user } = renderWithProviders(<TeamPage />, {
       project: makeProject({ myRole: 'lead' }),
@@ -83,15 +98,151 @@ describe('TeamPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Assign' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Assign KR_02' })).toBeInTheDocument();
-    // Nobody picked: the dialog offers taking the run back, not handing it out.
-    expect(within(dialog).getByRole('button', { name: 'Take back' })).toBeInTheDocument();
-    expect(topics.topics[0]!.suites[1]!.runs[0]!.id).toBe(8);
-    await user.click(within(dialog).getByRole('button', { name: 'Take back' }));
+    // Nobody has the run: there is nothing to take back, and nothing to save yet.
+    expect(within(dialog).queryByRole('button', { name: 'Take back' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Assign' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('combobox', { name: 'Person' }));
+    await user.click(await screen.findByRole('option', { name: 'Tom (tom)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(api.find('POST', '/projects/3/topics/assign-run')).toHaveLength(1));
+    expect(api.find('POST', '/projects/3/topics/assign-run')[0]!.body).toEqual({
+      runId: 8,
+      testerId: 5,
+    });
+  });
+
+  it('saves only the due date of a run without a tester', async () => {
+    const api = stubs({
+      'POST /projects/3/topics/assign-run': { runId: 8, testerId: null, dueDate: null },
+      'GET /projects/3/members': members,
+    });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'lead' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Assign' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Clear date' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save due date' }));
     await waitFor(() => expect(api.find('POST', '/projects/3/topics/assign-run')).toHaveLength(1));
     expect(api.find('POST', '/projects/3/topics/assign-run')[0]!.body).toEqual({
       runId: 8,
       testerId: null,
+      dueDate: '',
     });
+  });
+
+  it('takes a run back from its tester, who may have left the project', async () => {
+    const api = stubs({
+      'POST /projects/3/topics/assign-run': { runId: 7, testerId: null, dueDate: null },
+      'GET /projects/3/members': [],
+    });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'lead' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Change' }));
+    const dialog = await screen.findByRole('dialog');
+    const person = within(dialog).getByRole('combobox', { name: 'Person' });
+    await waitFor(() => expect(person).toHaveTextContent('Tom (tom)'));
+    await user.click(person);
+    await user.click(await screen.findByRole('option', { name: 'No one (take the run back)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Take back' }));
+    await waitFor(() =>
+      expect(api.find('POST', '/projects/3/topics/assign-run')[0]!.body).toEqual({
+        runId: 7,
+        testerId: null,
+      }),
+    );
+  });
+
+  it('says "Plan completed" where a button could only fail', async () => {
+    stubs(
+      oneSuite([
+        makeTopicRun({ id: 90, code: 'CLOSED_01', tester: null, planStatus: 'completed' }),
+      ]),
+    );
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    const runs = await screen.findByRole('list', { name: 'Runs of Adapter Model A' });
+    expect(within(runs).getByText('Plan completed')).toBeInTheDocument();
+    expect(within(runs).getByText('In progress')).toBeInTheDocument();
+    expect(within(runs).queryByRole('button', { name: /Assign|Change/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Unassigned/ })).toHaveTextContent('Unassigned0');
+  });
+
+  it('shows the runs a person holds, picks the person by a click on them, and a total', async () => {
+    stubs();
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    const load = await screen.findByRole('table');
+    const cell = within(load).getByRole('button', { name: /test runs of Tom/ });
+    expect(cell).toHaveTextContent('5 (4 not finished)');
+    // Each run once, as the server counts them; not the sum of the rows.
+    await waitFor(() =>
+      expect(within(load).getByRole('row', { name: /^Total/ })).toHaveTextContent(
+        'Total2 (2 not finished)',
+      ),
+    );
+    await user.click(cell);
+    expect(urlParams()).toEqual({ person: '5' });
+  });
+
+  it('goes from a person to all unassigned runs of the release, with one number everywhere', async () => {
+    openUrl('/projects/3/team?person=5');
+    const all = makeTopics({ suitesWithoutRuns: [] });
+    const api = stubs({
+      'GET /projects/3/topics': {
+        ...all,
+        user: workload[0]!.user,
+        topics: [{ ...all.topics[0]!, suites: [all.topics[0]!.suites[0]!] }],
+      },
+    });
+    const { user, rerender } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    const list = await screen.findByRole('list', { name: 'Not handed out' });
+    expect(list).toHaveTextContent('1 run without a tester');
+    expect(screen.getByRole('button', { name: /^Unassigned/ })).toHaveTextContent('Unassigned1');
+    await user.click(within(list).getByRole('button', { name: 'Show them' }));
+    expect(urlParams()).toEqual({ show: 'unassigned' });
+    followUrl();
+    rerender(<TeamPage />);
+    await waitFor(() =>
+      expect(api.find('GET', '/projects/3/topics').at(-1)!.query.get('userId')).toBeNull(),
+    );
+  });
+
+  it('leaves the unassigned runs when a person is picked', async () => {
+    openUrl('/projects/3/team?show=unassigned');
+    stubs();
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Tom' }));
+    expect(urlParams()).toEqual({ person: '5' });
+  });
+
+  it('offers a way out of a release that is not there', async () => {
+    openUrl('/projects/3/team?release=999');
+    stubs({
+      'GET /projects/3/topics': () => apiError(422, 'BAD_RELEASE'),
+      'GET /projects/3/reports/workload': () => apiError(422, 'BAD_RELEASE'),
+    });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Show the current release' }));
+    expect(urlParams()).toEqual({});
+  });
+
+  it('offers everyone when the person has no work here any more', async () => {
+    openUrl('/projects/3/team?person=77');
+    stubs({ 'GET /projects/3/topics': () => apiError(422, 'BAD_USER') });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    expect(await screen.findByText('This person has no work in this project')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show everyone' }));
+    expect(urlParams()).toEqual({});
   });
 
   it('lists runs without a tester and suites without runs', async () => {

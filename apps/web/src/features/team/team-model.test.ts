@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyCounts } from '@tmt/shared';
-import { makeTopicRun, makeTopicSuite } from '@/features/topics/test-fixtures';
-import { filterTopicGroups, countTopicGroups, parseTeamQuick } from './team-model';
+import { makeTopicRun, makeTopics, makeTopicSuite } from '@/features/topics/test-fixtures';
+import { filterTopicGroups, countTopicGroups, handOutOf, parseTeamQuick } from './team-model';
 
 const tom = { id: 5, username: 'tom', displayName: 'Tom' };
 
@@ -54,6 +54,40 @@ describe('team model', () => {
     expect(out[0]!.suites[0]!.runs.map((r) => r.code)).toEqual(['R2']);
     expect(out[0]!.suites[0]!.dueDate).toBe('2026-11-01');
     expect(countTopicGroups(out)).toEqual({ topics: 1, runs: 1 });
+  });
+
+  it('counts as unassigned only what can still be handed out, the same in the list and the card', () => {
+    const free = { tester: null, state: 'not_started' as const };
+    const [group] = groups();
+    const topics = [
+      {
+        ...group!,
+        suites: [
+          makeTopicSuite({
+            runs: [
+              makeTopicRun({ id: 1, code: 'FREE', ...free }),
+              makeTopicRun({ id: 2, code: 'FINISHED', ...free, state: 'done' }),
+              makeTopicRun({ id: 3, code: 'CLOSED', ...free, planStatus: 'completed' }),
+              makeTopicRun({ id: 4, code: 'HELD', tester: tom }),
+            ],
+          }),
+        ],
+      },
+    ];
+    const data = makeTopics({ topics });
+    expect(countTopicGroups(filterTopicGroups(topics, 'unassigned'))).toEqual({
+      topics: 1,
+      runs: 1,
+    });
+    const card = handOutOf(data);
+    expect(card.count).toBe(1);
+    expect(card.runs.map((r) => r.run.code)).toEqual(['FREE']);
+    expect(card.suitesWithoutRuns).toHaveLength(1);
+    // A search narrows the number and the rows alike.
+    expect(handOutOf(data, 'held').count).toBe(0);
+    // In a person's list only the number of the release is known.
+    expect(handOutOf({ ...data, user: tom })).toMatchObject({ count: 1, runs: [] });
+    expect(handOutOf({ ...data, user: tom }, 'free').count).toBeNull();
   });
 
   it('keeps overdue runs, marks the sub-topic overdue and sums the counts again', () => {

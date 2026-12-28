@@ -157,6 +157,7 @@ function MyWork() {
                 projectId={projectId}
                 value={userId}
                 onChange={pickUser}
+                current={data?.user}
                 placeholder={t('Me')}
               />
             </div>

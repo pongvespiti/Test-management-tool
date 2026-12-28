@@ -112,8 +112,11 @@ export const routes = {
   defect: (projectId: Id, defectId: Id) => `${project(projectId)}/defects/${defectId}`,
   team: (projectId: Id, query?: { release?: Id | null }) =>
     `${project(projectId)}/team${toQueryString({ release: query?.release ?? undefined })}`,
-  myWork: (projectId: Id, query?: { user?: Id | null }) =>
-    `${project(projectId)}/my-work${toQueryString({ user: query?.user ?? undefined })}`,
+  myWork: (projectId: Id, query?: { user?: Id | null; release?: Id | null }) =>
+    `${project(projectId)}/my-work${toQueryString({
+      user: query?.user ?? undefined,
+      release: query?.release ?? undefined,
+    })}`,
   requirements: (projectId: Id) => `${project(projectId)}/requirements`,
   devices: (projectId: Id, tab?: 'lab' | 'library') =>
     `${project(projectId)}/devices${tab === 'library' ? '?tab=library' : ''}`,

@@ -1,5 +1,13 @@
-import { addCounts, emptyCounts, type TopicGroupDTO, type TopicState } from '@tmt/shared';
-import type { TopicRunDTO, TopicSuiteDTO } from '@tmt/shared';
+import {
+  addCounts,
+  emptyCounts,
+  runNeedsTester,
+  type TopicGroupDTO,
+  type TopicRunDTO,
+  type TopicsDTO,
+  type TopicState,
+  type TopicSuiteDTO,
+} from '@tmt/shared';
 
 /** How the Topics list is grouped; the board has the one choice, kept as a list for the menu. */
 export const TEAM_GROUPINGS = [{ value: 'topic-suite', label: 'Topic › Suite' }] as const;
@@ -13,8 +21,15 @@ export function parseTeamQuick(value: string | null): TeamQuick | null {
 }
 
 const RUN_RULES: Record<TeamQuick, (run: TopicRunDTO) => boolean> = {
-  unassigned: (run) => run.tester === null,
+  unassigned: runNeedsTester,
   overdue: (run) => run.overdue,
+};
+
+const wordsOf = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean);
+
+const hasWords = (haystack: readonly string[], words: readonly string[]) => {
+  const all = haystack.join(' ').toLowerCase();
+  return words.every((w) => all.includes(w));
 };
 
 /** Every word is found in the topic, sub topic, run code, scenario or tester of the run. */
@@ -24,19 +39,18 @@ function matchesText(
   run: TopicRunDTO,
   words: readonly string[],
 ): boolean {
-  if (words.length === 0) return true;
-  const haystack = [
-    topic,
-    suite.suite.name,
-    suite.suite.prefix,
-    run.code,
-    run.scenario ?? '',
-    run.tester?.displayName ?? '',
-    run.tester?.username ?? '',
-  ]
-    .join(' ')
-    .toLowerCase();
-  return words.every((w) => haystack.includes(w));
+  return hasWords(
+    [
+      topic,
+      suite.suite.name,
+      suite.suite.prefix,
+      run.code,
+      run.scenario ?? '',
+      run.tester?.displayName ?? '',
+      run.tester?.username ?? '',
+    ],
+    words,
+  );
 }
 
 /** All done = done, none started = not started, anything else = in progress. */
@@ -82,7 +96,7 @@ export function filterTopicGroups(
   quick: TeamQuick | null,
   text = '',
 ): TopicGroupDTO[] {
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = wordsOf(text);
   if (!quick && words.length === 0) return [...groups];
   const rule = quick ? RUN_RULES[quick] : () => true;
   return groups.flatMap((group) => {
@@ -114,4 +128,31 @@ export function countTopicGroups(groups: readonly TopicGroupDTO[]): {
     topics: groups.length,
     runs: groups.reduce((sum, g) => sum + g.suites.reduce((n, s) => n + s.runs.length, 0), 0),
   };
+}
+
+/** What still has to be handed out: the one source of the number at the filter and of the card. */
+export interface HandOut {
+  /**
+   * Runs without a tester; null when it cannot be told: a person's list holds only their runs, and
+   * the number of the whole release does not fit a search.
+   */
+  count: number | null;
+  /** The runs to list; empty in a person's list, where only the number is known. */
+  runs: Array<{ topic: string; suite: string; run: TopicRunDTO }>;
+  suitesWithoutRuns: TopicsDTO['suitesWithoutRuns'];
+}
+
+export function handOutOf(data: TopicsDTO, text = ''): HandOut {
+  const words = wordsOf(text);
+  const suitesWithoutRuns = data.suitesWithoutRuns.filter((s) =>
+    hasWords([s.topic, s.name], words),
+  );
+  if (data.user) {
+    const count = words.length > 0 ? null : (data.openRuns?.toHandOut ?? null);
+    return { count, runs: [], suitesWithoutRuns };
+  }
+  const runs = filterTopicGroups(data.topics, 'unassigned', text).flatMap((g) =>
+    g.suites.flatMap((s) => s.runs.map((run) => ({ topic: g.topic, suite: s.suite.name, run }))),
+  );
+  return { count: runs.length, runs, suitesWithoutRuns };
 }

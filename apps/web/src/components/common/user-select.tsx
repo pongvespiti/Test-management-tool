@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProjectRole } from '@tmt/shared';
+import type { ProjectRole, UserRef } from '@tmt/shared';
 import { useT } from '@/lib/i18n';
 import { useMembers } from '@/services/projects';
 import {
@@ -23,6 +23,7 @@ export function UserSelect({
   disabled,
   id,
   roles,
+  current,
   ...aria
 }: {
   projectId: number;
@@ -38,12 +39,17 @@ export function UserSelect({
   'aria-invalid'?: boolean;
   /** Restrict to these roles (e.g. reviewers = leads). */
   roles?: readonly ProjectRole[];
+  /** Whom `value` names: still shown when they are no longer a member (or have another role). */
+  current?: UserRef | null;
 }) {
   const t = useT();
   const members = useMembers(projectId);
-  const options = (members.data ?? [])
+  const people: UserRef[] = (members.data ?? [])
     .filter((m) => !roles || roles.includes(m.role))
-    .map((m) => ({ value: String(m.user.id), label: `${m.user.displayName} (${m.user.username})` }))
+    .map((m) => m.user);
+  if (current && current.id === value && !people.some((u) => u.id === value)) people.push(current);
+  const options = people
+    .map((u) => ({ value: String(u.id), label: `${u.displayName} (${u.username})` }))
     .toSorted((a, b) => a.label.localeCompare(b.label));
   return (
     <Select

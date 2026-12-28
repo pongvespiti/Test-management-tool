@@ -334,14 +334,15 @@ function WorkloadCard({ projectId, releaseId }: { projectId: number; releaseId: 
   const t = useT();
   const { can } = useProject();
   const workload = useWorkloadReport(projectId, { releaseId });
-  const rows = workload.data ?? [];
+  // The card is about cases: somebody who only holds runs with other people's cases has none here.
+  const rows = (workload.data ?? []).filter((r) => r.runCases > 0);
   return (
     <SectionCard
       title={t('Workload')}
       subtitle={t('Open plans · effective assignee')}
       actions={
         can('viewTeam') && (
-          <Link href={routes.team(projectId)} className={LINK}>
+          <Link href={routes.team(projectId, { release: releaseId })} className={LINK}>
             {t('Team page')}
           </Link>
         )
@@ -358,7 +359,7 @@ function WorkloadCard({ projectId, releaseId }: { projectId: number; releaseId: 
               description={t('No untested run cases in plans that are still open.')}
             />
           ) : (
-            <WorkloadTable rows={rows} compact />
+            <WorkloadTable rows={rows} releaseId={releaseId} compact />
           )}
         </ReportState>
       </div>

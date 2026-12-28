@@ -1,9 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
+import { emptyCounts } from '@tmt/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { mockApi } from '@/features/cases/test-utils';
 import { makeRunCase } from '@/features/runs/test-fixtures';
 import { renderWithProviders } from '@/test/render';
-import { makeTopics } from './test-fixtures';
+import { makeTopicRun, makeTopics, makeTopicSuite } from './test-fixtures';
 import { TopicTree } from './topic-tree';
 
 describe('TopicTree', () => {
@@ -20,12 +21,16 @@ describe('TopicTree', () => {
     expect(first).toHaveTextContent('Tom');
     // Dates of the current year leave the year out (board "Team": "Due Dec 10").
     expect(first).toHaveTextContent(/Due Nov 20/);
-    expect(first).toHaveTextContent('1 OK · 1 untested');
+    // Untested has its own column, after the results.
+    expect(within(first).getByText('1 OK')).toBeInTheDocument();
+    expect(within(first).getByText('1 untested')).toBeInTheDocument();
     expect(first).toHaveTextContent('In progress');
     const second = within(topic).getByRole('list', { name: 'Runs of Adapter Model B' });
     expect(second).toHaveTextContent('Not assigned');
     expect(second).toHaveTextContent('Not started');
-    expect(second).toHaveTextContent('Overdue');
+    expect(within(second).getByText('Overdue')).toBeInTheDocument();
+    expect(within(second).getByText('No results yet')).toBeInTheDocument();
+    expect(within(topic).getByText('1 overdue')).toBeInTheDocument();
   });
 
   it('shows the topic header on one line: name, state, result summary and a progress bar', () => {
@@ -51,7 +56,7 @@ describe('TopicTree', () => {
     expect(suiteRow.className).toBe(
       runs.querySelector('li > div')!.className.replace('py-2', 'bg-muted py-2'),
     );
-    expect(suiteRow.className).toContain('170px');
+    expect(suiteRow.className).toContain('grid-cols-[');
   });
 
   it('shades the levels like the board: topic darker than suite, runs white', () => {
@@ -74,11 +79,40 @@ describe('TopicTree', () => {
     expect(runs.querySelector('li > div [role="img"]')).not.toBeNull();
   });
 
-  it("gives the run name the tester's room in a person's own list", () => {
-    renderWithProviders(<TopicTree projectId={3} topics={makeTopics().topics} userId={5} />);
+  it("shows the real tester, and a person's own cases beside all cases of the run", () => {
+    const run = makeTopicRun({
+      tester: { id: 9, username: 'ann', displayName: 'Ann' },
+      counts: { ...emptyCounts(), ok: 1 },
+      total: 1,
+      runCounts: { ...emptyCounts(), ok: 17, ng: 1, untested: 12 },
+      runTotal: 30,
+      state: 'in_progress',
+    });
+    const suite = makeTopicSuite({
+      runs: [run],
+      counts: run.counts,
+      runCounts: run.runCounts,
+      runTotal: 30,
+    });
+    const topics = [{ ...makeTopics().topics[0]!, suites: [suite] }];
+    const { rerender } = renderWithProviders(
+      <TopicTree projectId={3} topics={topics} userId={5} />,
+    );
     const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });
-    expect(runs.querySelector('li > div')!.className).not.toContain('170px');
-    expect(runs).not.toHaveTextContent('Tom');
+    expect(runs).toHaveTextContent('Ann');
+    expect(within(runs).getByText('Their cases').parentElement).toHaveTextContent(
+      'Their cases1 OK',
+    );
+    expect(within(runs).getByText('All cases').parentElement).toHaveTextContent(
+      'All cases17 OK · 1 NG',
+    );
+    expect(within(runs).getByText('0 untested')).toBeInTheDocument();
+    expect(within(runs).getByText('12 untested')).toBeInTheDocument();
+    // Their part is done, the run is not.
+    expect(within(runs).getByText('In progress')).toBeInTheDocument();
+    rerender(<TopicTree projectId={3} topics={topics} userId={5} own />);
+    expect(screen.getAllByText('Your cases').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Their cases')).toBeNull();
   });
 
   it('folds a topic to its header row', async () => {
@@ -91,7 +125,7 @@ describe('TopicTree', () => {
     expect(screen.getByRole('list', { name: 'Runs of Adapter Model A' })).toBeInTheDocument();
   });
 
-  it("shows the action in place of a run's state when given (Team: Assign); null keeps the state", () => {
+  it('shows the action beside the state of a run (Team: Assign)', () => {
     renderWithProviders(
       <TopicTree
         projectId={3}
@@ -104,12 +138,11 @@ describe('TopicTree', () => {
     );
     const runs = screen.getByRole('list', { name: 'Runs of Adapter Model A' });
     expect(within(runs).getByRole('button', { name: 'Assign KR_01' })).toBeInTheDocument();
-    expect(within(runs).queryByText('In progress')).toBeNull();
+    expect(within(runs).getByText('In progress')).toBeInTheDocument();
     // The suite row keeps its state: runs are what is handed out.
     const suiteRow = runs.previousElementSibling as HTMLElement;
     expect(within(suiteRow).getByText('In progress')).toBeInTheDocument();
     expect(within(suiteRow).queryByRole('button')).toBeNull();
-    // A run the action returns null for shows its state.
     const other = screen.getByRole('list', { name: 'Runs of Adapter Model B' });
     expect(within(other).getByText('Not started')).toBeInTheDocument();
   });
@@ -161,5 +194,18 @@ describe('TopicTree', () => {
     const sections = await screen.findByRole('list', { name: 'Sections of KR_01' });
     await waitFor(() => expect(within(sections).getByText('Pairing')).toBeInTheDocument());
     expect(within(sections).queryByText('Cloud sync')).not.toBeInTheDocument();
+  });
+
+  it("says so when no case of the tester's run is theirs", async () => {
+    mockApi({
+      'GET /projects/3/runs/7/cases': [
+        makeRunCase({ id: 2, assignee: { id: 9, username: 'ann', displayName: 'Ann' } }),
+      ],
+    });
+    const { user } = renderWithProviders(
+      <TopicTree projectId={3} topics={makeTopics().topics} userId={5} own />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Show sections of KR_01' }));
+    expect(await screen.findByText(/No case of this run is yours/)).toBeInTheDocument();
   });
 });

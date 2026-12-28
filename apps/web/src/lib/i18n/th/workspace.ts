@@ -15,8 +15,8 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
     'ทุกหัวข้อที่มอบหมายในรุ่นที่ปล่อย รวมหัวข้อที่เสร็จแล้ว เปิดรอบทดสอบเพื่อดูหมวดและเคส',
   'No topic is handed to you in this release': 'ไม่มีหัวข้อที่มอบให้คุณในรุ่นนี้',
   'Nothing handed out': 'ยังไม่มีการมอบหมาย',
-  'A manager or a lead gives suites to people from the Team page.':
-    'ผู้จัดการหรือหัวหน้าทีมมอบชุดทดสอบให้แต่ละคนจากหน้าทีม',
+  'A manager or a lead gives test runs to people on the Team page.':
+    'ผู้จัดการหรือหัวหน้าทีมมอบรอบทดสอบให้แต่ละคนที่หน้าทีม',
   'The topics handed to you, the cases waiting for you, and what you tested in a day or a week.':
     'หัวข้อที่มอบให้คุณ เคสที่รอคุณ และสิ่งที่คุณทดสอบใน 1 วันหรือ 1 สัปดาห์',
   Me: 'ฉัน',
@@ -112,7 +112,37 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'No due date': 'ไม่มีกำหนดส่ง',
   'Could not load the cases.': 'โหลดเคสไม่ได้',
   'Not assigned': 'ยังไม่มอบหมาย',
+  'Your cases': 'เคสของคุณ',
+  'Their cases': 'เคสของเขา',
+  '{count} untested': 'ยังไม่ทดสอบ {count}',
+  '{count} overdue': 'เลยกำหนด {count}',
+  'No results yet': 'ยังไม่มีผล',
+  'No case of this run is yours: they are all given to other people.':
+    'ไม่มีเคสของคุณในรอบทดสอบนี้ ทุกเคสมอบให้คนอื่นแล้ว',
+  'No case of this run is theirs: they are all given to other people.':
+    'ไม่มีเคสของคนนี้ในรอบทดสอบนี้ ทุกเคสมอบให้คนอื่นแล้ว',
   // Team
+  'Plan completed': 'แผนเสร็จแล้ว',
+  'No one yet': 'ยังไม่มีใคร',
+  'Save due date': 'บันทึกกำหนดส่ง',
+  'Due date saved': 'บันทึกกำหนดส่งแล้ว',
+  'This release is not in the project': 'ไม่พบรุ่นที่ปล่อยนี้ในโปรเจกต์',
+  'It may have been deleted, or the link is from another project.':
+    'อาจถูกลบไปแล้ว หรือลิงก์มาจากโปรเจกต์อื่น',
+  'This person has no work in this project': 'คนนี้ไม่มีงานในโปรเจกต์นี้',
+  'They are not a member, and no run or case is given to them any more.':
+    'ไม่ได้เป็นสมาชิก และไม่มีรอบทดสอบหรือเคสที่มอบให้แล้ว',
+  'Show everyone': 'แสดงทุกคน',
+  'Show them': 'แสดงรายการ',
+  '{runs} without a tester': '{runs}ยังไม่มี Tester',
+  '{suites} without a run': '{suites}ยังไม่มีรอบทดสอบ',
+  '{runs} (all finished)': '{runs} (เสร็จทั้งหมด)',
+  '{runs} ({unfinished} not finished)': '{runs} (ยังไม่เสร็จ {unfinished})',
+  '{text}, test runs of {name}': '{text} รอบทดสอบของ {name}',
+  'Each run is counted once, also when two people share it':
+    'นับแต่ละรอบทดสอบครั้งเดียว แม้มีสองคนทำร่วมกัน',
+  'Runs of open plans that the person tests or has a case in. A shared run counts for each person.':
+    'รอบทดสอบในแผนที่ยังเปิดอยู่ ซึ่งคนนี้เป็น Tester หรือมีเคสอยู่ในนั้น รอบที่ทำร่วมกันนับให้ทุกคน',
   'Assign {code}': 'มอบหมาย {code}',
   'Change|button': 'เปลี่ยน',
   'Only this run changes. Results already recorded stay with it.':

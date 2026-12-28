@@ -17,7 +17,10 @@ import { useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAssignRun } from '@/services/topics';
 
-/** Gives one run to a person (or takes it back), with an optional new due date. */
+/**
+ * Gives one run to a person, with an optional new due date. "Take back" is offered only for a run
+ * that somebody has; without a person only the due date can be saved.
+ */
 export function AssignRunDialog({
   projectId,
   run,
@@ -32,15 +35,25 @@ export function AssignRunDialog({
   const [testerId, setTesterId] = useState<number | null>(run.tester?.id ?? null);
   const [dueDate, setDueDate] = useState(run.dueDate ?? '');
 
+  const dateChanged = dueDate !== (run.dueDate ?? '');
+  const step =
+    testerId !== null ? 'give' : run.tester ? 'takeBack' : dateChanged ? 'date' : 'nothing';
+
   const submit = async () => {
     try {
       await assign.mutateAsync({
         runId: run.id,
         testerId,
         // Untouched = keep the due date of the run.
-        ...(dueDate !== (run.dueDate ?? '') && { dueDate }),
+        ...(dateChanged && { dueDate }),
       });
-      notifySuccess(testerId ? 'Run handed out' : 'Run taken back');
+      notifySuccess(
+        step === 'give'
+          ? 'Run handed out'
+          : step === 'takeBack'
+            ? 'Run taken back'
+            : 'Due date saved',
+      );
       onClose();
     } catch (error) {
       notifyError(error, 'Could not hand out the run');
@@ -67,7 +80,8 @@ export function AssignRunDialog({
               value={testerId}
               onChange={setTesterId}
               roles={['tester', 'lead']}
-              placeholder={t('No one (take the run back)')}
+              current={run.tester}
+              placeholder={run.tester ? t('No one (take the run back)') : t('No one yet')}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -81,8 +95,12 @@ export function AssignRunDialog({
           <Button variant="outline" onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Button onClick={submit} disabled={assign.isPending}>
-            {testerId ? t('Assign') : t('Take back')}
+          <Button onClick={submit} disabled={assign.isPending || step === 'nothing'}>
+            {step === 'takeBack'
+              ? t('Take back')
+              : step === 'date'
+                ? t('Save due date')
+                : t('Assign')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -479,20 +479,21 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   },
   team: {
     en: {
-      about: 'Who holds which topic in a release, how far they are and what still has no owner.',
+      about:
+        'Who tests which runs of a release, how far they are, and which runs still have no tester.',
       steps: [
-        'Pick a release; click a person in the load table to see only their topics.',
-        'Give an unowned topic to someone, or move it to another person.',
-        'Set a due date to remind the owner.',
+        'Pick a release; click a person in the load table to see only their runs. Their own cases and all cases of the run are counted side by side; state and overdue are those of the whole run.',
+        'Give a run without a tester to someone (Assign), or give it to another person (Change). Unassigned lists the runs that still need a tester; a finished run or a run of a completed plan is not among them.',
+        'Set a due date to remind the tester.',
       ],
       note: 'Only managers and leads can open this page.',
     },
     th: {
-      about: 'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
+      about: 'ใครทดสอบรอบไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และรอบไหนยังไม่มี Tester',
       steps: [
-        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางโหลดงานเพื่อดูเฉพาะหัวข้อของคนนั้น',
-        'มอบหัวข้อที่ยังไม่มีเจ้าของให้ใครสักคน หรือย้ายไปให้คนอื่น',
-        'ตั้งกำหนดส่งเพื่อเตือนเจ้าของงาน',
+        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางภาระงานเพื่อดูเฉพาะรอบทดสอบของคนนั้น จะเห็นจำนวนเคสของเขาคู่กับทุกเคสของรอบ ส่วนสถานะและเลยกำหนดเป็นของทั้งรอบ',
+        'มอบรอบทดสอบที่ยังไม่มี Tester ให้ใครสักคน (มอบหมาย) หรือเปลี่ยนไปให้คนอื่น (เปลี่ยน) ตัวกรอง ยังไม่มีผู้รับผิดชอบ แสดงรอบที่ยังต้องหา Tester ไม่รวมรอบที่เสร็จแล้วหรืออยู่ในแผนที่เสร็จแล้ว',
+        'ตั้งกำหนดส่งเพื่อเตือน Tester',
       ],
       note: 'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
     },

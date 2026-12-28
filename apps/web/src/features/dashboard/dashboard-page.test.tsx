@@ -222,6 +222,23 @@ describe('DashboardPage', () => {
     expect(api.find('GET', '/projects/3/reports/workload')[0]!.query.get('releaseId')).toBe('5');
   });
 
+  it('keeps the release from Workload to Team, and leaves out people without a case', async () => {
+    const [, bob] = makeWorkload();
+    const holder = { ...bob!, user: { id: 9, username: 'ann', displayName: 'Ann' }, runCases: 0 };
+    stubDashboard({ 'GET /projects/3/reports/workload': [...makeWorkload(), holder] });
+    renderWithProviders(<DashboardPage />, { project: makeProject({ myRole: 'lead' }) });
+    const workload = await screen.findByRole('region', { name: 'Workload' });
+    expect(within(workload).getByRole('link', { name: 'Team page' })).toHaveAttribute(
+      'href',
+      '/projects/3/team?release=5',
+    );
+    expect(await within(workload).findByRole('link', { name: 'Bob Lead' })).toHaveAttribute(
+      'href',
+      '/projects/3/my-work?user=2&release=5',
+    );
+    expect(within(workload).queryByText('Ann')).toBeNull();
+  });
+
   it('shows the trend as a table', async () => {
     stubDashboard();
     const { user } = renderWithProviders(<DashboardPage />, tester);

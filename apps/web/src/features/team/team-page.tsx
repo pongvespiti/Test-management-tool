@@ -1,7 +1,7 @@
 'use client';
 
 import type { TopicRunDTO } from '@tmt/shared';
-import { Layers, ShieldAlert } from 'lucide-react';
+import { Layers, SearchX, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
@@ -21,10 +21,19 @@ import { useT } from '@/lib/i18n';
 import { useWorkloadReport } from '@/services/reports';
 import { useTopics } from '@/services/topics';
 import { useProject } from '@/providers/project-provider';
+import { isApiError } from '@/services/client';
 import { AssignRunDialog } from './assign-run-dialog';
 import { ReleaseChip } from './release-chip';
 import { TeamViewMenu } from './team-view-menu';
-import { countTopicGroups, filterTopicGroups, parseTeamQuick, type TeamQuick } from './team-model';
+import { NotHandedOutCard } from './not-handed-out-card';
+import { RunAction } from './run-action';
+import {
+  countTopicGroups,
+  filterTopicGroups,
+  handOutOf,
+  parseTeamQuick,
+  type TeamQuick,
+} from './team-model';
 
 const QUICK_VIEWS = [
   { id: 'unassigned', label: 'Unassigned' },
@@ -57,8 +66,10 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
   const releaseParam = Number(params.get('release'));
   const releaseId = Number.isInteger(releaseParam) && releaseParam > 0 ? releaseParam : null;
   const personParam = Number(params.get('person'));
-  const personId = Number.isInteger(personParam) && personParam > 0 ? personParam : null;
   const quick = parseTeamQuick(params.get('show'));
+  // Runs without a tester belong to nobody: they are those of the whole release.
+  const personId =
+    quick !== 'unassigned' && Number.isInteger(personParam) && personParam > 0 ? personParam : null;
   const query = useTopics(projectId, releaseId, personId);
   const data = query.data;
   const workload = useWorkloadReport(projectId, { releaseId: data?.release?.id ?? releaseId });
@@ -74,42 +85,65 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
       return out;
     });
 
-  const setParam = (name: string, value: string | null) =>
+  const show = (next: { person?: number | null; quick?: TeamQuick | null }) =>
     setParams((prev) => {
       const out = new URLSearchParams(prev);
-      if (value) out.set(name, value);
-      else out.delete(name);
+      if (next.person !== undefined) out.delete('person');
+      if (next.person) out.set('person', String(next.person));
+      if (next.quick !== undefined) out.delete('show');
+      if (next.quick) out.set('show', next.quick);
+      // The two exclude each other; the last choice wins.
+      if (next.quick === 'unassigned') out.delete('person');
+      else if (next.person && out.get('show') === 'unassigned') out.delete('show');
       return out;
     });
 
+  const refused = query.isError && isApiError(query.error) ? query.error.code : null;
   const people = (workload.data ?? []).flatMap((r) => (r.user ? [r.user] : []));
   const picked = people.find((u) => u.id === personId) ?? data?.user ?? null;
   const topics = data ? filterTopicGroups(data.topics, quick, text) : [];
   const shown = countTopicGroups(topics);
+  const handOut = data ? handOutOf(data, text) : null;
+  const quickCounts: Record<TeamQuick, number | undefined> = {
+    unassigned: handOut?.count ?? undefined,
+    overdue: data
+      ? countTopicGroups(filterTopicGroups(data.topics, 'overdue', text)).runs
+      : undefined,
+  };
   const filters: FilterField[] = [
     {
       id: 'person',
       label: 'Person',
       chip: personId === null ? null : picked ? personName(picked) : String(personId),
-      onRemove: () => setParam('person', null),
+      onRemove: () => show({ person: null }),
       menu: (
         <ValueMenu
           name="Person"
           single
           options={people.map((u) => ({ value: String(u.id), label: personName(u) }))}
           selected={personId === null ? [] : [String(personId)]}
-          onChange={([v]) => setParam('person', v ?? null)}
+          onChange={([v]) => show({ person: v ? Number(v) : null })}
         />
       ),
     },
   ];
 
-  const unassigned =
-    data?.topics.flatMap((g) =>
-      g.suites.flatMap((s) =>
-        s.runs.filter((r) => !r.tester).map((r) => ({ topic: g.topic, suite: s, run: r })),
-      ),
-    ) ?? [];
+  // A release that is gone (or of another project) has no list to choose from: offer the way out.
+  if (refused === 'BAD_RELEASE') {
+    return (
+      <>
+        <PageHeader help="team" eyebrow={projectName} title="Team" />
+        <EmptyState
+          icon={<SearchX className="size-6" strokeWidth={1.6} />}
+          title={t('This release is not in the project')}
+          description={t('It may have been deleted, or the link is from another project.')}
+          action={
+            <Button onClick={() => pickRelease(null)}>{t('Show the current release')}</Button>
+          }
+        />
+      </>
+    );
+  }
 
   return (
     <>
@@ -136,7 +170,9 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
               <WorkloadTable
                 rows={workload.data}
                 picked={personId}
-                onPick={(id) => setParam('person', id === null ? null : String(id))}
+                onPick={(id) => show({ person: id })}
+                releaseId={data?.release?.id ?? releaseId}
+                openRuns={data?.openRuns ?? null}
               />
             ) : (
               <p className="px-5 py-4 text-sm text-muted-foreground">
@@ -166,9 +202,9 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
             quick={
               <QuickViews
                 label="Quick filters"
-                views={QUICK_VIEWS}
+                views={QUICK_VIEWS.map((v) => ({ ...v, count: quickCounts[v.id] }))}
                 active={quick}
-                onSelect={(id) => setParam('show', id === quick ? null : id)}
+                onSelect={(id) => show({ quick: id === quick ? null : parseTeamQuick(id) })}
               />
             }
             filters={filters}
@@ -184,81 +220,70 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
             }
             onClearAll={() => {
               setText('');
-              setParams((prev) => {
-                const out = new URLSearchParams(prev);
-                out.delete('person');
-                out.delete('show');
-                return out;
-              });
+              show({ person: null, quick: null });
             }}
           />
-          <QueryState query={query}>
-            {data && (
-              <Refreshing active={query.isFetching}>
-                {topics.length === 0 ? (
-                  <EmptyState
-                    compact
-                    icon={<Layers className="size-6" strokeWidth={1.6} />}
-                    title={
-                      data.topics.length === 0
-                        ? t('No runs in this release')
-                        : t('No topic matches the filter')
-                    }
-                    description={
-                      data.topics.length === 0
-                        ? t('Create runs under a plan of the release, then hand them out here.')
-                        : t('Change or clear the filters to see the topics again.')
-                    }
-                  />
-                ) : (
-                  <div>
-                    <TopicTree
-                      projectId={projectId}
-                      topics={topics}
-                      userId={personId}
-                      action={
-                        canAssign
-                          ? (run) =>
-                              // A finished run is not handed out again: it keeps its state.
-                              run.state === 'done' ? null : (
-                                <Button size="sm" variant="outline" onClick={() => setTarget(run)}>
-                                  {run.tester ? t('Change|button') : t('Assign')}
-                                </Button>
-                              )
-                          : undefined
+          {refused === 'BAD_USER' ? (
+            <EmptyState
+              compact
+              icon={<SearchX className="size-6" strokeWidth={1.6} />}
+              title={t('This person has no work in this project')}
+              description={t(
+                'They are not a member, and no run or case is given to them any more.',
+              )}
+              action={
+                <Button variant="outline" onClick={() => show({ person: null })}>
+                  {t('Show everyone')}
+                </Button>
+              }
+            />
+          ) : (
+            <QueryState query={query}>
+              {data && (
+                <Refreshing active={query.isFetching}>
+                  {topics.length === 0 ? (
+                    <EmptyState
+                      compact
+                      icon={<Layers className="size-6" strokeWidth={1.6} />}
+                      title={
+                        data.topics.length === 0
+                          ? t('No runs in this release')
+                          : t('No topic matches the filter')
+                      }
+                      description={
+                        data.topics.length === 0
+                          ? t('Create runs under a plan of the release, then hand them out here.')
+                          : t('Change or clear the filters to see the topics again.')
                       }
                     />
-                  </div>
-                )}
-              </Refreshing>
-            )}
-          </QueryState>
+                  ) : (
+                    <div>
+                      <TopicTree
+                        projectId={projectId}
+                        topics={topics}
+                        userId={data.user?.id ?? null}
+                        action={
+                          canAssign
+                            ? (run) => <RunAction run={run} onAssign={() => setTarget(run)} />
+                            : undefined
+                        }
+                      />
+                    </div>
+                  )}
+                </Refreshing>
+              )}
+            </QueryState>
+          )}
         </SectionCard>
 
-        {data && (unassigned.length > 0 || data.suitesWithoutRuns.length > 0) && (
-          <SectionCard
-            title={t('Not handed out yet')}
-            subtitle={t('Runs without a tester, and suites that have no run in this release.')}
-          >
-            <ul className="flex flex-col divide-y px-5 text-sm" aria-label={t('Not handed out')}>
-              {unassigned.map(({ topic, suite, run }) => (
-                <li key={run.id} className="flex flex-wrap items-center gap-2 py-2">
-                  <span className="font-medium">{topic}</span>
-                  <span className="text-muted-foreground">
-                    {suite.suite.name} · {run.code}
-                  </span>
-                </li>
-              ))}
-              {data.suitesWithoutRuns.map((s) => (
-                <li key={`s${s.id}`} className="flex flex-wrap items-center gap-2 py-2">
-                  <span className="font-medium">{s.topic}</span>
-                  <span className="text-muted-foreground">
-                    {t('{name} · no run yet', { name: s.name })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
+        {handOut && (
+          <NotHandedOutCard
+            handOut={handOut}
+            onShowRuns={() => {
+              setText('');
+              show({ quick: 'unassigned' });
+            }}
+          />
         )}
       </div>
       {target && (

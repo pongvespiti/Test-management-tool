@@ -96,10 +96,10 @@ export function MyTopics({
                 title={
                   own ? t('No topic is handed to you in this release') : t('Nothing handed out')
                 }
-                description={t('A manager or a lead gives suites to people from the Team page.')}
+                description={t('A manager or a lead gives test runs to people on the Team page.')}
               />
             ) : (
-              <TopicTree projectId={projectId} topics={data.topics} userId={userId} />
+              <TopicTree projectId={projectId} topics={data.topics} userId={userId} own={own} />
             )}
           </Refreshing>
         )}
