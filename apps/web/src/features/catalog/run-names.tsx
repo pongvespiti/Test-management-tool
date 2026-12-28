@@ -3,6 +3,7 @@
 import { RUN_UNIT_NAMED_RUNS, type CatalogRunRefDTO } from '@tmt/shared';
 import { useState } from 'react';
 import { MonoId } from '@/components/common/mono-id';
+import { RichText } from '@/components/common/rich-text';
 import { useT, type TFunction } from '@/lib/i18n';
 
 type NamedRun = Pick<CatalogRunRefDTO, 'evidenceNo' | 'runCode' | 'place'>;
@@ -35,7 +36,17 @@ export function RunNames({ runs }: { runs: readonly NamedRun[] }) {
   const [isOpen, setOpen] = useState(false);
   const names = namesOf(runs);
   const more = names.length - RUN_UNIT_NAMED_RUNS;
-  if (isOpen || more <= 0) return <MonoId className="whitespace-normal">{joined(names, t)}</MonoId>;
+  if (names.length < 2) return <MonoId>{names.join('')}</MonoId>;
+  if (isOpen || more <= 0)
+    return (
+      <RichText
+        text="{list} and {last}"
+        values={{
+          list: <MonoId className="whitespace-normal">{names.slice(0, -1).join(', ')}</MonoId>,
+          last: <MonoId>{names.at(-1)}</MonoId>,
+        }}
+      />
+    );
   return (
     <>
       <MonoId className="whitespace-normal">

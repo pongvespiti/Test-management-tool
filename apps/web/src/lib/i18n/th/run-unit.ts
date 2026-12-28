@@ -78,6 +78,8 @@ export const TH_RUN_UNIT: Readonly<Record<string, string>> = {
   'This unit is': 'เครื่องนี้เป็น',
   'The set is Final now. Say what this unit was when it was tested.':
     'ตอนนี้ชุดนี้เป็น Final ให้บอกว่าตอนทดสอบเครื่องนี้เป็นอะไร',
+  'A request with these IDs waits. You can keep testing.':
+    'มีคำขอที่ใช้เลขชุดนี้รออนุมัติอยู่ ระหว่างนี้ทดสอบต่อได้',
   'A request with these IDs waits. This run joins it.':
     'มีคำขอที่ใช้เลขชุดนี้รออนุมัติอยู่ รอบนี้จะรวมกับคำขอนั้น',
   'Environment rows that change when you save': 'แถวในสภาพแวดล้อมที่จะเปลี่ยนเมื่อบันทึก',

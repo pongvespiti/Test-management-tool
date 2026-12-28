@@ -255,6 +255,8 @@ describe('the unit of a run, to read', () => {
       runDto: { ...run, planStatus: 'completed' },
     });
     const box = await openBox(user);
+    // The plan is locked, so nobody can go on testing.
+    expect(box.queryByText(/You can keep testing/)).not.toBeInTheDocument();
     expect(await box.findByRole('link', { name: 'Review' })).toHaveAttribute(
       'href',
       '/catalog/approvals?proposal=21',

@@ -38,13 +38,7 @@ const IdsLine = ({ set }: { set: CatalogIds }) => (
 const toOption = ({ set, title, when }: KnownSet): ComboOption => ({
   value: String(set.id),
   label: [title, when, set.swIndoor, set.eepromIndoor, set.swOutdoor, set.eepromOutdoor].join(' '),
-  selected: (
-    <span className="truncate">
-      <span className="flex gap-x-4 overflow-hidden">
-        <SetIdsLine set={set} />
-      </span>
-    </span>
-  ),
+  selected: <IdsLine set={set} />,
   content: (
     <span className="flex flex-col gap-1 py-0.5 whitespace-normal">
       <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -100,6 +94,8 @@ export function SetChoice({
       aria-required
       disabled={!cls}
       searchable={false}
+      // A phone shows the four IDs on two lines.
+      className="h-auto min-h-9 py-1.5 text-left"
       options={cls ? [...knownSets(cls, t).map(toOption), other] : []}
       value={value}
       onChange={onChange}

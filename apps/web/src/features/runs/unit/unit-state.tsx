@@ -52,13 +52,19 @@ function StateText({ unit }: { unit: RunUnitDTO }): ReactNode {
       return (
         <p>
           {joined
-            ? `${t('A request with these IDs waits')}. `
-            : proposal &&
-              `${t('Sent by {name}, {date}.', {
-                name: senderText(proposal, t),
-                date: formatDate(proposal.createdAt),
-              })} `}
-          {t('You can keep testing.')}
+            ? unit.planCompleted
+              ? t('A request with these IDs waits')
+              : t('A request with these IDs waits. You can keep testing.')
+            : [
+                proposal &&
+                  t('Sent by {name}, {date}.', {
+                    name: senderText(proposal, t),
+                    date: formatDate(proposal.createdAt),
+                  }),
+                !unit.planCompleted && t('You can keep testing.'),
+              ]
+                .filter(Boolean)
+                .join(' ')}
         </p>
       );
     case 'rejected':
