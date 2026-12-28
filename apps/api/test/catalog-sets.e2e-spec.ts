@@ -190,6 +190,7 @@ describe('recording a set', () => {
         proposal: null,
         recordedBy: { id: expect.any(Number), username: 'lead', displayName: 'Lead' },
         recordedAt: expect.any(String),
+        tests: [],
       },
       { ...first.periods[0], validTo: SECOND },
     ]);

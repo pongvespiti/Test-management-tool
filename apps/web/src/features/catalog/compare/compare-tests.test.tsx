@@ -228,9 +228,10 @@ describe('Compare SW/EEPROM without the earlier tests', () => {
 
   it('shows no units of the view "Not tested yet" before they are known', async () => {
     open({}, '?view=untested', () => new Promise(() => undefined));
-    expect(await screen.findByLabelText('Loading')).toBeInTheDocument();
+    // The card stands, without a number and without "none".
+    expect(await screen.findByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByLabelText('Loading')).toBeInTheDocument();
     expect(screen.queryByText('No units with an indoor SW number match')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('reads both again, once, when a set was saved between the two answers', async () => {

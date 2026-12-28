@@ -212,6 +212,7 @@ export const makePoint = (
 });
 
 export function makeModel(overrides: Partial<CatalogModelDetailDTO> = {}): CatalogModelDetailDTO {
+  const classes = overrides.classes ?? [makeClass(), makeClass({ size: 60, marketStatus: 'new' })];
   return {
     id: 7,
     refNo: 'FAM-07',
@@ -227,10 +228,11 @@ export function makeModel(overrides: Partial<CatalogModelDetailDTO> = {}): Catal
     workbookEepromId: null,
     missingSince: null,
     appSupport: null,
-    waiting: 0,
+    // As the API counts it: what waits under the classes.
+    waiting: classes.reduce((sum, c) => sum + c.waiting.length, 0),
     runCount: 0,
     retiredAt: null,
-    classes: [makeClass(), makeClass({ size: 60, marketStatus: 'new' })],
+    classes,
     createdBy: LEAD,
     createdAt: T0,
     updatedBy: LEAD,
