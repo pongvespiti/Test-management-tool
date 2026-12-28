@@ -182,7 +182,7 @@ const states = {
     return {
       menu: 'defects',
       user: 'dA',
-      css: `${css}.desk{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}`,
+      css: `${css}.desk{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}.desk .q li{flex-wrap:wrap;row-gap:2px}.desk .q li>.col{flex:1 1 calc(100% - 30px)!important;min-width:0}.desk .q li>.col>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.desk .q li>.col~*{margin-left:20px}.desk .q li>.col~*~*{margin-left:0}`,
       body: `<div class="desk"><section class="card" style="overflow:hidden"><div style="padding:12px">${ui.search(ui.t('findDefect'), { width: 244 })}</div>${list(ui, D, B).queue('dA')}</section><div>${B.head(d)}${B.band(d, 'dA')}<div class="main-col">${B.failed(d)}${B.fix(d)}${B.timeline(d)}</div></div></div>`,
     };
   },
