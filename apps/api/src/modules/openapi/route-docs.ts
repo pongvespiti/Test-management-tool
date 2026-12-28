@@ -905,7 +905,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Runs',
     summary: 'Give one run to a person',
     notes:
-      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of one run. Open to managers and leads (`assignTopics`). A run in a completed plan is refused (409 PLAN_LOCKED). Taking back a run nobody holds changes and logs nothing. Case-level assignments stay.',
+      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of one run. Open to managers and leads (`assignTopics`). A run in a completed plan is refused (409 PLAN_LOCKED). With the tester the run already has (or null when nobody holds it) only a new due date is saved and logged. Case-level assignments stay.',
     success: 200,
     response: 'AssignRunResultDTO',
   },

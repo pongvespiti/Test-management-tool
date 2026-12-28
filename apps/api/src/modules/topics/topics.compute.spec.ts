@@ -23,7 +23,11 @@ describe('topics compute', () => {
   });
 
   it('sums own and whole counts apart; the state is that of the whole runs', () => {
-    const part = { counts: counts({ ok: 1 }), runCounts: counts({ ok: 1, untested: 2 }) };
+    const part = {
+      counts: counts({ ok: 1 }),
+      runCounts: counts({ ok: 1, untested: 2 }),
+      state: 'in_progress',
+    } as const;
     expect(sumsOf([part, part])).toEqual({
       counts: counts({ ok: 2 }),
       total: 2,
@@ -31,6 +35,10 @@ describe('topics compute', () => {
       runTotal: 6,
       state: 'in_progress',
     });
+    // A finished run beside one whose cases were all removed: the suite is not done.
+    const done = { counts: counts({ ok: 1 }), runCounts: counts({ ok: 1 }), state: 'done' } as const;
+    const empty = { counts: counts({}), runCounts: counts({}), state: 'not_started' } as const;
+    expect(sumsOf([done, empty])).toMatchObject({ runTotal: 1, state: 'in_progress' });
     expect(sumsOf([])).toMatchObject({ total: 0, runTotal: 0, state: 'not_started' });
   });
 

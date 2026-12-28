@@ -1,11 +1,11 @@
 import {
   addCounts,
+  combinedTopicState,
   emptyCounts,
   runNeedsTester,
   type TopicGroupDTO,
   type TopicRunDTO,
   type TopicsDTO,
-  type TopicState,
   type TopicSuiteDTO,
 } from '@tmt/shared';
 
@@ -53,13 +53,6 @@ function matchesText(
   );
 }
 
-/** All done = done, none started = not started, anything else = in progress. */
-function combinedState(states: readonly TopicState[]): TopicState {
-  if (states.every((s) => s === 'done')) return 'done';
-  if (states.every((s) => s === 'not_started')) return 'not_started';
-  return 'in_progress';
-}
-
 type Sums = Pick<TopicRunDTO, 'counts' | 'total' | 'runCounts' | 'runTotal'>;
 
 /** The person's own cases and every case of the runs, each summed over the parts. */
@@ -81,7 +74,7 @@ function rebuildSuite(source: TopicSuiteDTO, runs: TopicRunDTO[]): TopicSuiteDTO
     ...source,
     runs,
     ...sumsOf(runs),
-    state: combinedState(runs.map((r) => r.state)),
+    state: combinedTopicState(runs.map((r) => r.state)),
     dueDate: dates[0] ?? null,
     overdue: runs.some((r) => r.overdue),
   };
@@ -113,7 +106,7 @@ export function filterTopicGroups(
         ...group,
         suites,
         ...sumsOf(suites),
-        state: combinedState(suites.map((s) => s.state)),
+        state: combinedTopicState(suites.map((s) => s.state)),
       },
     ];
   });

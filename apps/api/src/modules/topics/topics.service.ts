@@ -197,26 +197,24 @@ export class TopicsService {
     const db = this.prisma.db;
     const { run, plan } = await getRunInProject(db, ctx.id, input.runId);
     assertPlanEditable(plan);
-    if (input.testerId !== null) await assertAssignee(db, ctx.id, input.testerId);
-    const person =
-      input.testerId === null
-        ? null
-        : await db.user.findUnique({
-            where: { id: input.testerId },
-            select: { displayName: true },
-          });
     const updated = await db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);
-      if (input.testerId === null) {
-        const current = await tx.testRun.findUniqueOrThrow({
-          where: { id: run.id },
-          select: { testerId: true, dueDate: true },
-        });
-        // Nobody holds the run: there is nothing to take back, only its due date can change.
-        if (current.testerId === null) {
-          return this.changeDueDate(tx, ctx, me, { run, plan, current, dueDate: input.dueDate });
-        }
+      const current = await tx.testRun.findUniqueOrThrow({
+        where: { id: run.id },
+        select: { testerId: true, dueDate: true },
+      });
+      // The run stays with whom it is (also a former member) or with nobody: only the date can change.
+      if (current.testerId === input.testerId) {
+        return this.changeDueDate(tx, ctx, me, { run, plan, current, dueDate: input.dueDate });
       }
+      if (input.testerId !== null) await assertAssignee(tx, ctx.id, input.testerId);
+      const person =
+        input.testerId === null
+          ? null
+          : await tx.user.findUnique({
+              where: { id: input.testerId },
+              select: { displayName: true },
+            });
       const r = await tx.testRun.update({
         where: { id: run.id },
         data: {
@@ -237,7 +235,7 @@ export class TopicsService {
             : `Gave run ${run.code} in ${plan.docNo} to ${person.displayName}`,
         data: { testerId: input.testerId },
       });
-      if (input.testerId !== null && input.testerId !== run.testerId) {
+      if (input.testerId !== null) {
         await notifyUsers(
           tx,
           [

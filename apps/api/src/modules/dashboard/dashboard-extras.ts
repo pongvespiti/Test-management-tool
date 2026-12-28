@@ -3,6 +3,7 @@
  * overdue, and the requirement coverage summary. Pure functions, unit-tested.
  */
 import {
+  combinedTopicState,
   totalOf,
   type DashboardDueRunDTO,
   type DashboardRequirementsDTO,
@@ -50,7 +51,7 @@ export function topicsOf(runs: readonly DashboardRunRow[], today: string): Dashb
     .sort((a, b) => a[1].order - b[1].order || a[0].localeCompare(b[0]))
     .map(([topic, g]) => {
       const counts = sumCounts(g.runs.map((r) => r.counts));
-      const state = stateOf(counts);
+      const state = combinedTopicState(g.runs.map((r) => stateOf(r.counts)));
       const open = g.runs.filter((r) => !r.planCompleted && stateOf(r.counts) !== 'done');
       const dueDate = earliest(open.map((r) => r.dueDate));
       return {

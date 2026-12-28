@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { runCanChangeHands, runNeedsTester } from '../src';
+import { combinedTopicState, runCanChangeHands, runNeedsTester } from '../src';
 
 const tester = { id: 5, username: 'tom', displayName: 'Tom' };
 
@@ -22,5 +22,13 @@ describe('handing runs out', () => {
     expect(runNeedsTester({ ...free, tester })).toBe(false);
     expect(runNeedsTester({ ...free, state: 'done' })).toBe(false);
     expect(runNeedsTester({ ...free, planStatus: 'completed' })).toBe(false);
+  });
+
+  it('calls a suite or a topic done only when every run is', () => {
+    expect(combinedTopicState([])).toBe('not_started');
+    expect(combinedTopicState(['not_started', 'not_started'])).toBe('not_started');
+    expect(combinedTopicState(['done', 'done'])).toBe('done');
+    // A finished run beside one that has no case yet.
+    expect(combinedTopicState(['done', 'not_started'])).toBe('in_progress');
   });
 });

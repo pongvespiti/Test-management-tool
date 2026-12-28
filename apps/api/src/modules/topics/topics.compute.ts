@@ -1,5 +1,6 @@
 import {
   addCounts,
+  combinedTopicState,
   emptyCounts,
   totalOf,
   type StatusCounts,
@@ -24,7 +25,7 @@ export function sumCounts(list: readonly StatusCounts[]): StatusCounts {
   return list.reduce((sum, c) => addCounts(sum, c), emptyCounts());
 }
 
-type Progress = Pick<TopicRunDTO, 'counts' | 'runCounts'>;
+type Progress = Pick<TopicRunDTO, 'counts' | 'runCounts' | 'state'>;
 
 /** Counts of a suite or a topic from its runs or suites; the state is that of the whole runs. */
 export function sumsOf(
@@ -37,7 +38,7 @@ export function sumsOf(
     total: totalOf(counts),
     runCounts,
     runTotal: totalOf(runCounts),
-    state: stateOf(runCounts),
+    state: combinedTopicState(parts.map((p) => p.state)),
   };
 }
 

@@ -204,6 +204,9 @@ describe('runs per person in the workload', () => {
     expect((await load(`?releaseId=${rel.B!.id}`)).ann).toEqual([1, 1, 0]);
     const hers = runsOf(await topics(`?releaseId=${rel.B!.id}&userId=${id.ann}`));
     expect(hers).toMatchObject([{ code: 'EMPTY', state: 'not_started', runTotal: 0 }]);
+    // Beside the finished run OTHER: the suite and the topic are not done.
+    const [topic] = (await topics(`?releaseId=${rel.B!.id}`)).topics;
+    expect([topic!.state, topic!.suites[0]!.state]).toEqual(['in_progress', 'in_progress']);
     await t.prisma.db.testRun.delete({ where: { id: empty.id } });
   });
 });
@@ -363,6 +366,26 @@ describe('taking back a run nobody holds', () => {
       action: 'updated',
       summary: 'Changed the due date of run FREE in open',
     });
+  });
+
+  it('changes only the date of a run whose tester stays, also when they left the project', async () => {
+    const runId = run.BFORMER!.id;
+    expect(await give({ runId, testerId: id.former, dueDate: '2026-02-02' })).toEqual({
+      runId,
+      testerId: id.former,
+      dueDate: '2026-02-02',
+    });
+    const [last, ...before] = await entries(runId);
+    expect(last!.summary).toBe('Changed the due date of run BFORMER in open');
+    // The same again changes nothing.
+    await give({ runId, testerId: id.former, dueDate: '2026-02-02' });
+    expect(await entries(runId)).toHaveLength(before.length + 1);
+    // Somebody else's run cannot be given to a person who left.
+    const res = await manager.post(`${P}/topics/assign-run`, {
+      runId: run.SHARED!.id,
+      testerId: id.former,
+    });
+    expect(errorCode(res)).toBe('UNKNOWN_USER');
   });
 
   it('still logs a run really taken back', async () => {
