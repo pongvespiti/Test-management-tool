@@ -531,6 +531,10 @@ The column Server team is an account with only the flag. Project roles add their
     (Measured this way since drawing everything at once took up to 374 ms.) Quick filters: first 96 to 110, last 101 to
     166 ms. Server feature: first 30 to 152, last up to 297 ms. Market, on a list already cut to about 104 rows: 28 to
     67 ms. Market cleared, 300 rows back at once: first 52 to 59, last 314 to 355 ms, so the whole list is over 200 ms.
+    Measured again on the final code, 2026-12-28, production build, 308 models, 4,854 values, English 1280 and Thai 1440 px.
+    Function support: market set or cleared, last 80 to 121 ms; version, first 40 to 64, last 174 to 181 ms. AC models:
+    quick filters, last 73 to 166 ms; market set, last 85 to 128, cleared, first 111 to 140, last 205 to 276 ms; server
+    feature, first 28 to 151, last 31 to 347 ms. The first rows are always within 200 ms; the last of 300 rows is not.
 27. The pages beside pictures 1, 7, 7b, 7c and 8b in Thai and English at 1440 and 1280 px, with every difference listed.
 
 ### Both
