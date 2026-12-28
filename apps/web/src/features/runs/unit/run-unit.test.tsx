@@ -207,6 +207,8 @@ describe('the unit of a run, to read', () => {
   ])('%s: says so and offers only what can be done', async (_name, state, text, actions) => {
     const { user } = open(makeUnit(state));
     const box = await openBox(user);
+    // Open, the box says it; the row does not say it a second time.
+    expect(await row()).toHaveTextContent(/^Environment2 values$/);
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Unit tested' }).textContent).toMatch(text),
     );
@@ -283,7 +285,7 @@ describe('recording the unit of a run', () => {
       updatedAt: null,
       unit: { classId: 250, configurationId: 41, swIndoor: '' },
     });
-    expect(await screen.findAllByText('Known set')).toHaveLength(2);
+    expect(await screen.findByText('Known set')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Unit tested' })).toHaveFocus();
   });
 

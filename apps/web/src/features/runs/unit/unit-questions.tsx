@@ -182,7 +182,7 @@ export function KindQuestion({
       {(titleId) => (
         <RadioGroup
           aria-labelledby={titleId}
-          className="grid items-start gap-3 lg:grid-cols-3"
+          className="grid gap-3 lg:grid-cols-3"
           value={value}
           onValueChange={(next) => onChange(next as Parameters<typeof onChange>[0])}
         >

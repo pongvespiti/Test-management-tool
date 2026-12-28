@@ -256,7 +256,7 @@ export function UnitFields({
         )}
         {resolution?.plan.step === 'join' && (
           <p role="status" className="text-sm">
-            {t('A request with these IDs waits')}. {t('This run joins it.')}
+            {t('A request with these IDs waits. This run joins it.')}
           </p>
         )}
         <UnitError message={errors.retired} />

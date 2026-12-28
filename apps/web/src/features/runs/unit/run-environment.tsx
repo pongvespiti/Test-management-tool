@@ -77,7 +77,7 @@ export function RunEnvironment({
           <ChevronRight className="size-4 shrink-0" aria-hidden />
         )}
         <span className="shrink-0 text-sm font-semibold">{t('Environment')}</span>
-        {unit?.class && (
+        {!isOpen && unit?.class && (
           <span className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 max-sm:shrink">
             <MonoId className="text-sm">{unit.reading?.classCode ?? unit.class.code}</MonoId>
             <UnitLabelPill unit={unit} />
