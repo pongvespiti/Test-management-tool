@@ -185,12 +185,12 @@ Sources: A19, A22 to A28, A38, B29, C17; pictures in `docs/mockups/approved-queu
 
 Sources: A37, team review, sketches `docs/mockups/drafts/team-page/T1..T6` (not approved, free to improve).
 
-- [P] T1 main with topics, T2 person view, T3 load per person, T4 hand out several, T5 assign dialog, T6 folded or narrow. What each answers must stay possible, not the layout.
+- [P] T1 by topic with a strip of the most loaded, most overdue and freest people (T1b: release picker). T2 the same scrolled: filter bar, titles and topic stay. T3 the "Give to" bar. T4 grouped by person, first row "nobody" (T4b: the menu for it). T5 the full load table. T6 at 1280. What each answers must stay possible, not the layout.
 - [D] Releases in parallel: opens with all being tested; one at a time also possible; work in the other release is always named.
 - [D] Column with **runs per person**. Also untested, NG, overdue, time left, last 7 days (progress, not hours). People without work are listed.
 - [P] First answer on the page: what needs action (overdue, no tester) and who can take it.
 - [P] Topic > sub topic > run with state **and** button; a person's view keeps the tester and the state of the whole run visible.
-- [P] Give several runs to one person: tick, choose, give. The review counted 81 clicks today against 23 with a "แจกให้" bar.
+- [P] Give several runs to one person. T3: choose the person once, then one press per run, Undo in the row, the due date stays, the person's work is counted along. The review counted 81 clicks today against 23 this way.
 - [D] Undo after handing out. [D] Runs of completed plans: no button, not overdue.
 - [P] Sub topics without any run are a count that opens a list. Links: person to his work, dashboard with the same release.
 - Seen by lead and manager only.
