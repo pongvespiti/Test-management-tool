@@ -460,6 +460,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'Create a release and give it dates.',
         'Choose the app version that the release tests. When the release name is a version number, press Use to take it; nothing is chosen for you.',
+        'App support plan, under Products, shows which AC models are planned for that version. When the version is out, a lead or manager confirms them there.',
         'Add the builds tested in it.',
         'Plans are grouped under their release on the dashboard.',
       ],
@@ -471,6 +472,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'สร้างรุ่นที่ปล่อยและกำหนดวันที่',
         'เลือกเวอร์ชันของแอปที่รุ่นปล่อยนี้ทดสอบ ถ้าชื่อรุ่นปล่อยเป็นเลขเวอร์ชัน กด ใช้ เพื่อเลือกเวอร์ชันนั้นได้ ระบบไม่เลือกให้เอง',
+        'เมนู แผนรองรับในแอป ในกลุ่มผลิตภัณฑ์ แสดงว่ารุ่นแอร์ใดมีแผนในเวอร์ชันนั้น เมื่อเวอร์ชันออกแล้ว หัวหน้าทีมหรือผู้จัดการยืนยันรุ่นเหล่านั้นที่หน้านี้',
         'เพิ่มBuild ที่ทดสอบในรุ่นนั้น',
         'แผนจะถูกจัดกลุ่มตามรุ่นที่ปล่อยบนแดชบอร์ด',
       ],
@@ -685,9 +687,11 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   catalog: {
     en: {
       about:
-        'The AC models of the company, one list for all projects: where each is sold, whether it is new, current or discontinued, and which of its classes (sizes) have their SW and EEPROM IDs recorded.',
+        'The AC models of the company, one list for all projects: where each is sold, whether it is new, current or discontinued, and whether the app supports it, and which of its classes (sizes) have their SW and EEPROM IDs recorded.',
       steps: [
-        'Filter by market, gen or market status. With several markets, a model sold in any of them is listed.',
+        'The numbers at the top count all models and classes in use, whatever the filters are. Press one to list its models; it takes the place of the other filters. With some and with none open the models that miss an ID.',
+        'App support says since which app version a model is supported, or for which one it is planned. Change it on the model page, or for several models on App support plan or Function support.',
+        'Filter by market, gen, market status or app support. With several markets, a model sold in any of them is listed.',
         'Know an ID but not the model? Type it in + Filter › SW/EEPROM. Each row then says which class has it, indoor or outdoor.',
         'A solid class has all four IDs, a dashed one does not. IDs missing lists those models.',
         'Click a model code to see its classes, its status and its history.',
@@ -699,9 +703,11 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     },
     th: {
       about:
-        'รุ่นแอร์ทั้งหมด เป็นรายการเดียวที่ทุกโปรเจกต์ใช้ร่วมกัน ดูได้ว่าแต่ละรุ่นขายตลาดไหน เป็นรุ่นใหม่ ขายอยู่ หรือเลิกขาย และคลาส (ขนาด) ไหนบันทึกเลข SW และ EEPROM ไว้แล้ว',
+        'รุ่นแอร์ทั้งหมด เป็นรายการเดียวที่ทุกโปรเจกต์ใช้ร่วมกัน ดูได้ว่าแต่ละรุ่นขายตลาดไหน เป็นรุ่นใหม่ ขายอยู่ หรือเลิกขาย แอปรองรับแล้วหรือยัง และคลาส (ขนาด) ไหนบันทึกเลข SW และ EEPROM ไว้แล้ว',
       steps: [
-        'กรองตามตลาด Gen หรือสถานะในตลาด ถ้าเลือกหลายตลาด จะแสดงรุ่นที่ขายในตลาดใดตลาดหนึ่ง',
+        'ตัวเลขด้านบนนับทุกรุ่นและทุกคลาสที่ใช้อยู่ ไม่ขึ้นกับตัวกรอง กดตัวเลขเพื่อดูรุ่นเหล่านั้น โดยแทนที่ตัวกรองอื่น ส่วน มีบางเลข และ ยังไม่มีเลข จะเปิดรายการรุ่นที่ยังขาดเลข',
+        'รองรับในแอป บอกว่าแอปรองรับรุ่นนี้ตั้งแต่เวอร์ชันไหน หรือมีแผนในเวอร์ชันไหน เปลี่ยนได้ที่หน้ารุ่น หรือตั้งหลายรุ่นพร้อมกันที่หน้าแผนรองรับในแอปและหน้าการรองรับฟังก์ชัน',
+        'กรองตามตลาด Gen สถานะในตลาด หรือการรองรับในแอป ถ้าเลือกหลายตลาด จะแสดงรุ่นที่ขายในตลาดใดตลาดหนึ่ง',
         'รู้เลขแต่ไม่รู้รุ่น ให้ใส่เลขที่ + ตัวกรอง › SW/EEPROM แต่ละแถวจะบอกว่าพบที่คลาสไหน คอยล์เย็นหรือคอยล์ร้อน',
         'กรอบทึบคือคลาสที่มีครบ 4 เลข กรอบเส้นประคือยังขาดเลข ดูเฉพาะรุ่นเหล่านั้นได้ที่ ยังขาดเลข',
         'คลิกรหัสรุ่นเพื่อดูคลาส สถานะ และประวัติ',
@@ -724,6 +730,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'With the keyboard: Tab enters the table, the arrow keys move, Enter opens a cell and Esc closes it.',
         'Tick two or more models and press Compare functions to see where their specs differ. Tick box of the heading = the models shown. Ticked models stay ticked while a filter hides them, and after Back or a reload.',
         'If you can edit the catalog: tick models and press Edit spec to give several of them the same values. Choose the functions and their new values, check each change before and after, untick what must stay, and save. If somebody else saved first, nothing is saved and you check again.',
+        'Set app support, beside it, gives the ticked models one new plan: supported since a version, planned for a version, not planned or not set. The panel shows the effect on each model before you save, also on ticked models that a filter hides.',
       ],
       note: 'The values are what the spec says, not test results. Edit one model on its page.',
     },
@@ -738,6 +745,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ใช้คีย์บอร์ด: กด Tab เข้าตาราง ปุ่มลูกศรเลื่อน กด Enter เปิดช่อง และ Esc ปิด',
         'ติ๊กเลือกตั้งแต่สองรุ่นแล้วกด เทียบฟังก์ชัน เพื่อดูว่าสเปคต่างกันตรงไหน ช่องติ๊กที่หัวตารางหมายถึงรุ่นที่แสดงอยู่ รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน กด Back หรือโหลดหน้าใหม่',
         'ถ้าแก้รายการรุ่นได้: ติ๊กเลือกรุ่นแล้วกด แก้ไขสเปค เพื่อกำหนดค่าเดียวกันให้หลายรุ่น เลือกฟังก์ชันและค่าใหม่ ตรวจค่าเดิมกับค่าใหม่ทีละรายการ เอาเครื่องหมายออกหน้าค่าที่ต้องการคงเดิม แล้วบันทึก ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและให้ตรวจอีกครั้ง',
+        'ปุ่ม ตั้งการรองรับในแอป ที่อยู่ข้างกัน ตั้งแผนใหม่แผนเดียวให้ทุกรุ่นที่ติ๊กไว้ คือ รองรับตั้งแต่เวอร์ชันหนึ่ง มีแผนในเวอร์ชันหนึ่ง ไม่อยู่ในแผน หรือยังไม่ระบุ หน้าต่างแสดงผลกับแต่ละรุ่นก่อนบันทึก รวมรุ่นที่ติ๊กไว้แต่ตัวกรองซ่อนอยู่',
       ],
       note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ทีละรุ่นได้ที่หน้ารุ่น',
     },
@@ -893,6 +901,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'If you can edit the catalog: press Change plan (Choose version while nothing is set). The first plan and the confirm need no reason, every other change does. If somebody else saved first, nothing is saved and what you typed stays.',
         'App versions, on the App support card, lists the versions with their planned and real release dates. Editors add, change and retire them there. A new planned date needs a reason and applies to every model planned for that version.',
         'When the planned version is out, press Confirm support once the app really supports the model. Releasing a version confirms nothing by itself.',
+        'The plan of all models is on App support plan in the menu. There you can also change or confirm several models at once.',
         'History: who changed what and when, with the values before and after, the change points and the reason. Filter it by class.',
         'Retire takes a model or class out of the pick lists. Its data stays and it can be restored.',
       ],
@@ -913,6 +922,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ถ้าแก้รายการรุ่นได้: กด เปลี่ยนแผน (หรือ เลือกเวอร์ชัน เมื่อยังไม่ระบุ) แผนแรกกับการยืนยันไม่ต้องใส่เหตุผล การเปลี่ยนอย่างอื่นต้องใส่ ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและค่าที่พิมพ์ไว้ยังอยู่',
         'เวอร์ชันของแอป ในการ์ดรองรับในแอป แสดงทุกเวอร์ชันพร้อมกำหนดออกและวันที่ออกจริง ผู้ที่แก้รายการรุ่นได้เพิ่ม แก้ไข และเลิกใช้เวอร์ชันที่นี่ การเปลี่ยนกำหนดออกต้องใส่เหตุผล และมีผลกับทุกรุ่นที่วางแผนไว้ในเวอร์ชันนั้น',
         'เมื่อเวอร์ชันที่วางแผนไว้ออกแล้ว ให้กด ยืนยันว่ารองรับแล้ว เมื่อแอปรองรับรุ่นนี้จริง การออกเวอร์ชันไม่ยืนยันให้เอง',
+        'แผนของทุกรุ่นอยู่ที่เมนู แผนรองรับในแอป ซึ่งเปลี่ยนแผนหรือยืนยันหลายรุ่นพร้อมกันได้',
         'ประวัติ: ใครแก้อะไร เมื่อไหร่ พร้อมค่าก่อนและหลัง จุดเปลี่ยน และเหตุผล กรองตามคลาสได้',
         'เลิกใช้ คือนำรุ่นหรือคลาสออกจากรายการให้เลือก ข้อมูลยังอยู่และนำกลับมาใช้ได้',
       ],

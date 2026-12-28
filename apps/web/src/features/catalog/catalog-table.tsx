@@ -79,7 +79,7 @@ function ModelRow({ model, ids }: { model: CatalogModelDTO; ids: string }) {
         >
           <MonoId>{model.code}</MonoId>
         </Link>
-        <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
           {model.markets.join(', ')}
           {model.retiredAt && <RetiredPill />}
           {model.missingSince && <MissingPill since={model.missingSince} />}
