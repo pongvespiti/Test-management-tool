@@ -1,34 +1,17 @@
 'use client';
 
 import type { ExecutedStatus } from '@tmt/shared';
-import { useEffect, useEffectEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, type RefObject } from 'react';
 import { resultFromCode } from '@/components/common/result-buttons';
 import { isInDropdown, isInteractive, isModalOpen, isTextEntry } from '../collab/dom';
 import type { ResultFormHandle } from './use-result-form';
 import { isInUnitBox } from './unit/shortcuts';
 
 /** Keys pressed while the chosen case was not on screen yet: at most one result and one Enter. */
-export interface HeldKeys {
+interface HeldKeys {
   caseId: number;
   status?: ExecutedStatus;
   enter?: boolean;
-}
-
-/** Uses the held keys once the form of their case is there (and drops those of another case). */
-export function applyHeld(
-  held: RefObject<HeldKeys | null>,
-  formRef: RefObject<ResultFormHandle | null>,
-): void {
-  if (!held.current || !formRef.current) return;
-  // After the commit, when the form's own values are the ones of its case.
-  window.setTimeout(() => {
-    const keys = held.current;
-    const form = formRef.current;
-    if (!keys || form?.caseId !== keys.caseId) return;
-    held.current = null;
-    if (keys.enter) form.save({ next: true, status: keys.status });
-    else if (keys.status) form.setStatus(keys.status);
-  }, 0);
 }
 
 /**
@@ -36,19 +19,32 @@ export function applyHeld(
  * work with a Thai layout; they are off in text fields, menus, dialogs and the unit box.
  */
 export function useRunKeys({
-  formRef,
-  held,
   currentRef,
   canExecute,
   move,
 }: {
-  formRef: RefObject<ResultFormHandle | null>;
-  held: RefObject<HeldKeys | null>;
   /** The case chosen last (the URL, and so the panel, follows a moment later). */
   currentRef: RefObject<number | null>;
   canExecute: boolean;
   move: (delta: 1 | -1) => boolean;
-}): void {
+}) {
+  /** The form of the case on screen. */
+  const formRef = useRef<ResultFormHandle | null>(null);
+  const held = useRef<HeldKeys | null>(null);
+  /** Ref of the form: keys pressed before it was there are applied when it is. */
+  const attachForm = useCallback((handle: ResultFormHandle | null) => {
+    formRef.current = handle;
+    if (!handle || !held.current) return;
+    // After the commit, when the form's own values are the ones of its case.
+    window.setTimeout(() => {
+      const keys = held.current;
+      const form = formRef.current;
+      if (!keys || form?.caseId !== keys.caseId) return;
+      held.current = null;
+      if (keys.enter) form.save({ next: true, status: keys.status });
+      else if (keys.status) form.setStatus(keys.status);
+    }, 0);
+  }, []);
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || e.isComposing) return;
     if (isModalOpen() || isInDropdown(e.target) || isInUnitBox(e.target)) return;
@@ -102,4 +98,5 @@ export function useRunKeys({
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, []);
+  return { formRef, attachForm };
 }

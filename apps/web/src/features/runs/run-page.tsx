@@ -38,8 +38,7 @@ import { EditRunDialog } from './dialogs/edit-run-dialog';
 import { JunitImportDialog } from './dialogs/junit-import-dialog';
 import { RerunDialog } from './dialogs/rerun-dialog';
 import { DraftStore, draftsKey, oldDraftsKey, useDraftIds } from './drafts';
-import type { ResultFormHandle } from './result-form';
-import { applyHeld, useRunKeys, type HeldKeys } from './use-run-keys';
+import { useRunKeys } from './use-run-keys';
 import { RunBulkBar } from './run-bulk-bar';
 import { MissingRunCase } from './missing-run-case';
 import { RunCasePanel } from './run-case-panel';
@@ -262,14 +261,6 @@ function RunExecution({ run }: { run: RunDTO }) {
     ? { ids: selected, toggle: toggleSelect, setMany, allIds: navOrder }
     : undefined;
 
-  // The form of the case on screen; keys pressed before it is there are applied when it is.
-  const formRef = useRef<ResultFormHandle | null>(null);
-  const held = useRef<HeldKeys | null>(null);
-  const attachForm = useCallback((handle: ResultFormHandle | null) => {
-    formRef.current = handle;
-    applyHeld(held, formRef);
-  }, []);
-
   // ------------------------------------------------------------------ navigation
   // The URL (`?case=`) updates a render later; quick key repeats continue from the intended case.
   const currentRef = useRef(url.caseId);
@@ -385,10 +376,10 @@ function RunExecution({ run }: { run: RunDTO }) {
   }, []);
 
   // ------------------------------------------------------------------ keyboard shortcuts
-  useRunKeys({ formRef, held, currentRef, canExecute, move });
+  const { formRef, attachForm } = useRunKeys({ currentRef, canExecute, move });
 
   // ------------------------------------------------------------------ render
-  const getDraft = useCallback(() => formRef.current?.getDraft() ?? null, []);
+  const getDraft = useCallback(() => formRef.current?.getDraft() ?? null, [formRef]);
   const openCase = useCallback((id: number) => select(id, 'nearest'), [select]);
   const closeCase = useCallback(() => update({ caseId: null }), [update]);
   const closeDialog = () => setDialog(null);
