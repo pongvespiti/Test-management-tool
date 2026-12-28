@@ -1,6 +1,7 @@
 import type {
   CatalogConfiguration,
   CatalogProposal,
+  Prisma,
   RunConfiguration,
   TestRun,
 } from '@tmt/database';
@@ -54,6 +55,9 @@ export function stateOfUnit(
 
 export const envEntriesOf = ({ envEntries }: Pick<RunConfiguration, 'envEntries'>) =>
   envEntries as unknown as RunUnitEnvEntry[];
+
+export const entriesInput = (entries: readonly RunUnitEnvEntry[]): Prisma.InputJsonValue =>
+  entries.map(({ label, value, by }) => ({ label, value, by }));
 
 /** What a copy offers: never an ID that was corrected, rejected or withdrawn meanwhile. */
 function toOffer({ copiedFromRun: source, classId }: RunUnitRow): RunUnitOfferDTO | null {

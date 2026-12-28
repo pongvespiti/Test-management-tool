@@ -22,7 +22,7 @@ import { DimensionsService } from '../dimensions/dimensions.service.js';
 import { envInput, envOf } from '../execution/execution.mapper.js';
 import { markReviewsChanged } from '../execution/review-changes.js';
 import { unitAnswerRequired } from './run-unit.errors.js';
-import { envEntriesOf, stateOfUnit } from './run-unit.mapper.js';
+import { entriesInput, envEntriesOf, stateOfUnit } from './run-unit.mapper.js';
 import { isSameReading, planReading, type SavePlan } from './run-unit-plan.js';
 import { hasResults, type RunUnitRow } from './run-units.queries.js';
 
@@ -176,7 +176,7 @@ export class RunUnitWriterService {
         copiedFromRunId: unit.source === 'copied' ? unit.copiedFromRunId : unit.runId,
         modelCode: cls!.model.code,
         classCode: cls!.code,
-        envEntries: envInput(envEntriesOf(unit)),
+        envEntries: entriesInput(envEntriesOf(unit)),
         linkedById: me.id,
       },
     });
@@ -210,7 +210,7 @@ export class RunUnitWriterService {
   ): Promise<Prisma.InputJsonValue> {
     const before = old ? envEntriesOf(old) : [];
     const next = runUnitEnvironment(envOf(run), before, read);
-    if (next.changed.length === 0) return envInput(next.entries);
+    if (next.changed.length === 0) return entriesInput(next.entries);
     // In the spelling of the device library, as typed values are.
     const listed = await this.dimensions.canonicalize(tx, ctx.id, next.environment);
     const environment = next.environment.map((row, i) =>
@@ -228,7 +228,7 @@ export class RunUnitWriterService {
       runIds: [run.id],
     });
     const valueOf = new Map(environment.map((row) => [row.label, row.value]));
-    return envInput(
+    return entriesInput(
       next.entries.map((entry) => ({ ...entry, value: valueOf.get(entry.label) ?? entry.value })),
     );
   }
