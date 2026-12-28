@@ -13,6 +13,7 @@ import { notifySuccess } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
 import { useRemoveRunUnit, useSaveRunUnit } from '@/services/run-unit';
 import { RecordChangedNotice } from './record-changed-notice';
+import { unitChange } from './unit-change';
 import { changedUnit, isRecordChanged } from './unit-errors';
 import { ChangedRows, UnitFields } from './unit-fields';
 import {
@@ -178,10 +179,7 @@ export function UnitEditor({
       />
       {conflict ? (
         <ChangedNotice
-          details={{
-            changedBy: conflict.reading?.by ?? undefined,
-            changedAt: conflict.reading?.at,
-          }}
+          details={unitChange(seen, conflict)}
           newValues={savedValues(conflict, t)}
           busy={busy}
           onApply={conflict.planCompleted ? undefined : applyMine}
