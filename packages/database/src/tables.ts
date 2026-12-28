@@ -1,6 +1,7 @@
 /** Every table, in an order safe for `TRUNCATE … CASCADE` (used by integration tests). */
 export const ALL_TABLES = [
   'catalog_changes',
+  'run_configurations',
   'catalog_app_supports',
   'catalog_server_enablements',
   'catalog_server_features',
@@ -11,6 +12,7 @@ export const ALL_TABLES = [
   'catalog_function_headers',
   'catalog_functions',
   'catalog_class_configurations',
+  'catalog_proposals',
   'catalog_configurations',
   'catalog_classes',
   'catalog_sizes',

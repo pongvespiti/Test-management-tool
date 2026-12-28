@@ -28,6 +28,7 @@ const entry = (over: Partial<CatalogHistoryEntryDTO>): CatalogHistoryEntryDTO =>
   reason: null,
   source: 'manual',
   import: null,
+  proposal: null,
   user: null,
   at: '2026-12-28T00:00:00.000Z',
   ...over,

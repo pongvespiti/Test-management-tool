@@ -24,6 +24,7 @@ const entry = (
   reason: null,
   source: 'manual',
   import: null,
+  proposal: null,
   user: null,
   at: '2026-12-22T08:00:00.000Z',
   ...values,

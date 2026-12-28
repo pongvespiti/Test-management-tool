@@ -16,6 +16,9 @@ import {
   CATALOG_FITMENTS,
   CATALOG_MARKET_STATUSES,
   CATALOG_PERIOD_SOURCES,
+  CATALOG_PROPOSAL_KINDS,
+  CATALOG_PROPOSAL_ORIGINS,
+  CATALOG_PROPOSAL_STATUSES,
   CATALOG_SET_LABEL_VALUES,
   CATALOG_SPEC_SOURCES,
   CATALOG_SPEC_VALUES,
@@ -25,11 +28,13 @@ import {
   DEFECT_STATUSES,
   IMPORT_KINDS,
   JUDGEMENTS,
+  NOTIFICATION_KINDS,
   PLAN_STATUSES,
   PROJECT_ROLES,
   RELEASE_STATUSES,
   RESULT_SOURCES,
   RESULT_STATUSES,
+  RUN_CONFIGURATION_SOURCES,
   serverFeatureKey,
 } from '@tmt/shared';
 import * as Enums from '../src/generated/prisma/enums.js';
@@ -110,6 +115,11 @@ describe('database schema contract', () => {
     ['CatalogControlPath', CATALOG_CONTROL_PATHS],
     ['CatalogSpecValue', CATALOG_SPEC_VALUES],
     ['CatalogSpecSource', CATALOG_SPEC_SOURCES],
+    ['CatalogProposalKind', CATALOG_PROPOSAL_KINDS],
+    ['CatalogProposalOrigin', CATALOG_PROPOSAL_ORIGINS],
+    ['CatalogProposalStatus', CATALOG_PROPOSAL_STATUSES],
+    ['RunConfigurationSource', RUN_CONFIGURATION_SOURCES],
+    ['NotificationKind', NOTIFICATION_KINDS],
   ])('database enum %s mirrors the shared contract', (name, values) => {
     const dbEnum = (Enums as Record<string, Record<string, string>>)[name];
     expect(dbEnum).toBeDefined();

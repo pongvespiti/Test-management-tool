@@ -24,6 +24,8 @@ import type {
   CatalogIdPlace,
   CatalogMarketStatus,
   CatalogPeriodSource,
+  CatalogProposalKind,
+  CatalogProposalStatus,
   CatalogSetLabel,
   CatalogSpecValue,
   CasePriority,
@@ -70,6 +72,7 @@ import type {
 } from './dto-catalog-app';
 import type { CatalogStaleServerValueDTO } from './dto-catalog-server';
 import type { CatalogImportRefDTO } from './dto-catalog-import';
+import type { CatalogProposalDTO, CatalogProposalRefDTO } from './dto-catalog-proposals';
 import type { CatalogRights } from './logic/catalog/rights';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
 
@@ -2393,7 +2396,9 @@ export interface CatalogPeriodDTO {
   source: CatalogPeriodSource;
   /** The import that recorded it; null = typed, or the import is gone. */
   import: CatalogImportRefDTO | null;
-  /** Who typed the set or put it right, and when. */
+  /** Source `run`: the request that was approved, with the run the IDs were read in; else null. */
+  proposal: CatalogProposalRefDTO | null;
+  /** Who typed the set, put it right or approved it, and when. */
   recordedBy: UserRef | null;
   recordedAt: string;
 }
@@ -2437,6 +2442,10 @@ export interface CatalogClassDTO extends CatalogClassRefDTO {
   modelId: number;
   /** Newest first; the first one holds `currentSet` when its `validTo` is null. */
   periods: CatalogPeriodDTO[];
+  /** The requests that wait for a decision, oldest first. */
+  waiting: CatalogProposalDTO[];
+  /** False: something uses it (a set, a request), so it can only be retired. */
+  canDelete: boolean;
   createdAt: string;
   updatedBy: UserRef | null;
   /** Send it back with a PATCH. */
@@ -2585,6 +2594,13 @@ export interface CatalogHistoryCell {
  * `featureNameTh`; `updated` one of them, with `featureName` on both sides
  * (`serverFeatureHistoryChanges`); `retired` / `restored` hold `retired` and `featureName`.
  *
+ * `entityType` `proposal` (`entityId` the request, with `classId`): `proposed` holds the recorded set in
+ * `before` (null = none) and the proposed one in `after`, as `recorded` rows do (`validFrom` null in a
+ * correction). `rejected` and `withdrawn` hold the proposed values in `after`; `approved` stands only for
+ * an approval that changed nothing in the catalog and holds the set that counts in `after`. Every other
+ * approval writes the usual `recorded` or `corrected` rows, with `source` `proposal`. `reason` is null:
+ * `proposal` has the note, the reason and whether it still waits.
+ *
  * Rows of an Excel import have `source` `workbook` and `import`; all rows of one import have one
  * `operationId`, and the spec cells of a model are in one row.
  */
@@ -2609,6 +2625,9 @@ export interface CatalogHistoryEntryDTO {
   source: CatalogChangeSource;
   /** The import it came from; null = typed. */
   import: CatalogImportRefDTO | null;
+  /** The request the row is about or whose approval wrote it; else null. */
+  proposal: CatalogProposalRefDTO | null;
+  /** Null: the account is gone, or it is hidden (`proposal.senderHidden` of a `proposed` or `withdrawn` row). */
   user: UserRef | null;
   at: string;
 }
@@ -2657,7 +2676,7 @@ export interface CatalogSizeTakenDetails {
 /** `details` of 409 `CATALOG_IN_USE`. */
 export interface CatalogInUseDetails {
   /**
-   * A size: the models that use it. A model: its classes with a set. A class: its periods. A
+   * A size: the models that use it. A model: its classes in use. A class: its periods and requests. A
    * function: the spec values, workbook headers or change points it has.
    */
   count: number;
@@ -2886,4 +2905,7 @@ export interface OptionValuesDTO {
   /** Spec values and control paths of a unit function, in display order. */
   catalogSpecValues: CatalogSpecValue[];
   catalogControlPaths: CatalogControlPath[];
+  /** Types and statuses of a request to change model data. */
+  catalogProposalKinds: CatalogProposalKind[];
+  catalogProposalStatuses: CatalogProposalStatus[];
 }

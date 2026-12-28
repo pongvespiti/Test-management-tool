@@ -90,6 +90,7 @@ describe('catalogRights', () => {
         read: true,
         edit,
         editServerFeatures: edit,
+        propose: edit || role === 'tester',
       });
     },
   );
@@ -103,18 +104,24 @@ describe('catalogRights', () => {
       read: true,
       edit: true,
       editServerFeatures: true,
+      propose: true,
     });
     expect(catalogRights(nobody)).toEqual({
       read: true,
       edit: false,
       editServerFeatures: false,
+      propose: false,
     });
   });
 
   it('the server team edits the server features only, also beside a role that edits nothing', () => {
-    const rights = { read: true, edit: false, editServerFeatures: true };
+    const rights = { read: true, edit: false, editServerFeatures: true, propose: false };
     expect(catalogRights({ ...nobody, isServerTeam: true })).toEqual(rights);
-    expect(catalogRights({ ...nobody, isServerTeam: true, roles: ['tester'] })).toEqual(rights);
+    expect(catalogRights({ ...nobody, isServerTeam: true, roles: ['viewer'] })).toEqual(rights);
+    expect(catalogRights({ ...nobody, isServerTeam: true, roles: ['tester'] })).toEqual({
+      ...rights,
+      propose: true,
+    });
     expect(catalogRights({ ...nobody, isServerTeam: true, roles: ['lead'] }).edit).toBe(true);
   });
 
@@ -125,6 +132,7 @@ describe('catalogRights', () => {
       read: false,
       edit: false,
       editServerFeatures: false,
+      propose: false,
     });
   });
 });

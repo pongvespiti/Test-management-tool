@@ -259,6 +259,8 @@ export const NOTIFICATION_KINDS = [
   'report_changed',
   'booking_soon',
   'device_held',
+  'catalog_proposal',
+  'catalog_proposal_decided',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -311,6 +313,7 @@ export const CATALOG_ENTITY_TYPES = [
   'app_support',
   'server_feature',
   'server_value',
+  'proposal',
 ] as const;
 export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
 
@@ -334,8 +337,8 @@ export type CatalogSetLabel = (typeof CATALOG_SET_LABEL_VALUES)[number];
 export const CATALOG_CHANGE_DECISIONS = ['test_again', 'no_new_test'] as const;
 export type CatalogChangeDecision = (typeof CATALOG_CHANGE_DECISIONS)[number];
 
-/** Where the record that a class uses a set came from. */
-export const CATALOG_PERIOD_SOURCES = ['manual', 'workbook'] as const;
+/** Where the record that a class uses a set came from. `run`: read in a run, saved by an approval. */
+export const CATALOG_PERIOD_SOURCES = ['manual', 'workbook', 'run'] as const;
 export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
 
 /**
@@ -343,7 +346,8 @@ export type CatalogPeriodSource = (typeof CATALOG_PERIOD_SOURCES)[number];
  * `merged`: a duplicate function was put into another one. Of a set: `finalised` = changed from Develop
  * to Final, `points_changed` = its change points were edited, `reopened` = back to Develop, `recorded`
  * and `corrected` = it had been corrected away and is used again, without its old label and points.
- * `confirmed`: a model planned for an app version is supported since it.
+ * `confirmed`: a model planned for an app version is supported since it. Of a request to change model
+ * data: `proposed`, `withdrawn`, `rejected`, and `approved` only when nothing in the catalog changed.
  */
 export const CATALOG_ACTIONS = [
   'created',
@@ -358,12 +362,31 @@ export const CATALOG_ACTIONS = [
   'points_changed',
   'reopened',
   'confirmed',
+  'proposed',
+  'approved',
+  'rejected',
+  'withdrawn',
 ] as const;
 export type CatalogAction = (typeof CATALOG_ACTIONS)[number];
 
 /** Where a change of the product catalog came from. */
-export const CATALOG_CHANGE_SOURCES = ['manual', 'workbook'] as const;
+export const CATALOG_CHANGE_SOURCES = ['manual', 'workbook', 'proposal'] as const;
 export type CatalogChangeSource = (typeof CATALOG_CHANGE_SOURCES)[number];
+
+/** What a request asks for: the unit has a new set, or a recorded ID is wrong. In display order. */
+export const CATALOG_PROPOSAL_KINDS = ['id_correction', 'new_configuration'] as const;
+export type CatalogProposalKind = (typeof CATALOG_PROPOSAL_KINDS)[number];
+
+/** `run`: a reading typed in a run. `classes`: sent from the Classes tab; its run is only evidence. */
+export const CATALOG_PROPOSAL_ORIGINS = ['run', 'classes'] as const;
+export type CatalogProposalOrigin = (typeof CATALOG_PROPOSAL_ORIGINS)[number];
+
+export const CATALOG_PROPOSAL_STATUSES = ['waiting', 'approved', 'rejected', 'withdrawn'] as const;
+export type CatalogProposalStatus = (typeof CATALOG_PROPOSAL_STATUSES)[number];
+
+/** `at_test`: the IDs were read. `copied`: only the class came along with a copied run. */
+export const RUN_CONFIGURATION_SOURCES = ['at_test', 'copied'] as const;
+export type RunConfigurationSource = (typeof RUN_CONFIGURATION_SOURCES)[number];
 
 /** How a unit function is used. Always kept apart. */
 export const CATALOG_CONTROL_PATHS = ['app', 'remote'] as const;

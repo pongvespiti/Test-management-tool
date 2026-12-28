@@ -87,6 +87,20 @@ export const MESSAGES = T({
   },
   report_name_topic: { en: '{topic} report · {docNo}', th: 'รายงาน {topic} · {docNo}' },
   report_name_plan: { en: 'Test plan {docNo}', th: 'Test plan {docNo}' },
+  catalog_kind_correction: { en: 'correct an ID', th: 'แก้เลขที่ผิด' },
+  catalog_kind_new_set: { en: 'new SW/EEPROM set', th: 'เลขชุดใหม่' },
+  catalog_proposal: {
+    en: '{actor} asks for approval: {class}, {kind}',
+    th: '{actor} ส่งขออนุมัติ: {class} {kind}',
+  },
+  catalog_proposal_approved: {
+    en: '{actor} approved the request for {class}: {kind}',
+    th: '{actor} อนุมัติคำขอของ {class} แล้ว: {kind}',
+  },
+  catalog_proposal_rejected: {
+    en: '{actor} rejected the request for {class}: {kind}',
+    th: '{actor} ปฏิเสธคำขอของ {class}: {kind}',
+  },
   text: { en: '{text}', th: '{text}' },
 });
 

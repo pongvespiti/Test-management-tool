@@ -19,17 +19,18 @@ export const catalogIdSchema = z
   .transform(normalizeCatalogId)
   .pipe(z.string().max(CATALOG_LIMITS.maxUnitId));
 
-const ids = {
+export const catalogIdFields = {
   swIndoor: catalogIdSchema,
   swOutdoor: catalogIdSchema,
   eepromIndoor: catalogIdSchema,
   eepromOutdoor: catalogIdSchema,
 };
 
-const hasAnyId = (v: CatalogIds) => CATALOG_ID_PLACES.some((place) => v[place] !== '');
-const NO_ID = { message: 'Type at least one ID', path: [CATALOG_ID_PLACES[0]] };
+export const hasAnyCatalogId = (v: CatalogIds) =>
+  CATALOG_ID_PLACES.some((place) => v[place] !== '');
+export const NO_CATALOG_ID = { message: 'Type at least one ID', path: [CATALOG_ID_PLACES[0]] };
 
-const labelSchema = z.enum(CATALOG_SET_LABEL_VALUES);
+export const catalogLabelSchema = z.enum(CATALOG_SET_LABEL_VALUES);
 
 /** Calendar date; null = start not known. */
 const startSchema = z.iso
@@ -46,13 +47,13 @@ export const catalogRecordStartSchema = startSchema.refine(
 /** `POST /catalog/classes/:id/configurations`: the first set of a class, or a new one. */
 export const recordCatalogSetSchema = z
   .object({
-    ...ids,
-    label: labelSchema,
+    ...catalogIdFields,
+    label: catalogLabelSchema,
     validFrom: catalogRecordStartSchema,
     /** The current period the person saw; null = none. */
     currentPeriodId: idSchema.nullable(),
   })
-  .refine(hasAnyId, NO_ID);
+  .refine(hasAnyCatalogId, NO_CATALOG_ID);
 export type RecordCatalogSetInput = z.infer<typeof recordCatalogSetSchema>;
 
 /** A required text, trimmed, without characters that the database refuses. */
@@ -67,7 +68,7 @@ export const catalogReasonSchema = catalogTextSchema(CATALOG_LIMITS.maxReason);
 /** `POST /catalog/configurations/:id/correct`: what the wrong set should have been. */
 export const correctCatalogSetSchema = z
   .object({
-    ...ids,
+    ...catalogIdFields,
     classIds: z
       .array(idSchema)
       .min(1, 'Choose at least one class')
@@ -75,9 +76,9 @@ export const correctCatalogSetSchema = z
       .refine((v) => new Set(v).size === v.length, { message: 'A class is chosen twice' }),
     reason: catalogReasonSchema,
     /** Accepts the label of the right set when it is not the label of the wrong one. */
-    label: labelSchema.optional(),
+    label: catalogLabelSchema.optional(),
     /** The right start of one period of a chosen class that has this set. */
     period: z.object({ id: idSchema, validFrom: startSchema }).optional(),
   })
-  .refine(hasAnyId, NO_ID);
+  .refine(hasAnyCatalogId, NO_CATALOG_ID);
 export type CorrectCatalogSetInput = z.infer<typeof correctCatalogSetSchema>;

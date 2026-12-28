@@ -171,6 +171,8 @@ export const NOTIFICATION_KIND_LABELS: Record<NotificationKind, string> = {
   report_changed: 'Report changed after approval',
   booking_soon: 'Stand booking starts soon',
   device_held: 'Device held for long',
+  catalog_proposal: 'Model data to approve',
+  catalog_proposal_decided: 'Model data request decided',
 };
 
 export const DEVICE_KIND_LABELS: Record<DeviceKind, string> = {

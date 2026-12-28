@@ -229,4 +229,12 @@ export const CATALOG_ERRORS = {
   serverFeatureRetired: 'CATALOG_SERVER_FEATURE_RETIRED',
   /** 422: the model is not sold in the market of a value (`CatalogServerRefusedDetails`). */
   serverMarket: 'CATALOG_SERVER_MARKET',
+  /** 404: the request does not exist. */
+  proposalNotFound: 'CATALOG_PROPOSAL_NOT_FOUND',
+  /** 409: a request for this class and these IDs waits (`CatalogProposalWaitingDetails`). */
+  proposalWaiting: 'CATALOG_PROPOSAL_WAITING',
+  /** 422: a request for a new set names IDs that the class uses or used already. */
+  setKnown: 'CATALOG_SET_KNOWN',
+  /** 422: a class without a set has nothing to correct. */
+  noSet: 'CATALOG_NO_SET',
 } as const;
