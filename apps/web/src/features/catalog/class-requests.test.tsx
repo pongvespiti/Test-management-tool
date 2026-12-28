@@ -114,7 +114,11 @@ describe('requests on the Classes tab', () => {
     expect(within(list).queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('says where an approved set was read', async () => {
+  it.each([
+    [false, 'Read in RUN-9, approved by Demo Lead'],
+    // The run was read again before the decision, so the set was not read in it.
+    [true, 'Approved by Demo Lead'],
+  ])('says where an approved set was read (read again: %s)', async (runLeft, text) => {
     const { evidence, note } = makeProposal();
     const period = makePeriod({
       source: 'run',
@@ -126,12 +130,12 @@ describe('requests on the Classes tab', () => {
         senderHidden: false,
         note,
         decisionNote: null,
-        runLeft: false,
+        runLeft,
         evidence,
       },
     });
     open({ shown: makeModel({ classes: [makeClassWithSets([period])] }) });
-    expect(await screen.findByText('Read in RUN-9, approved by Demo Lead')).toBeInTheDocument();
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it('gives a tester only what a tester can do', async () => {

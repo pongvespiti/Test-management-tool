@@ -5,7 +5,9 @@ import {
   makeProposal,
   makeProposalDetail,
   makeSet,
+  makeSetClass,
 } from '../test-fixtures';
+import { makeRunRef } from '@/features/runs/unit/test-fixtures';
 import type { TFunction } from '@/lib/i18n';
 import { typedIds } from '../set-form-model';
 import { chosenAnswerText, effectLines } from './approval-effect';
@@ -32,7 +34,7 @@ const nextAfter = (validFrom: string | null) =>
     wrongSet: recorded,
   });
 const say: TFunction = (text, vars = {}) =>
-  text.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name]));
+  text.replace(/\|[a-z]+$/, '').replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name]));
 const textsOf = (
   seen: typeof correction,
   kind = kindOf(seen),
@@ -160,5 +162,55 @@ describe('what an approval does', () => {
       existingSet: has,
     };
     expect(textsOf(seen)[0]).toBe('The class has this set already. Nothing changes.');
+  });
+});
+
+describe('what an approval does with runs', () => {
+  const linked = { ...first, runs: [makeRunRef(5, { setId: null }), makeRunRef(7)] };
+  const of = (seen: typeof correction) => textsOf(seen).join(' ');
+
+  it('links the runs of the request, newest first, and says they keep their IDs', () => {
+    expect(of(linked)).toContain(
+      'RUN-7 and RUN-5 are linked to this set and keep the IDs as read.',
+    );
+    expect(of(first)).not.toContain('linked');
+  });
+
+  it('only links them when the class has the set already', () => {
+    const known = makeSet({ id: 90, ...typedIds(decisionValues(first, 'new_configuration')) });
+    const seen = { ...linked, linkedSets: [known] };
+    expect(of(seen)).toContain('The class has this set already. Only the runs are linked.');
+    expect(of({ ...seen, runs: [] })).toContain('Nothing changes.');
+  });
+
+  it('moves the runs of a corrected class only', () => {
+    const seen = {
+      ...correction,
+      otherClasses: [makeSetClass({ size: 25 })],
+      wrongSetRuns: [
+        makeRunRef(16, { classId: correction.class.id }),
+        makeRunRef(9, { classId: 250 }),
+      ],
+    };
+    expect(of(seen)).toContain(
+      'RUN-16 keeps EE-2261 as recorded in the run and shows this correction beside it.',
+    );
+    expect(of(seen)).toContain('RUN-9 stays linked to the recorded set.');
+    const both = { ...decisionValues(seen, 'id_correction'), otherClassIds: [250] };
+    expect(textsOf(seen, 'id_correction', both).join(' ')).toContain('RUN-16 and RUN-9 keep');
+  });
+
+  it('names the runs of a set that is replaced on the same day', () => {
+    const seen = nextAfter(first.validFrom);
+    const run = makeRunRef(5, { classId: seen.class.id });
+    const texts = of({ ...seen, wrongSetRuns: [run, makeRunRef(6, { classId: 1 })] });
+    expect(texts).toContain('SW-4100 was recorded for the same day and is replaced.');
+    expect(texts).toContain('RUN-5 stays linked to it.');
+    expect(texts).not.toContain('RUN-6');
+  });
+
+  it('names three runs and counts the others', () => {
+    const runs = [1, 2, 3, 4, 5].map((id) => makeRunRef(id));
+    expect(of({ ...first, runs })).toContain('RUN-5, RUN-4, RUN-3 and 2 more are linked');
   });
 });

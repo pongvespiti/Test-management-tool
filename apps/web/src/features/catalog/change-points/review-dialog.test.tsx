@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { makeRunRef } from '@/features/runs/unit/test-fixtures';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { CatalogModelDetailDTO, CatalogSetDetailDTO } from '@tmt/shared';
 import { apiError, mockApi, openUrl, userRef, type ApiCall } from '@/features/cases/test-utils';
@@ -561,6 +562,15 @@ describe('Back to Develop', () => {
       reason: 'Label was wrong',
       updatedAt: develop.updatedAt,
     });
+  });
+
+  it('names the runs that tested it as Final', async () => {
+    const runs = [makeRunRef(16), makeRunRef(5), makeRunRef(4, { label: 'develop' })];
+    const { user } = open(makeSetDetail({ runs }));
+    await menu(user, /^Back to Develop/);
+    expect(await screen.findByText(/tested this set as Final/)).toHaveTextContent(
+      '2 runs tested this set as Final and become Develop: RUN-16 and RUN-5.',
+    );
   });
 
   it('keeps the reason after a 409 and sends it for the newest record', async () => {
