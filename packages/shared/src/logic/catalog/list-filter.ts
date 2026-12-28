@@ -1,5 +1,6 @@
 import type { CatalogMarketStatus } from '../../enums';
 import type { CatalogModelDTO } from '../../dto';
+import type { CatalogServerPlace } from './server-counts';
 import { appSupportChoice, appSupportCounts, type CatalogAppChoice } from './app-support';
 import { catalogCodeKey, CATALOG_SIZE_MARK } from './codes';
 import {
@@ -16,6 +17,11 @@ import {
 export const CATALOG_QUICK_VIEWS = ['all', 'ids_missing'] as const;
 export type CatalogQuickView = (typeof CATALOG_QUICK_VIEWS)[number];
 
+export interface CatalogServerFilter {
+  featureId: number;
+  places: readonly CatalogServerPlace[];
+}
+
 export interface CatalogModelFilter {
   /** Matches the model code, the codes of its classes in use and the remark. */
   q: string;
@@ -24,6 +30,8 @@ export interface CatalogModelFilter {
   marketStatuses: readonly CatalogMarketStatus[];
   /** Place in the app support plan (`appSupportChoice`); empty = every one. */
   appSupports: readonly CatalogAppChoice[];
+  /** One server feature and its places (`serverPlace`); null or no place = no filter. */
+  server: CatalogServerFilter | null;
   /** Part of an SW or EEPROM ID of a current set (`matchCatalogIds`); empty = no filter. */
   ids: string;
   /** A model fits when it is sold in one of these; empty = every market. */
@@ -39,6 +47,7 @@ export const DEFAULT_CATALOG_MODEL_FILTER: CatalogModelFilter = {
   view: 'all',
   marketStatuses: [],
   appSupports: [],
+  server: null,
   ids: '',
   markets: [],
   gen: null,
@@ -94,33 +103,57 @@ function matchesText(model: CatalogFilterRow, q: string): boolean {
   return model.remark?.toLowerCase().includes(q.trim().toLowerCase()) ?? false;
 }
 
+/**
+ * Where a feature stands for a model, from `serverPlace`; the values are not part of the model. Null
+ * fits no place.
+ */
+export type CatalogServerPlaceOf<M> = (model: M, featureId: number) => CatalogServerPlace | null;
+
+function matchesServer<M>(
+  model: M,
+  filter: CatalogServerFilter | null,
+  placeOf: CatalogServerPlaceOf<M> | undefined,
+): boolean {
+  if (!filter || filter.places.length === 0) return true;
+  const place = placeOf?.(model, filter.featureId) ?? null;
+  return place !== null && filter.places.includes(place);
+}
+
 /** Every filter except the quick view. */
-function matchesFilters(model: CatalogFilterRow, filter: CatalogModelFilter): boolean {
+function matchesFilters<M extends CatalogFilterRow>(
+  model: M,
+  filter: CatalogModelFilter,
+  placeOf: CatalogServerPlaceOf<M> | undefined,
+): boolean {
   return (
     (model.retiredAt !== null) === filter.retired &&
     matchesCatalogTraits(model, filter) &&
     (filter.appSupports.length === 0 ||
       filter.appSupports.includes(appSupportChoice(model.appSupport))) &&
     (normalizeCatalogId(filter.ids) === '' || matchCatalogIds(model, filter.ids).length > 0) &&
+    matchesServer(model, filter.server, placeOf) &&
     matchesText(model, filter.q)
   );
 }
 
+/** `placeOf` is needed for the filter `server`. */
 export function filterCatalogModels<M extends CatalogFilterRow>(
   models: readonly M[],
   filter: CatalogModelFilter,
+  placeOf?: CatalogServerPlaceOf<M>,
 ): M[] {
   return models.filter(
-    (m) => (filter.view === 'all' || modelMissesIds(m)) && matchesFilters(m, filter),
+    (m) => (filter.view === 'all' || modelMissesIds(m)) && matchesFilters(m, filter, placeOf),
   );
 }
 
 /** Number of models each quick view would show with the other filters as they are. */
-export function catalogQuickViewCounts(
-  models: readonly CatalogFilterRow[],
+export function catalogQuickViewCounts<M extends CatalogFilterRow>(
+  models: readonly M[],
   filter: CatalogModelFilter,
+  placeOf?: CatalogServerPlaceOf<M>,
 ): Record<CatalogQuickView, number> {
-  const rows = models.filter((m) => matchesFilters(m, filter));
+  const rows = models.filter((m) => matchesFilters(m, filter, placeOf));
   return { all: rows.length, ids_missing: rows.filter(modelMissesIds).length };
 }
 

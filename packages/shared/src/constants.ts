@@ -140,6 +140,9 @@ export const MAX_CATALOG_SPEC_CHANGES = 2000;
 /** Most cells one save of the spec of several models may change. */
 export const MAX_CATALOG_BULK_SPEC_CHANGES = 10_000;
 
+/** Most values one save of the server features may change. */
+export const MAX_CATALOG_SERVER_CHANGES = 5000;
+
 /** Longest text of the value filters of one export of Function support. */
 export const MAX_CATALOG_VALUE_FILTERS_TEXT = 4000;
 
@@ -218,4 +221,12 @@ export const CATALOG_ERRORS = {
   reasonRequired: 'CATALOG_REASON_REQUIRED',
   /** 422: an app version id in a body that does not exist. */
   badAppVersion: 'BAD_APP_VERSION',
+  /** 404: the server feature does not exist (`CatalogServerRefusedDetails` of a save). */
+  serverFeatureNotFound: 'CATALOG_SERVER_FEATURE_NOT_FOUND',
+  /** 409: a server feature has this name (`CatalogServerFeatureTakenDetails`). */
+  serverFeatureTaken: 'CATALOG_SERVER_FEATURE_TAKEN',
+  /** 422: a retired server feature is not renamed and gets no value (`CatalogServerRefusedDetails`). */
+  serverFeatureRetired: 'CATALOG_SERVER_FEATURE_RETIRED',
+  /** 422: the model is not sold in the market of a value (`CatalogServerRefusedDetails`). */
+  serverMarket: 'CATALOG_SERVER_MARKET',
 } as const;
