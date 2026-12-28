@@ -19,6 +19,8 @@ export interface ComboOption {
   disabled?: boolean;
   /** Rendered instead of the label (list and button). */
   content?: ReactNode;
+  /** Rendered in the button in the place of `content`, which may take more than one line. */
+  selected?: ReactNode;
   /** Small text at the right of the option (e.g. a count). */
   hint?: ReactNode;
 }
@@ -102,7 +104,8 @@ export function ComboboxSelect({
           <span className="flex min-w-0 items-center gap-2">
             {icon}
             {selected ? (
-              (selected.content ?? <span className="truncate">{selected.label.trim()}</span>)
+              (selected.selected ??
+              selected.content ?? <span className="truncate">{selected.label.trim()}</span>)
             ) : (
               <span className="truncate text-muted-foreground">{placeholder}</span>
             )}

@@ -1,6 +1,11 @@
 'use client';
 
-import type { CatalogIdPlace, CatalogSetClassDTO, CatalogSetDetailDTO } from '@tmt/shared';
+import type {
+  CatalogIdPlace,
+  CatalogIds,
+  CatalogSetClassDTO,
+  CatalogSetDetailDTO,
+} from '@tmt/shared';
 import { MonoId } from '@/components/common/mono-id';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -12,7 +17,7 @@ const SIDES: readonly { name: string; places: readonly CatalogIdPlace[] }[] = [
 ];
 
 /** The four IDs of a set in one line: "Indoor SW-4120 EE-2214  Outdoor SW-5120 EE-3310". */
-export function SetIdsLine({ set }: { set: CatalogSetDetailDTO }) {
+export function SetIdsLine({ set }: { set: CatalogIds }) {
   const t = useT();
   return SIDES.map(({ name, places }) => (
     <span key={name} className="flex flex-wrap items-baseline gap-x-2">

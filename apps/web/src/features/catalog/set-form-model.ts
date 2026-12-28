@@ -15,6 +15,7 @@ import {
 } from '@tmt/shared';
 import { toDateOnly } from '@/components/common/date-input';
 import { schemaErrors, type FlatErrors } from '@/lib/form-errors';
+import { usedSetOf, type UsedSet } from './used-set';
 
 /** Values of the dialogs "Record IDs", "Add new set" and "Correct an ID". */
 export interface SetFormValues extends CatalogIds {
@@ -31,12 +32,12 @@ export interface SetFormValues extends CatalogIds {
    * What the person saw when the values were typed: the current period for a new set (null = no
    * set), the period to put right for a correction. Its id tells the server whether it still holds.
    */
-  base: CatalogPeriodDTO | null;
+  base: UsedSet | null;
 }
 
 const NO_IDS: CatalogIds = { swIndoor: '', swOutdoor: '', eepromIndoor: '', eepromOutdoor: '' };
 
-export const recordFormValues = (current: CatalogPeriodDTO | null): SetFormValues => ({
+export const recordFormValues = (current: UsedSet | null): SetFormValues => ({
   ...NO_IDS,
   label: '',
   start: null,
@@ -46,7 +47,7 @@ export const recordFormValues = (current: CatalogPeriodDTO | null): SetFormValue
   base: current,
 });
 
-export const correctFormValues = (period: CatalogPeriodDTO): SetFormValues => ({
+export const correctFormValues = (period: UsedSet): SetFormValues => ({
   ...typedIds(period.set),
   label: '',
   start: period.validFrom,
@@ -137,7 +138,7 @@ function rawCorrection(values: SetFormValues, classId: number, label?: CatalogSe
     reason: values.reason,
     label,
     period:
-      values.base && startChanged(values)
+      values.base && values.base.id !== null && startChanged(values)
         ? { id: values.base.id, validFrom: chosenStart(values) }
         : undefined,
   };
@@ -164,22 +165,19 @@ export interface StartRange {
 
 /** Starts to choose from for a new set: from the start of the current one (same day replaces it). */
 export const recordStartRange = (
-  current: CatalogPeriodDTO | null,
+  current: UsedSet | null,
   minStart: string,
   today: string,
 ): StartRange => ({ min: current?.validFrom ?? minStart, max: today });
 
 /** The period that ends where `period` starts. */
-export const periodBefore = (
-  cls: CatalogClassDTO,
-  period: CatalogPeriodDTO,
-): CatalogPeriodDTO | null =>
+export const periodBefore = (cls: CatalogClassDTO, period: UsedSet): CatalogPeriodDTO | null =>
   cls.periods[cls.periods.findIndex((p) => p.id === period.id) + 1] ?? null;
 
 /** Starts to choose from when a period is put right: between its neighbours. */
 export function correctStartRange(
   cls: CatalogClassDTO,
-  period: CatalogPeriodDTO,
+  period: UsedSet,
   minStart: string,
   today: string,
 ): StartRange {
@@ -192,17 +190,17 @@ export function correctStartRange(
 }
 
 /** The period of `fresh` that stands for `base` after somebody else's change; null = it is gone. */
-export const samePeriodIn = (
-  fresh: CatalogClassDTO,
-  base: CatalogPeriodDTO,
-): CatalogPeriodDTO | null =>
-  fresh.periods.find((p) => p.id === base.id) ??
-  fresh.periods.find((p) => p.validFrom === base.validFrom) ??
-  fresh.periods.find((p) => p.set.id === base.set.id) ??
-  null;
+export const samePeriodIn = (fresh: CatalogClassDTO, base: UsedSet): UsedSet | null =>
+  // Without a period there is no start to find it by, only the set.
+  base.id === null
+    ? usedSetOf(fresh, base.set.id)
+    : (fresh.periods.find((p) => p.id === base.id) ??
+      fresh.periods.find((p) => p.validFrom === base.validFrom) ??
+      fresh.periods.find((p) => p.set.id === base.set.id) ??
+      null);
 
 /** The person's own corrections on top of the newest record ("Apply mine again"). */
-export function correctionOnTop(values: SetFormValues, fresh: CatalogPeriodDTO): SetFormValues {
+export function correctionOnTop(values: SetFormValues, fresh: UsedSet): SetFormValues {
   const typed = typedIds(values);
   const mine = Object.fromEntries(placesChanged(values).map((place) => [place, typed[place]]));
   const start = startChanged(values)

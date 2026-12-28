@@ -13,7 +13,12 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'Only the person who sent a request can withdraw it': 'เฉพาะผู้ส่งคำขอเท่านั้นที่ถอนคำขอได้',
   'A request for this class and these IDs waits already':
     'มีคำขอของคลาสนี้ที่ใช้เลขชุดเดียวกันรออนุมัติอยู่แล้ว',
+  'Somebody else read a unit with these IDs too, so only a lead or manager can end the request':
+    'มีคนอื่นอ่านเลขชุดนี้ด้วย จึงมีแต่หัวหน้าทีมหรือผู้จัดการที่ปิดคำขอนี้ได้',
   'The class uses or used these four IDs already': 'คลาสนี้ใช้หรือเคยใช้เลขทั้งสี่นี้แล้ว',
+  'The unit of this run was changed meanwhile': 'มีคนเปลี่ยนเครื่องของรอบนี้ไปแล้ว',
+  'The IDs of the unit need an answer': 'เลขที่อ่านจากเครื่องยังต้องการคำตอบ',
+  'The chosen set does not have the IDs of the unit': 'ชุดที่เลือกไม่มีเลขที่อ่านจากเครื่อง',
   'A correction needs a reason': 'การแก้เลขที่ผิดต้องมีเหตุผล',
   'The chosen app version does not exist': 'ไม่มีเวอร์ชันของแอปที่เลือก',
   'A value is changed twice': 'มีค่าเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว',

@@ -23,6 +23,7 @@ import { TH_LIBRARY } from './library';
 import { TH_LISTS } from './lists';
 import { TH_PLANS } from './plans';
 import { TH_REPORTS } from './reports';
+import { TH_RUN_UNIT } from './run-unit';
 import { TH_RUNS } from './runs';
 import { TH_SETTINGS } from './settings';
 import { TH_SHELL } from './shell';
@@ -58,6 +59,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_LISTS,
   TH_PLANS,
   TH_REPORTS,
+  TH_RUN_UNIT,
   TH_RUNS,
   TH_SETTINGS,
   TH_THAI_PAGES,

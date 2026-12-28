@@ -3,10 +3,12 @@ import type { TFunction } from '@/lib/i18n';
 import { CATALOG_SET_LABELS } from '@/lib/labels';
 import { PLACE_NAMES, startText } from './set-text';
 
+type SeenSet = Pick<CatalogProposalPeriodDTO, 'set' | 'validFrom'>;
+
 /** Name and new value of what somebody else changed in a period, for "Show the new value". */
 export function periodDifferences(
-  seen: CatalogProposalPeriodDTO | null,
-  now: CatalogProposalPeriodDTO | null,
+  seen: SeenSet | null,
+  now: SeenSet | null,
   t: TFunction,
 ): { label: string; value: string }[] {
   if (!now) return seen ? [{ label: t('SW/EEPROM'), value: t('Not recorded|catalog') }] : [];

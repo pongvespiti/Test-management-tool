@@ -442,7 +442,7 @@ describe('Correct an ID', () => {
   const reason = () => screen.getByRole('textbox', { name: /Reason/ });
 
   it('says what happens to the change points of a reviewed set', async () => {
-    const set = makeSet({ finalisedAt: T1 });
+    const set = makeSet({ finalisedAt: T1, finalisedOn: T1.slice(0, 10) });
     const { user } = open({
       shown: makeModel({ classes: [makeClassWithSets([makePeriod({ set })])] }),
     });

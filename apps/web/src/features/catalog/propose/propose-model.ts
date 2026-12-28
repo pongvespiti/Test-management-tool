@@ -5,7 +5,6 @@ import {
   placesNotRead,
   type CatalogClassDTO,
   type CatalogIdPlace,
-  type CatalogPeriodDTO,
   type CatalogProposalKind,
   type CreateCatalogProposalInput,
   type RunDTO,
@@ -23,13 +22,16 @@ import {
   type SetFormValues,
 } from '../set-form-model';
 import { currentPeriodOf } from '../set-text';
+import type { UsedSet } from '../used-set';
 
 /** What a tester asks for: opened from the menu of a class or of one of its previous sets. */
 export interface ProposeTarget {
   cls: CatalogClassDTO;
   kind: CatalogProposalKind;
   /** The period to correct; for a new set the current one, null without a set. */
-  period: CatalogPeriodDTO | null;
+  period: UsedSet | null;
+  /** Opened from the page of this run, so it is not asked for. */
+  run?: ChosenRun;
 }
 
 export type ChosenRun = Pick<RunDTO, 'id' | 'code' | 'testedDate' | 'planDocNo'>;
@@ -42,7 +44,7 @@ export type ChosenRun = Pick<RunDTO, 'id' | 'code' | 'testedDate' | 'planDocNo'>
 export function proposalOnTop(
   values: ProposeFormValues,
   { cls, kind }: ProposeTarget,
-  fresh: CatalogPeriodDTO | null,
+  fresh: UsedSet | null,
 ): ProposeFormValues {
   const wasFilled = kind === 'id_correction';
   return {
@@ -61,12 +63,17 @@ export interface ProposeFormValues extends SetFormValues {
   currentPeriodId: number | null;
 }
 
-export const proposeFormValues = ({ cls, kind, period }: ProposeTarget): ProposeFormValues => ({
+export const proposeFormValues = ({
+  cls,
+  kind,
+  period,
+  run,
+}: ProposeTarget): ProposeFormValues => ({
   ...(kind === 'id_correction' && period ? correctFormValues(period) : recordFormValues(period)),
   reason: '',
   label: '',
   kind,
-  run: null,
+  run: run ?? null,
   currentPeriodId: currentPeriodOf(cls)?.id ?? null,
 });
 
@@ -95,7 +102,7 @@ export const kindsFor = (
   modelRetired: boolean,
 ): CatalogProposalKind[] => {
   if (!period) return ['new_configuration'];
-  return period.validTo !== null || cls.retiredAt !== null || modelRetired
+  return period.id === null || period.validTo !== null || cls.retiredAt !== null || modelRetired
     ? ['id_correction']
     : ['new_configuration', 'id_correction'];
 };
@@ -142,7 +149,7 @@ export function isProposeTyped(values: ProposeFormValues, target: ProposeTarget)
     JSON.stringify(typedIds(values)) !== JSON.stringify(typedIds(first)) ||
     values.kind !== first.kind ||
     values.label !== first.label ||
-    values.run !== null ||
+    values.run?.id !== first.run?.id ||
     values.reason.trim() !== ''
   );
 }

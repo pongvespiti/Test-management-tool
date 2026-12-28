@@ -21,6 +21,7 @@ import {
   type PlanStatus,
   type ReleaseStatus,
   type ResultStatus,
+  type RunUnitState,
   type ServerTone,
   type StandRequestStatus,
 } from '@tmt/shared';
@@ -216,6 +217,19 @@ export const CATALOG_PROPOSAL_STATUS_TONES: Record<CatalogProposalStatus, Tone> 
   approved: GREEN,
   rejected: RED,
   withdrawn: GRAY,
+};
+
+/** State of the unit of a run; the pill also carries an icon. */
+export const RUN_UNIT_STATE_TONES: Record<RunUnitState, Tone> = {
+  not_recorded: OUTLINE,
+  unconfirmed: ORANGE,
+  waiting: ORANGE,
+  rejected: RED,
+  withdrawn: GRAY,
+  corrected_later: GRAY,
+  approved_other: GREEN,
+  approved: GREEN,
+  known: GREEN,
 };
 
 /** Decision of a change point; the pill also carries an icon. */

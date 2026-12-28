@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatalogClassDTO, CatalogModelDetailDTO, CatalogPeriodDTO } from '@tmt/shared';
+import type { CatalogClassDTO, CatalogModelDetailDTO } from '@tmt/shared';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ErrorAlert } from '@/components/common/error-alert';
@@ -44,9 +44,10 @@ import { currentPeriodOf } from './set-text';
 import { periodDifferences } from './set-differences';
 import { StartField } from './start-field';
 import { useSetSave } from './use-set-save';
+import type { UsedSet } from './used-set';
 
 /** What saving does with the set the class uses now. */
-function currentSetText(current: CatalogPeriodDTO, start: string | null, t: TFunction): string {
+function currentSetText(current: UsedSet, start: string | null, t: TFunction): string {
   if (start !== null && start === current.validFrom)
     return t('The current set started on the same day, so the new set replaces it.');
   return t('The current set ends on this day and becomes the previous set.');

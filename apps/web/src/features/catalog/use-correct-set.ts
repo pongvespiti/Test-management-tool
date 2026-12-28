@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatalogClassDTO, CatalogPeriodDTO, CatalogSetDetailDTO } from '@tmt/shared';
+import type { CatalogClassDTO, CatalogSetDetailDTO } from '@tmt/shared';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { flatResolver } from '@/lib/form-errors';
@@ -17,6 +17,7 @@ import {
   type SetFormValues,
 } from './set-form-model';
 import { useSetSave } from './use-set-save';
+import type { UsedSet } from './used-set';
 
 const othersOf = (set: CatalogSetDetailDTO | undefined, classId: number): OtherClass[] =>
   set
@@ -34,7 +35,7 @@ export function useCorrectSet({
   onClose,
 }: {
   opened: CatalogClassDTO;
-  period: CatalogPeriodDTO;
+  period: UsedSet;
   /** The class as it is now; undefined = it was deleted. */
   newest: CatalogClassDTO | undefined;
   onClose: () => void;

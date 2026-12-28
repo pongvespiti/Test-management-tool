@@ -92,6 +92,9 @@ export const qk = {
   runGroups: (projectId: number, params: object) => ['runs', projectId, 'groups', params] as const,
   runFacets: (projectId: number, params: object) => ['runs', projectId, 'facets', params] as const,
   run: (projectId: number, runId: number) => ['runs', projectId, runId] as const,
+  /** Not under the runs: a decision in the catalog changes the units of runs in every project. */
+  runUnits: ['run-unit'] as const,
+  runUnit: (projectId: number, runId: number) => ['run-unit', projectId, runId] as const,
   timeEntries: (projectId: number, runId: number) => ['time-entries', projectId, runId] as const,
   runCases: (projectId: number, runId: number) => ['runs', projectId, runId, 'cases'] as const,
   runCase: (projectId: number, runCaseId: number) => ['run-case', projectId, runCaseId] as const,

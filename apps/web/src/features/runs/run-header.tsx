@@ -12,8 +12,6 @@ import {
 } from '@tmt/shared';
 import { JUDGEMENT_LABELS, RESULT_LABELS } from '@/lib/labels';
 import {
-  ChevronDown,
-  ChevronRight,
   Clock,
   Download,
   Ellipsis,
@@ -27,7 +25,6 @@ import {
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { JudgementBadge, PlanStatusBadge } from '@/components/common/badges';
-import { EnvGrid } from '@/components/common/env-grid';
 import { MonoId } from '@/components/common/mono-id';
 import { PageHeader } from '@/components/common/page-header';
 import { StackedProgress } from '@/components/common/stacked-progress';
@@ -47,13 +44,11 @@ import { formatDate } from '@/lib/format';
 import { notifyError } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
-import { storageGet, storageSet } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { runDue } from './due';
 import { statusLabelOf } from './run-cases';
-
-const ENV_OPEN_KEY = 'tmt:run-env-open';
+import { RunEnvironment } from './unit/run-environment';
 
 export interface RunActions {
   /** Pause / Resume of the run's timers. */
@@ -228,33 +223,27 @@ function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: 
 
 /**
  * Progress (stacked bar; legend items filter the case list), executed/pass rate, remaining
- * estimate, judgement and the run environment (collapsible, remembered per browser).
+ * estimate, judgement and the unit with the run environment (collapsible).
  */
 export function RunSummary({
   run,
   statusFilter,
   onStatusFilter,
+  canChangeUnit,
+  onRerun,
 }: {
   run: RunDTO;
   statusFilter: ResultStatus[];
   onStatusFilter: (status: ResultStatus[]) => void;
+  /** The plan is open and the person records results. */
+  canChangeUnit: boolean;
+  onRerun?: () => void;
 }) {
   const t = useT();
-  const [envOpen, setEnvOpen] = useState(() => storageGet(ENV_OPEN_KEY) === '1');
   const counts = run.counts;
   const total = totalOf(counts);
   const executed = executedOf(counts);
   const shown = RESULT_BAR_ORDER.filter((s) => counts[s] > 0);
-  const envSummary = run.environment
-    .filter((e) => e.value.trim() !== '')
-    .map((e) => `${e.label} ${e.value}`)
-    .join(' · ');
-
-  const toggleEnv = () => {
-    const next = !envOpen;
-    setEnvOpen(next);
-    storageSet(ENV_OPEN_KEY, next ? '1' : null);
-  };
 
   return (
     <Card className="mb-4 gap-0 px-5 py-4">
@@ -319,33 +308,7 @@ export function RunSummary({
         </div>
       </div>
       <Separator className="my-3" />
-      <button
-        type="button"
-        onClick={toggleEnv}
-        aria-expanded={envOpen}
-        aria-controls="run-env"
-        className="flex w-full min-w-0 items-center gap-2 rounded-sm text-left focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        {envOpen ? (
-          <ChevronDown className="size-4 shrink-0" aria-hidden />
-        ) : (
-          <ChevronRight className="size-4 shrink-0" aria-hidden />
-        )}
-        <span className="shrink-0 text-sm font-semibold">{t('Environment')}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {t(run.environment.length === 1 ? '{count} value' : '{count} values', {
-            count: run.environment.length,
-          })}
-        </span>
-        {!envOpen && envSummary && (
-          <span className="min-w-0 truncate text-xs text-muted-foreground">· {envSummary}</span>
-        )}
-      </button>
-      {envOpen && (
-        <div id="run-env" className="pt-3">
-          <EnvGrid entries={run.environment} />
-        </div>
-      )}
+      <RunEnvironment run={run} canChangeUnit={canChangeUnit} onRerun={onRerun} />
     </Card>
   );
 }

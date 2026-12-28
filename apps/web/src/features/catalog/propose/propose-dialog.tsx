@@ -67,7 +67,7 @@ import {
   type ProposeFormValues,
   type ProposeTarget,
 } from './propose-model';
-import { RunPicker } from './run-picker';
+import { ReadInRun, RunPicker } from './run-picker';
 
 const titleOf = (kind: CatalogProposalKind, hasSet: boolean, code: string, t: TFunction) => {
   if (kind === 'id_correction') return t('Propose a correction: {code}', { code });
@@ -108,7 +108,9 @@ export function ProposeDialog({
   /** What the class has now in the place of `base`; undefined = the period is gone. */
   const fresh =
     newest &&
-    (base && base.validTo !== null ? samePeriodIn(newest, base) : currentPeriodOf(newest));
+    (base && (base.id === null || base.validTo !== null)
+      ? samePeriodIn(newest, base)
+      : currentPeriodOf(newest));
 
   const requestClose = useCloseGuard({
     changed: isProposeTyped(values, target) && !busy,
@@ -169,9 +171,11 @@ export function ProposeDialog({
             {base && (
               <section className="flex flex-col gap-1.5">
                 <h3 className="flex flex-wrap items-center gap-x-3 text-sm font-medium">
-                  {base.validTo === null ? t('Recorded now') : t('Previous set')}
+                  {base.id !== null && base.validTo !== null
+                    ? t('Previous set')
+                    : t('Recorded now')}
                   <span className="text-[13px] font-normal text-muted-foreground">
-                    {periodText(base, t)}
+                    {base.id === null ? t('Only in earlier runs') : periodText(base, t)}
                   </span>
                 </h3>
                 <RecordedIds label={t('Recorded now')} ids={base.set} />
@@ -255,7 +259,7 @@ export function ProposeDialog({
                 )}
               />
             )}
-            <RunPicker disabled={busy} />
+            {target.run ? <ReadInRun run={target.run} /> : <RunPicker disabled={busy} />}
             <FormField
               control={form.control}
               name="reason"

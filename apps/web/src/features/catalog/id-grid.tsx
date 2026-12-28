@@ -1,8 +1,8 @@
 'use client';
 
 import type { CatalogIdPlace, CatalogIds } from '@tmt/shared';
-import { ArrowRight, CircleDashed } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ArrowRight, CircleDashed, EqualNot } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -64,12 +64,24 @@ function Grid({
   );
 }
 
-/** The four IDs of a recorded set, to read. */
-export function RecordedIds({ label, ids }: { label: string; ids: CatalogIds }) {
+/** The four IDs of a recorded set or of a reading, to read. */
+export function RecordedIds({
+  label,
+  ids,
+  narrow,
+  emptyText,
+}: {
+  label: string;
+  ids: CatalogIds;
+  narrow?: boolean;
+  /** Translated; default: not recorded. */
+  emptyText?: string;
+}) {
   const t = useT();
   return (
     <Grid
       label={label}
+      narrow={narrow}
       renderCell={(place) => (
         <span className="flex min-h-6 items-center">
           <span className="sr-only">{t(PLACE_NAMES[place])}: </span>
@@ -78,7 +90,9 @@ export function RecordedIds({ label, ids }: { label: string; ids: CatalogIds }) 
               {ids[place]}
             </MonoId>
           ) : (
-            <span className="text-[13px] text-muted-foreground">{t('Not recorded|catalog')}</span>
+            <span className="text-[13px] text-muted-foreground">
+              {emptyText ?? t('Not recorded|catalog')}
+            </span>
           )}
         </span>
       )}
@@ -144,15 +158,30 @@ export function ReplacedIds({
   );
 }
 
+/** Not the recorded ID: said in a word, not only by the colour of the field. */
+export function DifferentMark({ className }: { className?: string }) {
+  const t = useT();
+  return (
+    <span className={cn('flex items-center gap-1 text-[13px] font-medium text-warning', className)}>
+      <EqualNot aria-hidden className="size-3.5" />
+      {t('Different|ID')}
+    </span>
+  );
+}
+
 /** Four fields for the IDs. `changed` = the ones that differ from the record; named in words too. */
 export function IdFields({
   label,
   changed = [],
+  recorded,
 }: {
   label: string;
   changed?: readonly CatalogIdPlace[];
+  /** Under each field, with "Different", in the place of the line below the fields. */
+  recorded?: CatalogIds;
 }) {
   const t = useT();
+  const id = useId();
   const maxLength = useOptions().data?.limits.catalog.maxUnitId;
   return (
     <div className="flex flex-col gap-2">
@@ -162,17 +191,34 @@ export function IdFields({
           <FormField<SetFormValues, CatalogIdPlace>
             name={place}
             rules={{ deps: IDS_ERROR_FIELD }}
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <FormItem className="gap-1">
                 <FormControl>
                   <Input
                     {...field}
                     aria-label={t(PLACE_NAMES[place])}
+                    {...(recorded && !fieldState.error && { 'aria-describedby': `${id}-${place}` })}
                     autoComplete="off"
                     maxLength={maxLength}
                     className={`font-mono uppercase ${changed.includes(place) ? 'border-warning ring-1 ring-warning' : ''}`}
                   />
                 </FormControl>
+                {recorded && (
+                  <span
+                    id={`${id}-${place}`}
+                    className="flex flex-wrap items-center justify-between gap-x-2 text-[13px] text-muted-foreground"
+                  >
+                    <span>
+                      {t('Recorded|catalog')}:{' '}
+                      {recorded[place] ? (
+                        <MonoId>{recorded[place]}</MonoId>
+                      ) : (
+                        t('Not recorded|catalog')
+                      )}
+                    </span>
+                    {changed.includes(place) && <DifferentMark />}
+                  </span>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -180,7 +226,8 @@ export function IdFields({
         )}
       />
       <p role="status" className="text-[13px] text-warning empty:hidden">
-        {changed.length > 0 &&
+        {!recorded &&
+          changed.length > 0 &&
           t(
             changed.length === 1
               ? '{places} is different from the record.'

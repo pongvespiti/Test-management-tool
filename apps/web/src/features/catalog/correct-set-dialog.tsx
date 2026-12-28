@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatalogClassDTO, CatalogModelDetailDTO, CatalogPeriodDTO } from '@tmt/shared';
+import type { CatalogClassDTO, CatalogModelDetailDTO } from '@tmt/shared';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
@@ -30,10 +30,12 @@ import { LabelNotice } from './set-notices';
 import { periodText } from './set-text';
 import { StartField } from './start-field';
 import { useCorrectSet } from './use-correct-set';
+import type { UsedSet } from './used-set';
 
 /**
  * Puts a wrong ID or start date of one period right, with a reason. `opened` and `period` are the
- * records as they were when this opened; the period may be the current or a previous one.
+ * records as they were when this opened: the current period, a previous one, or a set that only runs
+ * still have.
  */
 export function CorrectSetDialog({
   opened,
@@ -42,7 +44,7 @@ export function CorrectSetDialog({
   onClose,
 }: {
   opened: CatalogClassDTO;
-  period: CatalogPeriodDTO;
+  period: UsedSet;
   /** The live record, which holds the newest state of the class after a refused save. */
   model: CatalogModelDetailDTO;
   onClose: () => void;
@@ -82,7 +84,7 @@ export function CorrectSetDialog({
               <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium">
                 {t('Recorded now')}
                 <span className="text-[13px] font-normal text-muted-foreground">
-                  {periodText(base, t)}
+                  {base.id === null ? t('Only in earlier runs') : periodText(base, t)}
                 </span>
                 <SetLabelPill label={base.set.label} />
               </h3>
@@ -100,7 +102,7 @@ export function CorrectSetDialog({
             <section className="flex flex-col gap-1.5">
               <h3 className="text-sm font-medium">{t('The right IDs')}</h3>
               <IdFields label={t('The right IDs')} changed={changed} />
-              {base.set.finalisedAt !== null && changed.length > 0 && (
+              {base.set.finalisedOn !== null && changed.length > 0 && (
                 <p className="text-[13px] text-muted-foreground">
                   {t(
                     'The reviewed change points go with the right IDs. If a set with the right IDs exists already, it keeps its own label and change points, and these are not added to it.',
@@ -116,7 +118,7 @@ export function CorrectSetDialog({
                 </p>
               )}
             </section>
-            {limits && (
+            {limits && base.id !== null && (
               <StartField
                 label="Start date of this period"
                 range={correctStartRange(holder, base, limits.minStartDate, today)}

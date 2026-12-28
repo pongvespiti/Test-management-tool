@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { isInDropdown, isInteractive, isModalOpen, isTextEntry } from '../collab/dom';
+import { isInUnitBox } from './unit/shortcuts';
 import { AddCasesDialog } from './dialogs/add-cases-dialog';
 import { EditRunDialog } from './dialogs/edit-run-dialog';
 import { JunitImportDialog } from './dialogs/junit-import-dialog';
@@ -365,7 +366,7 @@ function RunExecution({ run }: { run: RunDTO }) {
   // ------------------------------------------------------------------ keyboard shortcuts
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || e.isComposing) return;
-    if (isModalOpen() || isInDropdown(e.target)) return;
+    if (isModalOpen() || isInDropdown(e.target) || isInUnitBox(e.target)) return;
     const form = formRef.current;
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       if (form && canExecute) {
@@ -531,6 +532,8 @@ function RunExecution({ run }: { run: RunDTO }) {
           run={run}
           statusFilter={filters.status}
           onStatusFilter={(status) => update({ status })}
+          canChangeUnit={canExecute}
+          onRerun={canWrite ? () => setDialog('rerun') : undefined}
         />
         <RunTimeCard run={run} />
         <RunDefectsCard projectId={projectId} runId={run.id} />

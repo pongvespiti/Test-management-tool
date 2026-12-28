@@ -109,7 +109,11 @@ export function useCatalogMutation<TInput, TOutput>(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.catalog }),
+    onSettled: () => {
+      // A correction or a decision also changes what the runs say of their unit.
+      void queryClient.invalidateQueries({ queryKey: qk.runUnits });
+      return queryClient.invalidateQueries({ queryKey: qk.catalog });
+    },
   });
 }
 

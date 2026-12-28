@@ -34,6 +34,16 @@ function useInvalidateExecution(projectId: number) {
   };
 }
 
+/** Runs that come or go also change the requests and the used sets of the catalog. */
+function useInvalidateRunsAndCatalog(projectId: number) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateExecution(projectId);
+  return () => {
+    invalidate();
+    void qc.invalidateQueries({ queryKey: qk.catalog });
+  };
+}
+
 /** Filters of the project-wide run list (`GET …/runs`); omitted = no restriction. */
 export interface RunListParams {
   q?: string;
@@ -151,7 +161,7 @@ export function useRun(projectId: number, runId: number | null) {
 }
 
 export function useCreateRun(projectId: number) {
-  const invalidate = useInvalidateExecution(projectId);
+  const invalidate = useInvalidateRunsAndCatalog(projectId);
   return useMutation({
     mutationFn: ({ planId, ...body }: CreateRunBody & { planId: number }) =>
       api.post<RunDTO>(`/projects/${projectId}/plans/${planId}/runs`, body),
@@ -171,12 +181,15 @@ export function useUpdateRun(projectId: number) {
       void qc.invalidateQueries({ queryKey: qk.plans(projectId) });
       void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
       void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
+      // The code, the test date and the environment also belong to the unit and its request.
+      void qc.invalidateQueries({ queryKey: qk.runUnit(projectId, run.id) });
+      void qc.invalidateQueries({ queryKey: qk.catalog });
     },
   });
 }
 
 export function useDeleteRun(projectId: number) {
-  const invalidate = useInvalidateExecution(projectId);
+  const invalidate = useInvalidateRunsAndCatalog(projectId);
   return useMutation({
     mutationFn: (runId: number) => api.delete(`/projects/${projectId}/runs/${runId}`),
     onSuccess: invalidate,
@@ -185,7 +198,7 @@ export function useDeleteRun(projectId: number) {
 
 /** Same cases with fresh results — for another configuration (Test ID). */
 export function useDuplicateRun(projectId: number) {
-  const invalidate = useInvalidateExecution(projectId);
+  const invalidate = useInvalidateRunsAndCatalog(projectId);
   return useMutation({
     mutationFn: ({ runId, ...body }: DuplicateRunBody & { runId: number }) =>
       api.post<RunDTO>(`/projects/${projectId}/runs/${runId}/duplicate`, body),

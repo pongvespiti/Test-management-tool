@@ -10,26 +10,42 @@ import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/f
 import { Label } from '@/components/ui/label';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { formatDate } from '@/lib/format';
-import { useT, type TFunction } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { useProjects } from '@/services/projects';
 import { useProjectRuns } from '@/services/runs';
 import type { ChosenRun, ProposeFormValues } from './propose-model';
 
 /** "RUN-9 Dec 10, 2026" with the document number of its plan. */
-const runOption = (run: ChosenRun, t: TFunction): ComboOption => ({
-  value: String(run.id),
-  label: run.code,
-  content: (
-    <span className="flex min-w-0 items-baseline gap-2">
+function RunLine({ run }: { run: ChosenRun }) {
+  const t = useT();
+  return (
+    <span className="flex min-w-0 items-baseline gap-2 text-sm">
       <MonoId className="font-semibold">{run.code}</MonoId>
       <span className="flex-none text-muted-foreground">
         {run.testedDate ? formatDate(run.testedDate) : t('no test date')}
       </span>
       <span className="truncate text-[13px] text-muted-foreground">{run.planDocNo}</span>
     </span>
-  ),
+  );
+}
+
+const runOption = (run: ChosenRun): ComboOption => ({
+  value: String(run.id),
+  label: run.code,
+  content: <RunLine run={run} />,
 });
+
+/** The run from whose page the request is made. */
+export function ReadInRun({ run }: { run: ChosenRun }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t('Read in run')}</span>
+      <RunLine run={run} />
+    </div>
+  );
+}
 
 /**
  * The run the IDs were read in, of a project where the person records results. With more than one
@@ -91,8 +107,8 @@ export function RunPicker({ disabled }: { disabled: boolean }) {
                 searchPlaceholder={t('Search runs…')}
                 emptyText={loading ? t('Loading…') : t('No run found')}
                 onSearch={setText}
-                options={found.map((run) => runOption(run, t))}
-                selectedOption={field.value && runOption(field.value, t)}
+                options={found.map((run) => runOption(run))}
+                selectedOption={field.value && runOption(field.value)}
                 value={field.value && String(field.value.id)}
                 onChange={(value) => {
                   const run = found.find((r) => String(r.id) === value);
