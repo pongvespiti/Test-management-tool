@@ -225,6 +225,8 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
     for readers and for models without classes). The server columns follow only the filters Market and App version.
   - Several models: `server-models-sheet.tsx` + `use-server-plan.ts`. It works on what it read when it opened; a refresh
     behind it never replaces that. After a 409 Save waits for "Apply mine again", which renews the list.
+  - AC models (round 6b): `models-server.ts` works out the column and the filter from the same counts, over all markets
+    of a model. Rows are kept (`memo`), and `useRowsInSteps` draws the first ones of a long list before the rest.
 - Excel import (round 3b): `/catalog/import` and `/catalog/imports` (`?import=<id>` = one of them) in
   `features/catalog/import`; services in `services/catalog-imports.ts`. `use-catalog-import.ts` holds
   the file, the preview and the answers. The server keeps no file: every preview and Confirm sends it
@@ -252,6 +254,9 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
     heights are fixed, because only the rows near the view are drawn.
   - `/catalog/compare/functions?sw=` or `?models=` (`compare-functions-*`): one column per unit or per
     model; with many, only the columns near the view and the one with the focus are drawn.
+  - Its last group "From server" (round 6b): `compare-server-model.ts` (rules in `@tmt/shared`), `compare-server-rows.tsx`.
+    `?version=` is the app version; the page itself chooses one when it is missing, retired or unknown. The counts and
+    the last lines are about the functions only. Find a cell by the place of its column, never by its place on screen.
   - The words Same, Different, Not recorded, Cannot be compared: `compare-word.tsx`. What is not
     known is never the same. Link with `routes.catalogCompare` and `routes.catalogCompareFunctions`.
 - Change to Final (round 4) in `features/catalog/change-points`: `use-set-dialogs.tsx` (menu items and

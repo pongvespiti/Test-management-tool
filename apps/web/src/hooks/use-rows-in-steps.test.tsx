@@ -15,7 +15,7 @@ function drawn(first: readonly number[], next: readonly number[]) {
   const start = [...seen];
   seen.length = 0;
   rerender(<Probe rows={next} />);
-  return { start, then: seen };
+  return { start, after: seen };
 }
 
 describe('useRowsInSteps', () => {
@@ -24,18 +24,18 @@ describe('useRowsInSteps', () => {
   });
 
   it('draws what fills the screen first when many rows come back, then the rest', () => {
-    const { then } = drawn(list(5), list(300));
-    expect(then[0]).toBe(FIRST_ROWS);
-    expect(then.at(-1)).toBe(300);
+    const { after } = drawn(list(5), list(300));
+    expect(after[0]).toBe(FIRST_ROWS);
+    expect(after.at(-1)).toBe(300);
   });
 
   it('never draws fewer rows than there were, or the page would jump', () => {
-    const { then } = drawn(list(200), list(300));
-    expect(then[0]).toBe(200);
-    expect(then.at(-1)).toBe(300);
+    const { after } = drawn(list(200), list(300));
+    expect(after[0]).toBe(200);
+    expect(after.at(-1)).toBe(300);
   });
 
   it('draws a shorter list at once', () => {
-    expect(new Set(drawn(list(300), list(40)).then)).toEqual(new Set([40]));
+    expect(new Set(drawn(list(300), list(40)).after)).toEqual(new Set([40]));
   });
 });

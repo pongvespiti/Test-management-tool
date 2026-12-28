@@ -526,6 +526,10 @@ The column Server team is an account with only the flag. Project roles add their
     In part with different markets cannot be compared. A group that differs only in server features shows them. "Same in n of 37" does not change.
 26. With 300 models of 4 classes and 4 features, a market, version or quick filter answers within 200 ms on the test machine on
     Function support and AC models, measured and written down.
+    Measured 2026-12-28, production build, 308 models. Function support: market 78 to 114 ms, version 94 to 121 ms.
+    AC models, until the new list is on screen: market 28 to 60 ms, quick filters 96 to 110 ms, Server feature 30 to
+    152 ms. When 300 rows come back at once (a narrow filter is cleared) the first 40 are there after 52 to 59 ms and
+    the last after 314 to 355 ms.
 27. The pages beside pictures 1, 7, 7b, 7c and 8b in Thai and English at 1440 and 1280 px, with every difference listed.
 
 ### Both
