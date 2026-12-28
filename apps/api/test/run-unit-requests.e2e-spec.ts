@@ -1,6 +1,6 @@
 /** Requests that a reading sends, joins and leaves, copies of runs, and who sees what of them. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import type { CatalogRunRefDTO, RunDTO } from '@tmt/shared';
+import type { CatalogCompareDTO, CatalogRunRefDTO, RunDTO } from '@tmt/shared';
 import { details, queued } from './catalog-helpers.js';
 import { HIDDEN, ids, PROPOSALS, shownOf } from './catalog-proposal-helpers.js';
 import { tokenClient, type ServerClass } from './catalog-server-helpers.js';
@@ -46,6 +46,36 @@ const openDecision = async (id: number) => {
   const body = await c.approveBody(id);
   return () => c.as.lead.post(`${PROPOSALS}/${id}/approve`, body);
 };
+
+describe('approving a reading made before the current set started', () => {
+  it('links the run to the earlier set; its snapshot and what Compare groups by stay', async () => {
+    const unit = { ...NEXT, classId: c25.id, ...isNew };
+    const runId = await run({ testedDate: '2026-11-20', unit });
+    const [request] = (await c.list('status=waiting')).items;
+    const groups = async () => {
+      const answer = expectBody<CatalogCompareDTO>(await c.as.lead.get('/catalog/compare'), 200);
+      return answer.units.map((u) => [u.classId, u.setId]);
+    };
+    const link = () => c.t.prisma.db.runConfiguration.findUniqueOrThrow({ where: { runId } });
+    const [current, before, read] = [(await c.cls(c25)).currentSet, await groups(), await link()];
+    await c.approve(request!.id);
+    const now = await c.cls(c25);
+    expect(now.currentSet).toEqual(current);
+    expect(await groups()).toEqual(before);
+    expect(now.periods.map((p) => [p.set.eepromIndoor, p.validFrom, p.validTo])).toEqual([
+      ['EE-1', '2026-12-01', null],
+      ['EE-2', '2026-11-20', '2026-12-01'],
+    ]);
+    const after = await link();
+    expect(after.configurationId).toBe(now.periods[1]!.set.id);
+    // What was read stays as it was recorded.
+    const { modelCode, classCode, swIndoor, swOutdoor, eepromIndoor, eepromOutdoor } = read;
+    expect(after).toMatchObject({ modelCode, classCode, swIndoor, swOutdoor, eepromIndoor });
+    expect(after.eepromOutdoor).toBe(eepromOutdoor);
+    expect(read.configurationId).toBeNull();
+    expect((await c.unit(runId)).state).not.toBe('waiting');
+  });
+});
 
 describe('joining a request', () => {
   it('two new runs with the same IDs at the same moment send one', async () => {

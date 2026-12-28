@@ -34,10 +34,10 @@ export const kindOf = ({ kind, wrongSet }: CatalogProposalDetailDTO): CatalogPro
   wrongSet ? kind : 'new_configuration';
 
 /** The start of a new set: that of the request, or for a correction the day of the test. */
-const startOf = ({ validFrom, evidence, createdAt }: CatalogProposalDetailDTO): string =>
-  validFrom ??
-  proposedStart(evidence.testedOn, {
-    sentOn: toDateOnly(new Date(createdAt))!,
+const startOf = (seen: CatalogProposalDetailDTO): string =>
+  seen.validFrom ??
+  proposedStart(proposalReadOn(seen), {
+    sentOn: toDateOnly(new Date(seen.createdAt))!,
     today: todayHere(),
   });
 

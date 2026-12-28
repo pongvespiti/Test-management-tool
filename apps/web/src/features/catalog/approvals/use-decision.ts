@@ -162,6 +162,8 @@ export function useDecision({
   });
 
   const isRetired = seen.class.retired && effect.step === 'record';
+  // The API refuses such a start; "Edit before approving" changes it.
+  const isStartRefused = effect.step === 'record' && effect.startProblem !== null;
   return {
     form,
     seen,
@@ -183,7 +185,12 @@ export function useDecision({
     rejecting: reject.isPending,
     busy,
     canApprove:
-      !checking && !isRetired && effect.step !== 'refused' && !(isOther && lookup.isError) && !busy,
+      !checking &&
+      !isRetired &&
+      !isStartRefused &&
+      effect.step !== 'refused' &&
+      !(isOther && lookup.isError) &&
+      !busy,
     onApprove,
     onReject,
   };

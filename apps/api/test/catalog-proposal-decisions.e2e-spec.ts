@@ -335,7 +335,7 @@ describe('when the record changed meanwhile', () => {
 });
 
 describe('a set that was read before the current one started', () => {
-  it('is saved as an earlier, closed period; the current set stays and the run is linked', async () => {
+  it('is saved as an earlier, closed period; the current set stays', async () => {
     const early = await c.addRun('RUN-EARLY', '2026-02-01');
     const { id } = await c.send(cls, early, newSet);
     const before = await c.cls(cls);
