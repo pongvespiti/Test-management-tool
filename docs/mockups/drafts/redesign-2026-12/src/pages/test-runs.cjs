@@ -27,7 +27,7 @@ tr.more td{padding:0 16px 0 52px;height:32px;font-size:13px}
 .rel{display:flex;flex-direction:column;gap:3px}
 .rel>span:first-child{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:12px}.rel .bar{width:100%;flex:none}
 .pgroup{display:flex;align-items:center;gap:8px;padding:9px 14px;font-weight:600;border-bottom:1px solid var(--border)}
-@media (max-width:1300px){.wide{display:none}td .warn.nw{white-space:normal;line-height:1.3}tr.g1 .cut{font-size:12.5px;letter-spacing:-.01em}tr.g1 .row{gap:3px!important}tr.g1 td{padding-left:11px;padding-right:9px}.rel .xs{font-size:11px}tr .pill{padding:0 6px;font-size:11px}}
+@media (max-width:1300px){.wide{display:none}table col:nth-child(8):last-child{width:108px!important}table col:nth-child(3):nth-last-child(6){width:16%!important}td .warn.nw{white-space:normal;line-height:1.3}tr.g1 .cut{font-size:12.5px;letter-spacing:-.01em}tr.g1 .row{gap:3px!important}tr.g1 td{padding-left:11px;padding-right:9px}.rel .xs{font-size:11px}tr .pill{padding:0 6px;font-size:11px}}
 @media (max-width:639px){.phead{gap:8px}.line2{height:auto;flex-wrap:wrap;padding-bottom:10px}.views{flex-wrap:nowrap;scrollbar-width:none}.views::-webkit-scrollbar,.seg::-webkit-scrollbar{display:none}.main{padding-left:12px;padding-right:12px;position:relative}.phead .btn.primary{position:absolute;right:12px;top:calc(var(--head) + 11px)}.fbar{padding:10px 14px 6px}.fbar .input{flex:1 1 100%!important}.line2{padding:0 14px 10px}.line2>.link,.line2>span:nth-last-child(4){display:none}}
 `;
 
@@ -137,7 +137,7 @@ const page = (ui, D) => {
     { label: t('due'), width: 88 },
     { label: `${t('results')} · ${t('tested')}`, width: '20%' },
     { label: t('state'), width: 114 },
-    { label: t('nextStep'), width: 128, right: true },
+    { label: `<span class="wide">${t('nextStep')}</span>`, width: 128, right: true },
   ];
   const run = (r, picked) =>
     ui.tr(
