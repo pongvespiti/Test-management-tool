@@ -321,7 +321,7 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - Requests that wait stand under their class (`class-waiting-row.tsx`); an editor who records the same
   class is asked first (`waiting-question.tsx`). Delete a class or model only by `canDelete`.
 - `senderHidden` means person, note and reason are hidden, not missing: say so
-  (`proposalPerson`, `proposalReason`, `ProposalAnswer`), never "Unknown" or a dash.
+  (`senderText`, `historyPerson`, `proposalReason`, `ProposalAnswer`), never "Unknown" or a dash.
 - A table cell that holds a checkbox loses its right padding (`components/ui/table.tsx`); a cell with a
   form in it needs `px-4!`.
 
