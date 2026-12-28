@@ -315,7 +315,13 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   decides. The menu count is asked only for those who decide.
 - "If you approve" comes from `proposalEffect` of `@tmt/shared`, the rule the API decides with. Do not
   work out the effect in the web. After a 409 `use-decision.ts` takes the newest record, keeps what was
-  typed and waits for a second press.
+  typed and waits for a second press; when somebody else decided first, the result says that the own
+  decision was not saved.
+- When a correction would change something else than the request beside it shows (the record was corrected
+  meanwhile, or the approver typed other IDs), "If you approve" lists the real before and after
+  (`approval-effect.tsx`). "Apply mine again" of the tester follows the new record for IDs nobody touched
+  (`proposalOnTop`).
+- Notifications (`NotificationItem`) are links, not `router.push`: so a page with typed work asks first.
 - `features/catalog/propose` = the dialog of a tester (Classes tab). An empty field means "not read". The
   run list searches on the server (`ComboboxSelect` with `onSearch`).
 - Requests that wait stand under their class (`class-waiting-row.tsx`); an editor who records the same
