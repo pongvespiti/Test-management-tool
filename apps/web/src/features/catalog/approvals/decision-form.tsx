@@ -79,6 +79,16 @@ export function DecisionForm({ decision }: { decision: Decision }) {
           </div>
         )}
         {editing && <EditFields decision={decision} />}
+        {/* Always in sight: "If you approve" speaks of these ticks. */}
+        {kind === 'id_correction' && seen.otherClasses.length > 0 && (
+          <OtherClassesField
+            code={seen.class.code}
+            others={seen.otherClasses}
+            help={t(
+              'Tick a class only when its IDs were recorded wrong too. The others keep the record.',
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name="reason"
@@ -197,15 +207,6 @@ function EditFields({ decision }: { decision: Decision }) {
               </FormControl>
               <FormMessage />
             </FormItem>
-          )}
-        />
-      )}
-      {isCorrection && seen.otherClasses.length > 0 && (
-        <OtherClassesField
-          code={seen.class.code}
-          others={seen.otherClasses}
-          help={t(
-            'Tick a class only when its IDs were recorded wrong too. The others keep the record.',
           )}
         />
       )}

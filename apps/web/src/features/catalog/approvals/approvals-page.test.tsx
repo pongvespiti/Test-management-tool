@@ -359,7 +359,6 @@ describe('Model data approvals', () => {
         api: { 'POST /catalog/proposals/21/approve': DECIDED },
       });
       expect(await screen.findByText(/ACU35X has the same record and keeps it/)).toBeVisible();
-      await user.click(await button('Edit before approving…'));
       await user.click(await screen.findByRole('checkbox', { name: /ACU35X/ }));
       expect(await screen.findByText(/The record of ACU50X, ACU35X is corrected/)).toBeVisible();
       await user.click(await button('Approve'));
