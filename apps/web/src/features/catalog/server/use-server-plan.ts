@@ -199,7 +199,8 @@ export function useServerPlan({
         { ticked, before: data, after: newest, featureId: feature.id, target },
         t,
       );
-      if (gone.length === 0) return setFailure(error);
+      const sameModels = chosenModels(ticked, newest).gone.length === chosen.gone.length;
+      if (gone.length === 0 && sameModels) return setFailure(error);
       setData(newest);
       setNotices([...gone, t('Check the list, then save again.')]);
     }
@@ -232,7 +233,10 @@ export function useServerPlan({
       if (!conflict?.newest) return;
       setData(conflict.newest);
       setConflict(null);
-      setNotices([t('The list shows what is there now. Check it, then save again.')]);
+      setNotices([
+        ...goneTexts({ ticked, before: data, after: conflict.newest, featureId, target }, t),
+        t('The list shows what is there now. Check it, then save again.'),
+      ]);
     },
     reloadNewest:
       conflict && !conflict.newest && failure ? () => void loadNewest(conflict.stale) : undefined,
@@ -249,7 +253,7 @@ export function useServerPlan({
 
 export type ServerPlan = ReturnType<typeof useServerPlan>;
 
-/** Why a save was refused, in words: what is not there any more. Models are told by the panel. */
+/** What is not there any more, in words. Whole models are named by the panel (`gone`). */
 function goneTexts(
   {
     ticked,
@@ -261,7 +265,7 @@ function goneTexts(
     ticked: readonly ServerPlanModel[];
     before: ServerPlanData;
     after: ServerPlanData;
-    featureId: number;
+    featureId: number | null;
     target: ServerChoice | null;
   },
   t: TFunction,
@@ -271,11 +275,10 @@ function goneTexts(
   const classes = old.models
     .filter((m) => now.models.some(({ id }) => id === m.id))
     .flatMap((m) => serverClasses(m).filter((c) => !left.has(c.id)));
-  const models = old.models.filter((m) => !now.models.some(({ id }) => id === m.id));
-  const codes = [...models, ...classes].map((x) => x.code).join(', ');
+  const codes = classes.map((c) => c.code).join(', ');
   return [
     ...(codes ? [t('Left out, because retired or deleted meanwhile: {codes}.', { codes })] : []),
-    ...(after.support.features.some((f) => f.id === featureId)
+    ...(featureId === null || after.support.features.some((f) => f.id === featureId)
       ? []
       : [t('This feature was retired or deleted meanwhile. Choose another one.')]),
     ...(target?.state === 'on' && !canStart(target, after.versions)

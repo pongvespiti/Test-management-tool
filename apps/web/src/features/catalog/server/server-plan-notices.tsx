@@ -16,8 +16,7 @@ export function ServerPlanNotices({ plan }: { plan: ServerPlan }) {
   const t = useT();
   const { conflict, gone, withoutClasses, tooMany } = plan;
   const lines = [
-    // A refused save names those that went away since.
-    ...(gone.length > 0 && plan.notices.length === 0
+    ...(gone.length > 0
       ? [t('Left out, because retired or deleted meanwhile: {codes}.', { codes: codesOf(gone) })]
       : []),
     ...(withoutClasses.length > 0

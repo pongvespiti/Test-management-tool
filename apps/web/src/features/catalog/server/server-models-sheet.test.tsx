@@ -34,6 +34,18 @@ const values = [
   makeServerValue(250, 'off', { market: 'TW', updatedAt: T1 }),
 ];
 
+/** As the 409 names a value; `value` is what is stored now. */
+const stale = {
+  classId: 250,
+  classCode: 'ACU25X',
+  featureId: 1,
+  featureName: 'Air card',
+  market: '',
+  value: null,
+  changedBy: userRef(6, 'Demo Manager'),
+  changedAt: T2,
+};
+
 function open(api: Record<string, unknown> = {}) {
   /** What the reads answer; a test changes it to play somebody else. */
   const now = {
@@ -137,18 +149,7 @@ describe('panel "Set server feature"', () => {
         call.body.changes[0]!.updatedAt === T2
           ? []
           : apiError(409, 'CATALOG_CHANGED', 'changed', {
-              serverValues: [
-                {
-                  classId: 250,
-                  classCode: 'ACU25X',
-                  featureId: 1,
-                  featureName: 'Air card',
-                  market: '',
-                  value: newer,
-                  changedBy: newer.updatedBy,
-                  changedAt: T2,
-                },
-              ],
+              serverValues: [{ ...stale, value: newer, changedBy: newer.updatedBy, changedAt: T2 }],
             }),
     });
     await feature(user);
@@ -170,6 +171,26 @@ describe('panel "Set server feature"', () => {
       (c) => (c.body as { changes: { updatedAt: string | null }[] }).changes[0]!.updatedAt,
     );
     expect([first, second]).toEqual([T1, T2]);
+  });
+
+  it('also names after a 409 what went away meanwhile', async () => {
+    const { user, now } = open({
+      [SAVE]: () => apiError(409, 'CATALOG_CHANGED', 'changed', { serverValues: [stale] }),
+    });
+    await feature(user);
+    await value(user, 'On');
+    await start(user, '1.1.8');
+    now.models = [acu, { ...ack, retiredAt: T2 }, empty];
+    now.versions = [V7, { ...V8, retired: true, retiredAt: T2 }];
+    await user.click(saveButton());
+    await user.click(await screen.findByRole('button', { name: 'Apply mine again' }));
+    expect(
+      screen.getByText('Left out, because retired or deleted meanwhile: ACK**D.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Version 1.1.8 was retired or deleted meanwhile. Choose another one.'),
+    ).toBeInTheDocument();
+    expect(saveButton()).toBeDisabled();
   });
 
   it('names a model and a version that went away, and keeps the rest', async () => {
