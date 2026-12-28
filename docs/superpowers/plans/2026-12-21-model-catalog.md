@@ -672,7 +672,7 @@ Sizes compare rounds with each other: S = one screen or rule, no new table; M = 
 
 Rounds 5 and 6 can move up if the owner wants them first; the server columns of the matrix then come with round 3. Change points are recorded from round 4 on; their effect on results shows in round 8. Choosing units cannot come earlier: the suggestion needs the app versions, server values, run links, results and change points of rounds 4 to 8.
 
-**Status 2026-12-28:** rounds 0 to 5 are done.
+**Status 2026-12-28:** rounds 0 to 6 are done (round 6: final gate green on `1b18009`; its limit of 200 ms is met by the first rows, not by the whole list of 300 AC models; the manuals still need Server features). Next: the contract of round 7.
 
 With each round: update `docs/architecture.md` (module table, data model), the manuals and `PENDING.md`.
 
