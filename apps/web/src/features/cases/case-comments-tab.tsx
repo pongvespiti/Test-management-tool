@@ -129,7 +129,7 @@ export function CaseCommentsTab({ caseId }: { caseId: number }) {
               loading={create.isPending}
               disabled={!body.trim()}
             >
-              {t('Comment')}
+              {t('Comment|send')}
             </Button>
           </div>
         </div>

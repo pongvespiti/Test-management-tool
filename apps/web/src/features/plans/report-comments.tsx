@@ -475,7 +475,7 @@ export function Composer({
           {t('Picture')}
         </Button>
         <Button size="sm" onClick={() => void submit()} loading={busy} disabled={!body.trim()}>
-          {parentId === undefined ? t('Comment') : t('Reply')}
+          {parentId === undefined ? t('Comment|send') : t('Reply')}
         </Button>
       </div>
     </div>

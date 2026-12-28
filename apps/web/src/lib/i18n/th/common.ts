@@ -77,7 +77,6 @@ export const TH_COMMON: Readonly<Record<string, string>> = {
   '(you)': '(คุณ)',
   Priority: 'ความสำคัญ',
   Tags: 'แท็ก',
-  Comment: 'ความคิดเห็น',
   'Comment|send': 'ส่งความคิดเห็น',
   Comments: 'ความคิดเห็น',
   Details: 'รายละเอียด',
