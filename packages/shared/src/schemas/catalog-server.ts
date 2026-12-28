@@ -42,8 +42,8 @@ export const updateServerFeatureSchema = z
   .refine((v) => v.name !== undefined || v.nameTh !== undefined, { message: 'Nothing to change' });
 export type UpdateServerFeatureInput = z.infer<typeof updateServerFeatureSchema>;
 
-/** `POST /catalog/server-features/:id/retire`. */
-export const retireServerFeatureSchema = z.object({ reason: reasonSchema });
+/** `POST /catalog/server-features/:id/retire`; it may come without a body. */
+export const retireServerFeatureSchema = z.object({ reason: reasonSchema }).default({});
 export type RetireServerFeatureInput = z.infer<typeof retireServerFeatureSchema>;
 
 const valueSchema = z.discriminatedUnion('state', [

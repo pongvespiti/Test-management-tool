@@ -4,9 +4,13 @@ import { catalogWorkbook } from '@tmt/excel/testing';
 import {
   MAX_CATALOG_SERVER_CHANGES,
   serverContext,
+  serverEffect,
+  serverMarketValues,
   serverSummary,
+  type AppVersionRefDTO,
   type CatalogServerFeatureDTO,
   type CatalogServerValueDTO,
+  type ServerChangeInput,
 } from '@tmt/shared';
 import type { Response } from 'supertest';
 import { ActivityService } from '../src/modules/activity/activity.service.js';
@@ -22,6 +26,7 @@ import {
   setupServerCatalog,
   VALUES,
   type ServerCatalog,
+  type ServerClass,
   type ServerModel,
   type Wanted,
 } from './catalog-server-helpers.js';
@@ -175,6 +180,58 @@ describe('a save', () => {
     await c.save([[cls!, feature, CLEAR]]);
     expect(await c.valuesOf(model.id)).toEqual([]);
     expect(await stateOf(model)).toMatchObject({ kind: 'not_recorded', off: null });
+  });
+
+  it('does what serverEffect said it would, when nobody else saved meanwhile', async () => {
+    const [live, later] = [
+      await c.addVersion('2.2', { releasedOn: PAST }),
+      await c.addVersion('2.3'),
+    ];
+    const model = await addModel([25, 35, 50, 60]);
+    const [a, b, d, e] = model.classes as [ServerClass, ServerClass, ServerClass, ServerClass];
+    await c.save([
+      [a, feature, from(live)],
+      [a, feature, OFF, 'TW'],
+      [b, feature, from(live)],
+      [b, feature, OFF, 'TW'],
+      [d, feature, OFF],
+    ]);
+    const wanted: Wanted[] = [
+      [a, feature, from(later)],
+      [a, feature, OFF, 'TW'],
+      [b, feature, CLEAR, 'TW'],
+      [d, feature, CLEAR],
+      [e, feature, EVERY],
+      [e, feature, from(later), 'TW'],
+    ];
+    const body = (await c.body(wanted)) as { changes: ServerChangeInput[] };
+    // The list of models, as AC models and Function support have it.
+    const listed = (await c.models()).find((m) => m.id === model.id)!;
+    const versions = (await c.versions()).map(
+      ({ id, name, targetOn, releasedOn, retired }): AppVersionRefDTO => ({
+        id,
+        name,
+        targetOn,
+        releasedOn,
+        retired,
+      }),
+    );
+    const context = serverContext(versions);
+    const before = await c.valuesOf(model.id);
+    const effect = serverEffect(listed, feature.id, before, body.changes, versions, context);
+    expectBody(await put(body), 200);
+    const after = await c.valuesOf(model.id);
+    expect(serverSummary(listed, feature.id, before, context)).toEqual(effect.before);
+    expect(serverSummary(listed, feature.id, after, context)).toEqual(effect.after);
+    expect(serverMarketValues(listed, feature.id, after, context)).toEqual(effect.markets);
+    expect(effect.changes).toHaveLength(5);
+    expect(effect.after).not.toEqual(effect.before);
+    expect(
+      (await historyOf(model))
+        .slice(0, 5)
+        .map((r) => r.action)
+        .toSorted(),
+    ).toEqual(['created', 'created', 'deleted', 'deleted', 'updated']);
   });
 
   it('answers with every feature in use of the classes named', async () => {

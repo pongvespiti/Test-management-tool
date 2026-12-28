@@ -114,14 +114,20 @@ export async function setupServerCatalog(): Promise<ServerCatalog> {
   };
 }
 
-/** The same requests with an API token of the account; no cookie, no CSRF header. */
-export async function tokenClient(c: AppCatalog, owner: Client): Promise<Omit<Client, 'cookie'>> {
+/** The `Authorization` header of a new API token of the account. */
+export async function bearer(owner: Client): Promise<string> {
   const { token } = expectBody<{ token: string }>(
     await owner.post('/auth/tokens', { name: 'CI', expiresInDays: 30 }),
     201,
   );
+  return `Bearer ${token}`;
+}
+
+/** The same requests with an API token of the account; no cookie, no CSRF header. */
+export async function tokenClient(c: AppCatalog, owner: Client): Promise<Omit<Client, 'cookie'>> {
+  const header = await bearer(owner);
   const as = (method: 'get' | 'post' | 'put' | 'patch' | 'delete', url: string) =>
-    anon(c.t)[method](`${API}${url}`).set('Authorization', `Bearer ${token}`);
+    anon(c.t)[method](`${API}${url}`).set('Authorization', header);
   return {
     get: (url) => as('get', url),
     post: (url, body) => as('post', url).send(body ?? {}),

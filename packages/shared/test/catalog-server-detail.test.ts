@@ -4,6 +4,7 @@ import {
   createServerFeatureSchema,
   MAX_CATALOG_SERVER_CHANGES,
   nextServerFeatureOrder,
+  retireServerFeatureSchema,
   saveServerValuesSchema,
   serverClassLines,
   serverContext,
@@ -172,6 +173,11 @@ describe('the list of features', () => {
     expect(serverFeatureKey('  Air   CARD ')).toBe('air card');
     expect(nextServerFeatureOrder([{ sortOrder: 2 }, { sortOrder: 7 }])).toBe(8);
     expect(nextServerFeatureOrder([])).toBe(1);
+  });
+
+  it('takes a retire without a body', () => {
+    expect(retireServerFeatureSchema.parse(undefined)).toEqual({});
+    expect(retireServerFeatureSchema.parse({ reason: ' Old ' })).toEqual({ reason: 'Old' });
   });
 
   it('stores names in one form', () => {

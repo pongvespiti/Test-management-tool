@@ -22,12 +22,13 @@ import {
   OFF,
   setupServerCatalog,
   SUPPORT,
+  bearer,
   tokenClient,
   VALUES,
   type ServerCatalog,
   type ServerModel,
 } from './catalog-server-helpers.js';
-import { API, createUser, errorCode, expectBody, login, type Client } from './helpers.js';
+import { anon, API, createUser, errorCode, expectBody, login, type Client } from './helpers.js';
 
 let c: ServerCatalog;
 
@@ -366,6 +367,15 @@ describe('the list of features', () => {
         null,
       ],
     ]);
+  });
+
+  it('retires without a body, as the reason is optional', async () => {
+    const feature = await c.addFeature(freshName());
+    const header = await bearer(c.as.serverteam);
+    const url = `${API}${FEATURES}/${feature.id}/retire`;
+    const res = await anon(c.t).post(url).set('Authorization', header);
+    expect(expectBody<CatalogServerFeatureDTO>(res, 200).retiredAt).not.toBeNull();
+    expect((await rowsOf(feature.id)).at(-1)!.at(-1)).toBeNull();
   });
 
   it('deletes only what no value names, not even one of a retired model', async () => {
