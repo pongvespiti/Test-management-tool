@@ -212,6 +212,32 @@ describe('what counts as an earlier test', () => {
   });
 });
 
+describe('sets that have no period, or two', () => {
+  it('a set replaced on the same day: its run stands in the list and as a previous set', async () => {
+    const run = await tested();
+    const { setId: replaced } = await unitOf(c25);
+    await c.record(c25, NEXT, { validFrom: '2026-12-01' });
+    const unit = await unitOf(c25);
+    expect([unit.tests, runIds([unit.previous!])]).toEqual([[], [run]]);
+    const { periods } = (await page()).classes[0]!;
+    expect(periods.map((p) => p.set.id)).not.toContain(replaced);
+    expect(periods.flatMap((p) => p.tests)).toEqual([]);
+    expect((await runsOf(`configurationId=${replaced}`)).items.map((r) => r.evidenceNo)).toEqual([
+      `E-${run}`,
+    ]);
+  });
+
+  it('a class back on an earlier set names the same runs there and on Compare', async () => {
+    const run = await tested();
+    await c.record(c25, NEXT, { validFrom: '2026-12-10' });
+    await c.record(c25, NOW, { validFrom: '2026-12-20' });
+    expect(runIds((await unitOf(c25)).tests)).toEqual([run]);
+    const { periods } = (await page()).classes[0]!;
+    const current = periods.find((p) => p.validTo === null)!;
+    expect(runIds(current.tests)).toEqual([run]);
+  });
+});
+
 describe('GET /catalog/compare', () => {
   it('has every class in use, and what waits without who sent it', async () => {
     const run = await tested(undefined, { read: { ...NOW, eepromIndoor: 'EE-9' } });

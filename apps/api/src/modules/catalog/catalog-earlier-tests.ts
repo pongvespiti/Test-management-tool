@@ -49,8 +49,8 @@ export type TestsOfSet = (configurationId: number) => EarlierTestRow[];
 
 /**
  * The one place that finds the earlier tests, so that Compare and the page of a model name the same
- * runs. Two queries at once, however many classes and runs there are; the cases are counted by the
- * database.
+ * runs. Two queries, however many classes and runs there are; the cases are counted by the database.
+ * One after the other, because a caller may pass a transaction, which has one connection.
  */
 export async function loadEarlierTests(
   db: Db,
@@ -61,14 +61,12 @@ export async function loadEarlierTests(
     configurationId: { not: null },
     class: classes,
   } satisfies Prisma.RunConfigurationWhereInput;
-  const [runs, counted] = await Promise.all([
-    db.runConfiguration.findMany({ where: linked, select: TEST_SELECT }),
-    db.runCase.groupBy({
-      by: ['runId', 'status'],
-      where: { run: { unit: linked } },
-      _count: { _all: true },
-    }),
-  ]);
+  const runs = await db.runConfiguration.findMany({ where: linked, select: TEST_SELECT });
+  const counted = await db.runCase.groupBy({
+    by: ['runId', 'status'],
+    where: { run: { unit: linked } },
+    _count: { _all: true },
+  });
   const counts = new Map<number, CaseCounts>();
   for (const { runId, status, _count } of counted)
     counts.set(runId, { ...counts.get(runId), [status]: _count._all });

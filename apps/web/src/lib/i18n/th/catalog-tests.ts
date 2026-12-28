@@ -36,8 +36,6 @@ export const TH_CATALOG_TESTS: Readonly<Record<string, string>> = {
   'Source and runs': 'ที่มาและรอบการทดสอบ',
   'Tested in {runs}': 'ทดสอบใน {runs}',
   'Used in {runs}|model': 'ใช้ใน {runs}',
-  'Used in 1 run': 'ใช้ใน 1 รอบการทดสอบ',
-  'Used in {n} runs': 'ใช้ใน {n} รอบการทดสอบ',
   'Runs of {model}': 'รอบการทดสอบของ {model}',
   'Every run that names a class of this model, tested or not.':
     'ทุกรอบที่ระบุคลาสของรุ่นนี้ ไม่ว่าทดสอบแล้วหรือยัง',

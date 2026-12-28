@@ -74,7 +74,10 @@ export function CompareTestsCells(props: TestsProps) {
             type="button"
             aria-expanded={isOpen}
             onClick={onToggle}
-            className={cn('text-[13px] leading-6 text-primary hover:underline', CELL_RING)}
+            className={cn(
+              'text-left text-[13px] leading-6 text-primary hover:underline',
+              CELL_RING,
+            )}
           >
             {isOpen ? t('Show the newest only') : t('and {n} more|runs', { n: more })}
             <span className="sr-only"> {t('of {code}|runs', { code })}</span>

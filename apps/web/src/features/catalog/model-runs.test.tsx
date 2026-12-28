@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { CatalogModelDetailDTO, CatalogModelRunDTO } from '@tmt/shared';
 import { toast } from 'sonner';
 import { apiError, mockApi, openUrl, paged } from '@/features/cases/test-utils';
+import { setCurrentLocale } from '@/lib/i18n/current';
 import { renderWithProviders } from '@/test/render';
 import { ModelPage } from './model-page';
 import {
@@ -78,6 +79,16 @@ describe('"Used in n runs"', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Used in 2 runs' })).toHaveFocus();
+  });
+
+  it('is named in Thai by the words that are seen', async () => {
+    setCurrentLocale('th');
+    window.localStorage.setItem('tmt.locale', 'th');
+    open(makeModel({ runCount: 2 }));
+    const button = await screen.findByRole('button', { name: 'ใช้ใน 2 รอบทดสอบ' });
+    expect(button).toHaveTextContent('2 รอบทดสอบ');
+    window.localStorage.removeItem('tmt.locale');
+    setCurrentLocale('en');
   });
 
   it('searches and pages through the API', async () => {
