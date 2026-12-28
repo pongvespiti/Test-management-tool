@@ -11,7 +11,7 @@ const CSS = `
 .who{position:sticky;top:117px;align-self:start;max-height:calc(100vh - 118px);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
 .who>header{padding:10px 16px 8px;display:flex;flex-direction:column;gap:6px}
 .who .plist{overflow:auto;flex:1;min-height:0;scrollbar-width:thin}
-.who .pcols,.who .prow{display:grid;grid-template-columns:minmax(0,1fr) 62px 74px 22px;gap:6px;align-items:center;padding:0 16px}
+.who .pcols,.who .prow{display:grid;grid-template-columns:minmax(0,1fr) 62px 73px 25px;gap:5px;align-items:center;padding:0 16px}
 .who .pcols{flex:none;font-size:12px;font-weight:600;color:var(--muted-foreground);background:var(--muted);height:34px;border:solid var(--border);border-width:0 0 1px;white-space:nowrap}
 
 .who .prow{min-height:35px;border-bottom:1px solid var(--divider);width:100%;text-align:left;font-size:13px}
@@ -205,6 +205,20 @@ module.exports = (ui) => {
         ? `<i class="rx" style="width:${((p.leftAll - p.left) / scale) * 100}%"></i>`
         : '';
     const nobody = team.nobody;
+    const givesAway = (p) => ticked.some((r) => r.tester === p.person.id);
+    // whose runs are taken: "3 without tester · 3 taken from Tester B"
+    const free = ticked.filter((r) => !r.tester).length;
+    const takenFrom = team.people.filter(givesAway);
+    const source = [
+      free && t('srcFree', { n: free }),
+      takenFrom.length &&
+        t('srcFrom', {
+          n: ticked.length - free,
+          who: takenFrom.map((p) => p.person.name).join(', '),
+        }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
     const row = (p) => {
       const id = p.person?.id ?? null;
       const name = id
@@ -228,7 +242,7 @@ module.exports = (ui) => {
       ? `<span class="row wrap" style="gap:4px 12px"><span class="row" style="gap:5px"><span class="sq r0"></span>${team.scope[0] ?? t('noRelease')}</span><span class="row" style="gap:5px"><span class="sq rx"></span>+ ${t('otherRel')}</span></span>`
       : `<span class="row wrap" style="gap:4px 12px">${M.REL.map((r, i) => `<span class="row" style="gap:5px"><span class="sq r${i}"></span>${r ?? t('noRelease')}</span>`).join('')}</span>`;
     const head = giving
-      ? `<div class="row"><h2>${t('giveTitle')}</h2><span class="sp"></span>${ui.button(t('clear'), { kind: 'ghost', size: 'xs' })}</div><p class="sm">${t('picked', { n: n(ticked.length), c: n(pickedLeft), m: ui.minutes(M.minutesOf(ticked)) })}</p>${late ? `<p class="xs danger">${t('lateGoes', { n: late })}</p>` : ''}<div class="row" style="gap:8px">${ui.search(t('findPerson'), {})}<span class="muted xs nw">${t('due')}</span>${ui.select(t('keepDueShort'), { size: 's', width: 92 })}</div>`
+      ? `<div class="row"><h2>${t('giveTitle')}</h2><span class="sp"></span>${ui.button(t('clear'), { kind: 'ghost', size: 'xs' })}</div><p class="sm">${t('picked', { n: n(ticked.length), c: n(pickedLeft), m: ui.minutes(M.minutesOf(ticked)) })}</p><p class="xs">${source}</p>${late ? `<p class="xs danger">${t('lateGoes', { n: late })}</p>` : ''}<div class="row" style="gap:8px">${ui.search(t('findPerson'), {})}<span class="muted xs nw">${t('due')}</span>${ui.select(t('keepDueShort'), { size: 's', width: 92 })}</div>`
       : `<div class="row"><h2>${t('people')} <span class="pcount sm">${n(team.people.length)}</span></h2><span class="sp"></span>${ui.button(t('leastFirst'), { kind: 'ghost', size: 'xs', after: 'ArrowUpDown' })}</div>${one ? `<p class="xs muted">${t('plusOther')}</p>` : ''}`;
     const cols = giving
       ? `<div class="pcols"><span>${t('colPerson')}</span><span>${t('colAfter')}</span><span></span></div>`
@@ -236,7 +250,7 @@ module.exports = (ui) => {
     const foot = giving
       ? ''
       : `<footer><span class="row"><b style="color:var(--foreground)">${t('wholeTeam')}</b><span class="sp"></span><span class="num">${t('casesLeft', { n: n(team.left) })} · ${ui.minutes(team.minutes)}</span></span>${legend}<span>${t('hintTick')}</span></footer>`;
-    return `<aside class="${ui.cls('who', giving && 'give', extra)}"><header>${head}</header>${cols}<div class="plist">${row(nobody)}${team.people.map(row).join('')}</div>${foot}</aside>`;
+    return `<aside class="${ui.cls('who', giving && 'give', extra)}"><header>${head}</header>${cols}<div class="plist">${row(nobody)}${[...team.people.filter(givesAway), ...team.people.filter((p) => !givesAway(p))].map(row).join('')}</div>${foot}</aside>`;
   };
 
   // ---- everybody, full width

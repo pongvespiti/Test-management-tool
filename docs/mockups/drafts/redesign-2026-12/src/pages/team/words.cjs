@@ -34,6 +34,8 @@ module.exports = {
     '+ คือเคสที่เหลือในรุ่นอื่นที่กำลังทดสอบ',
     '+ means cases left in other releases being tested',
   ],
+  srcFree: ['ยังไม่มี Tester {n} รอบ', '{n} without a tester'],
+  srcFrom: ['เอามาจาก {who} {n} รอบ', '{n} taken from {who}'],
   otherRel: ['รุ่นอื่น', 'other releases'],
   // panel, runs ticked
   giveTitle: ['ให้ใครทำ', 'Who gets them'],
@@ -49,7 +51,7 @@ module.exports = {
     ],
   ],
   keepDueShort: ['คงเดิม', 'Keep'],
-  colAfter: ['เหลือตอนนี้ → หลังให้', 'Left now → after'],
+  colAfter: ['เหลือ → หลังให้', 'Left → after'],
   give: ['ให้', 'Give'],
   givesAway: ['ให้ออก', 'gives away'],
   takeBackShort: ['เอาคืน', 'Take back'],
