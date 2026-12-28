@@ -110,7 +110,7 @@ const defectsLeft = (ui, f) => {
           { right: true, class: 'num nw', html: t('nDays', { n: d.age }) },
         ]),
       ),
-  )}</div>${ui.cards(list.slice(0, 4).map((d) => ui.listCard({ title: `<a class="mono link">${d.key}</a> ${x(d.title)}`, meta: `${ui.severity(d.severity)} ${d.assignee ? ui.personName(d.assignee) : t('unassigned')} · ${t('nDays', { n: d.age })}`, state: ui.defectState(d.status) })))}${serious.length && minor ? `<div class="cf">${t('otherSev', { n: n(minor) })}</div>` : ''}</section>`;
+  )}</div>${ui.cards(list.slice(0, SHOWN).map((d) => ui.listCard({ title: `<a class="mono link">${d.key}</a> ${x(d.title)}`, meta: `${ui.severity(d.severity)} ${d.assignee ? ui.personName(d.assignee) : t('unassigned')} · ${t('nDays', { n: d.age })}`, state: ui.defectState(d.status) })))}${serious.length && minor ? `<div class="cf">${t('otherSev', { n: n(minor) })}</div>` : ''}</section>`;
 };
 
 const casesLeft = (ui, s, f) => {

@@ -6,7 +6,7 @@ body>div.sheets{display:grid;gap:24px}
 body{background:#dfe2e8;padding:24px;display:grid;justify-content:center}
 .paper h1{font-size:18px;line-height:26px}.paper h2{font-size:12.5px;line-height:18px;margin:13px 0 5px}
 .vline{display:flex;align-items:center;gap:8px;border:1px solid;border-radius:8px;padding:7px 12px;margin-top:10px;font-size:13px}
-.paper .num td,.paper td{line-height:1.35}.paper td{padding:3.5px 7px}.paper th{height:23px;font-size:11px}
+.paper .num td,.paper td{line-height:1.35}.paper td{padding:3.5px 6px}.paper th{padding-inline:6px;height:23px;font-size:11px}
 .dec{border:1px solid var(--border);padding:8px 10px;margin:12px 0 0;display:flex;gap:18px;flex-wrap:wrap}
 .dec .rule{flex:1 0 100%;border-bottom:1px solid #adb5bd;height:20px;color:var(--muted-foreground)}
 `;

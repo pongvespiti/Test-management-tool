@@ -129,7 +129,7 @@ module.exports = {
   limitName: ['เกณฑ์ {n}%', 'Limit {n}%'],
   stillOpenBars: ['Defect ที่ยังเปิดหลัง Build นั้น', 'Defects still open after the build'],
   testedShort: ['ทดสอบ {a}/{b}', '{a}/{b} tested'],
-  stillOpenShort: ['ยังเปิดหลัง Build นั้น', 'Still open after it'],
+  stillOpenShort: ['ยังเปิดหลัง Build', 'Still open after it'],
   scaleLimit: [
     'อัตราผ่าน: แกน {low}–100% เส้นประคือเกณฑ์ {n}%',
     'Pass rate: axis {low}–100%, the dashed line is the {n}% limit',

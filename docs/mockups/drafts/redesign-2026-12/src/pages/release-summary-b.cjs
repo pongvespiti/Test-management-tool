@@ -16,7 +16,7 @@ const css = `${shared.css}${report.css}
 .two{display:grid;grid-template-columns:1.75fr 1fr;gap:14px;align-items:stretch}
 @media(min-width:640px){.wide .src>div{grid-template-columns:240px minmax(0,560px) 26px}}
 @media(max-width:1380px){.two{grid-template-columns:1.9fr 1fr}.kpi{padding-inline:13px}}
-@media(max-width:639px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:1fr 1fr;gap:10px}.bg{overflow-x:auto}.bg .r{min-width:640px}.kpi .v{font-size:30px;line-height:36px}}
+@media(max-width:639px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:1fr 1fr;gap:10px}.bg .r.h{display:none}.bg .r{grid-template-columns:78px minmax(0,1fr);gap:8px 12px;padding:10px 0}.bg .r .op,.bg .r .pr{grid-column:1/-1;min-height:22px}.bg small{display:block;width:104px;flex:none}.bg .hb.op i{width:calc(var(--w)*.7)}.bg .pr{grid-template-columns:104px 36px minmax(0,1fr) 74px;gap:7px}.kpi .v{font-size:30px;line-height:36px}}
 `;
 const kpi = (ui, s, f) => (c) => {
   const { t, icon } = ui;
