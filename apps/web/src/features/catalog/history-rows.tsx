@@ -1,6 +1,11 @@
 'use client';
 
-import type { AppSupportWords, CatalogHistoryEntryDTO, CatalogHistoryGroup } from '@tmt/shared';
+import type {
+  AppSupportWords,
+  CatalogEvidenceDTO,
+  CatalogHistoryEntryDTO,
+  CatalogHistoryGroup,
+} from '@tmt/shared';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -8,13 +13,17 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { formatDateTime, pluralize } from '@/lib/format';
 import { useT, type TFunction } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { RunCode } from './approvals/proposal-parts';
+import { ProposalStatusPill } from './approvals/proposal-status-pill';
 import {
   groupReason,
   historyAction,
+  historyPerson,
   historySubject,
   importSource,
   operationAction,
   operationSubjects,
+  proposalReason,
 } from './catalog-history-model';
 import { reviewReason, reviewSubject } from './change-points/review-history';
 import { PointRows, ReviewCells } from './change-points/review-history-cells';
@@ -50,10 +59,13 @@ export function ReviewRows({
 
 function DateAndPerson({ group }: { group: CatalogHistoryGroup }) {
   const t = useT();
+  const [entry] = group.entries;
   return (
     <TableCell className={cn(CELL, 'pl-5 text-[13px]')}>
       <span className="block">{formatDateTime(group.at)}</span>
-      <span className="block text-muted-foreground">{group.user?.displayName ?? t('Unknown')}</span>
+      <span className="block text-muted-foreground">
+        {entry ? historyPerson(entry, t) : t('Unknown')}
+      </span>
     </TableCell>
   );
 }
@@ -85,6 +97,7 @@ export function OperationRows({
         <What
           subject={source && !single ? t('Import from Excel') : historySubject(entries[0]!, t)}
           action={single ? lineAction(single, t, words) : source ? '' : operationAction(entries, t)}
+          waiting={entries.some((e) => e.action === 'proposed' && e.proposal?.status === 'waiting')}
         />
         {single ? (
           <LineValues line={single} />
@@ -109,7 +122,11 @@ export function OperationRows({
             </TableCell>
           </>
         )}
-        <Reason text={groupReason(group, t)} source={source} />
+        {entries[0]!.proposal ? (
+          <ProposalReason entry={entries[0]!} evidence={entries[0]!.proposal.evidence} />
+        ) : (
+          <Reason text={groupReason(group, t)} source={source} />
+        )}
       </TableRow>
       {!single &&
         open &&
@@ -126,7 +143,7 @@ export function OperationRows({
             )}
             <LineValues line={line} />
             {/* One reason for all of them already stands in the row above. */}
-            <Reason text={group.reason === null ? line.entry.reason : ''} />
+            <Reason text={group.reason === null && !line.entry.proposal ? line.entry.reason : ''} />
           </TableRow>
         ))}
     </>
@@ -154,11 +171,39 @@ function LineValues({ line: { entry, server } }: { line: HistoryLine }) {
   );
 }
 
-function What({ subject, action }: { subject: string; action: string }) {
+function What({
+  subject,
+  action,
+  waiting = false,
+}: {
+  subject: string;
+  action: string;
+  /** A request that nobody has decided yet. */
+  waiting?: boolean;
+}) {
   return (
     <TableCell className={cn(CELL, '[overflow-wrap:anywhere]')}>
-      <span className="block text-sm font-semibold">{subject}</span>
+      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-semibold">
+        {subject}
+        {waiting && <ProposalStatusPill status="waiting" />}
+      </span>
       <span className="block text-[13px] text-muted-foreground">{action}</span>
+    </TableCell>
+  );
+}
+
+/** The words of a request or of its answer, and the run the IDs were read in. */
+function ProposalReason({
+  entry,
+  evidence,
+}: {
+  entry: CatalogHistoryEntryDTO;
+  evidence: CatalogEvidenceDTO;
+}) {
+  const t = useT();
+  return (
+    <TableCell className={cn(CELL, 'pr-5 text-[13px] [overflow-wrap:anywhere]')}>
+      {proposalReason(entry, t)} <RunCode evidence={evidence} />
     </TableCell>
   );
 }

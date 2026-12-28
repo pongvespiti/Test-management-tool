@@ -307,7 +307,7 @@ function WaitingNotice({ proposalId }: { proposalId: number | undefined }) {
   return (
     <Alert variant="warning" {...NOTICE_FOCUS} className="outline-none">
       <Clock />
-      <AlertTitle>{t('A request with these IDs is waiting already')}</AlertTitle>
+      <AlertTitle>{t('A request with these IDs waits')}</AlertTitle>
       <AlertDescription>
         {t('Nothing was sent.')}
         {proposalId !== undefined && (

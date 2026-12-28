@@ -145,7 +145,9 @@ export function historyAction(
         ? t('Changed back to Develop, change points withdrawn')
         : t('Changed back to Develop');
     case 'proposed':
-      return t('Request sent');
+      return entry.proposal?.kind === 'id_correction'
+        ? t('Correction proposed')
+        : t('SW/EEPROM set proposed');
     case 'approved':
       return t('Request approved');
     case 'rejected':
@@ -222,9 +224,36 @@ export function historyValues(
   return texts.length > 0 ? texts.join(' · ') : null;
 }
 
-/** True for a row that holds a whole set (`catalogSetValues`): recorded or corrected. */
-export const isSetEntry = ({ action }: CatalogHistoryEntryDTO): boolean =>
-  action === 'recorded' || action === 'corrected';
+/** True for a row that holds a whole set (`catalogSetValues`): recorded, corrected or proposed. */
+export const isSetEntry = ({ action, entityType }: CatalogHistoryEntryDTO): boolean =>
+  action === 'recorded' || action === 'corrected' || entityType === 'proposal';
+
+/** It holds every value of the set, not only those that changed. */
+const isWholeSet = ({ action, entityType, proposal }: CatalogHistoryEntryDTO): boolean =>
+  action === 'recorded' || (entityType === 'proposal' && proposal?.kind === 'new_configuration');
+
+/** Who did it; the sender of a request can be hidden. */
+export const historyPerson = (
+  { user, action, proposal }: CatalogHistoryEntryDTO,
+  t: TFunction,
+): string =>
+  proposal?.senderHidden && (action === 'proposed' || action === 'withdrawn')
+    ? t('A person of another project')
+    : (user?.displayName ?? t('Unknown'));
+
+/** The note of a request or the reason of its answer; null = there is none. */
+export function proposalReason(
+  { action, proposal }: CatalogHistoryEntryDTO,
+  t: TFunction,
+): string | null {
+  if (!proposal) return null;
+  const { note, decisionNote, senderHidden } = proposal;
+  const isAnswer = action === 'rejected' || action === 'withdrawn';
+  const text = action === 'proposed' ? note : isAnswer ? decisionNote : (decisionNote ?? note);
+  // The sender's own words are hidden with the sender; the reason of a decision never is.
+  const isHidden = senderHidden && action !== 'rejected';
+  return text ?? (isHidden ? t('The note is not shown: it is of another project.') : null);
+}
 
 const changedPlaces = ({ before, after }: CatalogHistoryEntryDTO) =>
   CATALOG_ID_PLACES.filter((place) => (before?.[place] ?? '') !== (after?.[place] ?? ''));
@@ -245,14 +274,16 @@ export function setHistoryValues(
 ): SetHistoryValues | null {
   const values = entry[side];
   if (!values) return null;
-  const whole = entry.action === 'recorded';
+  const whole = isWholeSet(entry);
   const { before, after } = entry;
   const places = whole ? CATALOG_ID_PLACES : changedPlaces(entry);
   return {
     ids: places.map((place) => ({ name: t(PLACE_NAMES[place]), id: values[place] ?? '' })),
     label: whole || before?.label !== after?.label ? (values.label ?? null) : null,
     start:
-      (whole || before?.validFrom !== after?.validFrom) && values.validFrom !== undefined
+      // A proposed correction has no start: it asks for other IDs only.
+      (whole || (entry.entityType !== 'proposal' && before?.validFrom !== after?.validFrom)) &&
+      values.validFrom !== undefined
         ? startText(values.validFrom, t)
         : null,
   };

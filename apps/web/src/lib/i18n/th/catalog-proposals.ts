@@ -160,12 +160,14 @@ export const TH_CATALOG_PROPOSALS: Readonly<Record<string, string>> = {
   'Send for approval': 'ส่งขออนุมัติ',
   'Could not send the request': 'ส่งคำขอไม่ได้',
   'Request for {code} sent for approval.': 'ส่งคำขอของ {code} เพื่อขออนุมัติแล้ว',
-  'A request with these IDs is waiting already': 'มีคำขอที่มีเลขเหล่านี้รออนุมัติอยู่แล้ว',
+  'A request with these IDs waits': 'มีคำขอที่ใช้เลขชุดนี้รออนุมัติอยู่',
   'Nothing was sent.': 'ยังไม่ได้ส่งคำขอ',
   'Open that request': 'เปิดคำขอนั้น',
 
   // History
-  'Request sent': 'ส่งคำขอแล้ว',
+  'Correction proposed': 'เสนอแก้เลขที่ผิด',
+  'SW/EEPROM set proposed': 'เสนอชุด SW/EEPROM',
+  'The note is not shown: it is of another project.': 'ไม่แสดงหมายเหตุ เพราะเป็นของโปรเจกต์อื่น',
   'Request approved': 'อนุมัติคำขอแล้ว',
   'Request rejected': 'ปฏิเสธคำขอแล้ว',
   'Request withdrawn': 'ถอนคำขอแล้ว',
