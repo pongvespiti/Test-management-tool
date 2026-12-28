@@ -16,8 +16,12 @@ describe('runDue', () => {
       date: '2026-11-10',
       overdue: true,
     });
-    expect(runDue({ dueDate: '2026-11-10', counts: done, planStatus }, '2026-11-12')?.overdue).toBe(false);
-    expect(runDue({ dueDate: '2026-11-12', counts: open, planStatus }, '2026-11-12')?.overdue).toBe(false);
+    expect(runDue({ dueDate: '2026-11-10', counts: done, planStatus }, '2026-11-12')?.overdue).toBe(
+      false,
+    );
+    expect(runDue({ dueDate: '2026-11-12', counts: open, planStatus }, '2026-11-12')?.overdue).toBe(
+      false,
+    );
   });
 
   it('is not overdue in a completed plan; reopening brings it back', () => {

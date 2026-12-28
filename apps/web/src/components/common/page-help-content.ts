@@ -144,7 +144,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Before the plan is completed, TMT names the runs whose unit is not settled. You can go on, but the unit cannot be read again until the plan is reopened.',
         'Print or export the report; Make, Check and Approve sign it in the app.',
       ],
-      note: 'A completed plan is locked; reopen it first to change it.',
+      note: 'A completed plan is locked; reopen it first to change it. Its runs are never overdue; reopening it brings overdue back.',
     },
     th: {
       about: 'แผนการทดสอบหนึ่งแผน ได้แก่ แถวของแผน ตาราง Device under test รอบทดสอบ และการลงนาม',
@@ -154,7 +154,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ก่อนแผนเสร็จ ระบบจะบอกรอบที่เครื่องยังไม่เรียบร้อย ทำต่อได้ แต่จะอ่านเลขใหม่ไม่ได้จนกว่าจะเปิดแผนอีกครั้ง',
         'พิมพ์หรือส่งออกรายงาน ผู้จัดทำ ผู้ตรวจสอบ และผู้อนุมัติลงนามในระบบ',
       ],
-      note: 'แผนที่เสร็จแล้วจะถูกล็อก ต้องเปิดแผนอีกครั้งก่อนจึงแก้ได้',
+      note: 'แผนที่เสร็จแล้วจะถูกล็อก ต้องเปิดแผนอีกครั้งก่อนจึงแก้ได้ รอบทดสอบของแผนที่เสร็จแล้วไม่นับว่าเลยกำหนด เมื่อเปิดแผนอีกครั้งจึงนับใหม่',
     },
   },
   runs: {
@@ -497,7 +497,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about:
         'Who tests which runs of a release, how far they are, and which runs still have no tester.',
       steps: [
-        'Pick a release; click a person in the load table to see only their runs. Their own cases and all cases of the run are counted side by side; state and overdue are those of the whole run.',
+        'Pick a release; click a person in the load table to see only their runs. Their own cases and all cases of the run are counted side by side; state and overdue are those of the whole run. A run of a completed plan is never overdue.',
         'Give a run without a tester to someone (Assign), or give it to another person (Change). Unassigned lists the runs that still need a tester; a finished run or a run of a completed plan is not among them.',
         'Set a due date to remind the tester.',
       ],
@@ -506,7 +506,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     th: {
       about: 'ใครทดสอบรอบไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และรอบไหนยังไม่มี Tester',
       steps: [
-        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางภาระงานเพื่อดูเฉพาะรอบทดสอบของคนนั้น จะเห็นจำนวนเคสของเขาคู่กับทุกเคสของรอบ ส่วนสถานะและเลยกำหนดเป็นของทั้งรอบ',
+        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางภาระงานเพื่อดูเฉพาะรอบทดสอบของคนนั้น จะเห็นจำนวนเคสของเขาคู่กับทุกเคสของรอบ ส่วนสถานะและเลยกำหนดเป็นของทั้งรอบ รอบของแผนที่เสร็จแล้วไม่นับว่าเลยกำหนด',
         'มอบรอบทดสอบที่ยังไม่มี Tester ให้ใครสักคน (มอบหมาย) หรือเปลี่ยนไปให้คนอื่น (เปลี่ยน) ตัวกรอง ยังไม่มีผู้รับผิดชอบ แสดงรอบที่ยังต้องหา Tester ไม่รวมรอบที่เสร็จแล้วหรืออยู่ในแผนที่เสร็จแล้ว',
         'ตั้งกำหนดส่งเพื่อเตือน Tester',
       ],

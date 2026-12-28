@@ -56,6 +56,17 @@ describe('team model', () => {
     expect(countTopicGroups(out)).toEqual({ topics: 1, runs: 1 });
   });
 
+  it('leaves a completed plan’s date out of a sub-topic', () => {
+    const open = { ...emptyCounts(), untested: 1 };
+    const [group] = groups();
+    const runs = [
+      makeTopicRun({ id: 1, planStatus: 'completed', runCounts: open, dueDate: '2026-10-01' }),
+      makeTopicRun({ id: 2, runCounts: open, dueDate: '2026-11-01' }),
+    ];
+    const topics = [{ ...group!, suites: [makeTopicSuite({ runs })] }];
+    expect(filterTopicGroups(topics, null, 'R')[0]!.suites[0]!.dueDate).toBe('2026-11-01');
+  });
+
   it('counts as unassigned only what can still be handed out, the same in the list and the card', () => {
     const free = { tester: null, state: 'not_started' as const };
     const [group] = groups();
