@@ -287,6 +287,9 @@ describe('Steps table (normal case panel)', () => {
       status: 'ok',
       actualResult: '',
       remark: '',
+      lastResultId: null,
+      clientKey: expect.any(String),
+      savedBy: 1,
     });
   });
 

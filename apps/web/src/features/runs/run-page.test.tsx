@@ -5,6 +5,9 @@ import { draftsKey } from './drafts';
 import { cases, rc2, rc3, rc4, renderRun, savedRow, wideScreen } from './run-test-setup';
 import { alice, bob, makeDefectItem, makeDetail, makeRun } from './test-fixtures';
 
+/** What every save adds to the result: what was seen, a key and who typed it. */
+const sent = () => ({ lastResultId: null, clientKey: expect.any(String), savedBy: 1 });
+
 const caseRow = (id: string) => screen.getByRole('row', { name: new RegExp(id) });
 
 /**
@@ -111,6 +114,7 @@ describe('RunPage', () => {
       status: 'ng',
       actualResult: 'Fan stays off',
       remark: '',
+      ...sent(),
     });
     expect(urlParams().case).toBe('103');
   });
@@ -148,6 +152,7 @@ describe('RunPage', () => {
         { status: 'ok', actual: '' },
         { status: 'ng', actual: 'Not saved' },
       ],
+      ...sent(),
     });
     expect(urlParams().case).toBe('104');
   });
@@ -167,7 +172,7 @@ describe('RunPage', () => {
     expect(urlParams().case).toBe('102');
     sync();
     expect(await screen.findByLabelText('Actual result')).toHaveValue('Half done');
-    expect(JSON.parse(window.localStorage.getItem(draftsKey(7))!)[102].actualResult).toBe(
+    expect(JSON.parse(window.localStorage.getItem(draftsKey(1, 7))!)[102].actualResult).toBe(
       'Half done',
     );
 
@@ -186,25 +191,27 @@ describe('RunPage', () => {
       stepResults: [],
     };
     window.localStorage.setItem(
-      draftsKey(7),
+      draftsKey(1, 7),
       JSON.stringify({ 102: stored, 999: stored, 101: { ...stored, actualResult: 'Starts' } }),
     );
     const { user } = renderRun('/projects/3/runs/7?case=102');
     expect(await screen.findByLabelText('Actual result')).toHaveValue('Restored');
     expect(screen.getByRole('button', { name: 'OK', pressed: true })).toBeInTheDocument();
     await waitFor(() =>
-      expect(Object.keys(JSON.parse(window.localStorage.getItem(draftsKey(7))!))).toEqual(['102']),
+      expect(Object.keys(JSON.parse(window.localStorage.getItem(draftsKey(1, 7))!))).toEqual([
+        '102',
+      ]),
     );
     await user.click(screen.getByRole('button', { name: 'More result actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Discard changes' }));
     expect(screen.getByLabelText('Actual result')).toHaveValue('');
-    expect(window.localStorage.getItem(draftsKey(7))).toBeNull();
+    expect(window.localStorage.getItem(draftsKey(1, 7))).toBeNull();
   });
 
   it('sets results in bulk, selects ranges and assigns cases', async () => {
     const { user, api } = renderRun('/projects/3/runs/7?case=102', {
       handlers: {
-        'POST /projects/3/runs/7/results/bulk': { affected: 2 },
+        'POST /projects/3/runs/7/results/bulk': { affected: 2, changed: [] },
         'POST /projects/3/runs/7/assign': { affected: 3 },
       },
     });
@@ -219,6 +226,11 @@ describe('RunPage', () => {
     );
     expect(api.find('POST', '/projects/3/runs/7/results/bulk')[0]!.body).toEqual({
       runCaseIds: [101, 102],
+      clientKey: expect.any(String),
+      lastResults: [
+        { runCaseId: 101, lastResultId: null },
+        { runCaseId: 102, lastResultId: null },
+      ],
       status: 'ok',
     });
     await waitFor(() => expect(screen.queryByText('2 cases selected')).not.toBeInTheDocument());
@@ -407,6 +419,7 @@ describe('RunPage', () => {
       expect(api.find('PUT', '/projects/3/run-cases/103/result')).toHaveLength(1),
     );
     expect(api.find('PUT', '/projects/3/run-cases/103/result')[0]!.body).toEqual({
+      ...sent(),
       status: 'untested',
       actualResult: null,
       remark: null,
@@ -450,8 +463,8 @@ describe('RunPage', () => {
     expect(screen.queryByRole('button', { name: 'Pause timer' })).toBeNull();
   });
 
-  it('shows the save state and a failed save', async () => {
-    const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+  it('keeps what was typed when the server does not take it any more (plan completed)', async () => {
+    const { user } = renderRun('/projects/3/runs/7?case=102', {
       handlers: {
         'PUT /projects/3/run-cases/102/result': () =>
           new Response(JSON.stringify({ error: { code: 'PLAN_LOCKED', message: 'Locked' } }), {
@@ -464,12 +477,15 @@ describe('RunPage', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'OK' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(api.find('PUT', '/projects/3/run-cases/102/result')).toHaveLength(1),
+    expect(
+      await screen.findByText(/cannot be saved\. What you typed is still on this computer/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy what you typed' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
     );
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
-    expect(screen.getByText('Unsaved changes', { selector: '[role=status]' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'OK', pressed: true })).toBeInTheDocument();
+    expect(screen.queryByText(/cannot be saved/)).not.toBeInTheDocument();
   });
 
   it('shows an empty run with an add button', async () => {

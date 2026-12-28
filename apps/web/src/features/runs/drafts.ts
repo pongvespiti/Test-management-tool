@@ -20,6 +20,11 @@ export interface ResultDraft {
   timerStartedAt: number | null;
   /** Index-aligned with the run case steps (empty for text cases). */
   stepResults: StepResultDTO[];
+  /**
+   * The newest result of the case the tester had seen when first changing something (null = none).
+   * Unset while nothing but time was touched.
+   */
+  seen?: number | null;
 }
 
 export function draftFromCase(
@@ -96,8 +101,10 @@ export function settleDraft(d: ResultDraft, base: ResultDraft, now = Date.now())
     : paused;
 }
 
-/** localStorage key of the unsaved results of a run (per browser). */
-export const draftsKey = (runId: number) => `tmt:run-drafts:${runId}`;
+/** localStorage key of the unsaved results of a run, per person. */
+export const draftsKey = (userId: number, runId: number) => `tmt:run-drafts:${userId}:${runId}`;
+/** Where drafts were kept before they were per person. */
+export const oldDraftsKey = (runId: number) => `tmt:run-drafts:${runId}`;
 
 function isStatus(value: unknown): value is ResultStatus {
   return typeof value === 'string' && (RESULT_STATUSES as readonly string[]).includes(value);
@@ -138,6 +145,8 @@ function toDraft(value: unknown): ResultDraft | null {
         : 0,
     timerStartedAt: null,
     stepResults: steps as StepResultDTO[],
+    // Drafts of before have no record of it: null, so that any result on the case is asked about.
+    ...(d.unseen !== true && { seen: typeof d.seen === 'number' ? d.seen : null }),
   };
 }
 
@@ -166,8 +175,10 @@ export function serializeDrafts(
   now = Date.now(),
 ): string | null {
   if (drafts.size === 0) return null;
-  const out: Record<string, ResultDraft> = {};
-  for (const [id, d] of drafts) out[id] = pauseTimer(d, now);
+  const out: Record<string, ResultDraft & { unseen?: boolean }> = {};
+  for (const [id, d] of drafts) {
+    out[id] = { ...pauseTimer(d, now), ...(d.seen === undefined && { unseen: true }) };
+  }
   return JSON.stringify(out);
 }
 
@@ -182,9 +193,14 @@ export class DraftStore {
   private readonly listeners = new Set<() => void>();
   private ids: ReadonlySet<number>;
 
-  constructor(storageKey: string | null = null) {
+  /** `oldKey`: drafts without an owner, taken over by the first person who opens the run. */
+  constructor(storageKey: string | null = null, oldKey: string | null = null) {
     this.storageKey = storageKey;
     this.drafts = storageKey ? parseDrafts(storageGet(storageKey)) : new Map();
+    const old = oldKey ? parseDrafts(storageGet(oldKey)) : new Map<number, ResultDraft>();
+    for (const [id, d] of old) if (!this.drafts.has(id)) this.drafts.set(id, d);
+    if (old.size > 0) this.persist();
+    if (oldKey) storageSet(oldKey, null);
     this.ids = new Set(this.drafts.keys());
   }
 
@@ -196,14 +212,14 @@ export class DraftStore {
     const had = this.drafts.has(id);
     if (draft) this.drafts.set(id, draft);
     else this.drafts.delete(id);
-    if (draft || had) this.persist();
+    if (draft || had) this.write([id]);
     if (had !== this.drafts.has(id)) this.emit();
   }
 
   /** Drops drafts of run cases that are gone, whose steps changed, or that equal the saved result. */
   prune(cases: readonly RunCaseDTO[]): void {
     const byId = new Map(cases.map((c) => [c.id, c]));
-    let changed = false;
+    const gone: number[] = [];
     for (const [id, d] of this.drafts) {
       const rc = byId.get(id);
       if (
@@ -212,11 +228,11 @@ export class DraftStore {
         sameDraft(pauseTimer(d), draftFromCase(rc))
       ) {
         this.drafts.delete(id);
-        changed = true;
+        gone.push(id);
       }
     }
-    if (changed) {
-      this.persist();
+    if (gone.length > 0) {
+      this.write(gone);
       this.emit();
     }
   }
@@ -225,9 +241,21 @@ export class DraftStore {
     return this.drafts.size;
   }
 
-  /** Writes the drafts to storage (running timers paused at `now`). */
+  /** Writes all drafts of this page to storage (running timers paused at `now`). */
   persist(now = Date.now()): void {
-    if (this.storageKey) storageSet(this.storageKey, serializeDrafts(this.drafts, now));
+    this.write([...this.drafts.keys()], now);
+  }
+
+  /** Writes only these cases, so that another tab's drafts of other cases stay. */
+  private write(ids: number[], now = Date.now()): void {
+    if (!this.storageKey) return;
+    const stored = parseDrafts(storageGet(this.storageKey));
+    for (const id of ids) {
+      const draft = this.drafts.get(id);
+      if (draft) stored.set(id, draft);
+      else stored.delete(id);
+    }
+    storageSet(this.storageKey, serializeDrafts(stored, now));
   }
 
   subscribe = (listener: () => void): (() => void) => {

@@ -10,6 +10,7 @@ import { SearchInput, SegmentedControl } from '@/components/common/list-controls
 import { MonoId } from '@/components/common/mono-id';
 import { ViewOptionsMenu } from '@/components/common/view-options-menu';
 import { PageHeader } from '@/components/common/page-header';
+import { UnsentNote } from './unsent-note';
 import { UserSelect } from '@/components/common/user-select';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
@@ -144,6 +145,7 @@ function MyWork() {
         )}
       />
       <div className="flex flex-col gap-6">
+        <UnsentNote />
         {can('viewTeam') && (
           <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="my-work-person" className="text-sm font-medium">

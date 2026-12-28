@@ -30,6 +30,7 @@ import { TH_SETTINGS } from './settings';
 import { TH_SHELL } from './shell';
 import { TH_THAI_PAGES } from './thai-pages';
 import { TH_TOASTS } from './toasts';
+import { TH_UNSENT } from './unsent';
 import { TH_WORKSPACE } from './workspace';
 
 /** The Thai wording, in one file per area. English is the source text and the key. */
@@ -38,6 +39,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_COMMON,
   TH_CONFIRM,
   TH_COUNTS,
+  TH_UNSENT,
   TH_ACCOUNT,
   TH_ACCESSIBILITY,
   TH_ADMIN,

@@ -1,6 +1,13 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import type { z } from 'zod';
 import type {
+  BulkResultDTO,
   bulkResultSchema,
   createRunSchema,
   duplicateRunSchema,
@@ -11,6 +18,7 @@ import type {
   RunDTO,
   RunFacetsDTO,
   RunGroupsDTO,
+  SavedRunCaseDTO,
   setResultSchema,
   updateRunSchema,
 } from '@tmt/shared';
@@ -220,83 +228,67 @@ export function useRunCases(projectId: number, runId: number | null) {
   });
 }
 
+/**
+ * One run case with its history, read again every time it is opened. A result recorded since the
+ * case list was loaded also reaches the list's row, which the result form reads.
+ */
 export function useRunCase(projectId: number, runCaseId: number | null) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: qk.runCase(projectId, runCaseId ?? 0),
-    queryFn: () => api.get<RunCaseDetailDTO>(`/projects/${projectId}/run-cases/${runCaseId}`),
+    queryFn: async () => {
+      const detail = await api.get<RunCaseDetailDTO>(
+        `/projects/${projectId}/run-cases/${runCaseId}`,
+      );
+      refreshRow(qc, projectId, detail);
+      return detail;
+    },
     enabled: runCaseId !== null && runCaseId > 0,
+    refetchOnMount: 'always',
   });
 }
 
-/** Text the server stores for an optional text field (`''` → null, omitted → keep). */
-function nextText(value: string | null | undefined, current: string | null): string | null {
-  if (value === undefined) return current;
-  return value === null || value.trim() === '' ? null : value;
+function refreshRow(qc: QueryClient, projectId: number, detail: RunCaseDetailDTO): void {
+  const {
+    history: _history,
+    attachments: _attachments,
+    defects: _defects,
+    otherRuns: _otherRuns,
+    caseCreatedBy: _createdBy,
+    caseOwner: _owner,
+    ...row
+  } = detail;
+  const key = qk.runCases(projectId, row.runId);
+  const old = qc.getQueryData<RunCaseDTO[]>(key)?.find((x) => x.id === row.id);
+  if (!old || (row.lastResultId ?? 0) <= (old.lastResultId ?? 0)) return;
+  qc.setQueryData<RunCaseDTO[]>(key, (list) => list?.map((x) => (x.id === row.id ? row : x)));
+  void qc.invalidateQueries({ queryKey: qk.run(projectId, row.runId), exact: true });
+}
+
+/** Sends one result (see the outbox of the run page, which calls it until it is answered). */
+export function sendResult(
+  projectId: number,
+  runCaseId: number,
+  body: SetResultBody,
+): Promise<SavedRunCaseDTO> {
+  return api.put<SavedRunCaseDTO>(`/projects/${projectId}/run-cases/${runCaseId}/result`, body);
 }
 
 /**
- * Records a result. The run-case row in the run's case list is updated optimistically (and then
- * replaced by the server's row) so the execution page stays fast even with hundreds of cases: the
- * case list is not refetched, only the run (counts), the case detail (history) and summaries.
- * A failed save restores only its own row, so overlapping "save & next" calls do not undo each other.
+ * Puts a saved run case into the run's case list (which is not fetched again, so that the page stays
+ * fast with hundreds of cases) and marks what counts it as stale.
  */
-export function useSetResult(projectId: number) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      runCaseId,
-      runId: _runId,
-      ...body
-    }: SetResultBody & { runCaseId: number; runId: number }) =>
-      api.put<RunCaseDTO>(`/projects/${projectId}/run-cases/${runCaseId}/result`, body),
-    onMutate: async (vars) => {
-      const key = qk.runCases(projectId, vars.runId);
-      await qc.cancelQueries({ queryKey: key, exact: true });
-      const previousRow = qc
-        .getQueryData<RunCaseDTO[]>(key)
-        ?.find((rc) => rc.id === vars.runCaseId);
-      qc.setQueryData<RunCaseDTO[]>(key, (list) =>
-        list?.map((rc) =>
-          rc.id === vars.runCaseId
-            ? {
-                ...rc,
-                status: vars.status,
-                actualResult: nextText(vars.actualResult, rc.actualResult),
-                resultRemark: nextText(vars.remark, rc.resultRemark),
-                elapsedSec: vars.elapsedSec === undefined ? rc.elapsedSec : vars.elapsedSec,
-                waitingSec: vars.waitingSec === undefined ? rc.waitingSec : vars.waitingSec,
-                stepResults:
-                  vars.stepResults === undefined
-                    ? rc.stepResults
-                    : vars.stepResults === null || vars.stepResults.length === 0
-                      ? null
-                      : vars.stepResults.map((s) => ({ status: s.status, actual: s.actual ?? '' })),
-              }
-            : rc,
-        ),
-      );
-      return { previousRow, key };
-    },
-    onError: (_err, _vars, ctx) => {
-      const previousRow = ctx?.previousRow;
-      if (ctx && previousRow) {
-        qc.setQueryData<RunCaseDTO[]>(ctx.key, (list) =>
-          list?.map((rc) => (rc.id === previousRow.id ? previousRow : rc)),
-        );
-      }
-    },
-    onSuccess: (rc, vars) => {
-      qc.setQueryData<RunCaseDTO[]>(qk.runCases(projectId, vars.runId), (list) =>
-        list?.map((x) => (x.id === rc.id ? rc : x)),
-      );
-      void qc.invalidateQueries({ queryKey: qk.runCase(projectId, rc.id) });
-      void qc.invalidateQueries({ queryKey: qk.run(projectId, vars.runId), exact: true });
-      void qc.invalidateQueries({ queryKey: qk.runReport(projectId, vars.runId) });
-      void qc.invalidateQueries({ queryKey: qk.plans(projectId) });
-      void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
-      void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
-    },
-  });
+export function applySavedResult(qc: QueryClient, projectId: number, saved: SavedRunCaseDTO): void {
+  const { savedResultId: _saved, ...row } = saved;
+  qc.setQueryData<RunCaseDTO[]>(qk.runCases(projectId, row.runId), (list) =>
+    list?.map((x) => (x.id === row.id ? row : x)),
+  );
+  void qc.invalidateQueries({ queryKey: qk.runCase(projectId, row.id) });
+  void qc.invalidateQueries({ queryKey: qk.run(projectId, row.runId), exact: true });
+  void qc.invalidateQueries({ queryKey: qk.runReport(projectId, row.runId) });
+  void qc.invalidateQueries({ queryKey: qk.plans(projectId) });
+  void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
+  void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
 }
 
 export function useBulkResults(projectId: number) {
@@ -304,7 +296,7 @@ export function useBulkResults(projectId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ runId, ...body }: BulkResultBody & { runId: number }) =>
-      api.post<{ affected: number }>(`/projects/${projectId}/runs/${runId}/results/bulk`, body),
+      api.post<BulkResultDTO>(`/projects/${projectId}/runs/${runId}/results/bulk`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.runCasesAll(projectId) });
       invalidate();

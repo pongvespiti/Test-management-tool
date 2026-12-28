@@ -12,6 +12,7 @@ import { render, type RenderOptions } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 import { ConfirmHost } from '@/components/common/confirm-host';
+import { OutboxProvider } from '@/features/runs/unsent/outbox-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/lib/i18n';
 import { AuthContext, type AuthContextValue } from '@/providers/auth-provider';
@@ -113,7 +114,7 @@ export function renderWithProviders(
           <AuthContext.Provider value={authValue}>
             <ProjectProvider project={project}>
               <TooltipProvider>
-                {children}
+                <OutboxProvider>{children}</OutboxProvider>
                 <ConfirmHost />
               </TooltipProvider>
             </ProjectProvider>

@@ -57,6 +57,8 @@ export function savedRow(rc: RunCaseDTO) {
     const body = c.body as { status: RunCaseDTO['status']; actualResult?: string; remark?: string };
     return {
       ...rc,
+      savedResultId: 1,
+      lastResultId: 1,
       status: body.status,
       actualResult: body.actualResult || null,
       resultRemark: body.remark || null,

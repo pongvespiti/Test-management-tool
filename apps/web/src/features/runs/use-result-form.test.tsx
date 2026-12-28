@@ -9,6 +9,7 @@ import { mockApi } from '../cases/test-utils';
 import { DraftStore } from './drafts';
 import { RunTimer, RunTimerContext } from './run-timer';
 import { makeRunCase } from './test-fixtures';
+import { OutboxProvider } from './unsent/outbox-provider';
 import { useResultForm, type ResultFormHandle, type UseResultFormOptions } from './use-result-form';
 
 const rc = makeRunCase({ id: 102, displayId: 'UOT-002' });
@@ -32,7 +33,9 @@ function wrapperWith(timer: RunTimer | null = null) {
       <QueryClientProvider client={queryClient}>
         <AuthContext.Provider value={makeAuth()}>
           <ProjectProvider project={makeProject()}>
-            <RunTimerContext.Provider value={timer}>{children}</RunTimerContext.Provider>
+            <OutboxProvider>
+              <RunTimerContext.Provider value={timer}>{children}</RunTimerContext.Provider>
+            </OutboxProvider>
           </ProjectProvider>
         </AuthContext.Provider>
       </QueryClientProvider>
@@ -197,9 +200,12 @@ describe('useResultForm', () => {
         status: 'ng',
         actualResult: 'Fan stays off',
         remark: '',
+        lastResultId: null,
+        clientKey: expect.any(String),
+        savedBy: 1,
       });
       await waitFor(() => expect(result.current.saving).toBe(false));
-      expect(result.current.savedAt).not.toBeNull();
+      expect(result.current.unsent).toBeNull();
       expect(store.get(102)).toBeNull();
       expect(onNext).not.toHaveBeenCalled();
     });

@@ -101,7 +101,7 @@ describe('stored drafts', () => {
       }),
     );
     expect([...parsed.keys()]).toEqual([5, 6]);
-    expect(parsed.get(5)).toEqual({ ...base, elapsedSec: 7 });
+    expect(parsed.get(5)).toEqual({ ...base, elapsedSec: 7, seen: null });
     expect(parsed.get(6)!.stepResults).toEqual([{ status: 'ok', actual: 'fine' }]);
   });
 
@@ -118,7 +118,7 @@ describe('stored drafts', () => {
   it('serializes with running timers paused', () => {
     expect(serializeDrafts(new Map())).toBeNull();
     const json = serializeDrafts(new Map([[5, { ...base, timerStartedAt: 0 }]]), 5_000);
-    expect(JSON.parse(json!)).toEqual({ 5: { ...base, elapsedSec: 15 } });
+    expect(JSON.parse(json!)).toEqual({ 5: { ...base, elapsedSec: 15, unseen: true } });
   });
 });
 
@@ -144,15 +144,16 @@ describe('DraftStore', () => {
   });
 
   it('loads from and writes to localStorage', () => {
-    const key = draftsKey(7);
-    expect(key).toBe('tmt:run-drafts:7');
+    const key = draftsKey(1, 7);
+    expect(key).toBe('tmt:run-drafts:1:7');
     window.localStorage.setItem(key, JSON.stringify({ 4: base }));
     const store = new DraftStore(key);
-    expect(store.get(4)).toEqual(base);
+    // A stored draft without the record of what was seen counts as "saw no result".
+    expect(store.get(4)).toEqual({ ...base, seen: null });
     store.set(5, { ...base, remark: 'new' });
     expect(JSON.parse(window.localStorage.getItem(key)!)).toEqual({
-      4: base,
-      5: { ...base, remark: 'new' },
+      4: { ...base, seen: null },
+      5: { ...base, remark: 'new', unseen: true },
     });
     store.set(4, null);
     store.set(5, null);

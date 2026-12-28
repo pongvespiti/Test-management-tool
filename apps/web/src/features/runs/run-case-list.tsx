@@ -1,7 +1,7 @@
 'use client';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { RunCaseDTO } from '@tmt/shared';
+import type { ResultStatus, RunCaseDTO } from '@tmt/shared';
 import { Bug, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { ResultBadge } from '@/components/common/badges';
@@ -51,6 +51,8 @@ interface Props {
   onOpen: (id: number) => void;
   selection?: ListSelection;
   draftIds: ReadonlySet<number>;
+  /** Cases saved but not yet answered by the server, with the result that was sent. */
+  unsent?: ReadonlyMap<number, ResultStatus>;
   scrollRequest: ScrollRequest;
 }
 
@@ -72,6 +74,7 @@ export function RunCaseList({
   onOpen,
   selection,
   draftIds,
+  unsent,
   scrollRequest,
 }: Props) {
   const t = useT();
@@ -242,6 +245,7 @@ export function RunCaseList({
                 tabbable={it.rc.id === tabbableId}
                 checked={selection?.ids.has(it.rc.id) ?? false}
                 dirty={draftIds.has(it.rc.id)}
+                waiting={unsent?.get(it.rc.id)}
                 selectable={selectable}
                 onOpen={onOpen}
                 onToggle={selection?.toggle}
@@ -323,6 +327,7 @@ interface CaseRowProps {
   tabbable: boolean;
   checked: boolean;
   dirty: boolean;
+  waiting?: ResultStatus;
   selectable: boolean;
   onOpen: (id: number) => void;
   onToggle?: (id: number, range: boolean) => void;
@@ -334,6 +339,7 @@ const CaseRow = memo(function CaseRow({
   tabbable,
   checked,
   dirty,
+  waiting,
   selectable,
   onOpen,
   onToggle,
@@ -391,7 +397,10 @@ const CaseRow = memo(function CaseRow({
         )}
       </td>
       <td className={cn(TD, 'whitespace-nowrap')}>
-        <ResultBadge status={rc.status} />
+        <ResultBadge status={waiting ?? rc.status} />
+        {waiting && (
+          <span className="ml-1.5 text-xs font-semibold text-warning">{t('Waiting to save')}</span>
+        )}
         {dirty && (
           <span
             className="ml-1.5 inline-block size-2 rounded-full bg-primary align-middle"

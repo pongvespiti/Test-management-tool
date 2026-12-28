@@ -8,7 +8,7 @@ import {
 } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
 import { ChevronDown, Trash2, UserPlus, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,6 +31,7 @@ import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SelectionBar } from '@/components/common/list-controls';
 import { assignableMembers } from './run-cases';
+import { newSaveKey } from './unsent/unsent-model';
 
 /** Actions on the selected run cases: set a result, assign, remove from the run. */
 export function RunBulkBar({
@@ -68,20 +69,57 @@ export function RunBulkBar({
     [members.data],
   );
 
-  const setResult = async (status: ExecutedStatus) => {
+  /** Kept until the save is answered, so that pressing again records nothing twice. */
+  const bulkKey = useRef<{ for: string; key: string } | null>(null);
+
+  const setResult = async (status: ExecutedStatus, seen = lastSeen(ids)) => {
+    const what = JSON.stringify([status, seen]);
+    if (bulkKey.current?.for !== what) bulkKey.current = { for: what, key: newSaveKey() };
     try {
-      const res = await bulk.mutateAsync({ runId, runCaseIds: ids, status });
-      notifySuccess(
-        translateNow('{cases} set to {status}.', {
-          cases: pluralize(res.affected, 'case'),
-          status: translateNow(RESULT_LABELS[status]),
-        }),
-      );
+      const res = await bulk.mutateAsync({
+        runId,
+        runCaseIds: seen.map((s) => s.runCaseId),
+        status,
+        lastResults: seen,
+        clientKey: bulkKey.current.key,
+      });
+      if (res.affected > 0 || res.changed.length === 0) {
+        notifySuccess(
+          translateNow('{cases} set to {status}.', {
+            cases: pluralize(res.affected, 'case'),
+            status: translateNow(RESULT_LABELS[status]),
+          }),
+        );
+      }
+      // Somebody recorded some of them meanwhile: theirs stay unless replaced on purpose.
+      if (res.changed.length > 0) {
+        confirmAction({
+          title: translateNow('{cases} were recorded by somebody else', {
+            cases: pluralize(res.changed.length, 'case'),
+          }),
+          message: res.changed
+            .map(
+              (c) =>
+                `${c.displayId}: ${translateNow(RESULT_LABELS[c.status])}${c.executedBy ? ` (${c.executedBy.displayName})` : ''}`,
+            )
+            .join(', '),
+          confirmLabel: translateNow('Replace theirs'),
+          cancelLabel: translateNow('Keep theirs'),
+          danger: true,
+          onConfirm: () =>
+            setResult(
+              status,
+              res.changed.map((c) => ({ runCaseId: c.runCaseId, lastResultId: c.lastResultId })),
+            ),
+        });
+      }
       onDone();
     } catch (err) {
       notifyError(err, 'Could not set the results');
     }
   };
+  const lastSeen = (caseIds: number[]) =>
+    caseIds.map((id) => ({ runCaseId: id, lastResultId: casesById.get(id)?.lastResultId ?? null }));
 
   const doAssign = async () => {
     if (assignee === null) return;

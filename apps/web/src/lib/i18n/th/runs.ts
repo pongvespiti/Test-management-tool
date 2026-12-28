@@ -175,7 +175,6 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
     'เวลารอถูกเก็บแยกจากเวลาที่ลงมือทดสอบเคสจริง เช่น ช่วงที่อุปกรณ์กำลังทำงาน',
   "Don't count": 'ไม่นับ',
   'Count as waiting time': 'นับเป็นเวลารอ',
-  Saved: 'บันทึกแล้ว',
   'Unsaved changes': 'มีการเปลี่ยนแปลงที่ยังไม่บันทึก',
   'Unsaved changes in the Result tab. Save them or go back to the Result tab.':
     'มีการเปลี่ยนแปลงในแท็บผลที่ยังไม่ได้บันทึก บันทึกไว้ หรือกลับไปที่แท็บผล',

@@ -9,6 +9,7 @@ import {
 } from '@tmt/shared';
 import { Sparkles } from 'lucide-react';
 import { ResultBadge } from '@/components/common/badges';
+import { KeptDraft } from './unsent/kept-draft';
 import { ResultButtons } from '@/components/common/result-buttons';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ export function ResultFields({
   rc,
   suggestionStyle = 'alert',
 }: {
-  form: Pick<ResultFormState, 'draft' | 'update' | 'setStatus'>;
+  form: Pick<ResultFormState, 'draft' | 'update' | 'setStatus' | 'unsent' | 'useKept' | 'dropKept'>;
   rc: Pick<RunCaseDTO, 'id' | 'steps'>;
   /**
    * How the result suggested by the steps shows: a line with Apply (GUI-test panel) or the
@@ -56,6 +57,7 @@ export function ResultFields({
 
   return (
     <div className="flex flex-col gap-4">
+      <KeptDraft form={form} />
       <div className="flex flex-col gap-2">
         <FieldLabel id={`result-label-${rcId}`}>{t('Result')}</FieldLabel>
         {suggestionStyle === 'alert' && suggestion && suggestion !== draft.status && (

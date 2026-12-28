@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { PasswordInput } from '@/components/common/password-input';
+import { WaitingResultsNote } from '@/features/runs/unsent/waiting-results-note';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -74,6 +75,7 @@ export function LoginForm() {
   return (
     <Form {...form}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        <WaitingResultsNote />
         {error && (
           <Alert variant="destructive" role="alert">
             <TriangleAlert />

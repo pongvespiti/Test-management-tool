@@ -41,7 +41,7 @@ import { AddCasesDialog } from './dialogs/add-cases-dialog';
 import { EditRunDialog } from './dialogs/edit-run-dialog';
 import { JunitImportDialog } from './dialogs/junit-import-dialog';
 import { RerunDialog } from './dialogs/rerun-dialog';
-import { DraftStore, draftsKey, useDraftIds } from './drafts';
+import { DraftStore, draftsKey, oldDraftsKey, useDraftIds } from './drafts';
 import type { ResultFormHandle } from './result-form';
 import { RunBulkBar } from './run-bulk-bar';
 import { MissingRunCase } from './missing-run-case';
@@ -61,6 +61,8 @@ import { RunDefectsCard } from './run-defects-card';
 import { RunHeader, RunSummary } from './run-header';
 import { RunTimeCard } from './run-time-card';
 import { RunTimer, RunTimerContext } from './run-timer';
+import { isUnsent, useOutboxSnapshot } from './unsent/outbox-provider';
+import { UnsentLine } from './unsent/unsent-line';
 import { AwayDialog, RunTimerButton } from './run-timer-ui';
 import { SplitResizer } from './split-resizer';
 import { useSaveSplitPercent } from './use-save-split-percent';
@@ -108,6 +110,7 @@ function RunPageContent() {
   const raw = params?.runId;
   const runId = toId(Array.isArray(raw) ? raw[0] : raw);
   const run = useRun(projectId, runId);
+  const { user } = useAuth();
 
   if (runId === null || run.isError) {
     return (
@@ -130,7 +133,8 @@ function RunPageContent() {
     );
   }
   if (!run.data) return <Loading />;
-  return <RunExecution key={run.data.id} run={run.data} />;
+  // Drafts belong to one person: a new sign-in starts the page afresh.
+  return <RunExecution key={`${user?.id}:${run.data.id}`} run={run.data} />;
 }
 
 function RunExecution({ run }: { run: RunDTO }) {
@@ -141,7 +145,20 @@ function RunExecution({ run }: { run: RunDTO }) {
   const { update, filters } = url;
   const casesQ = useRunCases(projectId, run.id);
   const members = useMembers(projectId);
-  const [store] = useState(() => new DraftStore(draftsKey(run.id)));
+  const [store] = useState(
+    () => new DraftStore(draftsKey(user?.id ?? 0, run.id), oldDraftsKey(run.id)),
+  );
+  const { entries } = useOutboxSnapshot();
+  // Rows show what was saved but not yet answered; the counts above show what the server has.
+  const unsent = useMemo(
+    () =>
+      new Map(
+        entries
+          .filter((e) => e.runId === run.id && isUnsent(e))
+          .map((e) => [e.runCaseId, e.draft.status]),
+      ),
+    [entries, run.id],
+  );
   const [timer] = useState(() => new RunTimer());
   const options = useOptions();
   const idleMinutes = options.data?.timer.idleMinutes ?? 0;
@@ -510,6 +527,7 @@ function RunExecution({ run }: { run: RunDTO }) {
         onOpen={openCase}
         selection={listSelection}
         draftIds={draftIds}
+        unsent={unsent}
         scrollRequest={scrollRequest}
       />
     );
@@ -535,6 +553,7 @@ function RunExecution({ run }: { run: RunDTO }) {
           canChangeUnit={canExecute}
           onRerun={canWrite ? () => setDialog('rerun') : undefined}
         />
+        {!canExecute && <UnsentLine runId={run.id} />}
         <RunTimeCard run={run} />
         <RunDefectsCard projectId={projectId} runId={run.id} />
       </div>

@@ -14,7 +14,6 @@ import { confirmAction } from '@/components/common/confirm-host';
 import { translateNow } from '@/lib/i18n';
 import { notifyError, notifyWarning } from '@/lib/notify';
 import { useProject } from '@/providers/project-provider';
-import { useSetResult } from '@/services/runs';
 import {
   draftFromCase,
   pauseTimer,
@@ -24,7 +23,10 @@ import {
   type ResultDraft,
 } from './drafts';
 import { buildResultBody } from './result-body';
+import type { SetResultBody } from '@/services/runs';
 import { useRunTimer, useRunTimerState } from './run-timer';
+import { useOutbox, useUnsent } from './unsent/outbox-provider';
+import type { UnsentResult } from './unsent/unsent-model';
 
 export interface ResultFormHandle {
   setStatus: (status: ExecutedStatus) => void;
@@ -64,8 +66,12 @@ export interface ResultFormState {
   /** Something other than a running timer differs from the saved values. */
   dirty: boolean;
   saving: boolean;
-  /** `Date.now()` of the last successful save (cleared after a moment). */
-  savedAt: number | null;
+  /** The result of this case that the server has not answered (or a kept draft), if any. */
+  unsent: UnsentResult | null;
+  /** Puts the kept draft back into the form. */
+  useKept: () => void;
+  /** Deletes the kept draft. */
+  dropKept: () => void;
   running: boolean;
   update: (patch: Partial<ResultDraft>) => void;
   setStepResult: (index: number, patch: Partial<StepResultDTO>) => void;
@@ -103,16 +109,24 @@ export function useResultForm(
   ref?: Ref<ResultFormHandle>,
 ): ResultFormState {
   const { projectId } = useProject();
-  const setResult = useSetResult(projectId);
-  const base = useMemo(() => draftFromCase(rc), [rc]);
+  const outbox = useOutbox();
+  const { entry: unsent, sending: saving } = useUnsent(rc.id);
+  // What was saved but not yet answered shows as the case's values, so it is not lost from view.
+  const pending =
+    unsent && (unsent.state === 'waiting' || unsent.state === 'auth')
+      ? unsent.saves.at(-1)?.draft
+      : undefined;
+  const pendingJson = pending ? JSON.stringify(pending) : null;
+  const base = useMemo<ResultDraft>(() => {
+    if (!pendingJson) return draftFromCase(rc);
+    const { seen: _seen, ...saved } = JSON.parse(pendingJson) as ResultDraft;
+    return saved;
+  }, [rc, pendingJson]);
   /** The tester's edits; null = follow the saved values. */
   const [edit, setEdit] = useState<ResultDraft | null>(() => store.get(rc.id));
   const draft = edit ?? base;
-  const [saving, setSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
   const draftRef = useRef(draft);
   const baseRef = useRef(base);
-  const mounted = useRef(true);
   const rcId = rc.id;
   const stepCount = rc.steps.length;
   const timer = useRunTimer();
@@ -126,9 +140,7 @@ export function useResultForm(
   });
 
   useEffect(() => {
-    mounted.current = true;
     return () => {
-      mounted.current = false;
       // Leaving the case: stop the timer, keep what was entered as a draft.
       const d = draftRef.current;
       if (d.timerStartedAt !== null) {
@@ -176,27 +188,54 @@ export function useResultForm(
     store.set(rcId, sameDraft(draft, base) ? null : draft);
   }, [store, rcId, draft, base]);
 
+  // Only time was counted so far: follow the row as it is now (a result of somebody else included).
   useEffect(() => {
-    if (savedAt === null) return;
-    const hide = window.setTimeout(() => setSavedAt(null), 2500);
-    return () => window.clearTimeout(hide);
-  }, [savedAt]);
+    setEdit((cur) =>
+      cur && cur.seen === undefined
+        ? {
+            ...base,
+            timerStartedAt: cur.timerStartedAt,
+            elapsedSec: Math.max(base.elapsedSec, cur.elapsedSec),
+            waitingSec: Math.max(base.waitingSec, cur.waitingSec),
+          }
+        : cur,
+    );
+  }, [base]);
+
+  // The server refused what was sent: it comes back into the form to be corrected.
+  useEffect(() => {
+    if (unsent?.state !== 'refused' || !editable) return;
+    const restored = { ...unsent.draft, seen: unsent.saves[0]?.seen ?? rc.lastResultId };
+    store.set(rcId, restored);
+    setEdit(restored);
+    outbox.takeRefused(rcId);
+    notifyError(
+      new Error(unsent.message),
+      translateNow('Could not save {displayId}', { displayId: unsent.displayId }),
+    );
+  }, [unsent, editable, outbox, rcId, rc.lastResultId, store]);
 
   // A running timer alone is not an edit; time already counted is.
   const dirty = !sameDraft({ ...draft, timerStartedAt: base.timerStartedAt }, base);
-  const update = (patch: Partial<ResultDraft>) =>
-    setEdit((cur) => ({ ...(cur ?? base), ...patch }));
-  const setStepResult = (index: number, patch: Partial<StepResultDTO>) =>
+  /** A change of the result itself: remember which result of the case it was made against. */
+  const change = (patch: (d: ResultDraft) => Partial<ResultDraft>) =>
     setEdit((cur) => {
       const d = cur ?? base;
-      return {
+      const next: ResultDraft = {
         ...d,
-        stepResults: d.stepResults.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+        ...patch(d),
+        seen: d.seen !== undefined ? d.seen : rc.lastResultId,
       };
+      draftRef.current = next;
+      return next;
     });
+  const update = (patch: Partial<ResultDraft>) => change(() => patch);
+  const setStepResult = (index: number, patch: Partial<StepResultDTO>) =>
+    change((d) => ({
+      stepResults: d.stepResults.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+    }));
 
-  const setStepResults = (stepResults: StepResultDTO[]) =>
-    setEdit((cur) => ({ ...(cur ?? base), stepResults }));
+  const setStepResults = (stepResults: StepResultDTO[]) => change(() => ({ stepResults }));
 
   const addWaiting = (seconds: number) => {
     if (!editable || seconds <= 0) return;
@@ -230,27 +269,35 @@ export function useResultForm(
       return;
     }
     if (!next && !changed && d.status === 'untested') return;
-    const body = buildResultBody(d, b, stepCount);
-    setEdit(d);
-    store.set(rcId, changed ? d : null);
-    setSaving(true);
-    const pending = setResult.mutateAsync({ runId, runCaseId: rcId, ...body });
+    send(d, buildResultBody(d, b, stepCount), !next);
     if (next) onNext();
-    pending
-      .then(() => {
-        const stored = store.get(rcId);
-        if (!stored || sameDraft(stored, d)) store.set(rcId, null);
-        if (!mounted.current) return;
-        // Saved: follow the server row again unless the tester typed on meanwhile.
-        setEdit((cur) => (cur && !sameDraft(cur, d) ? cur : null));
-        setSavedAt(Date.now());
-      })
-      .catch((err) =>
-        notifyError(err, translateNow('Could not save {displayId}', { displayId: rc.displayId })),
-      )
-      .finally(() => {
-        if (mounted.current) setSaving(false);
-      });
+  };
+
+  /** Hands the result to the queue; the form then follows what was sent. */
+  const send = (d: ResultDraft, body: SetResultBody, stay: boolean) => {
+    const { seen, ...values } = d;
+    const kept = outbox.enqueue({
+      projectId,
+      runId,
+      runCaseId: rcId,
+      displayId: rc.displayId,
+      stay,
+      body,
+      draft: values,
+      seen: seen !== undefined ? seen : rc.lastResultId,
+    });
+    if (!kept) {
+      notifyWarning(
+        translateNow(
+          'This computer could not keep the result. Do not close this page until it is saved.',
+        ),
+      );
+    }
+    // The unmount clean-up must not write the sent values back as a draft.
+    draftRef.current = values;
+    baseRef.current = values;
+    setEdit(null);
+    store.set(rcId, null);
   };
 
   const setStatus = (status: ExecutedStatus) => {
@@ -281,49 +328,47 @@ export function useResultForm(
       confirmLabel: 'Reset',
       danger: true,
       onConfirm: () => {
-        setEdit({
-          status: 'untested',
-          actualResult: '',
-          remark: '',
-          elapsedSec: 0,
-          waitingSec: 0,
-          timerStartedAt: null,
-          stepResults: rc.steps.map(() => ({ status: 'untested', actual: '' })),
-        });
-        setSaving(true);
-        return setResult
-          .mutateAsync({
-            runId,
-            runCaseId: rcId,
+        const stepResults = rc.steps.map(() => ({ status: 'untested' as const, actual: '' }));
+        send(
+          {
+            status: 'untested',
+            actualResult: '',
+            remark: '',
+            elapsedSec: 0,
+            waitingSec: 0,
+            timerStartedAt: null,
+            stepResults,
+            seen: rc.lastResultId,
+          },
+          {
             status: 'untested',
             actualResult: null,
             remark: null,
             elapsedSec: null,
             waitingSec: null,
             ...(stepCount > 0 && { stepResults: null }),
-          })
-          .then(() => {
-            store.set(rcId, null);
-            if (mounted.current) setEdit(null);
-          })
-          .catch((err) =>
-            notifyError(
-              err,
-              translateNow('Could not reset {displayId}', { displayId: rc.displayId }),
-            ),
-          )
-          .finally(() => {
-            if (mounted.current) setSaving(false);
-          });
+          },
+          true,
+        );
       },
     });
+
+  const useKept = () => {
+    const kept = unsent?.kept;
+    if (!kept) return;
+    // The other result is on screen now, so the draft is entered on top of it.
+    setEdit({ ...kept, seen: rc.lastResultId });
+    outbox.dropKept(rcId);
+  };
 
   return {
     draft,
     base,
     dirty,
     saving,
-    savedAt,
+    unsent,
+    useKept,
+    dropKept: () => outbox.dropKept(rcId),
     running,
     update,
     setStepResult,

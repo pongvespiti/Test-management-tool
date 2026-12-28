@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ProjectScope } from '@/features/projects/project-scope';
+import { OutboxProvider } from '@/features/runs/unsent/outbox-provider';
 import { serverEnv } from '@/lib/env';
 
 /** Signed-in area: session check → current project (from the URL) → app shell. */
@@ -11,9 +12,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   await connection();
   return (
     <RequireAuth>
-      <ProjectScope>
-        <AppShell manualUrl={serverEnv.manualUrl}>{children}</AppShell>
-      </ProjectScope>
+      <OutboxProvider>
+        <ProjectScope>
+          <AppShell manualUrl={serverEnv.manualUrl}>{children}</AppShell>
+        </ProjectScope>
+      </OutboxProvider>
     </RequireAuth>
   );
 }

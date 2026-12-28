@@ -1,0 +1,26 @@
+/** What the queue does with the server and the cached lists. */
+import type { QueryClient } from '@tanstack/react-query';
+import { translateNow } from '@/lib/i18n';
+import { RESULT_LABELS } from '@/lib/labels';
+import { notifyInfo } from '@/lib/notify';
+import { qk } from '@/services/keys';
+import { applySavedResult, sendResult } from '@/services/runs';
+import type { OutboxEvents } from './outbox';
+
+export const eventsFor = (qc: QueryClient): OutboxEvents => ({
+  send: (entry, body) => sendResult(entry.projectId, entry.runCaseId, body),
+  onSaved: (entry, saved) => applySavedResult(qc, entry.projectId, saved),
+  onStale: (entry) => {
+    void qc.invalidateQueries({ queryKey: qk.runCases(entry.projectId, entry.runId) });
+    void qc.invalidateQueries({ queryKey: qk.runCase(entry.projectId, entry.runCaseId) });
+    void qc.invalidateQueries({ queryKey: qk.run(entry.projectId, entry.runId), exact: true });
+  },
+  onSameAnswer: ({ theirs, displayId }) =>
+    notifyInfo(
+      translateNow('{name} already recorded {status} for {displayId}.', {
+        name: theirs?.executedBy?.displayName ?? translateNow('Somebody'),
+        status: theirs ? RESULT_LABELS[theirs.status] : '',
+        displayId,
+      }),
+    ),
+});

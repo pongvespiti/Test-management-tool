@@ -16,6 +16,8 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { elapsedNow, type ResultDraft } from './drafts';
 import { formatClock } from './time';
+import { useOutboxSnapshot } from './unsent/outbox-provider';
+import { UnsentLine } from './unsent/unsent-line';
 import type { ResultFormState } from './use-result-form';
 
 function TimerDisplay({ draft }: { draft: ResultDraft }) {
@@ -73,19 +75,57 @@ function TipButton({
   );
 }
 
+/** Where the last result is: on its way, waiting, saved (with its time) or not yet pressed. */
+function SaveState({
+  form,
+  rc,
+}: {
+  form: Pick<ResultFormState, 'dirty' | 'saving' | 'unsent'>;
+  rc: Pick<RunCaseDTO, 'runId' | 'displayId'>;
+}) {
+  const t = useT();
+  const { entries, sending, lastSaved } = useOutboxSnapshot();
+  const onTheWay = entries.find((e) => e.runId === rc.runId && sending.has(e.runCaseId));
+  const note = (text: string, className = 'text-muted-foreground') => (
+    <span role="status" aria-live="polite" className={cn('text-xs', className)}>
+      {text}
+    </span>
+  );
+  if (form.dirty) return note(t('Unsaved changes'));
+  if (onTheWay) return note(t('Saving {displayId}…', { displayId: onTheWay.displayId }));
+  if (form.unsent?.state === 'waiting' || form.unsent?.state === 'auth')
+    return note(t('Waiting to save'), 'font-semibold text-warning');
+  if (lastSaved?.runId !== rc.runId) return null;
+  return (
+    <span role="status" className="text-xs font-semibold text-success">
+      <Check className="mr-0.5 inline size-3.5 align-[-2px]" aria-hidden />
+      {t('Saved {displayId} at {time}', {
+        displayId: lastSaved.displayId,
+        time: new Date(lastSaved.at).toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      })}
+    </span>
+  );
+}
+
 /** Sticky bar under the result fields: timer, unsaved/saved note, "…" menu, Save, Save & next. */
 export function ResultSaveBar({
   form,
   rc,
 }: {
   form: ResultFormState;
-  rc: Pick<RunCaseDTO, 'status' | 'actualResult' | 'resultRemark'>;
+  rc: Pick<RunCaseDTO, 'runId' | 'displayId' | 'status' | 'actualResult' | 'resultRemark'>;
 }) {
   const t = useT();
-  const { draft, running, dirty, saving, savedAt } = form;
+  const { draft, running, dirty, saving } = form;
   // The save bar stays visible while the result form is on screen.
   return (
     <div className="sticky bottom-0 z-[3] -mx-5 border-t border-border bg-card px-5 py-2.5">
+      <div className="flex flex-col gap-2 empty:hidden [&:not(:empty)]:mb-2">
+        <UnsentLine runId={rc.runId} />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <TipButton
@@ -116,17 +156,7 @@ export function ResultSaveBar({
           )}
         </div>
         <div className="flex items-center gap-2">
-          {savedAt !== null && !dirty ? (
-            <span role="status" className="text-xs font-semibold text-success">
-              <Check className="mr-0.5 inline size-3.5 align-[-2px]" aria-hidden />
-
-              {t('Saved')}
-            </span>
-          ) : dirty ? (
-            <span role="status" className="text-xs text-muted-foreground">
-              {t('Unsaved changes')}
-            </span>
-          ) : null}
+          <SaveState form={form} rc={rc} />
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="outline" aria-label={t('More result actions')}>
