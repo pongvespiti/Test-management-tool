@@ -57,11 +57,34 @@ function Evidence({ proposal }: { proposal: CatalogProposalDTO }) {
   );
 }
 
+/** Which IDs the tester could not read. */
+function NotRead({
+  places,
+  stays = false,
+}: {
+  places: CatalogProposalDTO['notRead'];
+  /** They keep the ID they have in the record. */
+  stays?: boolean;
+}) {
+  const t = useT();
+  if (places.length === 0) return null;
+  return (
+    <p className="text-[13px] text-muted-foreground">
+      {t(places.length === 1 ? '{places} was not read.' : '{places} were not read.', {
+        places: placesText(places, t),
+      })}{' '}
+      {stays && t('The recorded value stays there.')}
+    </p>
+  );
+}
+
 /** What was sent: the IDs beside the recorded ones, the note and where they were read. */
 export function RequestDetails({ proposal }: { proposal: CatalogProposalDTO }) {
   const t = useT();
   const { kind, recorded, ids, notRead, note } = proposal;
   const isCorrection = kind === 'id_correction';
+  // A correction leaves the places nobody read as they are recorded, if they are.
+  const staying = isCorrection ? notRead.filter((place) => recorded?.[place]) : [];
   const title = isCorrection
     ? t('Recorded ID and right ID')
     : recorded
@@ -71,14 +94,8 @@ export function RequestDetails({ proposal }: { proposal: CatalogProposalDTO }) {
     <>
       <h3 className="text-sm font-semibold">{title}</h3>
       <ReplacedIds narrow label={title} before={recorded} after={ids} />
-      {notRead.length > 0 && (
-        <p className="text-[13px] text-muted-foreground">
-          {t(notRead.length === 1 ? '{places} was not read.' : '{places} were not read.', {
-            places: placesText(notRead, t),
-          })}{' '}
-          {isCorrection && t('The recorded value stays there.')}
-        </p>
-      )}
+      <NotRead places={staying} stays />
+      <NotRead places={notRead.filter((place) => !staying.includes(place))} />
       {note && <MultilineText value={note} className="[overflow-wrap:anywhere]" />}
       <Evidence proposal={proposal} />
     </>

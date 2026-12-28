@@ -214,6 +214,24 @@ describe('Model data approvals', () => {
   describe('an opened request', () => {
     const DECIDED = { ...approved, id: 21 };
 
+    it('says that a recorded value stays only where one is recorded', async () => {
+      const ids = { ...correction.ids, swOutdoor: '', eepromOutdoor: 'EE-3312' };
+      const partly = makeProposal({
+        ids,
+        recorded: { ...correction.recorded!, swOutdoor: '' },
+        notRead: ['swOutdoor', 'eepromOutdoor'],
+      });
+      open({
+        url: '/catalog/approvals?proposal=21',
+        items: [partly],
+        details: [makeProposalDetail(partly)],
+      });
+      expect(
+        await screen.findByText('EEPROM outdoor was not read. The recorded value stays there.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('SW outdoor was not read.')).toBeInTheDocument();
+    });
+
     it('is shown in its row with the evidence, the effect and the decision', async () => {
       const { user, follow } = open();
       await user.click(await button('Review the request for ACU60X'));
