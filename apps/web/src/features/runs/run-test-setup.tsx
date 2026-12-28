@@ -7,6 +7,7 @@ import { makeProject, renderWithProviders } from '@/test/render';
 import { followUrl, member, mockApi, openUrl, type ApiCall } from '../cases/test-utils';
 import { RunPage } from './run-page';
 import { bob, makeDetail, makeRun, makeRunCase } from './test-fixtures';
+import { makeUnit } from './unit/test-fixtures';
 
 export const run = makeRun();
 export const rc1 = makeRunCase({ id: 101, status: 'ok', actualResult: 'Starts' });
@@ -67,6 +68,7 @@ export function runHandlers(overrides: Record<string, unknown> = {}, runDto: Run
   return {
     'GET /projects/3/runs/7': runDto,
     'GET /projects/3/runs/7/cases': cases,
+    'GET /projects/3/runs/7/configuration': makeUnit({ state: 'not_recorded' }),
     'GET /projects/3/members': members,
     'GET /projects/3/integrations': { jira: null },
     'GET /projects/3/comments': [],

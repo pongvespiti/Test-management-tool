@@ -76,7 +76,7 @@ export function UnitIdGrid({
                       {t('Not recorded|catalog')}
                     </span>
                   )}
-                  {isDifferent && <span className="sr-only">. {t('Different|ID')}</span>}
+                  {isDifferent && <span className="sr-only">. {t('Different|id')}</span>}
                 </span>
                 <span className="relative block">
                   <FormControl>
@@ -86,7 +86,7 @@ export function UnitIdGrid({
                       {...(!fieldState.error && { 'aria-describedby': `${id}-${place}` })}
                       autoComplete="off"
                       maxLength={maxLength}
-                      placeholder={t('Not read|ID')}
+                      placeholder={t('Not read|id')}
                       className={cn(
                         'font-mono uppercase placeholder:font-sans placeholder:normal-case',
                         isDifferent && 'border-warning pr-24 ring-1 ring-warning',

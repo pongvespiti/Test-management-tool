@@ -128,7 +128,7 @@ const changesText = (
   places
     .map((place) =>
       recorded[place]
-        ? t('{before} to {after}|ID', { before: recorded[place], after: read[place] })
+        ? t('{before} to {after}|id', { before: recorded[place], after: read[place] })
         : read[place],
     )
     .join(', ');

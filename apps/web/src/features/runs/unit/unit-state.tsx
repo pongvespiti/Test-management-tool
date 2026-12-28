@@ -179,7 +179,7 @@ export function UnitState({ unit }: { unit: RunUnitDTO }) {
             narrow
             label={t('Read from this unit')}
             ids={reading.ids}
-            emptyText={t('Not read|ID')}
+            emptyText={t('Not read|id')}
           />
         )
       )}

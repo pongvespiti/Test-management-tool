@@ -32,7 +32,7 @@ function savedValues(unit: RunUnitDTO, t: TFunction) {
     { label: t('Class'), value: cls?.code ?? t('No unit') },
     ...CATALOG_ID_PLACES.map((place) => ({
       label: t(PLACE_NAMES[place]),
-      value: reading?.ids[place] || t('Not read|ID'),
+      value: reading?.ids[place] || t('Not read|id'),
     })),
   ];
 }

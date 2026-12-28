@@ -164,7 +164,7 @@ export function DifferentMark({ className }: { className?: string }) {
   return (
     <span className={cn('flex items-center gap-1 text-[13px] font-medium text-warning', className)}>
       <EqualNot aria-hidden className="size-3.5" />
-      {t('Different|ID')}
+      {t('Different|id')}
     </span>
   );
 }
