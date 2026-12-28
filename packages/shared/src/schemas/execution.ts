@@ -379,7 +379,7 @@ export const myWorkQuerySchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date as YYYY-MM-DD')
     .optional(),
-  /** Another member of the project (default: the signed-in user). */
+  /** Another member, or somebody with work in the project (default: the signed-in user). */
   userId: idSchema.optional(),
 });
 export type MyWorkQuery = z.infer<typeof myWorkQuerySchema>;
