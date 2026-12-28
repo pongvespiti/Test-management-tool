@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 
 export type PinSide = 'left' | 'right';
@@ -130,9 +130,19 @@ export function usePinnedCells(
     return () => box?.removeEventListener('focusin', revealFocused);
   }, [table, anyPinned]);
 
-  const isPinned = (id: string) => places[id] !== undefined;
-  const pins: PinnedCells = {
-    isPinned,
+  // The same object until a place changes, so rows that are kept (`memo`) stay as they are.
+  const pins = useMemo(
+    () => cellsAt(places, (JSON.parse(setup) as [string[]])[0]),
+    [places, setup],
+  );
+  return [setTable, pins];
+}
+
+/** The cells for these places; `columns` are the ids of the shown columns in order. */
+function cellsAt(places: PinPlaces, columns: readonly string[]): PinnedCells {
+  const anyPinned = Object.keys(places).length > 0;
+  return {
+    isPinned: (id) => places[id] !== undefined,
     cell: (id, className, lastId = id) => {
       const place = places[id];
       if (!place) return { className: anyPinned ? cn(className, CLEAR_OF_PINS) : className };
@@ -146,5 +156,4 @@ export function usePinnedCells(
       };
     },
   };
-  return [setTable, pins];
 }

@@ -89,6 +89,20 @@ describe('usePinnedCells', () => {
     expect(head('a')).not.toHaveClass('sticky');
   });
 
+  it('gives the same pins again while no place changes, so that rows can be kept', () => {
+    mockTableLayout(390, 100);
+    const seen = new Set<unknown>();
+    function Probe() {
+      const [attach, pins] = usePinnedCells(['a', 'b'], ['a']);
+      seen.add(pins);
+      return <Table ref={attach} />;
+    }
+    const { rerender } = render(<Probe />);
+    const before = seen.size;
+    rerender(<Probe />);
+    expect(seen.size).toBe(before);
+  });
+
   it('holds header and body cells with an opaque background and one edge line', () => {
     mockTableLayout(390, 100);
     const { rerender } = render(<Demo pinned={['a', 'b']} />);

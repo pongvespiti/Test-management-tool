@@ -2,6 +2,7 @@
 
 import { classesWithOtherStatus, type CatalogModelDTO } from '@tmt/shared';
 import Link from 'next/link';
+import { memo } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { usePinnedCells, type PinnedCells } from '@/components/common/pinned-cells';
 import { SortableHead } from '@/components/common/sortable-head';
@@ -92,7 +93,8 @@ export function CatalogTable({
   );
 }
 
-function ModelRow({
+/** Kept while its model is the same: a filter draws only the rows it adds. */
+const ModelRow = memo(function ModelRow({
   model,
   server,
   ids,
@@ -148,4 +150,4 @@ function ModelRow({
       </TableCell>
     </TableRow>
   );
-}
+});
