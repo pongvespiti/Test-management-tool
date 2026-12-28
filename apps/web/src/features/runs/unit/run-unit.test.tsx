@@ -17,7 +17,7 @@ import {
   makeSetDetail,
   testerAuth,
 } from '@/features/catalog/test-fixtures';
-import { answer, question } from '@/test/leave';
+import { answer, clickAppLink, question } from '@/test/leave';
 import { renderRun, wideScreen } from '../run-test-setup';
 import { counts, makeRun } from '../test-fixtures';
 import { makeRunRef, makeUnit, UNIT_IDS } from './test-fixtures';
@@ -434,6 +434,16 @@ describe('the editor beside the rest of the run page', () => {
     expect(screen.getByRole('heading', { name: 'Fan speed' })).toBeInTheDocument();
   });
 
+  it('asks before the page is left, and says the state in the row meanwhile', async () => {
+    const { user } = open(makeUnit());
+    await startTyping(user);
+    expect(await row()).toHaveTextContent(/^EnvironmentKnown set2 values$/);
+    clickAppLink();
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Leave this page?');
+    await answer(user, 'Stay on page');
+    expect(screen.getByRole('textbox', { name: 'SW indoor' })).toHaveValue('SW-9');
+  });
+
   it('asks before typed IDs are lost, by Cancel or by closing the row', async () => {
     const { user } = open(makeUnit());
     await startTyping(user);
@@ -499,6 +509,21 @@ describe('the editor beside the rest of the run page', () => {
     expect(dialog.getByText('KR_01')).toBeInTheDocument();
     expect(dialog.queryByRole('combobox', { name: /Read in run/ })).not.toBeInTheDocument();
     expect(api.find('GET', '/projects')).toHaveLength(0);
+    const field = dialog.getByRole('textbox', { name: 'EEPROM indoor' });
+    await user.clear(field);
+    await user.type(field, 'EE-2241');
+    await user.type(dialog.getByRole('textbox', { name: /Note|Reason/ }), 'Read twice');
+    await user.click(dialog.getByRole('button', { name: /^Send/ }));
+    await waitFor(() => expect(api.find('POST', '/catalog/proposals')).toHaveLength(1));
+    expect(api.find('POST', '/catalog/proposals')[0]!.body).toMatchObject({
+      classId: 250,
+      runId: 7,
+      kind: 'id_correction',
+      wrongConfigurationId: 41,
+      eepromIndoor: 'EE-2241',
+      swIndoor: 'SW-4120',
+      note: 'Read twice',
+    });
   });
 
   it('lets a lead correct a set that only runs still have', async () => {

@@ -84,6 +84,8 @@ export function RunEnvironment({
             <UnitPill state={unit.state} />
           </span>
         )}
+        {/* Open, the box says it all; the editor has no state of its own. */}
+        {editing?.unit.class && <UnitPill state={editing.unit.state} />}
         <span className="shrink-0 text-xs text-muted-foreground">
           {t(run.environment.length === 1 ? '{count} value' : '{count} values', {
             count: run.environment.length,
