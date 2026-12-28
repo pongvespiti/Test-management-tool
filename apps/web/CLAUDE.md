@@ -379,6 +379,7 @@ Team page step 1 (2026-12-28, PENDING A37; a refused `?release=` shows `features
   chooses an answer for the tester: "What happened?" and Develop or Final start empty.
 - `[data-unit-box]` and `[data-unit-editor]` keep the keys of the run page (1, 2, 3, J, K, Ctrl+Enter)
   away. After Save or Cancel the focus goes to the box, never to the page.
+- The focus must not leave the box when its own buttons go away (`use-box-focus.ts`, `closeEditor` in `run-environment.tsx`); also after a question or a dialog of the box.
 - Texts say what is linked, never that function or server results count (round 8).
 - Runs in a sentence: `runNamesText` or `<RunNames>` (`features/catalog/run-names.tsx`); three names,
   then "and n more". A run whose `place` is null has no link and no word about its plan.
