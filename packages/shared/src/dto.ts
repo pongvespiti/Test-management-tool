@@ -1268,6 +1268,23 @@ export interface WorkloadRowDTO {
   ng: number;
   remainingEstimateMinutes: number;
   executedLast7Days: number;
+  /**
+   * Runs of open plans the person holds: they are its tester or a case in it is assigned to them. A
+   * run of two people counts for both (each once: `TopicsDTO.openRuns`). On the row without a user:
+   * the runs without a tester.
+   */
+  runs: number;
+  /** Those of `runs` that still have an untested case (or no case yet), no matter whose it is. */
+  unfinishedRuns: number;
+}
+
+/** Runs of the plans that are not completed, each counted once. */
+export interface OpenRunsDTO {
+  runs: number;
+  /** With an untested case, or without cases. */
+  unfinishedRuns: number;
+  /** Not finished and without a tester (`runNeedsTester`). */
+  toHandOut: number;
 }
 
 /** Progress of a run, a suite or a topic, from its results (no one sets it by hand). */
@@ -1283,20 +1300,29 @@ export interface TopicRunDTO {
   tester: UserRef | null;
   build: NamedRef | null;
   dueDate: string | null;
-  /** Past the due date (report time zone) while cases are untested. */
+  /** Past the due date (report time zone) while cases of the run are untested, no matter whose they are. */
   overdue: boolean;
-  /** With a person's list: only the cases that are theirs. */
+  /** With a person's list: only the cases that are theirs (`total` can be 0 for the run's tester). */
   counts: StatusCounts;
   total: number;
+  /** Of the cases in `counts`. */
   remainingEstimateMinutes: number;
+  /** Every case of the run; without a person the same as `counts` and `total`. */
+  runCounts: StatusCounts;
+  runTotal: number;
+  /** State of the whole run (from `runCounts`), also in a person's list. */
   state: TopicState;
 }
 
 export interface TopicSuiteDTO {
   suite: { id: number; name: string; prefix: string };
   runs: TopicRunDTO[];
+  /** Sums of the runs listed: `counts` / `total` of the person's cases, `runCounts` / `runTotal` of all. */
   counts: StatusCounts;
   total: number;
+  runCounts: StatusCounts;
+  runTotal: number;
+  /** From `runCounts`. */
   state: TopicState;
   /** Earliest due date of the runs that are not done. */
   dueDate: string | null;
@@ -1307,8 +1333,11 @@ export interface TopicGroupDTO {
   /** The suite's topic, or the suite name when it has none. */
   topic: string;
   suites: TopicSuiteDTO[];
+  /** As in `TopicSuiteDTO`. */
   counts: StatusCounts;
   total: number;
+  runCounts: StatusCounts;
+  runTotal: number;
   state: TopicState;
 }
 
@@ -1324,7 +1353,15 @@ export interface TopicsDTO {
    * is applied (so the filter can still offer the other choices).
    */
   filterOptions: Array<{ topic: string; suites: Array<{ id: number; name: string }> }>;
-  /** Whole list only: suites with no run in the release (nothing to hand out yet). */
+  /**
+   * The whole release, whichever person, topic or suite is asked for; null for people who may not
+   * see the team. Runs of completed plans are listed in `topics` but not counted here.
+   */
+  openRuns: OpenRunsDTO | null;
+  /**
+   * Suites with no run in the release (nothing to hand out yet), also with a person chosen; empty for
+   * people who may not see the team.
+   */
   suitesWithoutRuns: Array<{ id: number; name: string; topic: string }>;
 }
 

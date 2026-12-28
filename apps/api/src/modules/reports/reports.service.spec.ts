@@ -102,18 +102,20 @@ describe('ReportsService', () => {
   });
 
   it('aggregates the workload of open plans since the start of the 7-day window', async () => {
-    mock.db.$queryRaw.mockResolvedValue([
+    mock.db.$queryRaw.mockResolvedValueOnce([
       { userId: null, runCases: 1, untested: 1, ng: 0, remainingMinutes: 5, executedRecently: 0 },
       { userId: 2, runCases: 3, untested: 1, ng: 1, remainingMinutes: 10, executedRecently: 2 },
     ]);
+    mock.db.$queryRaw.mockResolvedValueOnce([{ userId: 2, runs: 4, unfinishedRuns: 3 }]);
     mock.db.user.findMany.mockResolvedValue([userRow({ id: 2, username: 'tina' })]);
     const rows = await service.workload(10, {}, NOW);
-    expect(rows.map((r) => [r.user?.username ?? null, r.executed])).toEqual([
-      ['tina', 2],
-      [null, 0],
+    expect(rows.map((r) => [r.user?.username ?? null, r.executed, r.runs])).toEqual([
+      ['tina', 2, 4],
+      [null, 0, 0],
     ]);
     // Seven Bangkok days back from the 22nd: the 16th, 00:00 local = the 15th, 17:00 UTC.
     expect(rawValues(mock)).toEqual(['2026-10-15T17:00:00.000Z', 10]);
+    expect(rawValues(mock, 1)).toEqual([10]);
   });
 
   it('summarises defects with assignees and the most affected cases', async () => {

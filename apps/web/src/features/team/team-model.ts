@@ -46,8 +46,19 @@ function combinedState(states: readonly TopicState[]): TopicState {
   return 'in_progress';
 }
 
+type Sums = Pick<TopicRunDTO, 'counts' | 'total' | 'runCounts' | 'runTotal'>;
+
+/** The person's own cases and every case of the runs, each summed over the parts. */
+function sumsOf(parts: readonly Sums[]): Sums {
+  return {
+    counts: parts.reduce((sum, p) => addCounts(sum, p.counts), emptyCounts()),
+    total: parts.reduce((sum, p) => sum + p.total, 0),
+    runCounts: parts.reduce((sum, p) => addCounts(sum, p.runCounts), emptyCounts()),
+    runTotal: parts.reduce((sum, p) => sum + p.runTotal, 0),
+  };
+}
+
 function rebuildSuite(source: TopicSuiteDTO, runs: TopicRunDTO[]): TopicSuiteDTO {
-  const counts = runs.reduce((sum, r) => addCounts(sum, r.counts), emptyCounts());
   const dates = runs
     .filter((r) => r.state !== 'done' && r.dueDate)
     .map((r) => r.dueDate!)
@@ -55,8 +66,7 @@ function rebuildSuite(source: TopicSuiteDTO, runs: TopicRunDTO[]): TopicSuiteDTO
   return {
     ...source,
     runs,
-    counts,
-    total: runs.reduce((sum, r) => sum + r.total, 0),
+    ...sumsOf(runs),
     state: combinedState(runs.map((r) => r.state)),
     dueDate: dates[0] ?? null,
     overdue: runs.some((r) => r.overdue),
@@ -88,8 +98,7 @@ export function filterTopicGroups(
       {
         ...group,
         suites,
-        counts: suites.reduce((sum, s) => addCounts(sum, s.counts), emptyCounts()),
-        total: suites.reduce((sum, s) => sum + s.total, 0),
+        ...sumsOf(suites),
         state: combinedState(suites.map((s) => s.state)),
       },
     ];

@@ -174,15 +174,24 @@ describe('workload rows', () => {
         { userId: 3, runCases: 4, untested: 4, ng: 0, remainingMinutes: 95, executedRecently: 0 },
         { userId: 2, runCases: 5, untested: 1, ng: 1, remainingMinutes: 20, executedRecently: 3 },
       ],
+      [
+        { userId: 2, runs: 2, unfinishedRuns: 1 },
+        // Holds a run whose cases are all someone else's.
+        { userId: 4, runs: 1, unfinishedRuns: 1 },
+      ],
       new Map([
         [2, user(2, 'Tina')],
         [3, user(3, 'Umar')],
+        [4, user(4, 'Vera')],
       ]),
     );
-    expect(rows.map((r) => [r.user?.displayName ?? null, r.executed])).toEqual([
-      ['Tina', 4],
-      ['Umar', 0],
-      [null, 1],
+    expect(
+      rows.map((r) => [r.user?.displayName ?? null, r.executed, r.runs, r.unfinishedRuns]),
+    ).toEqual([
+      ['Tina', 4, 2, 1],
+      ['Umar', 0, 0, 0],
+      ['Vera', 0, 1, 1],
+      [null, 1, 0, 0],
     ]);
     expect(rows[0]).toEqual({
       user: user(2, 'Tina'),
@@ -192,6 +201,8 @@ describe('workload rows', () => {
       ng: 1,
       remainingEstimateMinutes: 20,
       executedLast7Days: 3,
+      runs: 2,
+      unfinishedRuns: 1,
     });
   });
 

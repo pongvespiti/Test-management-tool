@@ -84,6 +84,8 @@ export function makeWorkload(): WorkloadRowDTO[] {
       ng: 0,
       remainingEstimateMinutes: 0,
       executedLast7Days: 0,
+      runs: 3,
+      unfinishedRuns: 2,
     },
     {
       user: userRef(2, 'Bob Lead'),
@@ -93,6 +95,8 @@ export function makeWorkload(): WorkloadRowDTO[] {
       ng: 0,
       remainingEstimateMinutes: 30,
       executedLast7Days: 8,
+      runs: 4,
+      unfinishedRuns: 1,
     },
     {
       user: userRef(1, 'Alice Tester'),
@@ -102,6 +106,8 @@ export function makeWorkload(): WorkloadRowDTO[] {
       ng: 2,
       remainingEstimateMinutes: 90,
       executedLast7Days: 6,
+      runs: 6,
+      unfinishedRuns: 5,
     },
   ];
 }

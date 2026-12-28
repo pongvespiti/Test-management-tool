@@ -388,7 +388,8 @@ export type MyWorkQuery = z.infer<typeof myWorkQuerySchema>;
 
 /**
  * Topics of a release with the progress of their runs. `userId` limits the list to the runs of one
- * person (and counts only their cases); another person's list is for managers and leads.
+ * person (tester of the run, or a case of it is assigned to them) and counts their cases beside the
+ * whole run; another person's list is for managers and leads.
  */
 export const topicsQuerySchema = z.object({
   releaseId: idSchema.optional(),

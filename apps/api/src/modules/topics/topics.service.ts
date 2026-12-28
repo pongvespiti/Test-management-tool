@@ -15,17 +15,24 @@ import {
   type TopicsQuery,
   type TopicSuiteDTO,
 } from '@tmt/shared';
-import { forbidden, unprocessable } from '../../common/errors/app.exception.js';
+import { forbidden } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
+import { loadProjectPerson } from '../../common/users/project-person.js';
 import { dateOnly, loadUserRefs, parseDateOnly, toUserRef } from '../../common/users/user-refs.js';
 import { AppConfig } from '../../config/app-config.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { pickRelease } from '../dashboard/dashboard.service.js';
-import { assertPlanEditable, getRunInProject } from '../execution/execution.queries.js';
+import {
+  assertPlanEditable,
+  getRunInProject,
+  lockEditablePlan,
+} from '../execution/execution.queries.js';
 import { assertAssignee } from '../execution/run-changes.service.js';
 import { localDate } from '../reports/report-dates.js';
-import { earliest, isOverdue, stateOf, sumCounts } from './topics.compute.js';
+import { planScopeSql } from '../reports/reports.service.js';
+import { loadOpenRuns } from '../reports/run-load.js';
+import { earliest, isOverdue, stateOf, sumsOf } from './topics.compute.js';
 import { notifyUsers } from '../notifications/notify.js';
 
 interface RunAggregate {
@@ -33,7 +40,9 @@ interface RunAggregate {
   minutes: number;
 }
 
-/** Work by topic: progress of the runs of a release, and handing suites out to people. */
+const NO_RESULTS: RunAggregate = { counts: emptyCounts(), minutes: 0 };
+
+/** Work by topic: progress of the runs of a release, and handing runs out to people. */
 @Injectable()
 export class TopicsService {
   constructor(
@@ -49,7 +58,8 @@ export class TopicsService {
     now = new Date(),
   ): Promise<TopicsDTO> {
     // Everyone sees their own list; the whole team and other people are for managers and leads.
-    if ((q.userId === undefined || q.userId !== me.id) && !can(ctx.role, 'viewTeam')) {
+    const seesTeam = can(ctx.role, 'viewTeam');
+    if ((q.userId === undefined || q.userId !== me.id) && !seesTeam) {
       throw forbidden('The team view needs the manager role in this project');
     }
     const db = this.prisma.db;
@@ -65,28 +75,14 @@ export class TopicsService {
 
     let user: TopicsDTO['user'] = null;
     if (q.userId !== undefined) {
-      if (q.userId === me.id) user = toUserRef(me);
-      else {
-        const member = await db.projectMember.findUnique({
-          where: { projectId_userId: { projectId: ctx.id, userId: q.userId } },
-          select: { user: { select: { id: true, username: true, displayName: true } } },
-        });
-        if (!member) throw unprocessable('BAD_USER', 'The person is not a member of this project');
-        user = toUserRef(member.user);
-      }
+      user = q.userId === me.id ? toUserRef(me) : await loadProjectPerson(db, ctx.id, q.userId);
     }
     const userId = user?.id;
-    // A person's cases: assigned to them, else in a run they test.
-    const mine =
-      userId === undefined
-        ? {}
-        : {
-            OR: [{ assigneeId: userId }, { assigneeId: null, run: { testerId: userId } }],
-          };
+    const inRelease = { projectId: ctx.id, ...(release && { releaseId: release.id }) };
 
     const runs = await db.testRun.findMany({
       where: {
-        plan: { projectId: ctx.id, ...(release && { releaseId: release.id }) },
+        plan: inRelease,
         ...(userId !== undefined && {
           OR: [{ testerId: userId }, { runCases: { some: { assigneeId: userId } } }],
         }),
@@ -104,21 +100,9 @@ export class TopicsService {
       ],
     });
 
-    const aggregates = new Map<number, RunAggregate>();
-    if (runs.length > 0) {
-      const rows = await db.runCase.groupBy({
-        by: ['runId', 'status'],
-        where: { runId: { in: runs.map((r) => r.id) }, ...mine },
-        _count: { _all: true },
-        _sum: { estimateMinutes: true },
-      });
-      for (const row of rows) {
-        const agg = aggregates.get(row.runId) ?? { counts: emptyCounts(), minutes: 0 };
-        agg.counts[row.status as ResultStatus] = row._count._all;
-        if (row.status === 'untested') agg.minutes = row._sum.estimateMinutes ?? 0;
-        aggregates.set(row.runId, agg);
-      }
-    }
+    const runIds = runs.map((r) => r.id);
+    const whole = await loadAggregates(db, runIds);
+    const own = userId === undefined ? whole : await loadAggregates(db, runIds, userId);
     const testers = await loadUserRefs(
       db,
       runs.map((r) => r.testerId),
@@ -126,10 +110,10 @@ export class TopicsService {
 
     const runDtos = new Map<number, TopicRunDTO[]>();
     for (const run of runs) {
-      const agg = aggregates.get(run.id) ?? { counts: emptyCounts(), minutes: 0 };
-      const total = totalOf(agg.counts);
-      if (userId !== undefined && total === 0) continue;
-      const state = stateOf(agg.counts);
+      const { counts, minutes } = own.get(run.id) ?? NO_RESULTS;
+      const runCounts = (whole.get(run.id) ?? NO_RESULTS).counts;
+      // The person's cases can be done while the run is not: state and overdue are the run's.
+      const state = stateOf(runCounts);
       const due = dateOnly(run.dueDate);
       const dto: TopicRunDTO = {
         id: run.id,
@@ -142,9 +126,11 @@ export class TopicsService {
         build: run.build,
         dueDate: due,
         overdue: isOverdue(due, today, state),
-        counts: agg.counts,
-        total,
-        remainingEstimateMinutes: agg.minutes,
+        counts,
+        total: totalOf(counts),
+        remainingEstimateMinutes: minutes,
+        runCounts,
+        runTotal: totalOf(runCounts),
         state,
       };
       runDtos.set(run.suiteId, [...(runDtos.get(run.suiteId) ?? []), dto]);
@@ -154,50 +140,37 @@ export class TopicsService {
     const options = new Map<string, Map<number, string>>();
     const wantTopic = q.topic?.toLowerCase();
     for (const run of runs) {
-      const list = runDtos.get(run.suiteId);
-      if (!list) continue;
+      const list = runDtos.get(run.suiteId)!;
       const topic = topicOf(run.suite);
       options.set(topic, (options.get(topic) ?? new Map()).set(run.suite.id, run.suite.name));
       if (wantTopic !== undefined && topic.toLowerCase() !== wantTopic) continue;
       if (q.suiteId !== undefined && run.suiteId !== q.suiteId) continue;
       if (groups.get(topic)?.suites.some((s) => s.suite.id === run.suiteId)) continue;
-      const counts = sumCounts(list.map((r) => r.counts));
-      const state = stateOf(counts);
       const due = earliest(list.filter((r) => r.state !== 'done').map((r) => r.dueDate));
       const suite: TopicSuiteDTO = {
         suite: { id: run.suite.id, name: run.suite.name, prefix: run.suite.prefix },
         runs: list,
-        counts,
-        total: totalOf(counts),
-        state,
+        ...sumsOf(list),
         dueDate: due,
         overdue: list.some((r) => r.overdue),
       };
-      const group = groups.get(topic) ?? {
-        topic,
-        suites: [],
-        counts: emptyCounts(),
-        total: 0,
-        state: 'not_started' as const,
-      };
-      group.suites.push(suite);
-      group.counts = sumCounts(group.suites.map((s) => s.counts));
-      group.total = totalOf(group.counts);
-      group.state = stateOf(group.counts);
-      groups.set(topic, group);
+      const suitesOfTopic = [...(groups.get(topic)?.suites ?? []), suite];
+      groups.set(topic, { topic, suites: suitesOfTopic, ...sumsOf(suitesOfTopic) });
     }
 
     let suitesWithoutRuns: TopicsDTO['suitesWithoutRuns'] = [];
-    if (userId === undefined) {
-      const withRuns = new Set(runs.map((r) => r.suiteId));
+    let openRuns: TopicsDTO['openRuns'] = null;
+    if (seesTeam) {
       const suites = await db.suite.findMany({
-        where: { projectId: ctx.id, isArchived: false },
+        where: { projectId: ctx.id, isArchived: false, runs: { none: { plan: inRelease } } },
         orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
         select: { id: true, name: true, topic: true },
       });
-      suitesWithoutRuns = suites
-        .filter((s) => !withRuns.has(s.id))
-        .map((s) => ({ id: s.id, name: s.name, topic: topicOf(s) }));
+      suitesWithoutRuns = suites.map((s) => ({ id: s.id, name: s.name, topic: topicOf(s) }));
+      openRuns = await loadOpenRuns(
+        db,
+        planScopeSql({ projectId: ctx.id, ...(release && { releaseId: release.id }) }),
+      );
     }
 
     return {
@@ -210,6 +183,7 @@ export class TopicsService {
         topic,
         suites: [...suites].map(([id, name]) => ({ id, name })),
       })),
+      openRuns,
       suitesWithoutRuns,
     };
   }
@@ -232,6 +206,17 @@ export class TopicsService {
             select: { displayName: true },
           });
     const updated = await db.$transaction(async (tx) => {
+      await lockEditablePlan(tx, plan.id);
+      if (input.testerId === null) {
+        const current = await tx.testRun.findUniqueOrThrow({
+          where: { id: run.id },
+          select: { testerId: true, dueDate: true },
+        });
+        // Nobody holds the run: there is nothing to take back, only its due date can change.
+        if (current.testerId === null) {
+          return this.changeDueDate(tx, ctx, me, { run, plan, current, dueDate: input.dueDate });
+        }
+      }
       const r = await tx.testRun.update({
         where: { id: run.id },
         data: {
@@ -274,6 +259,68 @@ export class TopicsService {
     });
     return { runId: run.id, testerId: updated.testerId, dueDate: dateOnly(updated.dueDate) };
   }
+
+  /** New due date of a run (undefined = none sent); without a change nothing is saved or logged. */
+  private async changeDueDate(
+    tx: Db,
+    ctx: ProjectContext,
+    me: AuthUser,
+    {
+      run,
+      plan,
+      current,
+      dueDate,
+    }: {
+      run: { id: number; code: string };
+      plan: { docNo: string };
+      current: { testerId: number | null; dueDate: Date | null };
+      dueDate: AssignRunInput['dueDate'];
+    },
+  ): Promise<{ testerId: number | null; dueDate: Date | null }> {
+    if (dueDate === undefined || dueDate === dateOnly(current.dueDate)) return current;
+    const updated = await tx.testRun.update({
+      where: { id: run.id },
+      data: { dueDate: parseDateOnly(dueDate) },
+      select: { testerId: true, dueDate: true },
+    });
+    await this.activity.log(tx, {
+      projectId: ctx.id,
+      userId: me.id,
+      entityType: 'run',
+      entityId: run.id,
+      action: 'updated',
+      summary: `Changed the due date of run ${run.code} in ${plan.docNo}`,
+    });
+    return updated;
+  }
+}
+
+/** Results per run and the estimate of what is untested; with a person only their cases. */
+async function loadAggregates(
+  db: Db,
+  runIds: number[],
+  userId?: number,
+): Promise<Map<number, RunAggregate>> {
+  const aggregates = new Map<number, RunAggregate>();
+  if (runIds.length === 0) return aggregates;
+  // A person's cases: assigned to them, else in a run they test.
+  const mine =
+    userId === undefined
+      ? {}
+      : { OR: [{ assigneeId: userId }, { assigneeId: null, run: { testerId: userId } }] };
+  const rows = await db.runCase.groupBy({
+    by: ['runId', 'status'],
+    where: { runId: { in: runIds }, ...mine },
+    _count: { _all: true },
+    _sum: { estimateMinutes: true },
+  });
+  for (const row of rows) {
+    const agg = aggregates.get(row.runId) ?? { counts: emptyCounts(), minutes: 0 };
+    agg.counts[row.status as ResultStatus] = row._count._all;
+    if (row.status === 'untested') agg.minutes = row._sum.estimateMinutes ?? 0;
+    aggregates.set(row.runId, agg);
+  }
+  return aggregates;
 }
 
 function topicOf(suite: { name: string; topic: string | null }): string {

@@ -27,6 +27,8 @@ function groups() {
       suites: [makeTopicSuite({ runs: [late, free] }), makeTopicSuite({ runs: [fine] })],
       counts: emptyCounts(),
       total: 0,
+      runCounts: emptyCounts(),
+      runTotal: 0,
       state: 'in_progress' as const,
     },
   ];

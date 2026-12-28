@@ -9,8 +9,9 @@ import {
   type ResultStatus,
   type UserRef,
 } from '@tmt/shared';
-import { forbidden, unprocessable } from '../../common/errors/app.exception.js';
+import { forbidden } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
+import { loadProjectPerson } from '../../common/users/project-person.js';
 import { dateOnly, toUserRef } from '../../common/users/user-refs.js';
 import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -70,19 +71,13 @@ export class MyWorkService {
     };
   }
 
-  /** The signed-in user, or the project member asked for (managers and leads; 422 BAD_USER when not a member). */
+  /** The signed-in user, or the person asked for (managers and leads; `loadProjectPerson`). */
   private async person(ctx: ProjectContext, me: AuthUser, userId?: number): Promise<UserRef> {
     if (userId === undefined || userId === me.id) return toUserRef(me);
     if (!can(ctx.role, 'viewTeam')) {
       throw forbidden('Other people’s work is for managers and leads');
     }
-    const projectId = ctx.id;
-    const member = await this.prisma.db.projectMember.findUnique({
-      where: { projectId_userId: { projectId, userId } },
-      select: { user: { select: { id: true, username: true, displayName: true } } },
-    });
-    if (!member) throw unprocessable('BAD_USER', 'The person is not a member of this project');
-    return toUserRef(member.user);
+    return loadProjectPerson(this.prisma.db, ctx.id, userId);
   }
 
   /** Run cases of not-completed plans that are mine: assigned to me, else the run's tester is me. */

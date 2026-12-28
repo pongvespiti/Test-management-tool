@@ -38,6 +38,7 @@ import {
   type WorkloadAggregate,
 } from './report-compute.js';
 import { reopenReportOf, type ReopenDefect } from './reopens.js';
+import { loadRunLoad } from './run-load.js';
 import { summaryOf, type SummaryRun } from './summary.js';
 import { addDays, dayRange, localDate, startOfLocalDay } from './report-dates.js';
 
@@ -150,11 +151,12 @@ export class ReportsService {
       JOIN test_plans p ON p.id = r.plan_id
       WHERE ${planScopeSql(scope)} AND p.status <> 'completed'
       GROUP BY 1`;
+    const runs = await loadRunLoad(db, planScopeSql(scope));
     const users = await loadUserRefs(
       db,
-      rows.map((r) => r.userId),
+      [...rows, ...runs].map((r) => r.userId),
     );
-    return workloadRows(rows, users);
+    return workloadRows(rows, runs, users);
   }
 
   /** Defects by status/severity, open trend, open per assignee and the most affected cases. */

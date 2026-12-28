@@ -44,6 +44,7 @@ export * from './logic/defect-age';
 export * from './schemas/catalog';
 export * from './schemas/catalog-sets';
 export * from './schemas/catalog-change-points';
+export * from './logic/run-handout';
 export * from './logic/catalog/codes';
 export * from './logic/catalog/markets';
 export * from './logic/catalog/rights';

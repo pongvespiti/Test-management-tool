@@ -200,7 +200,9 @@ describe('topics', () => {
       200,
     );
     const tomNow = (await topics(tom, `?userId=${tomId}`)).topics[0]!.suites[0]!.runs[0]!;
-    expect(tomNow).toMatchObject({ total: 1, state: 'done' });
+    // His own case is done; the state is that of the whole run, where Ann's case is open.
+    expect(tomNow).toMatchObject({ total: 1, runTotal: 2, state: 'in_progress' });
+    expect(tomNow.counts.untested).toBe(0);
     const annNow = await topics(ann, `?userId=${annId}`);
     expect(annNow.topics[0]!.suites.map((s) => s.suite.name)).toEqual([
       'Adapter Model A',

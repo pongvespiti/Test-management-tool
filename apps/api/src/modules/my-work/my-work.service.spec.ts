@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { Prisma } from '@tmt/database';
-import { groupByMock, runCaseRow, unitConfig } from '../../../test/unit/fixtures.js';
+import { groupByMock, runCaseRow, unitConfig, userRow } from '../../../test/unit/fixtures.js';
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { MyWorkService } from './my-work.service.js';
@@ -180,13 +180,19 @@ describe('MyWorkService', () => {
   });
 
   it('shows the work of another member, and refuses people outside the project', async () => {
-    mock.db.projectMember.findUnique.mockResolvedValue({
-      user: { id: 8, username: 'ann', displayName: 'Ann' },
-    } as never);
+    mock.db.user.findFirst.mockResolvedValue(
+      userRow({ id: 8, username: 'ann', displayName: 'Ann' }),
+    );
     const r = await service.get(lead, me, { range: 'day', userId: 8 }, NOW);
     expect(r.user).toEqual({ id: 8, username: 'ann', displayName: 'Ann' });
-    expect(mock.db.projectMember.findUnique.mock.calls[0]![0]!.where).toEqual({
-      projectId_userId: { projectId: 10, userId: 8 },
+    // A member, or somebody with work in this project.
+    expect(mock.db.user.findFirst.mock.calls[0]![0]!.where).toEqual({
+      id: 8,
+      OR: [
+        { memberships: { some: { projectId: 10 } } },
+        { runsTested: { some: { plan: { projectId: 10 } } } },
+        { runCasesAssigned: { some: { run: { plan: { projectId: 10 } } } } },
+      ],
     });
     expect(mock.db.runCase.findMany.mock.calls[0]![0]!.where!.OR).toEqual([
       { assigneeId: 8 },
@@ -201,7 +207,7 @@ describe('MyWorkService', () => {
     });
     expect((await service.get(tester, me, { range: 'day', userId: 5 }, NOW)).user.id).toBe(5);
 
-    mock.db.projectMember.findUnique.mockResolvedValue(null);
+    mock.db.user.findFirst.mockResolvedValue(null);
     await expect(service.get(lead, me, { range: 'day', userId: 9 }, NOW)).rejects.toMatchObject({
       code: 'BAD_USER',
     });

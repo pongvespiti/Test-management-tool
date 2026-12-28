@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyCounts } from '@tmt/shared';
-import { earliest, isOverdue, stateOf, sumCounts } from './topics.compute.js';
+import { earliest, isOverdue, stateOf, sumCounts, sumsOf } from './topics.compute.js';
 
 const counts = (over: Partial<ReturnType<typeof emptyCounts>>) => ({ ...emptyCounts(), ...over });
 
@@ -20,6 +20,18 @@ describe('topics compute', () => {
     expect(isOverdue('2026-11-10', '2026-11-12', 'done')).toBe(false);
     expect(isOverdue('2026-11-12', '2026-11-12', 'in_progress')).toBe(false);
     expect(isOverdue(null, '2026-11-12', 'in_progress')).toBe(false);
+  });
+
+  it('sums own and whole counts apart; the state is that of the whole runs', () => {
+    const part = { counts: counts({ ok: 1 }), runCounts: counts({ ok: 1, untested: 2 }) };
+    expect(sumsOf([part, part])).toEqual({
+      counts: counts({ ok: 2 }),
+      total: 2,
+      runCounts: counts({ ok: 2, untested: 4 }),
+      runTotal: 6,
+      state: 'in_progress',
+    });
+    expect(sumsOf([])).toMatchObject({ total: 0, runTotal: 0, state: 'not_started' });
   });
 
   it('sums counts and picks the earliest date', () => {

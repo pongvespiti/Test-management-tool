@@ -1,4 +1,12 @@
-import { addCounts, emptyCounts, totalOf, type StatusCounts, type TopicState } from '@tmt/shared';
+import {
+  addCounts,
+  emptyCounts,
+  totalOf,
+  type StatusCounts,
+  type TopicRunDTO,
+  type TopicState,
+  type TopicSuiteDTO,
+} from '@tmt/shared';
 
 /** Not started = nothing recorded; done = nothing left untested; otherwise in progress. */
 export function stateOf(counts: StatusCounts): TopicState {
@@ -14,6 +22,23 @@ export function isOverdue(dueDate: string | null, today: string, state: TopicSta
 
 export function sumCounts(list: readonly StatusCounts[]): StatusCounts {
   return list.reduce((sum, c) => addCounts(sum, c), emptyCounts());
+}
+
+type Progress = Pick<TopicRunDTO, 'counts' | 'runCounts'>;
+
+/** Counts of a suite or a topic from its runs or suites; the state is that of the whole runs. */
+export function sumsOf(
+  parts: readonly Progress[],
+): Pick<TopicSuiteDTO, 'counts' | 'total' | 'runCounts' | 'runTotal' | 'state'> {
+  const counts = sumCounts(parts.map((p) => p.counts));
+  const runCounts = sumCounts(parts.map((p) => p.runCounts));
+  return {
+    counts,
+    total: totalOf(counts),
+    runCounts,
+    runTotal: totalOf(runCounts),
+    state: stateOf(runCounts),
+  };
 }
 
 /** Earliest of the due dates (ISO dates sort as text); null when there is none. */

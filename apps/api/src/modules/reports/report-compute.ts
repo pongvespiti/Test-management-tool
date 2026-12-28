@@ -28,6 +28,7 @@ import {
 } from '@tmt/shared';
 import { dateOnly, refOf } from '../../common/users/user-refs.js';
 import { localDate } from './report-dates.js';
+import type { RunLoad } from './run-load.js';
 
 export interface TrendRunCase {
   id: number;
@@ -279,12 +280,21 @@ export interface WorkloadAggregate {
   executedRecently: number;
 }
 
-/** Workload rows sorted by user name, unassigned last. */
+const NO_CASES = { runCases: 0, untested: 0, ng: 0, remainingMinutes: 0, executedRecently: 0 };
+
+/**
+ * Cases and runs per person, sorted by user name, unassigned last. Somebody who holds a run without
+ * a case of their own has a row too.
+ */
 export function workloadRows(
-  rows: readonly WorkloadAggregate[],
+  cases: readonly WorkloadAggregate[],
+  runs: readonly RunLoad[],
   users: Map<number, UserRef>,
 ): WorkloadRowDTO[] {
-  return rows
+  const casesOf = new Map(cases.map((r) => [r.userId, r]));
+  const runsOf = new Map(runs.map((r) => [r.userId, r]));
+  return [...new Set([...casesOf.keys(), ...runsOf.keys()])]
+    .map((userId) => ({ ...NO_CASES, ...casesOf.get(userId), userId }))
     .map((r): WorkloadRowDTO => ({
       user: refOf(users, r.userId),
       runCases: r.runCases,
@@ -293,6 +303,8 @@ export function workloadRows(
       ng: r.ng,
       remainingEstimateMinutes: r.remainingMinutes,
       executedLast7Days: r.executedRecently,
+      runs: runsOf.get(r.userId)?.runs ?? 0,
+      unfinishedRuns: runsOf.get(r.userId)?.unfinishedRuns ?? 0,
     }))
     .toSorted((a, b) => byName(a.user, b.user));
 }
