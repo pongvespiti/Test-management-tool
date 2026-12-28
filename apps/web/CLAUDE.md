@@ -163,7 +163,7 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
-## Product catalog (rounds 1 to 6a)
+## Product catalog (rounds 1 to 6)
 
 - Routes `/catalog` (`catalog-page.tsx`), `/catalog/functions` (`function-support-page.tsx`) and
   `/catalog/<id>` with `?tab=classes|status|server|history`, no tab = Functions (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
@@ -219,6 +219,12 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
     fresh data, not from the error. After a 409, Save stays off until Keep mine or Take theirs.
   - History: quick views in `history-views.ts`, words in `server-history-texts.ts`. History says what was stored
     ("On from 1.1.8"), never live or planned.
+  - Function support (round 6b): `matrix-server.ts` works out every value once for all models; `matrix-columns.ts` has
+    one layout for both kinds (a column has a `kind`; ids of server features start with `s`, those of functions are the
+    bare number as browsers stored them). A cell opens `matrix-server-panel.tsx` (edit panel, or `server-read-sheet.tsx`
+    for readers and for models without classes). The server columns follow only the filters Market and App version.
+  - Several models: `server-models-sheet.tsx` + `use-server-plan.ts`. It works on what it read when it opened; a refresh
+    behind it never replaces that. After a 409 Save waits for "Apply mine again", which renews the list.
 - Excel import (round 3b): `/catalog/import` and `/catalog/imports` (`?import=<id>` = one of them) in
   `features/catalog/import`; services in `services/catalog-imports.ts`. `use-catalog-import.ts` holds
   the file, the preview and the answers. The server keeps no file: every preview and Confirm sends it
@@ -237,7 +243,8 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and
   `RetiredPill`. Thai in `lib/i18n/th/catalog.ts` (`New|market`, `Added|history` …).
 - Ticked models of Function support (`use-model-selection.ts`, `matrix-selection-bar.tsx`): everybody
-  who may read can tick and compare, only editors see Set app support and Edit spec. Kept in `sessionStorage` per user id.
+  who may read can tick and compare, only editors see Set app support and Edit spec, and
+  people with `editServerFeatures` see Set server feature. Kept in `sessionStorage` per user id.
 - Compare (round 4) in `features/catalog/compare`; no API route of its own, both pages read
   `useCatalogFunctionMatrix()`. The rules are in `@tmt/shared` (`groupByIndoorSw`, `compareSpecs`).
   - `/catalog/compare` (`compare-page.tsx`, `compare-units-*`): group and compare first, filter after,
