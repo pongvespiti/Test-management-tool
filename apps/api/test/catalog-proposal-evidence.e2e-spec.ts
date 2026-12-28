@@ -3,7 +3,12 @@
  * history, in every state, and after the run, its plan or its project is gone. And who is told.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import type { CatalogHistoryEntryDTO, CatalogProposalDTO, NotificationListDTO } from '@tmt/shared';
+import {
+  renderMessage,
+  type CatalogHistoryEntryDTO,
+  type CatalogProposalDTO,
+  type NotificationListDTO,
+} from '@tmt/shared';
 import { loadCatalogRevision } from '../src/modules/catalog/catalog-import.queries.js';
 import {
   HIDDEN,
@@ -64,7 +69,9 @@ async function answers(who: Client, proposalIds: number[]): Promise<Record<strin
   const read = async (url: string) => expectBody<unknown>(await who.get(url), 200);
   const out: Record<string, unknown> = {
     list: await read(PROPOSALS),
+    models: await read('/catalog/models'),
     model: await read(`/catalog/models/${modelId}`),
+    set: await read(`/catalog/configurations/${(await c.cls(cls)).currentSet!.id}`),
     history: await read(`/catalog/history?modelId=${modelId}`),
   };
   for (const id of proposalIds) out[`request ${id}`] = await read(`${PROPOSALS}/${id}`);
@@ -84,6 +91,32 @@ describe('what the answers hold', () => {
       expect(await leaks(who, all)).toEqual(SENT.toSorted());
     for (const who of [c.other.othertester, c.as.outsider, c.as.serverteam])
       expect(await leaks(who, all)).toEqual([]);
+  });
+
+  it('is not stored in the history or the activity log, and no search finds it', async () => {
+    const { ids: all } = await everyState();
+    const { db } = c.t.prisma;
+    const catalog = { entityType: { startsWith: 'catalog' } };
+    const lines = await db.activityLog.findMany({ where: catalog });
+    expect(lines.length).toBeGreaterThan(all.length);
+    expect(shownOf([await db.catalogChange.findMany(), lines])).toEqual([]);
+    for (const hidden of Object.values(HIDDEN)) {
+      const found = await c.list(`q=${encodeURIComponent(hidden)}`, c.other.othertester);
+      expect(found).toMatchObject({ total: 0, counts: { waiting: 0, decided: 0 } });
+    }
+  });
+
+  it('is not in a refusal: a stale request names who changed the set, not who asked', async () => {
+    await everyState();
+    const oth = await c.t.prisma.db.project.findFirstOrThrow({ where: { key: 'OTH' } });
+    const runId = await c.addRun('RUN-STALE', '2026-05-20', oth.id);
+    const body = await c.sendBody(cls, runId, { kind: 'new_configuration', ids: OTHER });
+    const stale = await c.other.othertester.post(PROPOSALS, { ...body, currentPeriodId: null });
+    expect(stale.status).toBe(409);
+    expect(stale.body).toMatchObject({
+      error: { details: { changedBy: { username: 'lead' } } },
+    });
+    expect(shownOf(stale.body)).toEqual([]);
   });
 
   it('says that the sender is hidden, who approved or rejected, and not who withdrew', async () => {
@@ -294,6 +327,33 @@ describe('notifications', () => {
     await c.t.prisma.db.notification.deleteMany();
     await c.as.lead.post(`${PROPOSALS}/${next.id}/withdraw`);
     expect(await told()).toEqual([]);
+  });
+
+  it('are in both languages', async () => {
+    const { id } = await sendAsTester();
+    await c.reject(id);
+    const thai = async (who: Client) => renderMessage((await inbox(who))[0]!.message!.title, 'th');
+    expect(await thai(c.as.lead)).toBe(`${HIDDEN.sender} ส่งขออนุมัติ: ACU25X แก้เลขที่ผิด`);
+    expect(await thai(c.as.tester)).toBe('Lead ปฏิเสธคำขอของ ACU25X: แก้เลขที่ผิด');
+  });
+
+  it('reach a sender who left the project, without naming it', async () => {
+    const { db } = c.t.prisma;
+    const { id } = await sendAsTester();
+    await db.notification.deleteMany();
+    const where = { projectId_userId: { projectId: c.projectId, userId: c.userId.tester } };
+    await db.projectMember.delete({ where });
+    try {
+      await c.reject(id);
+      const rows = await db.notification.findMany();
+      expect(rows).toMatchObject([
+        { userId: c.userId.tester, projectId: null, kind: 'catalog_proposal_decided' },
+      ]);
+      expect(shownOf(rows)).toEqual(['reason']);
+    } finally {
+      const data = { projectId: c.projectId, userId: c.userId.tester, role: 'tester' as const };
+      await db.projectMember.create({ data });
+    }
   });
 
   it('do not reach an account that was switched off', async () => {
