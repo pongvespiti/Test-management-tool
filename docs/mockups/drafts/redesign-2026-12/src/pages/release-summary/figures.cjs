@@ -152,6 +152,7 @@ const latest = (runs, defects) => {
   });
 };
 
+// A case with several defects would need all of them retested; the sample data has one defect per case.
 /**
  * One release. The gate always covers the whole release; `build` narrows only what stands below it.
  */
@@ -213,16 +214,53 @@ const figures = (release, { build = null, running = false } = {}) => {
       rejected: D.defectsIn([release]).filter((d) => !COUNTED(d)).length,
     },
   };
-  prove(f, tree, defects, all, rows);
+  prove(f, tree, defects, all, rows, allRuns);
   return f;
 };
 
 /** Stops the picture when two places of a page would show different numbers. */
-function prove(f, tree, defects, all, rows) {
+function prove(f, tree, defects, all, rows, recorded) {
   const same = (what, a, b) => {
     if (a !== b) throw new Error(`release summary ${f.release.id}: ${what} ${a} is not ${b}`);
   };
   const add = (rowsOf, k) => rowsOf.reduce((n, r) => n + r[k], 0);
+  if (!f.build) {
+    same(
+      'NG per topic',
+      add(
+        tree.map((g) => g.counts),
+        'ng',
+      ),
+      f.whole.counts.ng,
+    );
+    tree.forEach((g) => {
+      same(
+        `NG in ${g.topic.id}`,
+        add(
+          g.subs.map((s) => s.counts),
+          'ng',
+        ),
+        g.counts.ng,
+      );
+      g.subs.forEach((s) =>
+        same(
+          `NG in ${g.topic.id} sections`,
+          add(
+            s.sections.map((k) => k.counts),
+            'ng',
+          ),
+          s.counts.ng,
+        ),
+      );
+    });
+  }
+  const cleared = new Set(
+    all
+      .filter((d) => d.status === 'closed' && d.runId)
+      .filter((d) => recorded.find((r) => r.id === d.runId).cases[d.caseIndex].status === 'ng')
+      .map((d) => `${d.runId}:${d.caseIndex}`),
+  );
+  same('NG cleared by a retest', f.cleared, cleared.size);
   same('found per build', add(f.builds, 'found') + f.defects.noBuild, f.defects.found);
   same('last still open', rows.at(-1).stillOpen, all.filter((d) => d.isOpen).length);
   same('tested per build', add(f.builds, 'tested'), f.sum.tested);

@@ -7,6 +7,7 @@ module.exports = {
   prevDefect: ['Defect ก่อนหน้า (K)', 'Previous defect (K)'],
   nextDefect: ['Defect ถัดไป (J)', 'Next defect (J)'],
   openedFor: ['แจ้งมาแล้ว {n} วัน', ['Reported {n} day ago', 'Reported {n} days ago']],
+  tookNone: ['ปิดเรื่องในวันเดียวกัน', 'Ended the same day'],
   tookDays: ['ใช้เวลา {n} วัน', ['Took {n} day', 'Took {n} days']],
   prio: ['สำคัญ', 'Priority'],
   // next step
@@ -96,8 +97,8 @@ module.exports = {
     en: 'In this release the card shows whole numbers. See the requirement of the room card',
   },
   nx_rejected: [
-    '{who} ปฏิเสธเมื่อ {date} ดูเหตุผลในประวัติด้านล่าง ถ้าไม่เห็นด้วยให้เปิดซ้ำพร้อมเหตุผล',
-    '{who} rejected it on {date}. The reason is in the history below. Reopen it with a reason if you do not agree',
+    '{who} ปฏิเสธเมื่อ {date}: “{why}” ถ้าไม่เห็นด้วยให้เปิดซ้ำพร้อมเหตุผล',
+    '{who} rejected it on {date}: “{why}”. Reopen it with a reason if you do not agree',
   ],
   fixTitle: ['การแก้ไข', 'The fix'],
   fixRound: ['ครั้งที่ {n}', 'Round {n}'],

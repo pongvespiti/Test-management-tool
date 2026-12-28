@@ -15,7 +15,7 @@ module.exports = (ui, D) => {
   const place = ({ view, n, of }) =>
     `<div class="back"><a>${icon('ArrowLeft', 15)}${t('backTo', { view, n: of })}</a><span class="sp"></span><span class="muted sm num">${t('placeOf', { n, of })}</span>${ui.iconButton('ChevronUp', t('prevDefect'), { kind: 'outline' })}${ui.iconButton('ChevronDown', t('nextDefect'), { kind: 'outline' })}</div>`;
   const head = (d, { canEdit = true } = {}) =>
-    `<header class="dhead"><div style="flex:1;min-width:0"><div class="dmeta"><span class="mono link" style="font-size:14px">${d.key}</span>${ui.defectState(d.status)}${ui.severity(d.severity)}<span class="muted">${t('prio')} ${ui.priority(d.priority)}</span><span class="muted">${d.isOpen ? t('openedFor', { n: d.age }) : t('tookDays', { n: d.age })}</span>${ui.releaseChip(d.release)}<span class="hide-phone muted">${D.topicOf(d.topic).id} ${D.topicOf(d.topic).name}</span></div><h1>${x(d.title)}</h1></div><div class="only-phone">${ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline' })}</div><div class="row hide-phone">${ui.iconButton('Link', t('copyLink'), { kind: 'outline', size: '' })}${canEdit ? ui.button(t('editDefect'), { icon: 'Pencil' }) + ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline', size: '' }) : ''}</div></header>`;
+    `<header class="dhead"><div style="flex:1;min-width:0"><div class="dmeta"><span class="mono link" style="font-size:14px">${d.key}</span>${ui.defectState(d.status)}${ui.severity(d.severity)}<span class="muted">${t('prio')} ${ui.priority(d.priority)}</span><span class="muted">${d.isOpen ? t('openedFor', { n: d.age }) : d.age ? t('tookDays', { n: d.age }) : t('tookNone')}</span>${ui.releaseChip(d.release)}<span class="hide-phone muted">${D.topicOf(d.topic).id} ${D.topicOf(d.topic).name}</span></div><h1>${x(d.title)}</h1></div><div class="only-phone">${ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline' })}</div><div class="row hide-phone">${ui.iconButton('Link', t('copyLink'), { kind: 'outline', size: '' })}${canEdit ? ui.button(t('editDefect'), { icon: 'Pencil' }) + ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline', size: '' }) : ''}</div></header>`;
 
   const path = (d) => {
     const dates = {};
@@ -51,6 +51,7 @@ module.exports = (ui, D) => {
         b: d.fixedBuild ?? '',
         date: ui.date(d.changedAt),
         who: D.personOf(d.history.at(-1).by).name,
+        why: d.history.at(-1).note ? ui.x(d.history.at(-1).note) : '',
       });
     const state = !turn
       ? ui.pill(t('nxNobody'), 'green', { icon: 'Check' })
@@ -59,7 +60,9 @@ module.exports = (ui, D) => {
         : ui.pill(t('nxWait', { who }), 'gray');
     const main =
       button ??
-      (step.act && !reader ? ui.button(t(step.act), { kind: mine ? 'primary' : 'outline' }) : '');
+      (step.act && !reader
+        ? ui.button(t(step.act), { kind: mine && d.status !== 'rejected' ? 'primary' : 'outline' })
+        : '');
     const phoneStep =
       R.indexOf(d.status) < 0
         ? ''

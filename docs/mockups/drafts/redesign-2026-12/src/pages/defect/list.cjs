@@ -19,7 +19,7 @@ module.exports = (ui, D, B) => {
       : `<span class="xs muted nw">${t('noBuildSince')}</span>`;
   };
   const row = (d, extra = '') =>
-    `<li class="${d.id === picked ? 'on' : ''}">${ui.dot(ui.SEVERITY_DOT[d.severity])}<span class="col" style="gap:0;flex:1 1 200px"><b class="cut" title="${ui.esc(x(d.title))}">${x(d.title)}</b><span class="xs muted cut" title="${from(d)}"><span class="mono" style="font-size:12px">${d.key}</span> · ${t(d.severity)} · ${d.release ?? t('noRelease')} · ${from(d)}</span></span>${extra}${age(d)}</li>`;
+    `<li class="${d.id === picked ? 'on' : ''}">${ui.dot(ui.SEVERITY_DOT[d.severity])}<span class="col" style="gap:0;flex:1 1 200px"><b class="cut" title="${ui.esc(x(d.title))}">${x(d.title)}</b><span class="xs muted"><span class="mono" style="font-size:12px">${d.key}</span> · ${t(d.severity)} · ${d.release ?? t('noRelease')} · ${from(d)}</span></span>${extra}${age(d)}</li>`;
   const queue = (user) =>
     R.waiting(B.inList(user).all, D.personOf(user))
       .map(

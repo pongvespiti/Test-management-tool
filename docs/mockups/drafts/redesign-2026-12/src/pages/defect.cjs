@@ -133,8 +133,9 @@ const states = {
       ],
     }),
   ),
-  saved: detail('closed', 'tA', ({ ui, D, d }) => ({
-    place: { view: ui.t('notClosed'), ...openAt(D) },
+  // the view it was opened from stays, with the place it had there, until the person goes back
+  saved: detail('closed', 'tA', ({ ui, B, d }) => ({
+    place: { view: ui.t('waitingMe'), ...mineAt(B, 'tA', 'ready_for_verification') },
     overlay: ui.toast(ui.t('closedToast', { key: d.key })),
   })),
   rejected: detail(
@@ -145,6 +146,7 @@ const states = {
       ...d,
       status: 'rejected',
       isOpen: false,
+      age: 0,
       changedAt: '2026-12-22 11:20',
       history: [
         ...d.history,

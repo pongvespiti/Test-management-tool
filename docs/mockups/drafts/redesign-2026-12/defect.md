@@ -105,7 +105,7 @@ Counts are read from the pictures and the described flow, not measured with peop
 From top to bottom:
 
 1. **Way back**: "Defects · Not closed 36", then "12 of 36" with up and down.
-2. **Head**: key, state, severity, priority, age, release, topic, title. Buttons: copy link, Edit (outline, no longer blue), more (Delete, for the lead).
+2. **Head**: key, state, severity, priority, age, release, topic, title. Buttons: copy link, "แก้ข้อมูล Defect" (outline, no longer blue), more (Delete, for the lead).
 3. **Band**: path with dates, turn, sentence, main button, "Other steps".
 4. **What failed**: step n of m, expected beside actual with picture, words, how often seen and origin; steps; more evidence.
 5. **Fix**: appears from Resolved on, one block per round, newest open, older folded.
@@ -153,7 +153,7 @@ If the reporter has left or cannot write in the project, the turn goes to the le
 | Add file or Ctrl+V     | Same types and size limits as today; paste works when no text field has focus                                                                                                     | Card with progress, then who and when                                         | Card stays red with reason, Try again and Remove                                          |
 | Comment                | Ctrl+Enter or button; mention as today                                                                                                                                            | Appears on top of the list                                                    | Text stays in the box                                                                     |
 | Up / down, K / J       | Neighbour in the view the page was opened from; keys do nothing while typing                                                                                                      | Band and title change, focus on the title                                     | At the end the button is disabled                                                         |
-| Back link              | Same view, filters and sort, with this row selected                                                                                                                               | Scrolls to the row                                                            | Opened from a link: goes to "Not closed", no "n of N"                                     |
+| Back link              | Same view, filters and sort, with this row selected; "n of N" stays as it was on opening, also after the defect left the view                                                     | Scrolls to the row                                                            | Opened from a link: goes to "Not closed", no "n of N"                                     |
 | Edit                   | Today's form, with the same groups as the report form; also cause and modify point after Resolved                                                                                 | Old and new value in the history                                              | On a conflict each differing field shows both values                                      |
 | Delete (lead)          | Confirm with key and title, says that comments and evidence go too                                                                                                                | Back to the list with toast                                                   | Dialog stays                                                                              |
 
@@ -286,7 +286,7 @@ The counting rule (question 1) is decided before step 3, which stores what it co
 
 ## 14. Reviews of 2026-12-28
 
-Repaired: steps shown while retesting; retest stores build, unit and number of tries; "cannot test yet"; "edit" and "fix" have different buttons; the conflict message shows who, what and why, and offers a comment; duplicate warning on every width; severity under the title on a phone; critical group on top; state and assignee in rows; build hint; "เปิดซ้ำ"; "OK หายแล้ว"; Undo after OK; old texts, counter, comment and edit rights of A24-F4; send without a build; sent-back line with the earlier date; lists, rejected and slim bar drawn; 40 px controls on phones (measured on the retest, form and list pages: no button or field below 40 px).
+Repaired: steps shown while retesting; retest stores build, unit and number of tries; "cannot test yet"; "edit" and "fix" have different buttons; the conflict message shows who, what and why, and offers a comment; duplicate warning on every width; severity under the title on a phone; critical group on top; state and assignee in rows; build hint; "เปิดซ้ำ"; "OK หายแล้ว"; Undo after OK; old texts, counter, comment and edit rights of A24-F4; send without a build; sent-back line with the earlier date; lists, rejected and slim bar drawn; 40 px controls on phones (measured on the retest, form, duplicate and list pages: no button, field or tick-box press area below 40 px).
 
 Partly or not followed:
 

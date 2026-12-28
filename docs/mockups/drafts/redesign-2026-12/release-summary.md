@@ -216,19 +216,20 @@ One axis per chart, the limit as a dashed line with its name. The pass rate axis
 
 ## 7. Where today's information went
 
-| Today                                            | A                                                       | B                              |
-| ------------------------------------------------ | ------------------------------------------------------- | ------------------------------ |
-| Quality gate panel                               | Verdict and criteria                                    | Verdict line and tiles         |
-| Figure "Test progress" with OK, NG, blocked      | Tested row; counts in the head of the results table     | the same                       |
-| Figure "Open Critical / Major"                   | Two criteria                                            | Two tiles                      |
-| Figure "Defects found", in n builds, not counted | Head of "Trend per build"; "Not counted" shows how many | Head of "Per build"; the same  |
-| Figure "Closure rate"                            | Head of "Trend per build", per build in the table       | the same                       |
-| Chart: new defects by severity and still open    | Open defects as a chart; by severity under **Table**    | Chart row per build            |
-| Where defects come from                          | Column "Defects open / all" in the results table        | Own card and the same column   |
-| Not linked, without a build                      | Foot of the results table; head of the trend            | Card head; head of "Per build" |
-| Per build table                                  | Trend, **Table**                                        | Per build, **Table**           |
-| Builds, Not counted                              | Filter line, plus Plan                                  | the same                       |
-| Print, Excel, Set in Settings                    | Same place; "Set criteria"                              | the same                       |
+| Today                                                     | A                                                                                                                                     | B                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Quality gate panel                                        | Verdict and criteria                                                                                                                  | Verdict line and tiles         |
+| Figure "Test progress" with OK, NG, blocked               | Tested row; counts in the head of the results table                                                                                   | the same                       |
+| Figure "Open Critical / Major"                            | Two criteria                                                                                                                          | Two tiles                      |
+| Figure "Defects found", in n builds, not counted          | Head of "Trend per build"; the rejected count in the filter line                                                                      | Head of "Per build"; the same  |
+| Figure "Closure rate"                                     | Head of "Trend per build", per build in the table                                                                                     | the same                       |
+| Chart: new defects by severity and still open             | Open defects as a chart; by severity under **Table**                                                                                  | Chart row per build            |
+| Where defects come from                                   | Column "Defects open / all" in the results table                                                                                      | Own card and the same column   |
+| Not linked, without a build                               | Foot of the results table; head of the trend                                                                                          | Card head; head of "Per build" |
+| Per build table                                           | Trend, **Table**                                                                                                                      | Per build, **Table**           |
+| Builds filter                                             | Filter line, plus Plan                                                                                                                | the same                       |
+| "Not counted" tick list (leave states out of the figures) | **Removed.** Only rejected defects are left out, and the filter line says how many. Leaving out open states could turn the gate green | the same                       |
+| Print, Excel, Set in Settings                             | Same place; "Set criteria"                                                                                                            | the same                       |
 
 New: gap per criterion, results by topic / sub topic / section, plan filter, time of the figures, sheet to sign. Only in A: steps, blocking defects by name, cases left by sub topic.
 
