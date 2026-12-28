@@ -104,8 +104,10 @@ export const TH_CATALOG_APP_SUPPORT: Readonly<Record<string, string>> = {
   'Save {changes}': 'บันทึก {changes}',
   'Plan of {models} saved.': 'บันทึกแผนของ {models}แล้ว',
   '{value} ({name}, {date})': '{value} ({name}, {date})',
-  'Left out, because retired or deleted meanwhile: {codes}. Check the list and save again.':
-    'นำออกจากรายการแล้ว เพราะถูกเลิกใช้หรือถูกลบไปแล้ว: {codes} ให้ตรวจรายการแล้วบันทึกอีกครั้ง',
+  'Left out, because retired or deleted meanwhile: {codes}.':
+    'นำออกจากรายการแล้ว เพราะถูกเลิกใช้หรือถูกลบไปแล้ว: {codes}',
+  'Check the list, then save again.': 'ให้ตรวจรายการแล้วบันทึกอีกครั้ง',
+  'None of the chosen models is in use any more.': 'รุ่นที่เลือกไว้ไม่มีรุ่นใดใช้อยู่แล้ว',
   'The list shows what is there now. Check it, then save again.':
     'รายการแสดงค่าล่าสุดแล้ว ให้ตรวจแล้วบันทึกอีกครั้ง',
 

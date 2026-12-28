@@ -1,5 +1,7 @@
 import {
   CATALOG_QUICK_VIEWS,
+  compareCatalogCodes,
+  compareCatalogText,
   DEFAULT_CATALOG_MODEL_FILTER,
   type CatalogAppChoice,
   type CatalogMarketStatus,
@@ -71,8 +73,6 @@ export function catalogSortOf(params: URLSearchParams): CatalogSort | null {
   return by ? { by, dir: params.get('dir') === 'desc' ? 'desc' : 'asc' } : null;
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
-
 /** Sorted copy; without a choice by code. Equal rows stay in the order of their codes. */
 export function sortCatalogModels(
   models: readonly CatalogModelDTO[],
@@ -82,14 +82,14 @@ export function sortCatalogModels(
   const compare: Record<CatalogSortColumn, (a: CatalogModelDTO, b: CatalogModelDTO) => number> = {
     code: () => 0,
     status: (a, b) => statuses.indexOf(a.marketStatus) - statuses.indexOf(b.marketStatus),
-    gen: (a, b) => byText(a.gen, b.gen),
-    ref: (a, b) => byText(a.refNo, b.refNo),
+    gen: (a, b) => compareCatalogText(a.gen, b.gen),
+    ref: (a, b) => compareCatalogText(a.refNo, b.refNo),
   };
   const column = compare[sort?.by ?? 'code'];
   const sign = sort?.dir === 'desc' ? -1 : 1;
   return [...models].sort((a, b) => {
     const main = column(a, b);
     if (main !== 0) return sign * main;
-    return (sort?.by === 'code' ? sign : 1) * byText(a.code, b.code);
+    return (sort?.by === 'code' ? sign : 1) * compareCatalogCodes(a, b);
   });
 }

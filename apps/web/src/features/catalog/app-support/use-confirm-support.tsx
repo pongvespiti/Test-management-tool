@@ -1,5 +1,5 @@
 import type { CatalogModelDTO, CatalogStaleAppSupportDTO } from '@tmt/shared';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { formatDateTime, pluralize } from '@/lib/format';
 import { useT, type TFunction } from '@/lib/i18n';
@@ -19,6 +19,9 @@ export function useConfirmSupport() {
   const t = useT();
   const { mutateAsync: save } = useSetAppSupport();
   const loadModels = useLoadCatalogModels();
+  // Back can take the page away under the question; it must not confirm anything from the next one.
+  const takeAway = useRef<(() => void) | null>(null);
+  useEffect(() => () => takeAway.current?.(), []);
   return useCallback(
     (models: readonly ConfirmModel[]) => {
       const [first] = models;
@@ -27,7 +30,7 @@ export function useConfirmSupport() {
       const one = models.length === 1;
       const { code } = first;
       const what = one ? code : pluralize(models.length, 'model');
-      confirmAction({
+      takeAway.current = confirmAction({
         title: t('Confirm support for {code}?', { code: what }),
         message: one ? (
           t('The app supports {code} since {version}.', { code, version: version.name })

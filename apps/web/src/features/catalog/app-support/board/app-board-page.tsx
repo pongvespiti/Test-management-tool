@@ -7,6 +7,7 @@ import {
   type CatalogModelDTO,
 } from '@tmt/shared';
 import { CalendarRange, ListOrdered } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
@@ -17,6 +18,7 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 import { useModalTarget } from '@/hooks/use-modal-target';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { routes } from '@/lib/routes';
 import { useAppVersions } from '@/services/app-versions';
 import { useCatalogModels } from '@/services/catalog';
 import { useOptions } from '@/services/options';
@@ -114,7 +116,18 @@ function BoardCard({
         <EmptyState
           icon={ICON}
           title="No AC models yet"
-          description={t('A lead or manager adds the models.')}
+          description={
+            canEdit
+              ? t('Add the first model. Every project can then use it.')
+              : t('A lead or manager adds the models.')
+          }
+          action={
+            canEdit && (
+              <Button asChild variant="outline">
+                <Link href={routes.catalog}>{t('AC models')}</Link>
+              </Button>
+            )
+          }
         />
       </Card>
     );
@@ -155,7 +168,7 @@ function BoardCard({
         {t('{shown} of {models}', { shown: found, models: pluralize(inUse.length, 'model') })}
       </p>
       {opened && target && <AppPlanSheet key={key} model={target} onClose={close} />}
-      {bulkOpen && <AppPlanModelsSheet modelIds={selected.map((m) => m.id)} onClose={bulk.close} />}
+      {bulkOpen && <AppPlanModelsSheet chosen={selected} onClose={bulk.close} />}
     </Card>
   );
 }

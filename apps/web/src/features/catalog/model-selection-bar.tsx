@@ -24,7 +24,7 @@ export function ModelSelectionBar({
     <div
       role="region"
       aria-label={t('Selected rows')}
-      className="flex min-h-12 flex-none flex-wrap items-center gap-3 border-t border-[#c5d2f6] bg-accent px-4 py-1.5 text-sm text-accent-foreground"
+      className="flex min-h-12 flex-none flex-wrap items-center gap-3 border-t border-primary/25 bg-accent px-4 py-1.5 text-sm text-accent-foreground"
     >
       <b role="status" className="font-semibold">
         {t('{models} selected', { models: pluralize(count, 'model') })}

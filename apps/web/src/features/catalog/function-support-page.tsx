@@ -277,12 +277,7 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
         total={data.models.length}
         byId={showFound}
       />
-      {planning && (
-        <AppPlanModelsSheet
-          modelIds={selection.selected.map((m) => m.id)}
-          onClose={appPlan.close}
-        />
-      )}
+      {planning && <AppPlanModelsSheet chosen={selection.selected} onClose={appPlan.close} />}
       {editing && limits && (
         <BulkSpecSheet
           initial={() => takeSnapshot(selection.selected, data.functions)}

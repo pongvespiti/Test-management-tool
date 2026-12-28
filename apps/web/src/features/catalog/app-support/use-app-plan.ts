@@ -9,7 +9,7 @@ import {
 import { useState } from 'react';
 import { useCloseGuard, type CloseRef } from '@/hooks/use-close-guard';
 import { pluralize } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useT, type TFunction } from '@/lib/i18n';
 import { notifySuccess, notifyWarning } from '@/lib/notify';
 import { useAppVersions } from '@/services/app-versions';
 import { useLoadCatalogModels, useSetAppSupport } from '@/services/catalog';
@@ -29,7 +29,11 @@ export interface PlanConflict {
   newest: readonly PlanModel[] | null;
 }
 
-const codesOf = (models: readonly PlanModel[]) => models.map((m) => m.code).join(', ');
+const codesOf = (models: readonly Pick<PlanModel, 'code'>[]) =>
+  models.map((m) => m.code).join(', ');
+
+const leftOutText = (gone: readonly Pick<PlanModel, 'code'>[], t: TFunction) =>
+  t('Left out, because retired or deleted meanwhile: {codes}.', { codes: codesOf(gone) });
 
 /**
  * The state of the change plan panel, for one model or several with one target. It keeps the models
@@ -38,12 +42,15 @@ const codesOf = (models: readonly PlanModel[]) => models.map((m) => m.code).join
  */
 export function useAppPlan({
   opened,
+  gone = [],
   several = false,
   onClose,
   closeRef,
 }: {
   /** As they are when the panel opens; read once. */
   opened: readonly PlanModel[];
+  /** Chosen, but not in use any more when the panel opened: named at once. */
+  gone?: readonly Pick<PlanModel, 'code'>[];
   /**
    * The panel shows the effect on each of its models: nothing is sent that it has not shown, and a
    * model that is gone meanwhile is left out of the list.
@@ -63,7 +70,9 @@ export function useAppPlan({
   const [choice, setChoice] = useState('');
   const [reason, setReason] = useState('');
   const [conflict, setConflict] = useState<PlanConflict | null>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(() =>
+    gone.length > 0 ? leftOutText(gone, t) : null,
+  );
   const [failure, setFailure] = useState<unknown>(null);
   // Taken once, when the list first arrives; after that only a refused save replaces it.
   if (!versions && versionList.data && !versionList.isFetching) setVersions(versionList.data);
@@ -74,14 +83,16 @@ export function useAppPlan({
     return versions && statuses ? planChoices(statesOf(list), versions, statuses) : [];
   };
   const changingIn = (list: readonly PlanModel[], picked: PlanChoice) =>
-    statesOf(list).filter((s) => appSupportChange(s, picked.state).kind !== 'unchanged').length;
+    list.filter(
+      (m) => appSupportChange(supportState(m.appSupport), picked.state).kind !== 'unchanged',
+    );
   const lacksReason = (list: readonly PlanModel[], picked: PlanChoice) =>
     appSupportNeedsReason(statesOf(list), picked.state) && !reason.trim();
 
   const choices = choicesFor(models);
   // A choice that is not offered any more is not chosen.
   const picked = choices.find((c) => c.value === choice);
-  const changing = picked ? changingIn(models, picked) : 0;
+  const changing = picked ? changingIn(models, picked).length : 0;
   const requestClose = useCloseGuard({
     changed: changing > 0 || reason.trim() !== '',
     saving: save.isPending,
@@ -113,14 +124,7 @@ export function useAppPlan({
       const gone = list.filter((m) => !inUse.has(m.id));
       if (gone.length === 0) return setFailure(error);
       setModels(list.filter((m) => inUse.has(m.id)));
-      setRefusal(
-        t(
-          'Left out, because retired or deleted meanwhile: {codes}. Check the list and save again.',
-          {
-            codes: codesOf(gone),
-          },
-        ),
-      );
+      setRefusal(`${leftOutText(gone, t)} ${t('Check the list, then save again.')}`);
     } catch (loadError) {
       setFailure(loadError);
     }
@@ -136,10 +140,12 @@ export function useAppPlan({
         versionId: target.state?.versionId ?? null,
         reason: reason.trim() || undefined,
       });
+      // Those that were there already were sent, but are not saved.
+      const saved = changingIn(list, target);
       notifySuccess(
-        list.length === 1
-          ? t('{code} saved.', { code: list[0]!.code })
-          : t('Plan of {models} saved.', { models: pluralize(list.length, 'model') }),
+        saved.length === 1
+          ? t('{code} saved.', { code: saved[0]!.code })
+          : t('Plan of {models} saved.', { models: pluralize(saved.length, 'model') }),
       );
       onClose();
     } catch (error) {
@@ -170,7 +176,7 @@ export function useAppPlan({
     setConflict(null);
     const target = choicesFor(next).find((c) => c.value === choice);
     if (!target) return setRefusal(t('Your choice is not offered any more. Choose again.'));
-    if (changingIn(next, target) === 0) {
+    if (changingIn(next, target).length === 0) {
       // Somebody else saved the same: close, but say that the typed reason went nowhere.
       notifyWarning(
         t('{codes}: already as you chose. Nothing of yours was saved.', {

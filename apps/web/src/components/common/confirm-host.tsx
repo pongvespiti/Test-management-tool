@@ -31,10 +31,16 @@ let current: ConfirmRequest | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-/** Opens a confirmation dialog; `onConfirm` runs only after the user confirms. */
-export function confirmAction(request: ConfirmRequest): void {
+/**
+ * Opens a confirmation dialog; `onConfirm` runs only after the user confirms. Returns what takes
+ * this question away again, for a page that may go away under it; a later question stays.
+ */
+export function confirmAction(request: ConfirmRequest): () => void {
   current = request;
   emit();
+  return () => {
+    if (current === request) closeConfirm();
+  };
 }
 
 /** "run R-1" → the kind of thing ("run") in the language in use, then its name as written. */

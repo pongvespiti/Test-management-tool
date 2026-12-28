@@ -155,6 +155,14 @@ describe('App support plan', () => {
     expect(screen.getByRole('button', { name: 'App versions' })).toBeInTheDocument();
   });
 
+  it('leads an editor to AC models while there is no model', async () => {
+    open({ api: { 'GET /catalog/models': [RETIRED] } });
+    expect(
+      await screen.findByText('Add the first model. Every project can then use it.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'AC models' })).toHaveAttribute('href', '/catalog');
+  });
+
   it('opens the change panel of a card, also from the menu in Supported', async () => {
     const { user } = open();
     await user.click(await screen.findByRole('button', { name: 'Choose version for ACW**J' }));
@@ -198,6 +206,13 @@ describe('App support plan', () => {
           },
         ]),
       );
+    });
+
+    it('takes the question away with the page, so that Back does not leave it behind', async () => {
+      const page = open();
+      await ask(page, 'Confirm all 2 for 1.1.7');
+      page.rerender(<p>Another page</p>);
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     });
 
     it('covers only the cards a filter leaves, while "of 6" counts all', async () => {
@@ -307,6 +322,22 @@ describe('App support plan', () => {
       expect(await within(panel).findByText('ACQ**X')).toBeInTheDocument();
       expect(within(panel).getByText('ACW**J')).toBeInTheDocument();
     });
+  });
+
+  it('names a ticked model that was retired before the panel opened', async () => {
+    let retired = false;
+    const page = open({
+      api: {
+        'GET /catalog/models': () =>
+          MODELS.map((m) => (retired && m.code === 'ACW**J' ? { ...m, retiredAt: T1 } : m)),
+      },
+    });
+    await column('Supported');
+    await tick(page, 'ACW**J');
+    await tick(page, 'ACY**J');
+    retired = true;
+    await page.user.click(within(bar()).getByRole('button', { name: 'Set app support' }));
+    expect(await screen.findByText(/^Left out, .*: ACW\*\*J\.$/)).toBeInTheDocument();
   });
 
   it('is in Thai with the words of the pictures', async () => {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
+import { toast } from 'sonner';
 import type { AppVersionRefDTO, CatalogModelDTO } from '@tmt/shared';
 import { apiError, mockApi, userRef } from '@/features/cases/test-utils';
 import { qk } from '@/services/keys';
@@ -30,10 +31,9 @@ function open(models: CatalogModelDTO[], api: Record<string, unknown> = {}) {
     'PUT /catalog/app-support': [],
     ...api,
   });
-  const view = renderWithProviders(
-    <AppPlanModelsSheet modelIds={models.map((m) => m.id)} onClose={onClose} />,
-    { auth: editorAuth() },
-  );
+  const view = renderWithProviders(<AppPlanModelsSheet chosen={models} onClose={onClose} />, {
+    auth: editorAuth(),
+  });
   return { ...mock, ...view, onClose };
 }
 type Page = ReturnType<typeof open>;
@@ -205,8 +205,62 @@ describe('Set app support of several models', () => {
     await page.user.click(button('Save 2 changes'));
     expect(await screen.findByText(/^Left out, .*: ACC\*\*H\./)).toBeInTheDocument();
     expect(rows().map((r) => r[0])).toEqual(['ACB**H']);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Set app support of 1 model');
     expect(button('Save 1 change')).toBeEnabled();
     expect(page.onClose).not.toHaveBeenCalled();
+  });
+
+  it('names the ticked models that are not in use any more when it opens', async () => {
+    const page = open([NOT_SET, THERE, SINCE], {
+      'GET /catalog/models': [NOT_SET, { ...THERE, retiredAt: at(20) }],
+    });
+    expect(
+      await screen.findByText('Left out, because retired or deleted meanwhile: ACC**H, ACD**H.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Set app support of 1 model');
+    await pick(page, 'Not planned');
+    await page.user.click(button('Save 1 change'));
+    await waitFor(() => expect(sent(page)).toHaveLength(1));
+    expect(sent(page)[0]).toMatchObject({ models: [{ modelId: 2, updatedAt: null }] });
+  });
+
+  it('has nothing to choose when none of them is in use any more', async () => {
+    open([THERE], { 'GET /catalog/models': [] });
+    expect(
+      await screen.findByText('None of the chosen models is in use any more.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(button('Save')).toBeDisabled();
+  });
+
+  it('counts in its message only the models that changed', async () => {
+    const success = jest.spyOn(toast, 'success');
+    const page = open([NOT_SET, FIRST, THERE]);
+    await pick(page, 'Planned for 1.1.8');
+    await page.user.type(reason(), 'Ready.');
+    await page.user.click(button('Save 2 changes'));
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith('Plan of 2 models saved.', expect.anything()),
+    );
+  });
+
+  it('does not take the list of before when the models cannot be read', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(qk.catalogModels, ALL);
+    let fails = true;
+    mockApi({
+      'GET /catalog/models': () => (fails ? apiError(500, 'INTERNAL') : ALL),
+      'GET /app-versions': [V7, V8, V9],
+    });
+    const { user } = renderWithProviders(
+      <AppPlanModelsSheet chosen={[FIRST]} onClose={jest.fn()} />,
+      { auth: editorAuth(), queryClient },
+    );
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    fails = false;
+    await user.click(again);
+    expect(await newPlan()).toBeInTheDocument();
   });
 
   it('reads the models again when it opens, also when a list of a moment ago is there', async () => {
@@ -214,7 +268,7 @@ describe('Set app support of several models', () => {
     queryClient.setDefaultOptions({ queries: { staleTime: 15_000, retry: false } });
     queryClient.setQueryData(qk.catalogModels, [{ ...FIRST, appSupport: planned(V8, 1) }]);
     const { find } = mockApi({ 'GET /catalog/models': ALL, 'GET /app-versions': [V7, V8, V9] });
-    renderWithProviders(<AppPlanModelsSheet modelIds={[FIRST.id]} onClose={jest.fn()} />, {
+    renderWithProviders(<AppPlanModelsSheet chosen={[FIRST]} onClose={jest.fn()} />, {
       auth: editorAuth(),
       queryClient,
     });
