@@ -118,6 +118,22 @@ describe('panel "Set server feature"', () => {
     ]);
   });
 
+  it('says what the short text of now leaves out, before and after a value is chosen', async () => {
+    const { user } = open({
+      'GET /catalog/server-support': {
+        features: [{ id: 1, name: 'Air card', nameTh: null }],
+        models: [{ modelId: 7, values: [makeServerValue(250, V7, { updatedAt: T1 })] }],
+      },
+    });
+    await feature(user);
+    // Class 60 has no value: "1 of 2 classes" alone could be read as Off.
+    const nowCell = () => within(row('ACU**X')).getAllByRole('cell')[0]!;
+    expect(nowCell()).toHaveTextContent('1 of 2 classes from 1.1.7');
+    expect(nowCell()).toHaveTextContent('1 class not recorded');
+    await value(user, 'Off');
+    expect(nowCell()).toHaveTextContent('1 class not recorded');
+  });
+
   it('folds models that it leaves alone, and has nothing to save then', async () => {
     const { user } = open();
     await feature(user);
@@ -212,6 +228,32 @@ describe('panel "Set server feature"', () => {
     expect(screen.getByRole('radio', { name: 'On' })).toBeChecked();
     expect(saveButton()).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('names the last class of a model that went away, and saves the rest', async () => {
+    const { user, now, find, onClose } = open({
+      [SAVE]: (call: { body: { changes: { classId: number }[] } }) =>
+        call.body.changes.some((c) => c.classId === 350)
+          ? apiError(422, 'CATALOG_CLASS_RETIRED', 'Class ACK35D is retired', { classIds: [350] })
+          : [],
+    });
+    await feature(user);
+    await value(user, 'Off');
+    now.models = [
+      acu,
+      { ...ack, classes: [makeClass({ id: 350, size: 35, code: 'ACK35D', retiredAt: T2 })] },
+      empty,
+    ];
+    await user.click(saveButton());
+    expect(
+      await screen.findByText('Left out, because retired or deleted meanwhile: ACK35D.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Left out, because they have no classes: ACK**D, ACN**E.'),
+    ).toBeInTheDocument();
+    await user.click(saveButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(find('PUT', '/catalog/server-enablements')).toHaveLength(2);
   });
 });
 

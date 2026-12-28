@@ -197,7 +197,7 @@ export const MatrixRow = memo(function MatrixRow({
           </td>
         );
       })}
-      <td aria-hidden className={CELL} />
+      <td aria-hidden className={cn(CELL, background)} />
     </tr>
   );
 });

@@ -272,8 +272,9 @@ function goneTexts(
 ): string[] {
   const [old, now] = [chosenModels(ticked, before), chosenModels(ticked, after)];
   const left = new Set(now.models.flatMap((m) => serverClasses(m).map((c) => c.id)));
+  // Also of a model that has no class left: without a word here the same save would fail again.
   const classes = old.models
-    .filter((m) => now.models.some(({ id }) => id === m.id))
+    .filter((m) => !now.gone.some(({ id }) => id === m.id))
     .flatMap((m) => serverClasses(m).filter((c) => !left.has(c.id)));
   const codes = classes.map((c) => c.code).join(', ');
   return [

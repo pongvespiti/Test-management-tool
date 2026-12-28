@@ -1,5 +1,6 @@
 'use client';
 
+import type { ServerSummary } from '@tmt/shared';
 import { useId } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import {
@@ -53,17 +54,8 @@ export function ServerPlanEffects({ plan }: { plan: ServerPlan }) {
                 <TableHead scope="row" className={CELL}>
                   <MonoId>{model.code}</MonoId>
                 </TableHead>
-                <TableCell className={CELL}>
-                  <ServerSummaryPill summary={effect.before} />
-                </TableCell>
-                {complete && (
-                  <TableCell className={CELL}>
-                    <ServerSummaryPill summary={effect.after} />
-                    {serverRestTexts(effect.after, t).map((text) => (
-                      <p key={text}>{text}</p>
-                    ))}
-                  </TableCell>
-                )}
+                <SummaryCell summary={effect.before} />
+                {complete && <SummaryCell summary={effect.after} />}
                 <TableCell className={CELL}>
                   {effect.markets.map((value) => (
                     <p key={`${value.cls.id}:${value.market}`}>{marketText(value, context, t)}</p>
@@ -76,5 +68,18 @@ export function ServerPlanEffects({ plan }: { plan: ServerPlan }) {
       )}
       {stays.length > 0 && <UnchangedModels models={stays.map((r) => r.model)} />}
     </section>
+  );
+}
+
+/** The whole model, and what its short text leaves out: a missing value must not look like Off. */
+function SummaryCell({ summary }: { summary: ServerSummary }) {
+  const t = useT();
+  return (
+    <TableCell className={CELL}>
+      <ServerSummaryPill summary={summary} />
+      {serverRestTexts(summary, t).map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+    </TableCell>
   );
 }
