@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { TH } from '@/features/reports/report-ui';
+import { useRowsInSteps } from '@/hooks/use-rows-in-steps';
 import { useT } from '@/lib/i18n';
 import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import { routes } from '@/lib/routes';
@@ -48,6 +49,7 @@ export function CatalogTable({
   onSort: (next: CatalogSort) => void;
 }) {
   const t = useT();
+  const rows = useRowsInSteps(models);
   const head = { sort, onSort };
   // No column for a list of features that is empty.
   const withServer = server.features.length > 0;
@@ -79,7 +81,7 @@ export function CatalogTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {models.map((model) => (
+        {rows.map((model) => (
           <ModelRow
             key={model.id}
             model={model}
