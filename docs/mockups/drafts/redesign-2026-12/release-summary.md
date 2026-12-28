@@ -34,22 +34,22 @@ Sketch: `release-summary-sketch-ideas-th-1440.png`.
 
 Release 1.1.8 of the sample data. "Today" is the page in the app.
 
-| Question                                          | Today                          | A                              | B                                  |
-| ------------------------------------------------- | ------------------------------ | ------------------------------ | ---------------------------------- |
-| Ready or not                                      | 0 clicks                       | 0                              | 0                                  |
-| What is missing per criterion ("test 931 more")   | not shown, work it out         | 0                              | 0                                  |
-| What to do first                                  | not shown                      | **0**                          | not shown                          |
-| Names of blocking defects with assignee and age   | not on the page, no link       | **0 clicks, scroll at 1280**   | 1, another page                    |
-| Open the defect that waits for a retest           | Defects page and filter        | **1**                          | 2                                  |
-| Untested cases per sub topic, most left first     | not shown                      | **0 clicks, scroll**           | 1 per topic, or Expand all         |
-| New defects per build by severity                 | 0 clicks, scroll               | 1 (Table)                      | **0 clicks**                       |
-| Build trend visible without scrolling, 1440x900   | no                             | no                             | **yes**                            |
-| Four criteria visible without scrolling, 1280x720 | yes                            | yes                            | yes                                |
-| First screen at 1440x900 ends at                  | figures repeated, chart begins | first two blocking defects     | the last build row                 |
-| Defects per sub topic                             | bars                           | a column in the results table  | **bars and the column**            |
-| Page height in Thai at 1440, one topic open       |                                | 2,280 px                       | **1,808 px**                       |
-| Same page printed (A4)                            | a print of the screen          | 1 page to sign, 1 page results | 1 page of charts, 1 results + sign |
-| Lost against the other                            |                                | severity per build is 1 click  | steps, blocker names, cases left   |
+| Question                                          | Today                    | A                              | B                                  |
+| ------------------------------------------------- | ------------------------ | ------------------------------ | ---------------------------------- |
+| Ready or not                                      | 0 clicks                 | 0                              | 0                                  |
+| What is missing per criterion ("test 931 more")   | not shown, work it out   | 0                              | 0                                  |
+| What to do first                                  | not shown                | **0**                          | not shown                          |
+| Names of blocking defects with assignee and age   | not on the page, no link | **0 clicks, scroll at 1280**   | 1, another page                    |
+| Open the defect that waits for a retest           | Defects page and filter  | **1**                          | 2                                  |
+| Untested cases per sub topic, most left first     | not shown                | **0 clicks, scroll**           | 1 per topic, or Expand all         |
+| New defects per build by severity                 | 0 clicks, scroll         | 1 (Table)                      | **0 clicks**                       |
+| Build trend visible without scrolling, 1440x900   | not measured             | no                             | **yes**                            |
+| Four criteria visible without scrolling, 1280x720 | not measured             | yes                            | yes                                |
+| First screen at 1440x900 ends at                  | not measured             | first two blocking defects     | the last build row                 |
+| Defects per sub topic                             | bars                     | a column in the results table  | **bars and the column**            |
+| Page height in Thai at 1440, one topic open       |                          | 2,280 px                       | **1,808 px**                       |
+| Same page printed (A4)                            | a print of the screen    | 1 page to sign, 1 page results | 1 page of charts, 1 results + sign |
+| Lost against the other                            |                          | severity per build is 1 click  | steps, blocker names, cases left   |
 
 Both have the same toolbar, filters, results table, Excel and data. The quality and the states drawn are the same.
 
@@ -139,7 +139,7 @@ When all are met: print the sheet to sign, see the defects still open. Up to two
 | Trigger                            | Rule and feedback                                                                                                                                                                                           |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Choose a release                   | URL `release`; build and plan filters are cleared. Old figures stay, faded, until the new ones arrive (skeleton only the first time).                                                                       |
-| Opening without a release          | As today: the running release with the nearest target date (`pickRelease`).                                                                                                                                 |
+| Opening without a release          | The running release with the nearest target date. Today `pickRelease` takes the first running one in the list, which may be the later one.                                                                  |
 | A step or a "See" link             | Opens Defects or Test runs filtered to exactly those rows. The count there must equal the count here. No link when there is nothing to see.                                                                 |
 | "Assign 18 runs"                   | Lead and manager: Team, view "no tester". Others: Test runs with the same filter.                                                                                                                           |
 | Build, Plan, Not counted           | Tick list, applied when it closes, kept in the URL. Values that would show nothing are off with a 0. Active filter is a blue chip with a cross; Clear all.                                                  |
@@ -230,7 +230,7 @@ New: gap per criterion, results by topic / sub topic / section, plan filter, tim
 
 Defects and Test runs must accept these links as filters (release, severity, state, assignee, topic, sub topic, build). Missing ones are part of step 4.
 
-Shared drawing data: `D.summaryPage` counts rejected defects in the numbers per build but not in the closure rate, and follows dates instead of builds for "still open". These pages count again with the app's rule in `src/pages/release-summary/figures.cjs`, which stops when totals disagree. The other three screens do not show those numbers.
+Shared drawing data: `D.summaryPage` counts rejected defects in the numbers per build but not in the closure rate, and follows dates instead of builds for "still open". These pages count again with the app's rule in `src/pages/release-summary/figures.cjs`, which stops when totals disagree. If another screen shows defects per build from it, compare the numbers first.
 
 ## 9. Size
 
