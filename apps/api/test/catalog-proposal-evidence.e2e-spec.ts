@@ -39,7 +39,6 @@ beforeEach(async () => {
 
 const correction = { kind: 'id_correction', ids: RIGHT } as const;
 const ALL = ['sender', 'note', 'reason', 'projectKey', 'docNo', 'wifi'];
-const PLACE = ['projectKey', 'docNo', 'wifi'];
 const SENT = ['sender', 'note', 'reason'];
 
 let serial = 0;

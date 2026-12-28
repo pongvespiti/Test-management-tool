@@ -74,7 +74,8 @@ exploratory sessions in each state, test devices (one in repair) and a shared su
 Reports (Summary, Schedule, Reopens, Compare, Traceability), Requirements, Exploratory and Devices.
 The lab's **Test stands** (shared by all projects) have two zones, two bookings and a request to the
 demo technician (`demo.tech`, who sees only the stands) and a demo account of the server team (`demo.server`, who
-edits only the server features).
+edits only the server features). A second project (`DEMO2`, tester `demo.tester2`) sends one of the requests to change
+model data, which stand in every state.
 
 ## Docker (one server)
 

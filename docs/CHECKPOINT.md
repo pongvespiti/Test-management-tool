@@ -31,7 +31,7 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 ## Resume here (2026-12-28)
 
-**Build next: product catalog round 7, slice 7a** (proposals from the Classes tab, the page Model data approvals, decisions, notifications, menu count, history), then 7b (the unit on a run) and 7c (earlier tests on Compare). Contract, written and reviewed 2026-12-28: `docs/superpowers/plans/2026-12-28-catalog-round-7.md`; interpreted points in its last section and in PENDING B29. Nothing has to wait for the owner; no code of round 7 exists yet. Round 6 is done. Commit and push part by part (`wip:`).
+**Build next: product catalog round 7, slice 7a** (proposals from the Classes tab, the page Model data approvals, decisions, notifications, menu count, history), then 7b (the unit on a run) and 7c (earlier tests on Compare). Contract, written and reviewed 2026-12-28: `docs/superpowers/plans/2026-12-28-catalog-round-7.md`; interpreted points in its last section and in PENDING B29. Nothing has to wait for the owner; **the API of 7a is built and tested (2026-12-28, `wip: catalog round 7a` commits): migrations for the whole round, shared rules and DTOs, rights, `/catalog/proposals`, history, notifications, seed; next is the web of 7a** (routes and rules in `apps/api/CLAUDE.md`, "Requests to change model data"). Not in it yet: `run_configurations` rows, also in the seed (7b). Round 6 is done. Commit and push part by part (`wip:`).
 
 The cloud container was replaced on 2026-12-27. **Work that was not pushed is gone**; everything below marked LOST has to be built again.
 

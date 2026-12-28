@@ -38,6 +38,11 @@
   `20261229010000_catalog_server_features` (`catalog_server_features` with the unique `name_key`, the first four come with
   the migration; `catalog_server_enablements`, one per class, feature and market, `''` = all markets, no row = Not recorded, a
   check keeps a version off a value that is off; both `Restrict` the feature and the version, a class takes its values with it).
+  `20261230000000_catalog_run_unit_values` (round 7: only new enum values) and
+  `20261230010000_catalog_run_units` (whole of round 7: `catalog_proposals` with the partial unique
+  `catalog_proposals_waiting_key` on class and four IDs, checks per state, copies of the run as evidence; `run_configurations`,
+  one row per run, no API before 7b; `proposal_id` on `catalog_changes` and `catalog_class_configurations`). The partial
+  unique and the checks are not in `schema.prisma`; `src/tables.ts` lists both tables.
 - JSON columns used for presentation data: `projects.device_table_settings`, `projects.release_gate`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`

@@ -42,6 +42,10 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `serverEffect` = before and after a save), `server-counts.ts` (AC models: counts and filter), `server-compare.ts` (Compare
   functions), `server-history.ts` (history values, joined lines, quick views and change counts of the History tab),
   `server-features.ts` (name key, order). They return codes and parts, never sentences; the web has the words.
+- Requests to change model data (`schemas/catalog-proposals.ts`, `dto-catalog-proposals.ts`, `logic/catalog/proposals.ts`):
+  `placesNotRead` / `fillNotRead` (an empty place = not read, never "no ID"), `proposedStart` (test date, else the day it was
+  sent), `usedSetByIds`, `proposalEffect` (what an approval writes: `nothing`, `record`, `correct` or why it is refused; the
+  API and the page both ask it, so the page says beforehand what will happen). Right `catalogRights().propose`.
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).

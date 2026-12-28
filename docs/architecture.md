@@ -219,9 +219,14 @@ Reports added later, all computed on request (no stored aggregates):
   its board is grouped by a pure function of `packages/shared` from the lists of models and versions, without a route of
   its own; AC models counts and filters the same places. `catalog_server_features` and `catalog_server_enablements` hold
   what the server switches on, per class and per market or all of them (`market` empty; no row = Not recorded, which is
-  not Off), since which app version; what a whole model shows is worked out by pure functions of `packages/shared`. Every
+  not Off), since which app version; what a whole model shows is worked out by pure functions of `packages/shared`.
+  `catalog_proposals` are requests of testers to change the SW/EEPROM set of a class, each with a run as evidence and at
+  most one waiting per class and four IDs; approving one writes the set like a direct change. `run_configurations` holds the
+  unit of a run (one row per run, a snapshot of what was read; filled from round 7b on). What a person sees of the run
+  behind a request is decided in one mapper of the API: its members and admins all, other leads and managers no project,
+  plan and environment, everybody else no sender, note and reason either. Every
   write takes its locks in one order: codes, sets, functions, server features, app versions, then models, classes and
-  sizes. Leads and managers edit; the server team (`users.is_server_team`) edits the server features and nothing else;
+  sizes. Leads and managers edit and approve; testers send requests; the server team (`users.is_server_team`) edits the server features and nothing else;
   everyone signed in but technicians reads.
 - **Test stands** (`stand_zones`, `stands`, `stand_bookings`, `stand_requests`, `stand_issues`) belong to the lab,
   not to a project. Bookings of one stand may not overlap (checked under a row lock on the stand,
