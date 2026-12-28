@@ -47,6 +47,8 @@ module.exports = {
 | On top          | `anchor(control, layer, position)`, `menu`, `pop`, `tooltip`, `dialog`, `assignDialog` (runs, cases), `assignDefectDialog` (developers, teams), `toast`, `banner`, `bottomBar`                                                                                                                  |
 | Drawn content   | `phoneScreen('25.5')` (evidence on the run and the defect page), `code(text)`                                                                                                                                                                                                                   |
 
+Handing out runs on Team, Test runs and the run page is one component, `src/pages/handout/chooser.cjs`. The `assignDialog` of the shared parts is only the foundation sample and must not be built.
+
 Table heads stay under the top bar. When something else is sticky above them, set `--stick` on the table. The parts say how a thing looks, never where it stands: the layout is yours.
 
 ### Data (`D`, `src/data.cjs`)
