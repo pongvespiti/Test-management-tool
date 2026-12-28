@@ -36,7 +36,11 @@ export function ModelSelectionBar({
         size="sm"
         variant="ghost"
         className="font-semibold hover:bg-card/60 hover:text-accent-foreground"
-        onClick={onClear}
+        onClick={() => {
+          onClear();
+          // The bar goes with this button.
+          document.querySelector('main')?.focus({ preventScroll: true });
+        }}
       >
         {t('Clear selection')}
       </Button>

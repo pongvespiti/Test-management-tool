@@ -116,4 +116,19 @@ describe('FilterBar', () => {
     expect(list.getByRole('menuitem', { name: 'b' })).toBeInTheDocument();
     expect(list.queryByRole('menuitem', { name: /^Eco/ })).not.toBeInTheDocument();
   });
+
+  it('keeps the focus when the keyboard opens a filter, goes back and clears all', async () => {
+    const { user } = setup([filter('Plan', 'P1'), filter('Build', null)]);
+    const add = screen.getByRole('button', { name: 'Filter' });
+    await user.click(add);
+    screen.getByRole('menuitem', { name: 'Build' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Build' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('textbox', { name: 'Filter by…' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    screen.getByRole('button', { name: 'Clear all' }).focus();
+    await user.keyboard('{Enter}');
+    expect(add).toHaveFocus();
+  });
 });

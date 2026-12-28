@@ -74,7 +74,11 @@ export function FilterBar({
       size="sm"
       variant="ghost"
       className="h-8 px-2 text-[13px] text-primary hover:bg-accent"
-      onClick={onClearAll}
+      onClick={() => {
+        onClearAll();
+        // This button goes with the last chip.
+        addButton.current?.focus();
+      }}
     >
       {t('Clear all')}
     </Button>
@@ -215,6 +219,12 @@ function AddFilter({
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [term, setTerm] = useState('');
+  // Each step replaces the button that was pressed: the next one takes the focus, unless the menu
+  // has a field that did so itself.
+  const step = useRef<HTMLButtonElement & HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) step.current?.focus({ preventScroll: true });
+  }, [picked]);
   const field = fields.find((f) => f.id === picked);
   const wanted = term.trim().toLowerCase();
   const listed = fields.filter((f) => !wanted || t(f.label).toLowerCase().includes(wanted));
@@ -238,6 +248,7 @@ function AddFilter({
         {field ? (
           <>
             <button
+              ref={step}
               type="button"
               className="flex w-full items-center gap-1 border-b px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-muted"
               onClick={() => setPicked(null)}
@@ -252,6 +263,7 @@ function AddFilter({
             <label className="m-2.5 flex h-[34px] items-center gap-2 rounded-lg border px-2.5 text-[13px]">
               <Search className="size-3.5 text-muted-foreground" />
               <input
+                ref={step}
                 aria-label={t('Filter by…')}
                 placeholder={t('Filter by…')}
                 className="min-w-0 flex-1 bg-transparent outline-none"
