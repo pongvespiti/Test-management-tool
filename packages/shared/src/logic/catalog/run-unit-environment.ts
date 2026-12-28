@@ -88,13 +88,16 @@ export function runUnitEnvironment(
 ): RunUnitEnvironment {
   const remembered: RunUnitEnvEntry[] = [];
   const changed: number[] = [];
+  // Two rows can have one label; each has its own entry, in their order.
+  const left = [...entries];
   const next = environment.map((row, i) => {
     const place = runUnitEnvPlace(row.label);
     if (!place) return { ...row };
     const value = read?.[place] ?? '';
-    const old = entries.find(
+    const at = left.findIndex(
       (e) => envKey(e.label) === envKey(row.label) && sameValue(place, e.value, row.value),
     );
+    const old = at < 0 ? undefined : left.splice(at, 1)[0];
     const isEmpty = row.value.trim() === '';
     const remember = (by: RunUnitEnvBy, text: string) =>
       remembered.push({ label: row.label, value: text, by });

@@ -174,6 +174,19 @@ describe('which runs move', () => {
     expect((await db.findUniqueOrThrow({ where: { id: wrongId } })).correctedToId).toBeNull();
   });
 
+  it('a set that only a run of another class still has is not corrected away', async () => {
+    await linked(await c.makeRun(code()), c25);
+    const wrongId = await setId(c25);
+    await c.record(c25, ids('SW-5000', 'EE-2300'), { validFrom: '2026-12-01' });
+    const goesTo = async () =>
+      (await c.t.prisma.db.catalogConfiguration.findUniqueOrThrow({ where: { id: wrongId } }))
+        .correctedToId;
+    const right = await correct(wrongId, RIGHT, [c50]);
+    expect(await goesTo()).toBeNull();
+    await correct(wrongId, RIGHT, [c25]);
+    expect(await goesTo()).toBe(right.id);
+  });
+
   it('correcting back clears the line, and a label that became Develop stays', async () => {
     const run = await c.makeRun(code());
     const wrongId = await setId(c50);

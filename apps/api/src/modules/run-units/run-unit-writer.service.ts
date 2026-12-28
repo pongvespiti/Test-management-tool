@@ -227,9 +227,11 @@ export class RunUnitWriterService {
       note: `Unit of run ${run.code} edited`,
       runIds: [run.id],
     });
-    const valueOf = new Map(environment.map((row) => [row.label, row.value]));
+    const filled = new Map(next.changed.map((i) => [environment[i]!.label, environment[i]!.value]));
     return entriesInput(
-      next.entries.map((entry) => ({ ...entry, value: valueOf.get(entry.label) ?? entry.value })),
+      next.entries.map((entry) =>
+        entry.by === 'filled' ? { ...entry, value: filled.get(entry.label) ?? entry.value } : entry,
+      ),
     );
   }
 

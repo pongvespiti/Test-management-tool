@@ -15,12 +15,14 @@ import { ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   addRunCasesSchema,
   assignRunCasesSchema,
+  CATALOG_ERRORS,
   createRunSchema,
   duplicateRunSchema,
   listProjectRunsQuerySchema,
   listRunGroupsQuerySchema,
   removeRunCasesSchema,
   rerunSchema,
+  RUN_UNIT_ERRORS,
   updateRunSchema,
   type AddRunCasesInput,
   type AssignRunCasesInput,
@@ -39,6 +41,7 @@ import {
   type UpdateRunInput,
 } from '@tmt/shared';
 import type { Response } from 'express';
+import { CATALOG_NOT_FOUND } from '../catalog/catalog.errors.js';
 import { ApiErrorCodes, ProjectPermission } from '../../common/decorators/auth.decorators.js';
 import { CurrentProject, CurrentUser } from '../../common/decorators/request.decorators.js';
 import { ID } from '../../common/http/params.js';
@@ -83,6 +86,10 @@ export class RunsController {
     'BAD_CASE_SET',
     'NO_CASES',
     'UNKNOWN_USER',
+    CATALOG_NOT_FOUND.class,
+    CATALOG_ERRORS.classRetired,
+    RUN_UNIT_ERRORS.answerRequired,
+    RUN_UNIT_ERRORS.setDiffers,
   )
   create(
     @CurrentProject() ctx: ProjectContext,

@@ -421,6 +421,19 @@ describe('the environment', () => {
     expect(await values(run)).toEqual(['', 'sw-2', 'SW-TYPED', '', 'A']);
   });
 
+  it.each(['SW-9', 'sw-2'])('keeps %s typed in a second row with the same label', async (typed) => {
+    const run = await c.makeRun(code());
+    const environment = [
+      { label: 'SW ID', value: '' },
+      { label: 'SW ID', value: typed },
+    ];
+    await c.t.prisma.db.testRun.update({ where: { id: run }, data: { environment } });
+    await c.read(run, c25, NOW);
+    expect(await values(run)).toEqual(['SW-2', typed]);
+    await c.remove(run);
+    expect(await values(run)).toEqual(['', typed]);
+  });
+
   it('clears signatures only when a row changed', async () => {
     const { db } = c.t.prisma;
     const plan = await c.addPlan();

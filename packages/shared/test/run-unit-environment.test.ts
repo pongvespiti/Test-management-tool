@@ -133,6 +133,14 @@ describe('runUnitEnvironment', () => {
     expect(removed.environment).toEqual(env({ 'SW ID': '' }));
   });
 
+  it('keeps apart two rows with one label, also when they say the same', () => {
+    const rows = ['', 'sw-4120'].map((value) => ({ label: 'SW ID', value }));
+    const { environment, entries } = runUnitEnvironment(rows, [], READ);
+    expect(entries.map((e) => e.by)).toEqual(['filled', 'typed']);
+    const removed = runUnitEnvironment(environment, entries, null);
+    expect(removed.environment.map((e) => e.value)).toEqual(['', 'sw-4120']);
+  });
+
   it('does not change what it is given', () => {
     const before = env({ 'SW ID': '' });
     runUnitEnvironment(before, [], READ);
