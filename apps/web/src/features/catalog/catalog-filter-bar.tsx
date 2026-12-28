@@ -2,9 +2,7 @@
 
 import {
   CATALOG_QUICK_VIEWS,
-  catalogGenChoices,
   catalogIdCounts,
-  catalogMarketChoices,
   catalogQuickViewCounts,
   filterCatalogModels,
   normalizeCatalogId,
@@ -17,11 +15,11 @@ import { CircleDashed } from 'lucide-react';
 import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { SearchInput } from '@/components/common/list-controls';
 import { QuickViews } from '@/components/common/quick-views';
-import { chipText, ValueMenu } from '@/components/common/value-menu';
+import { ValueMenu } from '@/components/common/value-menu';
 import { TextMenu } from '@/components/common/text-menu';
 import { useT } from '@/lib/i18n';
-import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import { useOptions } from '@/services/options';
+import { traitFilterFields } from './trait-filter-fields';
 import type { CatalogUrlState } from './use-catalog-url-state';
 
 const RETIRED = 'retired';
@@ -55,29 +53,9 @@ export function CatalogFilterBar({
       )
     : 0;
 
-  // A value in the address stays in its menu even when no model has it (any more).
-  const markets = [...new Set([...catalogMarketChoices(all), ...filter.markets])];
-  const gens = [...new Set([...catalogGenChoices(all), ...(filter.gen ? [filter.gen] : [])])];
-
+  const traits = traitFilterFields({ models: all, statuses, filter, setFilter, countWith });
   const fields: FilterField[] = [
-    {
-      id: 'market',
-      label: 'Market',
-      chip: chipText(filter.markets),
-      onRemove: () => setFilter({ markets: [] }),
-      menu: (
-        <ValueMenu
-          name="Market"
-          options={markets.map((m) => ({
-            value: m,
-            label: m,
-            count: countWith({ markets: [m] }),
-          }))}
-          selected={filter.markets}
-          onChange={(values) => setFilter({ markets: values })}
-        />
-      ),
-    },
+    traits.market,
     {
       id: 'ids',
       label: 'SW/EEPROM',
@@ -96,41 +74,8 @@ export function CatalogFilterBar({
         />
       ),
     },
-    {
-      id: 'status',
-      label: 'Market status',
-      chip: chipText(filter.marketStatuses.map((s) => CATALOG_MARKET_STATUS_LABELS[s])),
-      onRemove: () => setFilter({ marketStatuses: [] }),
-      menu: (
-        <ValueMenu
-          name="Market status"
-          options={statuses.map((s) => ({
-            value: s,
-            label: CATALOG_MARKET_STATUS_LABELS[s],
-            count: countWith({ marketStatuses: [s] }),
-          }))}
-          selected={filter.marketStatuses}
-          onChange={(values) =>
-            setFilter({ marketStatuses: statuses.filter((s) => values.includes(s)) })
-          }
-        />
-      ),
-    },
-    {
-      id: 'gen',
-      label: 'Gen',
-      chip: filter.gen,
-      onRemove: () => setFilter({ gen: null }),
-      menu: (
-        <ValueMenu
-          name="Gen"
-          single
-          options={gens.map((g) => ({ value: g, label: g, count: countWith({ gen: g }) }))}
-          selected={filter.gen ? [filter.gen] : []}
-          onChange={([gen]) => setFilter({ gen: gen ?? null })}
-        />
-      ),
-    },
+    traits.status,
+    traits.gen,
     {
       id: RETIRED,
       label: 'Retired models',

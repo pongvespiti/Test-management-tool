@@ -5,10 +5,10 @@ import { Columns2, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
-import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { MIN_COMPARED } from './compare/compare-functions-model';
+import { ModelSelectionBar } from './model-selection-bar';
 
 /** Over the table while models are ticked. */
 export function MatrixSelectionBar({
@@ -29,15 +29,7 @@ export function MatrixSelectionBar({
 }) {
   const t = useT();
   return (
-    <div
-      role="region"
-      aria-label={t('Selected rows')}
-      className="flex min-h-12 flex-none flex-wrap items-center gap-3 border-t border-[#c5d2f6] bg-accent px-4 py-1.5 text-sm text-accent-foreground"
-    >
-      <b role="status" className="font-semibold">
-        {t('{models} selected', { models: pluralize(selected.length, 'model') })}
-        {hidden > 0 && `, ${t('{n} not shown', { n: hidden })}`}
-      </b>
+    <ModelSelectionBar count={selected.length} hidden={hidden} onClear={onClear}>
       <CompareButton selected={selected} max={maxCompare} />
       {onEdit && (
         <Button size="sm" onClick={onEdit}>
@@ -45,16 +37,7 @@ export function MatrixSelectionBar({
           {t('Edit spec')}
         </Button>
       )}
-      <span className="flex-1" />
-      <Button
-        size="sm"
-        variant="ghost"
-        className="font-semibold hover:bg-card/60 hover:text-accent-foreground"
-        onClick={onClear}
-      >
-        {t('Clear selection')}
-      </Button>
-    </div>
+    </ModelSelectionBar>
   );
 }
 

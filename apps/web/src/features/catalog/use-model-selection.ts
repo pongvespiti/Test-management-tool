@@ -1,6 +1,5 @@
 'use client';
 
-import type { CatalogMatrixModelDTO } from '@tmt/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sessionGet, sessionSet } from '@/lib/storage';
 import { idsOf, listParam } from '@/lib/url-lists';
@@ -9,33 +8,37 @@ import { useAuth } from '@/providers/auth-provider';
 type Ids = ReadonlySet<number>;
 
 /** The ticks of one person; null = nobody is signed in, and nothing is read or kept. */
-const readTicks = (userId: number | null): { userId: number | null; ids: Ids } => ({
+const readTicks = (list: SelectionList, userId: number | null) => ({
   userId,
-  ids: new Set(userId === null ? [] : idsOf(sessionGet(storageKey(userId)))),
+  ids: new Set(userId === null ? [] : idsOf(sessionGet(storageKey(list, userId)))) as Ids,
 });
 
-const storageKey = (userId: number) => `tmt:matrixSelection:${userId}`;
+/** The page the ticks belong to: Function support or the App support plan. */
+export type SelectionList = 'matrix' | 'appBoard';
+
+const storageKey = (list: SelectionList, userId: number) => `tmt:${list}Selection:${userId}`;
 
 /**
  * The ticked models, kept by id while filters hide some of them, and per person until the browser
  * tab closes: a reload and Back from Compare functions find them again.
  */
-export function useModelSelection(
-  all: readonly CatalogMatrixModelDTO[],
-  shown: readonly CatalogMatrixModelDTO[],
+export function useModelSelection<M extends { id: number }>(
+  all: readonly M[],
+  shown: readonly M[],
+  list: SelectionList = 'matrix',
 ) {
   const userId = useAuth().me?.user.id ?? null;
-  const [ticks, setTicks] = useState(() => readTicks(userId));
+  const [ticks, setTicks] = useState(() => readTicks(list, userId));
   // Somebody else signed in while the page is open: their own ticks, not those of the one before.
-  if (ticks.userId !== userId) setTicks(readTicks(userId));
+  if (ticks.userId !== userId) setTicks(readTicks(list, userId));
   const { ids } = ticks;
   const setIds = useCallback(
     (change: (current: Ids) => Ids) => setTicks((t) => ({ ...t, ids: change(t.ids) })),
     [],
   );
   useEffect(() => {
-    if (ticks.userId !== null) sessionSet(storageKey(ticks.userId), listParam([...ticks.ids]));
-  }, [ticks]);
+    if (ticks.userId !== null) sessionSet(storageKey(list, ticks.userId), listParam([...ticks.ids]));
+  }, [list, ticks]);
   // A model that is gone (deleted, retired) does not count.
   const selected = useMemo(() => all.filter((m) => ids.has(m.id)), [all, ids]);
   const shownSelected = useMemo(() => shown.filter((m) => ids.has(m.id)).length, [shown, ids]);
@@ -65,6 +68,8 @@ export function useModelSelection(
           ? ('indeterminate' as const)
           : false,
     toggle,
+    /** Ticks or unticks these; the others stay as they are. */
+    set,
     /** Ticks or unticks the models shown; the others stay as they are. */
     toggleShown: useCallback(
       (on: boolean) =>
