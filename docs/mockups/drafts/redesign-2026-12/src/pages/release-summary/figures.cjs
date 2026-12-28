@@ -133,13 +133,45 @@ const list = (defects) =>
     .sort((a, b) => RANK[a.severity] - RANK[b.severity] || b.age - a.age || a.id - b.id);
 
 /**
+ * The latest result counts (owner question 1, recommended). In the sample data this means: an NG whose linked
+ * defect was closed by an OK retest counts as passed. The NG stays in the run and in the case history.
+ */
+const latest = (runs, defects) => {
+  const fixed = new Set(
+    defects.filter((d) => d.status === 'closed' && d.runId).map((d) => `${d.runId}:${d.caseIndex}`),
+  );
+  return runs.map((r) => {
+    const counts = { ...r.counts };
+    const cases = r.cases.map((c, i) => {
+      if (c.status !== 'ng' || !fixed.has(`${r.id}:${i}`)) return c;
+      counts.ng -= 1;
+      counts.ok += 1;
+      return { ...c, status: 'ok' };
+    });
+    return { ...r, cases, counts, passRate: R.passRate(counts) };
+  });
+};
+
+/**
  * One release. The gate always covers the whole release; `build` narrows only what stands below it.
  */
-const figures = (release, { build = null } = {}) => {
+const figures = (release, { build = null, running = false } = {}) => {
   const page = D.summaryPage(release);
   const all = D.defectsIn([release]).filter(COUNTED);
   const allRuns = D.runsIn([release]);
-  const runs = build ? allRuns.filter((r) => r.build === build) : allRuns;
+  const current = latest(allRuns, all);
+  const whole = D.sum(current);
+  const open = (sev) => all.filter((d) => d.isOpen && d.severity === sev).length;
+  const gate = R.evaluateGate({
+    openCritical: open('critical'),
+    openMajor: open('major'),
+    executed: whole.total ? whole.tested / whole.total : 0,
+    passRate: whole.passRate,
+  });
+  // with a build chosen, everything below the verdict shows what was recorded on that build
+  const runs = build ? allRuns.filter((r) => r.build === build) : current;
+  // `running` draws a completed sample release as one that is still to be released (an example state)
+  const info = running ? { ...page.release, state: 'active', target: '2027-01-08' } : page.release;
   const defects = build ? all.filter((d) => d.foundBuild === build) : all;
   const everyBuild = D.BUILDS.filter((b) => b.release === release);
   const rows = perBuild(everyBuild, allRuns, all);
@@ -151,12 +183,14 @@ const figures = (release, { build = null } = {}) => {
   shown.forEach((b) => R.SEVERITIES.forEach((s) => (severity[s] += b.severity[s])));
   const closed = defects.filter((d) => !d.isOpen).length;
   const f = {
-    release: page.release,
-    completed: page.release.state === 'completed',
-    daysLeft: R.daysBetween(D.TODAY, page.release.target),
-    gate: page.gate,
-    gaps: gaps(allRuns, page.sum, all),
-    whole: page.sum,
+    release: info,
+    completed: info.state === 'completed',
+    daysLeft: R.daysBetween(D.TODAY, info.target),
+    gate,
+    gaps: gaps(current, whole, all),
+    whole,
+    cleared: D.sum(allRuns).counts.ng - whole.counts.ng,
+    releaseNoBuild: all.filter((d) => !d.foundBuild).length,
     wholeOpen: list(all),
     wholeBuilds: rows,
     lastBuild: everyBuild.at(-1),

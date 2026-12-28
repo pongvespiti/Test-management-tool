@@ -101,7 +101,7 @@ const sheet = (release) => (ui, D) => {
     of: 2,
     signs: SIGNS,
     head: head(ui, D, f, title),
-    body: `<div class="vline" style="border-color:${v.line};background:${v.bg}"><b style="color:${v.fg}" class="row">${icon(v.icon, 18)}${v.text}</b><span>${t('metOf', { n: f.gate.met, of: 4 })}</span></div><h2>${t('gateTitle')}</h2>${criteria}<h2>${t('openAtRelease')} ${f.defects.open}</h2>${open}${rest ? `<p class="muted" style="margin-top:5px">${t('otherSevShort', { n: rest })}</p>` : ''}<h2>${t('perBuild')}</h2>${s.buildTable(f)}<div class="dec"><b>${t('decision')}</b>${['dRelease', 'dCondition', 'dHold'].map((k) => `<span class="row">${ui.check(false)}${t(k)}</span>`).join('')}<span class="rule">${t('reason')}</span><span class="rule"></span></div>${note(ui)}`,
+    body: `<div class="vline" style="border-color:${v.line};background:${v.bg}"><b style="color:${v.fg}" class="row">${icon(v.icon, 18)}${v.text}</b><span>${t('metOf', { n: f.gate.met, of: 4 })}</span></div><p style="margin-top:5px">${s.latestBuild(f)}</p><h2>${t('gateTitle')}</h2>${criteria}<h2>${t('openAtRelease')} ${f.defects.open}</h2>${open}${rest ? `<p class="muted" style="margin-top:5px">${t('otherSevShort', { n: rest })}</p>` : ''}<h2>${t('perBuild')}</h2>${s.buildTable(f)}<div class="dec"><b>${t('decision')}</b>${['dRelease', 'dCondition', 'dHold'].map((k) => `<span class="row">${ui.check(false)}${t(k)}${k === 'dRelease' && !f.gate.ready ? ` <b style="color:#c92a2a">(${t('notYet', { n: 4 - f.gate.met })})</b>` : ''}</span>`).join('')}<span class="rule">${t('reason')}</span><span class="rule"></span></div>${note(ui)}`,
   });
   const two = ui.paper({
     page: 2,

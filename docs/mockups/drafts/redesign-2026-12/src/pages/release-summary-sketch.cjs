@@ -18,11 +18,8 @@ const words = {
     'ทุกหัวข้อมีคำตัดสินของตัวเอง เห็นว่าหัวข้อไหนถ่วงรุ่น',
     'Each topic has its own verdict, so the slow topic stands out',
   ],
-  zVerdict: ['คำตัดสิน + เหตุผล + ทำก่อน 4 ข้อ', 'Verdict + reason + four things to do'],
-  zRows: [
-    '4 เกณฑ์: แถบวัด ค่าจริง สิ่งที่ยังขาด ลิงก์',
-    'Four criteria: gauge, value, what is missing, link',
-  ],
+  zVerdict: ['คำตัดสิน + เหตุผล + Build ล่าสุด', 'Verdict + reason + latest build'],
+  zRows: ['4 เกณฑ์ แล้วตามด้วยรายการ "ทำก่อน"', 'Four criteria, then the list of what to do first'],
   zBlock: ['Defect ที่ขวาง (รายชื่อ)', 'Blocking defects by name'],
   zCases: ['เคสที่เหลือ ตามหัวข้อย่อย', 'Cases left per sub topic'],
   zTrend: ['แนวโน้มต่อ Build 2 กราฟ', 'Trend per build, two charts'],

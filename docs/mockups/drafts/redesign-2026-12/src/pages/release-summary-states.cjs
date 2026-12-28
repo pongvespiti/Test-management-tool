@@ -43,8 +43,8 @@ const words = {
   s6a: ['ทุกอย่าง รวม “ตั้งเกณฑ์”', 'Everything, with "Set criteria"'],
   s6b: ['ทุกอย่าง ยกเว้น “ตั้งเกณฑ์”', 'Everything except "Set criteria"'],
   s6c: [
-    'ดู กรอง พิมพ์ Excel ลิงก์เปิดรายการ แก้ได้ตามสิทธิ์เดิม',
-    'See, filter, print, Excel. Links open lists, where their usual rights apply',
+    'ดู กรอง พิมพ์ Excel ปุ่ม “มอบหมาย n รอบ” เปลี่ยนเป็น “ดู n รอบ”',
+    'See, filter, print, Excel. "Assign n runs" reads "See n runs"',
   ],
   board: ['สรุปรุ่นที่ปล่อย: สถานะอื่นของหน้า', 'Release summary: other states'],
 };

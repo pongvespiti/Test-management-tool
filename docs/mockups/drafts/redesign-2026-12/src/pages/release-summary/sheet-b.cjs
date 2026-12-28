@@ -23,7 +23,7 @@ module.exports = (release) => (ui, D) => {
     page: 1,
     of: 2,
     head: A.head(ui, D, f, title),
-    body: `<p style="margin-top:10px;font-size:13px"><b style="color:${v.fg}">${v.text}</b> · ${t('metOf', { n: f.gate.met, of: 4 })}</p><div class="pk">${f.gate.criteria.map(tile).join('')}</div><h2>${t('perBuild')} <span class="muted" style="font-weight:400">${s.buildNote(f)}</span></h2>${legend(ui, s, f)}${buildRows(ui, s, f, { paper: true })}<div style="margin-top:8px">${s.buildTable(f)}</div><h2>${t('sources')} <span class="muted" style="font-weight:400">${t('sourcesHint')}${f.defects.notLinked ? ` · ${t('notLinked', { n: f.defects.notLinked })}` : ''}</span></h2>${sourceLegend(ui)}${sourceRows(ui, s, f, { shown: 14, paper: true })}`,
+    body: `<p style="margin-top:10px;font-size:13px"><b style="color:${v.fg}">${v.text}</b> · ${t('metOf', { n: f.gate.met, of: 4 })}</p><p style="margin-top:4px">${s.latestBuild(f)}</p><div class="pk">${f.gate.criteria.map(tile).join('')}</div><h2>${t('perBuild')} <span class="muted" style="font-weight:400">${s.buildNote(f)}</span></h2>${legend(ui, s, f)}${buildRows(ui, s, f, { paper: true })}<div style="margin-top:8px">${s.buildTable(f)}</div><h2>${t('sources')} <span class="muted" style="font-weight:400">${t('sourcesHint')}${f.defects.notLinked ? ` · ${t('notLinked', { n: f.defects.notLinked })}` : ''}</span></h2>${sourceLegend(ui)}${sourceRows(ui, s, f, { shown: 14, paper: true })}`,
   });
   const two = ui.paper({
     page: 2,

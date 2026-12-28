@@ -42,12 +42,12 @@ const css = `
 .sev{display:inline-flex;gap:2px;height:22px}
 .sev i{display:grid;place-items:center;font:600 11.5px/1 var(--sans);font-style:normal;height:100%}
 .sev i:first-child{border-radius:0}.sev i:last-child{border-radius:0 4px 4px 0}
-@media(max-width:639px){.scope .btn{min-height:36px}.ch{padding:12px 14px 8px}.ch>span.grow{flex:1 0 100%;order:5}}
+@media(max-width:639px){.tabs a{min-height:40px;display:inline-flex;align-items:center}.rs .btn,.rsbar .btn{min-height:40px}.rsbar .seg,.rs .seg{height:auto;padding:2px}.rsbar .seg button,.rs .seg button{height:40px}.ch{padding:12px 14px 8px}.ch>span.grow{flex:1 0 100%;order:5}}
 `;
 
 module.exports = (ui) => {
   const { t, n, x, pct, icon, date } = ui;
-  const sevInk = { critical: '#fff', major: '#fff', minor: '#1b1f2a', trivial: '#1b1f2a' };
+  const sevInk = { critical: '#fff', major: '#1b1f2a', minor: '#1b1f2a', trivial: '#1b1f2a' };
   const wholePct = (a, b) => `${Math.floor((a / b) * 100 + 1e-9)}%`;
   const subName = (s) => `${s.topic.name} › ${x(s.name)}`;
 
@@ -81,7 +81,7 @@ module.exports = (ui) => {
       f.build
         ? ui.filterChip('Build', f.build)
         : ui.button(t('allBuilds', { n: f.builds.length }), { size: 's', after: 'ChevronDown' })
-    }${ui.button(t('allPlans', { n: f.tree.length }), { size: 's', after: 'ChevronDown' })}${ui.button(t('notCounted', { n: f.defects.rejected }), { size: 's', after: 'ChevronDown' })}${f.build ? ui.button(t('clearAll'), { kind: 'text', size: 's' }) : ''}<span class="sp"></span><span class="muted xs">${t('verdictWhole')}</span></div>`;
+    }${ui.button(t('allPlans', { n: f.tree.length }), { size: 's', after: 'ChevronDown' })}${f.build ? ui.button(t('clearAll'), { kind: 'text', size: 's' }) : ''}<span class="sp"></span><span class="muted xs">${t('verdictWhole')} · ${t('notCounted', { n: f.defects.rejected })}</span></div>`;
 
   // ---- criteria
   const limitText = (c) =>
@@ -132,7 +132,9 @@ module.exports = (ui) => {
       need: g.toPass
         ? t('passMore', { n: n(g.toPass), of: n(k.ng + k.blocked) })
         : t('stillBad', { ng: k.ng, blocked: k.blocked }),
-      why: t('cond', { n: k.ok_cond }),
+      why: [f.cleared && t('cleared', { n: f.cleared }), t('cond', { n: k.ok_cond })]
+        .filter(Boolean)
+        .join(' · '),
     };
   };
   const basis = (f, c) => {
@@ -207,7 +209,7 @@ module.exports = (ui) => {
         : `<span class="${bad ? 'danger' : ''}" style="${bold || bad ? 'font-weight:600' : ''}">${n(v)}</span>`,
   });
   const buildTable = (f) =>
-    ui.table(
+    `${ui.table(
       [
         { label: 'Build', width: '14%' },
         { label: t('date') },
@@ -267,7 +269,7 @@ module.exports = (ui) => {
               ),
             ]),
       ],
-    );
+    )}${f.cleared && !f.build ? `<div class="cf">${icon('Info', 14)}${t('asRecorded', { n: f.cleared })}</div>` : ''}`;
 
   // ---- results by topic, sub topic, section
   const resultsRow = (g, name, { level = 1, open = false, leaf = false } = {}) =>
@@ -353,7 +355,11 @@ module.exports = (ui) => {
       { label: t('table'), on: table, icon: 'Table2' },
     ]);
   const buildNote = (f) => {
-    if (f.build) return t('buildNoteOne', { found: f.defects.found, closed: f.defects.closed });
+    if (f.build)
+      return (
+        t('buildNoteOne', { found: f.defects.found, closed: f.defects.closed }) +
+        (f.releaseNoBuild ? t('noBuildOut', { n: f.releaseNoBuild }) : '')
+      );
     return (
       t('buildNote', {
         found: f.defects.found,
@@ -363,7 +369,22 @@ module.exports = (ui) => {
     );
   };
 
+  /** How much of the newest build is tested: a release can pass on older builds only. */
+  const latestBuild = (f) => {
+    const b = f.wholeBuilds.at(-1);
+    const low = b.passRate !== null && b.passRate * 100 < GATE.passRatePct;
+    const part = b.tested < b.total;
+    const text = b.tested
+      ? t('latestBuild', { id: b.id, a: n(b.tested), b: n(b.total), pct: pct(b.passRate) })
+      : t('latestNone', { id: b.id });
+    const why = [part && t('latestPart'), low && t('latestLow', { n: GATE.passRatePct })]
+      .filter(Boolean)
+      .join(' · ');
+    return `<span class="row" style="gap:6px;align-items:flex-start">${why ? `<span class="warn">${icon('TriangleAlert', 14)}</span>` : ''}<span>${text}${why ? ` <span class="warn" style="font-weight:600">(${why})</span>` : ''}</span></span>`;
+  };
+
   return {
+    latestBuild,
     GATE,
     GREEN,
     RED,

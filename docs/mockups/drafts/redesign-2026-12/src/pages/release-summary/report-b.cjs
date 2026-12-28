@@ -12,7 +12,7 @@ const css = `
 .bg .hb.op i{width:var(--w)}
 .bg small{display:none;font-size:12px;color:var(--muted-foreground)}
 .src{display:grid;padding:2px 16px 12px}
-.src>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 26px;gap:12px;align-items:center;min-height:40px;font-size:13px}
+.src>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 74px;gap:12px;align-items:center;min-height:40px;font-size:13px}
 .paper .src>div{min-height:20px;font-size:11.5px}.src .nm{display:flex;flex-direction:column}.src .nm .cut{line-height:1.35}
 .src .hb{display:flex;gap:2px;height:14px}.src .hb i:last-child{border-radius:0 4px 4px 0}
 `;
@@ -41,7 +41,7 @@ const buildRows = (ui, s, f, { paper = false } = {}) => {
                 .filter(([, v]) => v)
                 .map(
                   ([k, v]) =>
-                    `<i style="flex:${v} 0 0;background:${ui.SEVERITY_DOT[k]};color:${['critical', 'major'].includes(k) ? '#fff' : '#1b1f2a'}">${v}</i>`,
+                    `<i style="flex:${v} 0 0;background:${ui.SEVERITY_DOT[k]};color:${k === 'critical' ? '#fff' : '#1b1f2a'}">${v}</i>`,
                 )
                 .join('')}</span>`
             : ''
@@ -60,7 +60,7 @@ const sourceRows = (ui, s, f, { shown = 6, paper = false } = {}) => {
     .slice(0, shown)
     .map(
       (g) =>
-        `<div>${paper ? `<span>${s.subName(g)}</span>` : s.subLines(g)}<span class="hb">${g.closed ? `<i style="width:${w(g.closed)}%;background:#adb5bd"></i>` : ''}${g.open ? `<i style="width:${w(g.open)}%;background:#c92a2a"></i>` : ''}</span><b class="num right">${g.defects}</b></div>`,
+        `<div>${paper ? `<span>${s.subName(g)}</span>` : s.subLines(g)}<span class="hb">${g.closed ? `<i style="width:${w(g.closed)}%;background:#adb5bd"></i>` : ''}${g.open ? `<i style="width:${w(g.open)}%;background:#c92a2a"></i>` : ''}</span><b class="num right nw">${ui.t('openOf', { a: g.open, b: g.defects })}</b></div>`,
     )
     .join('')}</div>`;
 };
