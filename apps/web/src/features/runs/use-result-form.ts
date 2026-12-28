@@ -1,6 +1,12 @@
 'use client';
 
-import type { ExecutedStatus, RunCaseDTO, StepResultDTO } from '@tmt/shared';
+import {
+  suggestStatusFromSteps,
+  type ExecutedStatus,
+  type ResultStatus,
+  type RunCaseDTO,
+  type StepResultDTO,
+} from '@tmt/shared';
 import {
   useEffect,
   useImperativeHandle,
@@ -62,12 +68,22 @@ export interface UseResultFormOptions {
   onMissingNote?: (stepIndex: number) => void;
 }
 
+/** The case result the draft's step results suggest. */
+const suggestionOf = (d: ResultDraft): ExecutedStatus | null =>
+  suggestStatusFromSteps(d.stepResults.map((r) => r.status)) as ExecutedStatus | null;
+
 /** Everything a result form shows or does; the panels only draw it. */
 export interface ResultFormState {
   /** The tester's edits laid over the saved values. */
   draft: ResultDraft;
   /** The saved values. */
   base: ResultDraft;
+  /** The case result the step results suggest (null = none). */
+  suggested: ExecutedStatus | null;
+  /** The result a save would record: the chosen one, else the suggested one. */
+  effective: ResultStatus;
+  /** Save and next was pressed with no result: the buttons ask for one. */
+  needsResult: boolean;
   /** Something other than a running timer differs from the saved values. */
   dirty: boolean;
   saving: boolean;
@@ -130,6 +146,9 @@ export function useResultForm(
   /** The tester's edits; null = follow the saved values. */
   const [edit, setEdit] = useState<ResultDraft | null>(() => store.get(rc.id));
   const draft = edit ?? base;
+  const [asked, setAsked] = useState(false);
+  const suggested = suggestionOf(draft);
+  const effective = draft.status !== 'untested' ? draft.status : (suggested ?? 'untested');
   const draftRef = useRef(draft);
   const baseRef = useRef(base);
   const rcId = rc.id;
@@ -256,6 +275,11 @@ export function useResultForm(
     if (chosen) {
       d = { ...d, status: chosen, seen: d.seen !== undefined ? d.seen : rc.lastResultId };
     }
+    // Nothing chosen: what the steps suggest is what the button says, so it is what is saved.
+    const offered = d.status === 'untested' ? suggestionOf(d) : null;
+    if (offered) {
+      d = { ...d, status: offered, seen: d.seen !== undefined ? d.seen : rc.lastResultId };
+    }
     const b = baseRef.current;
     const changed = !sameDraft(d, b);
     if (requireNgNote && changed) {
@@ -268,11 +292,12 @@ export function useResultForm(
         return;
       }
     }
-    // Only time was counted and no result chosen: moving on keeps the time as a draft.
-    const onlyTime =
-      d.status === 'untested' &&
-      sameDraft({ ...d, elapsedSec: b.elapsedSec, waitingSec: b.waitingSec }, b);
-    if (next && (!changed || onlyTime)) {
+    // Without a result there is nothing to move on with: say so and stay (J skips).
+    if (next && d.status === 'untested') {
+      setAsked(true);
+      return;
+    }
+    if (next && !changed) {
       onNext();
       return;
     }
@@ -374,6 +399,9 @@ export function useResultForm(
     draft,
     base,
     dirty,
+    suggested,
+    effective,
+    needsResult: asked && effective === 'untested',
     saving,
     unsent,
     applyKept,

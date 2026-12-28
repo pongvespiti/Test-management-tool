@@ -153,7 +153,7 @@ describe('Steps table (normal case panel)', () => {
     expect(within(step(1)).getByText('NG')).toBeInTheDocument();
     expect(within(step(2)).getByText('OK')).toBeInTheDocument();
     expect(within(step(3)).getByText('OK')).toBeInTheDocument();
-    expect(screen.getByText('All steps executed — suggested result')).toBeInTheDocument();
+    expect(screen.getByText('Suggested result')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All steps judged' })).toBeDisabled();
     expect(screen.getByText('Suggested')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Undo/ }));

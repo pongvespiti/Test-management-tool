@@ -6,6 +6,12 @@ export const TH_UNSENT: Readonly<Record<string, string>> = {
   Hide: 'ซ่อน',
   Show: 'แสดง',
   'Waiting to save': 'รอบันทึก',
+  'Choose a result first, or press J to skip': 'เลือกผลก่อนบันทึก หรือกด J เพื่อข้าม',
+  'Step {n} is {step} but the case result is {result}':
+    'ขั้นตอนที่ {n} เป็น {step} แต่ผลเคสเป็น {result}',
+  '{n} more steps not judged yet': 'อีก {n} ขั้นตอนยังไม่ตัดสิน',
+  'Suggested result: {status}': 'ผลที่แนะนำ: {status}',
+  'Save as {status} and next': 'บันทึกเป็น {status} และถัดไป',
   'Saving {displayId}…': 'กำลังบันทึก {displayId}…',
   'Saved {displayId} at {time}': 'บันทึก {displayId} แล้ว {time}',
   '{results} need your choice': '{results} ต้องให้คุณเลือก',

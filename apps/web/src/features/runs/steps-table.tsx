@@ -94,7 +94,7 @@ function StatusLine({
             {suggestion && (
               <>
                 <Sparkles aria-hidden className="size-4" />
-                {t('All steps executed — suggested result')}
+                {t('Suggested result')}
                 <ResultBadge status={suggestion} />
                 <span className="inline-flex items-center gap-1">
                   <ArrowDown aria-hidden className="size-3.5" />
@@ -177,7 +177,7 @@ export function StepsTable({
   results: StepResultDTO[];
   editable: boolean;
   flow: Flow;
-  /** Result suggested by the step results once all are judged (null otherwise). */
+  /** Result suggested by the step results (null when there is none). */
   suggestion: ResultStatus | null;
   /** Same ref the flow hook was given (to find note boxes and rows). */
   containerRef: RefObject<HTMLElement | null>;

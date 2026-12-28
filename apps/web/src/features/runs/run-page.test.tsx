@@ -134,7 +134,7 @@ describe('RunPage', () => {
     await user.click(within(step2).getByRole('button', { name: 'NG' }));
     await user.type(screen.getByLabelText(/What was different/), 'Not saved');
     expect(screen.getByText('2 of 2 steps judged')).toBeInTheDocument();
-    expect(screen.getByText('All steps executed — suggested result')).toBeInTheDocument();
+    expect(screen.getByText('Suggested result')).toBeInTheDocument();
     // The suggested result is highlighted in the bar; pressing it applies it.
     const ngButtons = screen.getAllByRole('button', { name: 'NG' });
     const suggested = ngButtons.find((b) => b.dataset.suggested === 'true')!;

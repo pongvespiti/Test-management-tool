@@ -113,6 +113,50 @@ function SaveState({
   );
 }
 
+/**
+ * What the steps say about the case result, always in view: the suggestion that Enter would save,
+ * a choice that differs from the steps, and steps not judged yet.
+ */
+function SuggestionLine({
+  form,
+}: {
+  form: Pick<ResultFormState, 'draft' | 'suggested' | 'effective' | 'needsResult'>;
+}) {
+  const t = useT();
+  const { draft, suggested, effective, needsResult } = form;
+  if (needsResult) {
+    return (
+      <p role="alert" className="mb-2 text-sm font-semibold text-warning">
+        {t('Choose a result first, or press J to skip')}
+      </p>
+    );
+  }
+  if (!suggested) return null;
+  const steps = draft.stepResults;
+  const unjudged = steps.filter((s) => s.status === 'untested').length;
+  const differs = effective !== suggested;
+  return (
+    <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      {differs ? (
+        <span>
+          {t('Step {n} is {step} but the case result is {result}', {
+            n: steps.findIndex((s) => s.status === suggested) + 1,
+            step: RESULT_LABELS[suggested],
+            result: effective === 'untested' ? '' : RESULT_LABELS[effective],
+          })}
+        </span>
+      ) : (
+        <span>{t('Suggested result: {status}', { status: RESULT_LABELS[suggested] })}</span>
+      )}
+      {unjudged > 0 && (
+        <span className="text-muted-foreground">
+          {t('{n} more steps not judged yet', { n: unjudged })}
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** Sticky bar under the result fields: timer, unsaved/saved note, "…" menu, Save, Save & next. */
 export function ResultSaveBar({
   form,
@@ -122,13 +166,16 @@ export function ResultSaveBar({
   rc: Pick<RunCaseDTO, 'runId' | 'displayId' | 'status' | 'actualResult' | 'resultRemark'>;
 }) {
   const t = useT();
-  const { draft, running, dirty, saving } = form;
+  const { draft, running, dirty, saving, effective } = form;
+  // The button names the result when it is the suggested one that would be saved.
+  const offered = draft.status === 'untested' && effective !== 'untested' ? effective : null;
   // The save bar stays visible while the result form is on screen.
   return (
     <div className="sticky bottom-0 z-[3] -mx-5 border-t border-border bg-card px-5 py-2.5">
       <div className="flex flex-col gap-2 empty:hidden [&:not(:empty)]:mb-2">
         <UnsentLine runId={rc.runId} />
       </div>
+      <SuggestionLine form={form} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <TipButton
@@ -185,16 +232,23 @@ export function ResultSaveBar({
             variant="outline"
             onClick={() => form.save(false)}
             loading={saving}
-            disabled={!dirty && draft.status === 'untested'}
+            disabled={!dirty && effective === 'untested'}
           >
             {t('Save')}
           </Button>
           <Button
             onClick={() => form.save(true)}
             disabled={saving && !dirty}
-            title={`${t('Save and go to the next case (Enter)')}${draft.status === 'untested' ? '' : ` — ${RESULT_LABELS[draft.status]}`}`}
+            title={`${t('Save and go to the next case (Enter)')}${effective === 'untested' ? '' : ` — ${RESULT_LABELS[effective]}`}`}
           >
-            {t('Save & next')}
+            {offered
+              ? t('Save as {status} and next', { status: RESULT_LABELS[offered] })
+              : t('Save & next')}
+            {offered && (
+              <kbd className="rounded border border-primary-foreground/50 px-1 font-mono text-[11px]">
+                Enter
+              </kbd>
+            )}
             <ArrowRight />
           </Button>
         </div>

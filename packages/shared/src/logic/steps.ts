@@ -64,10 +64,12 @@ export function worstStatus(statuses: readonly ResultStatus[]): ResultStatus | n
 }
 
 /**
- * Suggested case result from its step results: null while any step is untested (or no steps),
- * otherwise the worst step status.
+ * The case result the step results suggest: any NG step gives NG, else any blocked step gives
+ * Blocked; otherwise only when every step is judged (all OK gives OK). Null = no suggestion.
  */
 export function suggestStatusFromSteps(statuses: readonly ResultStatus[]): ResultStatus | null {
+  if (statuses.includes('ng')) return 'ng';
+  if (statuses.includes('blocked')) return 'blocked';
   if (statuses.length === 0 || statuses.includes('untested')) return null;
   return worstStatus(statuses);
 }

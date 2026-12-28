@@ -193,6 +193,10 @@ describe('step helpers', () => {
     expect(worstStatus([])).toBeNull();
     expect(suggestStatusFromSteps(['ok', 'untested'])).toBeNull();
     expect(suggestStatusFromSteps(['na', 'na'])).toBe('na');
+    // NG and Blocked suggest at once, also with steps not judged yet.
+    expect(suggestStatusFromSteps(['ok', 'ng', 'untested'])).toBe('ng');
+    expect(suggestStatusFromSteps(['blocked', 'untested'])).toBe('blocked');
+    expect(suggestStatusFromSteps(['blocked', 'ng'])).toBe('ng');
     expect(suggestStatusFromSteps(['ok', 'na'])).toBe('ok');
   });
 

@@ -2,7 +2,6 @@
 
 import {
   EXECUTED_STATUSES,
-  suggestStatusFromSteps,
   type ExecutedStatus,
   type ResultStatus,
   type RunCaseDTO,
@@ -35,7 +34,14 @@ export function ResultFields({
 }: {
   form: Pick<
     ResultFormState,
-    'draft' | 'update' | 'setStatus' | 'unsent' | 'applyKept' | 'dropKept'
+    | 'draft'
+    | 'update'
+    | 'setStatus'
+    | 'suggested'
+    | 'needsResult'
+    | 'unsent'
+    | 'applyKept'
+    | 'dropKept'
   >;
   rc: Pick<RunCaseDTO, 'id' | 'steps'>;
   /**
@@ -47,14 +53,10 @@ export function ResultFields({
   const t = useT();
   const { draft, update, setStatus } = form;
   const rcId = rc.id;
-  const suggestion =
-    rc.steps.length > 0 ? suggestStatusFromSteps(draft.stepResults.map((s) => s.status)) : null;
+  const suggestion = form.suggested;
 
   const highlighted =
-    suggestionStyle === 'highlight' &&
-    suggestion &&
-    suggestion !== 'untested' &&
-    suggestion !== draft.status
+    suggestionStyle === 'highlight' && suggestion && suggestion !== draft.status
       ? suggestion
       : null;
 
@@ -67,7 +69,7 @@ export function ResultFields({
           <Alert variant="info" className="py-2">
             <Sparkles />
             <AlertDescription className="flex flex-row flex-wrap items-center gap-2 text-[13px]">
-              <span>{t('All steps executed — suggested result')}</span>
+              <span>{t('Suggested result')}</span>
               <ResultBadge status={suggestion} />
               <Button
                 size="sm"
@@ -85,6 +87,7 @@ export function ResultFields({
             value={draft.status === 'untested' ? null : draft.status}
             onChange={setStatus}
             suggested={highlighted}
+            required={form.needsResult}
             statuses={RESULT_BAR_ORDER.filter(isExecuted)}
             fill
           />

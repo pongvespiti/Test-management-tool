@@ -23,6 +23,7 @@ export function ResultButtons({
   statuses = EXECUTED_STATUSES,
   suggested = null,
   fill = false,
+  required = false,
 }: {
   value: ResultStatus | null;
   onChange: (status: ExecutedStatus) => void;
@@ -34,6 +35,8 @@ export function ResultButtons({
   suggested?: ExecutedStatus | null;
   /** One row of equal-width buttons (the Result tab) instead of buttons that wrap. */
   fill?: boolean;
+  /** A result is asked for: every button is outlined until one is chosen. */
+  required?: boolean;
 }) {
   const t = useT();
   return (
@@ -55,6 +58,7 @@ export function ResultButtons({
             title={`${t(RESULT_LABELS[s])} (${RESULT_SHORTCUTS[s]})`}
             data-suggested={suggested === s ? 'true' : undefined}
             className={cn(
+              required && 'ring-2 ring-warning ring-offset-1',
               suggested === s && 'ring-2 ring-primary ring-offset-2',
               'inline-flex items-center justify-center gap-2 rounded-lg border font-bold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55',
               compact ? 'h-8 min-w-16 px-2 text-[13px]' : 'h-11 min-w-24 px-3 text-sm',

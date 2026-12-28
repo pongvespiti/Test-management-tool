@@ -1,6 +1,5 @@
 'use client';
 
-import { suggestStatusFromSteps } from '@tmt/shared';
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { CommentsPanel } from '../collab/comments-panel';
@@ -74,9 +73,7 @@ export function RunCaseWork({
   });
   const stepEvidence = useStepEvidence(rc.id, editable);
   const results = form.draft.stepResults;
-  const allJudged = results.length > 0 && results.every((r) => r.status !== 'untested');
-  const suggested = allJudged ? suggestStatusFromSteps(results.map((r) => r.status)) : null;
-  const suggestion = suggested && suggested !== form.draft.status ? suggested : null;
+  const suggestion = form.suggested !== form.draft.status ? form.suggested : null;
   const goToResult = () => {
     setTab('result');
     document.getElementById(`result-label-${rc.id}`)?.scrollIntoView?.({ block: 'center' });

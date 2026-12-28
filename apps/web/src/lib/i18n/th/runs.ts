@@ -130,7 +130,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Actual result of this step (optional)': 'ผลจริงของขั้นตอนนี้ (ไม่บังคับ)',
   'Actual:': 'ผลจริง:',
   '{stepsDone} of {stepCount} executed': 'ทดสอบแล้ว {stepsDone} จาก {stepCount}',
-  'All steps executed — suggested result': 'ทดสอบครบทุกขั้นตอนแล้ว — ผลที่แนะนำ',
+  'Suggested result': 'ผลที่แนะนำ',
   Apply: 'นำไปใช้',
   'What happened? (required for NG)': 'เกิดอะไรขึ้น (จำเป็นสำหรับ NG)',
   'Optional — e.g. reproduced 3/3 times': 'ไม่บังคับ — เช่น เกิดซ้ำ 3 จาก 3 ครั้ง',
