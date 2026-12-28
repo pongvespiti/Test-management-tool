@@ -10,6 +10,7 @@ import {
   CATALOG_FITMENTS,
   CATALOG_LIMITS,
   MAX_CATALOG_BULK_SPEC_CHANGES,
+  MAX_CATALOG_SERVER_CHANGES,
   CATALOG_MARKET_STATUSES,
   CATALOG_SET_LABEL_VALUES,
   CATALOG_SPEC_VALUES,
@@ -110,7 +111,11 @@ export class OptionsService {
         maxDefectStuckDays: MAX_DEFECT_STUCK_DAYS,
         dateYearsAhead: this.config.dateYearsAhead,
         runListPercent: { ...RUN_LIST_PERCENT },
-        catalog: { ...CATALOG_LIMITS, maxBulkSpecChanges: MAX_CATALOG_BULK_SPEC_CHANGES },
+        catalog: {
+          ...CATALOG_LIMITS,
+          maxBulkSpecChanges: MAX_CATALOG_BULK_SPEC_CHANGES,
+          maxServerChanges: MAX_CATALOG_SERVER_CHANGES,
+        },
       },
       colors: { presets: [...COLOR_PRESETS], minContrast: MIN_CONTRAST },
       values: {

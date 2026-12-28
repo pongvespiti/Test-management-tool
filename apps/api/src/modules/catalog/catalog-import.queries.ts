@@ -95,11 +95,11 @@ function toStoredClass(c: StateModel['classes'][number]): CatalogImportStoredCla
 }
 
 /**
- * The history an import can be out of date by. It never touches the app versions or the app support
- * of a model, so a change of the app plan leaves an open preview as it is.
+ * The history an import can be out of date by. It never touches the app versions, the app support
+ * or the server features of a model, so a change of those leaves an open preview as it is.
  */
 const IMPORT_RELEVANT = {
-  entityType: { notIn: ['app_version', 'app_support'] },
+  entityType: { notIn: ['app_version', 'app_support', 'server_feature', 'server_value'] },
 } satisfies Prisma.CatalogChangeWhereInput;
 
 /** What the fingerprint of a preview says about the catalog. */

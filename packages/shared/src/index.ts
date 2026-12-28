@@ -83,3 +83,4 @@ export * from './logic/catalog/server-support';
 export * from './logic/catalog/server-detail';
 export * from './logic/catalog/server-counts';
 export * from './logic/catalog/server-compare';
+export * from './logic/catalog/server-history';

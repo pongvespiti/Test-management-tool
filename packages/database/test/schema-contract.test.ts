@@ -30,6 +30,7 @@ import {
   RELEASE_STATUSES,
   RESULT_SOURCES,
   RESULT_STATUSES,
+  serverFeatureKey,
 } from '@tmt/shared';
 import * as Enums from '../src/generated/prisma/enums.js';
 import { ALL_TABLES } from '../src/tables.js';
@@ -64,6 +65,20 @@ describe('database schema contract', () => {
     for (const table of mappedTables) {
       expect(migrationSql).toContain(`CREATE TABLE "${table}"`);
     }
+  });
+
+  it('gives the four server features the keys and the order of the shared rules', () => {
+    const insert = /INSERT INTO "catalog_server_features" .*VALUES([\s\S]*?);/.exec(
+      migrationSql,
+    )![1]!;
+    const rows = [...insert.matchAll(/\('([^']+)', (NULL|'[^']+'), '([^']+)', (\d+), CURRENT_/g)];
+    expect(rows.map(([, name, nameTh, , order]) => [name, nameTh === 'NULL', order])).toEqual([
+      ['Energy monitoring', false, '1'],
+      ['Air card', false, '2'],
+      ['GPS Interlock', true, '3'],
+      ['Service linkage', false, '4'],
+    ]);
+    for (const [, name, , key] of rows) expect(key).toBe(serverFeatureKey(name!));
   });
 
   it.each([

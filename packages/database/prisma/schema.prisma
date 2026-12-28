@@ -288,88 +288,92 @@ model User {
   apiTokens   ApiToken[]
   memberships ProjectMember[]
 
-  projectsCreated      Project[]            @relation("ProjectCreatedBy")
-  testCasesCreated     TestCase[]           @relation("TestCaseCreatedBy")
-  testCasesUpdated     TestCase[]           @relation("TestCaseUpdatedBy")
-  testCasesOwned       TestCase[]           @relation("TestCaseOwner")
-  testCasesToReview    TestCase[]           @relation("TestCaseReviewer")
-  reviewsRequested     TestCase[]           @relation("TestCaseReviewRequestedBy")
-  reviewsDone          TestCase[]           @relation("TestCaseReviewedBy")
-  caseVersions         TestCaseVersion[]
-  sharedStepsCreated   SharedStep[]         @relation("SharedStepCreatedBy")
-  sharedStepsUpdated   SharedStep[]         @relation("SharedStepUpdatedBy")
-  caseSetsCreated      CaseSet[]            @relation("CaseSetCreatedBy")
-  defectTeamsLed       DefectTeam[]         @relation("DefectTeamLead")
-  defectTeamMemberships DefectTeamMember[]
-  caseSetsUpdated      CaseSet[]            @relation("CaseSetUpdatedBy")
-  attachments          Attachment[]
-  originalAttachments  Attachment[]         @relation("AttachmentOriginalBy")
-  reportTemplates      ReportTemplate[]
-  plansCreated         TestPlan[]           @relation("PlanCreatedBy")
-  topicNotesUpdated    TopicReportNote[]    @relation("TopicNoteUpdatedBy")
-  reviewsApproved      ReportReview[]       @relation("ReviewApprovedBy")
-  reviewsMade          ReportReview[]       @relation("ReviewMadeBy")
-  reviewsChecked       ReportReview[]       @relation("ReviewCheckedBy")
-  reviewsApprovedFor   ReportReview[]       @relation("ReviewApprovedFor")
-  rowsLeadReviewed     TestPlanRow[]        @relation("RowLeadReviewed")
-  rowsManagerReviewed  TestPlanRow[]        @relation("RowManagerReviewed")
-  reviewsChanged       ReportReview[]       @relation("ReviewChangedBy")
-  commentsResolved     Comment[]            @relation("CommentResolvedBy")
-  testPlanRowsUpdated  TestPlanRow[]        @relation("TestPlanRowUpdatedBy")
-  plansCompleted       TestPlan[]           @relation("PlanCompletedBy")
-  runsCreated          TestRun[]            @relation("RunCreatedBy")
-  runsTested           TestRun[]            @relation("RunTester")
-  runCasesAssigned     RunCase[]            @relation("RunCaseAssignee")
-  runCasesExecuted     RunCase[]            @relation("RunCaseExecutedBy")
-  timeEntries          RunTimeEntry[]       @relation("TimeEntryUser")
-  resultsRecorded      RunCaseResult[]
-  defectsAssigned      Defect[]             @relation("DefectAssignee")
-  standsUpdated        Stand[]              @relation("StandUpdatedBy")
-  standBookings        StandBooking[]       @relation("StandBookingCreatedBy")
-  standRequestsHandled StandRequest[]       @relation("StandRequestTechnician")
-  standRequestsMade    StandRequest[]       @relation("StandRequestRequestedBy")
-  standIssuesReported  StandIssue[]         @relation("StandIssueReportedBy")
-  standIssuesResolved  StandIssue[]         @relation("StandIssueResolvedBy")
-  standBookingsTested  StandBooking[]       @relation("StandBookingTester")
-  standEvents          StandEvent[]
-  defectsReported      Defect[]             @relation("DefectReporter")
-  comments             Comment[]
-  imports              Import[]
-  activities           ActivityLog[]
-  integrationsUpdated  ProjectIntegration[]
-  savedViews           SavedView[]
-  sessionsOwned        ExploratorySession[] @relation("SessionOwner")
-  sessionsCreated      ExploratorySession[] @relation("SessionCreatedBy")
-  requirementsCreated  Requirement[]        @relation("RequirementCreatedBy")
-  notifications        Notification[]
-  devicesHeld          Device[]             @relation("DeviceHolder")
-  deviceTablesEdited   TestPlanRow[]        @relation("RowDeviceTableBy")
-  requirementsReviewed Requirement[]        @relation("RequirementReviewedBy")
-  sessionNotes         ExploratoryNote[]
-  catalogModelsCreated  CatalogModel[]       @relation("CatalogModelCreatedBy")
-  catalogModelsUpdated  CatalogModel[]       @relation("CatalogModelUpdatedBy")
-  catalogSizesCreated   CatalogSize[]        @relation("CatalogSizeCreatedBy")
-  catalogSizesUpdated   CatalogSize[]        @relation("CatalogSizeUpdatedBy")
-  catalogClassesCreated CatalogClass[]       @relation("CatalogClassCreatedBy")
-  catalogClassesUpdated CatalogClass[]       @relation("CatalogClassUpdatedBy")
-  catalogChanges        CatalogChange[]
-  catalogSetsCreated    CatalogConfiguration[]      @relation("CatalogConfigurationCreatedBy")
-  catalogSetsUpdated    CatalogConfiguration[]      @relation("CatalogConfigurationUpdatedBy")
-  catalogPeriodsCreated CatalogClassConfiguration[] @relation("CatalogClassConfigurationCreatedBy")
-  catalogPeriodsUpdated CatalogClassConfiguration[] @relation("CatalogClassConfigurationUpdatedBy")
-  catalogFunctionsCreated CatalogFunction[] @relation("CatalogFunctionCreatedBy")
-  catalogFunctionsUpdated CatalogFunction[] @relation("CatalogFunctionUpdatedBy")
-  catalogSpecsCreated     CatalogSpec[]     @relation("CatalogSpecCreatedBy")
-  catalogSpecsUpdated     CatalogSpec[]     @relation("CatalogSpecUpdatedBy")
+  projectsCreated         Project[]                   @relation("ProjectCreatedBy")
+  testCasesCreated        TestCase[]                  @relation("TestCaseCreatedBy")
+  testCasesUpdated        TestCase[]                  @relation("TestCaseUpdatedBy")
+  testCasesOwned          TestCase[]                  @relation("TestCaseOwner")
+  testCasesToReview       TestCase[]                  @relation("TestCaseReviewer")
+  reviewsRequested        TestCase[]                  @relation("TestCaseReviewRequestedBy")
+  reviewsDone             TestCase[]                  @relation("TestCaseReviewedBy")
+  caseVersions            TestCaseVersion[]
+  sharedStepsCreated      SharedStep[]                @relation("SharedStepCreatedBy")
+  sharedStepsUpdated      SharedStep[]                @relation("SharedStepUpdatedBy")
+  caseSetsCreated         CaseSet[]                   @relation("CaseSetCreatedBy")
+  defectTeamsLed          DefectTeam[]                @relation("DefectTeamLead")
+  defectTeamMemberships   DefectTeamMember[]
+  caseSetsUpdated         CaseSet[]                   @relation("CaseSetUpdatedBy")
+  attachments             Attachment[]
+  originalAttachments     Attachment[]                @relation("AttachmentOriginalBy")
+  reportTemplates         ReportTemplate[]
+  plansCreated            TestPlan[]                  @relation("PlanCreatedBy")
+  topicNotesUpdated       TopicReportNote[]           @relation("TopicNoteUpdatedBy")
+  reviewsApproved         ReportReview[]              @relation("ReviewApprovedBy")
+  reviewsMade             ReportReview[]              @relation("ReviewMadeBy")
+  reviewsChecked          ReportReview[]              @relation("ReviewCheckedBy")
+  reviewsApprovedFor      ReportReview[]              @relation("ReviewApprovedFor")
+  rowsLeadReviewed        TestPlanRow[]               @relation("RowLeadReviewed")
+  rowsManagerReviewed     TestPlanRow[]               @relation("RowManagerReviewed")
+  reviewsChanged          ReportReview[]              @relation("ReviewChangedBy")
+  commentsResolved        Comment[]                   @relation("CommentResolvedBy")
+  testPlanRowsUpdated     TestPlanRow[]               @relation("TestPlanRowUpdatedBy")
+  plansCompleted          TestPlan[]                  @relation("PlanCompletedBy")
+  runsCreated             TestRun[]                   @relation("RunCreatedBy")
+  runsTested              TestRun[]                   @relation("RunTester")
+  runCasesAssigned        RunCase[]                   @relation("RunCaseAssignee")
+  runCasesExecuted        RunCase[]                   @relation("RunCaseExecutedBy")
+  timeEntries             RunTimeEntry[]              @relation("TimeEntryUser")
+  resultsRecorded         RunCaseResult[]
+  defectsAssigned         Defect[]                    @relation("DefectAssignee")
+  standsUpdated           Stand[]                     @relation("StandUpdatedBy")
+  standBookings           StandBooking[]              @relation("StandBookingCreatedBy")
+  standRequestsHandled    StandRequest[]              @relation("StandRequestTechnician")
+  standRequestsMade       StandRequest[]              @relation("StandRequestRequestedBy")
+  standIssuesReported     StandIssue[]                @relation("StandIssueReportedBy")
+  standIssuesResolved     StandIssue[]                @relation("StandIssueResolvedBy")
+  standBookingsTested     StandBooking[]              @relation("StandBookingTester")
+  standEvents             StandEvent[]
+  defectsReported         Defect[]                    @relation("DefectReporter")
+  comments                Comment[]
+  imports                 Import[]
+  activities              ActivityLog[]
+  integrationsUpdated     ProjectIntegration[]
+  savedViews              SavedView[]
+  sessionsOwned           ExploratorySession[]        @relation("SessionOwner")
+  sessionsCreated         ExploratorySession[]        @relation("SessionCreatedBy")
+  requirementsCreated     Requirement[]               @relation("RequirementCreatedBy")
+  notifications           Notification[]
+  devicesHeld             Device[]                    @relation("DeviceHolder")
+  deviceTablesEdited      TestPlanRow[]               @relation("RowDeviceTableBy")
+  requirementsReviewed    Requirement[]               @relation("RequirementReviewedBy")
+  sessionNotes            ExploratoryNote[]
+  catalogModelsCreated    CatalogModel[]              @relation("CatalogModelCreatedBy")
+  catalogModelsUpdated    CatalogModel[]              @relation("CatalogModelUpdatedBy")
+  catalogSizesCreated     CatalogSize[]               @relation("CatalogSizeCreatedBy")
+  catalogSizesUpdated     CatalogSize[]               @relation("CatalogSizeUpdatedBy")
+  catalogClassesCreated   CatalogClass[]              @relation("CatalogClassCreatedBy")
+  catalogClassesUpdated   CatalogClass[]              @relation("CatalogClassUpdatedBy")
+  catalogChanges          CatalogChange[]
+  catalogSetsCreated      CatalogConfiguration[]      @relation("CatalogConfigurationCreatedBy")
+  catalogSetsUpdated      CatalogConfiguration[]      @relation("CatalogConfigurationUpdatedBy")
+  catalogPeriodsCreated   CatalogClassConfiguration[] @relation("CatalogClassConfigurationCreatedBy")
+  catalogPeriodsUpdated   CatalogClassConfiguration[] @relation("CatalogClassConfigurationUpdatedBy")
+  catalogFunctionsCreated CatalogFunction[]           @relation("CatalogFunctionCreatedBy")
+  catalogFunctionsUpdated CatalogFunction[]           @relation("CatalogFunctionUpdatedBy")
+  catalogSpecsCreated     CatalogSpec[]               @relation("CatalogSpecCreatedBy")
+  catalogSpecsUpdated     CatalogSpec[]               @relation("CatalogSpecUpdatedBy")
   catalogImports          CatalogImport[]
-  catalogSetsFinalised    CatalogConfiguration[] @relation("CatalogConfigurationFinalisedBy")
-  catalogPointsDecided    CatalogChangePoint[]   @relation("CatalogChangePointDecidedBy")
-  catalogPointsCreated    CatalogChangePoint[]   @relation("CatalogChangePointCreatedBy")
-  catalogPointsUpdated    CatalogChangePoint[]   @relation("CatalogChangePointUpdatedBy")
-  appVersionsCreated      AppVersion[]           @relation("AppVersionCreatedBy")
-  appVersionsUpdated      AppVersion[]           @relation("AppVersionUpdatedBy")
-  appSupportsCreated      CatalogAppSupport[]    @relation("CatalogAppSupportCreatedBy")
-  appSupportsUpdated      CatalogAppSupport[]    @relation("CatalogAppSupportUpdatedBy")
+  catalogSetsFinalised    CatalogConfiguration[]      @relation("CatalogConfigurationFinalisedBy")
+  catalogPointsDecided    CatalogChangePoint[]        @relation("CatalogChangePointDecidedBy")
+  catalogPointsCreated    CatalogChangePoint[]        @relation("CatalogChangePointCreatedBy")
+  catalogPointsUpdated    CatalogChangePoint[]        @relation("CatalogChangePointUpdatedBy")
+  appVersionsCreated      AppVersion[]                @relation("AppVersionCreatedBy")
+  appVersionsUpdated      AppVersion[]                @relation("AppVersionUpdatedBy")
+  appSupportsCreated      CatalogAppSupport[]         @relation("CatalogAppSupportCreatedBy")
+  appSupportsUpdated      CatalogAppSupport[]         @relation("CatalogAppSupportUpdatedBy")
+  serverFeaturesCreated   CatalogServerFeature[]      @relation("CatalogServerFeatureCreatedBy")
+  serverFeaturesUpdated   CatalogServerFeature[]      @relation("CatalogServerFeatureUpdatedBy")
+  serverValuesCreated     CatalogServerEnablement[]   @relation("CatalogServerEnablementCreatedBy")
+  serverValuesUpdated     CatalogServerEnablement[]   @relation("CatalogServerEnablementUpdatedBy")
 
   @@map("users")
 }
@@ -485,24 +489,24 @@ model ProjectMember {
 }
 
 model Release {
-  id          Int           @id @default(autoincrement())
-  projectId   Int           @map("project_id")
-  name        String
-  description String?
-  startDate   DateTime?     @map("start_date") @db.Date
-  endDate     DateTime?     @map("end_date") @db.Date
-  status      ReleaseStatus @default(planned)
+  id           Int           @id @default(autoincrement())
+  projectId    Int           @map("project_id")
+  name         String
+  description  String?
+  startDate    DateTime?     @map("start_date") @db.Date
+  endDate      DateTime?     @map("end_date") @db.Date
+  status       ReleaseStatus @default(planned)
   /// The app version the release tests; null = none chosen.
-  appVersionId Int?         @map("app_version_id")
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  appVersionId Int?          @map("app_version_id")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project  Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  plans    TestPlan[]
-  defects  Defect[]
-  builds   Build[]
-  sessions ExploratorySession[]
-  appVersion AppVersion?        @relation(fields: [appVersionId], references: [id], onDelete: Restrict)
+  project    Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plans      TestPlan[]
+  defects    Defect[]
+  builds     Build[]
+  sessions   ExploratorySession[]
+  appVersion AppVersion?          @relation(fields: [appVersionId], references: [id], onDelete: Restrict)
 
   @@index([projectId])
   @@index([appVersionId])
@@ -739,24 +743,24 @@ model CaseSetItem {
 
 /// Uploaded file (evidence, signed report, template). Content lives in the file storage.
 model Attachment {
-  id          String               @id @default(uuid()) @db.Uuid
-  projectId   Int                  @map("project_id")
-  entityType  AttachmentEntityType @map("entity_type")
-  entityId    Int?                 @map("entity_id")
+  id           String               @id @default(uuid()) @db.Uuid
+  projectId    Int                  @map("project_id")
+  entityType   AttachmentEntityType @map("entity_type")
+  entityId     Int?                 @map("entity_id")
   /// Run-case attachments only: 0-based index of the step the picture or video belongs to; null = the whole case.
-  stepIndex   Int?                 @map("step_index")
+  stepIndex    Int?                 @map("step_index")
   /// Defect files only: `expected_screen` / `actual_screen` (shown side by side on the defect page); null = plain file.
-  role        String?
-  fileName    String               @map("file_name")
-  mimeType    String               @map("mime_type")
-  sizeBytes   BigInt               @map("size_bytes")
-  sha256      String
+  role         String?
+  fileName     String               @map("file_name")
+  mimeType     String               @map("mime_type")
+  sizeBytes    BigInt               @map("size_bytes")
+  sha256       String
   /// Relative path inside the storage root.
-  storageKey  String               @map("storage_key")
-  createdById Int?                 @map("created_by_id")
+  storageKey   String               @map("storage_key")
+  createdById  Int?                 @map("created_by_id")
   /// Files copied into a defect: who attached the original (createdBy copied it and may delete it).
-  originalById Int?                @map("original_by_id")
-  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  originalById Int?                 @map("original_by_id")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
   project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdBy       User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -1001,15 +1005,15 @@ model TestRun {
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  plan      TestPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
-  suite     Suite     @relation(fields: [suiteId], references: [id], onDelete: Restrict)
-  tester    User?     @relation("RunTester", fields: [testerId], references: [id], onDelete: SetNull)
-  build     Build?    @relation(fields: [buildId], references: [id], onDelete: Restrict)
-  sourceRun TestRun?  @relation("RunRerun", fields: [sourceRunId], references: [id], onDelete: SetNull)
-  reruns    TestRun[] @relation("RunRerun")
-  createdBy User?     @relation("RunCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  runCases  RunCase[]
-  imports   Import[]
+  plan        TestPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  suite       Suite          @relation(fields: [suiteId], references: [id], onDelete: Restrict)
+  tester      User?          @relation("RunTester", fields: [testerId], references: [id], onDelete: SetNull)
+  build       Build?         @relation(fields: [buildId], references: [id], onDelete: Restrict)
+  sourceRun   TestRun?       @relation("RunRerun", fields: [sourceRunId], references: [id], onDelete: SetNull)
+  reruns      TestRun[]      @relation("RunRerun")
+  createdBy   User?          @relation("RunCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  runCases    RunCase[]
+  imports     Import[]
   timeEntries RunTimeEntry[]
 
   @@unique([planId, code])
@@ -1181,8 +1185,8 @@ model DefectTeam {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  lead    User?    @relation("DefectTeamLead", fields: [leadId], references: [id], onDelete: SetNull)
+  project Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  lead    User?              @relation("DefectTeamLead", fields: [leadId], references: [id], onDelete: SetNull)
   defects Defect[]
   members DefectTeamMember[]
 
@@ -1206,13 +1210,13 @@ model DefectTeamMember {
 
 /// Defect ↔ run case (and its library case) link.
 model DefectLink {
-  id         Int      @id @default(autoincrement())
-  defectId   Int      @map("defect_id")
-  runCaseId  Int?     @map("run_case_id")
-  testCaseId Int?     @map("test_case_id")
+  id              Int      @id @default(autoincrement())
+  defectId        Int      @map("defect_id")
+  runCaseId       Int?     @map("run_case_id")
+  testCaseId      Int?     @map("test_case_id")
   /// 0-based step of the run case the defect was logged from (NG step); null = the whole case.
   sourceStepIndex Int?     @map("source_step_index")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   defect   Defect    @relation(fields: [defectId], references: [id], onDelete: Cascade)
   runCase  RunCase?  @relation(fields: [runCaseId], references: [id], onDelete: Cascade)
@@ -1722,6 +1726,8 @@ enum CatalogEntityType {
   configuration
   app_version
   app_support
+  server_feature
+  server_value
 
   @@map("catalog_entity_type")
 }
@@ -1814,16 +1820,16 @@ enum CatalogChangeSource {
 
 /// An AC model: a code with `**` in the place of the size, e.g. ACU**X.
 model CatalogModel {
-  id           Int                 @id @default(autoincrement())
+  id                   Int                 @id @default(autoincrement())
   /// Number behind FAM-01, FAM-02 …; from its own sequence, so it is never given twice.
-  refNo        Int                 @unique @default(autoincrement()) @map("ref_no")
-  code         String
+  refNo                Int                 @unique @default(autoincrement()) @map("ref_no")
+  code                 String
   /// `catalogCodeKey(code)`: decides what counts as the same code.
-  codeKey      String              @unique @map("code_key")
-  markets      String[]
-  marketStatus CatalogMarketStatus @map("market_status")
-  gen          String
-  remark       String?
+  codeKey              String              @unique @map("code_key")
+  markets              String[]
+  marketStatus         CatalogMarketStatus @map("market_status")
+  gen                  String
+  remark               String?
   fitment              CatalogFitment      @default(unknown)
   /// Code of the remote control.
   remoteCode           String?             @map("remote_code")
@@ -1837,20 +1843,20 @@ model CatalogModel {
   /// The first import whose file did not have the model; null = it was in the last file.
   missingSinceImportId Int?                @map("missing_since_import_id")
   /// Out of the pick lists, still readable. Not the same as discontinued, which is a market fact.
-  retiredAt    DateTime?           @map("retired_at") @db.Timestamptz(6)
-  createdById  Int?                @map("created_by_id")
-  updatedById  Int?                @map("updated_by_id")
-  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  retiredAt            DateTime?           @map("retired_at") @db.Timestamptz(6)
+  createdById          Int?                @map("created_by_id")
+  updatedById          Int?                @map("updated_by_id")
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   createdBy User? @relation("CatalogModelCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("CatalogModelUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   missingSinceImport CatalogImport? @relation(fields: [missingSinceImportId], references: [id], onDelete: SetNull)
 
-  classes CatalogClass[]
-  changes CatalogChange[]
-  specs   CatalogSpec[]
+  classes    CatalogClass[]
+  changes    CatalogChange[]
+  specs      CatalogSpec[]
   appSupport CatalogAppSupport?
 
   @@index([marketStatus])
@@ -1860,15 +1866,15 @@ model CatalogModel {
 
 /// The sizes a class can have, shared by all models.
 model CatalogSize {
-  id           Int                 @id @default(autoincrement())
-  size         Int                 @unique
+  id          Int       @id @default(autoincrement())
+  size        Int       @unique
   /// Lists are ordered by this, then by size.
-  sortOrder    Int                 @default(0) @map("sort_order")
-  retiredAt    DateTime?           @map("retired_at") @db.Timestamptz(6)
-  createdById  Int?                @map("created_by_id")
-  updatedById  Int?                @map("updated_by_id")
-  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sortOrder   Int       @default(0) @map("sort_order")
+  retiredAt   DateTime? @map("retired_at") @db.Timestamptz(6)
+  createdById Int?      @map("created_by_id")
+  updatedById Int?      @map("updated_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   createdBy User? @relation("CatalogSizeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("CatalogSizeUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
@@ -1891,18 +1897,19 @@ model CatalogClass {
   /// The class the IDs of the workbook belong to; at most one per model.
   isReference  Boolean              @default(false) @map("is_reference")
   retiredAt    DateTime?            @map("retired_at") @db.Timestamptz(6)
-  createdById  Int?                @map("created_by_id")
-  updatedById  Int?                @map("updated_by_id")
-  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdById  Int?                 @map("created_by_id")
+  updatedById  Int?                 @map("updated_by_id")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   createdBy User? @relation("CatalogClassCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("CatalogClassUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
-  model   CatalogModel    @relation(fields: [modelId], references: [id], onDelete: Restrict)
-  size    CatalogSize     @relation(fields: [sizeId], references: [id], onDelete: Restrict)
-  periods CatalogClassConfiguration[]
-  changes CatalogChange[]
+  model        CatalogModel                @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  size         CatalogSize                 @relation(fields: [sizeId], references: [id], onDelete: Restrict)
+  periods      CatalogClassConfiguration[]
+  changes      CatalogChange[]
+  serverValues CatalogServerEnablement[]
 
   @@unique([modelId, sizeId])
   @@unique([modelId], map: "catalog_classes_reference_key", where: raw("is_reference"))
@@ -2106,9 +2113,9 @@ model CatalogChange {
   userId      Int?                @map("user_id")
   at          DateTime            @default(now()) @db.Timestamptz(6)
 
-  model CatalogModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
-  class CatalogClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
-  user  User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  model  CatalogModel?  @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  class  CatalogClass?  @relation(fields: [classId], references: [id], onDelete: SetNull)
+  user   User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
   import CatalogImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
 
   @@index([modelId, at])
@@ -2167,9 +2174,10 @@ model AppVersion {
   createdBy User? @relation("AppVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("AppVersionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
-  sinceSupports   CatalogAppSupport[] @relation("CatalogAppSupportSince")
-  plannedSupports CatalogAppSupport[] @relation("CatalogAppSupportPlanned")
+  sinceSupports   CatalogAppSupport[]       @relation("CatalogAppSupportSince")
+  plannedSupports CatalogAppSupport[]       @relation("CatalogAppSupportPlanned")
   releases        Release[]
+  serverStarts    CatalogServerEnablement[]
 
   @@map("app_versions")
 }
@@ -2197,4 +2205,57 @@ model CatalogAppSupport {
   @@index([sinceVersionId])
   @@index([plannedVersionId])
   @@map("catalog_app_supports")
+}
+
+/// A feature that the server switches on, e.g. energy monitoring. The first four come with the
+/// migration, without an author.
+model CatalogServerFeature {
+  id          Int       @id @default(autoincrement())
+  /// English.
+  name        String
+  nameTh      String?   @map("name_th")
+  /// `serverFeatureKey(name)`: decides what counts as the same feature, retired ones included.
+  nameKey     String    @unique @map("name_key")
+  sortOrder   Int       @map("sort_order")
+  retiredAt   DateTime? @map("retired_at") @db.Timestamptz(6)
+  createdById Int?      @map("created_by_id")
+  updatedById Int?      @map("updated_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogServerFeatureCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogServerFeatureUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  values CatalogServerEnablement[]
+
+  @@map("catalog_server_features")
+}
+
+/// Whether a feature is on for a class, in all markets or in one. No row = Not recorded, not Off.
+/// A check of the migration keeps a version off a row that is off.
+model CatalogServerEnablement {
+  id            Int      @id @default(autoincrement())
+  classId       Int      @map("class_id")
+  featureId     Int      @map("feature_id")
+  /// '' = all markets; a row of one market wins over it.
+  market        String   @default("")
+  enabled       Boolean
+  /// On since this app version; null = in every version.
+  fromVersionId Int?     @map("from_version_id")
+  createdById   Int?     @map("created_by_id")
+  updatedById   Int?     @map("updated_by_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("CatalogServerEnablementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("CatalogServerEnablementUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  class       CatalogClass         @relation(fields: [classId], references: [id], onDelete: Cascade)
+  feature     CatalogServerFeature @relation(fields: [featureId], references: [id], onDelete: Restrict)
+  fromVersion AppVersion?          @relation(fields: [fromVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([classId, featureId, market])
+  @@index([featureId])
+  @@index([fromVersionId])
+  @@map("catalog_server_enablements")
 }

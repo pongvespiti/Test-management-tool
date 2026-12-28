@@ -68,6 +68,7 @@ import type {
   CatalogHistoryAppVersion,
   CatalogStaleAppSupportDTO,
 } from './dto-catalog-app';
+import type { CatalogStaleServerValueDTO } from './dto-catalog-server';
 import type { CatalogImportRefDTO } from './dto-catalog-import';
 import type { CatalogRights } from './logic/catalog/rights';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
@@ -2519,6 +2520,14 @@ export interface CatalogHistoryValues extends Partial<CatalogIds> {
   targetOn?: string;
   releasedOn?: string | null;
   note?: string | null;
+  /** A row of a server feature or of one of its values: which feature it is (English name). */
+  featureName?: string;
+  featureNameTh?: string | null;
+  /** A server value (`serverValueHistoryValues`), with `size`: '' = all markets. */
+  market?: string;
+  enabled?: boolean;
+  /** Null = on in every version, or off. */
+  fromVersion?: CatalogHistoryAppVersion | null;
 }
 
 /** A change point in the history, with the function names as they were. */
@@ -2568,6 +2577,14 @@ export interface CatalogHistoryCell {
  * on both sides (`appVersionHistoryChanges`); `retired` / `restored` hold `retired`
  * (`appVersionRetiredChange`). `reason` is that of the edit, on each of its rows.
  *
+ * `entityType` `server_value` (`entityId` the feature): one row per changed value, `created` (it was Not
+ * recorded), `updated` or `deleted` (cleared). A side that was not Not recorded holds `featureName`,
+ * `size`, `market`, `enabled` and `fromVersion`. `serverHistoryLines` joins equal rows of a save.
+ *
+ * `entityType` `server_feature` (`modelId` null): `created` / `deleted` hold `featureName` and
+ * `featureNameTh`; `updated` one of them, with `featureName` on both sides
+ * (`serverFeatureHistoryChanges`); `retired` / `restored` hold `retired` and `featureName`.
+ *
  * Rows of an Excel import have `source` `workbook` and `import`; all rows of one import have one
  * `operationId`, and the spec cells of a model are in one row.
  */
@@ -2583,7 +2600,7 @@ export interface CatalogHistoryEntryDTO {
   classId: number | null;
   entityType: CatalogEntityType;
   entityId: number;
-  /** Size of the class or size the row is about, also after it was deleted; else null. */
+  /** Size of the class or size the row is about, also of a server value and after it was deleted; else null. */
   size: number | null;
   action: CatalogAction;
   before: CatalogHistoryValues | null;
@@ -2622,6 +2639,8 @@ export interface CatalogChangedDetails {
   modelCells?: CatalogStaleModelCellDTO[];
   /** A save of the app support: the models that are not as the person saw them. */
   appSupports?: CatalogStaleAppSupportDTO[];
+  /** A save of server features: the values that are not as the person saw them. */
+  serverValues?: CatalogStaleServerValueDTO[];
 }
 
 /** `details` of 409 `CATALOG_CODE_TAKEN`. */
@@ -2820,6 +2839,8 @@ export interface OptionsDTO {
       maxChangePoints: number;
       /** Most cells one save of the spec of several models may change. */
       maxBulkSpecChanges: number;
+      /** Most values one save of the server features may change. */
+      maxServerChanges: number;
       /** Longest name of an app version, and most models one save of the app support names. */
       maxVersionName: number;
       maxAppSupportModels: number;

@@ -309,6 +309,8 @@ export const CATALOG_ENTITY_TYPES = [
   'configuration',
   'app_version',
   'app_support',
+  'server_feature',
+  'server_value',
 ] as const;
 export type CatalogEntityType = (typeof CATALOG_ENTITY_TYPES)[number];
 

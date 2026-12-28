@@ -2,6 +2,8 @@
 export const ALL_TABLES = [
   'catalog_changes',
   'catalog_app_supports',
+  'catalog_server_enablements',
+  'catalog_server_features',
   'app_versions',
   'catalog_change_point_functions',
   'catalog_change_points',

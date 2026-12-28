@@ -105,6 +105,7 @@ describe('GET /options', () => {
           maxChangePointText: 500,
           maxChangePoints: 50,
           maxBulkSpecChanges: 10_000,
+          maxServerChanges: 5000,
           maxVersionName: 20,
           maxAppSupportModels: 500,
           boardCardsShown: 4,

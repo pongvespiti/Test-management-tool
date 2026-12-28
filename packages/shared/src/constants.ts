@@ -101,7 +101,7 @@ export const CATALOG_LIMITS = {
   maxReason: 500,
   /** Earliest start of a set; an older date is a typing mistake. */
   minStartDate: '1990-01-01',
-  /** Longest name of a function, English and Thai each. */
+  /** Longest name of a function or server feature, English and Thai each. */
   maxFunctionName: 80,
   maxFunctionGroup: 60,
   maxRemoteCode: 80,
