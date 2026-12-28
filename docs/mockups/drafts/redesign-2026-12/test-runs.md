@@ -32,8 +32,8 @@ Sketches: `test-runs-options-list-th-1440.png` and `test-runs-options-run-th-144
 | "What is late, and what do I do about it?"   | 1 click, then open the row        | 0 clicks                                 | 1 click per topic      | **0 clicks; the action is on the row**                                             |
 | "How far is topic X in both releases?"       | 1 click, one sum for both         | Not answered                             | 0 clicks               | **1 click, releases side by side**                                                 |
 | Give a run without a tester to somebody      | 1 click, then the dialog          | 0, then the dialog                       | 2, then the dialog     | **0, then the dialog**                                                             |
-| Full run rows on the first screen, 1440/1280 | 9 / 6 [M]                         | 9 / 6                                    | 4 with one cell open   | **9 / 6 [M]**                                                                      |
-| All 12 topics on one screen, 1440/1280       | Yes / short scroll                | No                                       | Yes                    | **Yes / 11 of 12 [M]**                                                             |
+| Full run rows on the first screen, 1440/1280 | 9 / 5                             | 9 / 5                                    | 4 with one cell open   | **9 / 5 [M]**                                                                      |
+| All 12 topics on one screen, 1440/1280       | Yes / short scroll                | No                                       | Yes                    | **Yes [Est] / 9 of 12 [M]**                                                        |
 | 3,000 runs                                   | 300 pages, action found by filter | Open work stays small, closed part grows | Grows with topics only | **Open groups stay small; the closed group is folded; the overview stays 12 rows** |
 | What is lost                                 | Urgency only by filter            | Topic order (needed next to the report)  | Two steps to every run | Topic order needs one click; one more switch to understand                         |
 | Score (of 5): usefulness / speed / clarity   | 3 / 3 / 4                         | 4 / 5 / 4                                | 3 / 2 / 3              | **5 / 5 / 4**                                                                      |
@@ -70,7 +70,7 @@ Also looked at: a plain "sort by urgency" (loses the counts per kind), tiles wit
 | `test-runs-overview-th-1440`, `-th-1280`                    | By topic, folded: the overview                                 |
 | `test-runs-topic-th-1440`                                   | One topic open and scrolled; headings stay in view             |
 | `test-runs-empty-th-1440`                                   | Search without a hit, with the hits in completed releases      |
-| `test-runs-assign-th-1440`                                  | Three runs ticked, assign dialog of the Team page              |
+| `test-runs-assign-th-1440`                                  | Three runs ticked, the shared assign panel as a side sheet     |
 | `test-run-main-th-1440`, `-en-1440`, `-th-1280`             | Open run, step 3 of 5 is next                                  |
 | `test-run-ng-th-1440`, `-th-1280`                           | NG step with text, expected picture, my picture, suggested NG  |
 | `test-run-noresult-th-1440`                                 | Enter without a result: nothing saved, the page stays (C2, C3) |
@@ -80,7 +80,12 @@ Also looked at: a plain "sort by urgency" (loses the counts per kind), tiles wit
 | `test-run-bulk-th-1440`                                     | One result for many cases (M4)                                 |
 | `test-run-focus-th-1440`                                    | Focus view, all steps judged, suggested OK (C3)                |
 | `test-run-gui-th-1440`                                      | Picture compare for a GUI case                                 |
-| `test-run-phone-th-390`                                     | Run page on a phone                                            |
+| `test-run-phone-th-390`, `test-run-phoneUnsaved-th-390`     | Phone: result saved; three results not saved                   |
+| `test-run-api-th-1440`, `-th-1280`                          | API case with request, expected and actual answer              |
+| `test-run-text-th-1440`                                     | Case without steps                                             |
+| `test-run-finished-th-1440`                                 | All cases tested, waiting to be judged                         |
+| `test-run-viewer-th-1440`                                   | Read only                                                      |
+| `test-run-unitStates-th-1440`                               | The other unit states of round 7 and their actions             |
 
 All numbers come from the shared made-up data and are checked by `src/check.cjs`. The GUI case and the three steps of UO-061 are samples outside the totals.
 
@@ -92,13 +97,17 @@ All numbers come from the shared made-up data and are checked by `src/check.cjs`
 
 | Order | Group                       | Rule                                                            | Sorted by                 | Action on the row (lead, manager) |
 | ----- | --------------------------- | --------------------------------------------------------------- | ------------------------- | --------------------------------- |
-| 1     | เลยกำหนด / Overdue          | Not done, due date before today                                 | Due date, oldest first    | Change tester, or Assign          |
+| 1     | เลยกำหนด / Overdue          | Not done, due date before today                                 | Due date, oldest first    | Change tester or date, or Assign  |
 | 2     | ยังไม่มี Tester / No tester | Not done, no tester (`runNeedsTester`)                          | Due date                  | Assign                            |
 | 3     | Due within 7 days           | Not done, due from today to today + 7                           | Due date                  | Change tester                     |
 | 4     | To be judged                | Done, no judgement                                              | Most NG first, then due   | Judge                             |
 | 5     | Later                       | Not done, later due date or none                                | Due date, none last       | Change tester                     |
 | 6     | Closed                      | Judged, or the plan is completed. **Checked before all others** | Last result, newest first | none                              |
 
+- Quick view "รอตัดสินผล" (60) stands beside the others for leads and managers, because that group is fourth on the page and was easy to miss.
+- The row is the same in all three groupings: tick box, plan number, next action. In "หัวข้อ" a tick on a topic or sub topic takes only the runs without a tester, as on the Team page (team.md 4.4).
+- A run code is unique only inside its plan, so wherever a code stands outside its plan (rows, the assign panel, messages, notifications) the plan number and topic stand with it.
+- A row shows NG and blocked counts first, then "+n". Up to 1300 px "เปลี่ยนคน/วัน" moves into "⋯" and the pass rate into "มุมมอง", so that names and plan numbers stay whole.
 - The groups add up to the number of runs in view (14 + 17 + 17 + 60 + 54 + 74 = 236). The button "ยังไม่มี Tester" says 20; the group header therefore says "อีก 3 รอบอยู่ในกลุ่มเลยกำหนด". Never show the two numbers without that text.
 - Every group opens with 5 rows and "แสดงอีก N รอบ" (loads the rest, 50 at a time). Closed is folded. An empty group is not shown.
 - For a tester's own run the action is "เริ่มทดสอบ" or "ทดสอบต่อ" and opens the next untested case. A viewer or developer has no button; the row opens the run.
@@ -108,15 +117,15 @@ All numbers come from the shared made-up data and are checked by `src/check.cjs`
 
 **Click and key**
 
-| Trigger                 | What happens                                                                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Click on a row or Enter | Opens the run. Ctrl click opens a new tab. Back returns to the same place, with folds and scroll                                                      |
-| Action button           | Assign and Change tester open the dialog of the Team page; Judge opens the run with the judgement form                                                |
-| "⋯"                     | Open, Report, Edit, Re-run, Duplicate, Assign, Remove, each only with the right; a disabled entry says why                                            |
-| Quick view              | Filters at once; counts follow release, search and the other filters. One view at a time                                                              |
-| Typing in search        | After 250 ms. Every word must match somewhere: run code, scenario, plan number and title, topic, sub topic, release, build, tester (M9)               |
-| Tick                    | The second line of the head becomes the selection bar; rows do not move. Ticks stay while filtering, and the bar says "N ที่เลือกไม่อยู่ในตัวกรองนี้" |
-| Esc                     | Closes the open menu, then clears the ticks. Never closes a changed form without a question (M12)                                                     |
+| Trigger                 | What happens                                                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Click on a row or Enter | Opens the run. Ctrl click opens a new tab. Back returns to the same place, with folds and scroll                                                                                                               |
+| Action button           | Assign, or Change tester or date: the shared assign panel as a side sheet (team.md 4.5), with the load now and after, whose runs are taken, the due date and Undo. Judge opens the run with the judgement form |
+| "⋯"                     | Open, Report, Edit, Re-run, Duplicate, Assign, Remove, each only with the right; a disabled entry says why                                                                                                     |
+| Quick view              | Filters at once; counts follow release, search and the other filters. One view at a time                                                                                                                       |
+| Typing in search        | After 250 ms. Every word must match somewhere: run code, scenario, plan number and title, topic, sub topic, release, build, tester (M9)                                                                        |
+| Tick                    | The second line of the head becomes the selection bar; rows do not move. Ticks stay while filtering, and the bar says "N ที่เลือกไม่อยู่ในตัวกรองนี้"                                                          |
+| Esc                     | Closes the open menu, then clears the ticks. Never closes a changed form without a question (M12)                                                                                                              |
 
 **"+ ตัวกรอง"** holds: topic, sub topic, plan, plan status, build, tester, run state, due, judgement, **has NG**, **waits for judgement**. Each becomes a chip.
 
@@ -135,28 +144,33 @@ All numbers come from the shared made-up data and are checked by `src/check.cjs`
 - The open case and the step in work are always scrolled into view. The width of the list is kept per person as today; default 40%, 37% up to 1300 px.
 - Strip, line 1: tested, bar, results. A click on a result filters the list, a second click clears it. "ผ่าน 92%" says in its tooltip what it is counted from (m4). Judgement opens the judgement form.
 - Strip, line 2: unit, up to three pinned values, "+อีก N ค่า", time, defects. Each opens the matching panel at the left. The list keeps its filter, ticks and scroll position.
-- Below about 1300 px the remaining time, the suggested judgement and the save text shorten to an icon with a tooltip; nothing is removed. Six results, Save and "บันทึกเป็น NG และถัดไป" fit at 1280 [M].
-- **Focus view (F):** same frame, no menus, 88 px of head. The result fields stand beside the steps when the case has at least 1,000 px, otherwise below. Esc leaves it, but first closes an open menu or window. Unsaved text stays. The address keeps `focus=1`, so a reload stays there; the choice is not remembered for the next run.
-- **Finished run:** when the last case is saved, the case area shows "ครบ 120 เคสแล้ว", the suggested judgement, the list of NG and blocked cases, and "ตัดสินผล" for those who may.
-- **Read-only** (viewer, developer, completed plan): no bar and no step buttons; results, notes and pictures are shown as text. The reason stands in one line ("แผนนี้ปิดแล้ว").
-- **Text case** (no steps, e.g. NT-014): expected text in full, the actual result field directly under it, same bar. **API case** (e.g. API-012): request and expected answer as code with "คัดลอก", then the actual answer.
+- The unit button always says class, Develop or Final, and, when it is so, "ต่างกัน N" with a warning icon and the request state ("รออนุมัติ"). The same on the desktop, in focus view and on the phone, so that nobody tests a whole run on the wrong set without seeing it.
+- Up to 1300 px the last pinned value is counted into "+อีก N ค่า" (the number grows by one).
+- Up to 1300 px the remaining time moves into the time panel, the suggested judgement into the judgement form and the save text shortens to an icon; a problem always gets its text back. The judgement itself ("รอตัดสินผล") and the pass rate stay in words. Six results, Save and "บันทึกเป็น NG และถัดไป" fit at 1280 [M].
+- **Focus view (F):** same frame, no menus, 88 px of head, with tested, NG, blocked and pass rate (the three figures fold away up to 1300 px). The result fields stand beside the steps when the case has at least 1,000 px, otherwise below. Esc leaves it, but first closes an open menu or window. Unsaved text stays. The address keeps `focus=1`, so a reload stays there; the choice is not remembered for the next run.
+- **Finished run:** a line above the case says "ทดสอบครบ N เคสแล้ว รอตัดสินผล" with the NG and blocked counts; the case stays readable and changeable, and the bar offers the three judgements and the report to those who may.
+- **Read-only** (viewer, developer, completed plan): no result buttons, no step buttons, no tick boxes, no Edit; one line in the place of the bar says why.
+- **Text case** (no steps): procedure and expected result in full, then the result fields, same bar. **API case:** variables of the run (an unset one is marked), one row per call with method, path, expected and received status; request, expected and actual answer as code with "คัดลอก". JSON fits the 60% column at 1280 [M]; long lines wrap.
+- **Unit panel:** each ID once, in the mono font; "●" marks pinned values and a line says so; copy and Edit. The states of round 7 other than waiting and approved: not recorded (บันทึกเครื่อง), not confirmed (เลขเดิม, พิมพ์เลขอื่น), reading rejected with reason, who and when (อ่านเลขใหม่), request withdrawn (อ่านเลขใหม่).
 
 ### 5.3 Keys
 
 All shortcuts read the **physical key** (`event.code`), so they work with the Thai layout (C2). They are off while the cursor is in a text field, a menu or the unit panel.
 
-| Key         | Action                                                                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------- |
-| 1 / 2 / 3   | Current step OK / NG / Blocked                                                                                  |
-| Shift 1     | All steps that are not judged yet become OK. Undo for 10 seconds. NG and blocked steps stay                     |
-| Up / Down   | Previous / next step in a case with steps                                                                       |
-| O C N B T A | Result of the case                                                                                              |
-| Enter       | Save and go to the next untested case. Ctrl Enter does the same from a text field, except the step note (below) |
-| J / K       | Next / previous case, without saving; typed work stays as a draft                                               |
-| U           | Next untested case                                                                                              |
-| F / Esc     | Focus view on / off                                                                                             |
-| V           | Compare the pictures of the current step                                                                        |
-| Ctrl V      | Puts a picture on the current step, or on the case when it has no steps                                         |
+| Key         | Action                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1 / 2 / 3   | Current step OK / NG / Blocked                                                                                                 |
+| Shift 1     | All steps that are not judged yet become OK. Undo for 10 seconds. NG and blocked steps stay                                    |
+| Up / Down   | Previous / next step in a case with steps                                                                                      |
+| O C N B T A | Result of the case                                                                                                             |
+| Enter       | Save and go to the next untested case. While a text field has the cursor the button shows Ctrl Enter, the key that works there |
+| J / K       | Next / previous case, without saving; typed work stays as a draft                                                              |
+| U           | Next untested case                                                                                                             |
+| F / Esc     | Focus view on / off                                                                                                            |
+| V           | Compare the pictures of the current step                                                                                       |
+| Ctrl V      | Puts a picture on the current step, or on the case when it has no steps                                                        |
+
+Saving NG before all steps are judged is allowed; the bar then says "อีก 2 ขั้นตอนยังไม่ตัดสิน".
 
 **In the text of an NG step** (the cursor is there right after `2`): Enter ends the text and goes to the next step, as in the approved v7; with no text it stays. Shift Enter makes a new line. Ctrl Enter ends the text and saves the case. Esc only leaves the field, never the focus view or the compare window. Afterwards 1, 2, 3 work again. A `2` on the last step works the same; Enter then puts the cursor back on the steps and a second Enter saves.
 
@@ -173,6 +187,8 @@ Keys pressed while the next case is loading are kept and used on that case only 
 - **Enter without a result** saves nothing and stays: "เลือกผลก่อนบันทึก หรือกด J เพื่อข้าม". The six buttons get an outline until a result is chosen.
 
 **NG needs a text.** The note of an NG step counts; it is copied into "ผลที่เกิดขึ้นจริง" until somebody edits that field. If all are empty, Save stays, moves the cursor into the field and says "บอกสั้น ๆ ว่าต่างจากที่คาดอย่างไร". The server refuses it too (`NG_NEEDS_TEXT`), also for bulk results. Import and API tokens: see section 8, question 4.
+
+**Retest inside the same run.** A new result replaces the old one, which stays in the history. How such results count for a release is **not decided here**: see question 5.
 
 **What happens on save**
 
@@ -196,7 +212,7 @@ Keys pressed while the next case is loading are kept and used on that case only 
 
 Pictures are uploaded before the result that names them. If an upload fails, the result waits with it; the text is saved locally in any case. Files over the limit are refused when they are dropped, not on save.
 
-**Conflict (C4).** Opening a case loads its latest result. The save carries the id of the last result it saw (none for an untested case). If there is a newer one, the server answers 409 with it. The window shows both results with name, time and text. The cursor starts on "เก็บผลเดิม", and the Enter that was pressed for saving is ignored until it is released and pressed again. Closing keeps the other result and the own draft. "ใช้ผลของฉันแทน" saves on top of the newer id; both stay in the history. Same result and no text on both sides: no question, one line "Tester C บันทึก OK ไว้แล้ว". Assigning or commenting is not a conflict.
+**Conflict (C4).** Opening a case loads its latest result. The save carries the id of the last result it saw (none for an untested case). If there is a newer one, the server answers 409 with it. The window shows both results with name, time and text. The buttons name both results ("เก็บผล NG ของ Tester C", "ใช้ผล OK ของฉัน"). The cursor starts on keeping the other result, and the Enter that was pressed for saving is ignored until it is released and pressed again. Closing keeps the other result and the own draft. Using my result saves on top of the newer id, and the other one stays in the history. Keeping the other result writes nothing: my result stays a draft on this computer until it is saved or deleted, and the window says exactly that. Same result and no text on both sides: no question, one line "Tester C บันทึก OK ไว้แล้ว". Assigning or commenting is not a conflict.
 
 **Undo.** For 10 seconds after "บันทึกและถัดไป" the save text has "เลิกทำ". If the result still waits in the queue, it is taken out and nothing reaches the server. If it is saved, Undo writes a new history entry with the previous state and carries the last result id like every save, so it can meet a conflict too. The case opens again with the typed text.
 
@@ -231,7 +247,7 @@ Only an active tester or lead of the project can be chosen (M10). The server che
 
 ### 5.9 Phone
 
-List: cards with the same words, action and order. Run page: one case at a time; the button at the left opens the case list. Three daily results are visible, the other three are behind "ผลอื่น". Results and save are 40 px high or more and always in view. The current step shows its three large buttons and its picture. The left panels open over the full height. Editing the run, bulk result and picture slider are on the computer only; the menu says so.
+List: cards with the same words, action and order. Run page: one case at a time; the head shows run, scenario, release, build and the unit with its state; the button at the left opens the case list. Above the results one line says "บันทึก UO-057 แล้ว 10:41" or "ยังไม่ได้บันทึก 3 ผล · แสดง · ลองใหม่". Three daily results are visible, the other three are behind "ผลอื่น"; Save and Save and next both stand. Results and save are 40 px high or more and always in view. The current step shows its three large buttons and its picture; **a tap on any other step makes it the current one**. The left panels open over the full height. Editing the run, bulk result and picture slider are on the computer only; the menu says so.
 
 ## 6. Critique of the choice
 
@@ -309,13 +325,13 @@ Two small columns and two indexes in total. One backfill (`last_result_at`), no 
 
 Checked against `docs/mockups/approved-queue/` and the four texts of `options/run-messages.png`.
 
-| Approved              | Kept                                                                                                                        | Changed, and why                                                                                                                                                                                                                                                                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Run page v5           | Stacked steps, list 40 / case 60, one line of case facts, precondition with the reference picture, all buttons of the steps | Three cards become two lines, results move into the fixed bar: the work started at y = 553. The picture of the current step is small; a click or V enlarges it, and "รูป: เล็ก / ใหญ่" moves into the "มุมมอง" of the case                                                                                                                               |
-| Focus view v7         | F and Esc, list with fold button, position with J and K, bar with six results, Enter in the step text                       | Steps are stacked rows instead of a table, and the result fields stand beside them instead of below: one set of parts for both views, and all is seen without scrolling. The environment line is always there. **Results per kind, pass rate and judgement are not in the head**: they open with a click on the progress, or with Esc in the normal view |
-| Compare window F2     | Three views, zoom, frame, judging with 1 / 2 / 3, text for NG, pictures go to the defect                                    | Drawn shorter: several reference pictures (light, dark), "Remove" and the line of other attached files stay as approved, but are not in this picture                                                                                                                                                                                                     |
-| Environment A27       | Groups Unit, Adapter, Phone, pinned values, copy, "+ N"                                                                     | It opens in the left panel instead of above the work, so the case does not move. Three values instead of four, because the unit button already says the model                                                                                                                                                                                            |
-| Texts C3, C4, M13, M4 | The wording                                                                                                                 | C3: no separate "เลือกผลอื่น", the six results are beside it. C4: names the case, and says which result is used. M13: adds why, and that testing can go on. M4: two choices with the effect written out and the text field, instead of two buttons                                                                                                       |
+| Approved              | Kept                                                                                                                        | Changed, and why                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run page v5           | Stacked steps, list 40 / case 60, one line of case facts, precondition with the reference picture, all buttons of the steps | Three cards become two lines, results move into the fixed bar: the work started at y = 553. The picture of the current step is small; a click or V enlarges it, and "รูป: เล็ก / ใหญ่" moves into the "มุมมอง" of the case                                                                                                                                        |
+| Focus view v7         | F and Esc, list with fold button, position with J and K, bar with six results, Enter in the step text                       | Steps are stacked rows instead of a table, and the result fields stand beside them instead of below: one set of parts for both views, and all is seen without scrolling. The environment line is always there. The head shows NG, blocked and pass rate; **the other counts and the judgement open with a click on the progress**, or with Esc in the normal view |
+| Compare window F2     | Three views, zoom, frame, judging with 1 / 2 / 3, text for NG, pictures go to the defect                                    | Drawn shorter: several reference pictures (light, dark), "Remove" and the line of other attached files stay as approved, but are not in this picture                                                                                                                                                                                                              |
+| Environment A27       | Groups Unit, Adapter, Phone, pinned values, copy, "+ N"                                                                     | It opens in the left panel instead of above the work, so the case does not move. Three values instead of four, because the unit button already says the model                                                                                                                                                                                                     |
+| Texts C3, C4, M13, M4 | The wording                                                                                                                 | C3: no separate "เลือกผลอื่น", the six results are beside it. C4: names the case, both results stand on the buttons, and it says what happens to the one not used. M13: adds why, and that testing can go on. M4: two choices with the effect written out and the text field, instead of two buttons                                                              |
 
 ## 9. Size by steps
 
@@ -331,7 +347,18 @@ Each step stands alone and can be used at once. Sizes are estimates: S = one sma
 | 6    | List: filters, search, counts, urgency and topic grouping, two-line rows, action column                       | Yes | Yes | last_result_at | L    |
 | 7    | Pictures per step and compare window                                                                          | Yes | Yes | as planned     | M-L  |
 
-Order: 1 and 2 first, because they stop lost results before the pilot (2027-01-04). They do not need the new layout. Then 6 or 4; the list shares the release choice and the assign dialog with the Team page, so build those parts once.
+Order: 1 and 2 first, because they stop lost results before the pilot (2027-01-04). They do not need the new layout. Then 6 or 4; the list shares the release choice and the assign panel with the Team page, so build those parts once.
+
+### Review findings of 2026-12-28 that were not taken, or only in part
+
+| Finding                                                  | Decision and reason                                                                                                                                   |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store the unused result of a conflict as a history entry | Not taken. The history is the record of results; an entry that never was the result would read as one. The window now says where the unused result is |
+| All nine unit states drawn as full panels                | In part: the four states that need another action are on one board                                                                                    |
+| Picture compare at 1280x720 with a tall phone screenshot | Not drawn. The window must fit the picture to its height; check with real pictures in the pilot                                                       |
+| Show pass rate and judgement in words at 1280            | Taken for both; only the suggestion moves into the judgement form                                                                                     |
+
+Not drawn, only described: the Undo text after a save, the login window after an expired session, the refused and closed-plan answers, the list as a tester, viewer or developer sees it (5.1, 5.6).
 
 ## 10. Open questions for the owner
 
@@ -339,3 +366,4 @@ Order: 1 and 2 first, because they stop lost results before the pilot (2027-01-0
 2. **Are 7 days right for "ใกล้ครบกำหนด"?** Recommended: 7. It can be changed in the settings of the server later.
 3. **How should a GUI case itself look (C17)?** The compare window is ready to judge; the page behind it waits for your own layout. Recommended: approve the window now and draw the page after your layout arrives.
 4. **NG results from imports (JUnit, Excel) without a text:** Recommended: accept them and mark the case "ยังไม่มีข้อความ", because refusing would block a whole import.
+5. **How does a retest count for a release?** (from the review; it decides the release verdict and blocks coding of the release summary.) Recommended: the latest result per case and environment across the builds of the release counts, and the old NG stays in the history. The release summary, the defect retest and the retest inside a run must follow the same answer.

@@ -24,7 +24,7 @@ J1 and J3 are the only jobs that change something, and both need two things at o
 ## 2. Options
 
 - **A, topic table with a "Give to" bar** (T1 and T3 drawn again): `team-option-a-th-1440.png`, `-1280.png`. Strip of the most loaded, most overdue and freest people above one wide table. Choose the person once, then one press per run.
-- **B, desk** (chosen): `team-main-th-1440.png`, `team-give-th-1440.png`. Runs by topic at the left, everybody's load always at the right. Tick runs, see "now, after" for each person, press Give.
+- **B, desk** (chosen): `team-main-th-1440.png`, `team-give-th-1440.png`. Runs by topic at the left, everybody's load always at the right. Tick runs, see "now, after" for each person, press มอบหมาย (Assign).
 - **C, matrix** topic by person, a cell opens its runs below: `team-option-c-th-1440.png`, `-1280.png`.
 
 By person alone was not drawn as a fourth option: runs without a tester belong to nobody, so J1 has no home there. It is a view inside B.
@@ -64,17 +64,17 @@ C is a good report of who works on which topic, and a poor desk. It could return
 
 ## 3. Kept from T1 to T6, changed, and why
 
-| T1 to T6                                            | Now                                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Topic, sub topic, run tree with state and button    | **Kept**                                                                                   |
-| Release picker (T1b), all being tested on opening   | **Kept**, always one click                                                                 |
-| Quick views, titles that stay while scrolling (T2)  | **Kept**                                                                                   |
-| Undo in the row (T3)                                | **Kept**, plus one Undo for the whole hand-out                                             |
-| By person (T4)                                      | **Kept as a view**, now the full table of T5; click a person to see the runs               |
-| Load table (T5)                                     | **Kept** in By person, without sideways scroll at 1280                                     |
-| Strip: most work, most overdue, freest (three each) | **Replaced** by the panel with everybody. The strip hid 7 of 15 people                     |
-| "Give to" bar: person first, then one press per run | **Replaced** by ticks: runs first, then person. The person is chosen with the load in view |
-| Assign dialog                                       | **Gone.** The panel does it: person, due date, take back. No window covers the runs        |
+| T1 to T6                                            | Now                                                                                                                                                                               |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Topic, sub topic, run tree with state and button    | **Kept**                                                                                                                                                                          |
+| Release picker (T1b), all being tested on opening   | **Kept**, always one click                                                                                                                                                        |
+| Quick views, titles that stay while scrolling (T2)  | **Kept**                                                                                                                                                                          |
+| Undo in the row (T3)                                | **Kept**, plus one Undo for the whole hand-out                                                                                                                                    |
+| By person (T4)                                      | **Kept as a view**, now the full table of T5; click a person to see the runs                                                                                                      |
+| Load table (T5)                                     | **Kept** in By person, without sideways scroll at 1280                                                                                                                            |
+| Strip: most work, most overdue, freest (three each) | **Replaced** by the panel with everybody. The strip hid 7 of 15 people                                                                                                            |
+| "Give to" bar: person first, then one press per run | **Replaced** by ticks: runs first, then person. The person is chosen with the load in view                                                                                        |
+| Assign dialog                                       | **Replaced** by one assign panel: person, due date, take back, load now and after. On Team it is the right side, on Test runs and the run page the same component is a side sheet |
 
 **This opens decision 6C again** (hand out one run at a time). See open question 1.
 
@@ -82,20 +82,22 @@ C is a good report of who works on which topic, and a poor desk. It could return
 
 ### 4.1 Pictures
 
-| Picture                                                | Shows                                                              |
-| ------------------------------------------------------ | ------------------------------------------------------------------ |
-| `team-main-th-1440`, `-en-1440`, `-th-1280`            | Opening: 12 topics folded, everybody's load                        |
-| `team-topic-th-1440`                                   | One topic open down to a run and its sections                      |
-| `team-give-th-1440`, `-en-1440`, `-th-1280`            | Topic 03 ticked: 3 runs, 38 cases, load now and after              |
-| `team-giveScrolled-th-1440`                            | The same scrolled: bar, titles, topic and panel stay               |
-| `team-given-th-1440`                                   | After Give: rows stay, Undo per run and for all                    |
-| `team-conflict-th-1440`                                | Another lead was faster with one of the 3 runs                     |
-| `team-people-th-1440`, `-th-1280`                      | By person                                                          |
-| `team-person-th-1440`                                  | One person opened                                                  |
-| `team-move-th-1440`                                    | Three overdue runs of the busiest person, to somebody else or back |
-| `team-release-th-1440`                                 | 1.1.8 alone, overdue view                                          |
-| `team-allgiven-th-1440`, `team-empty-th-1440`          | Everything has a tester; no runs at all                            |
-| `team-phone`, `team-phonegive`, `team-phonepeople` 390 | Phone                                                              |
+| Picture                                                                 | Shows                                                                                    |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `team-main-th-1440`, `-en-1440`, `-th-1280`                             | Opening: 12 topics folded, everybody's load                                              |
+| `team-topic-th-1440`                                                    | One topic open down to a run and its sections                                            |
+| `team-give-th-1440`, `-en-1440`, `-th-1280`                             | Topic 03 ticked: 3 runs, 38 cases, load now and after                                    |
+| `team-giveScrolled-th-1440`                                             | The same scrolled: bar, titles, topic and panel stay                                     |
+| `team-giveTopic-th-1440`                                                | A tick on a folded topic takes the runs without a tester; the others are a second choice |
+| `team-given-th-1440`                                                    | After assigning: rows stay, message with Undo in the panel                               |
+| `team-loadFail-th-1440`, `team-noaccess-th-1440`                        | Loads could not be read; no permission                                                   |
+| `team-conflict-th-1440`                                                 | Another lead was faster with one of the 3 runs                                           |
+| `team-people-th-1440`, `-th-1280`                                       | By person                                                                                |
+| `team-person-th-1440`                                                   | One person opened                                                                        |
+| `team-move-th-1440`                                                     | Three overdue runs of the busiest person, to somebody else or back                       |
+| `team-release-th-1440`                                                  | 1.1.8 alone, overdue view                                                                |
+| `team-allgiven-th-1440`, `team-empty-th-1440`                           | Everything has a tester; no runs at all                                                  |
+| `team-phone`, `team-phonebar`, `team-phonegive`, `team-phonepeople` 390 | Phone                                                                                    |
 
 ### 4.2 Words that need one meaning
 
@@ -113,36 +115,36 @@ C is a good report of who works on which topic, and a poor desk. It could return
 
 ### 4.4 Runs (left)
 
-| Action                         | Result                                                                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Open the page                  | View All: topics folded. Any other quick view, search or filter: topics open, only matching runs, sub topic named in the row       |
-| Click a topic, sub topic       | Opens or folds. Open topics are remembered in the browser tab                                                                      |
-| Click the arrow of a run       | Sections of the run                                                                                                                |
-| Click the run code             | Opens the run; Back returns to the same place and view                                                                             |
-| Click a tester                 | Opens that person                                                                                                                  |
-| Tick a run                     | Ticked, panel changes to "Who gets them"                                                                                           |
-| Tick a topic, sub topic, title | Ticks all runs **shown by the present view** that can be handed out. A dash = some. No box on done runs or completed plans         |
-| Shift + click                  | Range from the last ticked run                                                                                                     |
-| "Assign" on a row              | Ticks this run and puts the cursor in "Find person"                                                                                |
-| Change view, search, release   | Ticks stay. If some are hidden the panel says "2 of 5 chosen are not shown · Show them". Nothing hidden is given without this line |
+| Action                         | Result                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open the page                  | View All: topics folded. Any other quick view, search or filter: topics open, only matching runs, sub topic named in the row                                                                                                                                                                                                                              |
+| Click a topic, sub topic       | Opens or folds. Open topics are remembered in the browser tab                                                                                                                                                                                                                                                                                             |
+| Click the arrow of a run       | Sections of the run                                                                                                                                                                                                                                                                                                                                       |
+| Click the run code             | Opens the run; Back returns to the same place and view                                                                                                                                                                                                                                                                                                    |
+| Click a tester                 | Opens that person                                                                                                                                                                                                                                                                                                                                         |
+| Tick a run                     | Ticked, panel changes to "Who gets them"                                                                                                                                                                                                                                                                                                                  |
+| Tick a topic, sub topic, title | Ticks only the runs **without a tester** among those the view shows. The panel then offers "รวมอีก N รอบที่มีคนทำอยู่" as a second, explicit choice; a topic where every open run has a tester ticks nothing until that is pressed. A dash = some. No box on done runs or completed plans. In the opened person, the title ticks that person's shown runs |
+| Shift + click                  | Range from the last ticked run                                                                                                                                                                                                                                                                                                                            |
+| "Assign" on a row              | Ticks this run and puts the cursor in "Find person"                                                                                                                                                                                                                                                                                                       |
+| Change view, search, release   | Ticks stay. If some are hidden the panel says "2 of 5 chosen are not shown · Show them". Nothing hidden is given without this line                                                                                                                                                                                                                        |
 
 Numbers in a topic row are always of the whole topic in the chosen release, not of the filtered rows. Topics with nothing in the view are not listed. Sub topics without any run: one line "26 sub topics have no runs · See list", which opens the list with a link to Test plans.
 
 ### 4.5 People (right)
 
-| Action                         | Result                                                                                                                                                                                                                                    |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nothing ticked                 | First row No tester, then people with least left first. Button turns the order round                                                                                                                                                      |
-| Click a person                 | Opens that person in By person. No tester row: opens that quick view                                                                                                                                                                      |
-| Something ticked               | Runs, cases and time chosen; a red line when overdue runs go along; find person; due date                                                                                                                                                 |
-| Per person                     | "12 → 50", solid = now, striped = added. The present tester goes down and has no button                                                                                                                                                   |
-| Order                          | People whose runs are ticked come first, under Take back, with their load going down; then least left first. Frozen after each tick except for that group, so names under the pointer do not move while the choice is made                |
-| Whose runs                     | A line says it: "2 without a tester · 3 taken from Tester B"; more than three givers: "7 taken from 5 people", names in the tooltip. Important in the view All, where a tick on a folded topic also takes runs that already have a tester |
-| While the ticked runs load     | A folded topic is ticked at once; the panel says "Counting" with grey bars, and Give is off until the answer is there. If it fails: the box goes back, message with Try again                                                             |
-| Blue button                    | Follows the pointer or the arrow keys, first in the order at the start. It is not a recommendation: Tester skills are not known to TMT                                                                                                    |
-| Take back                      | First row, only when a ticked run has a tester                                                                                                                                                                                            |
-| Due date                       | "Keep" by default. A date is set for all ticked runs together with Give; "Set only the date" is in the same menu and keeps the testers                                                                                                    |
-| Mixed testers in the selection | A person who already has some of the runs only gets the rest. If they have all: "Has them", no button                                                                                                                                     |
+| Action                         | Result                                                                                                                                                                                                                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing ticked                 | First row No tester, then people with least left first. Button turns the order round                                                                                                                                                                                             |
+| Click a person                 | Opens that person in By person. No tester row: opens that quick view                                                                                                                                                                                                             |
+| Something ticked               | Runs, cases and time chosen; a red line when overdue runs go along; find person; due date                                                                                                                                                                                        |
+| Per person                     | "12 → 50", solid = now, striped = added. The present tester goes down and has no button                                                                                                                                                                                          |
+| Order                          | People whose runs are ticked come first, under Take back, with their load going down; then least left first. Frozen after each tick except for that group, so names under the pointer do not move while the choice is made                                                       |
+| Whose runs                     | A line says it: "2 without a tester · 3 taken from Tester B"; more than three givers: "7 taken from 5 people", names in the tooltip. The chosen runs are listed with plan number and topic, each removable; overdue ones change "เลยกำหนด" for giver and receiver in the preview |
+| While the ticked runs load     | A folded topic is ticked at once; the panel says "Counting" with grey bars, and Give is off until the answer is there. If it fails: the box goes back, message with Try again                                                                                                    |
+| Blue button                    | Follows the pointer or the arrow keys, first in the order at the start. It is not a recommendation: Tester skills are not known to TMT                                                                                                                                           |
+| Take back                      | First row, only when a ticked run has a tester                                                                                                                                                                                                                                   |
+| Due date                       | "Keep" by default. A date is set for all ticked runs together with Give; "Set only the date" is in the same menu and keeps the testers                                                                                                                                           |
+| Mixed testers in the selection | A person who already has some of the runs only gets the rest. If they have all: "Has them", no button                                                                                                                                                                            |
 
 **A run that is partly tested** (7 of 20) moves as a whole. Its results stay with whoever recorded them; only the 13 untested cases count as load for the new tester. Proposed: a running timer of the earlier tester is paused; whether today's code does this was not checked.
 
@@ -152,8 +154,8 @@ Cases given one by one to somebody stay with that person. The panel says so when
 
 1. **Trigger**: Give. No confirm window, because Undo is there.
 2. **Rule**: all ticked runs in one request; each with the tester the lead saw. The API changes only runs that still have that tester, can be handed out, and the person is an active tester or lead.
-3. **Feedback**: the button shows a spinner, the others are off, ticks stay. No optimistic change: the server decides about conflicts. On success rows turn green with "Just given" and Undo, numbers move, ticks go away. A message over the list says who, how many and which topic, with Undo for all.
-4. **Undo**: until the view changes or the page is left; the message itself closes after 10 seconds, or stays while the pointer or focus is on it. It gives every run back to the tester and date it had, and only if tester **and** date are still what this hand-out made them. A run changed by somebody else meanwhile is left alone and named. The new person gets a second message "RUN-2 was taken back". The first message is not deleted (the owner accepted this).
+3. **Feedback**: the button shows a spinner, the others are off, ticks stay. No optimistic change: the server decides about conflicts. On success rows turn green with "Just given" and Undo, numbers move, ticks go away. The panel says who, how many and which topic, with "เลิกทำทั้ง N รอบ". It is in the panel, not a floating message, so it covers no row.
+4. **Undo**: until the view changes or the page is left. It gives every run back to the tester and date it had, and only if tester **and** date are still what this hand-out made them. A run changed by somebody else meanwhile is left alone and named. The new person gets a second message "RUN-2 was taken back". The first message is not deleted (the owner accepted this).
 5. Given rows stay in place in "No tester" although they no longer match, until the view changes. The number in the view button is right at once.
 6. Undo must work also when the earlier tester has left the project. Today `assertAssignee` refuses that person, so Undo leaves such a run without a tester and says so.
 
@@ -169,7 +171,7 @@ Cases given one by one to somebody stay with that person. The panel says so when
 | Esc             | panel          | back to the list, ticks stay; again: clears the ticks |
 | Ctrl/Cmd + Z    | not in a field | Undo of the last hand-out while it is offered         |
 
-After Give focus goes to the message's Undo; after it closes, to the first row still without a tester. This repairs Minor 11 of the review (focus jumps to the top). Changes are announced in a polite live region.
+After assigning, focus goes to the Undo in the panel; after it is used or left, to the first row still without a tester. This repairs Minor 11 of the review (focus jumps to the top). Changes are announced in a polite live region.
 
 ### 4.8 States
 
@@ -197,7 +199,7 @@ After Give focus goes to the message's Undo; after it closes, to the first row s
 
 ### 4.10 Phone
 
-Topics as cards. Ticks open a bar at the bottom "3 runs · 38 cases · Choose person", which opens the sheet `team-phonegive`. The bottom bar itself is not drawn. All targets at least 40 px. No information is removed.
+Topics as cards. Ticks open a bar at the bottom "3 runs · 38 cases · Choose person", which opens the sheet `team-phonegive`. It is `team-phonebar`; the sheet leaves out the list of chosen runs to keep the people in view. All targets at least 40 px. No information is removed.
 
 ## 5. Where today's information went
 
@@ -205,11 +207,13 @@ Topics as cards. Ticks open a bar at the bottom "3 runs · 38 cases · Choose pe
 | -------------------------------------------- | -------------------------------------------------------------------------------- |
 | Load table above the topics (all columns)    | By person, all columns; short form always in the panel                           |
 | Runs per person (added in step 1)            | Panel "open / all", By person                                                    |
+| Page subtitle, state pill of a topic row     | Removed: the pill said the same on all 12 rows. The counts of done runs stay     |
+| Finished runs inside a topic                 | Folded as "เสร็จแล้ว N รอบ", after the open ones (overdue, no tester, due date)  |
 | Topic header with results and state          | Same; totals of all results under the list                                       |
 | Sub topics without runs, one empty line each | One count line that opens the list                                               |
 | Judgement OK/NG of a run                     | Test runs and the run page; not needed to hand out. NG count stays in the row    |
 | Sections of a run                            | Arrow in the run row                                                             |
-| Assign dialog: person, date                  | Panel                                                                            |
+| Assign dialog: person, date                  | Assign panel                                                                     |
 | Group by menu in View options                | Buttons By topic, By person                                                      |
 | Release chip, one release                    | Release buttons, all by default                                                  |
 | Person, unassigned, overdue filters          | Click a person; quick views; "+ Filter" (person, team, topic, state, build, due) |
@@ -220,6 +224,8 @@ Topics as cards. Ticks open a bar at the bottom "3 runs · 38 cases · Choose pe
 **Nielsen.** Status: load and counts always in view; good. Match with the real world: "Give" and "Take back" are plain words. Control: Undo, Clear, nothing is a mode. Consistency: the same filter bar as Test runs and Defects; the panel is new, but one pattern in two views. Error prevention: preview, hidden ticks named, no box where nothing can change; **risk**: tick all and Give is two clicks for 20 runs, answered by the line with runs and cases, and Undo. Recognition: names and loads are listed, no memory needed. Efficiency: section 2, keys. Minimal design: the panel is dense; bars use one colour family, red only for overdue. Error recovery: 4.8. Help: page help and one hint line in the panel's foot.
 
 **What I corrected after looking at the pictures**: names were cut in the panel; the message covered the panel and now lies over the list; the conflict row had colour without words; with one release the order looked wrong until "+ other releases" was added; the phone sheet stuck to the top; in a move the person who gives was at the end of the panel, out of sight, and is now first.
+
+**After the review of 2026-12-28:** a topic tick no longer takes other people's runs; the preview counts overdue runs; open runs come before finished ones; "เลย" reads "เลยกำหนด" and the taking person's line reads "งานลดลง"; the Undo text names the number of runs; rows of the people table that do not add up say "ปิดแผนแล้ว N"; a note under the totals says why untested (1,172) and cases left (1,155) differ. All findings for this page were taken.
 
 **Weak points that remain**
 
@@ -261,7 +267,7 @@ Not to change: roles. `assignTopics` guards the new call.
 | 5    | By person, one person                                                            | medium |
 | 6    | Phone, help text, Thai and English words, manual, comparison with these pictures | medium |
 
-Steps 1 and 2 can be done at the same time. 3 needs 1; 4 needs 2 and 3. Each step can be released alone: until step 4 the present dialog stays behind "Assign".
+Steps 1 and 2 can be done at the same time. 3 needs 1; 4 needs 2 and 3. Each step can be released alone: until step 4 the present dialog stays behind "Assign". The assign panel is built once, in step 4, and used by Test runs too.
 
 Not in this size, possible later: "Share evenly" that proposes a split of the ticked runs, to be confirmed by the lead.
 
@@ -272,3 +278,5 @@ Not in this size, possible later: "Share evenly" that proposes a split of the ti
 3. **Is load measured in cases left, with time beside it?** Recommended: yes; time is only right where every case has an estimate.
 
 For runs per person, releases side by side, Undo after the message and completed plans, his answers are used as given. Words shared by the four screens are asked in the foundation's list, not here.
+
+Not drawn: the loading state, a list that fails to load, a network failure while assigning.
