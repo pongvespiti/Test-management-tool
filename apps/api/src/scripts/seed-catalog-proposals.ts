@@ -1,13 +1,20 @@
-import type {
-  CatalogModelDetailDTO,
-  CatalogModelDTO,
-  CatalogProposalDetailDTO,
-  CatalogProposalDTO,
+import {
+  catalogIdsOf,
+  type CatalogClassDTO,
+  type CatalogIds,
+  type CatalogModelDetailDTO,
+  type CatalogModelDTO,
+  type CatalogProposalDetailDTO,
+  type CatalogProposalDTO,
+  type CatalogSetLabel,
+  type RunUnitDTO,
+  type RunUnitInput,
 } from '@tmt/shared';
 import {
   DEMO_PROPOSALS,
   DEMO_SECOND_RUN,
   DEMO_TESTED_RUNS,
+  DEMO_UNITS,
   type DemoProposal,
 } from './demo-proposals.js';
 import type { Call } from './seed-client.js';
@@ -18,6 +25,11 @@ interface Callers {
   tester: Call;
   /** The tester of the second project. */
   secondTester: Call;
+}
+
+interface RunPlace {
+  projectId: number;
+  runId: number;
 }
 
 interface Item {
@@ -43,7 +55,7 @@ export async function seedSecondRun(lead: Call, projectId: number): Promise<numb
   return id;
 }
 
-/** The runs of the first project that the requests name, by code, each with its test date. */
+/** The runs of the first project that are named here, by code, each with its test date. */
 async function seedTestDates(lead: Call, projectId: number): Promise<Map<string, number>> {
   const path = `/projects/${projectId}/runs`;
   const { items } = await lead<{ items: Item[] }>('GET', path);
@@ -53,30 +65,60 @@ async function seedTestDates(lead: Call, projectId: number): Promise<Map<string,
   return new Map(named.map((run) => [run.code, run.id]));
 }
 
+/** The class with what is recorded for it now; null = another catalog than that of the demo. */
+async function classNow(lead: Call, code: string): Promise<CatalogClassDTO | null> {
+  const models = await lead<CatalogModelDTO[]>('GET', '/catalog/models');
+  const model = models.find((m) => m.classes.some((c) => c.code === code));
+  if (!model) return null;
+  const { classes } = await lead<CatalogModelDetailDTO>('GET', `/catalog/models/${model.id}`);
+  return classes.find((c) => c.code === code)!;
+}
+
+/** Saves the unit of a run that has none yet. */
+const saveUnit = (sender: Call, { projectId, runId }: RunPlace, unit: RunUnitInput) =>
+  sender<RunUnitDTO>('PUT', `/projects/${projectId}/runs/${runId}/configuration`, {
+    unit,
+    updatedAt: null,
+  });
+
+const unitOf = (classId: number, ids: CatalogIds, label: CatalogSetLabel): RunUnitInput => ({
+  ...ids,
+  classId,
+  configurationId: null,
+  label,
+  wrongConfigurationId: null,
+});
+
 async function seedProposal(
   { lead, tester, secondTester }: Callers,
-  { classCode, run, end, ...ask }: DemoProposal,
-  runId: number,
-  models: readonly CatalogModelDTO[],
+  { classCode, run, fromReading, end, ...ask }: DemoProposal,
+  place: RunPlace,
 ): Promise<void> {
-  const model = models.find((m) => m.classes.some((c) => c.code === classCode));
-  // Another catalog than that of the demo.
-  if (!model) return;
-  const { classes } = await lead<CatalogModelDetailDTO>('GET', `/catalog/models/${model.id}`);
-  const cls = classes.find((c) => c.code === classCode)!;
-  const current = cls.periods.find((p) => p.validTo === null);
-  if (ask.kind === 'id_correction' && !current) return;
+  const cls = await classNow(lead, classCode);
+  if (!cls) return;
+  const { currentSet } = cls;
+  if (ask.kind === 'id_correction' && !currentSet) return;
   const sender = run === null ? secondTester : tester;
-  const { id } = await sender<CatalogProposalDTO>('POST', '/catalog/proposals', {
-    kind: ask.kind,
-    ...ask.ids,
-    label: ask.label,
-    note: ask.note,
-    classId: cls.id,
-    runId,
-    currentPeriodId: current?.id ?? null,
-    wrongConfigurationId: ask.kind === 'id_correction' ? current!.set.id : null,
-  });
+  const wrongConfigurationId = ask.kind === 'id_correction' ? currentSet!.id : null;
+  const { id } = fromReading
+    ? (
+        await saveUnit(sender, place, {
+          ...unitOf(cls.id, ask.ids, ask.label),
+          kind: ask.kind,
+          wrongConfigurationId,
+          note: ask.note,
+        })
+      ).proposal!
+    : await sender<CatalogProposalDTO>('POST', '/catalog/proposals', {
+        kind: ask.kind,
+        ...ask.ids,
+        label: ask.label,
+        note: ask.note,
+        classId: cls.id,
+        runId: place.runId,
+        currentPeriodId: cls.periods.find((p) => p.validTo === null)?.id ?? null,
+        wrongConfigurationId,
+      });
   if (!end) return;
   const path = `/catalog/proposals/${id}`;
   if (end.how === 'withdraw') {
@@ -99,16 +141,55 @@ async function seedProposal(
   });
 }
 
-/** Requests to change model data in every state, one of them from a second project. */
+/** A run with a known set, a copy of it, and a run whose IDs were corrected later. */
+async function seedUnits(
+  { lead, tester }: Callers,
+  projectId: number,
+  runIds: ReadonlyMap<string, number>,
+): Promise<void> {
+  const { known, copy, corrected } = DEMO_UNITS;
+  const placeOf = (code: string): RunPlace => ({ projectId, runId: runIds.get(code)! });
+  const cls = await classNow(lead, known.classCode);
+  if (cls?.currentSet) {
+    const unit = unitOf(cls.id, catalogIdsOf(cls.currentSet), known.label);
+    await saveUnit(tester, placeOf(known.run), unit);
+    const source = `/projects/${projectId}/runs/${runIds.get(copy.of)!}`;
+    await tester('POST', `${source}/duplicate`, { code: copy.code });
+  }
+  const wrong = await classNow(lead, corrected.classCode);
+  if (!wrong || wrong.currentSet) return;
+  const { currentSet } = await lead<CatalogClassDTO>(
+    'POST',
+    `/catalog/classes/${wrong.id}/configurations`,
+    {
+      ...corrected.recorded,
+      label: 'develop',
+      validFrom: corrected.validFrom,
+      currentPeriodId: null,
+    },
+  );
+  const unit = unitOf(wrong.id, corrected.recorded, 'develop');
+  await saveUnit(tester, placeOf(corrected.run), unit);
+  await lead('POST', `/catalog/configurations/${currentSet!.id}/correct`, {
+    ...corrected.right,
+    classIds: [wrong.id],
+    reason: corrected.reason,
+  });
+}
+
+/**
+ * Units of runs, and requests to change model data in every state; one of them from the second
+ * project.
+ */
 export async function seedProposals(
   callers: Callers,
   projectId: number,
-  secondRunId: number,
+  second: RunPlace,
 ): Promise<void> {
   const runIds = await seedTestDates(callers.lead, projectId);
-  const models = await callers.lead<CatalogModelDTO[]>('GET', '/catalog/models');
   for (const demo of DEMO_PROPOSALS) {
-    const runId = demo.run === null ? secondRunId : runIds.get(demo.run)!;
-    await seedProposal(callers, demo, runId, models);
+    const place = demo.run === null ? second : { projectId, runId: runIds.get(demo.run)! };
+    await seedProposal(callers, demo, place);
   }
+  await seedUnits(callers, projectId, runIds);
 }

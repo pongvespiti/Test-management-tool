@@ -568,11 +568,10 @@ async function seed(app: NestExpressApplication): Promise<void> {
     await setSecondRole('lead');
     const secondRunId = await seedSecondRun(secondTester, second.id);
     await setSecondRole('tester');
-    await seedProposals(
-      { lead: call, tester: await signIn(testerId), secondTester },
-      project.id,
-      secondRunId,
-    );
+    await seedProposals({ lead: call, tester: await signIn(testerId), secondTester }, project.id, {
+      projectId: second.id,
+      runId: secondRunId,
+    });
   } finally {
     for (const signedIn of opened) await signedIn('POST', '/auth/logout').catch(() => undefined);
   }
