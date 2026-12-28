@@ -52,6 +52,8 @@ export const routes = {
   catalogFunctionList: '/catalog?lists=functions',
   /** Function support: the declared spec of all models. */
   catalogFunctions: '/catalog/functions',
+  /** App support plan: the models by the app version that supports them. */
+  catalogAppSupport: '/catalog/app-support',
   /** Compare SW/EEPROM: units by indoor SW number, or only what `q` finds. */
   catalogCompare: (query?: { q?: string }) => `/catalog/compare${toQueryString({ q: query?.q })}`,
   /** Compare functions of the units with one indoor SW number, or of chosen models. */

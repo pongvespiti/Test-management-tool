@@ -3,10 +3,12 @@ import {
   appSupportNeedsReason,
   type AppVersionDTO,
   type CatalogModelDTO,
+  type CatalogStaleAppSupportDTO,
   type UserRef,
 } from '@tmt/shared';
 import { useState } from 'react';
-import { useCloseGuard } from '@/hooks/use-close-guard';
+import { useCloseGuard, type CloseRef } from '@/hooks/use-close-guard';
+import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { notifySuccess, notifyWarning } from '@/lib/notify';
 import { useAppVersions } from '@/services/app-versions';
@@ -14,16 +16,20 @@ import { useLoadCatalogModels, useSetAppSupport } from '@/services/catalog';
 import { useOptions } from '@/services/options';
 import { changedDetails } from '../catalog-errors';
 import { planChoices, supportState, type PlanChoice } from './app-plan-choice';
-import { appSupportRefusalText } from './app-support-texts';
+import { appSupportRefusalText, isModelGone } from './app-support-texts';
 
 export type PlanModel = Pick<CatalogModelDTO, 'id' | 'code' | 'appSupport'>;
 
 export interface PlanConflict {
   changedBy: UserRef | null;
   changedAt: string;
+  /** Every model that somebody else changed, with who and when. */
+  stale: readonly CatalogStaleAppSupportDTO[];
   /** The models as they are now; null while they load. */
   newest: readonly PlanModel[] | null;
 }
+
+const codesOf = (models: readonly PlanModel[]) => models.map((m) => m.code).join(', ');
 
 /**
  * The state of the change plan panel, for one model or several with one target. It keeps the models
@@ -32,11 +38,20 @@ export interface PlanConflict {
  */
 export function useAppPlan({
   opened,
+  several = false,
   onClose,
+  closeRef,
 }: {
   /** As they are when the panel opens; read once. */
   opened: readonly PlanModel[];
+  /**
+   * The panel shows the effect on each of its models: nothing is sent that it has not shown, and a
+   * model that is gone meanwhile is left out of the list.
+   */
+  several?: boolean;
   onClose: () => void;
+  /** For a panel whose frame is drawn by the component around it (`useFormClose`). */
+  closeRef?: CloseRef;
 }) {
   const t = useT();
   const options = useOptions().data;
@@ -56,14 +71,7 @@ export function useAppPlan({
   const statuses = options?.values.catalogAppStatuses;
   const statesOf = (list: readonly PlanModel[]) => list.map((m) => supportState(m.appSupport));
   const choicesFor = (list: readonly PlanModel[]): PlanChoice[] => {
-    if (!versions || !statuses) return [];
-    const current = list.length === 1 ? supportState(list[0]!.appSupport) : null;
-    return planChoices(
-      current,
-      versions,
-      statuses,
-      list.some((m) => m.appSupport),
-    );
+    return versions && statuses ? planChoices(statesOf(list), versions, statuses) : [];
   };
   const changingIn = (list: readonly PlanModel[], picked: PlanChoice) =>
     statesOf(list).filter((s) => appSupportChange(s, picked.state).kind !== 'unchanged').length;
@@ -78,6 +86,7 @@ export function useAppPlan({
     changed: changing > 0 || reason.trim() !== '',
     saving: save.isPending,
     onClose,
+    closeRef,
   });
 
   const reloadVersions = async () => {
@@ -96,6 +105,27 @@ export function useAppPlan({
     }
   };
 
+  /** Leaves out the models that were deleted or retired meanwhile; they refuse every save. */
+  const leaveOutGone = async (list: readonly PlanModel[], error: unknown) => {
+    try {
+      const all = await loadModels();
+      const inUse = new Set(all.filter((m) => m.retiredAt === null).map((m) => m.id));
+      const gone = list.filter((m) => !inUse.has(m.id));
+      if (gone.length === 0) return setFailure(error);
+      setModels(list.filter((m) => inUse.has(m.id)));
+      setRefusal(
+        t(
+          'Left out, because retired or deleted meanwhile: {codes}. Check the list and save again.',
+          {
+            codes: codesOf(gone),
+          },
+        ),
+      );
+    } catch (loadError) {
+      setFailure(loadError);
+    }
+  };
+
   const send = async (list: readonly PlanModel[], target: PlanChoice) => {
     setRefusal(null);
     setFailure(null);
@@ -109,12 +139,13 @@ export function useAppPlan({
       notifySuccess(
         list.length === 1
           ? t('{code} saved.', { code: list[0]!.code })
-          : t('Plan saved.|app support'),
+          : t('Plan of {models} saved.', { models: pluralize(list.length, 'model') }),
       );
       onClose();
     } catch (error) {
       const changed = changedDetails(error);
       if (!changed) {
+        if (several && isModelGone(error)) return void (await leaveOutGone(list, error));
         const why = appSupportRefusalText(error, t);
         if (!why) return setFailure(error);
         setRefusal(why);
@@ -124,6 +155,7 @@ export function useAppPlan({
       const who = {
         changedBy: stale?.changedBy ?? changed.changedBy ?? null,
         changedAt: stale?.changedAt ?? changed.changedAt!,
+        stale: changed.appSupports ?? [],
       };
       setConflict({ ...who, newest: null });
       await loadNewest(list, who);
@@ -140,12 +172,18 @@ export function useAppPlan({
     if (!target) return setRefusal(t('Your choice is not offered any more. Choose again.'));
     if (changingIn(next, target) === 0) {
       // Somebody else saved the same: close, but say that the typed reason went nowhere.
-      const codes = next.map((m) => m.code).join(', ');
-      notifyWarning(t('{codes}: already as you chose. Nothing of yours was saved.', { codes }));
+      notifyWarning(
+        t('{codes}: already as you chose. Nothing of yours was saved.', {
+          codes: several ? pluralize(next.length, 'model') : codesOf(next),
+        }),
+      );
       return onClose();
     }
     // The form now shows the new value and asks for the reason.
     if (lacksReason(next, target)) return setRefusal(t('This change needs a reason.'));
+    // The effect on several models is another one now, and nobody has seen it yet.
+    if (several)
+      return setRefusal(t('The list shows what is there now. Check it, then save again.'));
     void send(next, target);
   };
 
@@ -169,6 +207,8 @@ export function useAppPlan({
     },
     maxReason: options?.limits.catalog.maxReason,
     needsReason: picked ? appSupportNeedsReason(statesOf(models), picked.state) : false,
+    /** How many models the choice changes. */
+    changing,
     canSave: !!picked && changing > 0 && !lacksReason(models, picked) && !conflict,
     submit: () => picked && void send(models, picked),
     busy: save.isPending,

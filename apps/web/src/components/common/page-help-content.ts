@@ -42,6 +42,7 @@ export const HELP_KEYS = [
   'catalog',
   'catalog-model',
   'catalog-functions',
+  'catalog-app-support',
   'catalog-compare',
   'catalog-compare-functions',
   'catalog-import',
@@ -739,6 +740,34 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ถ้าแก้รายการรุ่นได้: ติ๊กเลือกรุ่นแล้วกด แก้ไขสเปค เพื่อกำหนดค่าเดียวกันให้หลายรุ่น เลือกฟังก์ชันและค่าใหม่ ตรวจค่าเดิมกับค่าใหม่ทีละรายการ เอาเครื่องหมายออกหน้าค่าที่ต้องการคงเดิม แล้วบันทึก ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและให้ตรวจอีกครั้ง',
       ],
       note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ทีละรุ่นได้ที่หน้ารุ่น',
+    },
+  },
+  'catalog-app-support': {
+    en: {
+      about:
+        'Which AC models the app supports already, and in which app version the others are planned. Every model in use stands in exactly one column.',
+      steps: [
+        'Supported holds all released versions. Then comes one column per version that is still to come, then Not planned and Not set (nobody has decided yet).',
+        'Search by model or class code, press a quick view, or filter by Market, Market status and Gen. The numbers follow the search and the filters, and the address keeps them, so you can send the link.',
+        'App versions has the list of versions with their planned and real release dates.',
+        'If you can edit the catalog: press Change plan or Choose version on a card. In Supported it is in the card menu. A change of a plan that is set needs a reason; the first plan does not.',
+        'When a version is out, its models do not become Supported by themselves. Press Confirm support on a card, or Confirm all for the cards that are shown. Move a model that missed the version with Change plan.',
+        'Tick several models and press Set app support to give them one new plan. The panel shows what changes for each model before you save. Ticked models stay ticked while a filter hides them.',
+      ],
+      note: 'The plan is one value for the whole model, not for a class or a market. Not set means that nobody has decided, which is not the same as Not planned.',
+    },
+    th: {
+      about:
+        'แอปรองรับรุ่นแอร์ใดแล้ว และรุ่นที่เหลือวางแผนไว้ในเวอร์ชันใดของแอป ทุกรุ่นที่ใช้อยู่จะอยู่ในคอลัมน์เดียวเท่านั้น',
+      steps: [
+        'คอลัมน์ รองรับแล้ว รวมทุกเวอร์ชันที่ออกแล้ว ถัดไปเป็นเวอร์ชันที่กำลังจะออก เวอร์ชันละคอลัมน์ แล้วจึงเป็น ไม่อยู่ในแผน และ ยังไม่ระบุ (ยังไม่มีใครตัดสินใจ)',
+        'ค้นหาด้วยรหัสรุ่นหรือรหัสคลาส กดมุมมองด่วน หรือกรองตามตลาด สถานะในตลาด และ Gen ตัวเลขจะเปลี่ยนตามการค้นหาและตัวกรอง และเก็บไว้ในลิงก์ของหน้า จึงส่งลิงก์ต่อได้',
+        'ปุ่ม เวอร์ชันของแอป มีรายการเวอร์ชันพร้อมกำหนดออกและวันที่ออกจริง',
+        'ถ้าแก้รายการรุ่นได้: กด เปลี่ยนแผน หรือ เลือกเวอร์ชัน บนการ์ด ส่วนในคอลัมน์ รองรับแล้ว อยู่ในเมนูของการ์ด การเปลี่ยนแผนที่ตั้งไว้แล้วต้องใส่เหตุผล แผนแรกไม่ต้องใส่',
+        'เมื่อเวอร์ชันออกแล้ว ระบบไม่เปลี่ยนรุ่นเป็นรองรับแล้วให้เอง กด ยืนยันว่ารองรับแล้ว บนการ์ด หรือ ยืนยันทั้งหมด สำหรับการ์ดที่แสดงอยู่ รุ่นที่ไม่ทันเวอร์ชันนั้นให้ย้ายด้วย เปลี่ยนแผน',
+        'ติ๊กเลือกหลายรุ่นแล้วกด ตั้งการรองรับในแอป เพื่อตั้งแผนใหม่แผนเดียวให้ทุกรุ่น หน้าต่างจะแสดงว่าแต่ละรุ่นเปลี่ยนอย่างไรก่อนบันทึก รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน',
+      ],
+      note: 'แผนเป็นค่าเดียวของทั้งรุ่น ไม่แยกตามคลาสหรือตลาด ยังไม่ระบุ หมายถึงยังไม่มีใครตัดสินใจ ซึ่งไม่เหมือนกับ ไม่อยู่ในแผน',
     },
   },
   'catalog-compare': {

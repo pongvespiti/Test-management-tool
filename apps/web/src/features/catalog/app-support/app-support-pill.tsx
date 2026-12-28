@@ -29,8 +29,17 @@ export interface PillSupport {
   version: { name: string; releasedOn: string | null } | null;
 }
 
-/** App support of a model, drawn the same everywhere: the app, then the status in icon and words. */
-export function AppSupportPill({ support }: { support: PillSupport | null }) {
+/**
+ * App support of a model, drawn the same everywhere: the app, then the status in icon and words.
+ * `short` is for the Supported column of the board, which says the rest: "Since 1.1.7".
+ */
+export function AppSupportPill({
+  support,
+  short = false,
+}: {
+  support: PillSupport | null;
+  short?: boolean;
+}) {
   const t = useT();
   const face = appSupportFace(support);
   const Icon = ICONS[face];
@@ -39,14 +48,18 @@ export function AppSupportPill({ support }: { support: PillSupport | null }) {
       tone={APP_SUPPORT_TONES[face]}
       leftSection={
         <>
-          <span className="-ml-2 flex items-center self-stretch rounded-l-full bg-current/10 pr-1.5 pl-2">
-            <Smartphone aria-hidden className="size-3" />
-          </span>
+          {!short && (
+            <span className="-ml-2 flex items-center self-stretch rounded-l-full bg-current/10 pr-1.5 pl-2">
+              <Smartphone aria-hidden className="size-3" />
+            </span>
+          )}
           <Icon aria-hidden className="size-3" />
         </>
       }
     >
-      {appSupportText(face, support?.version?.name ?? '', t)}
+      {short && face === 'supported'
+        ? t('Since {version}', { version: support?.version?.name })
+        : appSupportText(face, support?.version?.name ?? '', t)}
     </StatusPill>
   );
 }

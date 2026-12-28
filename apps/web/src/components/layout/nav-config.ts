@@ -1,6 +1,7 @@
 import {
   AirVent,
   Bug,
+  CalendarRange,
   ChartColumn,
   CirclePlay,
   ClipboardCheck,
@@ -55,9 +56,10 @@ export const PRODUCTS_NAV: NavSection = {
       label: 'AC models',
       href: routes.catalog,
       icon: AirVent,
-      except: [routes.catalogFunctions, routes.catalogCompare()],
+      except: [routes.catalogFunctions, routes.catalogAppSupport, routes.catalogCompare()],
     },
     { label: 'Function support', href: routes.catalogFunctions, icon: Grid3x3 },
+    { label: 'App support plan', href: routes.catalogAppSupport, icon: CalendarRange },
     { label: 'Compare SW/EEPROM', href: routes.catalogCompare(), icon: GitCompareArrows },
   ],
 };

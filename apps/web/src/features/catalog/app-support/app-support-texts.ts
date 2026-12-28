@@ -1,5 +1,13 @@
 /** The words of app support. The rules are in `@tmt/shared`; only the wording is here. */
-import { CATALOG_ERRORS, type AppSupportFace, type AppSupportWords } from '@tmt/shared';
+import {
+  appSupportFace,
+  CATALOG_ERRORS,
+  type AppSupportFace,
+  type AppSupportWords,
+  type CatalogAppSupportDTO,
+  type CatalogStaleAppSupportDTO,
+} from '@tmt/shared';
+import { formatDateTime } from '@/lib/format';
 import type { TFunction } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 
@@ -18,6 +26,22 @@ export function appSupportText(face: AppSupportFace, version: string, t: TFuncti
       return t('Not set|app support');
   }
 }
+
+/** The same for the app support of a model as it is now. */
+export const supportText = (support: CatalogAppSupportDTO | null, t: TFunction): string =>
+  appSupportText(appSupportFace(support), support?.version?.name ?? '', t);
+
+/** "Planned for 1.1.9 (Demo Lead, Dec 18, 2026)": what somebody else saved for a model. */
+export const staleSupportText = (
+  { changedBy, changedAt }: CatalogStaleAppSupportDTO,
+  now: CatalogAppSupportDTO | null,
+  t: TFunction,
+): string =>
+  t('{value} ({name}, {date})', {
+    value: supportText(now, t),
+    name: changedBy?.displayName ?? t('Unknown'),
+    date: formatDateTime(changedAt),
+  });
 
 /** What a history row of an app support reads; `version` is the one the row went to. */
 export function appSupportWordText(words: AppSupportWords, version: string, t: TFunction): string {
@@ -54,6 +78,10 @@ export function versionRefusalText(error: unknown, t: TFunction): string | null 
     return t('This version does not exist any more. Choose again.');
   return null;
 }
+
+/** One of the models of a save was deleted or retired meanwhile. */
+export const isModelGone = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 404 || error.code === CATALOG_ERRORS.modelRetired);
 
 /**
  * Why an app support save was refused because of the version, the model or a missing reason;

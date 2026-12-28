@@ -19,6 +19,7 @@ import type {
   UpdateCatalogClassInput,
   UpdateCatalogModelInput,
 } from '@tmt/shared';
+import { useCallback } from 'react';
 import { useAppPlanMutation } from './app-versions';
 import { api } from './client';
 import { exceptUnder, qk } from './keys';
@@ -40,8 +41,10 @@ export function useCatalogModels() {
 /** The models as they are now, for a place that was refused and shows what somebody else saved. */
 export function useLoadCatalogModels() {
   const queryClient = useQueryClient();
-  return () =>
-    queryClient.fetchQuery({ queryKey: qk.catalogModels, queryFn: listModels, staleTime: 0 });
+  return useCallback(
+    () => queryClient.fetchQuery({ queryKey: qk.catalogModels, queryFn: listModels, staleTime: 0 }),
+    [queryClient],
+  );
 }
 
 /** The app support of one model or many: one target, all or nothing. */

@@ -22,7 +22,9 @@ interface ConfirmRequest {
   cancelLabel?: string;
   /** Red confirm button (delete-like actions). */
   danger?: boolean;
-  onConfirm: () => void | Promise<unknown>;
+  /** Only tells something: one button (default "Close") and no Cancel. */
+  notice?: boolean;
+  onConfirm?: () => void | Promise<unknown>;
 }
 
 let current: ConfirmRequest | null = null;
@@ -91,9 +93,11 @@ export function ConfirmHost() {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>
-            {t(request?.cancelLabel ?? 'Cancel')}
-          </AlertDialogCancel>
+          {!request?.notice && (
+            <AlertDialogCancel disabled={busy}>
+              {t(request?.cancelLabel ?? 'Cancel')}
+            </AlertDialogCancel>
+          )}
           <Button
             variant={request?.danger ? 'destructive' : 'default'}
             disabled={busy}
@@ -101,7 +105,7 @@ export function ConfirmHost() {
               if (!request) return;
               setBusy(true);
               try {
-                await request.onConfirm();
+                await request.onConfirm?.();
               } finally {
                 setBusy(false);
                 // onConfirm may have opened a follow-up confirmation: keep that one open.
@@ -110,7 +114,7 @@ export function ConfirmHost() {
             }}
           >
             {busy && <Loader2 className="animate-spin" />}
-            {t(request?.confirmLabel ?? 'Confirm')}
+            {t(request?.confirmLabel ?? (request?.notice ? 'Close' : 'Confirm'))}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

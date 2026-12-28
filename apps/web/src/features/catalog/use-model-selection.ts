@@ -37,7 +37,8 @@ export function useModelSelection<M extends { id: number }>(
     [],
   );
   useEffect(() => {
-    if (ticks.userId !== null) sessionSet(storageKey(list, ticks.userId), listParam([...ticks.ids]));
+    if (ticks.userId !== null)
+      sessionSet(storageKey(list, ticks.userId), listParam([...ticks.ids]));
   }, [list, ticks]);
   // A model that is gone (deleted, retired) does not count.
   const selected = useMemo(() => all.filter((m) => ids.has(m.id)), [all, ids]);

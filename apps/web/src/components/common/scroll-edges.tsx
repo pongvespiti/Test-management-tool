@@ -9,8 +9,12 @@ const scrollbars = (scroller: HTMLElement) => ({
   below: Math.max(0, scroller.offsetHeight - scroller.clientHeight - scroller.clientTop),
 });
 
+/** Heads of pinned table columns, and whole pinned columns of a board. */
+const pinnedOn = (side: 'left' | 'right') =>
+  `th[data-pin=${side}], [data-board-column][data-pin=${side}]`;
+
 /**
- * How far the pinned columns of a table reach into its scrolling box right now, so a fade starts
+ * How far the pinned columns reach into its scrolling box right now, so a fade starts
  * beside them, and never on the scrollbar at the right. A pinned column that has not reached its
  * place yet does not count.
  */
@@ -18,10 +22,11 @@ function pinnedInset(scroller: HTMLElement, side: 'left' | 'right'): number {
   const box = scroller.getBoundingClientRect();
   const start = side === 'right' ? scrollbars(scroller).beside : 0;
   let inset = start;
-  scroller.querySelectorAll<HTMLElement>(`th[data-pin=${side}]`).forEach((th) => {
+  scroller.querySelectorAll<HTMLElement>(pinnedOn(side)).forEach((th) => {
     const cell = th.getBoundingClientRect();
     const gap = side === 'left' ? cell.left - box.left : box.right - cell.right;
-    if (gap <= start + parseFloat(th.style[side]) + 1) inset = Math.max(inset, gap + cell.width);
+    if (gap <= start + (parseFloat(th.style[side]) || 0) + 1)
+      inset = Math.max(inset, gap + cell.width);
   });
   return Math.round(inset);
 }

@@ -46,7 +46,7 @@ export function StatusTab({
           model={model}
           onChange={mayChange ? () => plan.open(null) : undefined}
           onVersions={() => versionList.open(null)}
-          onConfirm={mayChange ? () => confirm(model) : undefined}
+          onConfirm={mayChange ? () => confirm([model]) : undefined}
         />
       </div>
       <QueryState query={history}>

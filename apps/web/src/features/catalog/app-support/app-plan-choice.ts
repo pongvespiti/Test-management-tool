@@ -1,9 +1,10 @@
 /** What New plan offers and what its button says. The rules are in `@tmt/shared`. */
 import {
   appSupportChange,
-  appSupportChoices,
+  appSupportChoicesForAll,
   calendarDaysBetween,
   CATALOG_APP_NOT_SET,
+  compareAppVersions,
   type AppSupportState,
   type AppVersionDTO,
   type CatalogAppStatus,
@@ -25,15 +26,15 @@ export const supportState = (support: CatalogAppSupportDTO | null): AppSupportSt
 
 /**
  * Planned for each open version, Supported since each released one, Not planned, and Not set when
- * there is a value to clear. `current` = the value of the one model, which may stay; null = none.
+ * there is a value to clear. `befores` = what each of the models has now: only what every one of
+ * them can take is offered, and a value they have may stay.
  */
 export function planChoices(
-  current: AppSupportState,
+  befores: readonly AppSupportState[],
   versions: readonly AppVersionDTO[],
   statuses: readonly CatalogAppStatus[],
-  canClear: boolean,
 ): PlanChoice[] {
-  const open = appSupportChoices(current, versions);
+  const open = appSupportChoicesForAll(befores, versions);
   const withVersion = (status: 'planned' | 'supported') =>
     statuses.includes(status)
       ? open[status].map((version) => ({
@@ -49,7 +50,8 @@ export function planChoices(
       state: { status: 'not_planned', versionId: null },
       version: null,
     });
-  if (canClear) choices.push({ value: CATALOG_APP_NOT_SET, state: null, version: null });
+  if (befores.some((before) => before !== null))
+    choices.push({ value: CATALOG_APP_NOT_SET, state: null, version: null });
   return choices;
 }
 
@@ -104,4 +106,37 @@ export function moveText(
   return days > 0
     ? t('{days} later: {from} becomes {to}.', { days: count, ...dates })
     : t('{days} earlier: {from} becomes {to}.', { days: count, ...dates });
+}
+
+/**
+ * What a choice does to a model, in words. Whether a plan is the first one is known only from the
+ * history of the model, so a new plan reads "Planned for 1.1.8" here.
+ */
+export function effectText(
+  support: CatalogAppSupportDTO | null,
+  choice: PlanChoice,
+  t: TFunction,
+): string {
+  switch (appSupportChange(supportState(support), choice.state).kind) {
+    case 'unchanged':
+      return t('No change|app support');
+    case 'confirm':
+      return t('Support confirmed');
+    case 'moved':
+      return compareAppVersions(choice.version!, support!.version!) < 0
+        ? t('Moved earlier')
+        : t('Moved later');
+    case 'plan_dropped':
+      return t('Plan changed|app support');
+    case 'correction':
+      return t('Status corrected');
+    case 'cleared':
+      return t('Cleared to Not set');
+    default:
+      break;
+  }
+  if (choice.state?.status === 'not_planned') return t('Set to Not planned');
+  return choice.state?.status === 'planned'
+    ? t('Planned for {version}', { version: choice.version?.name })
+    : t('Set to Supported');
 }
