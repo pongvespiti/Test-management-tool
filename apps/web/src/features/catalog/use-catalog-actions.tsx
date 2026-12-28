@@ -58,6 +58,15 @@ export const ACTION_TEXTS = [...Object.values(DONE), ...Object.values(FAILED)];
 /** Why a model or class cannot be deleted: a set was recorded for it. */
 const hasSets = (name: string) =>
   translateNow('{name} has recorded SW/EEPROM sets. Retire it instead.', { name });
+/** The same for a delete: the runs that name the model or class, when there are any. */
+const isUsed = (name: string) => (_count: number | undefined, error: unknown) => {
+  const runs = inUseDetails(error)?.runs ?? 0;
+  if (runs === 0) return hasSets(name);
+  return translateNow('{name} is used in {runs}. Retire it instead.', {
+    name,
+    runs: pluralize(runs, 'run'),
+  });
+};
 const usedByModels = (count = 0) =>
   translateNow('Used by {models}. Retire it instead.', { models: pluralize(count, 'model') });
 
@@ -124,14 +133,7 @@ export function useModelActions() {
       confirmDelete(
         `model ${code}`,
         async () => {
-          if (
-            await runAction(
-              'delete',
-              code,
-              () => remove.mutateAsync(id),
-              () => hasSets(code),
-            )
-          )
+          if (await runAction('delete', code, () => remove.mutateAsync(id), isUsed(code)))
             router.push(routes.catalog);
         },
         historyStays(
@@ -170,13 +172,7 @@ export function useClassActions() {
     remove: ({ id, code }: CatalogClassDTO) =>
       confirmDelete(
         `class ${code}`,
-        () =>
-          runAction(
-            'delete',
-            code,
-            () => remove.mutateAsync(id),
-            () => hasSets(code),
-          ),
+        () => runAction('delete', code, () => remove.mutateAsync(id), isUsed(code)),
         historyStays(),
       ),
   };

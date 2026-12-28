@@ -1,6 +1,11 @@
 'use client';
 
-import { CATALOG_ID_PLACES, type CatalogEvidenceDTO, type CatalogProposalDTO } from '@tmt/shared';
+import {
+  CATALOG_ID_PLACES,
+  type CatalogEvidenceDTO,
+  type CatalogEvidencePlaceDTO,
+  type CatalogProposalDTO,
+} from '@tmt/shared';
 import Link from 'next/link';
 import { MonoId } from '@/components/common/mono-id';
 import { formatDate } from '@/lib/format';
@@ -22,7 +27,13 @@ export const senderText = (
   senderHidden ? t('A person of another project') : (createdBy?.displayName ?? t('Unknown'));
 
 /** The run the IDs were read in: a link for those who may open it. */
-export function RunCode({ evidence }: { evidence: CatalogEvidenceDTO }) {
+export function RunCode({
+  evidence,
+}: {
+  evidence: Pick<CatalogEvidenceDTO, 'runCode'> & {
+    place: Pick<CatalogEvidencePlaceDTO, 'projectId' | 'runId'> | null;
+  };
+}) {
   const { place, runCode } = evidence;
   if (!place?.projectId || !place.runId)
     return <MonoId className="font-semibold">{runCode}</MonoId>;

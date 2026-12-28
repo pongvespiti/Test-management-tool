@@ -156,7 +156,7 @@ function ClassesHead({ hasMenu }: { hasMenu: boolean }) {
           {t('Used, label')}
         </TableHead>
         <TableHead rowSpan={2} className={cn(TALL, 'w-[176px] px-2')}>
-          {t('Source')}
+          {t('Source and runs')}
         </TableHead>
         {hasMenu && (
           <TableHead rowSpan={2} className={cn(TALL, 'w-[52px]')}>

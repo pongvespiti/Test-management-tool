@@ -6,14 +6,17 @@ import { MonoId } from '@/components/common/mono-id';
 import { RichText } from '@/components/common/rich-text';
 import { useT, type TFunction } from '@/lib/i18n';
 
-type NamedRun = Pick<CatalogRunRefDTO, 'evidenceNo' | 'runCode' | 'place'>;
+export type NamedRun = Pick<CatalogRunRefDTO, 'evidenceNo' | 'runCode' | 'place'>;
 
 /** Runs of several projects may have one code: then the plan says which, or the evidence number. */
+export const runMarkOf = ({ place, evidenceNo }: NamedRun): string =>
+  place?.planDocNo || evidenceNo;
+
 const namesOf = (runs: readonly NamedRun[]): string[] =>
-  runs.map(({ runCode, place, evidenceNo }) =>
-    runs.filter((r) => r.runCode === runCode).length > 1
-      ? `${runCode} (${place?.planDocNo || evidenceNo})`
-      : runCode,
+  runs.map((run) =>
+    runs.filter((r) => r.runCode === run.runCode).length > 1
+      ? `${run.runCode} (${runMarkOf(run)})`
+      : run.runCode,
   );
 
 function joined(names: readonly string[], t: TFunction): string {

@@ -27,6 +27,7 @@ import { MarketStatusPill } from './market-status-pill';
 import { MissingPill } from './missing-pill';
 import { ModelFacts } from './model-facts';
 import { ModelFormDialog } from './model-form-dialog';
+import { ModelRunsButton } from './model-runs-button';
 import { RetiredPill } from './retired-pill';
 import { ServerTab } from './server/server-tab';
 import { StatusTab } from './status-tab';
@@ -46,7 +47,7 @@ const TABS = [
  * `tab`), the server features also with `market`, the history with `view` and `class`. `modelId` null = not a number.
  */
 export function ModelPage({ modelId }: { modelId: number | null }) {
-  const query = useCatalogModel(modelId);
+  const query = useCatalogModel(modelId, { fresh: true });
   const missing =
     modelId === null || (query.error instanceof ApiError && query.error.status === 404);
   if (missing) return <ModelMissing />;
@@ -78,7 +79,6 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
   const editor = useModalTarget<CatalogModelDetailDTO>();
   const adding = useModalTarget<null>();
   const edit = () => editor.open(model);
-  const waiting = model.classes.reduce((n, c) => n + c.waiting.length, 0);
   // "History of this class" is chosen in a menu that is gone on the next tab: the focus would be lost.
   useEffect(() => {
     if (document.activeElement === document.body)
@@ -107,7 +107,7 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
           id,
           label,
           href: routes.catalogModel(model.id, id),
-          waiting: id === 'classes' ? waiting : undefined,
+          waiting: id === 'classes' ? model.waiting : undefined,
         }))}
       />
       {tab === 'functions' && <FunctionsTab model={model} canEdit={canEdit} />}
@@ -165,6 +165,7 @@ function ModelHeader({
               {t('Classes')} <b className="font-semibold text-foreground">{sizes}</b>
             </span>
           )}
+          <ModelRunsButton model={model} />
           <ModelFacts model={model} />
         </span>
       }

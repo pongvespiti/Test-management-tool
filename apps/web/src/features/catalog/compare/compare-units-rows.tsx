@@ -3,13 +3,16 @@
 import {
   CATALOG_COMPARED_ID_PLACES,
   catalogIdComparisonWord,
+  type CatalogCompareUnitDTO,
   type CatalogComparedIdPlace,
+  type CatalogIdPlace,
   type CatalogSpecComparison,
 } from '@tmt/shared';
-import { Columns2 } from 'lucide-react';
+import { Clock, Columns2 } from 'lucide-react';
 import Link from 'next/link';
 import { memo } from 'react';
 import { MonoId } from '@/components/common/mono-id';
+import type { PinnedCells } from '@/components/common/pinned-cells';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { pluralize } from '@/lib/format';
@@ -18,19 +21,38 @@ import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { CELL_RING } from '../matrix-cell-styles';
 import { SetLabelPill } from '../set-label-pill';
+import { CompareTestsCells } from './compare-tests-cells';
+import { waitingIds, type CompareTests, type WaitingId } from './compare-tests-model';
 import type { CompareRole, CompareUnit, ShownGroup } from './compare-units-model';
 import { CompareWord } from './compare-word';
 
-/** Heights are fixed, so that the rows that are not drawn have a known one; no text may wrap out. */
+/** The lowest a row can be; a unit with waiting IDs or several runs is higher, and is measured. */
 export const GROUP_ROW_HEIGHT = 48;
 export const UNIT_ROW_HEIGHT = 58;
-export const COMPARE_COLUMNS = CATALOG_COMPARED_ID_PLACES.length + 2;
+/** The unit stays in place while the table scrolls sideways. */
+export const UNIT_COLUMN = 'unit';
+/** Ids of the columns in order, one per heading. */
+export const COMPARE_COLUMN_IDS = [
+  UNIT_COLUMN,
+  ...CATALOG_COMPARED_ID_PLACES,
+  'set',
+  'tested',
+  'tested_on',
+  'app',
+];
+const COMPARE_COLUMNS = COMPARE_COLUMN_IDS.length;
 
-const CELL = 'border-b px-3 py-0 first:pl-5 last:pr-5';
+const CELL = 'border-b px-2 first:pl-5 last:pr-5';
+const UNIT_CELL = `${CELL} py-2 align-top`;
+
+const COMPARED_WITH = 'bg-[color-mix(in_srgb,var(--muted)_30%,var(--card))]';
 
 interface RowPlace {
   rowKey: string;
   ariaRow: number;
+  /** Place in the list of rows, for the measuring. */
+  index: number;
+  measure: (row: HTMLTableRowElement | null) => void;
 }
 
 /** "Same in 24 of 37, 3 differ, 10 cannot be compared"; a part without functions is left out. */
@@ -48,6 +70,8 @@ export const CompareGroupRow = memo(function CompareGroupRow({
   functions,
   rowKey,
   ariaRow,
+  index,
+  measure,
 }: RowPlace & {
   shown: ShownGroup;
   /** Of the whole group; undefined when it has one unit. */
@@ -58,14 +82,16 @@ export const CompareGroupRow = memo(function CompareGroupRow({
   const count = pluralize(group.units.length, 'unit');
   return (
     <TableRow
+      ref={measure}
+      data-index={index}
       data-key={rowKey}
       aria-rowindex={ariaRow}
       style={{ height: GROUP_ROW_HEIGHT }}
       className="bg-muted hover:bg-muted"
     >
-      <TableCell colSpan={COMPARE_COLUMNS} className={CELL}>
+      <TableCell colSpan={COMPARE_COLUMNS} className={cn(CELL, 'py-0')}>
         <div className="flex items-center gap-x-5">
-          <span className="flex min-w-0 flex-none items-baseline gap-2">
+          <span className="sticky left-5 z-[1] flex min-w-0 flex-none items-baseline gap-2 bg-muted">
             <span className="text-muted-foreground">{t('SW indoor')}</span>
             <MonoId className="max-w-[260px] truncate text-sm font-semibold">{swIndoor}</MonoId>
           </span>
@@ -95,25 +121,56 @@ export const CompareGroupRow = memo(function CompareGroupRow({
   );
 });
 
-/** One unit: its code, its other three IDs beside those of the first unit, and its label. */
+/**
+ * One unit: its code, its other three IDs beside those of the first unit, its label, and what was
+ * already tested on it.
+ */
 export const CompareUnitRow = memo(function CompareUnitRow({
-  unit: { model, cls },
+  unit,
   first,
   role,
+  tests: of,
+  status,
+  repeated,
+  isOpen,
+  onToggle,
+  pins,
   rowKey,
   ariaRow,
-}: RowPlace & { unit: CompareUnit; first: CompareUnit; role: CompareRole }) {
+  index,
+  measure,
+}: RowPlace & {
+  unit: CompareUnit;
+  first: CompareUnit;
+  role: CompareRole;
+  /** Undefined = not known (yet). */
+  tests: CatalogCompareUnitDTO | undefined;
+  status: CompareTests['status'];
+  repeated: ReadonlySet<string>;
+  /** All its runs are shown. */
+  isOpen: boolean;
+  onToggle: (classId: number) => void;
+  pins: PinnedCells;
+}) {
   const t = useT();
+  const { model, cls } = unit;
+  const waiting = waitingIds(unit, of);
   const about = [model.code, ...model.markets].join(', ');
   return (
     <TableRow
+      ref={measure}
+      data-index={index}
       data-key={rowKey}
       aria-rowindex={ariaRow}
       style={{ height: UNIT_ROW_HEIGHT }}
-      className={cn(role === 'compared_with' && 'bg-muted/30')}
+      // Opaque: the pinned cell takes over the colour of its row.
+      className={role === 'compared_with' ? COMPARED_WITH : 'bg-card'}
     >
-      <TableHead scope="row" className={cn(CELL, 'text-left font-normal')}>
-        <span className="flex items-baseline gap-2.5 leading-5">
+      <TableHead
+        scope="row"
+        {...pins.cell(UNIT_COLUMN, cn(UNIT_CELL, 'h-auto text-left font-normal whitespace-normal'))}
+      >
+        <span className="flex flex-wrap items-baseline gap-x-2.5 leading-5">
           <Link
             href={routes.catalogModel(model.id, 'classes')}
             className={cn('truncate text-primary hover:underline', CELL_RING)}
@@ -129,20 +186,49 @@ export const CompareUnitRow = memo(function CompareUnitRow({
         <span title={about} className="block truncate text-[13px] leading-5 text-muted-foreground">
           {about}
         </span>
+        {/* The indoor SW number has no column of its own: the group is named after it. */}
+        <WaitingLines waiting={waiting} place="swIndoor" />
       </TableHead>
       {CATALOG_COMPARED_ID_PLACES.map((place) => (
-        <TableCell key={place} className={CELL}>
+        <TableCell key={place} {...pins.cell(place, cn(UNIT_CELL, 'whitespace-normal'))}>
           <IdCell unit={cls} first={role === 'other' ? first.cls : null} place={place} />
+          <WaitingLines waiting={waiting} place={place} />
         </TableCell>
       ))}
-      <TableCell className={CELL}>
-        <div className="min-h-10">
-          {cls.currentSet && <SetLabelPill label={cls.currentSet.label} />}
-        </div>
+      <TableCell {...pins.cell('set', UNIT_CELL)}>
+        {cls.currentSet && <SetLabelPill label={cls.currentSet.label} />}
       </TableCell>
+      <CompareTestsCells
+        code={cls.code}
+        of={of}
+        status={status}
+        repeated={repeated}
+        isOpen={isOpen}
+        onToggle={() => onToggle(cls.id)}
+        className={pins.cell('tested', UNIT_CELL).className ?? ''}
+      />
     </TableRow>
   );
 });
+
+/** An ID that a tester says is right, below the one in use: it counts for nothing until approved. */
+function WaitingLines({ waiting, place }: { waiting: WaitingId[]; place: CatalogIdPlace }) {
+  const t = useT();
+  return waiting
+    .filter((w) => w.place === place)
+    .map(({ id, value }) => (
+      <span
+        key={id}
+        className="mt-1 flex items-start gap-1.5 text-[13px] leading-5 text-muted-foreground"
+      >
+        <Clock aria-hidden className="mt-[3px] size-3.5 flex-none" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {place === 'swIndoor' ? t('SW indoor waiting for approval') : t('Waiting for approval')}:{' '}
+          <MonoId className="font-normal whitespace-normal">{value}</MonoId>
+        </span>
+      </span>
+    ));
+}
 
 function IdCell({
   unit,
@@ -160,8 +246,7 @@ function IdCell({
       ? catalogIdComparisonWord(first?.currentSet ?? null, unit.currentSet, place)
       : null;
   return (
-    // The IDs of a row stand on one line, also beside a first unit without a word.
-    <div className="flex min-h-10 flex-col">
+    <div className="flex flex-col">
       {id && (
         <span title={id} className="truncate leading-5">
           <MonoId>{id}</MonoId>

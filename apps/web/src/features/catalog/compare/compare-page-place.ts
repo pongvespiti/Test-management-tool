@@ -7,7 +7,12 @@ import { readFromHistory, saveInHistory } from '@/lib/history-place';
 export interface ComparePlace {
   /** Key of the row with the link. */
   row: string;
-  top: number;
+  /** Address of the link: a row also has links to runs. */
+  link: string;
+  /** From the top of the box to the row. Heights above it are not known when the page opens again. */
+  offset: number;
+  /** Ids of the classes with all their runs shown. */
+  opened: number[];
 }
 
 const KEY = 'tmtComparePlace';
@@ -18,7 +23,10 @@ export function saveComparePlace(place: ComparePlace): void {
 
 export function readComparePlace(): ComparePlace | null {
   const place = readFromHistory(KEY) as Partial<Record<keyof ComparePlace, unknown>> | undefined;
-  return typeof place?.row === 'string' && Number.isFinite(place.top)
+  return typeof place?.row === 'string' &&
+    typeof place.link === 'string' &&
+    Number.isFinite(place.offset) &&
+    Array.isArray(place.opened)
     ? (place as ComparePlace)
     : null;
 }

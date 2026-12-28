@@ -9,6 +9,7 @@ import {
   matchesUnit,
   shownGroups,
   type CompareFilter,
+  type UntestedCheck,
 } from './compare-units-model';
 
 const { groups, withoutNumber } = groupByIndoorSw(compareMatrix.models);
@@ -21,7 +22,7 @@ const filterOf = (patch: Partial<CompareFilter> = {}): CompareFilter => ({
   ...patch,
 });
 const codes = (patch: Partial<CompareFilter> = {}) =>
-  shownGroups(groups, filterOf(patch)).map(({ group, units }) => [
+  shownGroups(groups, filterOf(patch), () => false).map(({ group, units }) => [
     group.swIndoor,
     units.map((u) => u.cls.code),
   ]);
@@ -50,16 +51,39 @@ describe('units of Compare', () => {
   });
 
   it('counts the quick views by the whole group, also when one unit of it is shown', () => {
-    expect(compareViewCounts(groups, filterOf())).toEqual({ all: 6, shared: 5 });
-    expect(compareViewCounts(groups, filterOf({ q: 'ACU25X' }))).toEqual({ all: 1, shared: 1 });
-    expect(compareViewCounts(groups, filterOf({ q: 'ACU80X', view: 'shared' }))).toEqual({
+    expect(compareViewCounts(groups, filterOf(), null)).toEqual({
+      all: 6,
+      shared: 5,
+      untested: undefined,
+    });
+    expect(compareViewCounts(groups, filterOf({ q: 'ACU25X' }), () => true)).toEqual({
+      all: 1,
+      shared: 1,
+      untested: 1,
+    });
+    expect(
+      compareViewCounts(groups, filterOf({ q: 'ACU80X', view: 'shared' }), () => false),
+    ).toEqual({
       all: 1,
       shared: 0,
+      untested: 0,
     });
   });
 
+  it('shows only the units without a test, and none while that is not known', () => {
+    const shown = (isUntested: UntestedCheck) =>
+      shownGroups(groups, filterOf({ view: 'untested' }), isUntested).map(({ units }) =>
+        units.map((u) => u.cls.code),
+      );
+    expect(shown((u) => ['ACU25X', 'ACU80X'].includes(u.cls.code))).toEqual([
+      ['ACU25X'],
+      ['ACU80X'],
+    ]);
+    expect(shown(null)).toEqual([]);
+  });
+
   it('counts units by model and by market', () => {
-    const shown = shownGroups(groups, filterOf());
+    const shown = shownGroups(groups, filterOf(), null);
     expect([...countUnitsBy(shown, (u) => [u.model.id])]).toEqual([
       [8, 2],
       [7, 4],
@@ -69,7 +93,7 @@ describe('units of Compare', () => {
 
   it('keeps a hidden first unit as the one the others are compared with', () => {
     const rows = (patch: Partial<CompareFilter>) =>
-      compareRows(shownGroups(groups, filterOf(patch))).map((row) =>
+      compareRows(shownGroups(groups, filterOf(patch), () => false)).map((row) =>
         row.kind === 'group' ? row.key : [row.unit.cls.code, row.first.cls.code, row.role],
       );
     expect(rows({ q: 'SW-4200' })).toEqual([

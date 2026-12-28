@@ -61,8 +61,10 @@ export function useSetAppSupport() {
   );
 }
 
-export function useCatalogModel(modelId: number | null) {
+/** `fresh` as in `useCatalogModels`: what a run tested changes without a change of the catalog. */
+export function useCatalogModel(modelId: number | null, { fresh = false } = {}) {
   return useQuery({
+    refetchOnMount: fresh ? 'always' : true,
     queryKey: qk.catalogModel(modelId ?? 0),
     queryFn: () => api.get<CatalogModelDetailDTO>(modelPath(modelId!)),
     enabled: modelId !== null,

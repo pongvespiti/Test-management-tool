@@ -8,11 +8,12 @@ import { TableCell } from '@/components/ui/table';
 import { useT } from '@/lib/i18n';
 import { SetLabelPill } from './set-label-pill';
 import { periodText } from './set-text';
+import { TestedIn } from './tested-in';
 
 const CELL = 'py-3 align-top whitespace-normal';
 const WRAP = 'whitespace-normal [overflow-wrap:anywhere]';
 
-/** The six columns a set fills: four IDs, the period with its label, and where it came from. */
+/** The six columns a set fills: four IDs, the period with its label, where it came from and which runs tested it. */
 export function SetCells({
   period,
   changed = [],
@@ -42,6 +43,7 @@ export function SetCells({
       </TableCell>
       <TableCell className={`${CELL} px-2 text-[13px] text-muted-foreground`}>
         <SetSource period={period} />
+        <TestedIn tests={period.tests} />
       </TableCell>
     </>
   );

@@ -14,8 +14,11 @@ export type CompareUnit = CatalogUnit<CatalogMatrixModelDTO>;
 export type CompareGroup = CatalogIndoorSwGroup<CatalogMatrixModelDTO>;
 export type CompareGroups = CatalogIndoorSwGroups<CatalogMatrixModelDTO>;
 
-export const COMPARE_VIEWS = ['all', 'shared'] as const;
-/** `shared` = units whose indoor SW number another unit has too. */
+export const COMPARE_VIEWS = ['all', 'shared', 'untested'] as const;
+/**
+ * `shared` = units whose indoor SW number another unit has too, `untested` = without an earlier test
+ * of the current set.
+ */
 export type CompareView = (typeof COMPARE_VIEWS)[number];
 
 export interface CompareFilter {
@@ -63,26 +66,41 @@ export interface ShownGroup {
 
 const isShared = (group: CompareGroup): boolean => group.units.length > 1;
 
+/** Null = not known (yet): the view `untested` then has no units, and the page says why. */
+export type UntestedCheck = ((unit: CompareUnit) => boolean) | null;
+
 export function shownGroups(
   groups: readonly CompareGroup[],
   { view, ...filter }: CompareFilter,
+  isUntested: UntestedCheck,
 ): ShownGroup[] {
+  const isInView = (unit: CompareUnit) => view !== 'untested' || (isUntested?.(unit) ?? false);
   return groups
-    .filter((group) => view === 'all' || isShared(group))
-    .map((group) => ({ group, units: group.units.filter((unit) => matchesUnit(unit, filter)) }))
+    .filter((group) => view !== 'shared' || isShared(group))
+    .map((group) => ({
+      group,
+      units: group.units.filter((unit) => isInView(unit) && matchesUnit(unit, filter)),
+    }))
     .filter(({ units }) => units.length > 0);
 }
 
 export const unitCount = (groups: readonly ShownGroup[]): number =>
   groups.reduce((sum, { units }) => sum + units.length, 0);
 
-/** Units each quick view shows with the other filters as they are. */
+/** Units each quick view shows with the other filters as they are; undefined = not known (yet). */
 export function compareViewCounts(
   groups: readonly CompareGroup[],
   filter: CompareFilter,
-): Record<CompareView, number> {
-  const all = shownGroups(groups, { ...filter, view: 'all' });
-  return { all: unitCount(all), shared: unitCount(all.filter(({ group }) => isShared(group))) };
+  isUntested: UntestedCheck,
+): Record<CompareView, number | undefined> {
+  const all = shownGroups(groups, { ...filter, view: 'all' }, null);
+  return {
+    all: unitCount(all),
+    shared: unitCount(all.filter(({ group }) => isShared(group))),
+    untested: isUntested
+      ? all.flatMap(({ units }) => units).filter((unit) => isUntested(unit)).length
+      : undefined,
+  };
 }
 
 /** Units by model id and by market, for the numbers in the menus. */

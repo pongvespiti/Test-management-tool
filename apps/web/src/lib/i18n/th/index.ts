@@ -10,6 +10,7 @@ import { TH_CATALOG_COMPARE_UNITS } from './catalog-compare-units';
 import { TH_CATALOG_IMPORT } from './catalog-import';
 import { TH_CATALOG_PROPOSALS } from './catalog-proposals';
 import { TH_CATALOG_SERVER } from './catalog-server';
+import { TH_CATALOG_TESTS } from './catalog-tests';
 import { TH_CASE_SETS } from './case-sets';
 import { TH_COMMON } from './common';
 import { TH_COUNTS } from './counts';
@@ -50,6 +51,7 @@ export const TH_PARTS: readonly Readonly<Record<string, string>>[] = [
   TH_CATALOG_IMPORT,
   TH_CATALOG_PROPOSALS,
   TH_CATALOG_SERVER,
+  TH_CATALOG_TESTS,
   TH_DASHBOARD,
   TH_DEFECTS,
   TH_FRAGMENTS,

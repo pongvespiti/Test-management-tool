@@ -1,6 +1,8 @@
 /** Sample units for the tests of Compare SW/EEPROM (only `*.test.ts(x)` files import this module). */
 import type {
   CatalogClassRefDTO,
+  CatalogCompareDTO,
+  CatalogCompareUnitDTO,
   CatalogFunctionMatrixDTO,
   CatalogIds,
   CatalogMatrixModelDTO,
@@ -85,3 +87,20 @@ export const compareMatrix: CatalogFunctionMatrixDTO = {
     ),
   ],
 };
+
+/** What is known of the tests of `matrix`: nothing was tested and nothing waits, but for `units`. */
+export const compareAnswer = (
+  units: Record<string, Partial<CatalogCompareUnitDTO>> = {},
+  { models }: CatalogFunctionMatrixDTO = compareMatrix,
+): CatalogCompareDTO => ({
+  units: models
+    .flatMap((m) => m.classes)
+    .map(({ id, code, currentSet }) => ({
+      classId: id,
+      setId: currentSet?.id ?? null,
+      tests: [],
+      previous: null,
+      waiting: [],
+      ...units[code],
+    })),
+});

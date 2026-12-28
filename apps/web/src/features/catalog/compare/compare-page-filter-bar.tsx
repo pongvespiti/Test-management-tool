@@ -17,30 +17,35 @@ import {
   shownGroups,
   type CompareGroup,
   type CompareView,
+  type UntestedCheck,
 } from './compare-units-model';
 
 /** English texts of the quick views. */
 export const COMPARE_QUICK_VIEWS: Record<CompareView, { label: string }> = {
   all: { label: 'All' },
   shared: { label: 'Shares its SW number' },
+  untested: { label: 'Not tested yet' },
 };
 
 /** Search, quick views, and the filters Model, Market and SW/EEPROM. The counts are units. */
 export function CompareFilterBar({
   models,
   groups,
+  isUntested,
   state,
   below,
 }: {
   models: readonly CatalogMatrixModelDTO[];
   groups: readonly CompareGroup[];
+  isUntested: UntestedCheck;
   state: CompareUrlState;
   below: ReactNode;
 }) {
   const t = useT();
   const limits = useOptions().data?.limits.catalog;
   const { filter } = state;
-  const counts = compareViewCounts(groups, filter);
+  const counts = compareViewCounts(groups, filter, isUntested);
+  const menu = { models, groups, isUntested, state };
   const chosen = models.filter((m) => filter.models.includes(m.id));
 
   const fields: FilterField[] = [
@@ -52,14 +57,14 @@ export function CompareFilterBar({
           ? t('{n} chosen|models', { n: chosen.length })
           : (chosen[0]?.code ?? null),
       onRemove: () => state.setModels([]),
-      menu: <ModelMenu models={models} groups={groups} state={state} />,
+      menu: <ModelMenu {...menu} />,
     },
     {
       id: 'market',
       label: 'Market',
       chip: chipText(filter.markets),
       onRemove: () => state.setMarkets([]),
-      menu: <MarketMenu models={models} groups={groups} state={state} />,
+      menu: <MarketMenu {...menu} />,
     },
     {
       id: 'ids',
@@ -116,20 +121,27 @@ export function CompareFilterBar({
 interface MenuProps {
   models: readonly CatalogMatrixModelDTO[];
   groups: readonly CompareGroup[];
+  isUntested: UntestedCheck;
   state: CompareUrlState;
 }
 
+/** Which units are untested is not known at once, and a number would then be wrong. */
+const isCounted = ({ filter }: CompareUrlState, isUntested: UntestedCheck): boolean =>
+  filter.view !== 'untested' || isUntested !== null;
+
 /** The menus count when they are open, not with every key typed in the search box. */
-function ModelMenu({ models, groups, state }: MenuProps) {
+function ModelMenu({ models, groups, isUntested, state }: MenuProps) {
   const { filter } = state;
-  const counts = countUnitsBy(shownGroups(groups, { ...filter, models: [] }), (u) => [u.model.id]);
+  const counts = countUnitsBy(shownGroups(groups, { ...filter, models: [] }, isUntested), (u) => [
+    u.model.id,
+  ]);
   return (
     <ValueMenu
       name="Model"
       options={models.map((m) => ({
         value: String(m.id),
         label: m.code,
-        count: counts.get(m.id) ?? 0,
+        count: isCounted(state, isUntested) ? (counts.get(m.id) ?? 0) : undefined,
       }))}
       selected={filter.models.map(String)}
       onChange={(ids) => state.setModels(ids.map(Number))}
@@ -137,10 +149,10 @@ function ModelMenu({ models, groups, state }: MenuProps) {
   );
 }
 
-function MarketMenu({ models, groups, state }: MenuProps) {
+function MarketMenu({ models, groups, isUntested, state }: MenuProps) {
   const { filter } = state;
   const counts = countUnitsBy(
-    shownGroups(groups, { ...filter, markets: [] }),
+    shownGroups(groups, { ...filter, markets: [] }, isUntested),
     (u) => u.model.markets,
   );
   // A market in the address stays in the menu even when no model has it (any more).
@@ -148,7 +160,11 @@ function MarketMenu({ models, groups, state }: MenuProps) {
   return (
     <ValueMenu
       name="Market"
-      options={markets.map((m) => ({ value: m, label: m, count: counts.get(m) ?? 0 }))}
+      options={markets.map((m) => ({
+        value: m,
+        label: m,
+        count: isCounted(state, isUntested) ? (counts.get(m) ?? 0) : undefined,
+      }))}
       selected={filter.markets}
       onChange={state.setMarkets}
     />

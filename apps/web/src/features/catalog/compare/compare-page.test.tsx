@@ -4,11 +4,14 @@ import type { CatalogFunctionMatrixDTO } from '@tmt/shared';
 import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
 import { renderWithProviders } from '@/test/render';
 import { ComparePage } from './compare-page';
-import { compareMatrix } from './compare-units-fixtures';
+import { compareAnswer, compareMatrix } from './compare-units-fixtures';
 
 function open(query = '', matrix: CatalogFunctionMatrixDTO = compareMatrix) {
   openUrl(`/catalog/compare${query}`);
-  mockApi({ 'GET /catalog/function-matrix': matrix });
+  mockApi({
+    'GET /catalog/function-matrix': matrix,
+    'GET /catalog/compare': compareAnswer({}, matrix),
+  });
   return renderWithProviders(<ComparePage />);
 }
 
@@ -35,7 +38,14 @@ describe('page "Compare SW/EEPROM"', () => {
       'SW indoorSW-41213 unitsFunctions, app and remote: Same in 1 of 3, 1 differs, 1 cannot be compared',
     );
     // The first unit has the most IDs and is compared with nothing.
-    expect(unit('ACK35D')).toEqual(['ACK35DACK**D, TH', 'SW-5120', 'EE-2210', 'EE-3310', 'Final']);
+    expect(unit('ACK35D')).toEqual([
+      'ACK35DACK**D, TH',
+      'SW-5120',
+      'EE-2210',
+      'EE-3310',
+      'Final',
+      'Not tested yet',
+    ]);
     expect(unit('ACK25D').slice(1, 4)).toEqual(['Not recorded', 'EE-2210Same', 'EE-3310Same']);
     expect(unit('ACU25X').slice(1, 4)).toEqual(['SW-5120Same', 'EE-2261Different', 'EE-3310Same']);
     // The first unit says what it lacks; the other one has an ID that cannot be compared.

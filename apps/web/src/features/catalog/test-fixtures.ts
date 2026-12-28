@@ -9,6 +9,7 @@ import {
   type CatalogAppSupportDTO,
   type CatalogChangePointDTO,
   type CatalogClassDTO,
+  type CatalogEarlierTestDTO,
   type CatalogEvidenceDTO,
   type CatalogFunctionDTO,
   type CatalogHistoryEntryDTO,
@@ -123,6 +124,23 @@ export const makePeriod = (overrides: Partial<CatalogPeriodDTO> = {}): CatalogPe
   recordedBy: LEAD,
   recordedAt: T0,
   tests: [],
+  ...overrides,
+});
+
+/** RUN-<id> of project 1, tested on Dec 10, 2026 with every case OK; `place: null` = elsewhere. */
+export const makeTest = (
+  id: number,
+  overrides: Partial<CatalogEarlierTestDTO> = {},
+): CatalogEarlierTestDTO => ({
+  evidenceNo: `E-${id}`,
+  runCode: `RUN-${id}`,
+  testedOn: '2026-12-10',
+  suite: 'App control',
+  state: 'done',
+  cases: 0,
+  appVersion: { name: '1.1.8', testBuild: false },
+  asDevelop: false,
+  place: { projectId: 1, projectKey: 'DEMO', planId: 3, planDocNo: '26TR-01', runId: id },
   ...overrides,
 });
 

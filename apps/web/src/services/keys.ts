@@ -22,6 +22,9 @@ export const qk = {
   /** Under the catalog: a version is part of what a model shows. */
   appVersions: ['catalog', 'app-versions'] as const,
   /** Under its model, so that deleting the model leaves it alone too. */
+  catalogModelRuns: (modelId: number, params: object) =>
+    ['catalog', 'model', modelId, 'runs', params] as const,
+  catalogCompare: ['catalog', 'compare'] as const,
   catalogSpecs: (modelId: number) => ['catalog', 'model', modelId, 'specs'] as const,
   catalogFunctions: ['catalog', 'functions'] as const,
   catalogFunctionMatrix: ['catalog', 'function-matrix'] as const,
