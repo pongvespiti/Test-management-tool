@@ -9,6 +9,7 @@ import {
   type CatalogServerFeatureTakenDetails,
   type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
+  type CatalogStaleServerValueDTO,
 } from '@tmt/shared';
 import { formatDate } from '@/lib/format';
 import type { TFunction } from '@/lib/i18n';
@@ -60,6 +61,12 @@ export function serverFeatureTakenText(error: unknown, t: TFunction): string | n
   return details.retired
     ? t('“{name}” is in the list and retired. Restore it instead.', { name: details.name })
     : t('“{name}” is already in the list.', { name: details.name });
+}
+
+/** The server values somebody else changed since the person saw them, each with what it is now. */
+export function staleServerValues(error: unknown): CatalogStaleServerValueDTO[] | null {
+  const stale = detailsOf<CatalogChangedDetails>(error, CATALOG_ERRORS.changed)?.serverValues;
+  return stale?.length ? stale : null;
 }
 
 /** A chosen class left the list while the form was open. */

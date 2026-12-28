@@ -5,7 +5,6 @@ import { apiError, mockApi, openUrl, urlParams } from '@/features/cases/test-uti
 import { renderWithProviders } from '@/test/render';
 import {
   editorAuth,
-  makeFeature,
   makeModel,
   makeServerEntry,
   makeServerValue,

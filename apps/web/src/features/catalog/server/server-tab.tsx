@@ -6,6 +6,7 @@ import {
   serverContext,
   type AppVersionDTO,
   type CatalogModelDetailDTO,
+  type CatalogServerFeatureRefDTO,
   type CatalogServerSupportDTO,
 } from '@tmt/shared';
 import { ListChecks, Server } from 'lucide-react';
@@ -17,6 +18,7 @@ import { SegmentedControl } from '@/components/common/list-controls';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDisclosure } from '@/hooks/use-disclosure';
+import { useModalTarget } from '@/hooks/use-modal-target';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { useUrlPatch } from '@/hooks/use-url-text-param';
 import { formatDate, formatDateTime } from '@/lib/format';
@@ -29,6 +31,7 @@ import { ManageListsDialog } from '../manage-lists-dialog';
 import { useCanEditServerFeatures } from '../use-catalog-rights';
 import { lastServerChange } from './last-change';
 import { ServerTeamBanner } from './server-banner';
+import { ServerEditSheet } from './server-edit-sheet';
 import { ServerFeatureTable } from './server-feature-table';
 
 const ICON = <Server className="size-6" strokeWidth={1.6} />;
@@ -67,6 +70,7 @@ function ServerCard({
   const t = useT();
   const canEdit = useCanEditServerFeatures();
   const [listsOpen, lists] = useDisclosure();
+  const editor = useModalTarget<CatalogServerFeatureRefDTO>();
   const [market, setMarket] = useShownMarket(model);
   const context = useMemo(() => serverContext(versions), [versions]);
   const values = support.models.find((m) => m.modelId === model.id)?.values ?? [];
@@ -116,11 +120,22 @@ function ServerCard({
             values={values}
             context={context}
             market={market}
+            onEdit={canEdit && !model.retiredAt ? editor.open : undefined}
           />
         )}
       </div>
       <LastChange modelId={model.id} />
       {listsOpen && <ManageListsDialog tab="server" onClose={lists.close} />}
+      {editor.opened && editor.target && (
+        <ServerEditSheet
+          key={editor.key}
+          model={model}
+          feature={editor.target}
+          support={support}
+          versions={versions}
+          onClose={editor.close}
+        />
+      )}
     </>
   );
 }

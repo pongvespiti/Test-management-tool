@@ -252,3 +252,15 @@ export const notReleasedText = (versions: readonly { name: string }[], t: TFunct
   versions
     .map(({ name }) => t('{version} is not released yet|server', { version: name }))
     .join(t(', |server'));
+
+/** What is stored, without judging it by today: "On from 1.1.8", "On in every version", "Off". */
+export function storedValueText(
+  value: { enabled: boolean; version: { name: string } | null } | null,
+  t: TFunction,
+): string {
+  if (!value) return notRecordedText(t);
+  if (!value.enabled) return serverOffText(t);
+  return value.version
+    ? t('On from {version}|server', { version: value.version.name })
+    : t('On in every version|server');
+}

@@ -94,4 +94,66 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
   'On from {version}|server': 'เปิดตั้งแต่ {version}',
   'On in every version|server': 'เปิดทุกเวอร์ชัน',
   '{classes}, only {market}|server': '{classes} เฉพาะ {market}',
+
+  // Edit panel
+  'Off means somebody switched it off. Not recorded means nobody has entered a value.':
+    '“ปิด” คือมีคนกำหนดว่าปิด ส่วน “ยังไม่มีข้อมูล” คือยังไม่มีใครกรอกค่า',
+  'Start version, all markets ({markets})': 'เวอร์ชันที่เริ่มเปิด ใช้กับทุกตลาด ({markets})',
+  'Start version': 'เวอร์ชันที่เริ่มเปิด',
+  'Set all {n} classes': 'ตั้งค่าทั้ง {n} คลาส',
+  'all {n} classes|server': 'ทั้ง {n} คลาส',
+  'Apply|server': 'ใส่ค่านี้',
+  'Fills in every class for all markets. Values for one market stay, and nothing is saved yet.':
+    'ใส่ค่าสำหรับทุกตลาดให้ทุกคลาส ค่าเฉพาะตลาดยังอยู่เหมือนเดิม และยังไม่บันทึก',
+  'Value of {name}': 'ค่าของ {name}',
+  'Start version of {name}': 'เวอร์ชันที่เริ่มเปิดของ {name}',
+  'From:|server': 'ตั้งแต่:',
+  'Choose a version|server': 'เลือกเวอร์ชัน',
+  'Every version': 'ทุกเวอร์ชัน',
+  '{version} (retired)': '{version} (เลิกใช้แล้ว)',
+  'Not saved yet|server': 'ยังไม่ได้กดบันทึก',
+  'Set for one market': 'ตั้งค่าเฉพาะบางตลาด',
+  'Set {code} for one market': 'ตั้งค่า {code} เฉพาะบางตลาด',
+  '{code}, {market} only|server': '{code} เฉพาะ {market}',
+  '{market}, not a market of this model': '{market} ไม่ใช่ตลาดของรุ่นนี้',
+  'Removed when you save. The value for all markets counts then.':
+    'จะถูกลบเมื่อบันทึก แล้วจะใช้ค่าของทุกตลาดแทน',
+  'Remove {market} value': 'ลบค่าเฉพาะ {market}',
+  'Remove the {market} value of {code}': 'ลบค่าเฉพาะ {market} ของ {code}',
+  'Keep {market} value': 'เก็บค่าเฉพาะ {market} ไว้',
+  'Keep the {market} value of {code}': 'เก็บค่าเฉพาะ {market} ของ {code} ไว้',
+  'Is a version missing? Add it to the list.': 'ไม่มีเวอร์ชันที่ต้องการ? เพิ่มได้ในรายการ',
+  'Is a version missing? A lead, a manager or an administrator adds it under App versions.':
+    'ไม่มีเวอร์ชันที่ต้องการ? หัวหน้าทีม ผู้จัดการ หรือผู้ดูแลระบบเพิ่มได้ใน “เวอร์ชันของแอป”',
+  'What will change when you save': 'เมื่อบันทึกแล้วจะเปลี่ยนดังนี้',
+  'changes to|server': 'เปลี่ยนเป็น',
+  '{code}: {value} in {market}.|server': '{code}: {value}ใน {market}',
+  '{code} in {market}: {value}.|server': '{code} ใน {market}: {value}',
+  '1 unsaved change|server': 'แก้ไว้ 1 รายการ ยังไม่ได้กดบันทึก',
+  '{n} unsaved changes|server': 'แก้ไว้ {n} รายการ ยังไม่ได้กดบันทึก',
+  'Choose On or Off, and a start version for On, before you save.':
+    'เลือกเปิดหรือปิดก่อนบันทึก ถ้าเปิดให้เลือกเวอร์ชันที่เริ่มเปิดด้วย',
+  Discard: 'ละทิ้ง',
+  'Your changes are not saved. This browser keeps them until you save or discard them.':
+    'ยังไม่ได้บันทึกสิ่งที่แก้ เบราว์เซอร์นี้จะเก็บไว้ให้จนกว่าคุณจะบันทึกหรือละทิ้ง',
+  '{feature} of {code} saved.': 'บันทึก {feature} ของ {code} แล้ว',
+  'Your unsaved changes are back. They were kept in this browser.':
+    'นำสิ่งที่แก้ไว้แต่ยังไม่ได้บันทึกกลับมาแล้ว เบราว์เซอร์นี้เก็บไว้ให้',
+  'Could not save the server features': 'บันทึกฟีเจอร์ฝั่งเซิร์ฟเวอร์ไม่สำเร็จ',
+  'Retired or deleted meanwhile, so your change is left out: {names}.':
+    'คลาสนี้ถูกเลิกใช้หรือลบไปแล้วระหว่างนี้ จึงไม่รวมค่าที่คุณแก้: {names}',
+  'The model no longer has this market, so your change is left out: {names}.':
+    'รุ่นนี้ไม่มีตลาดนี้แล้ว จึงไม่รวมค่าที่คุณแก้: {names}',
+  'Version {version} was retired or deleted meanwhile. Choose another one for: {names}.':
+    'เวอร์ชัน {version} ถูกเลิกใช้หรือลบไปแล้วระหว่างนี้ เลือกเวอร์ชันใหม่ให้: {names}',
+  '{name} is now: {value} ({person}, {date})|server':
+    'ตอนนี้ {name} คือ: {value} ({person}, {date})',
+  'Your changes are still here. With “Keep mine” the next save replaces theirs.':
+    'ค่าที่คุณแก้ยังอยู่ ถ้าเลือก “ใช้ค่าของฉัน” การบันทึกครั้งต่อไปจะแทนที่ค่าของเขา',
+  'Take theirs': 'ใช้ค่าของเขา',
+  'Keep mine': 'ใช้ค่าของฉัน',
+  'This model was retired meanwhile. Nothing can be saved until it is restored.':
+    'รุ่นนี้ถูกเลิกใช้ระหว่างนี้ บันทึกไม่ได้จนกว่าจะนำกลับมาใช้',
+  'This feature was retired or deleted meanwhile. Nothing can be saved.':
+    'ฟีเจอร์นี้ถูกเลิกใช้หรือลบไปแล้วระหว่างนี้ จึงบันทึกไม่ได้',
 };
