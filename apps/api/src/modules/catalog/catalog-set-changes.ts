@@ -1,5 +1,6 @@
 import type { CatalogConfiguration } from '@tmt/database';
 import {
+  approveCatalogPeriod,
   catalogIdsOf,
   catalogPeriodWrites,
   catalogReviewValues,
@@ -42,6 +43,12 @@ export interface NewClassSet extends CatalogIds {
   validFrom: string | null;
 }
 
+/** An approved request: a set read before the current one started is added as an earlier one. */
+export interface Reading {
+  /** The day the unit was read. */
+  readOn: string | null;
+}
+
 /**
  * The class uses the set with these IDs from `validFrom` on; the set is made when it is new. The
  * first history row is that of the class; a second one tells what a corrected-away record lost.
@@ -52,25 +59,31 @@ export async function setClassConfiguration(
   cls: ClassOfModelRow,
   { validFrom, label, ...ids }: NewClassSet,
   origin: CatalogOrigin = TYPED,
+  reading?: Reading,
 ): Promise<[CatalogChangeRow, ...CatalogChangeRow[]]> {
   const existing = await findSetByIds(tx, ids);
-  const plan = recordCatalogPeriod(
-    storedPeriods(cls),
-    { configurationId: existing?.id ?? null, validFrom },
-    latestCalendarDate(new Date()),
-  );
+  const stored = storedPeriods(cls);
+  const next = { configurationId: existing?.id ?? null, validFrom };
+  const latest = latestCalendarDate(new Date());
+  const plan = reading
+    ? approveCatalogPeriod(stored, next, latest, reading.readOn)
+    : recordCatalogPeriod(stored, next, latest);
   // Before the label: the current IDs with another label are the same set.
   if (!plan.ok) throw await planRefused(tx, cls, plan);
   if (isInOwnState(existing) && existing.label !== label)
     throw await labelRefused(tx, existing.label, existing);
   const { set, dropped } = await prepareSet(tx, userId, existing, ids, label);
   await savePeriods(tx, userId, cls, plan.periods, set.id, origin);
-  const old = cls.periods.find((p) => p.validTo === null);
+  // Null = the set is the current one now; else it was added before that one.
+  const until = plan.periods.find(
+    (p) => p.validFrom === validFrom && p.configurationId === next.configurationId,
+  )?.validTo;
+  const old = until ? undefined : cls.periods.find((p) => p.validTo === null);
   const recorded: CatalogChangeRow = {
     ...classSubject(cls, cls.model.code),
     action: 'recorded',
     before: old ? catalogSetValues(old.configuration, dateOnly(old.validFrom)) : null,
-    after: catalogSetValues(set, validFrom),
+    after: { ...catalogSetValues(set, validFrom), ...(until && { validTo: until }) },
   };
   return dropped ? [recorded, ...reviewRows(set.id, [cls], dropped)] : [recorded];
 }

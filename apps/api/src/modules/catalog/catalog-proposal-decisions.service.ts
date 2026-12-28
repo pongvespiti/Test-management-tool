@@ -16,7 +16,7 @@ import { type CatalogChangeRow, fromProposal, proposalSubject } from './catalog-
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { notifyDecided } from './catalog-proposal-notify.js';
 import { assertAsSeen, endProposal, proposedValues } from './catalog-proposal-write.js';
-import { toCatalogProposalDTO, toProposalRecord } from './catalog-proposal.mapper.js';
+import { testOf, toCatalogProposalDTO, toProposalRecord } from './catalog-proposal.mapper.js';
 import { loadProposal, type ProposalRow } from './catalog-proposal.queries.js';
 import { CatalogReaderService } from './catalog-reader.service.js';
 import { linkRunsOfProposal } from './catalog-run-links.js';
@@ -175,7 +175,8 @@ async function recordSet(
     // A request never changes the label of a set that exists, and the label never refuses it.
     label: isInOwnState(existing) ? existing.label : label,
   };
-  const rows = await setClassConfiguration(tx, me.id, cls, next, fromProposal(p.id));
+  const reading = { readOn: testOf(p) };
+  const rows = await setClassConfiguration(tx, me.id, cls, next, fromProposal(p.id), reading);
   return { set: (await findSetByIds(tx, ids))!, rows };
 }
 

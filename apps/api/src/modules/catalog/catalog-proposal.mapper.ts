@@ -21,8 +21,11 @@ import { linkedSetsOf } from './catalog-run-links.js';
 import { toCatalogSetClassDTO, toCatalogSetDTO } from './catalog-set.mapper.js';
 import type { ClassRow } from './catalog.queries.js';
 
-/** After the run of the request was read again, the oldest test of those that are left counts. */
-const testOf = (p: ProposalRow): string | null =>
+/**
+ * The day the unit was read, as `proposalReadOn` gives it to the page: after the run of the request
+ * was read again, the oldest test of those that are left counts.
+ */
+export const testOf = (p: ProposalRow): string | null =>
   p.runLeftAt !== null && p.runs.length > 0 ? dateOnly(p.runs[0]!.run.testedDate) : testedOn(p);
 
 /**

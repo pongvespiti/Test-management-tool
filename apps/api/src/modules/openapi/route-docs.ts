@@ -2290,7 +2290,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Approve a request, with changes if needed',
     notes:
-      'Saves the kind, IDs, label, start and classes that you send; the request keeps what was asked for. A new set needs `validFrom`, a correction `wrongConfigurationId`, and a `note` when the request has none. When the class has the set already, nothing in the catalog changes. The label is used only for IDs that no set has yet; it never refuses an approval. 409 `CATALOG_CHANGED` with who and when: the request was decided, or the class has another set now. 409 `CATALOG_PERIOD_OVERLAP`: the start is before that of the current set. Every run whose reading belongs to the request is linked to the set, also in a completed plan; nothing else of the run changes.',
+      'Saves the kind, IDs, label, start and classes that you send; the request keeps what was asked for. A new set needs `validFrom`, a correction `wrongConfigurationId`, and a `note` when the request has none. When the class has the set already, nothing in the catalog changes. The label is used only for IDs that no set has yet; it never refuses an approval. 409 `CATALOG_CHANGED` with who and when: the request was decided, or the class has another set now. A start before that of the current set saves the set as an earlier one that ends where the next period starts, when the unit was read in that time; the current set stays. 409 `CATALOG_PERIOD_OVERLAP`: otherwise, or another set starts on that day. Every run whose reading belongs to the request is linked to the set, also in a completed plan; nothing else of the run changes.',
     success: 200,
     response: 'CatalogProposalDTO',
   },

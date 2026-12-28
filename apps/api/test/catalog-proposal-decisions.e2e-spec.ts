@@ -334,14 +334,63 @@ describe('when the record changed meanwhile', () => {
   });
 });
 
-describe('what is refused', () => {
-  it('a start before the current one, with the days that are possible; another day passes', async () => {
+describe('a set that was read before the current one started', () => {
+  it('is saved as an earlier, closed period; the current set stays and the run is linked', async () => {
     const early = await c.addRun('RUN-EARLY', '2026-02-01');
     const { id } = await c.send(cls, early, newSet);
-    const res = await expectRefused(c.t, await approving(id), 409, 'CATALOG_PERIOD_OVERLAP');
+    const before = await c.cls(cls);
+    const done = await c.approve(id);
+    const now = await c.cls(cls);
+    expect(await setsOf(cls)).toEqual([
+      ['EE-2214', '2026-03-10', null],
+      ['EE-2215', '2026-02-01', '2026-03-10'],
+      ['EE-2213', '2026-01-10', '2026-02-01'],
+    ]);
+    expect(now.periods[0]!.id).toBe(before.periods[0]!.id);
+    expect(now.currentSet).toEqual(before.currentSet);
+    expect(done.decision?.approved?.set.eepromIndoor).toBe('EE-2215');
+    const [row] = await historyOf(cls).then((rows) => rows.filter((r) => r.action === 'recorded'));
+    expect(row).toMatchObject({
+      before: null,
+      after: { eepromIndoor: 'EE-2215', validFrom: '2026-02-01', validTo: '2026-03-10' },
+    });
+  });
+
+  it('can be before the first period', async () => {
+    const early = await c.addRun('RUN-FIRST', '2025-12-01');
+    const { id } = await c.send(cls, early, newSet);
+    await c.approve(id);
+    expect((await setsOf(cls)).at(-1)).toEqual(['EE-2215', '2025-12-01', '2026-01-10']);
+    expect((await setsOf(cls))[1]).toEqual(['EE-2213', '2026-01-10', '2026-03-10']);
+  });
+});
+
+describe('what is refused', () => {
+  it('a start before the current one when the unit was read after it; another day passes', async () => {
+    const { id } = await c.send(cls, runId, newSet);
+    const early = await approving(id, { validFrom: '2026-02-01' });
+    const res = await expectRefused(c.t, early, 409, 'CATALOG_PERIOD_OVERLAP');
     expect(details(res)).toMatchObject({ earliestStart: '2026-03-10' });
     await c.approve(id, { validFrom: '2026-03-11' });
     expect((await setsOf(cls))[0]).toEqual(['EE-2215', '2026-03-11', null]);
+  });
+
+  it('an earlier set that starts on the day another one starts', async () => {
+    const early = await c.addRun('RUN-SAME', '2026-01-10');
+    const { id } = await c.send(cls, early, newSet);
+    await expectRefused(c.t, await approving(id), 409, 'CATALOG_PERIOD_OVERLAP');
+    expect(await setsOf(cls)).toHaveLength(2);
+  });
+
+  it('a typed set that starts before the current one, as before', async () => {
+    const before = await c.cls(cls);
+    const res = await c.as.lead.post(`/catalog/classes/${cls.id}/configurations`, {
+      ...NEXT,
+      label: 'develop',
+      validFrom: '2026-02-01',
+      currentPeriodId: before.periods[0]!.id,
+    });
+    expect(res.body).toMatchObject({ error: { code: 'CATALOG_PERIOD_OVERLAP' } });
   });
 
   it('a new set of a class that was retired meanwhile, which can be rejected', async () => {
