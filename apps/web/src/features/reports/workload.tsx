@@ -43,6 +43,9 @@ export const WORKLOAD_LEGEND: LegendItem[] = WORKLOAD_SERIES.map((s) => ({
   bordered: s.key === 'untested',
 }));
 
+/** Less space between the columns, so that they fit a 1280 px screen beside the menu. */
+const NARROW = '[&_:is(td,th):not(:first-child):not(:last-child)]:px-2';
+
 /** Executed share of a person's run cases as a thin bar + number. */
 function Meter({ value, total }: { value: number; total: number }) {
   return (
@@ -148,7 +151,7 @@ export function WorkloadTable({
   const align = plain ? 'left' : 'right';
   const num = plain ? '' : 'text-right';
   return (
-    <Table className={compact ? 'min-w-[400px]' : 'min-w-[900px]'}>
+    <Table className={compact ? 'min-w-[400px]' : cn('min-w-[820px]', plain && NARROW)}>
       <TableHeader>
         <TableRow className={HEAD_ROW}>
           {sortable ? (

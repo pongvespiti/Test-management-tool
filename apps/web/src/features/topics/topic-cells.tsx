@@ -17,9 +17,9 @@ export type TopicPerson = 'you' | 'they' | null;
 /** Two lines, one per set of counts; the results and untested columns line up by it. */
 const LINES = 'flex min-w-0 flex-col gap-0.5 text-[12px] leading-4 text-muted-foreground';
 
-function Bar({ counts }: { counts: TopicRunDTO['counts'] }) {
+function Bar({ counts, className }: { counts: TopicRunDTO['counts']; className?: string }) {
   return (
-    <span className="w-[50px] flex-none">
+    <span className={cn('w-[50px] flex-none', className)}>
       <StackedProgress counts={counts} height={6} />
     </span>
   );
@@ -35,9 +35,11 @@ function Line({
   bar: boolean;
 }) {
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      {label && <span className="flex-none">{label}</span>}
-      {bar && <Bar counts={counts} />}
+    // With a label the line is a row of the two-line grid, so that the bars and texts line up.
+    <span className={label ? 'contents' : 'flex min-w-0 items-center gap-2'}>
+      {label && <span className="whitespace-nowrap">{label}</span>}
+      {/* Beside a label there is only room for the bar on a wider screen; the numbers go first. */}
+      {bar && <Bar counts={counts} className={label && 'hidden min-[1400px]:block'} />}
       <CutText text={testedSummary(counts)} />
     </span>
   );
@@ -68,7 +70,15 @@ export function TopicResults({
     );
   }
   return (
-    <span className={cn(LINES, className)}>
+    <span
+      className={cn(
+        LINES,
+        'grid content-center items-center gap-x-2',
+        'grid-cols-[auto_minmax(0,1fr)]',
+        bar && 'min-[1400px]:grid-cols-[auto_auto_minmax(0,1fr)]',
+        className,
+      )}
+    >
       <Line
         counts={part.counts}
         label={person === 'you' ? t('Your cases') : t('Their cases')}

@@ -23,7 +23,7 @@ import { TopicStatePill } from './topic-state';
  * results, untested, and at the right the state with the action beside it.
  */
 const GRID =
-  'grid items-center gap-x-3 border-t px-4 grid-cols-[minmax(190px,1fr)_130px_88px_minmax(130px,280px)_96px_190px]';
+  'grid items-center gap-x-3 border-t px-4 grid-cols-[minmax(190px,1fr)_130px_120px_minmax(130px,280px)_96px_190px]';
 /** The topic row ends with the same two columns: untested, and its bar over the last one. */
 const UNTESTED_COLUMN = 'w-[96px] flex-none';
 const LAST_COLUMN = 'w-[190px] flex-none';
@@ -111,7 +111,7 @@ function SuiteBlock({ suite, ...row }: RowProps & { suite: TopicSuiteDTO }) {
         </span>
         <TopicResults part={suite} person={row.person} />
         <TopicUntested part={suite} person={row.person} />
-        <span>
+        <span className="flex">
           <TopicStatePill state={suite.state} />
         </span>
       </div>
@@ -195,7 +195,7 @@ export function TopicTree({
     });
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[916px]">
+      <div className="min-w-[948px]">
         {topics.map((group) => {
           const open = !folded.has(group.topic);
           return (
