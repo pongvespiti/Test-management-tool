@@ -40,7 +40,7 @@ const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
     /^The group (.+) has the function (.+) already$/,
     (group, name) => `กลุ่ม ${group} มีฟังก์ชัน ${name} อยู่แล้ว`,
   ],
-  [/^Model (\S+) is retired: restore it first$/, (n) => `รุ่น ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`],
+  [/^Model (.+) is retired: restore it first$/, (n) => `รุ่น ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`],
   [
     /^Function (.+) is retired: restore it first$/,
     (n) => `ฟังก์ชัน ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`,
@@ -81,6 +81,20 @@ const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
     /^Function (.+) is named by (\d+) change point\(s\): retire it instead$/,
     (name, n) => `มีจุดเปลี่ยน ${n} จุดที่ใช้ ${name} ให้เลิกใช้แทนการลบ`,
   ],
+  [
+    /^Server feature (.+) exists already and is retired: restore it instead$/,
+    (n) => `ฟีเจอร์ ${n} มีอยู่แล้วแต่เลิกใช้อยู่ ให้นำกลับมาใช้แทน`,
+  ],
+  [/^Server feature (.+) exists already$/, (n) => `มีฟีเจอร์ ${n} อยู่แล้ว`],
+  [
+    /^Server feature (.+) is retired: restore it first$/,
+    (n) => `ฟีเจอร์ ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`,
+  ],
+  [
+    /^Version (.+) is retired: restore it first$/,
+    (n) => `เวอร์ชัน ${n} เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`,
+  ],
+  [/^Not a market of the model: (.+)$/, (n) => `ไม่ใช่ตลาดของรุ่นนี้: ${n}`],
   [/^At most (\d+) change points$/, (n) => `ใส่จุดเปลี่ยนได้ไม่เกิน ${n} จุด`],
   [/^"(.+)" is already used$/, (n) => `"${n}" ถูกใช้แล้ว`],
   [/^(.+) is not held by anyone$/, (n) => `${n} ไม่มีใครถืออยู่`],

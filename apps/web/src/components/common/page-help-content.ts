@@ -695,11 +695,11 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Know an ID but not the model? Type it in + Filter › SW/EEPROM. Each row then says which class has it, indoor or outdoor.',
         'A solid class has all four IDs, a dashed one does not. IDs missing lists those models.',
         'Click a model code to see its classes, its status and its history.',
-        'Leads and managers add models, and keep the functions and sizes in Manage lists. Function support shows the spec of all models.',
+        'Leads and managers add models, and keep the server features, functions and sizes in Manage lists. Function support shows the spec of all models.',
         'Import from Excel reads the spec workbook and shows every change first. A model the last file did not have keeps its data and gets a flag.',
         'Retired models are hidden. Show them with + Filter › Retired models.',
       ],
-      note: 'Administrators and the leads and managers of any project can change the list. Everybody else reads it.',
+      note: 'Administrators and the leads and managers of any project can change the list. The server team changes only the server features, on the page of a model. Everybody else reads it.',
     },
     th: {
       about:
@@ -711,11 +711,11 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'รู้เลขแต่ไม่รู้รุ่น ให้ใส่เลขที่ + ตัวกรอง › SW/EEPROM แต่ละแถวจะบอกว่าพบที่คลาสไหน คอยล์เย็นหรือคอยล์ร้อน',
         'กรอบทึบคือคลาสที่มีครบ 4 เลข กรอบเส้นประคือยังขาดเลข ดูเฉพาะรุ่นเหล่านั้นได้ที่ ยังขาดเลข',
         'คลิกรหัสรุ่นเพื่อดูคลาส สถานะ และประวัติ',
-        'หัวหน้าทีมและผู้จัดการเพิ่มรุ่น และดูแลรายการฟังก์ชันกับขนาดได้ที่จัดการรายการ หน้าการรองรับฟังก์ชันแสดงสเปคของทุกรุ่น',
+        'หัวหน้าทีมและผู้จัดการเพิ่มรุ่น และดูแลรายการฟีเจอร์ฝั่งเซิร์ฟเวอร์ ฟังก์ชัน และขนาดได้ที่จัดการรายการ หน้าการรองรับฟังก์ชันแสดงสเปคของทุกรุ่น',
         'นำเข้าจาก Excel อ่านไฟล์สเปคและแสดงทุกการเปลี่ยนแปลงก่อน รุ่นที่ไม่มีในไฟล์ล่าสุดยังเก็บข้อมูลไว้และมีเครื่องหมายบอก',
         'รุ่นที่เลิกใช้แล้วจะถูกซ่อนไว้ ดูได้ที่ + ตัวกรอง › รุ่นที่เลิกใช้แล้ว',
       ],
-      note: 'ผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์ใดก็ได้แก้รายการนี้ได้ คนอื่นอ่านได้อย่างเดียว',
+      note: 'ผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์ใดก็ได้แก้รายการนี้ได้ ทีม Server แก้ได้เฉพาะฟีเจอร์ฝั่งเซิร์ฟเวอร์ ที่หน้าของแต่ละรุ่น คนอื่นอ่านได้อย่างเดียว',
     },
   },
   'catalog-functions': {
@@ -887,7 +887,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   'catalog-model': {
     en: {
       about:
-        'One AC model: its classes with their SW and EEPROM IDs, its market status and every change made to it.',
+        'One AC model: its classes with their SW and EEPROM IDs, its market status, its server features and every change made to it.',
       steps: [
         'Functions: what the spec says for this model, through the app and through the remote. Search a function, or close a group.',
         'Edit spec: choose the values, then Save. Changes are kept in this browser until you save or cancel.',
@@ -902,13 +902,17 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'App versions, on the App support card, lists the versions with their planned and real release dates. Editors add, change and retire them there. A new planned date needs a reason and applies to every model planned for that version.',
         'When the planned version is out, press Confirm support once the app really supports the model. Releasing a version confirms nothing by itself.',
         'The plan of all models is on App support plan in the menu. There you can also change or confirm several models at once.',
-        'History: who changed what and when, with the values before and after, the change points and the reason. Filter it by class.',
+        'Server features: for which classes each feature is on, and from which app version. Off means somebody switched it off; Not recorded means nobody has entered a value.',
+        'A value counts for all markets. Set for one market, in the edit panel, gives one market its own value. Show values for only changes what you see.',
+        'The server team, leads and managers edit server features. Choose the values, read what will change, then Save. No approval is needed, and unsaved changes stay in this browser.',
+        'History: who changed what and when, with the values before and after, the change points and the reason. The buttons above it show one kind of change; filter it by class too.',
         'Retire takes a model or class out of the pick lists. Its data stays and it can be restored.',
       ],
       note: 'Discontinued means no longer sold. Retired means no longer used in TMT. They are separate.',
     },
     th: {
-      about: 'ข้อมูลแอร์หนึ่งรุ่น: คลาสและเลข SW กับ EEPROM สถานะในตลาด และการแก้ไขทุกครั้ง',
+      about:
+        'ข้อมูลแอร์หนึ่งรุ่น: คลาสและเลข SW กับ EEPROM สถานะในตลาด ฟีเจอร์ฝั่งเซิร์ฟเวอร์ และการแก้ไขทุกครั้ง',
       steps: [
         'ฟังก์ชัน: สเปคของรุ่นนี้ ทั้งการสั่งผ่านแอปและผ่านรีโมต ค้นหาฟังก์ชัน หรือปิดกลุ่มได้',
         'แก้ไขสเปค: เลือกค่าแล้วกดบันทึก การแก้ไขเก็บไว้ในเบราว์เซอร์นี้จนกว่าจะบันทึกหรือยกเลิก',
@@ -923,7 +927,10 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'เวอร์ชันของแอป ในการ์ดรองรับในแอป แสดงทุกเวอร์ชันพร้อมกำหนดออกและวันที่ออกจริง ผู้ที่แก้รายการรุ่นได้เพิ่ม แก้ไข และเลิกใช้เวอร์ชันที่นี่ การเปลี่ยนกำหนดออกต้องใส่เหตุผล และมีผลกับทุกรุ่นที่วางแผนไว้ในเวอร์ชันนั้น',
         'เมื่อเวอร์ชันที่วางแผนไว้ออกแล้ว ให้กด ยืนยันว่ารองรับแล้ว เมื่อแอปรองรับรุ่นนี้จริง การออกเวอร์ชันไม่ยืนยันให้เอง',
         'แผนของทุกรุ่นอยู่ที่เมนู แผนรองรับในแอป ซึ่งเปลี่ยนแผนหรือยืนยันหลายรุ่นพร้อมกันได้',
-        'ประวัติ: ใครแก้อะไร เมื่อไหร่ พร้อมค่าก่อนและหลัง จุดเปลี่ยน และเหตุผล กรองตามคลาสได้',
+        'ฟีเจอร์ฝั่งเซิร์ฟเวอร์: แต่ละฟีเจอร์เปิดกับคลาสไหน ตั้งแต่แอปเวอร์ชันไหน “ปิด” คือมีคนกำหนดว่าปิด ส่วน “ยังไม่มีข้อมูล” คือยังไม่มีใครกรอกค่า',
+        'ค่าหนึ่งค่าใช้กับทุกตลาด ถ้าตลาดหนึ่งต่างออกไป ให้กด ตั้งค่าเฉพาะบางตลาด ในหน้าต่างแก้ไข ส่วน แสดงค่าของ เปลี่ยนเฉพาะสิ่งที่เห็น',
+        'ทีม Server หัวหน้าทีม และผู้จัดการแก้ฟีเจอร์ฝั่งเซิร์ฟเวอร์ได้ เลือกค่า ดูว่าอะไรจะเปลี่ยน แล้วกดบันทึก ไม่ต้องรออนุมัติ สิ่งที่ยังไม่บันทึกจะเก็บไว้ในเบราว์เซอร์นี้',
+        'ประวัติ: ใครแก้อะไร เมื่อไหร่ พร้อมค่าก่อนและหลัง จุดเปลี่ยน และเหตุผล ปุ่มด้านบนใช้ดูเฉพาะชนิดการแก้ไข และกรองตามคลาสได้',
         'เลิกใช้ คือนำรุ่นหรือคลาสออกจากรายการให้เลือก ข้อมูลยังอยู่และนำกลับมาใช้ได้',
       ],
       note: 'เลิกขาย หมายถึงไม่ขายในตลาดแล้ว ส่วนเลิกใช้ หมายถึงไม่ใช้ใน TMT แล้ว เป็นคนละเรื่องกัน',
@@ -991,7 +998,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about: 'Local accounts. Project roles are given on each project’s Members page.',
       steps: [
         'Create an account, or a technician account for the lab.',
-        'Mark who is in the server team, in New user or Edit details.',
+        'Mark who is in the server team, in New user or Edit details. These people edit the server features of the AC models; everything else in Products they only read.',
         'Reset a password or turn an account off.',
         'Make someone an administrator only when they must manage every project.',
       ],
@@ -1001,7 +1008,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       about: 'บัญชีในระบบ บทบาทในแต่ละโปรเจกต์กำหนดที่หน้าสมาชิกของโปรเจกต์นั้น',
       steps: [
         'สร้างบัญชีผู้ใช้ หรือบัญชีช่างสำหรับแล็บ',
-        'ระบุว่าใครอยู่ทีม Server ในหน้าต่างผู้ใช้ใหม่หรือแก้ไขข้อมูล',
+        'ระบุว่าใครอยู่ทีม Server ในหน้าต่างผู้ใช้ใหม่หรือแก้ไขข้อมูล คนในทีมแก้ฟีเจอร์ฝั่งเซิร์ฟเวอร์ของรุ่นแอร์ได้ ส่วนอื่นในเมนูผลิตภัณฑ์ดูได้อย่างเดียว',
         'รีเซ็ตรหัสผ่านหรือปิดบัญชี',
         'ตั้งใครเป็นผู้ดูแลระบบเมื่อเขาต้องดูแลทุกโปรเจกต์เท่านั้น',
       ],

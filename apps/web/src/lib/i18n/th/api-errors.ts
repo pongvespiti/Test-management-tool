@@ -6,6 +6,10 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'Technician accounts cannot open the product catalog': 'บัญชีช่างเปิดรายการผลิตภัณฑ์ไม่ได้',
   'Only administrators and the leads and managers of a project can change the product catalog':
     'เฉพาะผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์เท่านั้นที่แก้รายการผลิตภัณฑ์ได้',
+  'Only administrators, the server team and the leads and managers of a project can change server features':
+    'เฉพาะผู้ดูแลระบบ ทีม Server และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์เท่านั้นที่แก้ฟีเจอร์ฝั่งเซิร์ฟเวอร์ได้',
+  'The chosen app version does not exist': 'ไม่มีเวอร์ชันของแอปที่เลือก',
+  'A value is changed twice': 'มีค่าเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว',
   'A plan cannot copy itself': 'แผนทดสอบคัดลอกตัวเองไม่ได้',
   'A project needs at least one lead': 'โปรเจกต์ต้องมี lead อย่างน้อยหนึ่งคน',
   'A requirement was added meanwhile — try again': 'มีคนเพิ่มข้อกำหนดระหว่างนี้ — ลองอีกครั้ง',
@@ -161,6 +165,7 @@ export const TH_API_THINGS: Readonly<Record<string, string>> = {
   Requirement: 'ข้อกำหนด',
   'Run case': 'เคสในรอบทดสอบ',
   Section: 'หมวด',
+  'Server feature': 'ฟีเจอร์ฝั่งเซิร์ฟเวอร์',
   Session: 'เซสชัน',
   'Shared step': 'ขั้นตอนที่ใช้ร่วมกัน',
   Signature: 'ลายเซ็น',

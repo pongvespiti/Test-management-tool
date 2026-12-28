@@ -45,7 +45,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 
 const SERVER_TEAM_TEXT =
-  'Marks a member of the server team. It gives no extra rights yet. A technician cannot be in it.';
+  'Can edit the server features in Products, also without a project. A technician cannot be in it.';
 
 /** Password field with a "Generate" button next to it. */
 function GeneratedPasswordField<V extends FieldValues>({

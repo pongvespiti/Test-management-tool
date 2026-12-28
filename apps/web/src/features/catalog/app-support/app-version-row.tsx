@@ -65,6 +65,7 @@ export function AppVersionRow({
       </TableCell>
       {models(version.plannedModels)}
       {models(version.supportedModels)}
+      {models(version.serverModels)}
       <TableCell className="min-w-32 py-2 text-[13px] [overflow-wrap:anywhere] whitespace-normal">
         {note}
       </TableCell>

@@ -84,7 +84,7 @@ export function AppVersionList({
   const rows = [...versions, ...kept].toSorted((a, b) => compareAppVersions(b, a));
   const inUse = rows.filter((v) => !v.retired || v.id === open?.version.id);
   const retired = rows.filter((v) => v.retired && v.id !== open?.version.id);
-  const columns = canEdit ? 7 : 6;
+  const columns = canEdit ? 8 : 7;
 
   const panelOf = (version: AppVersionDTO, panel: VersionPanel) =>
     panel === 'retire' ? (
@@ -129,6 +129,7 @@ export function AppVersionList({
             <TableHead className={TH}>{t('Released|column')}</TableHead>
             <TableHead className={TH}>{t('Models planned')}</TableHead>
             <TableHead className={TH}>{t('Supported since|column')}</TableHead>
+            <TableHead className={TH}>{t('Server features start')}</TableHead>
             <TableHead className={TH}>{t('Note')}</TableHead>
             {canEdit && (
               <TableHead className={TH}>

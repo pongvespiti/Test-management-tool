@@ -20,8 +20,8 @@ export const TH_ADMIN: Readonly<Record<string, string>> = {
   'Sees only the test stands and handles install / uninstall requests; no projects or test cases':
     'เห็นเฉพาะสแตนด์ทดสอบและรับคำขอติดตั้ง / ถอดแอร์ ไม่เห็นโปรเจกต์หรือเทสต์เคส',
   'Server team': 'ทีม Server',
-  'Marks a member of the server team. It gives no extra rights yet. A technician cannot be in it.':
-    'ระบุว่าอยู่ทีม Server ตอนนี้ยังไม่ได้สิทธิ์เพิ่ม และบัญชีช่างอยู่ทีมนี้ไม่ได้',
+  'Can edit the server features in Products, also without a project. A technician cannot be in it.':
+    'แก้ฟีเจอร์ฝั่งเซิร์ฟเวอร์ในเมนูผลิตภัณฑ์ได้ แม้ไม่มีโปรเจกต์ บัญชีช่างอยู่ในทีมนี้ไม่ได้',
   'You cannot remove your own administrator rights': 'ถอนสิทธิ์ผู้ดูแลระบบของตัวเองไม่ได้',
   'You cannot change this for your own account': 'เปลี่ยนค่านี้ในบัญชีของตัวเองไม่ได้',
   'Sees only the test stands; cannot be in projects':

@@ -131,6 +131,16 @@ describe('Thai of the catalog messages', () => {
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
   });
 
+  it('has Thai for the words of server features that depend on what differs', () => {
+    for (const start of ['From', 'from', 'in'])
+      for (const differ of ['classes', 'markets']) {
+        const text = `${start} {first}, some {second}|${differ}`;
+        expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
+      }
+    for (const text of ['some from {version}|classes', 'some from {version}|markets'])
+      expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
+  });
+
   it('has Thai for how an action went', () => {
     for (const text of ACTION_TEXTS)
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);

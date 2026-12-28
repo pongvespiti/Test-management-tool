@@ -68,6 +68,25 @@ describe('translateApiMessage', () => {
     expect(th('Model ACU**X is retired: restore it first')).toBe(
       'รุ่น ACU**X เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน',
     );
+    expect(th('Model ACU**X, ACN**F is retired: restore it first')).toBe(
+      'รุ่น ACU**X, ACN**F เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน',
+    );
+    expect(th('Server feature not found')).toBe('ไม่พบฟีเจอร์ฝั่งเซิร์ฟเวอร์');
+    expect(th('Server feature Air card exists already')).toBe('มีฟีเจอร์ Air card อยู่แล้ว');
+    expect(th('Server feature Air card exists already and is retired: restore it instead')).toBe(
+      'ฟีเจอร์ Air card มีอยู่แล้วแต่เลิกใช้อยู่ ให้นำกลับมาใช้แทน',
+    );
+    expect(th('Server feature Air card is retired: restore it first')).toBe(
+      'ฟีเจอร์ Air card เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน',
+    );
+    expect(th('Not a market of the model: ACU25X in TW')).toBe(
+      'ไม่ใช่ตลาดของรุ่นนี้: ACU25X in TW',
+    );
+    expect(
+      th(
+        'Only administrators, the server team and the leads and managers of a project can change server features',
+      ),
+    ).toMatch(/^เฉพาะผู้ดูแลระบบ ทีม Server/);
     expect(th('A cell is changed twice')).toBe('มีช่องเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว');
     expect(th('The start must be 2026-12-01 or earlier')).toBe(
       'วันเริ่มต้องเป็น 2026-12-01 หรือก่อนหน้านั้น',

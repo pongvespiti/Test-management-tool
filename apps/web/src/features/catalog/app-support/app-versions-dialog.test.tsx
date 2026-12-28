@@ -92,7 +92,7 @@ describe('App versions', () => {
         .filter(Boolean);
     expect(names()).toEqual(['1.1.10', '1.1.8', '1.1.7', 'Retired1']);
     expect(await row('1.1.8')).toHaveTextContent(
-      '1.1.8Jan 20, 2027Not yet2 models0First models for VN.',
+      '1.1.8Jan 20, 2027Not yet2 models00First models for VN.',
     );
     expect(await row('1.1.7')).toHaveTextContent('1.1.7Nov 30, 2026Dec 1, 202607 models');
     await user.click(await button('Expand Retired'));
@@ -343,6 +343,42 @@ describe('App versions', () => {
     await user.click(await button('Expand Retired'));
     await user.click(await button('Restore 1.1.3'));
     await waitFor(() => expect(find('POST', '/app-versions/3/restore')).toHaveLength(1));
+  });
+
+  it('says in the list and before retiring that server features start in the version', async () => {
+    const { user } = open({
+      'GET /app-versions': [{ ...V8, plannedModels: 0, serverModels: 3 }],
+    });
+    const row = (await screen.findByRole('cell', { name: '1.1.8' })).closest('tr')!;
+    const titles = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(
+      within(row).getAllByRole('cell')[titles.indexOf('Server features start')],
+    ).toHaveTextContent('3 models');
+    await user.click(await button('Retire 1.1.8'));
+    expect(screen.getByRole('group', { name: /^Retire 1\.1\.8\?/ })).toHaveTextContent(
+      'Server features start in it in 3 models. These values stay.',
+    );
+  });
+
+  it('names a model once that uses the version by its app support and its server features', async () => {
+    const warning = jest.spyOn(toast, 'warning');
+    const both = { id: 7, code: 'ACU**X', retired: false };
+    const { user } = open({
+      'DELETE /app-versions/10': () =>
+        apiError(409, 'CATALOG_IN_USE', 'used', {
+          count: 2,
+          models: [both],
+          serverModels: [both, { id: 8, code: 'ACN**F', retired: false }],
+          releases: 0,
+        }),
+    });
+    await user.click(await button('Delete 1.1.10'));
+    await user.click(within(await question()).getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(JSON.stringify(warning.mock.calls)).toContain(
+        '1.1.10 is used by ACU**X, ACN**F. Retire it instead.',
+      ),
+    );
   });
 
   it('asks before it deletes, and says what uses the version by then', async () => {

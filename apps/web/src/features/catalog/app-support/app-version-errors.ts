@@ -57,8 +57,13 @@ export function versionEditRefusal(error: unknown, t: TFunction): string | null 
 
 /** What uses the version that was to be deleted: the models by name, the releases as a count. */
 export function versionInUseText(name: string, error: unknown, t: TFunction): string {
-  const { models = [], releases = 0 } =
-    detailsOf<AppVersionInUseDetails>(error, CATALOG_ERRORS.inUse) ?? {};
+  const {
+    models: supported = [],
+    serverModels = [],
+    releases = 0,
+  } = detailsOf<AppVersionInUseDetails>(error, CATALOG_ERRORS.inUse) ?? {};
+  // A model can be in both lists: by its app support and by its server features.
+  const models = [...new Map([...supported, ...serverModels].map((m) => [m.id, m])).values()];
   const users = [
     ...(models.length > 0 ? [modelNames(models, t)] : []),
     ...(releases > 0 ? [pluralize(releases, 'release')] : []),

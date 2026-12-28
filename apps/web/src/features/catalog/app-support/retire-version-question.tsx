@@ -25,7 +25,7 @@ export function RetireVersionQuestion({
 }) {
   const t = useT();
   const questionId = useId();
-  const { name, plannedModels } = version;
+  const { name, plannedModels, serverModels } = version;
   const planned = (useCatalogModels().data ?? [])
     .filter(
       ({ retiredAt, appSupport }) =>
@@ -51,6 +51,13 @@ export function RetireVersionQuestion({
               models,
             })
           : t('No model is planned for it.')}{' '}
+        {serverModels > 0 && (
+          <>
+            {t('Server features start in it in {models}. These values stay.', {
+              models: pluralize(serverModels, 'model'),
+            })}{' '}
+          </>
+        )}
         {t(
           'It leaves the lists where people choose. Its data and history stay, and you can restore it later.',
         )}

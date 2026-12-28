@@ -95,6 +95,11 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
   'On in every version|server': 'เปิดทุกเวอร์ชัน',
   '{classes}, only {market}|server': '{classes} เฉพาะ {market}',
 
+  // App versions
+  'Server features start': 'ฟีเจอร์เซิร์ฟเวอร์เริ่มเปิด',
+  'Server features start in it in {models}. These values stay.':
+    'มี {models} ที่ฟีเจอร์ฝั่งเซิร์ฟเวอร์เริ่มเปิดในเวอร์ชันนี้ ค่าเหล่านี้ยังอยู่',
+
   // Edit panel
   'Off means somebody switched it off. Not recorded means nobody has entered a value.':
     '“ปิด” คือมีคนกำหนดว่าปิด ส่วน “ยังไม่มีข้อมูล” คือยังไม่มีใครกรอกค่า',
