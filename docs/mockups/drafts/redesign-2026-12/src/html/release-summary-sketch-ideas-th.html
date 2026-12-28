@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>release-summary-sketch</title><link rel="stylesheet" href="../theme.css"><style>:root {
+  --radius: 0.75rem;
+  --background: #f4f5f7;
+  --foreground: #1b1f2a;
+  --card: #ffffff;
+  --card-foreground: #1b1f2a;
+  --popover: #ffffff;
+  --popover-foreground: #1b1f2a;
+  --primary: #2552d9;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f4;
+  --secondary-foreground: #1b1f2a;
+  --muted: #f7f8fa;
+  --muted-foreground: #5b6272;
+  --accent: #eef2ff;
+  --accent-foreground: #243b9e;
+  --destructive: #c92a2a;
+  --destructive-foreground: #ffffff;
+  --success: #237032;
+  --warning: #b45309;
+  --border: #e6e8ed;
+  --input: #d5d9e0;
+  --divider: #eef0f3;
+  --ring: #2552d9;
+  --chart-1: #2552d9;
+  --chart-2: #40c057;
+  --chart-3: #c92a2a;
+  --chart-4: #f08c00;
+  --chart-5: #0c8599;
+  --sidebar: #fbfbfc;
+  --sidebar-end: #f4f5f7;
+  --sidebar-foreground: #1b1f2a;
+  --sidebar-primary: #2552d9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #2552d9;
+  --sidebar-border: #e6e8ed;
+  --sidebar-ring: #2552d9;
+}
+
+.sk{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:26px 28px}
+.f{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.f h2{font-size:17px}.f p{min-height:40px}
+.z{border:1.5px solid #c3c9d4;border-radius:8px;padding:8px 10px;font-size:12px;background:#f7f8fa;color:#3a4152;display:flex;flex-direction:column;justify-content:center}
+.z.k{background:#eef2ff;border-color:#9db2f0}
+.g2{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fold{border-top:2px dashed #e8590c;color:#b45309;font-size:11px;text-align:right;height:0;overflow:visible}
+.m{width:100%;font-size:11.5px;table-layout:auto}.m th{position:static;height:24px}.m td{padding:4px 6px}.m .x{color:#c92a2a;font-weight:600}
+</style></head>
+<body><div style="padding:22px 28px 0"><h1>สรุปรุ่นที่ปล่อย: 3 แนวที่ลองร่าง</h1><p class="muted">1.1.8 · 852 / 1,876</p></div><div class="sk">
+<section class="f"><h2>A ตัดสินใจก่อน</h2><p class="muted sm">ตอบก่อนว่าปล่อยได้ไหม ขาดอะไร และต้องทำอะไรต่อ</p><div class="z k" style="height:78px">คำตัดสิน + เหตุผล + ทำก่อน 4 ข้อ</div><div class="z k" style="height:120px">4 เกณฑ์: แถบวัด ค่าจริง สิ่งที่ยังขาด ลิงก์</div><div class="g2"><div class="z k" style="height:96px">Defect ที่ขวาง (รายชื่อ)</div><div class="z k" style="height:96px">เคสที่เหลือ ตามหัวข้อย่อย</div></div><div class="fold"><span style="background:#fff;padding:0 4px;position:relative;top:-9px">ขอบจอแรก 1440×900</span></div><div class="g2"><div class="z " style="height:86px">แนวโน้มต่อ Build 2 กราฟ</div><div class="z " style="height:86px">ตาราง</div></div><div class="z " style="height:150px">ผลตามหัวข้อ › หัวข้อย่อย › หมวด</div></section>
+<section class="f"><h2>B รายงานและแดชบอร์ด</h2><p class="muted sm">ตัวเลขหลัก 4 ช่อง แล้วกราฟต่อ Build ใช้ประกอบการนำเสนอ</p><div class="g4"><div class="z k" style="height:112px">Defect วิกฤตที่ยังเปิด</div><div class="z k" style="height:112px">Defect ร้ายแรงที่ยังเปิด</div><div class="z k" style="height:112px">ทดสอบแล้ว</div><div class="z k" style="height:112px">อัตราผ่าน</div></div><div class="g2"><div class="z k" style="height:170px">ต่อ Build: Defect ใหม่ · ยังเปิด · อัตราผ่าน</div><div class="z k" style="height:170px">Defect มาจากส่วนไหน</div></div><div class="fold"><span style="background:#fff;padding:0 4px;position:relative;top:-9px">ขอบจอแรก 1440×900</span></div><div class="z " style="height:190px">ผลตามหัวข้อ › หัวข้อย่อย › หมวด</div></section>
+<section class="f"><h2>M ตารางหัวข้อ × เกณฑ์</h2><p class="muted sm">ทุกหัวข้อมีคำตัดสินของตัวเอง เห็นว่าหัวข้อไหนถ่วงรุ่น</p><table class="m"><thead><tr><th>หัวข้อ</th><th class="right">วิกฤต</th><th class="right">ร้ายแรง</th><th class="right">ทดสอบแล้ว</th><th class="right">อัตราผ่าน</th></tr></thead><tbody><tr><td>01 Unit operation test</td><td class="num right x">2</td><td class="num right ">2</td><td class="num right x">46%</td><td class="num right x">78%</td></tr><tr><td>02 Modbus system test</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">33%</td><td class="num right ">100%</td></tr><tr><td>03 Adapter operation test</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">34%</td><td class="num right ">100%</td></tr><tr><td>04 Pairing and onboarding</td><td class="num right ">0</td><td class="num right ">2</td><td class="num right x">47%</td><td class="num right x">75%</td></tr><tr><td>05 Schedules and timers</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">50%</td><td class="num right ">100%</td></tr><tr><td>06 Energy report</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">28%</td><td class="num right ">100%</td></tr><tr><td>07 Notifications</td><td class="num right ">0</td><td class="num right ">3</td><td class="num right x">62%</td><td class="num right x">76%</td></tr><tr><td>08 User rights and sharing</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">53%</td><td class="num right ">100%</td></tr><tr><td>09 Offline behaviour</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">51%</td><td class="num right ">100%</td></tr><tr><td>10 OS compatibility</td><td class="num right ">0</td><td class="num right ">1</td><td class="num right x">37%</td><td class="num right x">69%</td></tr><tr><td>11 Cloud API</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">61%</td><td class="num right ">100%</td></tr><tr><td>12 Smoke test</td><td class="num right ">0</td><td class="num right ">0</td><td class="num right x">33%</td><td class="num right ">100%</td></tr></tbody></table><div class="fold"><span style="background:#fff;padding:0 4px;position:relative;top:-9px">ขอบจอแรก 1440×900</span></div><div class="z " style="height:80px">ต่อ Build: Defect ใหม่ · ยังเปิด · อัตราผ่าน</div></section></div></body></html>

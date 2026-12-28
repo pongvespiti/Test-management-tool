@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>release-summary-states</title><link rel="stylesheet" href="../theme.css"><style>:root {
+  --radius: 0.75rem;
+  --background: #f4f5f7;
+  --foreground: #1b1f2a;
+  --card: #ffffff;
+  --card-foreground: #1b1f2a;
+  --popover: #ffffff;
+  --popover-foreground: #1b1f2a;
+  --primary: #2552d9;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f4;
+  --secondary-foreground: #1b1f2a;
+  --muted: #f7f8fa;
+  --muted-foreground: #5b6272;
+  --accent: #eef2ff;
+  --accent-foreground: #243b9e;
+  --destructive: #c92a2a;
+  --destructive-foreground: #ffffff;
+  --success: #237032;
+  --warning: #b45309;
+  --border: #e6e8ed;
+  --input: #d5d9e0;
+  --divider: #eef0f3;
+  --ring: #2552d9;
+  --chart-1: #2552d9;
+  --chart-2: #40c057;
+  --chart-3: #c92a2a;
+  --chart-4: #f08c00;
+  --chart-5: #0c8599;
+  --sidebar: #fbfbfc;
+  --sidebar-end: #f4f5f7;
+  --sidebar-foreground: #1b1f2a;
+  --sidebar-primary: #2552d9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #2552d9;
+  --sidebar-border: #e6e8ed;
+  --sidebar-ring: #2552d9;
+}
+
+.tabs a{padding:8px 11px}@media(max-width:1380px){.tabs a{padding:8px 7px;font-size:13.5px}}.tabs{overflow:hidden}
+.rs{display:flex;flex-direction:column;gap:14px}
+.rsbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 14px}
+.scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.paper .mono{font-size:11px}
+.card h2{font-size:15px;line-height:22px}
+.rs>.card,.rs .two>.card{overflow:clip}
+.ch{min-height:54px;display:flex;align-items:center;gap:10px;padding:12px 16px 10px;flex-wrap:wrap}
+.ch>.grow{flex:1;min-width:0}
+.cf{padding:8px 16px;border-top:1px solid var(--divider);font-size:12px;color:var(--muted-foreground);display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center}
+.card table{--stick:0}.card>table:last-child tr:last-child td:first-child{border-bottom-left-radius:16px}.card>table:last-child tr:last-child td:last-child{border-bottom-right-radius:16px}
+.card th{position:static}
+/* gauges */
+.units{display:flex;align-items:center;gap:3px;height:22px}
+.units i{width:14px;height:14px;border-radius:3px;flex:none}
+.units .mark{width:0;height:22px;border-left:2px solid var(--foreground);margin:0 3px;flex:none}
+.pctg{position:relative;height:22px;flex:1;min-width:80px}
+.pctg .track{position:absolute;inset:7px 0;border-radius:99px;background:#e4e7ee;overflow:hidden}
+.pctg .track i{display:block;height:100%;border-radius:99px}
+.pctg .mark{position:absolute;top:0;height:22px;border-left:2px solid var(--foreground)}
+/* chart */
+.plot{position:relative;height:138px;margin:18px 10px 0 38px}
+.plot .gl{position:absolute;left:0;right:0;border-top:1px solid #e9ecef}
+.plot .gl span{position:absolute;right:100%;top:-9px;margin-right:8px;font-size:11px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot .pt{position:absolute;width:11px;height:11px;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);background:#2552d9}
+.plot .lb{position:absolute;transform:translate(-50%,-100%);font-size:12.5px;font-weight:600;white-space:nowrap;padding-bottom:7px}
+.plot .lb.low{transform:translate(-50%,0);padding:8px 0 0}
+.plot .col-b{position:absolute;bottom:0;width:24px;transform:translateX(-50%);border-radius:4px 4px 0 0;background:#5b6b8c}
+.plot .lim{position:absolute;left:0;right:0;border-top:1.5px dashed #5c6670}
+.plot .lim span{position:absolute;right:0;bottom:2px;font-size:11px;color:var(--muted-foreground);background:#fff;padding:0 3px}
+.xax{display:flex;margin:6px 10px 0 38px}
+.xax span{flex:1;text-align:center;font-size:11.5px;line-height:1.45;min-width:0}
+.sev{display:inline-flex;gap:2px;height:22px}
+.sev i{display:grid;place-items:center;font:600 11.5px/1 var(--sans);font-style:normal;height:100%}
+.sev i:first-child{border-radius:0}.sev i:last-child{border-radius:0 4px 4px 0}
+@media(max-width:639px){.scope .btn{min-height:36px}.ch{padding:12px 14px 8px}.ch>span.grow{flex:1 0 100%;order:5}}
+
+.b{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px 28px 28px}
+.b>section>h3{font-size:14px;margin-bottom:3px}.b>section>p{margin-bottom:8px}
+.sh{background:#e4e7ee;border-radius:8px}
+.st{display:flex;align-items:center;gap:10px;padding:16px 20px}
+</style></head>
+<body><div style="padding:22px 28px 0"><h1>สรุปรุ่นที่ปล่อย: สถานะอื่นของหน้า</h1></div><div class="b">
+<section><h3>1 กำลังโหลดครั้งแรก</h3><p class="xs muted">โครงเท่าของจริง ไม่กระโดด ถ้าโหลดซ้ำให้ภาพเดิมอยู่แต่จางลง</p><div class="card" style="padding:18px 20px;display:grid;gap:14px"><div class="row" style="gap:20px"><span class="sh" style="display:block;width:38%;height:56px"></span><span class="sh" style="display:block;width:60%;height:56px"></span></div><span class="sh" style="display:block;width:100%;height:26px"></span><span class="sh" style="display:block;width:100%;height:26px"></span><span class="sh" style="display:block;width:100%;height:26px"></span></div></section>
+<section><h3>2 ยังไม่มีรุ่นที่ปล่อย</h3><div class="card"><div class="empty"><b style="color:var(--foreground)">ยังไม่มีรุ่นที่ปล่อย</b><p>สร้างรุ่นที่ปล่อยและ Build ก่อน แล้วสรุปจะขึ้นที่นี่</p><button class="btn primary s"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>สร้างรุ่นที่ปล่อย</button></div></div></section>
+<section><h3>3 รุ่นยังไม่มีรอบทดสอบ</h3><div class="card st"><span class="muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg></span><span style="flex:1"><b style="font-size:17px">ยังตัดสินไม่ได้</b><br><span class="muted sm">รุ่น 1.2.0 ยังไม่มีเคสให้นับ จึงยังไม่บอกว่าพร้อมหรือไม่พร้อม</span></span><button class="btn outline s">เปิดแผนการทดสอบ</button></div></section>
+<section><h3>4 โหลดไม่สำเร็จ</h3><div class="col"><div class="banner" style="background:#fff5f5;border-color:#ffc9c9"><span style="color:#c92a2a"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert lucide-alert-circle" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></span><span style="flex:1"><b>โหลดสรุปไม่ได้ ต่อเซิร์ฟเวอร์ไม่ติด</b><br>ตัวเลขด้านล่างเป็นของ 28 ธ.ค. 10:20 พิมพ์และ Excel ใช้ไม่ได้จนกว่าจะโหลดได้</span><button class="btn outline xs"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>ลองใหม่</button></div><div class="card st" style="opacity:.55;background:#fff5f5"><b class="row" style="color:#c92a2a;font-size:17px"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-x lucide-x-circle" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>ยังไม่พร้อมปล่อย</b><span>ผ่าน 0 จาก 4 เกณฑ์</span></div></div></section>
+<section><h3>5 มีผลใหม่ระหว่างเปิดหน้า</h3><p class="xs muted">ไม่เปลี่ยนตัวเลขใต้มือคนอ่าน รอให้กดเอง และเตือนก่อนพิมพ์</p><div class="col"><div class="banner" style="background:#eef2ff;border-color:#c5d2f6"><span style="color:#243b9e"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><span style="flex:1">มีผลใหม่ 4 เคสและ Defect เปลี่ยนสถานะ 1 ตัว หลัง 10:20</span><button class="btn outline xs"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>โหลดใหม่</button></div><div class="card st" style="background:#fff5f5"><b class="row" style="color:#c92a2a;font-size:17px"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-x lucide-x-circle" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>ยังไม่พร้อมปล่อย</b><span>ผ่าน 0 จาก 4 เกณฑ์</span></div></div></section>
+<section><h3>6 ปุ่มตามบทบาท</h3><div class="card" style="overflow:clip"><table style=""><colgroup><col class="" style="width:170px"><col class="" style=""></colgroup><thead><tr><th class="">บุคคล</th><th class=""></th></tr></thead><tbody><tr class=""><td><b>หัวหน้าทีม</b></td><td>ทุกอย่าง รวม “ตั้งเกณฑ์” และ “มอบหมาย”</td></tr><tr class=""><td><b>ผู้จัดการ, Tester</b></td><td>ดู กรอง พิมพ์ Excel ไม่มี “ตั้งเกณฑ์”</td></tr><tr class=""><td><b>นักพัฒนา, ผู้ดู</b></td><td>ดู กรอง พิมพ์ Excel ลิงก์ไปงานเปิดแบบอ่านอย่างเดียว</td></tr></tbody></table></div></section>
+</div></body></html>
