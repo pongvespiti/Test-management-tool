@@ -14,7 +14,7 @@ module.exports = {
   reports: ['รายงาน', 'Reports'],
   myWork: ['งานของฉัน', 'My work'],
   testPlans: ['แผนการทดสอบ', 'Test plans'],
-  testRuns: ['รอบการทดสอบ', 'Test runs'],
+  testRuns: ['รอบทดสอบ', 'Test runs'],
   exploratory: ['การทดสอบเชิงสำรวจ', 'Exploratory'],
   defects: ['Defect', 'Defects'],
   releases: ['รุ่นที่ปล่อย', 'Releases'],
