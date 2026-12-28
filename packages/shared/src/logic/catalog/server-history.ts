@@ -109,7 +109,19 @@ export function serverHistoryLines(
     if (told.size !== undefined && !line.sizes.includes(told.size)) line.sizes.push(told.size);
   }
   for (const line of lines.values()) line.sizes.sort((a, b) => a - b);
-  return [...lines.values()];
+  return inReadingOrder([...lines.values()]);
+}
+
+/** Models and features as they were saved; in each the values for all markets first, by class. */
+function inReadingOrder(lines: readonly ServerHistoryLine[]): ServerHistoryLine[] {
+  const subject = (l: ServerHistoryLine) => `${l.entries[0]!.modelCode} ${l.featureId}`;
+  const subjects = [...new Set(lines.map(subject))];
+  return lines.toSorted(
+    (a, b) =>
+      subjects.indexOf(subject(a)) - subjects.indexOf(subject(b)) ||
+      a.market.localeCompare(b.market) ||
+      (a.sizes[0] ?? 0) - (b.sizes[0] ?? 0),
+  );
 }
 
 /** Quick views of the History tab in their order, as the address names them. */

@@ -11,6 +11,7 @@ import {
   setServerChoice,
   takeTheirs,
   toSaveInput,
+  withoutSettled,
   type ServerChoice,
   type ServerDraft,
 } from './server-draft-model';
@@ -48,6 +49,16 @@ describe('draft of server values', () => {
     });
     expect(back.entries).toEqual([]);
     expect(setServerChoice(EMPTY, values, tw25, { state: 'clear' }).entries).toEqual([]);
+  });
+
+  it('drops what somebody else saved the same way meanwhile, and keeps the rest', () => {
+    let draft = setServerChoice(EMPTY, values, all25, from8);
+    draft = { ...setServerChoice(draft, values, tw25, OFF), reason: 'Why' };
+    const newer = [makeServerValue(250, V8, { updatedAt: T2 })];
+    const left = withoutSettled(draft, newer);
+    expect(left.entries.map((e) => e.market)).toEqual(['TW']);
+    expect(left.reason).toBe('Why');
+    expect(withoutSettled(left, newer)).toBe(left);
   });
 
   it('does not take over the newer updatedAt when the value is read again', () => {

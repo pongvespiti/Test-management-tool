@@ -200,7 +200,9 @@ function EditLine({
       )}
       {removed ? (
         <span className="text-sm text-muted-foreground">
-          {t('Removed when you save. The value for all markets counts then.')}
+          {outside
+            ? t('Removed when you save.')
+            : t('Removed when you save. The value for all markets counts then.')}
         </span>
       ) : (
         !outside && (

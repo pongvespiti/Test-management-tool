@@ -112,6 +112,21 @@ export function setServerChoice(
   return { ...draft, entries: [...entries, entry] };
 }
 
+/**
+ * The draft without the lines that say what is stored by now: somebody else saved the same value,
+ * so there is nothing to save, to discard or to ask about. The same object when nothing goes.
+ */
+export function withoutSettled(draft: ServerDraft, values: StoredValues): ServerDraft {
+  const entries = draft.entries.filter(
+    ({ classId, market, choice }) =>
+      !sameChoice(
+        choice,
+        storedChoice(storedValue(values, { cls: { id: classId, code: '' }, market })),
+      ),
+  );
+  return entries.length === draft.entries.length ? draft : { ...draft, entries };
+}
+
 /** The value for all markets of every class in use; what is set for one market stays. */
 export const setAllClasses = (
   draft: ServerDraft,
@@ -152,11 +167,9 @@ export function serverDraftState(
     classGone: [],
     marketGone: [],
   };
-  for (const entry of draft.entries) {
+  for (const entry of withoutSettled(draft, values).entries) {
     const { choice, market } = entry;
     const stored = storedValue(values, { cls: { id: entry.classId, code: '' }, market });
-    // Somebody else saved the same value meanwhile.
-    if (sameChoice(choice, storedChoice(stored))) continue;
     if (!inUse.has(entry.classId)) state.classGone.push(entry);
     else if (market && choice.state !== 'clear' && !model.markets.includes(market))
       state.marketGone.push(entry);
@@ -205,7 +218,7 @@ export const toSaveInput = (
   reason: reason.trim() || undefined,
 });
 
-const isStale = (entry: ServerDraftEntry, stale: readonly CatalogStaleServerValueDTO[]) =>
+export const isStale = (entry: ServerDraftEntry, stale: readonly CatalogStaleServerValueDTO[]) =>
   stale.find((s) => s.classId === entry.classId && s.market === entry.market);
 
 /**

@@ -19,6 +19,7 @@ import { useSaveServerValues } from '@/services/catalog-server';
 import { staleServerValues } from '../catalog-errors';
 import {
   EMPTY_SERVER_DRAFT,
+  isStale,
   keepMine,
   parseServerDraft,
   serializeServerDraft,
@@ -29,6 +30,7 @@ import {
   takeTheirs,
   toSaveInput,
   toServerChange,
+  withoutSettled,
   type ServerChoice,
   type ServerDraft,
   type ServerRef,
@@ -53,10 +55,14 @@ export function useServerEdit({
   onClose: () => void;
 }) {
   const storageKey = serverDraftKey(useAuth().user?.id ?? 0, model.id, feature.id);
-  const [draft, setDraft] = useState<ServerDraft>(() => parseServerDraft(storageGet(storageKey)));
+  const [kept, setKept] = useState<ServerDraft>(() => parseServerDraft(storageGet(storageKey)));
+  const draft = useMemo(() => withoutSettled(kept, values), [kept, values]);
   /** The draft came from an earlier visit; until it is discarded. */
   const [restored, setRestored] = useState(() => serializeServerDraft(draft) !== null);
-  const [conflict, setConflict] = useState<CatalogStaleServerValueDTO[] | null>(null);
+  const [stale, setConflict] = useState<CatalogStaleServerValueDTO[] | null>(null);
+  /** A line that was set to their value meanwhile, or wanted it anyway, needs no answer. */
+  const open = stale?.filter((s) => draft.entries.some((e) => isStale(e, [s]))) ?? [];
+  const conflict = open.length > 0 ? open : null;
   const [failure, setFailure] = useState<unknown>(null);
   const save = useSaveServerValues();
   const state = useMemo(
@@ -82,11 +88,15 @@ export function useServerEdit({
     message: translateNow(
       'Your changes are not saved. This browser keeps them until you save or discard them.',
     ),
-    onClose,
+    onClose: () => {
+      // Lines that are settled must not come back when the value changes once more.
+      if (!changed) storageSet(storageKey, null);
+      onClose();
+    },
   });
 
   const keep = (next: ServerDraft) => {
-    setDraft(next);
+    setKept(next);
     storageSet(storageKey, serializeServerDraft(next));
   };
   const discard = () => {
@@ -105,8 +115,8 @@ export function useServerEdit({
       );
       onClose();
     } catch (error) {
-      const stale = staleServerValues(error);
-      if (stale) setConflict(stale);
+      const changedValues = staleServerValues(error);
+      if (changedValues) setConflict(changedValues);
       else setFailure(error);
     }
   };

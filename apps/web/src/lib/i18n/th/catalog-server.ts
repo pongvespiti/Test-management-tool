@@ -123,6 +123,7 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
   'Set {code} for one market': 'ตั้งค่า {code} เฉพาะบางตลาด',
   '{code}, {market} only|server': '{code} เฉพาะ {market}',
   '{market}, not a market of this model': '{market} ไม่ใช่ตลาดของรุ่นนี้',
+  'Removed when you save.': 'จะถูกลบเมื่อบันทึก',
   'Removed when you save. The value for all markets counts then.':
     'จะถูกลบเมื่อบันทึก แล้วจะใช้ค่าของทุกตลาดแทน',
   'Remove {market} value': 'ลบค่าเฉพาะ {market}',

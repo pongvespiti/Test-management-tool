@@ -189,7 +189,10 @@ export function applyServerChanges(
 export interface ServerEffectChange {
   cls: ServerClass;
   market: string;
-  /** What is true before: of a new exception, what the market had from the value for all markets. */
+  /**
+   * What is true before: of a new exception, what the market had from the value for all markets.
+   * Of a market the model does not have, what is stored for it: no other value counts there.
+   */
   before: ServerCell;
   after: ServerCell;
 }
@@ -232,12 +235,9 @@ export function serverEffect(
         .toSorted((a, b) => a.market.localeCompare(b.market))
         .map(({ market }) => {
           const ref = { featureId, classId: cls.id, market };
-          return {
-            cls,
-            market,
-            before: serverCell(values, ref, at),
-            after: serverCell(next, ref, at),
-          };
+          const sold = market === CATALOG_ALL_MARKETS || model.markets.includes(market);
+          const cell = sold ? serverCell : serverStoredCell;
+          return { cls, market, before: cell(values, ref, at), after: cell(next, ref, at) };
         }),
     ),
     before: serverSummary(model, featureId, values, context),

@@ -190,6 +190,9 @@ describe('edit panel of a server feature', () => {
     expect(line(panel, 'ACU25X, TW only').getByRole('radio', { name: 'Off' })).toBeChecked();
     await user.click(panel.getByRole('button', { name: 'Remove the TW value of ACU25X' }));
     await user.click(panel.getByRole('button', { name: 'Remove the VN value of ACU60X' }));
+    // The model is not sold there, so no other value takes its place.
+    expect(line(panel, 'ACU60X, VN only').getByText('Removed when you save.')).toBeInTheDocument();
+    expect(effect(panel)).toHaveTextContent(/ACU60X, VN only.*Off.*changes to.*Not recorded/);
     await user.click(save(panel));
     await waitFor(() =>
       expect(bodies(calls)).toEqual([
@@ -309,6 +312,40 @@ describe('edit panel of a server feature', () => {
     await user.click(save(panel));
     await waitFor(() => expect(bodies(calls)).toHaveLength(2));
     expect(bodies(calls)[1]).toEqual({ changes: [change(600, { state: 'off' }, null)] });
+  });
+
+  it('has nothing left to save when somebody else saved the same value', async () => {
+    const { user, panel, now, calls } = await open({
+      api: {
+        [SAVE]: () => {
+          now.values = [makeServerValue(250, 'off', { updatedAt: T2, updatedBy: OTHER })];
+          return apiError(409, 'CATALOG_CHANGED', 'Changed', {
+            serverValues: [
+              {
+                classId: 250,
+                classCode: 'ACU25X',
+                featureId: 1,
+                featureName: 'Air card',
+                market: '',
+                value: now.values[0],
+                changedBy: OTHER,
+                changedAt: T2,
+              },
+            ],
+          });
+        },
+      },
+    });
+    await set(user, panel, 'ACU25X', 'Off');
+    await user.click(save(panel));
+    await waitFor(() => expect(panel.queryByText('Not saved yet')).not.toBeInTheDocument());
+    // Both want the same: there is nothing to choose, to save or to ask about.
+    expect(panel.queryByRole('button', { name: 'Keep mine' })).not.toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'Discard' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(window.localStorage.length).toBe(0);
+    expect(bodies(calls)).toHaveLength(1);
   });
 
   it('says which version went away, and keeps the rest', async () => {

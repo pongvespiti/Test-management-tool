@@ -144,6 +144,13 @@ describe('what will change', () => {
     expect(changes.map((c) => c.after.state)).toEqual(['on', 'not_recorded']);
   });
 
+  it('a removed value of a market the model does not have follows nothing', () => {
+    const start = [...before, ...values({ '25 VN': 'off' })];
+    const { changes, ...whole } = effect([change('25 VN', { state: 'clear' })], start);
+    expect(changes.map((c) => [c.before.state, c.after.state])).toEqual([['off', 'not_recorded']]);
+    expect(whole.after).toEqual(whole.before);
+  });
+
   it('a lone TH value says that TW is Not recorded', () => {
     const set = [25, 35, 50, 60].map((size) => change(`${size} TH`, from8));
     const { after } = effect(set, []);
