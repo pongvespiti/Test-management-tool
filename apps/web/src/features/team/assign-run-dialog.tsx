@@ -19,7 +19,7 @@ import { useAssignRun } from '@/services/topics';
 
 /**
  * Gives one run to a person, with an optional new due date. "Take back" is offered only for a run
- * that somebody has; without a person only the due date can be saved.
+ * that somebody has; without another person only a new due date can be saved.
  */
 export function AssignRunDialog({
   projectId,
@@ -36,8 +36,14 @@ export function AssignRunDialog({
   const [dueDate, setDueDate] = useState(run.dueDate ?? '');
 
   const dateChanged = dueDate !== (run.dueDate ?? '');
-  const step =
-    testerId !== null ? 'give' : run.tester ? 'takeBack' : dateChanged ? 'date' : 'nothing';
+  const personChanged = testerId !== (run.tester?.id ?? null);
+  const step = personChanged
+    ? testerId === null
+      ? 'takeBack'
+      : 'give'
+    : dateChanged
+      ? 'date'
+      : 'nothing';
 
   const submit = async () => {
     try {

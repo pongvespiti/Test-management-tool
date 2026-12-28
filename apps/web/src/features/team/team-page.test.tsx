@@ -131,6 +131,18 @@ describe('TeamPage', () => {
     });
   });
 
+  it('saves nothing when nothing changed, and only the date when only the date did', async () => {
+    stubs({ 'GET /projects/3/members': members });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'lead' }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Change' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Assign' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Clear date' }));
+    expect(within(dialog).getByRole('button', { name: 'Save due date' })).toBeEnabled();
+  });
+
   it('takes a run back from its tester, who may have left the project', async () => {
     const api = stubs({
       'POST /projects/3/topics/assign-run': { runId: 7, testerId: null, dueDate: null },
