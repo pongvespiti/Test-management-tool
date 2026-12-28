@@ -2,7 +2,7 @@
 
 Read this first when resuming; it replaces re-reading the long chat. Longer notes: `PENDING.md`, `docs/handoff-2026-12-17.md`.
 
-Updated: 2026-12-28. Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
+Updated: 2026-12-28 (approved-fixes batch done). Branch: `panupong/test-management` (never push `main`; merge to `main` only when the owner says so).
 
 ## Done and pushed
 
@@ -33,9 +33,13 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 **Product catalog round 7 is done (2026-12-28): built (7a, 7b, 7c, API and web), reviewed, checked in a browser, final gate green.** Contract: `docs/superpowers/plans/2026-12-28-catalog-round-7.md`; rules in `apps/api/CLAUDE.md`, `apps/web/CLAUDE.md` and `packages/shared/CLAUDE.md`; known limits and decisions in PENDING B29. A deploy needs `pnpm db:deploy` (`20261230000000_catalog_run_unit_values`, `20261230010000_catalog_run_units`).
 
-**Now building `docs/superpowers/plans/2026-12-29-approved-fixes.md`** (earlier SW/EEPROM sets, safe saving C1 to C4, completed plans not overdue), parts in that order, each pushed. Then the redesigned screens (`docs/mockups/drafts/redesign-2026-12/`), then the contract of round 8 (nothing of rounds 8 and 9 is approved to build). Waiting for the owner, not blocking this batch: Release summary A or B; whether an NG retested OK counts as passed.
+**The approved-fixes batch is done (2026-12-28)**, contract `docs/superpowers/plans/2026-12-29-approved-fixes.md`: (1) an approval of a SW/EEPROM reading older than the current set is saved as an earlier, closed period; (2) safe saving of results, C1 to C4, with the three security review findings of section 4; (3) the runs of a completed plan are not overdue (one rule, `isRunOverdue` in `packages/shared`). Known limits and interpretations are in PENDING A38. A deploy needs `pnpm db:deploy` (`20261231000000_result_client_key`); new optional env `RESULT_RETRY_SECONDS` (default 15).
 
-**Final gate 2026-12-28 on `0892246`, all green:** typecheck, lint 0 errors, `format:check`; shared 907, database 37, excel 176, API unit 1007, API e2e 1196 (79 suites, whole suite, own PostgreSQL), web 2662 (297 suites, alone). The one change the gate needed: `.prettierignore` now skips `docs/mockups/drafts/*/src/html` (103 files written by the mockup render script failed the format check).
+**Final gate of the batch, 2026-12-28, on `88d2286`, all green:** build, typecheck, lint 0 errors, `format:check`; shared 925 (65 suites), database 37, excel 176, API unit 1011 (132 suites), API e2e 1215 (81 suites, whole suite, own PostgreSQL), web 2695 (303 suites, alone). The one change the gate needed: table alignment in `docs/pilot-setup.md` (format). No browser check was part of this gate.
+
+**Next:** the redesigned screens (`docs/mockups/drafts/redesign-2026-12/`), then the contract of round 8 (nothing of rounds 8 and 9 is approved to build). Waiting for the owner, not blocking: Release summary A or B; whether an NG retested OK counts as passed.
+
+**Final gate of round 7, 2026-12-28 on `0892246`, all green:** typecheck, lint 0 errors, `format:check`; shared 907, database 37, excel 176, API unit 1007, API e2e 1196 (79 suites, whole suite, own PostgreSQL), web 2662 (297 suites, alone). The one change the gate needed: `.prettierignore` now skips `docs/mockups/drafts/*/src/html` (103 files written by the mockup render script failed the format check).
 
 Browser check of the final code (TH/EN, 1280x720 and 1440x900, all roles, keyboard, two people): four fixes (`7 check` commits). Acceptance 30 (production build, 300 more models, 1,200 more classes, 2,000 more runs with a unit, 302 waiting): quick view paint 13 to 31 ms on Compare, 35 to 62 ms on AC models; `GET /catalog/compare` 79 to 150 ms, 17 statements a call; `GET /catalog/models` 66 to 114 ms; 25 waiting requests 18 to 35 ms. Not seen in a browser: listed in PENDING B29. The pictures of round 7 wait for the owner's verdict.
 
