@@ -386,9 +386,9 @@ Class, model and set names, IDs, run codes and labels are not translated.
 - The second answer names the runs it touches, as in picture 10: "Asks to correct EE-2214 to EE-2241. Also touches RUN-5 and RUN-16."
 - **Propose a correction** on a known set opens the dialog of picture 3c with this run filled in. People with `edit` get "Correct an ID", which opens the class.
 - **Copy and re-run dialogs:** one line, "ACU35X is copied without its IDs. Confirm them on the page of the new run."
-- **Completing a plan** first asks when runs wait for approval, were rejected or withdrawn, or are not confirmed: it names them and says "After
+- **Completing a plan** has a question today (`plan-detail-page.tsx`). It gets a part when runs wait for approval, were rejected or withdrawn, or are not confirmed: it names them and says "After
   completing, the unit cannot be read again until the plan is reopened. A lead or manager can still approve." Runs without a unit are
-  named only when another run of the plan has one. It is a warning with Complete and Cancel, never a stop.
+  named only when another run of the plan has one. It is a warning, never a stop.
 - The editor keeps its input on 409 and 422, asks before it is left with changes, and names each field with place and side for a screen reader.
   Different and Not read are said in words, not by colour.
 - **Period source on the Classes tab:** "Read in RUN-5, approved by Demo Lead".
@@ -428,8 +428,9 @@ Class, model and set names, IDs, run codes and labels are not translated.
 - Subtitle: "Look up which units share an SW number and what was already tested."
 - **Model page:** "Used in 7 runs" in the head opens the list of those runs; nothing at 0. It counts every run that names a class of the
   model, whatever its state, the same number that stops a delete. The column of the Classes tab becomes "Source and runs" with "Tested in RUN-5, RUN-16".
-- **AC models:** the strip gets the block Work to do with only "Waiting for approval, n models", and Needs attention says "Waiting for approval
-  2". Pressing it filters the list (`view=waiting`). No block at 0.
+- **AC models:** the strip gets the block Work to do with only "Waiting for approval, n models", and a model gets the pill "Waiting for
+  approval 2" where "Not in the last file" stands today. Both use the new quick view `waiting` (`CATALOG_QUICK_VIEWS`). No block and
+  no pill at 0. The column Needs attention of picture 1 does not exist yet; it comes in round 8, when it has more to say.
 - While `GET /catalog/compare` loads or fails, the three columns say so and the comparison still works. Not tested yet is never shown before the
   answer is there.
 
@@ -507,7 +508,7 @@ Server team is an account with only the flag. "no" on a project route is the ans
     this round, compared cell by cell on the demo data. Controlled forms match their templates. With a unit only the environment text can differ.
 22. Two runs that differ only in the Wi-Fi adapter are linked to one set; no period closes.
 23. A completed plan refuses every change of a unit and shows no action. Completing names the runs of acceptance 18 and 19, and can go on. A plan where no run has a unit
-    completes without the question.
+    completes with the question of today.
 24. Old and new runs without a unit look and work as before, on the run page, in the lists, copy, re-run, JUnit import and Excel import. A viewer sees the unit without actions.
 25. Saving a unit while a lead approves, corrects, retires or imports the same class gives a clear answer, never a 500 or a deadlock.
 
