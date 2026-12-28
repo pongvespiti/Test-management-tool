@@ -144,7 +144,7 @@ Numbers in a topic row are always of the whole topic in the chosen release, not 
 | Due date                       | "Keep" by default. A date is set for all ticked runs together with Give; "Set only the date" is in the same menu and keeps the testers                                                                                                    |
 | Mixed testers in the selection | A person who already has some of the runs only gets the rest. If they have all: "Has them", no button                                                                                                                                     |
 
-**A run that is partly tested** (7 of 20) moves as a whole. Its results stay with whoever recorded them; only the 13 untested cases count as load for the new tester, and a running timer of the earlier tester is stopped as on a pause.
+**A run that is partly tested** (7 of 20) moves as a whole. Its results stay with whoever recorded them; only the 13 untested cases count as load for the new tester. Proposed: a running timer of the earlier tester is paused; whether today's code does this was not checked.
 
 Cases given one by one to somebody stay with that person. The panel says so when it is so ("4 cases stay with Tester A") and does not count them in "after".
 
