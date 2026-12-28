@@ -136,6 +136,8 @@ export const isSetStateChanged = (error: unknown) =>
 /** A request for the class and these IDs waits already: which one. */
 export const proposalWaitingDetails = (error: unknown) =>
   detailsOf<CatalogProposalWaitingDetails>(error, CATALOG_ERRORS.proposalWaiting);
+/** Somebody else's reading is on the request, so its sender cannot withdraw it. */
+export const isProposalShared = (error: unknown) => isCode(error, CATALOG_ERRORS.proposalShared);
 /** The class uses or used the IDs that were read. */
 export const isSetKnown = (error: unknown) => isCode(error, CATALOG_ERRORS.setKnown);
 /** The class has nothing to correct any more. */

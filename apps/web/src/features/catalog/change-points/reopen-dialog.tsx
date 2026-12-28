@@ -4,6 +4,7 @@ import type { CatalogChangedDetails, CatalogSetDetailDTO } from '@tmt/shared';
 import { hasSavableCharacters } from '@tmt/shared';
 import { useId, useState } from 'react';
 import { ErrorAlert, QueryState } from '@/components/common/error-alert';
+import { RichText } from '@/components/common/rich-text';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -20,6 +21,7 @@ import { useRefreshCatalog, useReopenCatalogSet } from '@/services/catalog';
 import { useOptions } from '@/services/options';
 import { changedDetails, isSetStateChanged } from '../catalog-errors';
 import { ChangedNotice } from '../changed-notice';
+import { RunNames } from '../run-names';
 import { FieldName } from './point-card';
 import type { OpenedSet } from './review-dialog';
 import { isCorrectedAway } from './review-form';
@@ -43,6 +45,7 @@ export function ReopenDialog({ opened, onClose }: { opened: OpenedSet; onClose: 
   const latest = conflict ? now : seen;
   const corrected = latest ? isCorrectedAway(latest) : false;
   const done = !corrected && latest?.label === 'develop';
+  const finalRuns = (latest?.runs ?? []).filter((run) => run.label === 'final');
   const refused = !hasSavableCharacters(reason);
   const canSave =
     seen !== null && !done && !corrected && !conflict && reason.trim() !== '' && !refused;
@@ -102,6 +105,18 @@ export function ReopenDialog({ opened, onClose }: { opened: OpenedSet; onClose: 
             <div className="text-sm text-muted-foreground">
               <SetUsers set={seen} />
             </div>
+            {finalRuns.length > 0 && (
+              <p className="text-sm">
+                <RichText
+                  text={
+                    finalRuns.length === 1
+                      ? '{n} run tested this set as Final and becomes Develop: {runs}.'
+                      : '{n} runs tested this set as Final and become Develop: {runs}.'
+                  }
+                  values={{ n: finalRuns.length, runs: <RunNames runs={finalRuns} /> }}
+                />
+              </p>
+            )}
             <div className="flex flex-col gap-1.5">
               <FieldName htmlFor={`${id}-reason`} required>
                 {t('Reason')}

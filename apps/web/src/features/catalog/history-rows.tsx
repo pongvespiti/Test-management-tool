@@ -2,7 +2,7 @@
 
 import type {
   AppSupportWords,
-  CatalogEvidenceDTO,
+  CatalogProposalRefDTO,
   CatalogHistoryEntryDTO,
   CatalogHistoryGroup,
 } from '@tmt/shared';
@@ -123,7 +123,7 @@ export function OperationRows({
           </>
         )}
         {entries[0]!.proposal ? (
-          <ProposalReason entry={entries[0]!} evidence={entries[0]!.proposal.evidence} />
+          <ProposalReason entry={entries[0]!} proposal={entries[0]!.proposal} />
         ) : (
           <Reason text={groupReason(group, t)} source={source} />
         )}
@@ -195,15 +195,17 @@ function What({
 /** The words of a request or of its answer, and the run the IDs were read in. */
 function ProposalReason({
   entry,
-  evidence,
+  proposal: { runLeft, evidence },
 }: {
   entry: CatalogHistoryEntryDTO;
-  evidence: CatalogEvidenceDTO;
+  proposal: CatalogProposalRefDTO;
 }) {
   const t = useT();
   return (
     <TableCell className={cn(CELL, 'pr-5 text-[13px] [overflow-wrap:anywhere]')}>
-      {proposalReason(entry, t)} <RunCode evidence={evidence} />
+      {proposalReason(entry, t)}{' '}
+      {/* It was read again before the decision, so the IDs are not those of this run. */}
+      {!runLeft && <RunCode evidence={evidence} />}
     </TableCell>
   );
 }

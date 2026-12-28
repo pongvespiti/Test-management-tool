@@ -4,6 +4,7 @@ import type { CatalogClassDTO, CatalogModelDetailDTO } from '@tmt/shared';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
+import { RichText } from '@/components/common/rich-text';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +26,7 @@ import { IdFields, RecordedIds } from './id-grid';
 import { OtherClassesField } from './other-classes-field';
 import { periodDifferences } from './set-differences';
 import { correctStartRange, periodBefore, placesChanged, todayHere } from './set-form-model';
+import { RunNames } from './run-names';
 import { SetLabelPill } from './set-label-pill';
 import { LabelNotice } from './set-notices';
 import { periodText } from './set-text';
@@ -60,6 +62,14 @@ export function CorrectSetDialog({
   const uses = holder.periods.filter((p) => p.set.id === base.set.id).length;
   const refused = save.refusedLabel(values);
   const changed = placesChanged({ ...values, base });
+
+  /** The runs of the corrected classes go with the IDs, also those of completed plans. */
+  const movedRuns =
+    changed.length > 0
+      ? (set.data?.runs ?? []).filter((run) =>
+          [opened.id, ...values.otherClassIds].includes(run.classId),
+        )
+      : [];
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -129,6 +139,18 @@ export function CorrectSetDialog({
                     : undefined
                 }
               />
+            )}
+            {movedRuns.length > 0 && (
+              <p className="text-sm">
+                <RichText
+                  text={
+                    movedRuns.length === 1
+                      ? '{runs} is linked to the right set and keeps the IDs as read.'
+                      : '{runs} are linked to the right set and keep the IDs as read.'
+                  }
+                  values={{ runs: <RunNames runs={movedRuns} /> }}
+                />
+              </p>
             )}
             {others.length > 0 && <OtherClassesField code={opened.code} others={others} />}
             <ErrorAlert

@@ -19,8 +19,9 @@ import { translateNow, useT } from '@/lib/i18n';
 import { notifySuccess } from '@/lib/notify';
 import { useWithdrawCatalogProposal } from '@/services/catalog-proposals';
 import { useOptions } from '@/services/options';
-import { changedDetails } from '../catalog-errors';
+import { changedDetails, isProposalShared } from '../catalog-errors';
 import { ProposedIds } from './proposal-parts';
+import { CompletedPlanNotice } from './run-lines';
 
 /** Takes the own request back while it waits; the reason may be left out. */
 export function WithdrawDialog({
@@ -42,6 +43,7 @@ export function WithdrawDialog({
     onClose,
   });
   const isDecided = changedDetails(withdraw.error) !== null;
+  const isShared = isProposalShared(withdraw.error);
   const send = async () => {
     try {
       await withdraw.mutateAsync({ id: proposal.id, body: { note } });
@@ -65,7 +67,7 @@ export function WithdrawDialog({
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!isDecided) void send();
+            if (!isDecided && !isShared) void send();
           }}
         >
           <ProposedIds proposal={proposal} />
@@ -82,12 +84,19 @@ export function WithdrawDialog({
               onChange={(e) => setNote(e.currentTarget.value)}
             />
           </div>
+          <CompletedPlanNotice runs={proposal.runs} canApprove={false} />
           <ErrorAlert
             title={t('Could not withdraw the request')}
             error={
               isDecided
                 ? new Error(t('It was decided meanwhile. Close this to see the answer.'))
-                : withdraw.error
+                : isShared
+                  ? new Error(
+                      t(
+                        'Somebody else read a unit with these IDs too, so the request stays for that run. Read your own run again instead, or ask a lead or manager to reject it.',
+                      ),
+                    )
+                  : withdraw.error
             }
           />
           <DialogFooter>
@@ -102,7 +111,7 @@ export function WithdrawDialog({
             <Button
               type="submit"
               loading={withdraw.isPending}
-              disabled={maxReason === undefined || isDecided}
+              disabled={maxReason === undefined || isDecided || isShared}
             >
               {t('Withdraw|request')}
             </Button>

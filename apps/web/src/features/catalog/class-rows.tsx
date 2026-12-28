@@ -23,6 +23,7 @@ import { ClassWaitingRow } from './class-waiting-row';
 import { MarketStatusPill } from './market-status-pill';
 import type { ProposeTarget } from './propose/propose-model';
 import { SetCells } from './set-cells';
+import { runCodeOf } from './approvals/run-lines';
 import { currentPeriodOf, periodText } from './set-text';
 import { useClassActions } from './use-catalog-actions';
 
@@ -160,7 +161,7 @@ function ClassMenu({
   const router = useRouter();
   const actions = useClassActions();
   const [first] = cls.waiting;
-  const waits = first && t('A request from {run} is waiting.', { run: first.evidence.runCode });
+  const waits = first && t('A request from {run} is waiting.', { run: runCodeOf(first) });
   const retired = cls.retiredAt !== null;
   const swIndoor = current?.set.swIndoor;
   return (
@@ -285,7 +286,7 @@ function NoSetCells({ cls, onRecord }: { cls: CatalogClassDTO; onRecord?: () => 
       </TableCell>
       <TableCell className={cell}>–</TableCell>
       <TableCell className={cell}>
-        {first && t('A set from {run} waits', { run: first.evidence.runCode })}
+        {first && t('A set from {run} waits', { run: runCodeOf(first) })}
       </TableCell>
     </>
   );

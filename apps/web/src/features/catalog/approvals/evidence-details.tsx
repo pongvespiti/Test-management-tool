@@ -9,6 +9,7 @@ import { useT, type TFunction } from '@/lib/i18n';
 import { ReplacedIds } from '../id-grid';
 import { placesText } from '../set-text';
 import { RunCode, senderText } from './proposal-parts';
+import { RequestRun } from './run-lines';
 
 /** "App 1.1.8 test build". */
 export const appVersionText = ({ appVersion }: CatalogEvidenceDTO, t: TFunction): string | null =>
@@ -32,6 +33,11 @@ function Evidence({ proposal }: { proposal: CatalogProposalDTO }) {
           date: evidence.testedOn ? formatDate(evidence.testedOn) : t('no test date'),
         })}
       </p>
+      {(proposal.runLeftAt !== null || proposal.runKeepsId) && (
+        <p>
+          <RequestRun proposal={proposal} />
+        </p>
+      )}
       {evidence.runDeleted && (
         <p className="flex items-center gap-1.5">
           <CircleOff aria-hidden className="size-3.5 flex-none" /> {t('Run deleted')}

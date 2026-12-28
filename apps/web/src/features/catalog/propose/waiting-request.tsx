@@ -2,11 +2,11 @@
 
 import type { CatalogProposalDTO } from '@tmt/shared';
 import type { ReactNode } from 'react';
-import { RichText } from '@/components/common/rich-text';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { ProposedIds, RunCode, senderText } from '../approvals/proposal-parts';
+import { ProposedIds, senderText } from '../approvals/proposal-parts';
 import { ProposalStatusPill } from '../approvals/proposal-status-pill';
+import { RequestRun } from '../approvals/run-lines';
 import { SetLabelPill } from '../set-label-pill';
 
 /** A request that waits, in one line (picture 3): its IDs, the run, the sender and `actions`. */
@@ -18,13 +18,13 @@ export function WaitingRequest({
   actions?: ReactNode;
 }) {
   const t = useT();
-  const { status, evidence, kind, label } = proposal;
+  const { status, kind, label } = proposal;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
       <ProposalStatusPill status={status} />
       <ProposedIds proposal={proposal} />
       <span className="text-muted-foreground">
-        <RichText text="Read in {run}" values={{ run: <RunCode evidence={evidence} /> }} />
+        <RequestRun proposal={proposal} />
       </span>
       {kind === 'new_configuration' && <SetLabelPill label={label} />}
       <span className="ml-auto flex flex-wrap items-center gap-3 text-muted-foreground">

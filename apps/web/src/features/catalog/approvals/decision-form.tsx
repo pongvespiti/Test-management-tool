@@ -27,6 +27,7 @@ import { todayHere, typedIds } from '../set-form-model';
 import { StartField } from '../start-field';
 import { chosenAnswerText, WHAT_HAPPENED } from './approval-effect';
 import { needsReason } from './decision-model';
+import { CompletedPlanNotice } from './run-lines';
 import type { Decision } from './use-decision';
 
 /** In the order of the pictures; the server says which of them there are. */
@@ -126,6 +127,7 @@ export function DecisionForm({ decision }: { decision: Decision }) {
           onRetry={decision.retryLookup}
         />
         <ErrorAlert title={t('Could not save the decision')} error={decision.failure} />
+        <CompletedPlanNotice runs={seen.runs} canApprove />
         <div className="flex flex-wrap justify-end gap-2">
           <Button
             type="button"

@@ -103,7 +103,7 @@ function ProposeHint() {
   return (
     <p className="flex items-center gap-2.5 border-t px-5 py-3 text-[13px] text-muted-foreground">
       <Info aria-hidden className="size-4 flex-none" />
-      {t('To propose something new, open the class on its model page.')}
+      {t('To propose something new, open the class on its model page, or the unit in a run.')}
     </p>
   );
 }

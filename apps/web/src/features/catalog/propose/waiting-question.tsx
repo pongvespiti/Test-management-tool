@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
+import { runCodeOf } from '../approvals/run-lines';
 import { WaitingRequest } from './waiting-request';
 
 /** Before somebody records by hand what a tester has asked for already (picture 3c). */
@@ -44,7 +45,7 @@ export function WaitingQuestion({
           <DialogDescription>
             {t(
               'TMT asks first, so that the set is not recorded twice. If {run} read the same unit, review that request instead.',
-              { run: first.evidence.runCode },
+              { run: runCodeOf(first) },
             )}
           </DialogDescription>
         </DialogHeader>

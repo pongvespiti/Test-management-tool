@@ -10,8 +10,8 @@ export const TH_CATALOG_PROPOSALS: Readonly<Record<string, string>> = {
   'Model data that testers want to change.': 'ข้อมูลรุ่นแอร์ที่ผู้ทดสอบขอเปลี่ยน',
   'A lead or manager decides. You can withdraw your own request while it waits.':
     'หัวหน้าทีมหรือผู้จัดการเป็นผู้ตัดสิน คุณถอนคำขอของตัวเองได้ระหว่างรออนุมัติ',
-  'To propose something new, open the class on its model page.':
-    'ถ้าต้องการเสนอเรื่องใหม่ ให้เปิดคลาสในหน้ารุ่น',
+  'To propose something new, open the class on its model page, or the unit in a run.':
+    'ถ้าต้องการเสนอเรื่องใหม่ ให้เปิดคลาสในหน้ารุ่น หรือเปิดเครื่องในรอบการทดสอบ',
   'Waiting for approval': 'รออนุมัติ',
   Decided: 'ตัดสินแล้ว',
   'My proposals': 'คำขอของฉัน',
@@ -177,4 +177,43 @@ export const TH_CATALOG_PROPOSALS: Readonly<Record<string, string>> = {
   'Request approved': 'อนุมัติคำขอแล้ว',
   'Request rejected': 'ปฏิเสธคำขอแล้ว',
   'Request withdrawn': 'ถอนคำขอแล้ว',
+
+  // Runs of a request
+  '{run} was read again; the request goes on for {runs}':
+    '{run} อ่านเลขใหม่แล้ว คำขอนี้ยังรออยู่สำหรับ {runs}',
+  '{run} was read again': '{run} อ่านเลขใหม่แล้ว',
+  'Read again meanwhile': 'อ่านเลขใหม่แล้ว',
+  '{run} keeps the ID as it was recorded': '{run} ยังเก็บเลขตามที่บันทึกไว้ในรอบนั้น',
+  'The plan of {runs} is completed, so its unit cannot be read again.':
+    'แผนของ {runs} เสร็จแล้ว จึงอ่านเลขใหม่ไม่ได้อีก',
+  'The plans of {runs} are completed, so their units cannot be read again.':
+    'แผนของ {runs} เสร็จแล้ว จึงอ่านเลขใหม่ไม่ได้อีก',
+  'The unit of {runs} cannot be read again.': 'เครื่องของ {runs} อ่านเลขใหม่ไม่ได้อีก',
+  'The units of {runs} cannot be read again.': 'เครื่องของ {runs} อ่านเลขใหม่ไม่ได้อีก',
+  'You can put the IDs right and approve instead.': 'คุณแก้เลขให้ถูกแล้วอนุมัติแทนได้',
+  'Somebody else read a unit with these IDs too, so the request stays for that run. Read your own run again instead, or ask a lead or manager to reject it.':
+    'มีคนอื่นอ่านเลขชุดนี้ด้วย คำขอจึงต้องอยู่ต่อสำหรับรอบนั้น ให้อ่านเลขใหม่ในรอบของคุณแทน หรือขอให้หัวหน้าทีมหรือผู้จัดการปฏิเสธคำขอ',
+  '{runs} is linked to this set and keeps the IDs as read.':
+    '{runs} จะผูกกับชุดนี้ และยังเก็บเลขตามที่อ่านไว้',
+  '{runs} are linked to this set and keep the IDs as read.':
+    '{runs} จะผูกกับชุดนี้ และยังเก็บเลขตามที่อ่านไว้',
+  '{runs} keeps {ids} as recorded in the run and shows this correction beside it.':
+    '{runs} ยังเก็บ {ids} ตามที่บันทึกไว้ในรอบ และแสดงการแก้นี้ไว้ข้างกัน',
+  '{runs} keep {ids} as recorded in the run and show this correction beside it.':
+    '{runs} ยังเก็บ {ids} ตามที่บันทึกไว้ในรอบ และแสดงการแก้นี้ไว้ข้างกัน',
+  '{runs} is linked to the right set and keeps the IDs as read.':
+    '{runs} จะผูกกับชุดที่ถูก และยังเก็บเลขตามที่อ่านไว้',
+  '{runs} are linked to the right set and keep the IDs as read.':
+    '{runs} จะผูกกับชุดที่ถูก และยังเก็บเลขตามที่อ่านไว้',
+  '{runs} stays linked to the recorded set.': '{runs} ยังผูกกับชุดที่บันทึกไว้',
+  '{runs} stay linked to the recorded set.': '{runs} ยังผูกกับชุดที่บันทึกไว้',
+  '{runs} stays linked to it.': '{runs} ยังผูกกับชุดเดิม',
+  '{runs} stay linked to it.': '{runs} ยังผูกกับชุดเดิม',
+  'Only the run is linked.': 'จะผูกกับรอบการทดสอบเท่านั้น',
+  'Only the runs are linked.': 'จะผูกกับรอบการทดสอบเท่านั้น',
+  'Approved by {name}': 'อนุมัติโดย {name}',
+  '{n} run tested this set as Final and becomes Develop: {runs}.':
+    'มี {n} รอบที่ทดสอบชุดนี้ตอนเป็น Final และจะกลายเป็น Develop: {runs}',
+  '{n} runs tested this set as Final and become Develop: {runs}.':
+    'มี {n} รอบที่ทดสอบชุดนี้ตอนเป็น Final และจะกลายเป็น Develop: {runs}',
 };

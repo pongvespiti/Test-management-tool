@@ -57,10 +57,12 @@ function SetSource({ period }: { period: CatalogPeriodDTO }) {
       <span className="flex items-start gap-1.5">
         <CirclePlay aria-hidden className="mt-0.5 size-4 flex-none" />
         <span className="[overflow-wrap:anywhere]">
-          {t('Read in {run}, approved by {name}', {
-            run: period.proposal.evidence.runCode,
-            name,
-          })}
+          {period.proposal.runLeft
+            ? t('Approved by {name}', { name })
+            : t('Read in {run}, approved by {name}', {
+                run: period.proposal.evidence.runCode,
+                name,
+              })}
         </span>
       </span>
     );

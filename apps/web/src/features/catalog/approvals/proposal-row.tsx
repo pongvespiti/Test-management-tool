@@ -163,6 +163,9 @@ export function ProposalRow({
             {proposal.evidence.runDeleted && (
               <span className="block text-muted-foreground">{t('Run deleted')}</span>
             )}
+            {proposal.runLeftAt !== null && (
+              <span className="block text-muted-foreground">{t('Read again meanwhile')}</span>
+            )}
           </>
         ) : (
           <>

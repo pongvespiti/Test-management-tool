@@ -7,15 +7,27 @@ import {
   type CatalogIds,
   type CatalogProposalDetailDTO,
   type CatalogProposalKind,
+  type CatalogRunRefDTO,
   type ProposalEffect,
 } from '@tmt/shared';
-import { Cpu, Layers, PencilLine, Tag, TriangleAlert, type LucideIcon } from 'lucide-react';
+import {
+  CirclePlay,
+  Cpu,
+  Layers,
+  PencilLine,
+  Tag,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
+import { RichText } from '@/components/common/rich-text';
 import { formatDate } from '@/lib/format';
 import { useT, type TFunction } from '@/lib/i18n';
 import { CATALOG_SET_LABELS } from '@/lib/labels';
+import { RunNames, runNamesText } from '../run-names';
 import { idsKey, typedIds } from '../set-form-model';
 import { PLACE_NAMES } from '../set-text';
 import { idsThatDiffer } from './decision-model';
+import { newestFirst } from './run-lines';
 
 /** The two answers to "What happened". */
 export const WHAT_HAPPENED: Record<CatalogProposalKind, { label: string }> = {
@@ -27,6 +39,69 @@ interface Line {
   icon: LucideIcon;
   text: string;
   warning?: boolean;
+  /** The same text with its long list of runs to open: English, with `{runs}`. */
+  rich?: { text: string; runs: readonly CatalogRunRefDTO[]; ids?: string };
+}
+
+/** A sentence about runs; `one` and `many` are English and name them as `{runs}`. */
+function runsLine(
+  runs: readonly CatalogRunRefDTO[],
+  { one, many, ids }: { one: string; many: string; ids?: string },
+  t: TFunction,
+): Line[] {
+  if (runs.length === 0) return [];
+  const text = runs.length === 1 ? one : many;
+  return [
+    {
+      icon: CirclePlay,
+      text: t(text, { runs: runNamesText(runs, t), ids: ids ?? '' }),
+      rich: { text, runs, ids },
+    },
+  ];
+}
+
+/** The runs whose reading belongs to the request. */
+const linkedRunsLine = ({ seen }: EffectContext, t: TFunction): Line[] =>
+  runsLine(
+    newestFirst(seen.runs),
+    {
+      one: '{runs} is linked to this set and keeps the IDs as read.',
+      many: '{runs} are linked to this set and keep the IDs as read.',
+    },
+    t,
+  );
+
+/** The runs of the wrong set: those that go with the correction, and those that stay. */
+function correctedRunsLines(
+  { wrong, movedRuns, keptRuns }: Extract<ProposalEffect, { step: 'correct' }>,
+  ids: CatalogIds,
+  t: TFunction,
+): Line[] {
+  const { before } = idsThatDiffer(wrong, ids);
+  return [
+    ...runsLine(
+      movedRuns,
+      before
+        ? {
+            one: '{runs} keeps {ids} as recorded in the run and shows this correction beside it.',
+            many: '{runs} keep {ids} as recorded in the run and show this correction beside it.',
+            ids: before,
+          }
+        : {
+            one: '{runs} is linked to the right set and keeps the IDs as read.',
+            many: '{runs} are linked to the right set and keep the IDs as read.',
+          },
+      t,
+    ),
+    ...runsLine(
+      keptRuns,
+      {
+        one: '{runs} stays linked to the recorded set.',
+        many: '{runs} stay linked to the recorded set.',
+      },
+      t,
+    ),
+  ];
 }
 
 const codesOf = (classes: readonly { code: string }[]) => classes.map((c) => c.code).join(', ');
@@ -135,6 +210,14 @@ function recordLines(
         id: Object.values(ids).find((id) => id !== '') ?? '',
       }),
     });
+    if (seen.wrongSet?.id === replaced.id)
+      lines.push(
+        ...runsLine(
+          seen.wrongSetRuns.filter((run) => run.classId === seen.class.id),
+          { one: '{runs} stays linked to it.', many: '{runs} stay linked to it.' },
+          t,
+        ),
+      );
   } else
     lines.push({
       icon: Layers,
@@ -180,14 +263,30 @@ function effectOnRecord(
   switch (effect.step) {
     case 'nothing':
       return [
-        { icon: Cpu, text: `${t('The class has this set already.')} ${t('Nothing changes.')}` },
+        {
+          icon: Cpu,
+          text: `${t('The class has this set already.')} ${
+            context.seen.runs.length === 0
+              ? t('Nothing changes.')
+              : context.seen.runs.length === 1
+                ? t('Only the run is linked.')
+                : t('Only the runs are linked.')
+          }`,
+        },
+        ...linkedRunsLine(context, t),
       ];
     case 'record':
-      return [...editedSetLine(context, t), ...recordLines(effect, context, t)];
+      return [
+        ...editedSetLine(context, t),
+        ...recordLines(effect, context, t),
+        ...(context.tooEarly ? [] : linkedRunsLine(context, t)),
+      ];
     case 'correct':
       return [
         ...correctedIdsLine(effect.wrong, context, t),
         ...correctLines(effect, context.seen.class.code, t),
+        ...linkedRunsLine(context, t),
+        ...correctedRunsLines(effect, context.ids, t),
       ];
   }
 }
@@ -230,13 +329,22 @@ export function ApprovalEffect({ effect, ...context }: EffectContext & { effect:
   const t = useT();
   return (
     <ul className="flex flex-col gap-2.5 text-sm" aria-live="polite">
-      {effectLines(effect, context, t).map(({ icon: Icon, text, warning }) => (
+      {effectLines(effect, context, t).map(({ icon: Icon, text, warning, rich }) => (
         <li key={text} className="flex items-start gap-2.5">
           <Icon
             aria-hidden
             className={`mt-0.5 size-4 flex-none ${warning ? 'text-warning' : 'text-muted-foreground'}`}
           />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {rich ? (
+              <RichText
+                text={rich.text}
+                values={{ runs: <RunNames runs={rich.runs} />, ids: rich.ids }}
+              />
+            ) : (
+              text
+            )}
+          </span>
         </li>
       ))}
     </ul>
