@@ -407,15 +407,16 @@ describe('rights', () => {
       200,
     );
     const writes = Object.entries(doc.paths)
-      // The import sends a file: its rights are in catalog-imports.e2e-spec.ts.
-      .filter(([url]) => /\/catalog\/(?!imports)/.test(url))
+      // The import sends a file: its rights are in catalog-imports.e2e-spec.ts. Server features
+      // have a right of their own: catalog-server.e2e-spec.ts.
+      .filter(([url]) => /\/catalog\/(?!imports|server-)/.test(url))
       .flatMap(([, methods]) => Object.keys(methods).filter((m) => m !== 'get'));
     expect(writes).toHaveLength(WRITES.length);
   });
 
   it.each(EDITORS)('%s reads and changes everything', async (name) => {
     const { catalog } = expectBody<MeDTO>(await as[name].get('/auth/me'), 200);
-    expect(catalog).toEqual({ read: true, edit: true });
+    expect(catalog).toEqual({ read: true, edit: true, editServerFeatures: true });
     for (const url of readUrls())
       expect([url, (await as[name].get(url)).status]).toEqual([url, 200]);
     expect((await as[name].get(previewUrl())).status).toBe(200);
@@ -427,7 +428,12 @@ describe('rights', () => {
 
   it.each(READERS)('%s reads and gets 403 on every write', async (name) => {
     const { catalog } = expectBody<MeDTO>(await as[name].get('/auth/me'), 200);
-    expect(catalog).toEqual({ read: true, edit: false });
+    expect(catalog).toEqual({
+      read: true,
+      edit: false,
+      // The one thing the server team may edit: catalog-server.e2e-spec.ts.
+      editServerFeatures: name === 'serverteam',
+    });
     for (const url of readUrls())
       expect([url, (await as[name].get(url)).status]).toEqual([url, 200]);
     expect((await as[name].get(previewUrl())).status).toBe(403);
@@ -441,7 +447,7 @@ describe('rights', () => {
 
   it.each(TECHNICIANS)('%s, a technician account, gets 403 everywhere', async (name) => {
     const { catalog } = expectBody<MeDTO>(await as[name].get('/auth/me'), 200);
-    expect(catalog).toEqual({ read: false, edit: false });
+    expect(catalog).toEqual({ read: false, edit: false, editServerFeatures: false });
     const before = await snapshot();
     const replies = [];
     for (const url of [...readUrls(), previewUrl()]) replies.push(await as[name].get(url));

@@ -13,6 +13,7 @@ const me: AuthUser = {
   displayName: 'Tom',
   isAdmin: false,
   isTechnician: false,
+  isServerTeam: false,
   mustChangePassword: false,
 };
 

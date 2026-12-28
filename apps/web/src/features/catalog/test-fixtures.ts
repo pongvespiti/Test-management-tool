@@ -48,7 +48,13 @@ export const freezeToday = () =>
 /** What a lead or manager of any project gets from `/auth/me`. */
 export const editorAuth = () => {
   const user = makeUser();
-  return { user, me: { ...makeAuth({ user }).me!, catalog: { read: true, edit: true } } };
+  return {
+    user,
+    me: {
+      ...makeAuth({ user }).me!,
+      catalog: { read: true, edit: true, editServerFeatures: true },
+    },
+  };
 };
 
 export const makeSize = (

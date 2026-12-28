@@ -54,6 +54,7 @@ describe('SessionService', () => {
         displayName: 'Alice',
         isAdmin: false,
         isTechnician: false,
+        isServerTeam: false,
         mustChangePassword: false,
       },
     });

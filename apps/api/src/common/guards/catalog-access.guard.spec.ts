@@ -15,6 +15,9 @@ class TestController {
   @CatalogPermission('edit')
   edit() {}
 
+  @CatalogPermission('editServerFeatures')
+  editServer() {}
+
   unguarded() {}
 }
 
@@ -69,6 +72,22 @@ describe('CatalogAccessGuard', () => {
 
   it('lets administrators edit without a project', async () => {
     await expect(activate('edit', authUser({ isAdmin: true }))).resolves.toBe(true);
+  });
+
+  it.each<ProjectRole>(['lead', 'manager'])('lets a %s edit server features', async (role) => {
+    roles(role);
+    await expect(activate('editServer', authUser())).resolves.toBe(true);
+  });
+
+  it('lets the server team edit server features and nothing else', async () => {
+    const member = authUser({ isServerTeam: true });
+    await expect(activate('read', member)).resolves.toBe(true);
+    await expect(activate('editServer', member)).resolves.toBe(true);
+    await expect(activate('edit', member)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(activate('editServer', authUser())).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: expect.stringContaining('server team'),
+    });
   });
 
   it('refuses technicians, whatever their roles', async () => {

@@ -63,6 +63,7 @@ export class SessionService {
         displayName: u.displayName,
         isAdmin: u.isAdmin,
         isTechnician: u.isTechnician,
+        isServerTeam: u.isServerTeam,
         mustChangePassword: u.mustChangePassword,
       },
     };

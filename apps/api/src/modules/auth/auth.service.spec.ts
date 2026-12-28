@@ -143,17 +143,39 @@ describe('AuthService', () => {
     };
 
     it('come from the roles of the account in all its projects', async () => {
-      expect(await profileOf({}, ['viewer', 'manager'])).toEqual({ read: true, edit: true });
+      expect(await profileOf({}, ['viewer', 'manager'])).toEqual({
+        read: true,
+        edit: true,
+        editServerFeatures: true,
+      });
       expect(mock.db.projectMember.findMany.mock.calls[0]![0]!.where).toEqual({ userId: 1 });
-      expect(await profileOf({}, ['developer', 'tester'])).toEqual({ read: true, edit: false });
-      expect(await profileOf({}, [])).toEqual({ read: true, edit: false });
+      expect(await profileOf({}, ['developer', 'tester'])).toEqual({
+        read: true,
+        edit: false,
+        editServerFeatures: false,
+      });
+      expect(await profileOf({}, [])).toEqual({
+        read: true,
+        edit: false,
+        editServerFeatures: false,
+      });
     });
 
     it('follow the flags of the account', async () => {
-      expect(await profileOf({ isAdmin: true }, [])).toEqual({ read: true, edit: true });
+      expect(await profileOf({ isAdmin: true }, [])).toEqual({
+        read: true,
+        edit: true,
+        editServerFeatures: true,
+      });
       expect(await profileOf({ isTechnician: true }, ['lead'])).toEqual({
         read: false,
         edit: false,
+        editServerFeatures: false,
+      });
+      expect(await profileOf({ isServerTeam: true }, [])).toEqual({
+        read: true,
+        edit: false,
+        editServerFeatures: true,
       });
     });
   });

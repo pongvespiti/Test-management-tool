@@ -102,7 +102,7 @@ const tester = {
       user: makeUser(),
       hasSignature: false,
       preferences: { deviceTableView: null, runListPercent: null },
-      catalog: { read: true, edit: false },
+      catalog: { read: true, edit: false, editServerFeatures: false },
       memberships: [
         {
           projectId: 3,

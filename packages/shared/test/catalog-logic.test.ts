@@ -81,12 +81,16 @@ describe('catalog markets', () => {
 });
 
 describe('catalogRights', () => {
-  const nobody = { isAdmin: false, isTechnician: false, roles: [] };
+  const nobody = { isAdmin: false, isTechnician: false, isServerTeam: false, roles: [] };
 
   it.each(PROJECT_ROLES.map((role) => [role, role === 'lead' || role === 'manager'] as const))(
     'a %s of one project reads; edits: %s',
     (role, edit) => {
-      expect(catalogRights({ ...nobody, roles: [role] })).toEqual({ read: true, edit });
+      expect(catalogRights({ ...nobody, roles: [role] })).toEqual({
+        read: true,
+        edit,
+        editServerFeatures: edit,
+      });
     },
   );
 
@@ -95,14 +99,32 @@ describe('catalogRights', () => {
   });
 
   it('admins edit and accounts without a project read', () => {
-    expect(catalogRights({ ...nobody, isAdmin: true })).toEqual({ read: true, edit: true });
-    expect(catalogRights(nobody)).toEqual({ read: true, edit: false });
+    expect(catalogRights({ ...nobody, isAdmin: true })).toEqual({
+      read: true,
+      edit: true,
+      editServerFeatures: true,
+    });
+    expect(catalogRights(nobody)).toEqual({
+      read: true,
+      edit: false,
+      editServerFeatures: false,
+    });
   });
 
-  it('technicians get neither, whatever else they are', () => {
-    expect(catalogRights({ isAdmin: true, isTechnician: true, roles: ['lead'] })).toEqual({
+  it('the server team edits the server features only, also beside a role that edits nothing', () => {
+    const rights = { read: true, edit: false, editServerFeatures: true };
+    expect(catalogRights({ ...nobody, isServerTeam: true })).toEqual(rights);
+    expect(catalogRights({ ...nobody, isServerTeam: true, roles: ['tester'] })).toEqual(rights);
+    expect(catalogRights({ ...nobody, isServerTeam: true, roles: ['lead'] }).edit).toBe(true);
+  });
+
+  it('technicians get none, whatever else they are', () => {
+    expect(
+      catalogRights({ isAdmin: true, isTechnician: true, isServerTeam: true, roles: ['lead'] }),
+    ).toEqual({
       read: false,
       edit: false,
+      editServerFeatures: false,
     });
   });
 });

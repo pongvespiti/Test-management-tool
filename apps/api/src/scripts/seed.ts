@@ -524,6 +524,7 @@ async function seed(app: NestExpressApplication): Promise<void> {
     displayName: admin.displayName,
     isAdmin: true,
     isTechnician: false,
+    isServerTeam: false,
     mustChangePassword: false,
   };
   const projects = app.get(ProjectsService);

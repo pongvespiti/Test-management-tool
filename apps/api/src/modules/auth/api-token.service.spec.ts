@@ -40,12 +40,15 @@ describe('ApiTokenService', () => {
     });
 
     it('returns the user of a valid token, looked up by hash', async () => {
-      mock.db.apiToken.findUnique.mockResolvedValue({ ...tokenRow(), user: userRow() } as never);
+      mock.db.apiToken.findUnique.mockResolvedValue({
+        ...tokenRow(),
+        user: userRow({ isServerTeam: true }),
+      } as never);
       const user = await service.resolve('tmt_secret');
       expect(mock.db.apiToken.findUnique.mock.calls[0]![0].where).toEqual({
         tokenHash: sha256Hex('tmt_secret'),
       });
-      expect(user?.username).toBe('alice');
+      expect(user).toMatchObject({ username: 'alice', isServerTeam: true });
       expect(mock.db.apiToken.update).not.toHaveBeenCalled();
     });
 

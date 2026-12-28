@@ -34,6 +34,7 @@ export function authUser(overrides: Partial<AuthUser> = {}): AuthUser {
     displayName: 'Alice',
     isAdmin: false,
     isTechnician: false,
+    isServerTeam: false,
     mustChangePassword: false,
     ...overrides,
   };

@@ -8,6 +8,8 @@ export interface AuthUser {
   isAdmin: boolean;
   /** Lab technician: only routes marked `@TechnicianAllowed()`. */
   isTechnician: boolean;
+  /** Server team: edits the server features of the product catalog (`catalogRights`). */
+  isServerTeam: boolean;
   mustChangePassword: boolean;
 }
 

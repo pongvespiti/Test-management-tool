@@ -47,12 +47,13 @@ export const ProjectPermission = (permission: PermissionKey) =>
 const CATALOG_ROLES: Record<keyof CatalogRights, string> = {
   read: 'user',
   edit: 'catalog editor',
+  editServerFeatures: 'catalog editor or server team',
 };
 
 /**
  * Requires a right in the product catalog, which belongs to no project (see `catalogRights` in
  * @tmt/shared): everybody but technicians reads; admins and the leads and managers of any project
- * edit.
+ * edit, and the server team edits the server features.
  */
 export const CatalogPermission = (right: keyof CatalogRights) =>
   applyDecorators(
