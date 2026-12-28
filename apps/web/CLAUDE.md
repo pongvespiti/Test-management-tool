@@ -305,6 +305,26 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
     English when a column changes. 302 models, 1440 px, production build, 2026-12-28: a press in the strip
     38 ms (longest 57), the filter on 52 (58) and off 132 (136), a quick view 55 (66, the rows stayed the same), Clear all 145 (168).
 
+## Requests to change model data (round 7a)
+
+- `/catalog/approvals` in `features/catalog/approvals`: views `waiting|decided|mine` in the address, a
+  tester opens on My proposals. `?proposal=<id>` opens a request (link of the notifications, of Review
+  on the Classes tab); it stands above the list when the list does not hold it. Services:
+  `services/catalog-proposals.ts`; a mutation also refreshes `qk.catalog`.
+- Rights from the server: `useCanProposeCatalog()` (`me.catalog.propose`) sends, `useCanEditCatalog()`
+  decides. The menu count is asked only for those who decide.
+- "If you approve" comes from `proposalEffect` of `@tmt/shared`, the rule the API decides with. Do not
+  work out the effect in the web. After a 409 `use-decision.ts` takes the newest record, keeps what was
+  typed and waits for a second press.
+- `features/catalog/propose` = the dialog of a tester (Classes tab). An empty field means "not read". The
+  run list searches on the server (`ComboboxSelect` with `onSearch`).
+- Requests that wait stand under their class (`class-waiting-row.tsx`); an editor who records the same
+  class is asked first (`waiting-question.tsx`). Delete a class or model only by `canDelete`.
+- `senderHidden` means person, note and reason are hidden, not missing: say so
+  (`proposalPerson`, `proposalReason`, `ProposalAnswer`), never "Unknown" or a dash.
+- A table cell that holds a checkbox loses its right padding (`components/ui/table.tsx`); a cell with a
+  form in it needs `px-4!`.
+
 ## Focus after a dialog
 
 - `components/ui/restore-focus.tsx` gives the focus back for every Dialog, AlertDialog and Sheet: to
