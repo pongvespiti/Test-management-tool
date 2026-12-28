@@ -292,6 +292,9 @@ describe('panel of a server value', () => {
   it('has nothing to edit for a model without classes, and says so', async () => {
     const { user } = open({ auth: serverTeamAuth() });
     await table();
+    // A pencil only where there is something to change.
+    expect(cell('ACN**E').querySelector('.lucide-pencil')).toBeNull();
+    expect(cell('ACK**D').querySelector('.lucide-pencil')).not.toBeNull();
     await user.click(cell('ACN**E'));
     const panel = within(await screen.findByRole('dialog'));
     expect(panel.getByText('No classes yet')).toBeInTheDocument();

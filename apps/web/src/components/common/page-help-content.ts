@@ -699,7 +699,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Import from Excel reads the spec workbook and shows every change first. A model the last file did not have keeps its data and gets a flag.',
         'Retired models are hidden. Show them with + Filter › Retired models.',
       ],
-      note: 'Administrators and the leads and managers of any project can change the list. The server team changes only the server features, on the page of a model. Everybody else reads it.',
+      note: 'Administrators and the leads and managers of any project can change the list. The server team changes only the server features, on the page of a model or in Function support. Everybody else reads it.',
     },
     th: {
       about:
@@ -715,12 +715,13 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'นำเข้าจาก Excel อ่านไฟล์สเปคและแสดงทุกการเปลี่ยนแปลงก่อน รุ่นที่ไม่มีในไฟล์ล่าสุดยังเก็บข้อมูลไว้และมีเครื่องหมายบอก',
         'รุ่นที่เลิกใช้แล้วจะถูกซ่อนไว้ ดูได้ที่ + ตัวกรอง › รุ่นที่เลิกใช้แล้ว',
       ],
-      note: 'ผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์ใดก็ได้แก้รายการนี้ได้ ทีม Server แก้ได้เฉพาะฟีเจอร์ฝั่งเซิร์ฟเวอร์ ที่หน้าของแต่ละรุ่น คนอื่นอ่านได้อย่างเดียว',
+      note: 'ผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์ใดก็ได้แก้รายการนี้ได้ ทีม Server แก้ได้เฉพาะฟีเจอร์ฝั่งเซิร์ฟเวอร์ ที่หน้าของแต่ละรุ่นหรือหน้าการรองรับฟังก์ชัน คนอื่นอ่านได้อย่างเดียว',
     },
   },
   'catalog-functions': {
     en: {
-      about: 'Which unit functions each AC model has by its spec, all models in one table.',
+      about:
+        'Which unit functions each AC model has by its spec, and which features the server switches on for it, all models in one table.',
       steps: [
         'Choose Via app or Via remote to see that control path.',
         'Find models by code, Market or an SW/EEPROM ID, and functions by group or name.',
@@ -731,11 +732,14 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Tick two or more models and press Compare functions to see where their specs differ. Tick box of the heading = the models shown. Ticked models stay ticked while a filter hides them, and after Back or a reload.',
         'If you can edit the catalog: tick models and press Edit spec to give several of them the same values. Choose the functions and their new values, check each change before and after, untick what must stay, and save. If somebody else saved first, nothing is saved and you check again.',
         'Set app support, beside it, gives the ticked models one new plan: supported since a version, planned for a version, not planned or not set. The panel shows the effect on each model before you save, also on ticked models that a filter hides.',
+        'The columns From server come after the functions; View › Go to server columns takes you there. A value says since which app version the feature is on. + Filter › App version asks what is on in one version instead, and Market shows the values of these markets only. Press a value to see each class and market.',
+        'The server team, leads and managers change a server value in the panel of the cell, or for all ticked models with Set server feature.',
       ],
-      note: 'The values are what the spec says, not test results. Edit one model on its page.',
+      note: 'The function values are what the spec says, not test results. Edit one model on its page.',
     },
     th: {
-      about: 'แอร์แต่ละรุ่นรองรับฟังก์ชันอะไรตามสเปค ดูทุกรุ่นในตารางเดียว',
+      about:
+        'แอร์แต่ละรุ่นรองรับฟังก์ชันอะไรตามสเปค และเซิร์ฟเวอร์เปิดฟีเจอร์อะไรให้บ้าง ดูทุกรุ่นในตารางเดียว',
       steps: [
         'เลือก ผ่านแอป หรือ ผ่านรีโมต เพื่อดูช่องทางนั้น',
         'ค้นหารุ่นด้วยรหัส ตลาด หรือเลข SW/EEPROM และค้นหาฟังก์ชันด้วยกลุ่มหรือชื่อ',
@@ -746,8 +750,10 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ติ๊กเลือกตั้งแต่สองรุ่นแล้วกด เทียบฟังก์ชัน เพื่อดูว่าสเปคต่างกันตรงไหน ช่องติ๊กที่หัวตารางหมายถึงรุ่นที่แสดงอยู่ รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน กด Back หรือโหลดหน้าใหม่',
         'ถ้าแก้รายการรุ่นได้: ติ๊กเลือกรุ่นแล้วกด แก้ไขสเปค เพื่อกำหนดค่าเดียวกันให้หลายรุ่น เลือกฟังก์ชันและค่าใหม่ ตรวจค่าเดิมกับค่าใหม่ทีละรายการ เอาเครื่องหมายออกหน้าค่าที่ต้องการคงเดิม แล้วบันทึก ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและให้ตรวจอีกครั้ง',
         'ปุ่ม ตั้งการรองรับในแอป ที่อยู่ข้างกัน ตั้งแผนใหม่แผนเดียวให้ทุกรุ่นที่ติ๊กไว้ คือ รองรับตั้งแต่เวอร์ชันหนึ่ง มีแผนในเวอร์ชันหนึ่ง ไม่อยู่ในแผน หรือยังไม่ระบุ หน้าต่างแสดงผลกับแต่ละรุ่นก่อนบันทึก รวมรุ่นที่ติ๊กไว้แต่ตัวกรองซ่อนอยู่',
+        'คอลัมน์ จากเซิร์ฟเวอร์ อยู่ต่อจากฟังก์ชัน กด มุมมอง › ไปที่คอลัมน์เซิร์ฟเวอร์ เพื่อเลื่อนไปดู ค่าในช่องบอกว่าฟีเจอร์เปิดตั้งแต่แอปเวอร์ชันไหน ถ้าอยากรู้ว่าเวอร์ชันหนึ่งเปิดอะไรบ้าง ให้เลือกที่ + ตัวกรอง › แอปเวอร์ชัน ส่วนตัวกรองตลาดจะแสดงเฉพาะค่าของตลาดเหล่านั้น กดที่ค่าเพื่อดูแต่ละคลาสและตลาด',
+        'ทีม Server หัวหน้าทีม และผู้จัดการแก้ค่าได้ในหน้าต่างของช่องนั้น หรือตั้งให้ทุกรุ่นที่ติ๊กไว้ด้วย ตั้งฟีเจอร์ฝั่งเซิร์ฟเวอร์',
       ],
-      note: 'ค่าในตารางคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ทีละรุ่นได้ที่หน้ารุ่น',
+      note: 'ค่าของฟังก์ชันคือค่าตามสเปค ไม่ใช่ผลทดสอบ แก้ทีละรุ่นได้ที่หน้ารุ่น',
     },
   },
   'catalog-app-support': {

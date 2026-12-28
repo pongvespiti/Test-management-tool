@@ -35,6 +35,8 @@ export function MatrixServerCell({
   onOpen: () => void;
 }) {
   const t = useT();
+  // Without a class there is nothing to change; the press says so.
+  const editable = canEdit && cell.short.kind !== 'no_classes';
   const name = t('{model}, {cell}: {value}', {
     model: code,
     cell: t('{name} from server', { name: feature.name }),
@@ -58,11 +60,11 @@ export function MatrixServerCell({
       <span
         className={cn(
           'inline-flex items-center gap-1',
-          canEdit && 'rounded-lg border bg-card p-0.5 pr-1',
+          editable && 'rounded-lg border bg-card p-0.5 pr-1',
         )}
       >
         <ServerChip short={cell.short} tone={cell.summary.cellTone} />
-        {canEdit && <Pencil aria-hidden className="size-3.5 flex-none text-muted-foreground" />}
+        {editable && <Pencil aria-hidden className="size-3.5 flex-none text-muted-foreground" />}
       </span>
     </button>
   );
