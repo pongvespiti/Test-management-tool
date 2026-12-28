@@ -76,11 +76,13 @@ const defects = await d.api(s.page, 'GET', '/projects/1/defects'); // read-back 
 await s.close();
 ```
 
-Ready scripts (exit 0 only when every check passed):
+Ready scripts (exit 0 only when every check passed). Run `proof-safe-save.cjs` after any change to
+the unsent queue (`features/runs/unsent`), the bulk bar, sign-in or the result endpoints:
 
 ```bash
 node scripts/proof-log-defect.cjs en        # feature 2 end to end (writes data), also: th
 node scripts/smoke-features.cjs en          # features 1, 3, 4, 5, read-only, also: th
+node scripts/proof-safe-save.cjs            # safe saving of results (Thai UI, writes data, fresh launch)
 node scripts/drive.cjs shot lead en "/projects/1/runs/4?case=27" run-ao007 1440   # one-off screenshot
 node scripts/drive.cjs text lead en /projects/1/defects                              # page text
 node scripts/drive.cjs api  lead GET /projects/1/runs/4/cases                        # API as that user
@@ -137,15 +139,16 @@ sessions' processes may be listed; leave them). `next dev` can rewrite `apps/web
 
 ## Helpers
 
-| File                           | What it does                                                                       | Usage                                            |
-| ------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `scripts/env.sh`               | every setting with its default, shared by the others                               | `source scripts/env.sh` or `bash scripts/env.sh` |
-| `scripts/launch.sh`            | build if stale, scratch DB, migrate, seed, start API + web, wait until login works | `scripts/launch.sh`                              |
-| `scripts/doctor.sh`            | read-only health check                                                             | `scripts/doctor.sh`                              |
-| `scripts/stop.sh`              | stop our processes, keep evidence                                                  | `scripts/stop.sh [--drop-db]`                    |
-| `scripts/drive.cjs`            | Playwright library and small CLI                                                   | see Drive                                        |
-| `scripts/proof-log-defect.cjs` | feature 2 recipe as a script                                                       | `node scripts/proof-log-defect.cjs en\|th`       |
-| `scripts/smoke-features.cjs`   | features 1, 3, 4, 5 recipes as a read-only script                                  | `node scripts/smoke-features.cjs en\|th`         |
+| File                           | What it does                                                                       | Usage                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `scripts/env.sh`               | every setting with its default, shared by the others                               | `source scripts/env.sh` or `bash scripts/env.sh`  |
+| `scripts/launch.sh`            | build if stale, scratch DB, migrate, seed, start API + web, wait until login works | `scripts/launch.sh`                               |
+| `scripts/doctor.sh`            | read-only health check                                                             | `scripts/doctor.sh`                               |
+| `scripts/stop.sh`              | stop our processes, keep evidence                                                  | `scripts/stop.sh [--drop-db]`                     |
+| `scripts/drive.cjs`            | Playwright library and small CLI                                                   | see Drive                                         |
+| `scripts/proof-log-defect.cjs` | feature 2 recipe as a script                                                       | `node scripts/proof-log-defect.cjs en\|th`        |
+| `scripts/smoke-features.cjs`   | features 1, 3, 4, 5 recipes as a read-only script                                  | `node scripts/smoke-features.cjs en\|th`          |
+| `scripts/proof-safe-save.cjs`  | regression of saving results: keys, errors, offline, conflicts, sign-in, bulk      | `node scripts/proof-safe-save.cjs [scenario ...]` |
 
 Project rules for anything this skill writes: no company, real model or real person names (use Demo
 Lead, Phone A, ACU-01, AO-007), English text, no hex colours in app code.
