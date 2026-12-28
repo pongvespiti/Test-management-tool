@@ -354,3 +354,19 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - Reports › Release summary (first, default tab; `features/reports/release-summary-*.tsx`, `release-gate-panel.tsx`, `release-defects-chart.tsx`, `release-source-card.tsx`, `release-build-table.tsx`, pure helpers `release-summary-format.ts`): own toolbar (Release, Builds, Not counted from `values.defectStatuses`, Print / PDF via `window.print`, Excel via `downloadReleaseSummary`); URL params `release`, `builds`, `exclude` (`none` = count all). Gate criteria come from `ProjectDTO.releaseGate`, edited in `features/settings/release-gate-settings-card.tsx` (anchor `#release-gate`).
 
 Team page step 1 (2026-12-28, PENDING A37; a refused `?release=` shows `features/topics/release-gone.tsx` on Team and My work, ids from the URL go through `toId`): `features/topics/topic-tree.tsx` (shared with My work; cells in `topic-cells.tsx`, opened run in `run-sections.tsx`) always shows the real tester; in a person's list `counts` are labelled "Their cases" / "Your cases" (`own`) above "All cases" (`runCounts`), while state, due date and overdue are those of the whole run. Untested has its own column; the columns need 948 px and fit 1280 px beside the menu, so check Thai when one changes. "Unassigned" is always `runNeedsTester`: the filter number, the rows and the card come from `handOutOf` (`features/team/team-model.ts`); choosing it clears the person. `RunAction` shows Assign, Change or "Plan completed". `components/common/cut-text.tsx` (`CutText`): one line of text whose tooltip opens on hover and keyboard focus, only when it is really cut. Load per person: `features/reports/workload-runs.tsx`; the total row takes its runs from `TopicsDTO.openRuns`, never from the sum of the rows.
+
+## The unit of a run (round 7b)
+
+- `features/runs/unit/`; server state `services/run-unit.ts`. The run page shows it in the Environment
+  row (`RunEnvironment`): the closed row has class, label and state, the open one the box.
+- What a save does comes from `runUnitPlan` of `@tmt/shared` (through `unit-model.ts`), the function
+  the API runs. Do not decide it again: `link`, `join`, `request`, `ask`, `set_differs`.
+- One form (`use-unit-form.ts`, `unit-fields.tsx`) for the run page and the new run form. It never
+  chooses an answer for the tester: "What happened?" and Develop or Final start empty.
+- `[data-unit-box]` and `[data-unit-editor]` keep the keys of the run page (1, 2, 3, J, K, Ctrl+Enter)
+  away. After Save or Cancel the focus goes to the box, never to the page.
+- Texts say what is linked, never that function or server results count (round 8).
+- Runs in a sentence: `runNamesText` or `<RunNames>` (`features/catalog/run-names.tsx`); three names,
+  then "and n more". A run whose `place` is null has no link and no word about its plan.
+- A set that only runs still have has no period: use `UsedSet` (`features/catalog/used-set.ts`), whose
+  `id` is null then, in the correction dialogs.
