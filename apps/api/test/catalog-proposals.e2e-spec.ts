@@ -4,7 +4,7 @@ import type { CatalogIds, CatalogProposalWaitingDetails } from '@tmt/shared';
 import { lockSets } from '../src/modules/catalog/catalog.queries.js';
 import { isConstraintViolation, isUniqueViolation } from '../src/common/errors/prisma-errors.js';
 import { NO_ID } from './catalog-app-helpers.js';
-import { details, expectRefused, queued, statuses } from './catalog-helpers.js';
+import { details, expectRefused, queued } from './catalog-helpers.js';
 import {
   codes,
   HIDDEN,
@@ -310,8 +310,10 @@ describe('a class or model with a request', () => {
       post(body)(),
       c.as.lead.delete(`/catalog/classes/${empty.id}`),
     ]);
-    expect([[201, 409], [204, 404].toReversed()]).toContainEqual(replies.map((r) => r.status));
-    expect(statuses(...replies).at(-1)).toBeLessThan(500);
+    expect([
+      [201, 409],
+      [404, 204],
+    ]).toContainEqual(replies.map((r) => r.status));
   });
 });
 
