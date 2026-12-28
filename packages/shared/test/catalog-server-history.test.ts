@@ -73,12 +73,11 @@ describe('history of a server value', () => {
   });
 
   it('orders the lines by class, whatever order they were saved in', () => {
-    const off = { enabled: false, version: null };
     const lines = serverHistoryLines([
       value(60),
       value(35, 'TW'),
       value(25, '', { enabled: true, version: V117 }),
-      value(25, 'TW', off),
+      value(25, 'TW', { enabled: true, version: V117 }),
       value(20, '', null, 9),
     ]);
     // The features as they were saved; for each first the values for all markets.
