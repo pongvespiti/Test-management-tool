@@ -431,6 +431,12 @@ changes app support and gets 404 on the release.
     with the keyboard and every repeated button names its model; with 300 models a filter or quick view answers within
     200 ms on the test machine, measured and written down.
 
+    **Measured 2026-12-28** (production build, real API, Chromium, 300 models, from the click to the frame that shows the
+    new cards or rows, 1280x720 and 1440x900, the slower of the two): board quick view median 73 ms, max 95 ms; board
+    filter Gen or Market median 69 ms, max 80 ms; with every card of Supported open (300 cards) quick view median 140 ms,
+    max 158 ms, filter median 129 ms, max 146 ms, search median 111 ms, max 128 ms; AC models filter App support median
+    121 ms, max 146 ms; strip and Clear all median 129 ms, max 153 ms; quick view median 46 ms, max 52 ms.
+
 ### 5a, from the owner's answers
 
 24. A new planned date without a reason, or with blanks only, is refused and saves nothing of that edit, also on a
