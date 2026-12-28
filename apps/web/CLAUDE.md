@@ -163,7 +163,7 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
-## Product catalog (rounds 1 to 4)
+## Product catalog (rounds 1 to 5)
 
 - Routes `/catalog` (`catalog-page.tsx`), `/catalog/functions` (`function-support-page.tsx`) and
   `/catalog/<id>` with `?tab=classes|status|history`, no tab = Functions (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
@@ -227,7 +227,7 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
 - Discontinued (market) and Retired (TMT housekeeping) are different: `MarketStatusPill` and
   `RetiredPill`. Thai in `lib/i18n/th/catalog.ts` (`New|market`, `Added|history` …).
 - Ticked models of Function support (`use-model-selection.ts`, `matrix-selection-bar.tsx`): everybody
-  who may read can tick and compare, only editors see Edit spec. Kept in `sessionStorage` per user id.
+  who may read can tick and compare, only editors see Set app support and Edit spec. Kept in `sessionStorage` per user id.
 - Compare (round 4) in `features/catalog/compare`; no API route of its own, both pages read
   `useCatalogFunctionMatrix()`. The rules are in `@tmt/shared` (`groupByIndoorSw`, `compareSpecs`).
   - `/catalog/compare` (`compare-page.tsx`, `compare-units-*`): group and compare first, filter after,
@@ -273,6 +273,15 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
     shared with the panel of one model.
   - `useConfirmSupport()` takes a list. After a 409 the question becomes a notice with what changed
     (`confirmAction({ notice: true })`: one button, no Cancel).
+- App support elsewhere (round 5b): AC models has the column (`AppSupportPill`), the filter `?app=` (the
+  statuses of `/options` plus `CATALOG_APP_NOT_SET`) and the summary strip `catalog-summary.tsx`. The strip
+  counts everything in use (`catalogModelTotals`), so a press takes the place of all other filters
+  (`showOnly` of `use-catalog-url-state.ts`) and the list always has as many models as the number says. A
+  new filter goes into `NO_FILTERS` there and into `isFilteringCatalog`.
+  - Names of the four places: `APP_CHOICE_TEXTS` in `app-support-texts.ts`, for filter, strip and board.
+  - The table needs 940 px and fits 1280 px beside the menu, also with "1.0 is out, confirm support"; check
+    English when a column changes. 302 models, 1440 px, production build, 2026-12-28: a press in the strip
+    38 ms (longest 57), the filter on 52 (58) and off 132 (136), a quick view 55 (66), Clear all 145 (168).
 
 ## Focus after a dialog
 

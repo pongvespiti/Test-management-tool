@@ -30,7 +30,10 @@
   `20261226000000_catalog_change_point_values` (round 4b: only new enum values of the history) and
   `20261226010000_catalog_change_points` (`catalog_configurations.finalised_at|finalised_by_id` = change points reviewed, by a
   check only on a Final set; `catalog_change_points`, withdrawn with `withdrawn_at` and not deleted;
-  `catalog_change_point_functions` = function and control path, keeps the function from being deleted).
+  `catalog_change_point_functions` = function and control path, keeps the function from being deleted),
+  `20261227000000_catalog_app_support_values` (round 5: only new enum values of the history) and
+  `20261227010000_catalog_app_support` (`app_versions` with the unique `sort_key`; `catalog_app_supports`, at most one per
+  model, no row = Not set, a check ties status and version; `releases.app_version_id`). Round 5b added no migration.
 - JSON columns used for presentation data: `projects.device_table_settings`, `projects.release_gate`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`
