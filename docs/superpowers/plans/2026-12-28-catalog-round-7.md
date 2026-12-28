@@ -53,7 +53,7 @@ Nothing in this round says or implies that a function or server feature was test
 - `20261230010000_catalog_run_units`:
   - **`catalog_proposals`**: `kind` (`new_configuration`, `id_correction`), `origin` (`run` = a reading typed in a run, `classes` =
     sent from the Classes tab), `class_id` (`Restrict`), `configuration_id` (`Restrict`; the wrong set, only for a correction),
-    the four proposed IDs, `label`, `valid_from` (null for a correction), `note`, `status` (`waiting`, `approved`, `rejected`,
+    the four proposed IDs, `not_read` (the places the sender left empty), `label`, `valid_from` (null for a correction), `note`, `status` (`waiting`, `approved`, `rejected`,
     `withdrawn`), `created_by_id`, `created_at`, `updated_at`, `decided_by_id`, `decided_at`, `decision_note`.
     What was approved in the end: `decided_kind` and `decided_configuration_id` (`Restrict`). The proposed values are never overwritten.
     - Evidence: `run_id` and `run_project_id` (both `SetNull`) and copies made when it is sent: `evidence_no`, `run_code`,
@@ -92,6 +92,10 @@ unit shows. IDs are compared after `normalizeCatalogId`, at least one is needed.
 - An empty ID is **not read**. It is never a difference, never links a set by itself, and a correction never removes an
   ID because of it: in a correction the proposed value of an empty place is the recorded one. In a new set it stays Not
   recorded, and the approver sees "not read". The snapshot always keeps the empty place.
+- The request keeps which places were not read (`not_read`), so they are never shown as read, also after a correction filled them
+  from the record. When the approver changes a correction into a new set, they are empty again unless the approver types them.
+- **Joining:** an empty place is filled from the record before a reading is matched with a waiting correction, so the same partial reading joins
+  it. When another request with the same IDs was saved a moment earlier, the run joins that one; it is not an error.
 - A set that only another class uses is not known for this class, so it asks.
 - **Answers:** This unit has a new set = `new_configuration`. The recorded ID is wrong = `id_correction` of the current set. I
   typed it wrong = back to the field, nothing is saved.
@@ -126,6 +130,7 @@ The first line that fits; the run page and the plan warning use this one functio
 - Added to any linked state: "The set is now Final, but this run tested it as Develop. To test again, make a re-run." with
   Re-run, when the set is Final and `label` is Develop; and "Read as Final, corrected to Develop" when `label_read` is Final and
   `label` is Develop.
+- Places that were not read are left out of every comparison with the read IDs, here and in Corrections.
 - In a completed plan the state is shown without any action. Not recorded says nothing about linking it later.
 
 ### Requests
@@ -133,7 +138,7 @@ The first line that fits; the run page and the plan warning use this one functio
 - **One request per class and four IDs waits at a time.** Several with other IDs may wait for one class.
 - **From a reading:** the run belongs to the request (`run_configurations.proposal_id`). **From the Classes tab** the named run is only
   evidence: its reading, link and state do not change, whatever is decided. A run may join such a request later.
-- **A new reading** (Change) takes the run off its request. When the request has origin `run` and no run is left on it, it is
+- **A new reading** (Change) or Remove unit takes the run off its request. When the request has origin `run` and no run is left on it, it is
   withdrawn in the same transaction.
 - **Withdraw** is for the sender while it waits, with an optional reason. When a reading of another person has joined it is refused
   (409 `CATALOG_PROPOSAL_SHARED`): the sender can change the reading of the own run instead, or a lead rejects it.
@@ -147,15 +152,20 @@ Under the locks, with the kind, IDs, label, start and classes the approver sends
 
 1. The request still waits and its `updatedAt` is the one seen, else 409 `CATALOG_CHANGED` with who decided.
 2. The current period of the class is the one the approver saw (`currentPeriodId`), else 409 `CATALOG_CHANGED`. For a correction the
-   wrong set is still recorded for every named class. The approver can choose the other kind or reject.
-3. **The class uses or used a set with these IDs already** (typed or imported meanwhile, or the approver put a misread
-   ID right): only the runs are linked. No period, no label and no other class changes.
+   wrong set is still recorded for every named class, except in the last case of 3. After a reload the approver decides on what is
+   recorded now.
+3. **Nothing to write in the catalog:** a **new set** whose IDs the class uses or used already (typed or imported meanwhile, or the approver put
+   a misread ID right), or a **correction** whose IDs are those of the recorded set itself, or whose wrong set the class no longer has while
+   it has the right one. Only the runs of the request are linked. No period, no label and no other class changes.
 4. Else **new set:** `setClassConfiguration`. An earlier start than the current one is refused with `CATALOG_PERIOD_OVERLAP`, as when
    typing it; the message names the period, and the approver changes the date. A retired class or model is refused
    (`CATALOG_CLASS_RETIRED`); reject it or restore the class.
-5. Or **correction:** `correctClassConfigurations` for the class of the request and those the approver ticked, retired ones too.
+5. Or **correction**, also when the right IDs are those of a previous set of the class: `correctClassConfigurations` for the class of the request and those the approver ticked, retired ones too.
 6. Every run of the request gets the set and its label. Its snapshot stays.
 
+- **The label never refuses an approval.** The shared functions answer `CATALOG_SET_LABEL` when the label given is not the one an existing set
+  has. So the approval gives them the label that the set really has or, for a correction, `correctedLabel`. The label asked for stays on
+  the request and in `label_read`. It is used only for a new set whose IDs do not exist yet.
 - **An existing Develop set keeps its label** (3.6), also when the request says Final. The page says so before the press, and after
   it offers "Change to Final". An existing Final set stays Final when the request says Develop.
 - **A rejection** needs a reason. The record does not change. Rejecting is possible in every case above.
@@ -166,7 +176,8 @@ Under the locks, with the kind, IDs, label, start and classes the approver sends
 
 - `correctClassConfigurations` also moves the links of all runs, in any project and also of completed plans, whose class is one of the
   chosen classes and whose set is the wrong one. It sets `corrected_by_id` and `corrected_at`, and clears both when the link is back at
-  the IDs as read. This is inside the shared function, so a direct correction, an approval and the correction in an Excel import do the same.
+  the IDs as read. This is inside the shared function, so a direct correction, an approval and the correction in an Excel import
+  (`catalog-import-classes.ts` calls it) do the same.
 - A class that is not ticked keeps its record and its runs.
 - `linkWhenUnused` counts run links as well as periods: a set that a run is still linked to is not marked as corrected away.
 - IDs that were corrected away and are read again for real can be requested again; approval clears the mark (as today).
@@ -177,21 +188,22 @@ Under the locks, with the kind, IDs, label, start and classes the approver sends
 
 - **Labels** are recognised by meaning, with the letters and digits of the label in lower case:
 
-  | Value          | Labels, with and without the word ID                                                        |
-  | -------------- | ------------------------------------------------------------------------------------------- |
-  | Class code     | Unit model                                                                                  |
-  | SW indoor      | SW, SW indoor, SW IND, Software, Software indoor; a label without a side is indoor          |
-  | SW outdoor     | SW outdoor, SW OD, SW ODU, Software outdoor, Software OD                                    |
-  | EEPROM indoor  | EEPROM, EEPROM indoor, EEPROM IND; the spellings EPROM and EPPROM that the import knows too |
-  | EEPROM outdoor | EEPROM outdoor, EEPROM OD, EEPROM ODU; the same spellings                                   |
+  | Value          | Labels; those with a side also with the word ID                                                        |
+  | -------------- | ------------------------------------------------------------------------------------------------------ |
+  | Class code     | Unit model                                                                                             |
+  | SW indoor      | SW ID, SW indoor, SW IND, Software ID, Software indoor; an ID without a side is indoor                 |
+  | SW outdoor     | SW outdoor, SW OD, SW ODU, Software outdoor, Software OD                                               |
+  | EEPROM indoor  | EEPROM, EEPROM ID, EEPROM indoor, EEPROM IND; the spellings EPROM and EPPROM that the import knows too |
+  | EEPROM outdoor | EEPROM outdoor, EEPROM OD, EEPROM ODU; the same spellings                                              |
 
-  FW version, Adapter and everything else is never touched. `packages/excel/src/import/synonyms.ts` only says that a
+  "SW" or "Software" alone, FW version, Adapter and everything else is never touched, as it can mean the phone or the adapter. `packages/excel/src/import/synonyms.ts` only says that a
   label is an environment label, not which value it is, so this list is new and stands in `packages/shared`.
 
 - **Filled** only when a reading is saved in an open plan, with the values as read, and only in rows that exist and are empty.
   No row is added. The values go through `DimensionsService.canonicalize` like typed ones.
 - **Replaced** only when the value is what the previous reading of this run, or the reading of the run it was copied from, had for
   that place. Otherwise a copied run would print the old IDs beside a new reading.
+- Both rules compare IDs after `normalizeCatalogId` and the class code as the library spells it, so another spelling is not another value.
 - **Any other text stays.** Where it differs from the reading the page says "Environment says SW-4119, the unit was read as SW-4120."
   It is a warning, never a stop, and is not printed.
 - Approval, rejection, correction, Back to Develop and Change to Final never touch the environment. Neither do they touch signatures.
@@ -325,11 +337,11 @@ Class, model and set names, IDs, run codes and labels are not translated.
   another project "Tested in another project: the project, plan and run page are not shown."
 - **If you approve** lists only what is true now, from one shared function (`proposalEffect`): the record is corrected or the new set starts
   on a date and the recorded one becomes the previous set; which other classes use the wrong set and that they stay unless ticked; which runs
-  are linked or moved and that they keep the IDs as read; "The class has this set already. Only the run is linked."; "The set
+  are linked or moved and that they keep the IDs as read; "The class has this set already. Only the run is linked.", or without a run "Nothing changes."; "The set
   stays Develop."
 - **Your decision:** What happened (both kinds), Reason ("required when you reject"), Edit before approving, Reject, Approve. Without
   `edit` this part is not there.
-- **Edit before approving** has no picture. It opens the four IDs, label, start date and, for a correction, the other classes in the same
+- **Edit before approving** has no picture. It opens the four IDs, for a new set the start date and, when its IDs do not exist yet, the label, and for a correction, the other classes in the same
   row, with `IdFields`, `StartField` and `OtherClassesField` of the set dialogs. The effect follows what is typed. The request keeps
   showing what was sent.
 - A 409 keeps the typed reason and edits, shows who changed what (`ChangedNotice`), and works out the effect again.
@@ -360,6 +372,8 @@ Class, model and set names, IDs, run codes and labels are not translated.
 - A set chosen from the list without typing gives its four IDs as the reading.
 - **One transaction:** run, link, environment and request, or nothing. Order: `lockEditablePlan`, the run and its cases, then at the
   end `lockSets` and `lockClasses`. No catalog change locks a plan or writes `test_runs`, so the two cannot wait for each other.
+- **Deleting a run or a plan** changes `run_configurations` and, through `SetNull`, `catalog_proposals`. So `remove` in `runs.service.ts` and
+  `plans.service.ts` takes `lockSets` after the plan lock and before the delete, or it could deadlock with an approval.
 - A completed plan answers `PLAN_LOCKED` to `PUT` and `DELETE`. A stale `linkedAt` is 409 `RUN_UNIT_CHANGED` with the new state.
 - A retired class or model cannot be newly chosen (422). A run that has it already may confirm its known sets; other IDs are
   refused with the same code. A discontinued one is offered with its status.
@@ -412,7 +426,7 @@ Class, model and set names, IDs, run codes and labels are not translated.
 | Route                                                                                                                                                   | Right |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | `GET /catalog/compare`: for each class in use the earlier tests of its current set, newest first, else the newest one of a previous set, all masked     | read  |
-| `GET /catalog/models/:modelId/runs`: the runs that name a class of the model, with class and state, masked                                              | read  |
+| `GET /catalog/models/:modelId/runs`: the runs that name a class of the model, with class and state of the unit (never of the cases), masked             | read  |
 | `GET /catalog/models` gets `waiting` (number of waiting requests) and `GET /catalog/models/:id` gets `runCount` and, for each period, its earlier tests | read  |
 
 - The grouping stays in the web with `groupByIndoorSw` and the matrix it reads today. Only the tests come from the new route,
@@ -470,8 +484,8 @@ Server team is an account with only the flag. "no" on a project route is the ans
    run does not change, before or after the decision.
 4. Approve each kind; change the kind, an ID, the label, the start; tick a second class. The request still shows what was sent, and the
    history shows what was saved, by whom, with its run.
-5. Approving a request that says Final on an existing Develop set does not change its label; the page said so before and offers Change to Final after.
-6. The set was typed or imported meanwhile: approval only links and writes no period. The class got another set meanwhile: 409, then
+5. Approving a request that says Final on an existing Develop set succeeds and does not change its label; the page said so before and offers Change to Final after.
+6. The set was typed or imported meanwhile: approval only links and writes no period. A correction to the IDs of a previous set does correct the record. The class got another set meanwhile: 409, then
    approve or reject. A start before the current one is refused, names the period, and passes after the date is changed.
    A retired class refuses a new set and can be rejected.
 7. Two leads decide at once: one wins, the other sees who. A rejection without a reason is refused. The sender withdraws; another tester cannot.
@@ -486,7 +500,7 @@ Server team is an account with only the flag. "no" on a project route is the ans
 
 ### 7b
 
-13. Every line of the matching table has a test, with an ID not read, an ID the record lacks, a set of another class, a previous set, a class without
+13. Every line of the matching table has a test, with an ID not read (two equal partial readings join, and show no false difference after approval), an ID the record lacks, a set of another class, a previous set, a class without
     IDs and a corrected-away set. An empty place never removes a recorded ID.
 14. A run with other IDs asks why. Both answers create one waiting request of the matching kind; "I typed it wrong" saves nothing. Run, link, environment
     and request are saved together or not at all. Two new runs with the same class and IDs at once join one request.
@@ -510,7 +524,7 @@ Server team is an account with only the flag. "no" on a project route is the ans
 23. A completed plan refuses every change of a unit and shows no action. Completing names the runs of acceptance 18 and 19, and can go on. A plan where no run has a unit
     completes with the question of today.
 24. Old and new runs without a unit look and work as before, on the run page, in the lists, copy, re-run, JUnit import and Excel import. A viewer sees the unit without actions.
-25. Saving a unit while a lead approves, corrects, retires or imports the same class gives a clear answer, never a 500 or a deadlock.
+25. Saving a unit, or deleting its run or plan, while a lead approves, corrects, retires or imports the same class gives a clear answer, never a 500 or a deadlock.
 
 ### 7c
 
@@ -535,7 +549,7 @@ Server team is an account with only the flag. "no" on a project route is the ans
 2. **A lead who reads other IDs in a run also sends a request** and may approve it at once, instead of a second, silent way to change the record.
 3. **An ID left empty means "not read".** It never links a set by itself and never removes a recorded ID.
 4. **The evidence number is that of the run**, so one run has one number everywhere. The plan spoke of the id of each row.
-5. **SW ID or EEPROM ID without a side means indoor** when the environment is filled, as in the workbook.
+5. **SW ID or EEPROM ID without a side means indoor** when the environment is filled, as in the workbook. A label "Software" alone is not filled.
 6. **A copied SW/EEPROM text is replaced** when the new unit is confirmed, if it is exactly the old reading. Typed text is never replaced.
 7. **A re-run without the environment copies no unit.**
 8. **A run can join the request of somebody else.** That person then cannot withdraw it alone.
