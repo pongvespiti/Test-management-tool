@@ -1,8 +1,8 @@
 'use client';
 
-import { addYears, format, isValid, parseISO } from 'date-fns';
+import { addYears, format, isValid, max as latest, parseISO } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
-import { useState, type Ref } from 'react';
+import { useState, type ComponentProps, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -10,6 +10,7 @@ import { dateFnsLocale } from '@/lib/date-format';
 import { formatDate } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useDateYearsAhead } from '@/services/options';
 import { ClearButton } from './clear-button';
 
 /** `YYYY-MM-DD` ↔ Date (local calendar day, no time zone shift). */
@@ -22,9 +23,6 @@ export function parseDateOnly(value: string | null | undefined): Date | undefine
 export function toDateOnly(date: Date | undefined): string | null {
   return date ? format(date, 'yyyy-MM-dd') : null;
 }
-
-/** Without `max` the calendar goes this far; on its own it would stop at the end of this year. */
-const YEARS_AHEAD = 10;
 
 interface DateInputProps {
   /** `YYYY-MM-DD` or null. */
@@ -65,9 +63,7 @@ export function DateInput({
   ...aria
 }: DateInputProps) {
   const t = useT();
-  const { locale } = useLocale();
   const [open, setOpen] = useState(false);
-  const [farthest] = useState(() => addYears(new Date(), YEARS_AHEAD));
   const selected = parseDateOnly(value);
   const first = parseDateOnly(min);
   const last = parseDateOnly(max);
@@ -94,15 +90,10 @@ export function DateInput({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
+          <DateCalendar
             selected={selected}
-            defaultMonth={selected ?? last}
-            startMonth={first}
-            endMonth={last ?? farthest}
-            disabled={[...(first ? [{ before: first }] : []), ...(last ? [{ after: last }] : [])]}
-            captionLayout="dropdown"
-            locale={dateFnsLocale(locale)}
+            first={first}
+            last={last}
             onSelect={(date) => {
               onChange(toDateOnly(date));
               setOpen(false);
@@ -118,5 +109,45 @@ export function DateInput({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * The calendar of an open field. Without a last day it ends as many years ahead as the server says;
+ * until that is known (or when it cannot be read) there is no year list, and the arrows go on
+ * without an end, so every day can still be reached.
+ */
+function DateCalendar({
+  selected,
+  first,
+  last,
+  onSelect,
+}: {
+  selected: Date | undefined;
+  first: Date | undefined;
+  last: Date | undefined;
+  onSelect: (date: Date | undefined) => void;
+}) {
+  const { locale } = useLocale();
+  const yearsAhead = useDateYearsAhead();
+  const [today] = useState(() => new Date());
+  const farthest =
+    yearsAhead === undefined
+      ? undefined
+      : latest([addYears(today, yearsAhead), ...(selected ? [selected] : [])]);
+  const end = last ?? farthest;
+  const caption: ComponentProps<typeof Calendar>['captionLayout'] = end ? 'dropdown' : 'label';
+  return (
+    <Calendar
+      mode="single"
+      selected={selected}
+      defaultMonth={selected ?? last}
+      startMonth={first}
+      endMonth={end}
+      disabled={[...(first ? [{ before: first }] : []), ...(last ? [{ after: last }] : [])]}
+      captionLayout={caption}
+      locale={dateFnsLocale(locale)}
+      onSelect={onSelect}
+    />
   );
 }

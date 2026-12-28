@@ -160,7 +160,7 @@ export function CommentsPanel({
                   <ArrowRight />
                 </>
               ) : (
-                t('Comment')
+                t('Comment|send')
               )}
             </Button>
           </div>

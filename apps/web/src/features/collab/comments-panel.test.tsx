@@ -124,4 +124,12 @@ describe('CommentsPanel', () => {
     expect(screen.queryByText('Case author')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comment' })).toBeInTheDocument();
   });
+
+  it('says "send the comment" on the button in Thai, not the noun', async () => {
+    window.localStorage.setItem('tmt.locale', 'th');
+    mockApi(handlers([]));
+    renderWithProviders(panel, { project: makeProject({ myRole: 'tester' }) });
+    expect(await screen.findByRole('button', { name: 'ส่งความคิดเห็น' })).toBeInTheDocument();
+    window.localStorage.clear();
+  });
 });
