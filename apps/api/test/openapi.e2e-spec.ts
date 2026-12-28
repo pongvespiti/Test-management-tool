@@ -79,6 +79,7 @@ describe('OpenAPI document', () => {
       'lead',
       'admin',
       'catalog editor', // the product catalog belongs to no project
+      'catalog editor or server team',
     ];
     for (const { key, op } of operations) {
       expect([key, op.summary]).toEqual([key, ROUTE_DOCS[key]!.summary]);

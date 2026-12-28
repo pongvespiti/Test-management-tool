@@ -22,6 +22,8 @@ const MEDIA: Record<NonNullable<RouteDoc['produces']> | 'json', string> = {
 const FORBIDDEN_NOTE: Record<string, string> = {
   admin: 'System administrators only',
   'catalog editor': 'Needs an administrator, or a lead or manager of any project',
+  'catalog editor or server team':
+    'Needs an administrator, a lead or manager of any project, or the server team',
 };
 
 /** `GET /api/v1/x` — the key of `ROUTE_DOCS`. */

@@ -131,6 +131,7 @@ describe('names and order', () => {
       note: null,
       supportedModels: 0,
       plannedModels: 0,
+      serverModels: 0,
       releases: 0,
       used: false,
       updatedAt: expect.any(String),
@@ -448,6 +449,7 @@ describe('delete', () => {
     expect(details(res)).toEqual({
       count: 1,
       models: [{ id: retiredModel.id, code: 'DEL**A', retired: true }],
+      serverModels: [],
       releases: 0,
     });
 
@@ -465,7 +467,12 @@ describe('delete', () => {
       409,
       'CATALOG_IN_USE',
     );
-    expect(details(byRelease)).toEqual({ count: 1, models: [], releases: 1 });
+    expect(details(byRelease)).toEqual({
+      count: 1,
+      models: [],
+      serverModels: [],
+      releases: 1,
+    });
   });
 
   it('deletes an unused retired version; histories keep the name of their time', async () => {

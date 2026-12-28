@@ -27,7 +27,7 @@ import {
   type ServerCatalog,
   type ServerModel,
 } from './catalog-server-helpers.js';
-import { createUser, errorCode, expectBody, login, type Client } from './helpers.js';
+import { API, createUser, errorCode, expectBody, login, type Client } from './helpers.js';
 
 let c: ServerCatalog;
 
@@ -131,6 +131,17 @@ describe('rights', () => {
       'post server-features/{featureId}/retire',
       'put server-enablements',
     ]);
+  });
+
+  it('the API reference says who may write', async () => {
+    type Op = { responses: Record<string, { description: string }> };
+    const doc = expectBody<{ paths: Record<string, Record<string, Op>> }>(
+      await c.as.admin.get('/openapi.json'),
+      200,
+    );
+    expect(doc.paths[`${API}${VALUES}`]!.put!.responses['403']!.description).toBe(
+      'Needs an administrator, a lead or manager of any project, or the server team',
+    );
   });
 
   const reads = async (a: Sender, status: number, code?: string) => {
