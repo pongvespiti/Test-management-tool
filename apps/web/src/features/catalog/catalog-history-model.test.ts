@@ -135,6 +135,13 @@ describe('history wording', () => {
       expect(setHistoryValues(unknown, 'after', t)?.start).toBe('Start not known');
     });
 
+    it('names a set recorded as an earlier one and shows where it ends', () => {
+      const earlier = { ...set, validTo: '2026-12-20' };
+      const entry = classEntry({ action: 'recorded', before: null, after: earlier });
+      expect(historyAction(entry, t)).toBe('Earlier SW/EEPROM set recorded');
+      expect(setHistoryValues(entry, 'after', t)?.start).toBe('Dec 8, 2026 to Dec 20, 2026');
+    });
+
     it('shows only what a correction changed', () => {
       const id = corrected({ eepromIndoor: 'EE-2241' });
       expect(historyAction(id, t)).toBe('ID corrected');

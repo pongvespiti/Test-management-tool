@@ -10,7 +10,7 @@ import { typedIds } from '../set-form-model';
 import { useCanEditCatalog } from '../use-catalog-rights';
 import { ApprovalEffect } from './approval-effect';
 import { DecisionForm } from './decision-form';
-import { decisionEffect, decisionValues, kindOf, startsTooEarly } from './decision-model';
+import { decisionEffect, decisionValues, kindOf } from './decision-model';
 import { RequestDetails } from './evidence-details';
 import { ProposalResult } from './proposal-result';
 import { useDecision, type AskFirst } from './use-decision';
@@ -68,7 +68,7 @@ function WaitingDecision({
 }) {
   const t = useT();
   const decision = useDecision({ opened, askRef, onDecided });
-  const { effect, seen, tooEarly, isRetired } = decision;
+  const { effect, seen, isRetired } = decision;
   return (
     <Parts>
       <RequestDetails proposal={seen} />
@@ -78,7 +78,6 @@ function WaitingDecision({
           effect={effect}
           ids={typedIds(decision.values)}
           seen={seen}
-          tooEarly={tooEarly}
           isRetired={isRetired}
         />
       </>
@@ -102,7 +101,6 @@ function WaitingToRead({ proposal }: { proposal: CatalogProposalDetailDTO }) {
           effect={effect}
           ids={typedIds(values)}
           seen={proposal}
-          tooEarly={startsTooEarly(proposal, effect)}
           isRetired={proposal.class.retired && effect.step === 'record'}
         />
       </>

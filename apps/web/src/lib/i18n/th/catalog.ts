@@ -325,6 +325,8 @@ export const TH_CATALOG: Readonly<Record<string, string>> = {
   'No changes yet': 'ยังไม่มีการแก้ไข',
 
   'SW/EEPROM set recorded': 'บันทึกชุด SW/EEPROM',
+  'Earlier SW/EEPROM set recorded': 'บันทึกชุด SW/EEPROM ก่อนหน้า',
+  '{from} to {to}|set': '{from} ถึง {to}',
   'ID corrected': 'แก้เลขที่ผิด',
   'Start date corrected': 'แก้วันเริ่ม',
   'Reason in each change': 'เหตุผลอยู่ในแต่ละรายการ',

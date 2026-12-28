@@ -79,10 +79,15 @@ export const TH_CATALOG_PROPOSALS: Readonly<Record<string, string>> = {
     '{id} บันทึกไว้ในวันเดียวกันและจะถูกแทนที่',
   'This unit was read before the recorded set started ({date}).':
     'เครื่องนี้อ่านเลขก่อนวันที่ชุดที่บันทึกไว้เริ่มใช้ ({date})',
-  'If you approve it with a later start, its set becomes the current one.':
-    'ถ้าอนุมัติโดยให้เริ่มหลังจากนั้น ชุดนี้จะเป็นชุดปัจจุบัน',
-  'The start {start} is before the start of the recorded set ({date}), so it cannot be approved like this. Choose a later start under Edit before approving, or reject the request.':
-    'วันเริ่ม {start} อยู่ก่อนวันเริ่มของชุดที่บันทึกไว้ ({date}) จึงยังอนุมัติไม่ได้ เลือกวันเริ่มที่หลังจากนั้นใน แก้ไขก่อนอนุมัติ หรือปฏิเสธคำขอ',
+  'With this start its set becomes the current one.': 'ด้วยวันเริ่มนี้ ชุดนี้จะเป็นชุดปัจจุบัน',
+  '{code} gets this as an earlier set, used from {from} to {to}.':
+    '{code} จะได้ชุดนี้เป็นชุดก่อนหน้า ใช้ตั้งแต่ {from} ถึง {to}',
+  'The set recorded now stays the current one.': 'ชุดที่บันทึกไว้ตอนนี้ยังเป็นชุดปัจจุบัน',
+  '{id} then ends on {date}.': '{id} จะสิ้นสุดในวันที่ {date}',
+  'The start {start} is before the start of the recorded set ({date}). An earlier set is saved only when the unit was read between its start and the next recorded start. Change the start under Edit before approving, or reject the request.':
+    'วันเริ่ม {start} อยู่ก่อนวันเริ่มของชุดที่บันทึกไว้ ({date}) ระบบบันทึกเป็นชุดก่อนหน้าได้เฉพาะเมื่ออ่านเลขจากเครื่องในช่วงตั้งแต่วันเริ่มนั้นจนถึงวันเริ่มของชุดถัดไป เปลี่ยนวันเริ่มใน แก้ไขก่อนอนุมัติ หรือปฏิเสธคำขอ',
+  'Another set already starts on {start}, so the order of the two is not known. Choose another start under Edit before approving, or reject the request.':
+    'มีชุดอื่นเริ่มในวันที่ {start} อยู่แล้ว จึงไม่ทราบว่าชุดไหนมาก่อน เลือกวันเริ่มอื่นใน แก้ไขก่อนอนุมัติ หรือปฏิเสธคำขอ',
   'The class has this set already.': 'คลาสนี้มีชุดนี้แล้ว',
   'Nothing changes.': 'ไม่มีอะไรเปลี่ยน',
   'The set stays {label}.': 'ชุดนี้ยังเป็น {label}',

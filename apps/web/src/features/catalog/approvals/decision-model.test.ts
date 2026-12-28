@@ -16,10 +16,10 @@ import {
   approvalErrors,
   decisionEffect,
   decisionValues,
+  earliestStartOf,
   isDecisionTyped,
   kindOf,
   rejectionErrors,
-  startsTooEarly,
   valuesFor,
 } from './decision-model';
 
@@ -41,8 +41,7 @@ const textsOf = (
   values = decisionValues(seen, kind),
 ) => {
   const effect = decisionEffect(seen, kind, values, seen.existingSet);
-  const tooEarly = startsTooEarly(seen, effect);
-  return effectLines(effect, { seen, ids: typedIds(values), tooEarly, isRetired: false }, say).map(
+  return effectLines(effect, { seen, ids: typedIds(values), isRetired: false }, say).map(
     (l) => l.text,
   );
 };
@@ -140,17 +139,58 @@ describe('what an approval does', () => {
     );
   });
 
-  it('warns when the unit was read before the recorded set started', () => {
-    const texts = textsOf(nextAfter('2026-12-21'));
-    expect(texts[0]).toMatch(/was read before the recorded set started \(Dec 21, 2026\)/);
-    expect(texts[1]).toMatch(/so it cannot be approved like this/);
-    expect(texts).toHaveLength(2);
-    const later = {
-      ...decisionValues(nextAfter('2026-12-20'), 'new_configuration'),
-      start: '2026-12-21',
+  /** The new set starts and was read on Dec 19; the recorded one starts on `validFrom`. */
+  const readOnThe19th = (validFrom: string) => nextAfter(validFrom);
+  const startingOn = (seen: typeof first, start: string) => ({
+    ...decisionValues(seen, 'new_configuration'),
+    start,
+  });
+
+  it('saves a set read before the recorded one started as an earlier set', () => {
+    const seen = readOnThe19th('2026-12-21');
+    expect(textsOf(seen)).toEqual([
+      'ACU60X gets this as an earlier set, used from Dec 19, 2026 to Dec 21, 2026.',
+      'The set recorded now stays the current one.',
+      'Its label is Develop.',
+    ]);
+    const after = {
+      ...seen,
+      periods: [
+        { ...seen.periods[0]!, validFrom: '2026-12-21' },
+        {
+          id: 699,
+          validFrom: '2026-12-01',
+          validTo: '2026-12-21',
+          set: makeSet({ id: 60, swIndoor: 'SW-4000' }),
+        },
+      ],
     };
-    expect(textsOf(nextAfter('2026-12-20'), 'new_configuration', later)).toContain(
-      'ACU60X uses the new set from Dec 21, 2026.',
+    expect(textsOf(after)).toContain('SW-4000 then ends on Dec 19, 2026.');
+    expect(earliestStartOf(seen)).toBeUndefined();
+  });
+
+  it('makes it current with a later start, and says so', () => {
+    const seen = readOnThe19th('2026-12-20');
+    const texts = textsOf(seen, 'new_configuration', startingOn(seen, '2026-12-22'));
+    expect(texts[0]).toMatch(/read before the recorded set started \(Dec 20, 2026\)\. With this/);
+    expect(texts).toContain('ACU60X uses the new set from Dec 22, 2026.');
+  });
+
+  it('refuses an earlier start when the unit was not read then, or the order is not known', () => {
+    const seen = readOnThe19th('2026-12-01');
+    expect(earliestStartOf(seen)).toBe('2026-12-01');
+    const texts = textsOf(seen, 'new_configuration', startingOn(seen, '2026-11-20'));
+    expect(texts).toHaveLength(1);
+    expect(texts[0]).toMatch(/An earlier set is saved only when the unit was read/);
+    const two = {
+      ...seen,
+      periods: [
+        seen.periods[0]!,
+        { ...seen.periods[0]!, id: 699, validFrom: '2026-11-10', validTo: '2026-12-01' },
+      ],
+    };
+    expect(textsOf(two, 'new_configuration', startingOn(two, '2026-11-10'))[0]).toMatch(
+      /the order of the two is not known/,
     );
   });
 

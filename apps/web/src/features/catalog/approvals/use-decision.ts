@@ -31,7 +31,6 @@ import {
   reasonMissing,
   rejectionBody,
   rejectionErrors,
-  startsTooEarly,
   valuesFor,
 } from './decision-model';
 
@@ -170,8 +169,6 @@ export function useDecision({
     chooseKind,
     values,
     effect,
-    /** The recorded set started on this day, later than the start asked for. */
-    tooEarly: startsTooEarly(seen, effect),
     /** The class is retired, so it gets no new set. */
     isRetired,
     /** The IDs have a set with its own label already, so none is asked. */

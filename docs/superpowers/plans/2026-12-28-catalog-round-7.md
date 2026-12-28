@@ -186,11 +186,11 @@ Under the locks, with the kind, IDs, label, start and classes the approver sends
 3. **Nothing to write in the catalog:** a **new set** whose IDs the class uses or used already (typed or imported meanwhile, or the approver put
    a misread ID right), or a **correction** whose IDs are those of the recorded set itself, or whose wrong set the class no longer uses while
    it uses the right one. Only the runs of the request are linked. No period, no label and no other class changes.
-4. Else **new set:** `setClassConfiguration`. An earlier start than the current one is refused with `CATALOG_PERIOD_OVERLAP`, as when
-   typing it; the message names the period, and the approver changes the date or rejects. When the test date is before the start of the recorded set, the page
-   says so before the press: "This unit was read before the recorded set started (Dec 10). If you approve it with a later start, its set becomes the
-   current one." A retired class or model is refused
-   (`CATALOG_CLASS_RETIRED`); reject it or restore the class.
+4. Else **new set:** `setClassConfiguration`. A start before that of the current set saves the set as an **earlier, closed one** when the unit
+   was read in that time (changed 2026-12-29, point 16). Otherwise it is refused with `CATALOG_PERIOD_OVERLAP`, as when typing it; the
+   approver changes the date or rejects. When the test date is before the start of the recorded set and the chosen start is not, the page
+   says so before the press: "This unit was read before the recorded set started (Dec 10). With this start its set becomes the current one."
+   A retired class or model is refused (`CATALOG_CLASS_RETIRED`); reject it or restore the class.
 5. Or **correction**, also when the right IDs are those of a previous set of the class: `correctClassConfigurations` for the class of the request and those the approver ticked, retired ones too.
 6. Every run of the request gets the set and its label. Its snapshot stays.
 
@@ -673,9 +673,17 @@ Server team is an account with only the flag. "no" on a project route is the ans
 13. **"Test build"** is worked out from the release day of the app version, and changing the version of a release later changes what Compare shows.
 14. **A request keeps its class from being deleted for good**, also after it was rejected, because it is part of the history.
 15. **Edit before approving** has no picture; it reuses the fields of Correct an ID. A picture can be made first if he wants one.
-16. **An older test cannot be added behind a newer set.** When a unit was read before the start of the recorded set, the approver chooses a later start or
-    rejects, as plan section 11 says; the page warns that the older set would become the current one. Recommended for later: let an approval
-    add it as an earlier period that is already closed. It is an addition; nothing built here has to change.
+16. **A set read before the recorded set started is added behind it** (owner approved 2026-12-28, built 2026-12-29; it replaces the first
+    text of this point). The shared rule `earlierCatalogPeriod` decides, `proposalEffect` and the API follow it. With a start before that of
+    the current set the approval writes a closed period from that start to the next recorded start; a period that reached over it now ends
+    there. The current period, and what Compare groups by, do not change. Only approvals do this: a typed or imported start before the
+    current one is refused as before. Defaults taken:
+    - It needs a test date inside the new period. No test date, or one outside it, is refused: the order is not known.
+    - A start on the day another closed set starts is refused (the order of the two is not known). The same day as the current set keeps
+      the rule of section 11 of the plan: it replaces the current set.
+    - When the start of the current set is not known, nobody can say the unit was read before it: a dated reading becomes the current
+      set, as before.
+    - IDs the class uses or used already change nothing, as in rule 3; no neighbour period is moved.
 17. **A correction read in a run needs a reason.** The note of the tester counts; when it is empty, the approver types one. Picture 9 asks for a
     reason only when rejecting, but the plan wants one for every correction.
 18. **A run that a correction made Develop stays Develop when the correction is undone.** In an open plan a new reading puts it right.

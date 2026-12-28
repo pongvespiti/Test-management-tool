@@ -4,6 +4,7 @@ import {
   changedIds,
   proposalEffect,
   proposalIds,
+  proposalReadOn,
   proposedStart,
   rejectCatalogProposalSchema,
   type ApproveCatalogProposalInput,
@@ -113,20 +114,19 @@ export function decisionEffect(
     otherClasses: seen.otherClasses,
     classIds: values.otherClassIds,
     wrongSetRuns: seen.wrongSetRuns,
-    testedOn: seen.evidence.testedOn,
+    testedOn: proposalReadOn(seen),
   });
 }
 
-/** The start is before that of the recorded set: the API refuses it, so it is said before. */
-export const startsTooEarly = (
-  seen: CatalogProposalDetailDTO,
-  effect: ProposalEffect,
-): string | null => {
-  const start = seen.periods.find((p) => p.validTo === null)?.validFrom ?? null;
-  return effect.step === 'record' && start && effect.validFrom && effect.validFrom < start
-    ? start
-    : null;
-};
+/**
+ * The first day a new set can start: that of the current one, or any day when the unit was read
+ * before it, as the set is then saved as an earlier one. Undefined = the class has no dated set.
+ */
+export function earliestStartOf(seen: CatalogProposalDetailDTO): string | undefined {
+  const current = seen.periods.find((p) => p.validTo === null)?.validFrom ?? undefined;
+  const readOn = proposalReadOn(seen);
+  return current && readOn && readOn < current ? undefined : current;
+}
 
 /** The IDs that differ between two sets, on each side; a missing one is left out. */
 export function idsThatDiffer(before: CatalogIds, after: CatalogIds) {

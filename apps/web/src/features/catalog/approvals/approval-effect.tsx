@@ -111,7 +111,6 @@ interface EffectContext {
   seen: CatalogProposalDetailDTO;
   /** The IDs that would be saved. */
   ids: CatalogIds;
-  tooEarly: string | null;
   isRetired: boolean;
 }
 
@@ -161,12 +160,48 @@ function correctedIdsLine(
   return [line];
 }
 
-function recordLines(
-  effect: Extract<ProposalEffect, { step: 'record' }>,
-  { seen, tooEarly }: EffectContext,
+/** Why the approval of a start before the current set is refused. */
+const START_PROBLEMS = {
+  not_read_then:
+    'The start {start} is before the start of the recorded set ({date}). An earlier set is saved only when the unit was read between its start and the next recorded start. Change the start under Edit before approving, or reject the request.',
+  same_day:
+    'Another set already starts on {start}, so the order of the two is not known. Choose another start under Edit before approving, or reject the request.',
+};
+
+/** A set read before the current one started: a closed period beside the current set. */
+function earlierLines(
+  { validFrom, validTo, shortened }: Extract<ProposalEffect, { step: 'record' }>,
+  code: string,
   t: TFunction,
 ): Line[] {
-  const { validFrom, previous, replaced, readBefore } = effect;
+  const lines: Line[] = [
+    {
+      icon: Cpu,
+      text: t('{code} gets this as an earlier set, used from {from} to {to}.', {
+        code,
+        from: formatDate(validFrom),
+        to: formatDate(validTo),
+      }),
+    },
+    { icon: Layers, text: t('The set recorded now stays the current one.') },
+  ];
+  if (shortened) {
+    const id = Object.values(typedIds(shortened)).find((value) => value !== '') ?? '';
+    lines.push({
+      icon: Layers,
+      text: t('{id} then ends on {date}.', { id, date: formatDate(validFrom) }),
+    });
+  }
+  return lines;
+}
+
+function recordLines(
+  effect: Extract<ProposalEffect, { step: 'record' }>,
+  { seen }: EffectContext,
+  t: TFunction,
+): Line[] {
+  const { validFrom, validTo, previous, replaced, readBefore, startProblem } = effect;
+  if (validTo) return earlierLines(effect, seen.class.code, t);
   const lines: Line[] = [];
   if (readBefore)
     lines.push({
@@ -174,16 +209,16 @@ function recordLines(
       warning: true,
       text: `${t('This unit was read before the recorded set started ({date}).', {
         date: formatDate(readBefore),
-      })} ${t('If you approve it with a later start, its set becomes the current one.')}`,
+      })}${startProblem ? '' : ` ${t('With this start its set becomes the current one.')}`}`,
     });
-  if (tooEarly) {
+  if (startProblem) {
     lines.push({
       icon: TriangleAlert,
       warning: true,
-      text: t(
-        'The start {start} is before the start of the recorded set ({date}), so it cannot be approved like this. Choose a later start under Edit before approving, or reject the request.',
-        { start: formatDate(validFrom), date: formatDate(tooEarly) },
-      ),
+      text: t(START_PROBLEMS[startProblem.problem], {
+        start: formatDate(validFrom),
+        date: formatDate(startProblem.currentStart),
+      }),
     });
     return lines;
   }
@@ -279,7 +314,7 @@ function effectOnRecord(
       return [
         ...editedSetLine(context, t),
         ...recordLines(effect, context, t),
-        ...(context.tooEarly ? [] : linkedRunsLine(context, t)),
+        ...(effect.startProblem ? [] : linkedRunsLine(context, t)),
       ];
     case 'correct':
       return [
@@ -319,7 +354,7 @@ export function effectLines(effect: ProposalEffect, context: EffectContext, t: T
   const lines = effectOnRecord(effect, context, t);
   const label = CATALOG_SET_LABELS[effect.label];
   if (effect.labelStays) lines.push({ icon: Tag, text: t('The set stays {label}.', { label }) });
-  else if (effect.step === 'record' && !context.tooEarly)
+  else if (effect.step === 'record' && !effect.startProblem)
     lines.push({ icon: Tag, text: t('Its label is {label}.', { label }) });
   return lines;
 }
@@ -370,7 +405,10 @@ export function chosenAnswerText(
     ? idsThatDiffer(seen.wrongSet, proposalIds(seen, 'id_correction', seen.wrongSet))
     : { before: '', after: '' };
   const date = formatDate(start);
-  return before && after
+  const currentStart = seen.periods.find((p) => p.validTo === null)?.validFrom ?? null;
+  // Before the current set started, the old one does not "stay as the previous set".
+  const isEarlier = start !== null && currentStart !== null && start < currentStart;
+  return before && after && !isEarlier
     ? t(
         'The tester chose this. Change it if the set of {code} really changed: {after} then starts on {date} and {before} stays as the previous set.',
         { code, after, before, date },

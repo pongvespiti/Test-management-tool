@@ -44,7 +44,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   `server-features.ts` (name key, order). They return codes and parts, never sentences; the web has the words.
 - Requests to change model data (`schemas/catalog-proposals.ts`, `dto-catalog-proposals.ts`, `logic/catalog/proposals.ts`):
   `placesNotRead` / `fillNotRead` (an empty place = not read, never "no ID"), `proposedStart` (test date, else the day it was
-  sent), `proposalStep` / `proposalEffect` (what an approval writes: `nothing`, `record`, `correct` or why it is refused; the
+  sent), `earlierCatalogPeriod` / `approveCatalogPeriod` in `periods.ts` (a set read before the current one started becomes a closed earlier period; approvals only), `proposalReadOn`, `proposalStep` / `proposalEffect` (what an approval writes: `nothing`, `record`, `correct` or why it is refused; the
   API and the page both ask it, so the page says beforehand what will happen). Both take the record as `{ periods, linkedSets }`: a set that only runs of
   the class still have counts as used. Right `catalogRights().propose`.
 - The unit of a run (`schemas/run-unit.ts`, `dto-run-unit.ts`, `logic/catalog/run-unit.ts`, `run-unit-environment.ts`):

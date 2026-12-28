@@ -26,7 +26,7 @@ import { periodDifferences } from '../set-differences';
 import { todayHere, typedIds } from '../set-form-model';
 import { StartField } from '../start-field';
 import { chosenAnswerText, WHAT_HAPPENED } from './approval-effect';
-import { needsReason } from './decision-model';
+import { earliestStartOf, needsReason } from './decision-model';
 import { CompletedPlanNotice } from './run-lines';
 import type { Decision } from './use-decision';
 
@@ -182,7 +182,7 @@ function EditFields({ decision }: { decision: Decision }) {
       {!isCorrection && options && (
         <StartField
           label="Start date"
-          range={{ min: current?.validFrom ?? options.limits.catalog.minStartDate, max: today }}
+          range={{ min: earliestStartOf(seen) ?? options.limits.catalog.minStartDate, max: today }}
           allowUnknown={current === null}
         />
       )}

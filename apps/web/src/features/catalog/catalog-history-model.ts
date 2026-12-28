@@ -13,6 +13,7 @@ import {
   CATALOG_MARKET_STATUS_LABELS,
   CATALOG_SET_LABELS,
 } from '@/lib/labels';
+import { formatDate } from '@/lib/format';
 import type { TFunction } from '@/lib/i18n';
 import { appSupportWordText } from './app-support/app-support-texts';
 import { versionSentence } from './app-support/app-version-history';
@@ -130,7 +131,9 @@ export function historyAction(
     case 'recorded':
       // A row about the set itself: what a corrected-away record lost when it was used again.
       if (entry.entityType === 'configuration') return recordedAgain(entry, t);
-      return t('SW/EEPROM set recorded');
+      return entry.after?.validTo
+        ? t('Earlier SW/EEPROM set recorded')
+        : t('SW/EEPROM set recorded');
     case 'corrected':
       if (entry.entityType === 'configuration') return correctedBack(entry, t);
       return changedPlaces(entry).length > 0 || entry.before?.validFrom === entry.after?.validFrom
@@ -283,10 +286,16 @@ export function setHistoryValues(
       // A proposed correction has no start: it asks for other IDs only.
       (whole || (entry.entityType !== 'proposal' && before?.validFrom !== after?.validFrom)) &&
       values.validFrom !== undefined
-        ? startText(values.validFrom, t)
+        ? periodText(values.validFrom, values.validTo, t)
         : null,
   };
 }
+
+/** The start of a set, with its end when it was recorded as an earlier one. */
+const periodText = (from: string | null, to: string | undefined, t: TFunction): string =>
+  to
+    ? t('{from} to {to}|set', { from: startText(from, t), to: formatDate(to) })
+    : startText(from, t);
 
 /** "Excel file spec-check.xlsx" of a row an import wrote; null = typed. */
 export const importSource = (
