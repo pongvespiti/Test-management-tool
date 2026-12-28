@@ -109,7 +109,7 @@ function Parts({ children }: { children: ReactNode[] }) {
       className={cn(
         'grid divide-y rounded-xl border bg-card whitespace-normal lg:divide-x lg:divide-y-0',
         children.length === 3
-          ? 'lg:grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)_minmax(0,1.48fr)]'
+          ? 'lg:grid-cols-[minmax(0,1.32fr)_minmax(0,0.92fr)_minmax(0,1.41fr)]'
           : 'lg:grid-cols-2',
       )}
     >
