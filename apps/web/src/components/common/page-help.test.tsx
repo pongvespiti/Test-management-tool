@@ -63,4 +63,12 @@ describe('page help content', () => {
     expect(HELP.run.en.note).toMatch(/GUI test/);
     expect(HELP.run.th.note).toMatch(/GUI test/);
   });
+  it('says who still sees the sender of a request from another project', () => {
+    expect(HELP['catalog-approvals'].en.note).toMatch(
+      /leads, managers and admins also see who sent it/i,
+    );
+    expect(HELP['catalog-approvals'].th.note).toMatch(
+      /หัวหน้าทีม ผู้จัดการ และผู้ดูแลระบบยังเห็นชื่อผู้ส่ง/,
+    );
+  });
 });

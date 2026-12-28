@@ -986,7 +986,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'When somebody else read a unit with the same IDs, the request belongs to both runs and you cannot withdraw it alone. Read your own run again instead. If a run is in a completed plan, its unit cannot be read again.',
         'To propose a change, open the class on its model page and use its menu, or record the unit in a test run.',
       ],
-      note: 'A request read in another project shows the run code, the test date and the app version, but not the project, the plan or the run page. The person who sent it is not named either.',
+      note: 'A request read in another project shows the run code, the test date and the app version, but not the project, the plan or the run page. Only leads, managers and admins also see who sent it and the note.',
     },
     th: {
       about:
@@ -1002,7 +1002,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ถ้ามีคนอื่นอ่านเลขชุดเดียวกัน คำขอจะเป็นของทั้งสองรอบและคุณถอนคนเดียวไม่ได้ ให้อ่านเลขใหม่ในรอบของคุณแทน ถ้าแผนของรอบเสร็จแล้วจะอ่านเลขใหม่ไม่ได้อีก',
         'ถ้าต้องการเสนอแก้ข้อมูล ให้เปิดคลาสในหน้ารุ่นแล้วใช้เมนูของคลาส หรือบันทึกเครื่องในรอบการทดสอบ',
       ],
-      note: 'คำขอที่อ่านเลขในโปรเจกต์อื่นจะแสดงรหัสรอบการทดสอบ วันที่ทดสอบ และเวอร์ชันแอป แต่ไม่แสดงโปรเจกต์ แผน และหน้ารอบการทดสอบ และไม่บอกชื่อผู้ส่ง',
+      note: 'คำขอที่อ่านเลขในโปรเจกต์อื่นจะแสดงรหัสรอบการทดสอบ วันที่ทดสอบ และเวอร์ชันแอป แต่ไม่แสดงโปรเจกต์ แผน และหน้ารอบการทดสอบ ส่วนหัวหน้าทีม ผู้จัดการ และผู้ดูแลระบบยังเห็นชื่อผู้ส่งและหมายเหตุ',
     },
   },
   notifications: {
