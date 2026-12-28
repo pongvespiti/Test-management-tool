@@ -65,7 +65,7 @@ export function DecisionForm({ decision }: { decision: Decision }) {
             </span>
             <SegmentedControl<CatalogProposalKind>
               aria-labelledby={`${id}-what`}
-              className="h-auto w-fit max-w-full flex-wrap"
+              className="h-auto w-fit max-w-full items-stretch *:h-auto *:min-h-8 *:flex-initial *:py-1 *:whitespace-normal"
               value={kind}
               disabled={!options || busy}
               onChange={decision.chooseKind}
