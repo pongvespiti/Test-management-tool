@@ -130,7 +130,7 @@ export class Outbox {
   }
 
   /** "Use my result": goes on top of the one in the way, which stays in the history. */
-  useMine(runCaseId: number): void {
+  saveMine(runCaseId: number): void {
     const entry = this.storage.get(runCaseId);
     const last = entry?.saves.at(-1);
     if (!entry || !last || !entry.theirs) return;

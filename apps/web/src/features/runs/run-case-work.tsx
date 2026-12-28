@@ -83,6 +83,7 @@ export function RunCaseWork({
   };
 
   useImperativeHandle(formRef, () => ({
+    caseId: rc.id,
     setStatus: (status) => {
       setTab('result');
       formHandle.current?.setStatus(status);

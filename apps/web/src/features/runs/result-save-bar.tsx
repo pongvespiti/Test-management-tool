@@ -75,6 +75,14 @@ function TipButton({
   );
 }
 
+function Note({ text, className = 'text-muted-foreground' }: { text: string; className?: string }) {
+  return (
+    <span role="status" aria-live="polite" className={cn('text-xs', className)}>
+      {text}
+    </span>
+  );
+}
+
 /** Where the last result is: on its way, waiting, saved (with its time) or not yet pressed. */
 function SaveState({
   form,
@@ -86,15 +94,10 @@ function SaveState({
   const t = useT();
   const { entries, sending, lastSaved } = useOutboxSnapshot();
   const onTheWay = entries.find((e) => e.runId === rc.runId && sending.has(e.runCaseId));
-  const note = (text: string, className = 'text-muted-foreground') => (
-    <span role="status" aria-live="polite" className={cn('text-xs', className)}>
-      {text}
-    </span>
-  );
-  if (form.dirty) return note(t('Unsaved changes'));
-  if (onTheWay) return note(t('Saving {displayId}…', { displayId: onTheWay.displayId }));
+  if (form.dirty) return <Note text={t('Unsaved changes')} />;
+  if (onTheWay) return <Note text={t('Saving {displayId}…', { displayId: onTheWay.displayId })} />;
   if (form.unsent?.state === 'waiting' || form.unsent?.state === 'auth')
-    return note(t('Waiting to save'), 'font-semibold text-warning');
+    return <Note text={t('Waiting to save')} className="font-semibold text-warning" />;
   if (lastSaved?.runId !== rc.runId) return null;
   return (
     <span role="status" className="text-xs font-semibold text-success">

@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Controlled result picker: OK / NG / OK w/ cond. / Blocked / N/T / N/A with keyboard hints.
- * The page owns the keyboard handler (see `resultFromKey`); this only renders the buttons.
+ * The page owns the keyboard handler (see `resultFromCode`); this only renders the buttons.
  */
 export function ResultButtons({
   value,
@@ -93,9 +93,11 @@ export function ResultButtons({
   );
 }
 
-/** Maps a pressed key to a result status (case-insensitive), or null. */
-export function resultFromKey(key: string): ExecutedStatus | null {
-  const k = key.toUpperCase();
-  for (const s of EXECUTED_STATUSES) if (RESULT_SHORTCUTS[s] === k) return s;
+/**
+ * Maps a pressed key to a result status, or null. Read from the physical key (`event.code`), so it
+ * works whatever the keyboard layout types (a Thai layout types Thai letters).
+ */
+export function resultFromCode(code: string): ExecutedStatus | null {
+  for (const s of EXECUTED_STATUSES) if (`Key${RESULT_SHORTCUTS[s]}` === code) return s;
   return null;
 }

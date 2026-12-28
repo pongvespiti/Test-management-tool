@@ -33,7 +33,10 @@ export function ResultFields({
   rc,
   suggestionStyle = 'alert',
 }: {
-  form: Pick<ResultFormState, 'draft' | 'update' | 'setStatus' | 'unsent' | 'useKept' | 'dropKept'>;
+  form: Pick<
+    ResultFormState,
+    'draft' | 'update' | 'setStatus' | 'unsent' | 'applyKept' | 'dropKept'
+  >;
   rc: Pick<RunCaseDTO, 'id' | 'steps'>;
   /**
    * How the result suggested by the steps shows: a line with Apply (GUI-test panel) or the

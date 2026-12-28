@@ -9,7 +9,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -19,7 +18,6 @@ import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { PageHeader } from '@/components/common/page-header';
-import { resultFromKey } from '@/components/common/result-buttons';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useElementWidth } from '@/hooks/use-element-width';
@@ -35,14 +33,13 @@ import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
-import { isInDropdown, isInteractive, isModalOpen, isTextEntry } from '../collab/dom';
-import { isInUnitBox } from './unit/shortcuts';
 import { AddCasesDialog } from './dialogs/add-cases-dialog';
 import { EditRunDialog } from './dialogs/edit-run-dialog';
 import { JunitImportDialog } from './dialogs/junit-import-dialog';
 import { RerunDialog } from './dialogs/rerun-dialog';
 import { DraftStore, draftsKey, oldDraftsKey, useDraftIds } from './drafts';
 import type { ResultFormHandle } from './result-form';
+import { applyHeld, useRunKeys, type HeldKeys } from './use-run-keys';
 import { RunBulkBar } from './run-bulk-bar';
 import { MissingRunCase } from './missing-run-case';
 import { RunCasePanel } from './run-case-panel';
@@ -164,7 +161,6 @@ function RunExecution({ run }: { run: RunDTO }) {
   const idleMinutes = options.data?.timer.idleMinutes ?? 0;
   const draftIds = useDraftIds(store);
   const inline = useMediaQuery(INLINE_QUERY);
-  const formRef = useRef<ResultFormHandle>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const workRef = useRef<HTMLDivElement>(null);
   const workWidth = useElementWidth(workRef);
@@ -265,6 +261,14 @@ function RunExecution({ run }: { run: RunDTO }) {
   const listSelection: ListSelection | undefined = canBulk
     ? { ids: selected, toggle: toggleSelect, setMany, allIds: navOrder }
     : undefined;
+
+  // The form of the case on screen; keys pressed before it is there are applied when it is.
+  const formRef = useRef<ResultFormHandle | null>(null);
+  const held = useRef<HeldKeys | null>(null);
+  const attachForm = useCallback((handle: ResultFormHandle | null) => {
+    formRef.current = handle;
+    applyHeld(held, formRef);
+  }, []);
 
   // ------------------------------------------------------------------ navigation
   // The URL (`?case=`) updates a render later; quick key repeats continue from the intended case.
@@ -381,56 +385,7 @@ function RunExecution({ run }: { run: RunDTO }) {
   }, []);
 
   // ------------------------------------------------------------------ keyboard shortcuts
-  const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.isComposing) return;
-    if (isModalOpen() || isInDropdown(e.target) || isInUnitBox(e.target)) return;
-    const form = formRef.current;
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      if (form && canExecute) {
-        e.preventDefault();
-        form.save({ next: true });
-      }
-      return;
-    }
-    if (isTextEntry(e.target)) return;
-    // Steps table keys (1 / 2 / 3, Shift+1, arrows, Ctrl+Z) go first when the case has steps.
-    if (form?.stepKey?.(e)) {
-      e.preventDefault();
-      return;
-    }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    switch (e.key) {
-      case 'j':
-      case 'J':
-      case 'ArrowDown':
-        e.preventDefault();
-        move(1);
-        return;
-      case 'k':
-      case 'K':
-      case 'ArrowUp':
-        e.preventDefault();
-        move(-1);
-        return;
-      case 'Enter':
-        if (isInteractive(e.target) || !form || !canExecute) return;
-        e.preventDefault();
-        form.save({ next: true });
-        return;
-      default: {
-        const status = resultFromKey(e.key);
-        if (status && form && canExecute && !e.shiftKey) {
-          e.preventDefault();
-          form.setStatus(status);
-        }
-      }
-    }
-  });
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => onKey(e);
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
+  useRunKeys({ formRef, held, currentRef, canExecute, move });
 
   // ------------------------------------------------------------------ render
   const getDraft = useCallback(() => formRef.current?.getDraft() ?? null, []);
@@ -457,7 +412,7 @@ function RunExecution({ run }: { run: RunDTO }) {
       canComment={can('comment')}
       onNext={onNext}
       onClose={inline ? undefined : closeCase}
-      formRef={formRef}
+      formRef={attachForm}
       getDraft={getDraft}
     />
   ) : url.caseId !== null && casesQ.data ? (

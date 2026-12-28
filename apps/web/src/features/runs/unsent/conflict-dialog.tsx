@@ -95,7 +95,7 @@ export function ConflictDialog({
             type="button"
             variant="outline"
             onClick={() => {
-              outbox.useMine(runCaseId);
+              outbox.saveMine(runCaseId);
               onDone();
             }}
           >

@@ -29,9 +29,14 @@ import { useOutbox, useUnsent } from './unsent/outbox-provider';
 import type { UnsentResult } from './unsent/unsent-model';
 
 export interface ResultFormHandle {
+  /** The run case this form is for (keys are held until the form of the chosen case is here). */
+  caseId: number;
   setStatus: (status: ExecutedStatus) => void;
-  /** Saves the result; `next` moves on at once (the save completes in the background). */
-  save: (opts: { next: boolean }) => void;
+  /**
+   * Saves the result (`status`: chosen at the same time); `next` moves on at once (the save
+   * completes in the background).
+   */
+  save: (opts: { next: boolean; status?: ExecutedStatus }) => void;
   /** Current (possibly unsaved) values, e.g. to prefill a defect. */
   getDraft: () => ResultDraft;
   /** Adds away time the tester chose to count as waiting time. */
@@ -69,7 +74,7 @@ export interface ResultFormState {
   /** The result of this case that the server has not answered (or a kept draft), if any. */
   unsent: UnsentResult | null;
   /** Puts the kept draft back into the form. */
-  useKept: () => void;
+  applyKept: () => void;
   /** Deletes the kept draft. */
   dropKept: () => void;
   running: boolean;
@@ -245,9 +250,12 @@ export function useResultForm(
     });
   };
 
-  const save = (next: boolean) => {
+  const save = (next: boolean, chosen?: ExecutedStatus) => {
     if (!editable) return;
-    const d = pauseTimer(draftRef.current);
+    let d = pauseTimer(draftRef.current);
+    if (chosen) {
+      d = { ...d, status: chosen, seen: d.seen !== undefined ? d.seen : rc.lastResultId };
+    }
     const b = baseRef.current;
     const changed = !sameDraft(d, b);
     if (requireNgNote && changed) {
@@ -305,8 +313,9 @@ export function useResultForm(
   };
 
   useImperativeHandle(ref, () => ({
+    caseId: rcId,
     setStatus,
-    save: ({ next }) => save(next),
+    save: ({ next, status }) => save(next, status),
     getDraft: () => draftRef.current,
     addWaiting,
   }));
@@ -353,7 +362,7 @@ export function useResultForm(
       },
     });
 
-  const useKept = () => {
+  const applyKept = () => {
     const kept = unsent?.kept;
     if (!kept) return;
     // The other result is on screen now, so the draft is entered on top of it.
@@ -367,7 +376,7 @@ export function useResultForm(
     dirty,
     saving,
     unsent,
-    useKept,
+    applyKept,
     dropKept: () => outbox.dropKept(rcId),
     running,
     update,

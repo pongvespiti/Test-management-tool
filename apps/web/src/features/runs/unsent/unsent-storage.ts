@@ -66,7 +66,7 @@ export class UnsentStorage {
     const stored = storedKeys(`${PREFIX}${this.userId}:`)
       .map((k) => parse(storageGet(k)))
       .filter((e) => e !== null && !this.memory.has(e.runCaseId)) as UnsentResult[];
-    return [...stored, ...this.memory.values()].sort((a, b) => a.at - b.at);
+    return [...stored, ...this.memory.values()].toSorted((a, b) => a.at - b.at);
   }
 
   get unstored(): number {

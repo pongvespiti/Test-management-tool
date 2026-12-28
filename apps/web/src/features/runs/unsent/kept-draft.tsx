@@ -9,7 +9,7 @@ import type { ResultFormState } from '../use-result-form';
 export function KeptDraft({
   form,
 }: {
-  form: Pick<ResultFormState, 'unsent' | 'useKept' | 'dropKept'>;
+  form: Pick<ResultFormState, 'unsent' | 'applyKept' | 'dropKept'>;
 }) {
   const t = useT();
   const kept = form.unsent?.kept;
@@ -22,7 +22,7 @@ export function KeptDraft({
       <span>{t('There is a draft on this computer')}</span>
       <ResultBadge status={kept.status} />
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{kept.actualResult}</span>
-      <Button type="button" size="sm" variant="outline" onClick={form.useKept}>
+      <Button type="button" size="sm" variant="outline" onClick={form.applyKept}>
         {t('Use the draft')}
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={form.dropKept}>
