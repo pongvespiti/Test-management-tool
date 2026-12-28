@@ -60,8 +60,11 @@ export function useServerEdit({
   /** The draft came from an earlier visit; until it is discarded. */
   const [restored, setRestored] = useState(() => serializeServerDraft(draft) !== null);
   const [stale, setConflict] = useState<CatalogStaleServerValueDTO[] | null>(null);
-  /** A line that was set to their value meanwhile, or wanted it anyway, needs no answer. */
-  const open = stale?.filter((s) => draft.entries.some((e) => isStale(e, [s]))) ?? [];
+  /** A line that has their value, or was changed from it, needs no answer. */
+  const open =
+    stale?.filter((s) =>
+      draft.entries.some((e) => isStale(e, [s]) && e.seen !== (s.value?.updatedAt ?? null)),
+    ) ?? [];
   const conflict = open.length > 0 ? open : null;
   const [failure, setFailure] = useState<unknown>(null);
   const save = useSaveServerValues();

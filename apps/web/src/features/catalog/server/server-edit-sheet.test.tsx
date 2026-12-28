@@ -348,6 +348,32 @@ describe('edit panel of a server feature', () => {
     expect(bodies(calls)).toHaveLength(1);
   });
 
+  it('does not ask again about a line that starts from their value', async () => {
+    const { user, panel, calls } = await conflicting();
+    // Setting it to theirs answers the question; what comes after is a change of its own.
+    await set(user, panel, 'ACU25X', 'On');
+    await pick(user, panel, 'ACU25X', '1.1.7');
+    expect(panel.queryByRole('button', { name: 'Keep mine' })).not.toBeInTheDocument();
+    await set(user, panel, 'ACU25X', 'Off');
+    expect(panel.queryByRole('button', { name: 'Keep mine' })).not.toBeInTheDocument();
+    await user.click(save(panel));
+    await waitFor(() => expect(bodies(calls)).toHaveLength(2));
+    expect(bodies(calls)[1]).toMatchObject({
+      changes: [change(600, { state: 'off' }, null), change(250, { state: 'off' }, T2)],
+    });
+  });
+
+  it('does not show a draft to another person on the same browser', async () => {
+    const first = await open();
+    await set(first.user, first.panel, 'ACU25X', 'Off');
+    expect(window.localStorage.length).toBe(1);
+    first.unmount();
+    const auth = serverTeamAuth();
+    const second = await open({ auth: { ...auth, user: { ...auth.user!, id: 99 } } });
+    expect(line(second.panel, 'ACU25X').getByRole('radio', { name: 'On' })).toBeChecked();
+    expect(second.panel.queryByText(/changes are back/)).not.toBeInTheDocument();
+  });
+
   it('says which version went away, and keeps the rest', async () => {
     const view = await open({
       api: {
