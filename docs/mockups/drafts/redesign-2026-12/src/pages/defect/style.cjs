@@ -54,6 +54,10 @@ module.exports = `
 .fixform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 260px;gap:12px 16px}
 .pick{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--input);background:var(--card);font-weight:600;white-space:nowrap}
 .pick.ok{background:#237032;border-color:#237032;color:#fff}.pick.ng{background:#c92a2a;border-color:#c92a2a;color:#fff}
+.pick.wait{background:#495057;border-color:#495057;color:#fff}.picks{display:flex;gap:8px}
+.retest{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px 24px}
+.retest .do{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 6px 8px 8px}.retest .do h3,.retest .do>p{padding:0 10px}.retest .do h3{font-size:14px;margin-bottom:2px}
+.retest .on{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .logform{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px}
 .lv{display:flex;border:1px solid var(--input);border-radius:10px;overflow:hidden;background:var(--card)}
 .lv button{flex:1;height:36px;display:grid;place-items:center;font-size:13px;border-left:1px solid var(--divider)}
@@ -65,12 +69,12 @@ module.exports = `
 .lay>div{border-right:1px solid var(--border)}.panenext{background:var(--accent);border-radius:12px;padding:12px}
 .panecmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panecmp p{margin:2px 0 8px;min-height:38px}
 .qg{font-size:13px;font-weight:600;padding:8px 16px;background:var(--muted);border-top:1px solid var(--border);border-bottom:1px solid var(--divider)}
-.q li{display:flex;align-items:center;gap:12px;padding:7px 16px;border-bottom:1px solid var(--divider);min-height:52px}.q li:last-child{border-bottom:0}.q li.on{background:var(--accent)}
+.q li{display:flex;align-items:center;gap:12px;padding:7px 16px;border-bottom:1px solid var(--divider);min-height:52px}.q li:last-child{border-bottom:0}.q li.on{background:var(--accent)}.q .st{width:128px;flex:none}.q .ho{width:124px;flex:none;font-size:13px}.qg .num{color:var(--muted-foreground);font-weight:500}.qg.urgent,.qg.urgent .num{color:#c92a2a}.qg.urgent{background:#fff5f5}.panenext.wait{background:var(--muted)}
 @media(max-width:1300px){.grid{grid-template-columns:minmax(0,1fr) 264px}.half>div{gap:10px;padding:10px}.dhead h1{font-size:20px;line-height:30px}}
 @media(max-width:1300px){.lay{grid-template-columns:minmax(0,1fr) 340px}.logform{grid-template-columns:minmax(0,1fr) 300px}}
 @media(max-width:1023px){.lay,.logform{grid-template-columns:minmax(0,1fr)}.pane{display:none}.grid{grid-template-columns:minmax(0,1fr)}.slim{left:0}}
 .talk{flex:1}
-@media(max-width:639px){.talk{flex:1 1 100%}.picks{flex:1 1 100%}.cmp,.two,.files,.fixform{grid-template-columns:minmax(0,1fr)}.path{display:none}.next{flex-wrap:wrap;padding:12px 14px}.next .say{flex:1 1 200px}.next .line{flex:1 1 100%}.next .btn.primary{flex:1}
+@media(max-width:639px){.retest,.retest .on{grid-template-columns:minmax(0,1fr)}.picks{flex-wrap:wrap}.retest .do{padding:10px 4px}.lv button,.retest .input,.fixform .input{height:40px}.seg{padding:2px}.seg button{height:40px}.btn.icon{min-width:40px}.q li{flex-wrap:wrap}.q .st,.q .ho{width:auto}.q li>.col{flex-basis:calc(100% - 90px)!important}.q li>.dot~.st{margin-left:20px}.logform>.col{display:contents}.logform>.col:first-child>:nth-child(1){order:1}.logform>.col:last-child>:nth-child(1){order:2}.logform>.col:last-child>:nth-child(2){order:3}.logform>*>*{order:4}.logform{gap:14px}.talk{flex:1 1 100%}.picks{flex:1 1 100%}.cmp,.two,.files,.fixform{grid-template-columns:minmax(0,1fr)}.path{display:none}.next{flex-wrap:wrap;padding:12px 14px}.next .say{flex:1 1 200px}.next .line{flex:1 1 100%}.next .btn.primary{flex:1}
 .work{padding:12px 14px}.card.p{padding:14px}.steps li{grid-template-columns:18px minmax(0,1fr)}.steps li>:nth-child(3){grid-column:2}.steps li.cap{display:none}.dhead{gap:6px}.dhead h1{font-size:19px;line-height:28px}
 .tl>li{grid-template-columns:28px minmax(0,1fr)}.tl time{grid-column:2;padding:0}.pick{flex:1 1 0;padding:0 8px;justify-content:center;height:44px}}
 `;

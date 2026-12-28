@@ -27,11 +27,29 @@ const turnOf = (d) => {
 /** Step of the path a state sits on; a reopened defect stands before "in progress" again. */
 const indexOf = (s) => (s === 'reopened' ? 3 : PATH.indexOf(s));
 const WEIGHT = ['critical', 'major', 'minor', 'trivial'];
-/** What waits for a developer: failed again first, then what one press finishes, then the rest. */
 /** Severity first, then the longest open. */
 const bySeverity = (a, b) =>
   WEIGHT.indexOf(a.severity) - WEIGHT.indexOf(b.severity) || b.age - a.age;
-const ORDER = ['reopened', 'resolved', 'in_progress', 'assigned'];
-const waitsFor = (list, id) =>
-  ORDER.flatMap((s) => list.filter((d) => d.status === s && d.assignee === id).sort(bySeverity));
-module.exports = { PATH, STEP, turnOf, indexOf, waitsFor, ORDER, bySeverity };
+/** Groups of "Waiting for me" per role. A critical defect stands above all of them, whatever has to be done with it. */
+const GROUPS = {
+  developer: ['reopened', 'resolved', 'in_progress', 'assigned'],
+  tester: ['ready_for_verification', 'rejected'],
+  lead: ['new', 'open'],
+};
+const TURN_OF = { developer: 'assignee', tester: 'reporter' };
+/** [{ s, list }] in the order of the page; `s` is "critical" or the state of the group. */
+const waiting = (list, person) => {
+  const states = GROUPS[person.role] ?? [];
+  const mine = list
+    .filter((d) => states.includes(d.status))
+    .filter((d) => person.role === 'lead' || d[TURN_OF[person.role]] === person.id)
+    .sort(bySeverity);
+  const urgent = mine.filter((d) => d.severity === 'critical');
+  const rest = mine.filter((d) => d.severity !== 'critical');
+  return [
+    { s: 'critical', list: urgent },
+    ...states.map((s) => ({ s, list: rest.filter((d) => d.status === s) })),
+  ].filter((g) => g.list.length);
+};
+const waitsFor = (list, person) => waiting(list, person).flatMap((g) => g.list);
+module.exports = { PATH, STEP, turnOf, indexOf, waiting, waitsFor, bySeverity };

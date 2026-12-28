@@ -1,6 +1,7 @@
 // "Report a defect" opened from an NG step of a run: the tester checks what TMT filled in and presses once.
 const LEVELS = ['critical', 'major', 'minor', 'trivial'];
-module.exports = (ui, D, B) => {
+/** `known`: the defect that is already open for the same step, if there is one. */
+module.exports = (ui, D, B, { known = null } = {}) => {
   const { t, x, icon } = ui;
   const d = D.heroDefectAt('new');
   const f = B.isFrom(d);
@@ -15,7 +16,10 @@ module.exports = (ui, D, B) => {
   const auto = (name, text) =>
     `<li><span style="color:var(--success)">${icon('Check', 14, 3)}</span><span class="muted">${name}</span><span class="cut" title="${text}">${text}</span></li>`;
   const often = `<div class="row"><span class="input s" style="width:46px;justify-content:center">3</span><span class="muted sm">${t('ofTimes')}</span><span class="input s" style="width:46px;justify-content:center">3</span><span class="muted sm">${t('times')}</span></div>`;
-  const body = `<div class="logform"><div class="col" style="gap:14px">
+  const warning = known
+    ? `<div style="margin-bottom:14px">${ui.banner(`<b>${t('known', { key: known.key })}</b><br>${x(known.title)} · ${t(`d_${known.status}`)} · ${D.personOf(known.assignee).name}`, { actions: [ui.button(t('openIt'), { size: 's' }), ui.button(t('linkNg', { key: known.key }), { kind: 'primary', size: 's' })] })}</div>`
+    : '';
+  const body = `${warning}<div class="logform"><div class="col" style="gap:14px">
     ${ui.field(t('title'), `<div class="input focus">${x(d.title)}</div>`, { required: true, hint: t('titleHint') })}
     <div class="two">${ui.field(t('shouldBe'), `<div class="area">${x(B.failing.expected)}</div>`)}${ui.field(t('was'), `<div class="area">${B.actual(d)}</div>`, { required: true })}</div>
     <div class="row wrap" style="gap:8px 14px"><span class="label" style="margin:0">${t('howOften')}</span>${often}</div>
@@ -44,8 +48,15 @@ module.exports = (ui, D, B) => {
     hint: t('from', { ...f }),
     body,
     width: 1060,
-    left: `<span class="sm row hide-phone" style="color:var(--success)">${icon('CircleCheck', 16)}<span class="muted">${t('sureNew')}</span></span>`,
-    footer: [ui.button(t('cancel')), ui.button(t('newDefect'), { kind: 'primary', icon: 'Bug' })],
+    left: known
+      ? `<span class="sm muted hide-phone">${t('knownHint')}</span>`
+      : `<span class="sm row hide-phone" style="color:var(--success)">${icon('CircleCheck', 16)}<span class="muted">${t('sureNew')}</span></span>`,
+    footer: [
+      ui.button(t('cancel')),
+      known
+        ? ui.button(t('reportAnyway'), { icon: 'Bug' })
+        : ui.button(t('newDefect'), { kind: 'primary', icon: 'Bug' }),
+    ],
   });
   /** What stands behind the dialog: only enough of the run to see where the button was pressed. */
   const behind = `${ui.pageHeader({ title: x(B.run.scenario), crumbs: [t('testRuns'), `<span class="mono">${B.run.code}</span>`], badges: ui.releaseChip(B.run.release) + ui.runState(B.run.state) })}<section class="card p"><h2 style="margin-bottom:10px"><span class="mono">${B.S.code}</span> ${t('runSteps')}</h2>${B.stepsList()}</section>`;

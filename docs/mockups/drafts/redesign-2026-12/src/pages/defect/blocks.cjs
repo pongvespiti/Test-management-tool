@@ -5,7 +5,7 @@ module.exports = (ui, D) => {
   const S = D.hero.failedCase;
   const run = D.heroRun;
   const failing = S.steps[2];
-  const isFrom = (d) => ({ r: run.code, c: S.code, s: d.step, b: d.foundBuild });
+  const isFrom = (d) => ({ p: run.docNo, r: run.code, c: S.code, s: d.step, b: d.foundBuild });
   /** The report text ends with how often it was seen; the page shows that as its own value. */
   const actual = (d) => x(d.actual).replace(/ (เกิด 3 จาก 3 ครั้ง|Seen 3 of 3 times\.)$/, '');
   const cause = (d) => x(D.ROOT_CAUSES[d.rootCauseType]);
@@ -15,12 +15,14 @@ module.exports = (ui, D) => {
   const place = ({ view, n, of }) =>
     `<div class="back"><a>${icon('ArrowLeft', 15)}${t('backTo', { view, n: of })}</a><span class="sp"></span><span class="muted sm num">${t('placeOf', { n, of })}</span>${ui.iconButton('ChevronUp', t('prevDefect'), { kind: 'outline' })}${ui.iconButton('ChevronDown', t('nextDefect'), { kind: 'outline' })}</div>`;
   const head = (d, { canEdit = true } = {}) =>
-    `<header class="dhead"><div style="flex:1;min-width:0"><div class="dmeta"><span class="mono link" style="font-size:14px">${d.key}</span>${ui.defectState(d.status)}${ui.severity(d.severity)}<span class="muted">${t('prio')} ${ui.priority(d.priority)}</span><span class="muted">${d.isOpen ? t('openedFor', { n: d.age }) : t('tookDays', { n: d.age })}</span>${ui.releaseChip(d.release)}<span class="hide-phone muted">${D.topicOf(d.topic).id} ${D.topicOf(d.topic).name}</span></div><h1>${x(d.title)}</h1></div><div class="only-phone">${ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline' })}</div><div class="row hide-phone">${ui.iconButton('Link', t('copyLink'), { kind: 'outline', size: '' })}${canEdit ? ui.button(t('edit'), { icon: 'Pencil' }) + ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline', size: '' }) : ''}</div></header>`;
+    `<header class="dhead"><div style="flex:1;min-width:0"><div class="dmeta"><span class="mono link" style="font-size:14px">${d.key}</span>${ui.defectState(d.status)}${ui.severity(d.severity)}<span class="muted">${t('prio')} ${ui.priority(d.priority)}</span><span class="muted">${d.isOpen ? t('openedFor', { n: d.age }) : t('tookDays', { n: d.age })}</span>${ui.releaseChip(d.release)}<span class="hide-phone muted">${D.topicOf(d.topic).id} ${D.topicOf(d.topic).name}</span></div><h1>${x(d.title)}</h1></div><div class="only-phone">${ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline' })}</div><div class="row hide-phone">${ui.iconButton('Link', t('copyLink'), { kind: 'outline', size: '' })}${canEdit ? ui.button(t('editDefect'), { icon: 'Pencil' }) + ui.iconButton('Ellipsis', t('moreActions'), { kind: 'outline', size: '' }) : ''}</div></header>`;
 
   const path = (d) => {
-    const at = R.indexOf(d.status);
     const dates = {};
     for (const h of d.history) dates[h.what === 'created' ? 'new' : h.to] = h.at;
+    if (d.status === 'rejected')
+      return `<ol class="path"><li class="past">${t('d_new')} <small>${ui.date(dates.new)}</small></li><li class="now bad">${t('d_rejected')} <small>${ui.date(dates.rejected)}</small></li></ol>`;
+    const at = R.indexOf(d.status);
     return `<ol class="path">${R.PATH.map((s, i) => {
       const bad = i === at && d.status === 'reopened';
       const key = bad ? 'reopened' : s;
@@ -30,7 +32,9 @@ module.exports = (ui, D) => {
         bad && 'bad',
         d.status === 'closed' && i === at && 'end',
       );
-      return `<li class="${c}">${t(`d_${key}`)} <small>${i <= at && dates[key] ? ui.date(dates[key]) : ''}</small></li>`;
+      // a step that was reached before the defect came back keeps its date, marked as the earlier one
+      const day = dates[key] ? ui.date(dates[key]) : '';
+      return `<li class="${c}">${t(`d_${key}`)} <small>${day && i > at ? t('earlier', { date: day }) : day}</small></li>`;
     }).join('')}</ol>`;
   };
   /** The band: where the defect is, whose turn it is, what to do, and the form of that step under it. */
@@ -46,6 +50,7 @@ module.exports = (ui, D) => {
       t(`nx_${d.status}`, {
         b: d.fixedBuild ?? '',
         date: ui.date(d.changedAt),
+        who: D.personOf(d.history.at(-1).by).name,
       });
     const state = !turn
       ? ui.pill(t('nxNobody'), 'green', { icon: 'Check' })
@@ -55,8 +60,11 @@ module.exports = (ui, D) => {
     const main =
       button ??
       (step.act && !reader ? ui.button(t(step.act), { kind: mine ? 'primary' : 'outline' }) : '');
-    const phoneStep = `<span class="muted xs only-phone">${t('stepOf', { n: R.indexOf(d.status) + 1 })}</span>`;
-    return `<section class="card band">${path(d)}<div class="next">${turn ? ui.avatar(turn, { size: 32 }) : `<span style="color:var(--success)">${icon('CircleCheck', 26)}</span>`}<div class="say">${state}${phoneStep}<span class="line">${line}</span></div>${reader ? `<span class="muted sm">${t('viewerNote')}</span>` : `${ui.button(t('otherSteps'), { kind: 'ghost', after: 'ChevronDown' })}${main}`}</div>${work ? `<div class="${ui.cls('work', plain && 'plain')}">${work}</div>` : ''}</section>`;
+    const phoneStep =
+      R.indexOf(d.status) < 0
+        ? ''
+        : `<span class="muted xs only-phone">${t('stepOf', { n: R.indexOf(d.status) + 1 })}</span>`;
+    return `<section class="card band">${path(d)}<div class="next">${turn ? ui.avatar(turn, { size: 32 }) : `<span style="color:var(--success)">${icon('CircleCheck', 26)}</span>`}<div class="say">${state}${phoneStep}<span class="line">${line}</span></div>${reader ? `<span class="muted sm">${t('viewerNote')}</span>` : `${step.others.length ? ui.button(t('otherSteps'), { kind: 'ghost', after: 'ChevronDown' }) : ''}${main}`}</div>${work ? `<div class="${ui.cls('work', plain && 'plain')}">${work}</div>` : ''}</section>`;
   };
 
   /** Sketch A only: the workflow as a card in the side column, as today. */
@@ -71,24 +79,25 @@ module.exports = (ui, D) => {
     const [exp, act] = d.evidence;
     return `<div class="cmp">${half(true, '25.5', x(failing.expected), '', `${t('fromCase', f)}<br>${by(exp)}`)}${half(false, '25', actual(d), `<span>${seen}</span>`, `${t('fromRun', f)}<br>${by(act)}<br>Build ${d.foundBuild} · ${D.hero.unit.cls}`)}</div>`;
   };
-  const stepsList = () =>
-    `<ol class="steps"><li class="cap"><span></span><span>${t('stepWord')}</span><span>${t('shouldBe')}</span></li>${S.steps.map((s, i) => `<li class="${s.status === 'ng' ? 'no' : ''}"><span class="n num">${i + 1}</span><span>${x(s.action)}</span><span class="${s.status === 'ng' ? '' : 'muted'}">${x(s.expected)}${s.status === 'ng' ? ` <b class="danger nw">${icon('X', 12, 3).replace('<svg', '<svg style="display:inline;vertical-align:-1px"')} ${t('failedHere')}</b>` : ''}</span></li>`).join('')}</ol>`;
+  /** `look`: while testing again the step is not failed, it is the one to look at. */
+  const stepsList = ({ look = false } = {}) =>
+    `<ol class="steps"><li class="cap"><span></span><span>${t('stepWord')}</span><span>${t('shouldBe')}</span></li>${S.steps.map((s, i) => `<li class="${s.status === 'ng' ? 'no' : ''}"><span class="n num">${i + 1}</span><span>${x(s.action)}</span><span class="${s.status === 'ng' ? '' : 'muted'}">${x(s.expected)}${s.status === 'ng' ? ` <b class="danger nw">${icon(look ? 'Eye' : 'X', 12, 3).replace('<svg', '<svg style="display:inline;vertical-align:-1px"')} ${t(look ? 'lookHere' : 'failedHere')}</b>` : ''}</span></li>`).join('')}</ol>`;
   const videoCard = (d) => {
     const v = video(d);
     return `<div class="filecard"><span class="vid">${icon('Play', 18)}</span><span class="col" style="gap:1px"><b class="cut sm" title="${v.name}">${v.name}</b><span class="xs muted">${t('videoOf', { ...isFrom(d), len: v.length })}</span><span class="xs muted">${by(v)}</span></span></div>`;
   };
-  const failed = (d, { canAdd = true } = {}) =>
+  const failed = (d, { canAdd = true, steps = true } = {}) =>
     `<section class="card p"><div class="sec"><h2>${t('failedTitle')}</h2>${ui.pill(t('failedAt', { n: d.step, of: S.steps.length }), 'red', { icon: 'X' })}<span style="flex:1 1 120px;min-width:0" class="sm">${x(failing.action)}</span>${ui.button(t('compare'), { icon: 'Columns2', size: 's' })}${ui.button(t('openStep'), { icon: 'ExternalLink', size: 's' })}</div>${compare(d)}
-    <h3 class="label" style="margin:14px 0 4px">${t('allSteps')}</h3><p class="sm muted" style="padding:0 10px 4px">${t('precondition')}: ${x(S.precondition)}</p>${stepsList()}
+    ${steps ? `<h3 class="label" style="margin:14px 0 4px">${t('allSteps')}</h3><p class="sm muted" style="padding:0 10px 4px">${t('precondition')}: ${x(S.precondition)}</p>${stepsList()}` : ''}
     <h3 class="label" style="margin:14px 0 8px">${t('moreFiles')}</h3><div class="files">${videoCard(d)}${canAdd ? `<div class="drop">${icon('Upload', 16)}${t('addFile')}</div>` : ''}</div></section>`;
 
   const retestLine = (d) =>
     d.retest
-      ? `<span class="row wrap" style="gap:4px 8px">${ui.resultPill(d.retest.result)}<span>${D.personOf(d.retest.by).name} · ${ui.dateTime(d.retest.at)}</span></span>`
+      ? `<span class="row wrap" style="gap:4px 8px">${ui.resultPill(d.retest.result)}<span>${D.personOf(d.retest.by).name} · ${ui.dateTime(d.retest.at)}<br><span class="xs muted">${t(`retestSeen_${d.retest.result}`)} · ${t('unitPhone')}</span></span></span>`
       : `<span class="muted">${t('retestWait')}</span>`;
   const fix = (d, { canEdit = true } = {}) =>
     d.rootCause
-      ? `<section class="card p"><div class="sec"><h2>${t('fixTitle')}</h2>${ui.pill(t('fixRound', { n: 1 }), d.status === 'reopened' ? 'red' : 'gray')}<span class="sm muted" style="flex:1">${t('fixedBy', { who: D.personOf(d.assignee).name, date: ui.dateTime(d.resolvedAt) })}</span>${canEdit ? ui.button(t('edit'), { icon: 'Pencil', size: 's' }) : ''}</div><div class="two"><div><span class="label">${t('cause')}</span><p>${x(d.rootCause)}</p><p style="margin-top:6px">${ui.pill(cause(d), 'quiet')}</p></div><div><span class="label">${t('modify')}</span><p>${x(d.modifyPoint)}</p></div><div><span class="label">${t('fixedBuild')}</span>${d.fixedBuild ? `<span class="mono">${d.fixedBuild}</span>` : `<span class="muted">${t('noFixBuild')}</span>`}</div><div><span class="label">${t('retestOf')}</span>${retestLine(d)}</div></div></section>`
+      ? `<section class="card p"><div class="sec"><h2>${t('fixTitle')}</h2>${ui.pill(t('fixRound', { n: 1 }), d.retest?.result === 'ng' ? 'red' : 'gray')}<span class="sm muted" style="flex:1">${t('fixedBy', { who: D.personOf(d.assignee).name, date: ui.dateTime(d.resolvedAt) })}</span>${canEdit ? ui.button(t('editFix'), { icon: 'Pencil', size: 's' }) : ''}</div><div class="two"><div><span class="label">${t('cause')}</span><p>${x(d.rootCause)}</p><p style="margin-top:6px">${ui.pill(cause(d), 'quiet')}</p></div><div><span class="label">${t('modify')}</span><p>${x(d.modifyPoint)}</p></div><div><span class="label">${t('fixedBuild')}</span>${d.fixedBuild ? `<span class="mono">${d.fixedBuild}</span>` : `<span class="muted">${t('noFixBuild')}</span>`}</div><div><span class="label">${t('retestOf')}</span>${retestLine(d)}</div></div></section>`
       : '';
 
   const EVENT = {
@@ -100,10 +109,11 @@ module.exports = (ui, D) => {
     ready_for_verification: 'Send',
     closed: 'CircleCheck',
     reopened: 'RotateCcw',
+    rejected: 'Ban',
   };
   const timeline = (d, { canWrite = true } = {}) => {
     const steps = d.history.map((h) => {
-      const key = h.what === 'created' ? 'created' : h.to;
+      const key = h.what === 'created' ? 'created' : h.back ? 'sentBack' : h.to;
       const text = t(`h_${key}`, {
         ...isFrom(d),
         b: d.fixedBuild ?? '',
@@ -161,8 +171,8 @@ module.exports = (ui, D) => {
     const all = D.defectsPage(D.DEFAULT_SCOPE).list.map((d) =>
       d.id === D.heroDefect.id ? { ...d, status: shown } : d,
     );
-    const list = R.waitsFor(all, user);
-    return { list, n: list.findIndex((d) => d.id === D.heroDefect.id) + 1 };
+    const list = R.waitsFor(all, D.personOf(user));
+    return { all, list, n: list.findIndex((d) => d.id === D.heroDefect.id) + 1 };
   };
   return {
     S,
