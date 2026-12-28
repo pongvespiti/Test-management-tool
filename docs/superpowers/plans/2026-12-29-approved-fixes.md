@@ -24,3 +24,11 @@ No layout redesign in this batch.
 ## 3. A completed plan's runs are not overdue (owner 2026-12-28)
 
 One shared rule used by Team, My work, Test runs list and filters, dashboard, reports and the reminder sweep. Reopening the plan brings overdue back.
+
+## 4. Security review findings on part 2 (2026-12-28): must be fixed, each with a test
+
+The review step owns these unless part 2 already fixed them.
+
+1. `POST` bulk result has no `savedBy` check while the single save has one: add optional `savedBy` to `bulkResultSchema`, refuse a mismatch with `SIGNED_IN_AS_OTHER`, send it from the bulk bar.
+2. `DraftStore` moves drafts without an owner into the account that opens the run first. Do not import them; delete the old key (nobody uses TMT yet).
+3. `use-result-form.ts`, restoring a refused save: `unsent.saves[0]?.seen ?? rc.lastResultId` turns a real null ("saw no result") into the newest result, so it overwrites without asking. Keep null; also check the other `?? rc.lastResultId` fallbacks.
