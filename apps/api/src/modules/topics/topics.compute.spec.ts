@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyCounts } from '@tmt/shared';
-import { earliest, isOverdue, stateOf, sumCounts, sumsOf } from './topics.compute.js';
+import { earliest, stateOf, sumCounts, sumsOf } from './topics.compute.js';
 
 const counts = (over: Partial<ReturnType<typeof emptyCounts>>) => ({ ...emptyCounts(), ...over });
 
@@ -12,14 +12,6 @@ describe('topics compute', () => {
     expect(stateOf(counts({ ok: 3, ng: 1 }))).toBe('done');
     // N/A and N/T are decided results too.
     expect(stateOf(counts({ na: 2, nt: 1 }))).toBe('done');
-  });
-
-  it('is overdue after the due date until everything is done', () => {
-    expect(isOverdue('2026-11-10', '2026-11-12', 'in_progress')).toBe(true);
-    expect(isOverdue('2026-11-10', '2026-11-12', 'not_started')).toBe(true);
-    expect(isOverdue('2026-11-10', '2026-11-12', 'done')).toBe(false);
-    expect(isOverdue('2026-11-12', '2026-11-12', 'in_progress')).toBe(false);
-    expect(isOverdue(null, '2026-11-12', 'in_progress')).toBe(false);
   });
 
   it('sums own and whole counts apart; the state is that of the whole runs', () => {

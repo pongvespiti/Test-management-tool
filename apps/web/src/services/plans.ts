@@ -33,6 +33,9 @@ function invalidatePlans(
   void qc.invalidateQueries({ queryKey: qk.plans(projectId), predicate });
   void qc.invalidateQueries({ queryKey: qk.runs(projectId) });
   void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
+  // Whether a run is overdue follows the plan's status: Team and My work read it too.
+  void qc.invalidateQueries({ queryKey: ['topics', projectId] });
+  void qc.invalidateQueries({ queryKey: ['my-work', projectId] });
   void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
 }
 

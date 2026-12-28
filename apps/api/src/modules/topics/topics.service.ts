@@ -3,6 +3,8 @@ import { Injectable } from '@nestjs/common';
 import {
   can,
   emptyCounts,
+  isRunOpen,
+  isRunOverdue,
   totalOf,
   type AssignRunInput,
   type AssignRunResultDTO,
@@ -32,7 +34,7 @@ import { assertAssignee } from '../execution/run-changes.service.js';
 import { localDate } from '../reports/report-dates.js';
 import { planScopeSql } from '../reports/reports.service.js';
 import { loadOpenRuns } from '../reports/run-load.js';
-import { earliest, isOverdue, stateOf, sumsOf } from './topics.compute.js';
+import { earliest, stateOf, sumsOf } from './topics.compute.js';
 import { notifyUsers } from '../notifications/notify.js';
 
 interface RunAggregate {
@@ -125,7 +127,10 @@ export class TopicsService {
         tester: run.testerId === null ? null : (testers.get(run.testerId) ?? null),
         build: run.build,
         dueDate: due,
-        overdue: isOverdue(due, today, state),
+        overdue: isRunOverdue(
+          { dueDate: due, planStatus: run.plan.status, counts: runCounts },
+          today,
+        ),
         counts,
         total: totalOf(counts),
         remainingEstimateMinutes: minutes,
@@ -146,7 +151,11 @@ export class TopicsService {
       if (wantTopic !== undefined && topic.toLowerCase() !== wantTopic) continue;
       if (q.suiteId !== undefined && run.suiteId !== q.suiteId) continue;
       if (groups.get(topic)?.suites.some((s) => s.suite.id === run.suiteId)) continue;
-      const due = earliest(list.filter((r) => r.state !== 'done').map((r) => r.dueDate));
+      const due = earliest(
+        list
+          .filter((r) => isRunOpen({ planStatus: r.planStatus, counts: r.runCounts }))
+          .map((r) => r.dueDate),
+      );
       const suite: TopicSuiteDTO = {
         suite: { id: run.suite.id, name: run.suite.name, prefix: run.suite.prefix },
         runs: list,

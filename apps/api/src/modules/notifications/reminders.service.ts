@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { can } from '@tmt/shared';
+import { can, isRunOverdue } from '@tmt/shared';
 import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { addDays, localDate } from '../reports/report-dates.js';
@@ -68,13 +68,15 @@ export class RemindersService {
         dueDate: true,
         testerId: true,
         suite: { select: { name: true } },
-        plan: { select: { docNo: true, projectId: true } },
+        plan: { select: { docNo: true, projectId: true, status: true } },
+        _count: { select: { runCases: { where: { status: 'untested' } } } },
       },
       take: BATCH_LIMIT,
     });
     return runs.map((r) => {
       const due = dateKey(r.dueDate!);
-      const overdue = dueState(due, today, DUE_SOON_DAYS) === 'overdue';
+      const counts = { untested: r._count.runCases };
+      const overdue = isRunOverdue({ dueDate: due, planStatus: r.plan.status, counts }, today);
       return {
         userId: r.testerId,
         projectId: r.plan.projectId,

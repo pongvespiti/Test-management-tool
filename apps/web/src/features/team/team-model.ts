@@ -2,6 +2,7 @@ import {
   addCounts,
   combinedTopicState,
   emptyCounts,
+  isRunOpen,
   runNeedsTester,
   type TopicGroupDTO,
   type TopicRunDTO,
@@ -67,7 +68,7 @@ function sumsOf(parts: readonly Sums[]): Sums {
 
 function rebuildSuite(source: TopicSuiteDTO, runs: TopicRunDTO[]): TopicSuiteDTO {
   const dates = runs
-    .filter((r) => r.state !== 'done' && r.dueDate)
+    .filter((r) => isRunOpen({ planStatus: r.planStatus, counts: r.runCounts }) && r.dueDate)
     .map((r) => r.dueDate!)
     .toSorted();
   return {

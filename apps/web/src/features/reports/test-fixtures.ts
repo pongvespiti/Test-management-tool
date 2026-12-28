@@ -596,6 +596,7 @@ export function makeSchedule(overrides: Partial<ScheduleDTO> = {}): ScheduleDTO 
     planId: 7,
     planDocNo: '26TR-TEAM-10-001',
     planTitle: 'Unit test',
+    planStatus: 'in_progress' as const,
     code: `R${runId}`,
     suite: 'Unit operation test',
     topic: 'Unit operation test',

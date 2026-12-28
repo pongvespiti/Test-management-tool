@@ -16,11 +16,6 @@ export function stateOf(counts: StatusCounts): TopicState {
   return counts.untested === 0 ? 'done' : 'in_progress';
 }
 
-/** Past the due date (`YYYY-MM-DD`, compared as text) while the work is not done. */
-export function isOverdue(dueDate: string | null, today: string, state: TopicState): boolean {
-  return dueDate !== null && state !== 'done' && dueDate < today;
-}
-
 export function sumCounts(list: readonly StatusCounts[]): StatusCounts {
   return list.reduce((sum, c) => addCounts(sum, c), emptyCounts());
 }

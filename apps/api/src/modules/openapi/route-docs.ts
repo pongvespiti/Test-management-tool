@@ -934,7 +934,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Runs',
     summary: 'Progress by topic and suite of a release (whole team or one person)',
     notes:
-      'Runs of a release grouped by the topic of their suite. Without `userId` it is the whole team (managers and leads); with `userId` the runs the person tests or has a case in (own list: any member, another person: managers and leads; 422 BAD_USER for somebody who is no member and has no work in the project). `counts` / `total` are the person’s cases, `runCounts` / `runTotal` the whole run, and `state`, `dueDate` and `overdue` always follow the whole run. Managers and leads also get `openRuns` (runs of plans that are not completed, each counted once, for the whole release) and the suites without a run.',
+      'Runs of a release grouped by the topic of their suite. Without `userId` it is the whole team (managers and leads); with `userId` the runs the person tests or has a case in (own list: any member, another person: managers and leads; 422 BAD_USER for somebody who is no member and has no work in the project). `counts` / `total` are the person’s cases, `runCounts` / `runTotal` the whole run, and `state`, `dueDate` and `overdue` always follow the whole run (a run of a completed plan is never overdue, and its date does not count as the suite’s). Managers and leads also get `openRuns` (runs of plans that are not completed, each counted once, for the whole release) and the suites without a run.',
     success: 200,
     response: 'TopicsDTO',
   },

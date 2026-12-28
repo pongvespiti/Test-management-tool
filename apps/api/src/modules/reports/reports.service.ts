@@ -450,7 +450,9 @@ export class ReportsService {
           dueDate: true,
           testerId: true,
           suite: { select: { name: true, topic: true } },
-          plan: { select: { docNo: true, title: true, startDate: true, dueDate: true } },
+          plan: {
+            select: { docNo: true, title: true, status: true, startDate: true, dueDate: true },
+          },
         },
       }),
       db.runCase.groupBy({
@@ -481,6 +483,7 @@ export class ReportsService {
         planId: r.planId,
         planDocNo: r.plan.docNo,
         planTitle: r.plan.title,
+        planStatus: r.plan.status,
         code: r.code,
         suite: r.suite.name,
         topic: r.suite.topic,

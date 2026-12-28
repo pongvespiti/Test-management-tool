@@ -452,7 +452,7 @@ function RunRow({
             }
           >
             {t('Due')} {formatDate(due.date)}
-            {due.overdue && ' · overdue'}
+            {due.overdue && ` · ${t('overdue')}`}
           </p>
         )}
       </TableCell>

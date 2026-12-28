@@ -134,7 +134,7 @@ export class DashboardService {
       scenario: r.scenario,
       planId: r.plan.id,
       planDocNo: r.plan.docNo,
-      planCompleted: r.plan.status === 'completed',
+      planStatus: r.plan.status,
       suiteId: r.suite.id,
       suiteName: r.suite.name,
       suiteTopic: r.suite.topic,

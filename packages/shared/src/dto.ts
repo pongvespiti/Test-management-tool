@@ -925,7 +925,7 @@ export interface DashboardTopicDTO {
   runs: number;
   counts: StatusCounts;
   state: TopicState;
-  /** Earliest due date of its runs that are not done (`YYYY-MM-DD`). */
+  /** Earliest due date of its open runs (`isRunOpen`, `YYYY-MM-DD`). */
   dueDate: string | null;
   overdue: boolean;
 }
@@ -1332,7 +1332,10 @@ export interface TopicRunDTO {
   tester: UserRef | null;
   build: NamedRef | null;
   dueDate: string | null;
-  /** Past the due date (report time zone) while cases of the run are untested, no matter whose they are. */
+  /**
+   * Past the due date (report time zone) while cases of the run are untested, no matter whose they
+   * are; never in a completed plan (`isRunOverdue`).
+   */
   overdue: boolean;
   /** With a person's list: only the cases that are theirs (`total` can be 0 for the run's tester). */
   counts: StatusCounts;
@@ -1356,7 +1359,7 @@ export interface TopicSuiteDTO {
   runTotal: number;
   /** From the states of the runs (`combinedTopicState`): done only when every run is. */
   state: TopicState;
-  /** Earliest due date of the runs that are not done. */
+  /** Earliest due date of the runs that are still open (`isRunOpen`). */
   dueDate: string | null;
   overdue: boolean;
 }
@@ -1796,6 +1799,8 @@ export interface ScheduleItemDTO {
   planId: number;
   planDocNo: string;
   planTitle: string;
+  /** A run of a completed plan is never late. */
+  planStatus: PlanStatus;
   code: string;
   suite: string;
   /** Topic of the suite (null = none). */

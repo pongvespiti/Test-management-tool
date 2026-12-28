@@ -8,6 +8,7 @@ const item = (id: number, over: Partial<ScheduleItemDTO> = {}): ScheduleItemDTO 
   planId: 1,
   planDocNo: 'D-1',
   planTitle: 'Plan',
+  planStatus: 'in_progress',
   code: `R${id}`,
   suite: 'Unit operation',
   topic: 'Unit operation test',
@@ -103,6 +104,16 @@ describe('buildGantt', () => {
         [3, false],
       ]),
     );
+  });
+
+  it('is not late on the due day, without a due date or in a completed plan', () => {
+    const items = [
+      item(1, { due: '2026-11-10' }),
+      item(2, { due: null }),
+      item(3, { due: '2026-11-05', planStatus: 'completed' }),
+    ];
+    const bars = buildGantt(data(items), 'topic', TODAY)!.rows[0]!.lanes.flat();
+    expect(bars.map((b) => b.late)).toEqual([false, false, false]);
   });
 
   it('has no "today" marker outside the range', () => {

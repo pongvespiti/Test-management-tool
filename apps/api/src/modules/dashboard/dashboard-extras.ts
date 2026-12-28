@@ -4,15 +4,17 @@
  */
 import {
   combinedTopicState,
-  totalOf,
+  isRunOpen,
+  isRunOverdue,
   type DashboardDueRunDTO,
   type DashboardRequirementsDTO,
   type DashboardTopicDTO,
+  type PlanStatus,
   type StatusCounts,
   type TraceabilityDTO,
   type UserRef,
 } from '@tmt/shared';
-import { earliest, isOverdue, stateOf, sumCounts } from '../topics/topics.compute.js';
+import { earliest, stateOf, sumCounts } from '../topics/topics.compute.js';
 import { addDays } from '../reports/report-dates.js';
 
 /** A run of the dashboard scope with what the cards need. */
@@ -22,7 +24,7 @@ export interface DashboardRunRow {
   scenario: string | null;
   planId: number;
   planDocNo: string;
-  planCompleted: boolean;
+  planStatus: PlanStatus;
   suiteId: number;
   suiteName: string;
   suiteTopic: string | null;
@@ -37,7 +39,7 @@ export interface DashboardRunRow {
 export const topicOf = (r: Pick<DashboardRunRow, 'suiteTopic' | 'suiteName'>): string =>
   r.suiteTopic?.trim() || r.suiteName;
 
-/** One entry per topic, in suite order; due date and overdue look at runs not done in open plans. */
+/** One entry per topic, in suite order; due date and overdue look at the open runs only. */
 export function topicsOf(runs: readonly DashboardRunRow[], today: string): DashboardTopicDTO[] {
   const groups = new Map<string, { order: number; runs: DashboardRunRow[] }>();
   for (const run of runs) {
@@ -52,7 +54,7 @@ export function topicsOf(runs: readonly DashboardRunRow[], today: string): Dashb
     .map(([topic, g]) => {
       const counts = sumCounts(g.runs.map((r) => r.counts));
       const state = combinedTopicState(g.runs.map((r) => stateOf(r.counts)));
-      const open = g.runs.filter((r) => !r.planCompleted && stateOf(r.counts) !== 'done');
+      const open = g.runs.filter(isRunOpen);
       const dueDate = earliest(open.map((r) => r.dueDate));
       return {
         topic,
@@ -61,7 +63,7 @@ export function topicsOf(runs: readonly DashboardRunRow[], today: string): Dashb
         counts,
         state,
         dueDate,
-        overdue: open.length > 0 && isOverdue(dueDate, today, 'in_progress'),
+        overdue: open.some((r) => isRunOverdue(r, today)),
       };
     });
 }
@@ -72,7 +74,7 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /**
- * Runs of open plans, not done, whose due date is today + `soonDays` or earlier — overdue first,
+ * Open runs (`isRunOpen`) whose due date is today + `soonDays` or earlier — overdue first,
  * then by due date. `total` counts them all, `items` holds at most `limit`.
  */
 export function dueRunsOf(
@@ -86,11 +88,7 @@ export function dueRunsOf(
   const due = runs
     .filter(
       (r): r is DashboardRunRow & { dueDate: string } =>
-        !r.planCompleted &&
-        r.dueDate !== null &&
-        r.dueDate <= last &&
-        totalOf(r.counts) > 0 &&
-        stateOf(r.counts) !== 'done',
+        isRunOpen(r) && r.dueDate !== null && r.dueDate <= last,
     )
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.code.localeCompare(b.code));
   return {

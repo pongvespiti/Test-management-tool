@@ -1,6 +1,6 @@
 import { formatLocalDate } from '@/lib/date-format';
 /** Pure model of the release Gantt: lanes of bars per topic or per person over a day range. */
-import { progressOf, type ScheduleDTO, type ScheduleItemDTO } from '@tmt/shared';
+import { isRunOverdue, type ScheduleDTO, type ScheduleItemDTO } from '@tmt/shared';
 import { addDays, differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 export type GanttGroup = 'topic' | 'person';
@@ -10,7 +10,7 @@ export interface GanttBar {
   /** Days from the start of the range (0-based) to the first and last day, both included. */
   from: number;
   to: number;
-  /** Due date passed and the run is not fully executed. */
+  /** Overdue by the shared rule (`isRunOverdue`) on the last day of the bar. */
   late: boolean;
 }
 
@@ -120,7 +120,7 @@ export function buildGantt(
       item: s.item,
       from: differenceInCalendarDays(s.start, start),
       to,
-      late: today > s.end && progressOf(s.item.counts) < 1,
+      late: isRunOverdue({ ...s.item, dueDate: s.item.due }, format(today, 'yyyy-MM-dd')),
     });
     rows.set(g.key, row);
   }
