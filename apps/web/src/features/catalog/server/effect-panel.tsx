@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useT, type TFunction } from '@/lib/i18n';
 import { ServerCellPill, ServerSummaryPill } from './server-pill';
-import { serverCellText } from './server-texts';
+import { serverCellText, serverRestTexts } from './server-texts';
 
 /** "What will change when you save": each value and the whole model, before and after. */
 export function EffectPanel({ effect, context }: { effect: ServerEffect; context: ServerContext }) {
@@ -33,6 +33,9 @@ export function EffectPanel({ effect, context }: { effect: ServerEffect; context
           before={<ServerSummaryPill summary={before} />}
           after={<ServerSummaryPill summary={after} />}
         >
+          {serverRestTexts(after, t).map((text) => (
+            <span key={text}>{text}</span>
+          ))}
           {differing.map((value) => (
             <span key={`${value.cls.id}:${value.market}`}>{marketText(value, context, t)}</span>
           ))}

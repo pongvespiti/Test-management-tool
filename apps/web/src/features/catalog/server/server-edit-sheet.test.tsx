@@ -206,6 +206,18 @@ describe('edit panel of a server feature', () => {
     expect(panel.getByRole('button', { name: 'Set all 2 classes' })).toHaveFocus();
   });
 
+  it('says what the other classes and markets are, so a missing value is not taken for Off', async () => {
+    const { user, panel } = await open();
+    await set(user, panel, 'ACU25X', 'Off');
+    await forMarket(user, panel, 'ACU60X', 'TH');
+    await user.click(line(panel, 'ACU60X, TH only').getByRole('radio', { name: 'On' }));
+    await pick(user, panel, 'ACU60X, TH only', '1.1.7');
+    expect(effect(panel)).toHaveTextContent(/1 of 2 classes from 1\.1\.7.*1 class Off/);
+    await set(user, panel, 'ACU25X', 'Not recorded');
+    expect(effect(panel)).toHaveTextContent(/1 of 2 classes from 1\.1\.7.*1 class not recorded/);
+    expect(effect(panel)).toHaveTextContent('TW: Not recorded');
+  });
+
   it('asks before closing, keeps the draft in the browser and brings it back', async () => {
     const { user, panel, unmount } = await open();
     await set(user, panel, 'ACU25X', 'Off');
