@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '@/test/render';
 import { CutText } from './cut-text';
 
@@ -23,6 +23,31 @@ describe('CutText', () => {
     await user.tab();
     expect(document.activeElement).toHaveTextContent(NAME);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(NAME);
+  });
+
+  it('keeps the full text when the page scrolls to the focused text', async () => {
+    layout(100, 300);
+    const { user } = renderWithProviders(
+      <>
+        <CutText text={NAME} />
+        <button type="button">Next</button>
+      </>,
+    );
+    await user.tab();
+    await screen.findByRole('tooltip');
+    fireEvent.scroll(document);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(NAME);
+    await user.tab();
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+  });
+
+  it('closes with Escape', async () => {
+    layout(100, 300);
+    const { user } = renderWithProviders(<CutText text={NAME} />);
+    await user.tab();
+    await screen.findByRole('tooltip');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
   });
 
   it('is no stop for the Tab key when the text fits', async () => {

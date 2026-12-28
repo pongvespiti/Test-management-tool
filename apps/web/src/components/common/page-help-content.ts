@@ -94,8 +94,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   },
   'my-work': {
     en: {
-      about:
-        'Your own list: topics handed to you, cases waiting for you and what you tested lately.',
+      about: 'Your own list: runs given to you, cases waiting for you and what you tested lately.',
       steps: [
         'Open a topic to continue the run it belongs to.',
         'Switch the range (day, week or month) to see what you tested in that time.',
@@ -105,7 +104,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     },
     th: {
       about:
-        'รายการของคุณเอง ได้แก่ หัวข้อที่ได้รับมอบหมาย เทสต์เคสที่รอคุณ และสิ่งที่คุณทดสอบไปแล้วเมื่อเร็วๆ นี้',
+        'รายการของคุณเอง ได้แก่ รอบทดสอบที่ได้รับมอบหมาย เทสต์เคสที่รอคุณ และสิ่งที่คุณทดสอบไปแล้วเมื่อเร็วๆ นี้',
       steps: [
         'เปิดหัวข้อเพื่อทำรอบทดสอบที่เกี่ยวข้องต่อ',
         'เปลี่ยนช่วงเวลา (วัน สัปดาห์ หรือเดือน) เพื่อดูว่าคุณทดสอบอะไรไปบ้าง',

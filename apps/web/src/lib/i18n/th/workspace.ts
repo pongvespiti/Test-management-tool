@@ -13,12 +13,12 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'My topics': 'หัวข้อของฉัน',
   'Everything handed out in the release, finished topics included. Open a run to see its sections and cases.':
     'ทุกหัวข้อที่มอบหมายในรุ่นที่ปล่อย รวมหัวข้อที่เสร็จแล้ว เปิดรอบทดสอบเพื่อดูหมวดและเคส',
-  'No topic is handed to you in this release': 'ไม่มีหัวข้อที่มอบให้คุณในรุ่นนี้',
+  'No run is given to you in this release': 'ไม่มีรอบทดสอบที่มอบให้คุณในรุ่นนี้',
   'Nothing handed out': 'ยังไม่มีการมอบหมาย',
   'A manager or a lead gives test runs to people on the Team page.':
     'ผู้จัดการหรือหัวหน้าทีมมอบรอบทดสอบให้แต่ละคนที่หน้าทีม',
-  'The topics handed to you, the cases waiting for you, and what you tested in a day or a week.':
-    'หัวข้อที่มอบให้คุณ เคสที่รอคุณ และสิ่งที่คุณทดสอบใน 1 วันหรือ 1 สัปดาห์',
+  'The runs given to you, the cases waiting for you, and what you tested in a day or a week.':
+    'รอบทดสอบที่มอบให้คุณ เคสที่รอคุณ และสิ่งที่คุณทดสอบใน 1 วันหรือ 1 สัปดาห์',
   Me: 'ฉัน',
   'Showing the work of another member (read-only view).':
     'กำลังดูงานของสมาชิกคนอื่น (ดูได้อย่างเดียว)',

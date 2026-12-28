@@ -23,12 +23,22 @@ export function CutText({
   const ref = useRef<HTMLSpanElement>(null);
   const cut = useIsCut(ref, text);
   const [open, setOpen] = useState(false);
+  /** The keyboard focus is on the text: only leaving it or Escape closes the tooltip. */
+  const held = useRef(false);
+  const release = () => {
+    held.current = false;
+  };
   return (
-    <Tooltip open={open && cut} onOpenChange={setOpen}>
+    // Tab to a text outside the screen scrolls the page to it, and a scroll closes a tooltip.
+    <Tooltip open={open && cut} onOpenChange={(next) => (next || !held.current) && setOpen(next)}>
       <TooltipTrigger asChild>
         <span
           ref={ref}
           tabIndex={cut ? 0 : undefined}
+          onFocus={(e) => {
+            held.current = e.currentTarget.matches(':focus-visible');
+          }}
+          onBlur={release}
           className={cn(
             'block min-w-0 truncate rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
             className,
@@ -37,7 +47,7 @@ export function CutText({
           {children ?? text}
         </span>
       </TooltipTrigger>
-      <TooltipContent>{text}</TooltipContent>
+      <TooltipContent onEscapeKeyDown={release}>{text}</TooltipContent>
     </Tooltip>
   );
 }

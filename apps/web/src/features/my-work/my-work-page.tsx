@@ -140,7 +140,7 @@ function MyWork() {
         eyebrow={project.name}
         title="My work"
         subtitle={t(
-          'The topics handed to you, the cases waiting for you, and what you tested in a day or a week.',
+          'The runs given to you, the cases waiting for you, and what you tested in a day or a week.',
         )}
       />
       <div className="flex flex-col gap-6">

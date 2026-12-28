@@ -98,7 +98,7 @@ export function MyTopics({
                   compact
                   icon={<Layers className="size-6" strokeWidth={1.6} />}
                   title={
-                    own ? t('No topic is handed to you in this release') : t('Nothing handed out')
+                    own ? t('No run is given to you in this release') : t('Nothing handed out')
                   }
                   description={t('A manager or a lead gives test runs to people on the Team page.')}
                 />
