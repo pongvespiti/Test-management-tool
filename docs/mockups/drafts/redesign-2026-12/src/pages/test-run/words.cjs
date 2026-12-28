@@ -1,5 +1,12 @@
 module.exports = {
   // frame
+  runDetails: ['รายละเอียดรอบ', 'Run details'],
+  hideList: ['ซ่อนรายการเคส', 'Hide the case list'],
+  chooseFirst: [
+    'เลือกผลก่อนบันทึก หรือกด J เพื่อข้าม',
+    'Choose a result before saving, or press J to skip',
+  ],
+  nothingSaved: ['ยังไม่มีอะไรถูกบันทึก', 'Nothing was saved'],
   suggestedShort: ['แนะนำ {result}', 'suggested {result}'],
   passOf: ['ผ่าน', 'Passed'],
   timeSpent: ['ใช้ไป {t}', '{t} spent'],
@@ -87,7 +94,7 @@ module.exports = {
     'ผลที่ไม่ได้ใช้ยังอยู่ในประวัติของเคส',
     'The result that is not used stays in the history of the case',
   ],
-  keepIt: ['เก็บผลของ {who}', 'Keep the result of {who}'],
+  keepIt: ['เก็บผลเดิม', 'Keep it'],
   useMine: ['ใช้ผลของฉันแทน', 'Use mine instead'],
   // bulk
   bulkTitle: ['ใส่ผล "{result}" ให้ {n} เคส', 'Set "{result}" on {n} cases'],

@@ -10,7 +10,7 @@ module.exports = (ui, D) => {
   // ---- head and strip
   const head = () =>
     `<div class="hd"><nav class="crumbs"><span>${t('testPlans')}</span>${ui.icon('ChevronRight', 13)}<span class="mono">${run.docNo}</span>${ui.icon('ChevronRight', 13)}<b class="mono">${run.code}</b></nav><span class="sp"></span>${ui.button(t('report'), { icon: 'FileChartColumn', size: 'xs' })}${ui.button(t('edit'), { icon: 'Pencil', size: 'xs' })}${ui.button(t('moreActions'), { icon: 'Ellipsis', size: 'xs' })}</div>
-    <div class="ttl"><h1 title="${ui.esc(x(run.scenario))}">${x(run.scenario)}</h1>${ui.runState(run.state)}${ui.releaseChip(run.release)}<span class="sm muted nw">Build ${run.build}</span><span class="sm muted nw">· ${name(run.tester)}</span><span class="sm muted nw">· ${t('dueShort', { date: ui.date(run.due) })}</span></div>`;
+    <div class="ttl"><h1 title="${ui.esc(x(run.scenario))}">${x(run.scenario)}</h1>${ui.iconButton('Info', t('help'), { size: 'xs' })}${ui.runState(run.state)}${ui.releaseChip(run.release)}<span class="sm muted nw">Build ${run.build}</span><span class="sm muted nw">· ${name(run.tester)}</span><span class="sm muted nw">· ${t('dueShort', { date: ui.date(run.due) })}</span><a class="link sm nw">${t('runDetails')}</a></div>`;
   const values = H.environment.flatMap((g) => g.values);
   // a pinned value that the unit button already says is not repeated
   const pins = values.filter((v) => v.pinned && v.value !== H.unit.cls);

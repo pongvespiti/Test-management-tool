@@ -193,10 +193,10 @@ const page = (ui, D) => {
   // ---- grouped by topic: one column per release, a run stands in the column of its release
   const topicCols = [
     { label: t('topicRun') },
-    { label: `${t('tester')} · ${t('due')}`, width: '19%' },
-    ...SCOPE_COLS.map((rel) => ({ label: rel ?? t('noRelease'), width: rel ? '13%' : '11%' })),
-    { label: t('total'), width: 108, right: true },
-    { label: t('state'), width: 114 },
+    { label: `${t('tester')} · ${t('due')}`, width: '17.6%' },
+    ...SCOPE_COLS.map((rel) => ({ label: rel ?? t('noRelease'), width: rel ? '12.4%' : '9.8%' })),
+    { label: t('total'), width: 104, right: true },
+    { label: t('state'), width: 122 },
     { label: '', width: 44 },
   ];
   const cell = (list) => {
