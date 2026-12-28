@@ -691,7 +691,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'The numbers at the top count all models and classes in use, whatever the filters are. Press one to list its models; it takes the place of the other filters. With some and with none open the models that miss an ID.',
         'App support says since which app version a model is supported, or for which one it is planned. Change it on the model page, or for several models on App support plan or Function support.',
-        'Filter by market, gen, market status or app support. With several markets, a model sold in any of them is listed.',
+        'Server features counts the features the server switches on: 2 of 4 on, 1 of 4 from 1.1.8 (an app version that is not out yet), off, or not recorded. A feature that is on for only a part of the classes or markets counts as on. The numbers are always over all markets of the model.',
+        'Filter by market, gen, market status or app support. With several markets, a model sold in any of them is listed. + Filter › Server feature lists the models where one feature is on, will be on, is off or is not recorded.',
         'Know an ID but not the model? Type it in + Filter › SW/EEPROM. Each row then says which class has it, indoor or outdoor.',
         'A solid class has all four IDs, a dashed one does not. IDs missing lists those models.',
         'Click a model code to see its classes, its status and its history.',
@@ -707,7 +708,8 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       steps: [
         'ตัวเลขด้านบนนับทุกรุ่นและทุกคลาสที่ใช้อยู่ ไม่ขึ้นกับตัวกรอง กดตัวเลขเพื่อดูรุ่นเหล่านั้น โดยแทนที่ตัวกรองอื่น ส่วน มีบางเลข และ ยังไม่มีเลข จะเปิดรายการรุ่นที่ยังขาดเลข',
         'รองรับในแอป บอกว่าแอปรองรับรุ่นนี้ตั้งแต่เวอร์ชันไหน หรือมีแผนในเวอร์ชันไหน เปลี่ยนได้ที่หน้ารุ่น หรือตั้งหลายรุ่นพร้อมกันที่หน้าแผนรองรับในแอปและหน้าการรองรับฟังก์ชัน',
-        'กรองตามตลาด Gen สถานะในตลาด หรือการรองรับในแอป ถ้าเลือกหลายตลาด จะแสดงรุ่นที่ขายในตลาดใดตลาดหนึ่ง',
+        'ฟีเจอร์ฝั่งเซิร์ฟเวอร์ นับว่าเซิร์ฟเวอร์เปิดกี่ฟีเจอร์ เช่น เปิด 2 จาก 4, จะเปิด 1 จาก 4 ใน 1.1.8 (แอปเวอร์ชันที่ยังไม่ออก), ปิด หรือยังไม่มีข้อมูล ฟีเจอร์ที่เปิดเพียงบางคลาสหรือบางตลาดนับว่าเปิด และนับจากทุกตลาดของรุ่นเสมอ',
+        'กรองตามตลาด Gen สถานะในตลาด หรือการรองรับในแอป ถ้าเลือกหลายตลาด จะแสดงรุ่นที่ขายในตลาดใดตลาดหนึ่ง ถ้าอยากรู้ว่าฟีเจอร์หนึ่งเปิด จะเปิด ปิด หรือยังไม่มีข้อมูลในรุ่นไหน ให้เลือกที่ + ตัวกรอง › ฟีเจอร์ฝั่งเซิร์ฟเวอร์',
         'รู้เลขแต่ไม่รู้รุ่น ให้ใส่เลขที่ + ตัวกรอง › SW/EEPROM แต่ละแถวจะบอกว่าพบที่คลาสไหน คอยล์เย็นหรือคอยล์ร้อน',
         'กรอบทึบคือคลาสที่มีครบ 4 เลข กรอบเส้นประคือยังขาดเลข ดูเฉพาะรุ่นเหล่านั้นได้ที่ ยังขาดเลข',
         'คลิกรหัสรุ่นเพื่อดูคลาส สถานะ และประวัติ',
@@ -729,7 +731,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'View has the row height and the list of columns. The choice is kept in this browser.',
         'Press a cell to read both control paths and to open the function on the model page. Back returns to the same place in the table.',
         'With the keyboard: Tab enters the table, the arrow keys move, Enter opens a cell and Esc closes it.',
-        'Tick two or more models and press Compare functions to see where their specs differ. Tick box of the heading = the models shown. Ticked models stay ticked while a filter hides them, and after Back or a reload.',
+        'Tick two or more models and press Compare functions to see where their specs and server features differ; it starts with the app version chosen here. Tick box of the heading = the models shown. Ticked models stay ticked while a filter hides them, and after Back or a reload.',
         'If you can edit the catalog: tick models and press Edit spec to give several of them the same values. Choose the functions and their new values, check each change before and after, untick what must stay, and save. If somebody else saved first, nothing is saved and you check again.',
         'Set app support, beside it, gives the ticked models one new plan: supported since a version, planned for a version, not planned or not set. The panel shows the effect on each model before you save, also on ticked models that a filter hides.',
         'The columns From server come after the functions; View › Go to server columns takes you there. A value says since which app version the feature is on. + Filter › App version asks what is on in one version instead, and Market shows the values of these markets only. Press a value to see each class and market.',
@@ -747,7 +749,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'ปุ่ม มุมมอง มีความสูงของแถวและรายการคอลัมน์ ค่าที่เลือกจำไว้ในเบราว์เซอร์นี้',
         'กดช่องเพื่ออ่านค่าทั้งสองช่องทาง และเปิดฟังก์ชันนั้นในหน้ารุ่น กด Back แล้วกลับมาที่เดิมในตาราง',
         'ใช้คีย์บอร์ด: กด Tab เข้าตาราง ปุ่มลูกศรเลื่อน กด Enter เปิดช่อง และ Esc ปิด',
-        'ติ๊กเลือกตั้งแต่สองรุ่นแล้วกด เทียบฟังก์ชัน เพื่อดูว่าสเปคต่างกันตรงไหน ช่องติ๊กที่หัวตารางหมายถึงรุ่นที่แสดงอยู่ รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน กด Back หรือโหลดหน้าใหม่',
+        'ติ๊กเลือกตั้งแต่สองรุ่นแล้วกด เทียบฟังก์ชัน เพื่อดูว่าสเปคและฟีเจอร์ฝั่งเซิร์ฟเวอร์ต่างกันตรงไหน โดยเริ่มที่แอปเวอร์ชันที่เลือกไว้ในหน้านี้ ช่องติ๊กที่หัวตารางหมายถึงรุ่นที่แสดงอยู่ รุ่นที่ติ๊กไว้ยังถูกเลือกแม้ตัวกรองจะซ่อน กด Back หรือโหลดหน้าใหม่',
         'ถ้าแก้รายการรุ่นได้: ติ๊กเลือกรุ่นแล้วกด แก้ไขสเปค เพื่อกำหนดค่าเดียวกันให้หลายรุ่น เลือกฟังก์ชันและค่าใหม่ ตรวจค่าเดิมกับค่าใหม่ทีละรายการ เอาเครื่องหมายออกหน้าค่าที่ต้องการคงเดิม แล้วบันทึก ถ้ามีคนอื่นบันทึกไปก่อน ระบบจะไม่บันทึกและให้ตรวจอีกครั้ง',
         'ปุ่ม ตั้งการรองรับในแอป ที่อยู่ข้างกัน ตั้งแผนใหม่แผนเดียวให้ทุกรุ่นที่ติ๊กไว้ คือ รองรับตั้งแต่เวอร์ชันหนึ่ง มีแผนในเวอร์ชันหนึ่ง ไม่อยู่ในแผน หรือยังไม่ระบุ หน้าต่างแสดงผลกับแต่ละรุ่นก่อนบันทึก รวมรุ่นที่ติ๊กไว้แต่ตัวกรองซ่อนอยู่',
         'คอลัมน์ จากเซิร์ฟเวอร์ อยู่ต่อจากฟังก์ชัน กด มุมมอง › ไปที่คอลัมน์เซิร์ฟเวอร์ เพื่อเลื่อนไปดู ค่าในช่องบอกว่าฟีเจอร์เปิดตั้งแต่แอปเวอร์ชันไหน ถ้าอยากรู้ว่าเวอร์ชันหนึ่งเปิดอะไรบ้าง ให้เลือกที่ + ตัวกรอง › แอปเวอร์ชัน ส่วนตัวกรองตลาดจะแสดงเฉพาะค่าของตลาดเหล่านั้น กดที่ค่าเพื่อดูแต่ละคลาสและตลาด',
@@ -815,29 +817,35 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   'catalog-compare-functions': {
     en: {
       about:
-        'The functions of two or more units or models side by side, by their spec. Opened from a group of Compare SW/EEPROM or from models ticked in Function support.',
+        'The functions of two or more units or models side by side, by their spec, and the features the server switches on for them. Opened from a group of Compare SW/EEPROM or from models ticked in Function support.',
       steps: [
         'Only differences comes first. Switch to all functions to see the others too.',
         'Choose Via app or Via remote. The number on each is how many functions differ there.',
         'Different: two known values are not the same. Cannot be compared: a value is not known. Same: all values are known and equal.',
         'The last lines count the functions, for the chosen control path and for app and remote together. The second is the line of the group.',
+        'From server is the last group. Choose the app version to compare; at first it is the next one that is not out yet. The last lines and the numbers of the buttons do not count these features.',
+        'A server feature is compared by whether it is on for each unit in the markets of that unit, so a unit for TH and one for VN with the feature on are the same. In part, for example TH only, differs from On and from Off. If a value is missing for a class or a market, it cannot be compared.',
+        '“Off, on from 1.1.8” means that the feature starts in a later version than the chosen one; nobody switched it off.',
         'With more units than fit, scroll sideways; the function names stay in place.',
         'The address opens the same comparison again, so you can send it to somebody.',
       ],
-      note: 'The spec belongs to the model, so units of one model never differ here. The values are what the spec says, not test results.',
+      note: 'The spec belongs to the model, so the functions of units of one model never differ here; their server features can. The function values are what the spec says, not test results.',
     },
     th: {
       about:
-        'เทียบฟังก์ชันตามสเปคของเครื่องหรือรุ่นตั้งแต่สองรายการขึ้นไป เปิดจากกลุ่มในหน้าเทียบ SW/EEPROM หรือจากรุ่นที่ติ๊กไว้ในหน้าการรองรับฟังก์ชัน',
+        'เทียบฟังก์ชันตามสเปค และฟีเจอร์ที่เซิร์ฟเวอร์เปิดให้ ของเครื่องหรือรุ่นตั้งแต่สองรายการขึ้นไป เปิดจากกลุ่มในหน้าเทียบ SW/EEPROM หรือจากรุ่นที่ติ๊กไว้ในหน้าการรองรับฟังก์ชัน',
       steps: [
         'แสดงเฉพาะที่ต่างกันก่อน สลับไปดูทุกฟังก์ชันได้',
         'เลือก ผ่านแอป หรือ ผ่านรีโมต ตัวเลขคือจำนวนฟังก์ชันที่ต่างกันในช่องทางนั้น',
         'ต่างกัน คือมีค่าที่ทราบสองค่าไม่ตรงกัน เทียบไม่ได้ คือมีค่าที่ยังไม่ทราบ เหมือนกัน คือทราบทุกค่าและตรงกัน',
         'บรรทัดท้ายนับจำนวนฟังก์ชัน ทั้งช่องทางที่เลือก และแอปกับรีโมตรวมกัน บรรทัดหลังคือบรรทัดเดียวกับของกลุ่ม',
+        'กลุ่มสุดท้ายคือ จากเซิร์ฟเวอร์ เลือกแอปเวอร์ชันที่จะเทียบได้ เริ่มต้นเป็นเวอร์ชันถัดไปที่ยังไม่ออก บรรทัดท้ายและตัวเลขบนปุ่มไม่นับฟีเจอร์เหล่านี้',
+        'ฟีเจอร์ฝั่งเซิร์ฟเวอร์เทียบจากการเปิดหรือปิดในตลาดของเครื่องนั้นเอง เครื่องของ TH กับเครื่องของ VN ที่เปิดทั้งคู่จึงเหมือนกัน ถ้าเปิดบางส่วน เช่น เฉพาะ TH ถือว่าต่างจากเปิดและต่างจากปิด ถ้ายังไม่มีข้อมูลของบางคลาสหรือบางตลาดจะเทียบไม่ได้',
+        '“ปิด จะเปิดตั้งแต่ 1.1.8” คือฟีเจอร์เริ่มเปิดหลังเวอร์ชันที่เลือก ไม่ใช่มีคนกำหนดว่าปิด',
         'ถ้ามีเครื่องมากกว่าที่จอแสดงได้ ให้เลื่อนไปด้านข้าง ชื่อฟังก์ชันจะอยู่กับที่',
         'ลิงก์ของหน้านี้เปิดการเทียบเดิมได้อีก จึงส่งให้คนอื่นได้',
       ],
-      note: 'สเปคเป็นของรุ่น เครื่องของรุ่นเดียวกันจึงไม่ต่างกันในหน้านี้ ค่าที่แสดงคือค่าตามสเปค ไม่ใช่ผลทดสอบ',
+      note: 'สเปคเป็นของรุ่น ฟังก์ชันของเครื่องรุ่นเดียวกันจึงไม่ต่างกันในหน้านี้ แต่ฟีเจอร์ฝั่งเซิร์ฟเวอร์ต่างกันได้ ค่าของฟังก์ชันคือค่าตามสเปค ไม่ใช่ผลทดสอบ',
     },
   },
   'catalog-import': {

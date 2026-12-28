@@ -19,10 +19,11 @@ export interface ModelsServer {
   placeOf: (model: { id: number }, featureId: number) => CatalogServerPlace | null;
 }
 
+const all = (ids: readonly number[], place: CatalogServerPlace) =>
+  ids.map((id) => [id, place] as const);
+
 /** The place of every feature of one model, by the lists of its counts. */
 function placesOf(counts: ServerFeatureCounts): Map<number, CatalogServerPlace> {
-  const all = (ids: readonly number[], place: CatalogServerPlace) =>
-    ids.map((id) => [id, place] as const);
   return new Map([
     ...all(counts.on, 'on'),
     ...all(

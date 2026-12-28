@@ -24,18 +24,23 @@ function cellTexts({ value, summary }: ServerComparedCell, t: TFunction): [strin
   ];
 }
 
-function iconOf({ value, summary: { state } }: ServerComparedCell): LucideIcon {
-  if (value === 'part' && (state.kind === 'some_classes' || state.kind === 'some_markets'))
-    return SERVER_PART_ICONS[state.kind];
-  if (value === 'not_recorded') return CircleDashed;
-  return value === 'off' ? PowerOff : CircleCheck;
+const ICONS = {
+  on: CircleCheck,
+  off: PowerOff,
+  not_recorded: CircleDashed,
+  ...SERVER_PART_ICONS,
+} satisfies Record<string, LucideIcon>;
+
+function faceOf({ value, summary: { state } }: ServerComparedCell): keyof typeof ICONS {
+  if (value !== 'part') return value;
+  return state.kind === 'some_markets' ? 'some_markets' : 'some_classes';
 }
 
 /** One feature of one unit or model at the version of the group. */
 export function CompareServerValue({ cell }: { cell: ServerComparedCell }) {
   const t = useT();
   const [main, details] = cellTexts(cell, t);
-  const Icon = iconOf(cell);
+  const Icon = ICONS[faceOf(cell)];
   const says = cell.value === 'on' || cell.value === 'part';
   return (
     <div className="flex gap-2 whitespace-normal">
