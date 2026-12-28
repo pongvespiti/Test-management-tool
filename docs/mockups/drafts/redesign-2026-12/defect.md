@@ -15,18 +15,20 @@ The page as built answers "what failed" well. It does not answer "what do I do n
 
 ## 2. Pictures
 
-| File (`defect-…`)    | Shows                                                          | Sizes                             |
-| -------------------- | -------------------------------------------------------------- | --------------------------------- |
-| `tester`             | Detail as tester, resolved, waiting for the developer          | th 1440, en 1440, th 1280         |
-| `new`                | Lead with a new defect: main action is Assign                  | th 1440                           |
-| `resolve`            | Developer marks resolved with root cause and modify point      | th 1440                           |
-| `conflict`           | Same form, the lead changed the defect meanwhile; text is kept | th 1440                           |
-| `retest`             | Ready for verification: tester records OK or NG                | th 1440, en 1440, th 1280, th 390 |
-| `reopened`           | Developer sees at once what the retest found                   | th 1440                           |
-| `closed`             | Closed, read-only role, full page with time line               | th 1440 (whole page)              |
-| `form`               | Report a defect from the NG step                               | th 1440, en 1440, th 1280, th 390 |
-| `list`               | List "Waiting for me" with the pane                            | th 1440, en 1440, th 1280, th 390 |
-| `optionA`, `optionC` | Sketches that were not chosen                                  | th 1440                           |
+| File (`defect-…`)    | Shows                                                          | Sizes                                          |
+| -------------------- | -------------------------------------------------------------- | ---------------------------------------------- |
+| `tester`             | Detail as tester, resolved, waiting for the developer          | th 1440 (whole page), en 1440, th 1280         |
+| `new`                | Lead with a new defect: main action is Assign                  | th 1440                                        |
+| `resolve`            | Developer marks resolved with root cause and modify point      | th 1440                                        |
+| `conflict`           | Same form, the lead changed the defect meanwhile; text is kept | th 1440                                        |
+| `retest`             | Ready for verification: tester records OK or NG                | th 1440, en 1440, th 1280, th 390 (whole page) |
+| `reopened`           | Developer sees at once what the retest found                   | th 1440 (whole page)                           |
+| `closed`             | Closed, read-only role, full page with time line               | th 1440 (whole page)                           |
+| `form`               | Report a defect from the NG step                               | th 1440, en 1440, th 1280, th 390              |
+| `list`               | List "Waiting for me" with the pane                            | th 1440, en 1440, th 1280, th 390              |
+| `optionA`, `optionC` | Sketches that were not chosen                                  | th 1440                                        |
+
+Described below but not drawn: the build question of Send for verification, the Assign dialog (the existing one), a rejected defect, the slim bar when scrolling, loading and error pages, Jira and exploratory rows.
 
 ## 3. Critique of the page as built
 
@@ -85,8 +87,8 @@ Counts are read from the pictures and the described flow, not measured with peop
 | Mark resolved, clicks besides typing and choosing | 2, in a dialog over the failure           | 2, failure readable below the form            | 2, failure readable                                        |
 | Retest OK, clicks                                 | 3 (dialog)                                | 2 to 3 (from a list: open, OK, Save)          | 2 to 3                                                     |
 | Failure in the first screen, no form open         | Pictures and all steps, below the fix     | Pictures, all steps and start of the evidence | Pictures, all steps and the evidence                       |
-| Next defect in the same view                      | Back, then open                           | 1 press (K)                                   | 1 click                                                    |
-| What is lost                                      | Before a fix exists the top card is empty | About 95 px for the band                      | List titles are cut; facts have no column; no room at 1280 |
+| Next defect in the same view                      | Back, then open                           | 1 press (J)                                   | 1 click                                                    |
+| What is lost                                      | Before a fix exists the top card is empty | About 125 px for the band (measured)          | List titles are cut; facts have no column; no room at 1280 |
 | Phone                                             | Action ends below everything              | Action first                                  | Must fall back to B                                        |
 | Score, 1 to 5: tester / developer / lead          | 2 / 3 / 2                                 | 5 / 5 / 4                                     | 4 / 4 / 5                                                  |
 
@@ -106,7 +108,7 @@ From top to bottom:
 
 ### Who does what in each state
 
-"Turn" decides the blue button. Everybody with the right to write can still act when it is not their turn (somebody is on leave), but then the button is an outline.
+This table is the rule; `src/pages/defect/rules.cjs` holds the same for the pictures. "Turn" decides the blue button. Everybody with the right to write can still act when it is not their turn (somebody is on leave), but then the button is an outline.
 
 | State                  | Turn     | Main button                                       | Other steps                                 | Everyone else sees       |
 | ---------------------- | -------- | ------------------------------------------------- | ------------------------------------------- | ------------------------ |
@@ -165,7 +167,7 @@ Keys: `J` next, `K` previous, `C` comment, `E` edit, `Esc` closes the open form 
 ## 7. Report a defect from an NG step
 
 - Opened from the failing step of a run. The tester normally checks the title, chooses the severity and presses once.
-- **Title** comes from the note of the NG step, not from the case title. If there is no note it is empty and has the focus.
+- **Title** starts with the first sentence of the note of the NG step, cut at a word to the length limit of the field, not with the case title. With no note it is empty. It always has the focus. The picture shows it after the tester made it shorter.
 - **Expected and actual** are the failing step only. All steps, precondition, build, unit and environment are filled in and listed at the right; "See or change" opens them in place.
 - **How often**, x of y: starts at 1 of 1; x cannot be larger than y. The picture shows a filled example.
 - **Severity** starts at Major and priority at Medium, as in the database today. The line under severity explains the chosen level.
@@ -266,7 +268,7 @@ Order as listed: step 1 stops loss of work, step 3 delivers what was decided in 
 
 ## 13. Open questions
 
-1. **May a developer close a defect?** Today the API allows it. Recommendation: no. Only a tester or the lead closes, after a retest, because the release gate counts closed defects.
+1. **May a developer close a defect?** Today the API allows it. Recommendation: no. Only a tester or the lead closes, after a retest, because the release gate only counts open Critical and Major defects: closing takes the defect out of the gate, so an untested fix could make a release look ready.
 2. **Does an OK retest on the defect change the result in the test run?** Recommendation: no. The NG belongs to the build it was found on and the report must keep it. The run on the new build records its own result.
 
 Everything else follows earlier decisions or the recommendation above.

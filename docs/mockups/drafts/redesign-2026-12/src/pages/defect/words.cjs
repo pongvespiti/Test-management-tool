@@ -51,6 +51,7 @@ module.exports = {
   doReopen: ['เปิดใหม่…', 'Reopen…'],
   doReject: ['ปฏิเสธ…', 'Reject…'],
   doConfirm: ['ยืนยันไว้ก่อน ยังไม่มอบหมาย', 'Confirm, assign later'],
+  doGiveBack: ['คืนให้หัวหน้าทีม', 'Give back to the lead'],
   doBack: ['กลับไปมอบหมายแล้ว', 'Back to assigned'],
   // what failed
   failedTitle: ['จุดที่ไม่ผ่าน', 'What failed'],
@@ -60,7 +61,6 @@ module.exports = {
   seen: ['เกิด 3 จาก 3 ครั้ง', 'Seen 3 of 3 times'],
   compare: ['เทียบภาพ', 'Compare'],
   openStep: ['เปิดขั้นตอนนี้ในรอบทดสอบ', 'Open this step in the run'],
-  enlarge: ['ขยาย', 'Enlarge'],
   fromCase: ['ภาพจากเคส {c} ขั้นตอนที่ {s}', 'Picture of case {c}, step {s}'],
   fromRun: ['ภาพจาก {r} ขั้นตอนที่ {s}', 'Picture of {r}, step {s}'],
   allSteps: ['ขั้นตอนทำซ้ำ', 'Steps to reproduce'],
@@ -128,10 +128,8 @@ module.exports = {
   talk: ['ความคิดเห็นและประวัติ', 'Comments and history'],
   onlyComments: ['ความคิดเห็น', 'Comments'],
   onlySteps: ['ประวัติ', 'History'],
-  writeComment: [
-    'เขียนความคิดเห็น… (Ctrl+Enter เพื่อส่ง)',
-    'Write a comment… (Ctrl+Enter to send)',
-  ],
+  sendKey: ['(Ctrl+Enter เพื่อส่ง)', '(Ctrl+Enter to send)'],
+  writeComment: ['เขียนความคิดเห็น…', 'Write a comment…'],
   send: ['ส่ง', 'Send'],
   h_created: [
     'แจ้ง Defect จาก {r} › {c} › ขั้นตอนที่ {s}',
@@ -161,8 +159,8 @@ module.exports = {
   newDefect: ['แจ้ง Defect', 'Report a defect'],
   from: ['จาก {r} › {c} › ขั้นตอนที่ {s} · Build {b}', 'From {r} › {c} › step {s} · build {b}'],
   titleHint: [
-    'เติมจากโน้ตของขั้นตอนที่ NG ปรับให้อ่านแล้วรู้ว่าผิดตรงไหน',
-    'Taken from the note of the NG step. Make it say what is wrong',
+    'ระบบเติมประโยคแรกของโน้ตไว้ให้ ปรับให้อ่านแล้วรู้ว่าผิดตรงไหน',
+    'Starts with the first sentence of your note. Make it say what is wrong',
   ],
   howOften: ['เกิดกี่ครั้ง', 'How often'],
   ofTimes: ['จาก', 'of'],
@@ -180,8 +178,6 @@ module.exports = {
   filesTitle: ['หลักฐานที่จะแนบ', 'Evidence to attach'],
   autoTitle: ['TMT ใส่ให้แล้ว', 'Filled in by TMT'],
   autoSteps: ['เงื่อนไขและขั้นตอนทั้ง 4', 'Precondition and all 4 steps'],
-  autoEnv: ['สภาพแวดล้อม 12 ค่า', 'Environment, 12 values'],
-  details: ['รายละเอียดเพิ่มเติม', 'More details'],
   sureNew: ['เคสนี้ยังไม่มี Defect ที่เปิดอยู่', 'This case has no open defect yet'],
   addDetails: ['เพิ่มคำอธิบาย', 'Add a description'],
   editAll: ['ดูหรือแก้ไข', 'See or change'],
@@ -192,7 +188,6 @@ module.exports = {
   notClosed: ['ยังไม่ปิด', 'Not closed'],
   toVerify: ['รอทดสอบซ้ำ', 'To retest'],
   stuck: ['ค้างเกิน 3 วัน', 'Over 3 days'],
-  closedView: ['ปิดแล้ว', 'Closed'],
   findDefect: ['ค้นหารหัส ชื่อเรื่อง หรือรหัส Jira', 'Search key, title or Jira key'],
   nDefects: ['{n} Defect', ['{n} defect', '{n} defects']],
   oldest: ['เรียง: ร้ายแรงก่อน แล้วค้างนานสุด', 'Sort: severity, then oldest'],
@@ -209,8 +204,4 @@ module.exports = {
     'Click a row to preview. Press Enter or the title to open the page',
   ],
   // options
-  tabWhat: ['รายละเอียด', 'Report'],
-  tabFix: ['การแก้ไข', 'Fix'],
-  tabTalk: ['ความคิดเห็นและประวัติ', 'Comments and history'],
-  tabLinks: ['ลิงก์', 'Links'],
 };

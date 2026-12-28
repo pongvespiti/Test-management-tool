@@ -5,6 +5,7 @@ const blocks = require('./defect/blocks.cjs');
 const works = require('./defect/work.cjs');
 const form = require('./defect/form.cjs');
 const list = require('./defect/list.cjs');
+const { bySeverity } = require('./defect/rules.cjs');
 const css = `${style}.only-phone{display:none}@media(max-width:639px){.only-phone{display:inline}}`;
 
 /** One page for every state and role: only the band, the fix and the buttons differ. */
@@ -26,13 +27,11 @@ const detail =
     };
   };
 const openAt = (D, keep = (d) => d.isOpen) => {
-  const list = D.defectsPage(D.DEFAULT_SCOPE)
-    .list.filter(keep)
-    .sort((a, b) => b.age - a.age);
+  const list = D.defectsPage(D.DEFAULT_SCOPE).list.filter(keep).sort(bySeverity);
   return { of: list.length, n: list.findIndex((d) => d.id === D.heroDefect.id) + 1 };
 };
-const mineAt = (B, user) => {
-  const at = B.inList(user);
+const mineAt = (B, user, shown) => {
+  const at = B.inList(user, shown);
   return { of: at.list.length, n: at.n };
 };
 const D_LATER = require('../data.cjs').heroDefectAt('in_progress').history;
@@ -40,7 +39,7 @@ const states = {
   tester: detail('resolved', 'tA', ({ D }) => ({ at: openAt(D) })),
   new: detail('new', 'lead', ({ D }) => ({ at: openAt(D) })),
   resolve: detail('in_progress', 'dA', ({ ui, B, W }) => ({
-    place: { view: ui.t('waitingMe'), ...mineAt(B, 'dA') },
+    place: { view: ui.t('waitingMe'), ...mineAt(B, 'dA', 'in_progress') },
     band: { work: W.resolve(), button: ' ' },
   })),
   retest: detail('ready_for_verification', 'tA', ({ D, W, d }) => ({
@@ -48,14 +47,14 @@ const states = {
     band: { work: W.retest(d), button: ' ' },
   })),
   reopened: detail('reopened', 'dA', ({ ui, B, W, d }) => ({
-    place: { view: ui.t('waitingMe'), ...mineAt(B, 'dA') },
+    place: { view: ui.t('waitingMe'), ...mineAt(B, 'dA', 'reopened') },
     band: { work: W.found(d), plain: true },
   })),
   conflict: detail(
     'assigned',
     'dA',
     ({ ui, D, B, W }) => ({
-      place: { view: ui.t('waitingMe'), ...mineAt(B, 'dA') },
+      place: { view: ui.t('waitingMe'), ...mineAt(B, 'dA', 'assigned') },
       band: {
         button: ' ',
         say: ui.t('nx_in_progress'),
@@ -114,10 +113,15 @@ module.exports = {
       state,
       lang: 'th',
       width: 1440,
-      full: state === 'closed',
+      full: ['closed', 'tester', 'reopened'].includes(state),
     })),
     ...['tester', 'retest', 'form', 'list'].map((state) => ({ state, lang: 'en', width: 1440 })),
     ...['tester', 'retest', 'form', 'list'].map((state) => ({ state, lang: 'th', width: 1280 })),
-    ...['retest', 'form', 'list'].map((state) => ({ state, lang: 'th', width: 390 })),
+    ...['retest', 'form', 'list'].map((state) => ({
+      state,
+      lang: 'th',
+      width: 390,
+      full: state === 'retest',
+    })),
   ],
 };

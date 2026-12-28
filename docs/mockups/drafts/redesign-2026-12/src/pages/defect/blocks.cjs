@@ -120,13 +120,13 @@ module.exports = (ui, D) => {
       html: `<li>${ui.avatar(c.by)}<span><b>${D.personOf(c.by).name}</b><span class="bub" style="display:block">${x(c.text)}</span></span><time class="num">${ui.dateTime(c.at)}</time></li>`,
     }));
     const all = [...steps, ...talk].sort((a, b) => (a.at < b.at ? 1 : -1));
-    return `<section class="card p"><div class="sec"><h2 style="flex:1">${t('talk')}</h2>${ui.segmented(
+    return `<section class="card p"><div class="sec"><h2 class="talk">${t('talk')}</h2>${ui.segmented(
       [
         { label: t('all'), on: true, count: all.length },
         { label: t('onlyComments'), count: talk.length },
         { label: t('onlySteps'), count: steps.length },
       ],
-    )}</div>${canWrite ? `<div class="row"><span class="input ph" style="flex:1">${t('writeComment')}</span>${ui.iconButton('Paperclip', t('addShort'), { kind: 'outline', size: '' })}${ui.button(t('send'))}</div>` : ''}<ol class="tl">${all.map((i) => i.html).join('')}</ol></section>`;
+    )}</div>${canWrite ? `<div class="row"><span class="input ph" style="flex:1;min-width:0">${t('writeComment')}<span class="hide-phone">&nbsp;${t('sendKey')}</span></span>${ui.iconButton('Paperclip', t('addShort'), { kind: 'outline', size: '' })}${ui.button(t('send'))}</div>` : ''}<ol class="tl">${all.map((i) => i.html).join('')}</ol></section>`;
   };
 
   const facts = (rows) =>
@@ -156,8 +156,12 @@ module.exports = (ui, D) => {
   };
 
   /** Where the defect stands in the list it was opened from. */
-  const inList = (user) => {
-    const list = R.waitsFor(D.defectsPage(D.DEFAULT_SCOPE).list, user);
+  // `shown`: the state this picture draws the sample defect in, so its place in the queue fits.
+  const inList = (user, shown = 'resolved') => {
+    const all = D.defectsPage(D.DEFAULT_SCOPE).list.map((d) =>
+      d.id === D.heroDefect.id ? { ...d, status: shown } : d,
+    );
+    const list = R.waitsFor(all, user);
     return { list, n: list.findIndex((d) => d.id === D.heroDefect.id) + 1 };
   };
   return {
