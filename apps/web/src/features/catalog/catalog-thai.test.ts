@@ -18,6 +18,7 @@ import { COMPARE_WORD_TEXTS } from './compare/compare-word';
 import { ASSIGN_VIEW_LABELS } from './import/assign-card';
 import { CHANGE_VIEW_LABELS } from './import/change-model';
 import { FIELD_TEXTS } from './import/field-texts';
+import { SERVER_PLACE_LABELS } from './server/server-feature-filter';
 import { HEADER_ACTIONS } from './import/headers-card';
 import { NOTICE_TITLES } from './import/import-notice';
 import { MISSING_ACTIONS } from './import/missing-card';
@@ -137,7 +138,11 @@ describe('Thai of the catalog messages', () => {
         const text = `${start} {first}, some {second}|${differ}`;
         expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
       }
-    for (const text of ['some from {version}|classes', 'some from {version}|markets'])
+    for (const text of [
+      'some from {version}|classes',
+      'some from {version}|markets',
+      ...Object.values(SERVER_PLACE_LABELS),
+    ])
       expect([text, th(text)]).toEqual([text, expect.stringMatching(THAI)]);
   });
 

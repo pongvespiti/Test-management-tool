@@ -18,6 +18,7 @@ const NO_FILTERS = {
   view: null,
   status: null,
   app: null,
+  server: null,
   ids: null,
   market: null,
   gen: null,
@@ -28,14 +29,15 @@ const NO_FILTERS = {
 export function useCatalogUrlState(
   statuses: readonly CatalogMarketStatus[],
   appChoices: readonly CatalogAppChoice[],
+  serverFeatures: readonly { id: number }[],
 ) {
   const [params] = useUrlSearchParams();
   const set = useUrlPatch();
   const search = useUrlTextParam('q');
   const { text } = search;
   const filter = useMemo<CatalogModelFilter>(
-    () => ({ ...catalogFilterOf(params, statuses, appChoices), q: text }),
-    [params, statuses, appChoices, text],
+    () => ({ ...catalogFilterOf(params, statuses, appChoices, serverFeatures), q: text }),
+    [params, statuses, appChoices, serverFeatures, text],
   );
   const sort = useMemo(() => catalogSortOf(params), [params]);
 

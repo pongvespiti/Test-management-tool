@@ -21,6 +21,8 @@ import { TextMenu } from '@/components/common/text-menu';
 import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
 import { APP_CHOICE_TEXTS } from './app-support/app-support-texts';
+import type { ModelsServer } from './server/models-server';
+import { serverFilterField } from './server/server-feature-filter';
 import { traitFilterFields } from './trait-filter-fields';
 import type { CatalogUrlState } from './use-catalog-url-state';
 
@@ -28,14 +30,17 @@ const RETIRED = 'retired';
 
 const VIEW_LABELS: Record<CatalogQuickView, string> = { all: 'All', ids_missing: 'IDs missing' };
 
-/** Search, quick views, and the filters Market, SW/EEPROM, Market status, App support, Gen, Retired models. */
+/** Search, quick views, and the filters Market, SW/EEPROM, Market status, App support, Gen, Server feature, Retired models. */
 export function CatalogFilterBar({
   models,
+  server,
   statuses,
   appChoices,
   state,
 }: {
   models: readonly CatalogModelDTO[] | undefined;
+  /** Undefined while it loads, as the models then are. */
+  server: ModelsServer | undefined;
   statuses: readonly CatalogMarketStatus[];
   appChoices: readonly CatalogAppChoice[];
   state: CatalogUrlState;
@@ -44,17 +49,15 @@ export function CatalogFilterBar({
   const { filter, setFilter } = state;
   const maxId = useOptions().data?.limits.catalog.maxUnitId;
   const all = models ?? [];
-  const counts = models && catalogQuickViewCounts(models, filter);
+  const counts = models && catalogQuickViewCounts(models, filter, server?.placeOf);
+  const modelsWith = (patch: Partial<CatalogModelFilter>) =>
+    filterCatalogModels(all, { ...filter, ...patch }, server?.placeOf);
   /** Models a value would show with the other filters as they are. */
-  const countWith = (patch: Partial<CatalogModelFilter>) =>
-    filterCatalogModels(all, { ...filter, ...patch }).length;
+  const countWith = (patch: Partial<CatalogModelFilter>) => modelsWith(patch).length;
 
   /** Classes without IDs in the models the other filters leave: this filter cannot find them. */
   const withoutIds = filter.ids
-    ? filterCatalogModels(all, { ...filter, ids: '' }).reduce(
-        (sum, model) => sum + catalogIdCounts(model).none,
-        0,
-      )
+    ? modelsWith({ ids: '' }).reduce((sum, model) => sum + catalogIdCounts(model).none, 0)
     : 0;
 
   const appText = (choice: CatalogAppChoice) => t(APP_CHOICE_TEXTS[choice].label);
@@ -102,6 +105,19 @@ export function CatalogFilterBar({
       ),
     },
     traits.gen,
+    ...(server && server.features.length > 0
+      ? [
+          serverFilterField(
+            {
+              features: server.features,
+              filter: filter.server,
+              onChange: (next) => setFilter({ server: next }),
+              countWith: (next) => countWith({ server: next }),
+            },
+            t,
+          ),
+        ]
+      : []),
     {
       id: RETIRED,
       label: 'Retired models',

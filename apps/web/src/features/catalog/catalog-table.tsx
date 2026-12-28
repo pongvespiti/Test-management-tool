@@ -3,6 +3,7 @@
 import { classesWithOtherStatus, type CatalogModelDTO } from '@tmt/shared';
 import Link from 'next/link';
 import { MonoId } from '@/components/common/mono-id';
+import { usePinnedCells, type PinnedCells } from '@/components/common/pinned-cells';
 import { SortableHead } from '@/components/common/sortable-head';
 import {
   Table,
@@ -12,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { HEAD_ROW, TH } from '@/features/reports/report-ui';
+import { TH } from '@/features/reports/report-ui';
 import { useT } from '@/lib/i18n';
 import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import { routes } from '@/lib/routes';
@@ -23,15 +24,23 @@ import { ClassChips } from './class-chips';
 import { MarketStatusPill } from './market-status-pill';
 import { MissingPill } from './missing-pill';
 import { RetiredPill } from './retired-pill';
+import type { ModelsServer } from './server/models-server';
+import { ServerCountsCell } from './server/server-counts-cell';
 
-/** The AC models: code with its markets, market status, app support, classes, gen and reference number. */
+/** The model stays in place while the table scrolls sideways. */
+const MODEL = 'code';
+const PINNED = [MODEL];
+
+/** The AC models: code with its markets, market status, app support, classes, server features, gen and reference number. */
 export function CatalogTable({
   models,
+  server,
   ids,
   sort,
   onSort,
 }: {
   models: readonly CatalogModelDTO[];
+  server: ModelsServer;
   /** Text of the SW/EEPROM filter; each row says which classes have it. */
   ids: string;
   sort: CatalogSort | null;
@@ -39,11 +48,17 @@ export function CatalogTable({
 }) {
   const t = useT();
   const head = { sort, onSort };
+  // No column for a list of features that is empty.
+  const withServer = server.features.length > 0;
+  const [attach, pins] = usePinnedCells(
+    [MODEL, 'status', 'app', 'classes', ...(withServer ? ['server'] : []), 'gen', 'ref'],
+    PINNED,
+  );
   return (
-    <Table className="min-w-[940px]">
+    <Table ref={attach} className={withServer ? 'min-w-[1120px]' : 'min-w-[940px]'}>
       <TableHeader>
-        <TableRow className={HEAD_ROW}>
-          <SortableHead id="code" {...head} name="Model code" className={cn(TH, 'pl-5')}>
+        <TableRow className="border-t bg-muted hover:bg-muted">
+          <SortableHead id="code" {...head} name="Model code" {...pins.cell(MODEL, cn(TH, 'pl-5'))}>
             {t('Model, markets')}
           </SortableHead>
           <SortableHead id="status" {...head} name="Market status" className={cn(TH, 'w-[150px]')}>
@@ -51,6 +66,9 @@ export function CatalogTable({
           </SortableHead>
           <TableHead className={cn(TH, 'w-[210px]')}>{t('App support')}</TableHead>
           <TableHead className={cn(TH, 'w-[28%]')}>{t('Classes with IDs')}</TableHead>
+          {withServer && (
+            <TableHead className={cn(TH, 'w-[190px]')}>{t('Server features')}</TableHead>
+          )}
           <SortableHead id="gen" {...head} name="Gen" className={cn(TH, 'w-[90px]')}>
             {t('Gen')}
           </SortableHead>
@@ -61,18 +79,35 @@ export function CatalogTable({
       </TableHeader>
       <TableBody>
         {models.map((model) => (
-          <ModelRow key={model.id} model={model} ids={ids} />
+          <ModelRow
+            key={model.id}
+            model={model}
+            server={withServer ? server : null}
+            ids={ids}
+            pins={pins}
+          />
         ))}
       </TableBody>
     </Table>
   );
 }
 
-function ModelRow({ model, ids }: { model: CatalogModelDTO; ids: string }) {
+function ModelRow({
+  model,
+  server,
+  ids,
+  pins,
+}: {
+  model: CatalogModelDTO;
+  /** Null = without the column. */
+  server: ModelsServer | null;
+  ids: string;
+  pins: PinnedCells;
+}) {
   const t = useT();
   return (
-    <TableRow>
-      <TableCell className="py-2.5 pl-5">
+    <TableRow className="bg-card">
+      <TableCell {...pins.cell(MODEL, 'py-2.5 pl-5')}>
         <Link
           href={routes.catalogModel(model.id)}
           className="inline-flex min-h-6 items-center rounded text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -102,6 +137,11 @@ function ModelRow({ model, ids }: { model: CatalogModelDTO; ids: string }) {
       <TableCell className="py-2.5 whitespace-normal">
         <ClassChips model={model} ids={ids} />
       </TableCell>
+      {server && (
+        <TableCell className="py-2.5">
+          <ServerCountsCell counts={server.countsOf(model)} features={server.features} />
+        </TableCell>
+      )}
       <TableCell className="py-2.5 text-sm">{model.gen}</TableCell>
       <TableCell className="py-2.5 pr-5">
         <MonoId className="text-muted-foreground">{model.refNo}</MonoId>

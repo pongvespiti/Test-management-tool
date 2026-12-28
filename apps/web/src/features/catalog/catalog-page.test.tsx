@@ -45,6 +45,8 @@ const sizes = [
 const routesWith = (extra: Record<string, unknown> = {}) => ({
   'GET /catalog/models': models,
   'GET /catalog/sizes': sizes,
+  'GET /catalog/server-support': { features: [], models: [] },
+  'GET /app-versions': [],
   ...extra,
 });
 const codes = () =>

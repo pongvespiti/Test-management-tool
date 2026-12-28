@@ -41,10 +41,6 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   // Test runs list (all runs of the project)
   'Search run, scenario, plan or suite': 'ค้นหารอบทดสอบ สถานการณ์ แผน หรือชุดทดสอบ',
   'Search test runs': 'ค้นหารอบทดสอบ',
-  'Filter by plan status': 'กรองตามสถานะแผน',
-  'All plan statuses': 'ทุกสถานะของแผน',
-  'Filter by tester': 'กรองตาม Tester',
-  'Any tester': 'Tester ทุกคน',
   'From date': 'ตั้งแต่วันที่',
   'To date': 'ถึงวันที่',
   'Loading test runs…': 'กำลังโหลดรอบทดสอบ…',

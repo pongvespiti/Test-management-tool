@@ -15,10 +15,12 @@ import {
 import { makeModel } from './test-fixtures';
 
 const filterOf = (query: string) =>
-  catalogFilterOf(new URLSearchParams(query), CATALOG_MARKET_STATUSES, [
-    ...CATALOG_APP_STATUSES,
-    CATALOG_APP_NOT_SET,
-  ]);
+  catalogFilterOf(
+    new URLSearchParams(query),
+    CATALOG_MARKET_STATUSES,
+    [...CATALOG_APP_STATUSES, CATALOG_APP_NOT_SET],
+    [{ id: 3 }],
+  );
 
 describe('filters in the address', () => {
   it('reads every filter and ignores a status the server does not know', () => {
@@ -39,6 +41,25 @@ describe('filters in the address', () => {
     });
     // `view=new` is an address of before the statuses became a filter.
     expect(filterOf('view=new')).toEqual(DEFAULT_CATALOG_MODEL_FILTER);
+  });
+
+  it('reads one server feature with its places, and only one that is in use', () => {
+    expect(filterOf('server=3:not_recorded,on,soon,on').server).toEqual({
+      featureId: 3,
+      places: ['on', 'not_recorded'],
+    });
+    for (const text of ['4:on', '3', '3:', '3:soon', ':on', 'on', ''])
+      expect([text, filterOf(`server=${text}`).server]).toEqual([text, null]);
+    // A page without the filter.
+    expect(catalogFilterOf(new URLSearchParams('server=3:on'), []).server).toBeNull();
+  });
+
+  it('writes the server feature with its places, and nothing without a place', () => {
+    expect(catalogFilterParams({ server: { featureId: 3, places: ['on', 'will_be_on'] } })).toEqual(
+      { server: '3:on,will_be_on' },
+    );
+    expect(catalogFilterParams({ server: { featureId: 3, places: [] } })).toEqual({ server: null });
+    expect(catalogFilterParams({ server: null })).toEqual({ server: null });
   });
 
   it('writes only what changed and removes empty values', () => {
@@ -74,6 +95,7 @@ describe('filters in the address', () => {
       'gen=Gen+4',
       'retired=true',
       'ids=SW',
+      'server=3:off',
     ])
       expect([query, isFilteringCatalog(filterOf(query))]).toEqual([query, true]);
   });

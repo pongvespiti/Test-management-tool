@@ -5,6 +5,7 @@ import {
   filterCatalogModels,
   type CatalogAppChoice,
   type CatalogMarketStatus,
+  type CatalogServerFeatureRefDTO,
 } from '@tmt/shared';
 import { AirVent, FileUp, ListTree, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -21,7 +22,9 @@ import { useUrlPatch } from '@/hooks/use-url-text-param';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
+import { useAppVersions } from '@/services/app-versions';
 import { useCatalogModels } from '@/services/catalog';
+import { useServerSupport } from '@/services/catalog-server';
 import { useOptions } from '@/services/options';
 import { ClassChipsKey } from './class-chips';
 import { CatalogFilterBar } from './catalog-filter-bar';
@@ -31,10 +34,12 @@ import { CatalogTable } from './catalog-table';
 import { LastImport } from './last-import';
 import { ManageListsDialog } from './manage-lists-dialog';
 import { ModelFormDialog } from './model-form-dialog';
+import { modelsServer } from './server/models-server';
 import { useCanEditCatalog } from './use-catalog-rights';
 import { useCatalogUrlState } from './use-catalog-url-state';
 
 const NO_STATUSES: CatalogMarketStatus[] = [];
+const NO_FEATURES: CatalogServerFeatureRefDTO[] = [];
 const ICON = <AirVent className="size-6" strokeWidth={1.6} />;
 
 /** Route `/catalog`: the AC models all projects share. */
@@ -47,8 +52,19 @@ export function CatalogPage() {
     () => (lists ? [...lists.catalogAppStatuses, CATALOG_APP_NOT_SET] : []),
     [lists],
   );
-  const query = useCatalogModels();
-  const state = useCatalogUrlState(statuses, appChoices);
+  const models = useCatalogModels();
+  const support = useServerSupport();
+  const versions = useAppVersions();
+  // The list needs all three: without the server values its filter would find nothing.
+  const query = [models, support, versions].find((q) => !q.data) ?? models;
+  const server = useMemo(
+    () =>
+      models.data && support.data && versions.data
+        ? modelsServer(models.data, support.data, versions.data)
+        : undefined,
+    [models.data, support.data, versions.data],
+  );
+  const state = useCatalogUrlState(statuses, appChoices, server?.features ?? NO_FEATURES);
   const adding = useModalTarget<null>();
   const [listsOpen, manageLists] = useDisclosure();
   // `?lists=functions`: the link of a dialog that misses a function.
@@ -57,10 +73,11 @@ export function CatalogPage() {
   const listsLinked = canEdit && params.get('lists') === 'functions';
 
   const { filter, sort } = state;
-  const all = query.data;
+  const all = server && models.data;
   const visible = useMemo(
-    () => sortCatalogModels(filterCatalogModels(all ?? [], filter), sort, statuses),
-    [all, filter, sort, statuses],
+    () =>
+      sortCatalogModels(filterCatalogModels(all ?? [], filter, server?.placeOf), sort, statuses),
+    [all, server, filter, sort, statuses],
   );
   const empty = all?.length === 0;
   /** Without filters the list holds the models in use; the filter "Retired models" the others. */
@@ -106,6 +123,7 @@ export function CatalogPage() {
         {!empty && (
           <CatalogFilterBar
             models={all}
+            server={server}
             statuses={statuses}
             appChoices={appChoices}
             state={state}
@@ -144,7 +162,15 @@ export function CatalogPage() {
                 }
               />
             ) : (
-              <CatalogTable models={visible} ids={filter.ids} sort={sort} onSort={state.setSort} />
+              server && (
+                <CatalogTable
+                  models={visible}
+                  server={server}
+                  ids={filter.ids}
+                  sort={sort}
+                  onSort={state.setSort}
+                />
+              )
             )}
           </QueryState>
         </div>

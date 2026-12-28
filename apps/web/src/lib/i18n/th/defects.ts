@@ -98,8 +98,6 @@ export const TH_DEFECTS: Readonly<Record<string, string>> = {
   'Comment (optional)': 'ความคิดเห็น (ไม่บังคับ)',
   'New defect': 'defect ใหม่',
   'Search key, title or Jira key': 'ค้นหาคีย์ ชื่อ หรือคีย์ Jira',
-  'Filter by severity': 'กรองตามความรุนแรง',
-  'All severities': 'ทุกระดับความรุนแรง',
   'Filter by build': 'กรองตาม Build',
   'All builds': 'ทุก Build',
   'Open defects only': 'เฉพาะ defect ที่ยังเปิดอยู่',

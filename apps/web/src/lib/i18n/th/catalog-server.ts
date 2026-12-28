@@ -193,6 +193,14 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
   'starts in a later version': 'เริ่มเปิดในเวอร์ชันหลังจากนี้',
   'a value is missing for at least one class': 'มีอย่างน้อยหนึ่งคลาสที่ยังไม่มีใครกรอกค่า',
 
+  // AC models: the column and the filter
+  '{n} of {total} on|server': 'เปิด {n} จาก {total}',
+  '{n} of {total} from {version}|server': 'จะเปิด {n} จาก {total} ใน {version}',
+  '{n} of {total} off|server': 'ปิด {n} จาก {total}',
+  'others not recorded': 'ที่เหลือยังไม่มีข้อมูล',
+  '{name}, for a part of the classes or markets': '{name} (เปิดบางคลาสหรือบางตลาด)',
+  'Will be on|server': 'จะเปิด',
+
   // One feature for several models
   'Set server feature': 'ตั้งฟีเจอร์ฝั่งเซิร์ฟเวอร์',
   'At most {max} classes can be saved at once. The ticked models have {n}.':
