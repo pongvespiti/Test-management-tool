@@ -161,8 +161,11 @@ export function useRun(projectId: number, runId: number | null) {
 }
 
 export function useCreateRun(projectId: number) {
+  const qc = useQueryClient();
   const invalidate = useInvalidateRunsAndCatalog(projectId);
   return useMutation({
+    // The unit is compared with the record as it is now, so a refusal reads it again.
+    onError: () => void qc.invalidateQueries({ queryKey: qk.catalog }),
     mutationFn: ({ planId, ...body }: CreateRunBody & { planId: number }) =>
       api.post<RunDTO>(`/projects/${projectId}/plans/${planId}/runs`, body),
     onSuccess: invalidate,

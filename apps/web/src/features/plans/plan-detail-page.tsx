@@ -51,6 +51,7 @@ import { PlanRunsCard } from './plan-runs-card';
 import { PlanStatusPill } from './plan-status-pill';
 import { suiteNamesOf, suitesLabel } from './plan-utils';
 import { SignedCopyNote } from './signed-copy-note';
+import { UnitCheckWarning, useUnitCheck } from './unit-check-warning';
 import { TestPlanFormView } from './test-plan-form';
 import { SummaryReport } from '@/features/reports/summary-report';
 
@@ -117,6 +118,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
   const exporter = useModalTarget<true>();
   const [exportTarget, setExportTarget] = useState<string | undefined>(undefined);
   const complete = useCompletePlan(projectId);
+  const unitCheck = useUnitCheck(projectId, plan.id);
   const reopen = useReopenPlan(projectId);
   const remove = useDeletePlan(projectId);
 
@@ -140,7 +142,9 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
     { label: <span className="font-mono">{plan.docNo}</span> },
   ];
 
-  const onComplete = () =>
+  const onComplete = async () => {
+    const units = await unitCheck.load();
+    if (units === null) return;
     confirmAction({
       title: 'Complete the plan and lock its results?',
       message: (
@@ -166,6 +170,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
             {can('reopenPlan') ? ' until you reopen the plan' : ' — only a lead can reopen it'}
             {t('. Then export the report, sign it and attach the scan.')}
           </span>
+          <UnitCheckWarning runs={units} />
         </span>
       ),
       confirmLabel: 'Complete & lock',
@@ -180,6 +185,7 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
         }
       },
     });
+  };
 
   const onReopen = () =>
     confirmAction({
@@ -244,8 +250,11 @@ function PlanDetail({ plan, view }: { plan: PlanDTO; view: PlanView }) {
         </Tooltip>
       )}
       {!locked && can('completePlan') && (
-        <Button onClick={onComplete} loading={complete.isPending}>
-          {!complete.isPending && <Lock />}
+        <Button
+          onClick={() => void onComplete()}
+          loading={complete.isPending || unitCheck.isLoading}
+        >
+          {!complete.isPending && !unitCheck.isLoading && <Lock />}
           {t('Complete & lock results')}
         </Button>
       )}

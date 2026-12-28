@@ -38,6 +38,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
 import { statusLabelOf, suggestRerunCode } from '../run-cases';
+import { CopiedUnitLine } from '../unit/copied-unit-line';
 
 type RerunValues = z.input<typeof rerunSchema>;
 type SwitchName = 'copyEnvironment' | 'keepAssignees' | 'refreshFromLibrary';
@@ -67,6 +68,7 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
     },
   });
   const statuses = useWatch({ control: form.control, name: 'statuses' }) ?? [];
+  const copyEnvironment = useWatch({ control: form.control, name: 'copyEnvironment' }) ?? false;
   const picked = statuses.reduce((n, s) => n + run.counts[s], 0);
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -211,6 +213,7 @@ function RerunForm({ run, onDone }: { run: RunDTO; onDone: () => void }) {
             'Off: re-test with the same steps the failure was found with. On: take the current library version.',
           )}
         </div>
+        <CopiedUnitLine projectId={projectId} runId={run.id} isCopied={copyEnvironment} />
         <p className="text-xs text-muted-foreground">
           {t('The re-run is added to the same test plan and links back to {code}.', {
             code: run.code,

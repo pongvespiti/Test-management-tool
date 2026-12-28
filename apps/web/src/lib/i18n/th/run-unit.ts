@@ -101,6 +101,20 @@ export const TH_RUN_UNIT: Readonly<Record<string, string>> = {
     'ยังไม่ได้บันทึก ให้ดูเครื่องอีกครั้ง ตอบคำถามที่ขึ้นมา แล้วบันทึกใหม่',
   'The class does not use this set any more.': 'คลาสนี้ไม่ได้ใช้ชุดนี้แล้ว',
 
+  // New run, copy, re-run and completing a plan
+  'Unit tested (optional)': 'เครื่องที่ทดสอบ (ไม่บังคับ)',
+  'Create test run and send for approval': 'สร้างรอบการทดสอบและส่งขออนุมัติ',
+  'Run {code} created with {cases}. Its unit waits for approval.':
+    'สร้างรอบ {code} พร้อม {cases} แล้ว เครื่องที่ทดสอบรออนุมัติ',
+  '{code} is copied without its IDs. Confirm them on the page of the new run.':
+    'คัดลอก {code} โดยไม่มีเลข ให้ยืนยันเลขในหน้าของรอบใหม่',
+  'The unit is not copied.': 'ไม่คัดลอกเครื่อง',
+  'Units that are not settled': 'เครื่องที่ยังไม่เรียบร้อย',
+  'Develop or Final is not answered': 'ยังไม่ได้ตอบว่า Develop หรือ Final',
+  'After completing, the unit cannot be read again until the plan is reopened.':
+    'เมื่อแผนเสร็จแล้ว จะอ่านเลขใหม่ไม่ได้จนกว่าจะเปิดแผนอีกครั้ง',
+  'A lead or manager can still approve.': 'หัวหน้าทีมหรือผู้จัดการยังอนุมัติได้',
+
   // Missing answers
   'Choose the set that matches the unit': 'เลือกชุดที่ตรงกับเครื่อง',
   'Choose the set that fits, or type the missing ID': 'เลือกชุดที่ตรงกัน หรือพิมพ์เลขที่ขาด',

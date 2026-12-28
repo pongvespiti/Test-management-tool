@@ -7,7 +7,6 @@ import {
   type RunUnitInput,
   type RunUnitTest,
 } from '@tmt/shared';
-import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { flatResolver, type FlatErrors } from '@/lib/form-errors';
 import { useCatalogModel, useCatalogModels } from '@/services/catalog';
@@ -54,7 +53,7 @@ export function useUnitForm({
   const model = useCatalogModel(modelId);
   const cls: CatalogClassDTO | null =
     model.data?.classes.find((c) => String(c.id) === values.classId) ?? null;
-  const record = useMemo(() => cls && runUnitRecord(cls), [cls]);
+  const record = cls && runUnitRecord(cls);
   const context: UnitContext | null = cls &&
     record && {
       classId: cls.id,

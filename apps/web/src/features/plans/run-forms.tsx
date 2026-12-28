@@ -18,6 +18,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { errorAt, flatResolver } from '@/lib/form-errors';
 import { LabeledDivider } from '@/components/common/list-controls';
 import { translateNow, useT } from '@/lib/i18n';
+import { CopiedUnitLine } from '@/features/runs/unit/copied-unit-line';
 import { useRerun } from '@/services/automation';
 import { ApiError } from '@/services/client';
 import { useInvalidateReports } from '@/services/reports';
@@ -302,6 +303,7 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
           }
           errorOf={(i, part) => errorAt(form.formState.errors, `environment.${i}.${part}`)}
         />
+        <CopiedUnitLine projectId={projectId} runId={run.id} isCopied={true} />
         <FormButtons
           onCancel={onDone}
           submitLabel={t('Duplicate test run')}
@@ -461,6 +463,7 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
             errorOf={(i, part) => errorAt(form.formState.errors, `environment.${i}.${part}`)}
           />
         )}
+        <CopiedUnitLine projectId={projectId} runId={run.id} isCopied={copyEnvironment} />
         <FormButtons
           onCancel={onDone}
           submitLabel={t('Create re-run')}

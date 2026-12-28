@@ -1,8 +1,14 @@
 'use client';
 
-import { CASE_PRIORITIES, totalOf, type CasePriority, type RunDTO } from '@tmt/shared';
+import {
+  CASE_PRIORITIES,
+  totalOf,
+  type CasePriority,
+  type RunDTO,
+  type RunUnitInput,
+} from '@tmt/shared';
 import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS } from '@/lib/labels';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { MonoId } from '@/components/common/mono-id';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,6 +34,11 @@ import { useMembers } from '@/services/projects';
 import { useInvalidateReports } from '@/services/reports';
 import { useCreateRun } from '@/services/runs';
 import { CaseSetField } from '@/features/case-sets/case-set-field';
+import { NewRunUnit } from '@/features/runs/unit/new-run-unit';
+import { RecordChangedNotice } from '@/features/runs/unit/record-changed-notice';
+import { isRecordChanged } from '@/features/runs/unit/unit-errors';
+import { EMPTY_UNIT, isRequest } from '@/features/runs/unit/unit-model';
+import { useUnitForm } from '@/features/runs/unit/use-unit-form';
 import { useTags } from '@/services/shared-steps';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -79,10 +90,18 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
   const used = useMemo(() => usedCodes(existingRuns), [existingRuns]);
   const form = useForm<NewRunValues>({ defaultValues: newRunDefaults(), resolver });
   const { getValues, setValue } = form;
-  const [suiteId, priorities, caseStatuses, environment] = useWatch({
+  const [suiteId, priorities, caseStatuses, environment, testedDate] = useWatch({
     control: form.control,
-    name: ['suiteId', 'priorities', 'caseStatuses', 'environment'],
+    name: ['suiteId', 'priorities', 'caseStatuses', 'environment', 'testedDate'],
   });
+
+  const unit = useUnitForm({
+    initial: EMPTY_UNIT,
+    unit: null,
+    test: { testedOn: testedDate, hasResults: false },
+  });
+  const sendsRequest = isRequest(unit.resolution);
+  const [isUnitRefused, setUnitRefused] = useState(false);
 
   const suiteList = useMemo(() => suites.data ?? [], [suites.data]);
   const suite = suiteList.find((s) => String(s.id) === suiteId) ?? null;
@@ -132,16 +151,21 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
     if (getValues('testerId') === null) setValue('testerId', user.id);
   }, [meCanExecute, user, getValues, setValue]);
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const createRun = async (values: NewRunValues, unitInput: RunUnitInput | null) => {
     setFormError(null);
+    setUnitRefused(false);
     try {
-      const run = await create.mutateAsync({ planId, ...newRunBody(values) });
+      const run = await create.mutateAsync({
+        planId,
+        ...newRunBody(values),
+        ...(unitInput && { unit: unitInput }),
+      });
       invalidateReports();
+      const made = { code: run.code, cases: pluralize(totalOf(run.counts), 'case') };
       notifySuccess(
-        translateNow('Run {code} created with {cases}.', {
-          code: run.code,
-          cases: pluralize(totalOf(run.counts), 'case'),
-        }),
+        sendsRequest
+          ? translateNow('Run {code} created with {cases}. Its unit waits for approval.', made)
+          : translateNow('Run {code} created with {cases}.', made),
       );
       onDone(run);
     } catch (err) {
@@ -151,13 +175,22 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
         (message) => setFormError(message.replace('change its runs', 'add runs')),
       );
       if (mapped) return;
-      if (err instanceof ApiError && err.code === 'NO_CASES')
+      if (isRecordChanged(err)) setUnitRefused(true);
+      else if (err instanceof ApiError && err.code === 'NO_CASES')
         setFormError(
           'No test cases match these filters. Widen the case set, sections, priorities, tags or review statuses.',
         );
       else notifyError(err, 'Could not create the run');
     }
-  });
+  };
+  /** Both parts say what they miss; the focus goes to the upper one. */
+  const onSubmit = async (e: SyntheticEvent) => {
+    e.preventDefault();
+    const unitInput = await unit.check();
+    await form.handleSubmit(async (values) => {
+      if (unitInput !== false) await createRun(values, unitInput);
+    })();
+  };
 
   const statusError = errorAt(form.formState.errors, 'caseStatuses');
 
@@ -354,6 +387,8 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
         </fieldset>
 
         <LabeledDivider label={t('Test environment')} />
+        <NewRunUnit unit={unit} environment={environment} hasTestDate={testedDate !== null} />
+        {isUnitRefused && <RecordChangedNotice />}
         <EnvEditor
           value={environment}
           onChange={(rows) =>
@@ -371,8 +406,11 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
 
         <FormButtons
           onCancel={() => onDone()}
-          submitLabel={t('Create test run')}
+          submitLabel={
+            sendsRequest ? t('Create test run and send for approval') : t('Create test run')
+          }
           loading={create.isPending}
+          disabled={unit.isLoading}
         />
       </form>
     </Form>
