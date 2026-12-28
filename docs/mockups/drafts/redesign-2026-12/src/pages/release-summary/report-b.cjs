@@ -9,6 +9,7 @@ const css = `
 .bg .dotp .lim{position:absolute;top:0;bottom:0;border-left:1.5px dashed #5c6670}
 .bg .dotp .pt{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:#2552d9;transform:translate(-50%,-50%)}
 .bg .pr{display:grid;grid-template-columns:36px minmax(0,1fr) 74px;gap:8px;align-items:center;align-self:stretch;min-height:inherit}
+.bg .hb.op i{width:var(--w)}
 .bg small{display:none;font-size:12px;color:var(--muted-foreground)}
 .src{display:grid;padding:2px 16px 12px}
 .src>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 26px;gap:12px;align-items:center;min-height:40px;font-size:13px}
@@ -44,7 +45,7 @@ const buildRows = (ui, s, f, { paper = false } = {}) => {
                 )
                 .join('')}</span>`
             : ''
-        }<b class="num">${b.found}</b></span><span class="hb op"><small>${t('stillOpenShort')}</small><i style="--w:${(b.stillOpen / mostOpen) * 74}%;width:var(--w)"></i><b class="num">${b.stillOpen}</b></span><span class="pr"><small>${t('passRate')}</small><b class="num">${pct(b.passRate)}</b><span class="dotp"><span class="ax"></span><span class="lim" style="left:${at(limit)}%"></span>${b.passRate === null ? '' : `<span class="pt" style="left:${at(b.passRate * 100)}%"></span>`}</span><span class="xs muted num nw right">${n(b.tested)}/${n(b.total)}</span></span></div>`,
+        }<b class="num">${b.found}</b></span><span class="hb op"><small>${t('stillOpenShort')}</small><i style="--w:${(b.stillOpen / mostOpen) * 74}%"></i><b class="num">${b.stillOpen}</b></span><span class="pr"><small>${t('passRate')}</small><b class="num">${pct(b.passRate)}</b><span class="dotp"><span class="ax"></span><span class="lim" style="left:${at(limit)}%"></span>${b.passRate === null ? '' : `<span class="pt" style="left:${at(b.passRate * 100)}%"></span>`}</span><span class="xs muted num nw right">${n(b.tested)}/${n(b.total)}</span></span></div>`,
     )
     .join('')}</div>`;
 };
