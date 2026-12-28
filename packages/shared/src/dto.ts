@@ -2529,6 +2529,8 @@ export interface CatalogHistoryValues extends Partial<CatalogIds> {
   label?: CatalogSetLabel;
   /** Start of the set; null = not known. */
   validFrom?: string | null;
+  /** Only for a set recorded as an earlier one: the first day it no longer counts. */
+  validTo?: string;
   /** A function: English name, Thai name, group and place in the group. */
   name?: string;
   nameTh?: string | null;

@@ -13,6 +13,7 @@ import {
   type CatalogSetLabel,
 } from '../../enums';
 import { catalogIdsKey, catalogIdsOf } from './ids';
+import { earlierCatalogPeriod, type CatalogEarlierPlace } from './periods';
 
 /** The places without an ID: nobody read them. */
 export function placesNotRead(ids: CatalogIds): CatalogIdPlace[] {
@@ -53,6 +54,18 @@ export function proposedStart(
   { sentOn, today }: { sentOn: string; today: string },
 ): string {
   return testedOn !== null && testedOn <= today ? testedOn : sentOn;
+}
+
+/**
+ * The day the unit of a request was read. After its run was read again, the oldest test of the
+ * runs that are left counts.
+ */
+export function proposalReadOn({
+  evidence,
+  runs,
+  runLeftAt,
+}: Pick<CatalogProposalDTO, 'evidence' | 'runs' | 'runLeftAt'>): string | null {
+  return runLeftAt !== null && runs.length > 0 ? runs[0]!.testedOn : evidence.testedOn;
 }
 
 /** What is recorded for the class: its periods, and the sets that only its runs still have. */
@@ -127,6 +140,15 @@ export type ProposalEffect =
   | ({
       step: 'record';
       validFrom: string | null;
+      /**
+       * The unit was read before the current set started: the set is saved as an earlier one that
+       * ends on this day, and the current set stays. Null = it becomes the current set.
+       */
+      validTo: string | null;
+      /** The earlier set that ends on `validFrom` then; null = none does. */
+      shortened: CatalogSetDTO | null;
+      /** Why such a start is refused; null = it is not. */
+      startProblem: Extract<CatalogEarlierPlace, { place: 'refused' }> | null;
       /** The set that becomes the previous one; null = the first set of the class, or `replaced`. */
       previous: CatalogSetDTO | null;
       /** The set recorded for the same start: the new one takes its place in the record. */
@@ -161,10 +183,15 @@ export function proposalEffect(record: ProposalRecord, input: ProposalEffectInpu
       const sameStart = current !== null && current.validFrom === input.validFrom;
       const start = current?.validFrom ?? null;
       const isBefore = start !== null && input.testedOn !== null && input.testedOn < start;
+      const earlier = earlierCatalogPeriod(record.periods, input.validFrom, input.testedOn);
+      const becomesCurrent = earlier.place === 'not_before';
       return {
         step: 'record',
         validFrom: input.validFrom,
-        previous: current && !sameStart ? current.set : null,
+        validTo: earlier.place === 'earlier' ? earlier.validTo : null,
+        shortened: earlier.place === 'earlier' ? (earlier.shortened?.set ?? null) : null,
+        startProblem: earlier.place === 'refused' ? earlier : null,
+        previous: becomesCurrent && current && !sameStart ? current.set : null,
         replaced: current && sameStart ? current.set : null,
         readBefore: isBefore ? start : null,
         ...labelled(input.existingSet?.label ?? input.label),

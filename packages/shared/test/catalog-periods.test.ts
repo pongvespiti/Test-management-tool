@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  approveCatalogPeriod,
   catalogPeriodWrites,
   correctCatalogPeriods,
+  earlierCatalogPeriod,
   recordCatalogPeriod,
   type CatalogPeriodCorrection,
   type CatalogPeriodPlan,
@@ -99,6 +101,85 @@ describe('recordCatalogPeriod', () => {
     const rows = stored([A, day(1), null]);
     record(rows, B, day(5));
     expect(rows).toEqual(stored([A, day(1), null]));
+  });
+});
+
+describe('approveCatalogPeriod', () => {
+  /** A until the 10th, then B. */
+  const two = stored([A, day(1), day(10)], [B, day(10), null]);
+  const approve = (rows: CatalogStoredPeriod[], from: string | null, readOn = from, set = C) =>
+    outcome(approveCatalogPeriod(rows, { configurationId: set, validFrom: from }, TODAY, readOn));
+  const refused = overlap(day(10), TODAY);
+
+  it('adds a set read between two periods, closed where the next one starts', () => {
+    expect(approve(two, day(5), day(7))).toEqual([
+      [A, day(1), day(5)],
+      [C, day(5), day(10)],
+      [B, day(10), null],
+    ]);
+  });
+
+  it('adds it before the first period, which keeps its days', () => {
+    expect(approve(stored([B, day(10), null]), day(5))).toEqual([
+      [C, day(5), day(10)],
+      [B, day(10), null],
+    ]);
+  });
+
+  it('adds it inside a period whose start is not known', () => {
+    const rows = stored([A, null, day(10)], [B, day(10), null]);
+    expect(approve(rows, day(5))).toEqual([
+      [A, null, day(5)],
+      [C, day(5), day(10)],
+      [B, day(10), null],
+    ]);
+  });
+
+  it('never touches the current period', () => {
+    const plan = approveCatalogPeriod(
+      two,
+      { configurationId: C, validFrom: day(5) },
+      TODAY,
+      day(5),
+    );
+    if (!plan.ok) throw new Error(plan.problem);
+    expect(catalogPeriodWrites(two, plan.periods)).toEqual([
+      { kind: 'end', id: 11, validTo: day(5) },
+      { kind: 'create', configurationId: C, validFrom: day(5), validTo: day(10) },
+    ]);
+  });
+
+  it('refuses a day on which another set starts, as the order is not known', () => {
+    expect(approve(two, day(1))).toEqual(refused);
+    expect(earlierCatalogPeriod(two, day(1), day(1))).toMatchObject({ problem: 'same_day' });
+  });
+
+  it('refuses when the unit was not read in that time, or on no known day', () => {
+    expect(approve(two, day(5), day(10))).toEqual(refused);
+    expect(approve(two, day(5), day(4))).toEqual(refused);
+    expect(approve(two, day(5), null)).toEqual(refused);
+    // Read in a period that starts after the next one.
+    const three = stored([A, day(3), day(7)], [B, day(7), day(10)], [C, day(10), null]);
+    expect(approve(three, day(2), day(8), 9)).toEqual(refused);
+  });
+
+  it('keeps the rules of a typed set from the start of the current one on', () => {
+    expect(approve(two, day(10), day(9))).toEqual([
+      [A, day(1), day(10)],
+      [C, day(10), null],
+    ]);
+    expect(approve(two, day(12))).toEqual(record(two, C, day(12)));
+  });
+
+  it('makes a dated set current when the start of the current one is not known', () => {
+    expect(approve(stored([A, null, null]), day(5))).toEqual([
+      [A, null, day(5)],
+      [C, day(5), null],
+    ]);
+  });
+
+  it('joins a neighbour that has the same set and leaves the current set as it is', () => {
+    expect(approve(two, day(5), day(5), A)).toEqual(short(two));
   });
 });
 

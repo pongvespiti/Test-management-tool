@@ -32,8 +32,10 @@ const span = ({ configurationId, validFrom, validTo }: CatalogPeriodSpan): Catal
 });
 
 /** Oldest first; an unknown start stands before every date. */
-const byStart = (a: CatalogPeriodSpan, b: CatalogPeriodSpan) =>
-  (a.validFrom ?? '').localeCompare(b.validFrom ?? '');
+const byStart = (
+  a: Pick<CatalogPeriodSpan, 'validFrom'>,
+  b: Pick<CatalogPeriodSpan, 'validFrom'>,
+) => (a.validFrom ?? '').localeCompare(b.validFrom ?? '');
 
 const isOutside = (start: string, earliest: string | null, latest: string) =>
   (earliest !== null && start < earliest) || start > latest;
@@ -102,6 +104,64 @@ export function recordCatalogPeriod(
     else current.validTo = next.validFrom;
   }
   return { ok: true, periods: joinNeighbours([...periods, { ...next, validTo: null }]) };
+}
+
+/**
+ * Where a set that an approval starts on `validFrom` goes, beside the rules of a typed one:
+ * `not_before` = not before the current set (or its start is not known), so those rules count;
+ * `earlier` = a closed period up to the next start, taking the end of `shortened`; `refused` = the
+ * unit was not read in that time, or another set starts the same day and the order is not known.
+ */
+type CatalogPeriodDays = Pick<CatalogPeriodSpan, 'validFrom' | 'validTo'>;
+
+export type CatalogEarlierPlace<P extends CatalogPeriodDays = CatalogPeriodDays> =
+  | { place: 'not_before' }
+  | { place: 'earlier'; validTo: string; shortened: P | null }
+  | { place: 'refused'; problem: 'not_read_then' | 'same_day'; currentStart: string };
+
+export function earlierCatalogPeriod<P extends CatalogPeriodDays>(
+  periods: readonly P[],
+  validFrom: string | null,
+  readOn: string | null,
+): CatalogEarlierPlace<P> {
+  const sorted = periods.toSorted(byStart);
+  const currentStart = sorted.find((p) => p.validTo === null)?.validFrom ?? null;
+  if (currentStart === null || validFrom === null || validFrom >= currentStart) {
+    return { place: 'not_before' };
+  }
+  const index = sorted.findIndex((p) => p.validFrom !== null && p.validFrom >= validFrom);
+  const next = sorted[index]!;
+  if (next.validFrom === validFrom) {
+    return { place: 'refused', problem: 'same_day', currentStart };
+  }
+  const validTo = next.validFrom!;
+  if (readOn === null || readOn < validFrom || readOn >= validTo) {
+    return { place: 'refused', problem: 'not_read_then', currentStart };
+  }
+  const before = sorted[index - 1];
+  const reaches = before && (before.validTo === null || before.validTo > validFrom);
+  return { place: 'earlier', validTo, shortened: reaches ? before : null };
+}
+
+/**
+ * The periods after an approved request for a new set: as `recordCatalogPeriod`, but a set read
+ * before the current one started is added as an earlier period that is closed. The current period
+ * stays as it is. `readOn` = the day the unit was read.
+ */
+export function approveCatalogPeriod(
+  stored: readonly CatalogStoredPeriod[],
+  next: Pick<CatalogPeriodSpan, 'configurationId' | 'validFrom'>,
+  latestDate: string,
+  readOn: string | null,
+): CatalogPeriodPlan {
+  const earlier = earlierCatalogPeriod(stored, next.validFrom, readOn);
+  if (earlier.place === 'not_before') return recordCatalogPeriod(stored, next, latestDate);
+  if (earlier.place === 'refused') return overlap(earlier.currentStart, latestDate);
+  const periods = stored.map((p) =>
+    p === earlier.shortened ? { ...span(p), validTo: next.validFrom } : span(p),
+  );
+  periods.push({ ...next, validTo: earlier.validTo });
+  return { ok: true, periods: joinNeighbours(periods.toSorted(byStart)) };
 }
 
 export interface CatalogPeriodCorrection {

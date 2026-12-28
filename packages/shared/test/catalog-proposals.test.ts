@@ -9,11 +9,13 @@ import {
   placesNotRead,
   proposalEffect,
   proposalIds,
+  proposalReadOn,
   proposalStep,
   proposedStart,
   rejectCatalogProposalSchema,
   withdrawCatalogProposalSchema,
   type CatalogIds,
+  type CatalogProposalDTO,
   type CatalogProposalPeriodDTO,
   type CatalogRunRefDTO,
   type CatalogSetClassDTO,
@@ -101,6 +103,20 @@ describe('proposedStart', () => {
   });
 });
 
+describe('proposalReadOn', () => {
+  const evidence = { testedOn: '2026-12-09' } as CatalogProposalDTO['evidence'];
+  const runs = [{ ...run('RUN-6', 1), testedOn: '2026-12-12' }];
+
+  it('is the test date of the run behind the request', () => {
+    expect(proposalReadOn({ evidence, runs, runLeftAt: null })).toBe('2026-12-09');
+    expect(proposalReadOn({ evidence, runs: [], runLeftAt: '2026-12-13' })).toBe('2026-12-09');
+  });
+
+  it('is that of the runs left when that run was read again', () => {
+    expect(proposalReadOn({ evidence, runs, runLeftAt: '2026-12-13' })).toBe('2026-12-12');
+  });
+});
+
 describe('proposalStep', () => {
   const isNew = (values: CatalogIds) =>
     proposalStep(record(), { kind: 'new_configuration', ids: values, wrongSetId: null });
@@ -166,6 +182,9 @@ describe('proposalEffect', () => {
     expect(effect({})).toEqual({
       step: 'record',
       validFrom: '2026-12-18',
+      validTo: null,
+      shortened: null,
+      startProblem: null,
       previous: NOW,
       replaced: null,
       readBefore: null,
@@ -185,6 +204,30 @@ describe('proposalEffect', () => {
     expect(effect({ testedOn: '2026-12-09' })).toMatchObject({ readBefore: '2026-12-10' });
     expect(effect({ testedOn: '2026-12-10' })).toMatchObject({ readBefore: null });
     expect(effect({ testedOn: null })).toMatchObject({ readBefore: null });
+  });
+
+  it('saves a set read before the current one started as an earlier set', () => {
+    const early = { validFrom: '2026-12-05', testedOn: '2026-12-05' };
+    expect(effect(early)).toMatchObject({
+      validTo: '2026-12-10',
+      shortened: OLD,
+      startProblem: null,
+      previous: null,
+      replaced: null,
+      readBefore: '2026-12-10',
+    });
+  });
+
+  it('refuses such a start when the unit was not read then', () => {
+    const problem = { problem: 'not_read_then', currentStart: '2026-12-10' };
+    expect(effect({ validFrom: '2026-12-05' })).toMatchObject({
+      validTo: null,
+      previous: null,
+      startProblem: problem,
+    });
+    expect(effect({ validFrom: '2026-12-05', testedOn: null })).toMatchObject({
+      startProblem: problem,
+    });
   });
 
   it('keeps the label of a set that exists', () => {
