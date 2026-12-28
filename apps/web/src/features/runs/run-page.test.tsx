@@ -254,15 +254,26 @@ describe('RunPage', () => {
     });
   });
 
+  const refusal = (status: number, code: string) =>
+    jsonResponse({ error: { code, message: 'No' } }, status);
+
   it.each([
-    ['gets no answer', 500, 'the same save (key and what was seen)'],
-    ['is refused', 422, 'a new save'],
-  ])('a bulk set that %s: pressing again sends %s', async (_, status) => {
+    ['the same save (key and what was seen)', 'gets no answer', [[500, 'INTERNAL']]],
+    [
+      'the same save (key and what was seen)',
+      'gets no answer and then meets somebody else signed in',
+      [
+        [500, 'INTERNAL'],
+        [403, 'SIGNED_IN_AS_OTHER'],
+      ],
+    ],
+    ['a new save', 'is refused', [[422, 'STEP_COUNT_MISMATCH']]],
+  ] as const)('sends %s when a bulk set %s and is pressed again', async (sends, _, refusals) => {
     let changed = false;
-    const answers = [jsonResponse({ error: { code: 'X', message: 'No' } }, status)];
+    const answers = refusals.map(([status, code]) => refusal(status, code));
     const { user, api, queryClient } = renderRun('/projects/3/runs/7?case=102', {
       handlers: {
-        // A colleague records on 101 between the two presses.
+        // A colleague records on 101 after the first press.
         'GET /projects/3/runs/7/cases': () =>
           changed ? [{ ...rc1, lastResultId: 9 }, rc2, rc3, rc4] : cases,
         'POST /projects/3/runs/7/results/bulk': () =>
@@ -272,30 +283,26 @@ describe('RunPage', () => {
     await screen.findByRole('heading', { name: 'Fan speed' });
     await user.click(screen.getByRole('checkbox', { name: 'Select UOT-001' }));
     await user.click(screen.getByRole('checkbox', { name: 'Select UOT-002' }));
-    const setOk = async () => {
+    const bulk = () => api.find('POST', '/projects/3/runs/7/results/bulk');
+    for (let press = 0; press <= refusals.length; press++) {
       await user.click(screen.getByRole('button', { name: 'Set result' }));
       await user.click(await screen.findByRole('menuitem', { name: 'OK O' }));
-    };
-    const bulk = () => api.find('POST', '/projects/3/runs/7/results/bulk');
-    await setOk();
-    await waitFor(() => expect(bulk()).toHaveLength(1));
-    changed = true;
-    await act(() => queryClient.invalidateQueries());
-    await waitFor(() =>
-      expect(queryClient.getQueryData(qk.runCases(3, 7))).toContainEqual(
-        expect.objectContaining({ id: 101, lastResultId: 9 }),
-      ),
-    );
-    await setOk();
-    await waitFor(() => expect(bulk()).toHaveLength(2));
-    const [first, second] = bulk().map(
-      (c) => c.body as { clientKey: string; lastResults: unknown },
-    );
-    if (status === 500) expect(second).toEqual(first);
-    else {
-      expect(second!.clientKey).not.toBe(first!.clientKey);
-      expect(second!.lastResults).toContainEqual({ runCaseId: 101, lastResultId: 9 });
+      await waitFor(() => expect(bulk()).toHaveLength(press + 1));
+      if (press > 0) continue;
+      changed = true;
+      await act(() => queryClient.invalidateQueries());
+      await waitFor(() =>
+        expect(queryClient.getQueryData(qk.runCases(3, 7))).toContainEqual(
+          expect.objectContaining({ id: 101, lastResultId: 9 }),
+        ),
+      );
     }
+    const bodies = bulk().map((c) => c.body as { clientKey: string; lastResults: unknown });
+    const [first, last] = [bodies[0]!, bodies.at(-1)!];
+    if (sends === 'a new save') {
+      expect(last.clientKey).not.toBe(first.clientKey);
+      expect(last.lastResults).toContainEqual({ runCaseId: 101, lastResultId: 9 });
+    } else expect(last).toEqual(first);
   });
 
   it('removes selected cases after a confirmation', async () => {

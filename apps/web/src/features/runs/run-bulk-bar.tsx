@@ -125,8 +125,10 @@ export function RunBulkBar({
       }
       onDone();
     } catch (err) {
-      // A refusal is an answer: the next press is a new save.
-      if (failureKind(err) !== 'retry') unanswered.current = null;
+      // A refused save wrote nothing, so the next press is a new one. A refused sign-in or right
+      // (401, 403) says nothing about an earlier try that may have landed: its key is kept.
+      const signIn = err instanceof ApiError && (err.status === 401 || err.status === 403);
+      if (failureKind(err) !== 'retry' && !signIn) unanswered.current = null;
       notifyError(err, 'Could not set the results');
     }
   };
