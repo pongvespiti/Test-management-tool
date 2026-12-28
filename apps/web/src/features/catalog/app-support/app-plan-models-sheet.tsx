@@ -27,7 +27,7 @@ export function AppPlanModelsSheet({
   onClose: () => void;
 }) {
   const t = useT();
-  const query = useCatalogModels();
+  const query = useCatalogModels({ fresh: true });
   const { closeRef, requestClose } = useFormClose(onClose);
   const [models, setModels] = useState<readonly CatalogModelDTO[]>();
   // Read once: what comes later is somebody else's save, which the server answers with a 409.

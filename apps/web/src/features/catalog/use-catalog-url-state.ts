@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatalogMarketStatus, CatalogModelFilter } from '@tmt/shared';
+import type { CatalogAppChoice, CatalogMarketStatus, CatalogModelFilter } from '@tmt/shared';
 import { useMemo } from 'react';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import { useUrlPatch, useUrlTextParam } from '@/hooks/use-url-text-param';
@@ -11,38 +11,51 @@ import {
   type CatalogSort,
 } from './catalog-list-model';
 
+type FilterPatch = Partial<Omit<CatalogModelFilter, 'q'>>;
+
+/** Every filter but the search, as it leaves the address. */
+const NO_FILTERS = {
+  view: null,
+  status: null,
+  app: null,
+  ids: null,
+  market: null,
+  gen: null,
+  retired: null,
+};
+
 /** Filters and sort of the AC model list, kept in the address. */
-export function useCatalogUrlState(statuses: readonly CatalogMarketStatus[]) {
+export function useCatalogUrlState(
+  statuses: readonly CatalogMarketStatus[],
+  appChoices: readonly CatalogAppChoice[],
+) {
   const [params] = useUrlSearchParams();
   const set = useUrlPatch();
   const search = useUrlTextParam('q');
   const { text } = search;
   const filter = useMemo<CatalogModelFilter>(
-    () => ({ ...catalogFilterOf(params, statuses), q: text }),
-    [params, statuses, text],
+    () => ({ ...catalogFilterOf(params, statuses, appChoices), q: text }),
+    [params, statuses, appChoices, text],
   );
   const sort = useMemo(() => catalogSortOf(params), [params]);
+
+  const showOnly = (patch: FilterPatch) => {
+    search.clear();
+    set({ ...NO_FILTERS, ...catalogFilterParams(patch) });
+  };
 
   return {
     filter,
     sort,
     setSearch: search.set,
     clearSearch: search.clear,
-    setFilter: (patch: Partial<Omit<CatalogModelFilter, 'q'>>) => set(catalogFilterParams(patch)),
+    setFilter: (patch: FilterPatch) => set(catalogFilterParams(patch)),
     setSort: (next: CatalogSort) =>
       set({ sort: next.by, dir: next.dir === 'desc' ? 'desc' : null }),
     /** Removes every filter; the sort stays. */
-    clearFilters: () => {
-      search.clear();
-      set({
-        view: null,
-        status: null,
-        ids: null,
-        market: null,
-        gen: null,
-        retired: null,
-      });
-    },
+    clearFilters: () => showOnly({}),
+    /** Takes this filter in the place of all others; the sort stays. */
+    showOnly,
   };
 }
 

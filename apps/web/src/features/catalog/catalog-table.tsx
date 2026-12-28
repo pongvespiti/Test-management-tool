@@ -17,13 +17,14 @@ import { useT } from '@/lib/i18n';
 import { CATALOG_MARKET_STATUS_LABELS } from '@/lib/labels';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+import { AppSupportPill } from './app-support/app-support-pill';
 import type { CatalogSort } from './catalog-list-model';
 import { ClassChips } from './class-chips';
 import { MarketStatusPill } from './market-status-pill';
 import { MissingPill } from './missing-pill';
 import { RetiredPill } from './retired-pill';
 
-/** The AC models: code with its markets, market status, classes, gen and reference number. */
+/** The AC models: code with its markets, market status, app support, classes, gen and reference number. */
 export function CatalogTable({
   models,
   ids,
@@ -39,20 +40,21 @@ export function CatalogTable({
   const t = useT();
   const head = { sort, onSort };
   return (
-    <Table className="min-w-[760px]">
+    <Table className="min-w-[940px]">
       <TableHeader>
         <TableRow className={HEAD_ROW}>
           <SortableHead id="code" {...head} name="Model code" className={cn(TH, 'pl-5')}>
             {t('Model, markets')}
           </SortableHead>
-          <SortableHead id="status" {...head} name="Market status" className={cn(TH, 'w-[190px]')}>
+          <SortableHead id="status" {...head} name="Market status" className={cn(TH, 'w-[150px]')}>
             {t('Market status')}
           </SortableHead>
-          <TableHead className={cn(TH, 'w-[34%]')}>{t('Classes with IDs')}</TableHead>
-          <SortableHead id="gen" {...head} name="Gen" className={cn(TH, 'w-[110px]')}>
+          <TableHead className={cn(TH, 'w-[210px]')}>{t('App support')}</TableHead>
+          <TableHead className={cn(TH, 'w-[28%]')}>{t('Classes with IDs')}</TableHead>
+          <SortableHead id="gen" {...head} name="Gen" className={cn(TH, 'w-[90px]')}>
             {t('Gen')}
           </SortableHead>
-          <SortableHead id="ref" {...head} name="Reference" className={cn(TH, 'w-[110px] pr-5')}>
+          <SortableHead id="ref" {...head} name="Reference" className={cn(TH, 'w-[100px] pr-5')}>
             {t('Ref.')}
           </SortableHead>
         </TableRow>
@@ -93,6 +95,9 @@ function ModelRow({ model, ids }: { model: CatalogModelDTO; ids: string }) {
             })}
           </span>
         ))}
+      </TableCell>
+      <TableCell className="py-2.5">
+        <AppSupportPill support={model.appSupport} />
       </TableCell>
       <TableCell className="py-2.5 whitespace-normal">
         <ClassChips model={model} ids={ids} />

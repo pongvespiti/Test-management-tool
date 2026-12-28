@@ -13,6 +13,8 @@ import {
   makePeriod,
   makeSet,
   makeSize,
+  makeSupport,
+  makeVersion,
 } from './test-fixtures';
 
 const models = [
@@ -317,6 +319,160 @@ describe('SW/EEPROM IDs in the list', () => {
     const row = (await screen.findByRole('link', { name: 'ACU**X' })).closest('tr')!;
     expect(row).toHaveTextContent('2 จาก 4');
     expect(row).toHaveTextContent('คลาส 25, 35, 50: EEPROM คอยล์เย็น EE-2214');
+  });
+});
+
+describe('App support in the list', () => {
+  afterEach(() => {
+    localStorage.clear();
+    setCurrentLocale('en');
+  });
+
+  const at = '2026-12-01T00:00:00.000Z';
+  const out = makeVersion(7, '1.1.7', { releasedOn: '2026-12-01' });
+  const next = makeVersion(8, '1.1.8', { targetOn: '2027-01-20' });
+  const partly = makePeriod({ set: makeSet({ id: 42, eepromOutdoor: '' }) });
+  const planned = [
+    makeModel({
+      id: 1,
+      code: 'ACA**H',
+      appSupport: makeSupport('supported', out, at),
+      classes: [makeClassWithSets([makePeriod()]), makeClass({ size: 60 })],
+    }),
+    makeModel({
+      id: 2,
+      code: 'ACB**H',
+      markets: ['VN'],
+      appSupport: makeSupport('planned', next, at),
+      classes: [makeClassWithSets([makePeriod()])],
+    }),
+    makeModel({
+      id: 3,
+      code: 'ACC**H',
+      appSupport: makeSupport('planned', out, at),
+      classes: [makeClassWithSets([partly])],
+    }),
+    makeModel({ id: 4, code: 'ACD**H', appSupport: null, classes: [] }),
+    // Out of use: in no number of the strip.
+    makeModel({ id: 5, code: 'ACE**H', retiredAt: at, appSupport: null }),
+  ];
+  const api = routesWith({ 'GET /catalog/models': planned });
+  const strip = (name: string) => within(screen.getByRole('group', { name }));
+  const texts = (group: ReturnType<typeof strip>) =>
+    group.getAllByText(/^[0-9]+$/).map((n) => n.parentElement!.textContent);
+
+  it('shows the app support of each model after its market status', async () => {
+    open('/catalog', { api });
+    await screen.findByRole('link', { name: 'ACA**H' });
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(heads.slice(1, 4)).toEqual(['Market status', 'App support', 'Classes with IDs']);
+    const cells = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[2]!.textContent);
+    expect(cells).toEqual([
+      'Supported since 1.1.7',
+      'Planned for 1.1.8',
+      '1.1.7 is out, confirm support',
+      'Not set',
+    ]);
+  });
+
+  it('counts the models and classes in use, whatever the filters are', async () => {
+    open('/catalog?market=VN&app=planned', { api });
+    await screen.findByRole('link', { name: 'ACB**H' });
+    expect(codes()).toEqual(['ACB**H']);
+    expect(texts(strip('App support, models'))).toEqual([
+      '1 Supported',
+      '2 Planned',
+      '0 Not planned',
+      '1 Not set',
+    ]);
+    expect(texts(strip('SW/EEPROM IDs, 4 classes'))).toEqual([
+      '2 with all 4',
+      '1 with some',
+      '1 with none',
+    ]);
+  });
+
+  it('opens exactly the models of a number, in the place of the other filters', async () => {
+    const { user, sync } = open('/catalog?market=VN&q=zzz&sort=gen', { api });
+    await screen.findByText('No models match');
+    await user.click(screen.getByRole('button', { name: '2 Planned' }));
+    sync();
+    expect(urlParams()).toEqual({ app: 'planned', sort: 'gen' });
+    await waitFor(() => expect(codes()).toEqual(['ACB**H', 'ACC**H']));
+
+    const ids = strip('SW/EEPROM IDs, 4 classes');
+    expect(ids.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '1 with some',
+      '1 with none',
+    ]);
+    for (const name of ['1 with some', '1 with none']) {
+      await user.click(ids.getByRole('button', { name }));
+      sync();
+      expect(urlParams()).toEqual({ view: 'ids_missing', sort: 'gen' });
+    }
+    await waitFor(() => expect(codes()).toEqual(['ACA**H', 'ACC**H']));
+  });
+
+  it('filters by several places in the plan, with the numbers of the strip', async () => {
+    const { user, sync } = open('/catalog', { api });
+    await screen.findByRole('link', { name: 'ACA**H' });
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'App support' }));
+    const menu = within(await screen.findByRole('group', { name: 'Filter by app support' }));
+    expect(menu.getAllByRole('listitem').map((o) => o.textContent)).toEqual([
+      'Supported1',
+      'Planned2',
+      'Not planned0',
+      'Not set1',
+    ]);
+    await user.click(menu.getByRole('checkbox', { name: /^Not set/ }));
+    sync();
+    await user.click(menu.getByRole('checkbox', { name: /^Supported/ }));
+    sync();
+    expect(urlParams()).toEqual({ app: 'supported,not_set' });
+    await waitFor(() => expect(codes()).toEqual(['ACA**H', 'ACD**H']));
+    await user.keyboard('{Escape}');
+    const chip = screen.getByRole('button', { name: 'Change filter App support' });
+    expect(chip).toHaveTextContent('Supported, +1');
+    await user.click(screen.getByRole('button', { name: /^Remove.*App support/ }));
+    sync();
+    expect(urlParams()).toEqual({});
+  });
+
+  it('clears the filter App support with the others', async () => {
+    const { user, sync } = open('/catalog?app=not_planned', { api });
+    await screen.findByText('No models match');
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    sync();
+    expect(urlParams()).toEqual({});
+  });
+
+  it('shows no numbers without models', async () => {
+    open('/catalog', { api: routesWith({ 'GET /catalog/models': [] }) });
+    await screen.findByText('No AC models yet');
+    expect(screen.queryByRole('group', { name: 'App support, models' })).not.toBeInTheDocument();
+  });
+
+  it('is in Thai', async () => {
+    setCurrentLocale('th');
+    localStorage.setItem('tmt.locale', 'th');
+    open('/catalog?app=not_set,planned', { api });
+    await screen.findByRole('link', { name: 'ACB**H' });
+    expect(texts(strip('รองรับในแอป (รุ่น)'))).toEqual([
+      '1 รองรับแล้ว',
+      '2 มีแผน',
+      '0 ไม่อยู่ในแผน',
+      '1 ยังไม่ระบุ',
+    ]);
+    expect(texts(strip('SW/EEPROM (4 คลาส)'))).toEqual([
+      '2 ครบ 4 เลข',
+      '1 มีบางเลข',
+      '1 ยังไม่มีเลข',
+    ]);
+    expect(screen.getByText('มีแผน, +1')).toBeInTheDocument();
   });
 });
 

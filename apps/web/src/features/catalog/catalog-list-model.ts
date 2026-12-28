@@ -1,6 +1,7 @@
 import {
   CATALOG_QUICK_VIEWS,
   DEFAULT_CATALOG_MODEL_FILTER,
+  type CatalogAppChoice,
   type CatalogMarketStatus,
   type CatalogModelDTO,
   type CatalogModelFilter,
@@ -18,16 +19,21 @@ const valuesOf = (params: URLSearchParams, key: string) => [
   ...new Set((params.get(key) ?? '').split(',').filter(Boolean)),
 ];
 
-/** Address → filter. A view or status that is not known is ignored; markets are taken as written. */
+/**
+ * Address → filter. A view, status or app support that is not known is ignored; markets are taken as
+ * written. A page without the filter App support passes no choices for it.
+ */
 export function catalogFilterOf(
   params: URLSearchParams,
   statuses: readonly CatalogMarketStatus[],
+  appChoices: readonly CatalogAppChoice[] = [],
 ): CatalogModelFilter {
   return {
     ...DEFAULT_CATALOG_MODEL_FILTER,
     q: params.get('q') ?? '',
     view: CATALOG_QUICK_VIEWS.find((v) => v === params.get('view')) ?? 'all',
     marketStatuses: statuses.filter((s) => valuesOf(params, 'status').includes(s)),
+    appSupports: appChoices.filter((c) => valuesOf(params, 'app').includes(c)),
     ids: params.get('ids')?.trim() ?? '',
     markets: valuesOf(params, 'market'),
     gen: params.get('gen') || null,
@@ -42,6 +48,7 @@ export function catalogFilterParams(
   const params: Record<string, string | null> = {};
   if (patch.view !== undefined) params.view = patch.view === 'all' ? null : patch.view;
   if (patch.marketStatuses) params.status = patch.marketStatuses.join(',') || null;
+  if (patch.appSupports) params.app = patch.appSupports.join(',') || null;
   if (patch.ids !== undefined) params.ids = patch.ids.trim() || null;
   if (patch.markets) params.market = patch.markets.length > 0 ? patch.markets.join(',') : null;
   if (patch.gen !== undefined) params.gen = patch.gen;
@@ -53,6 +60,7 @@ export const isFilteringCatalog = (f: CatalogModelFilter): boolean =>
   f.q.trim() !== '' ||
   f.view !== 'all' ||
   f.marketStatuses.length > 0 ||
+  f.appSupports.length > 0 ||
   f.ids !== '' ||
   f.markets.length > 0 ||
   f.gen !== null ||

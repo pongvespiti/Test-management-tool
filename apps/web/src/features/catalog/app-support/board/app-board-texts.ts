@@ -3,15 +3,13 @@ import type { AppBoardColumn, AppBoardView, AppVersionDTO, CatalogModelDTO } fro
 import { formatDate } from '@/lib/format';
 import type { TFunction } from '@/lib/i18n';
 import { todayHere } from '../../set-form-model';
+import { APP_CHOICE_TEXTS } from '../app-support-texts';
 
 export type BoardColumn = AppBoardColumn<CatalogModelDTO, AppVersionDTO>;
 
 export const APP_BOARD_VIEW_TEXTS: Record<AppBoardView, { label: string }> = {
   all: { label: 'All' },
-  supported: { label: 'Supported|app support' },
-  planned: { label: 'Planned|app support' },
-  not_planned: { label: 'Not planned|app support' },
-  not_set: { label: 'Not set|app support' },
+  ...APP_CHOICE_TEXTS,
 };
 
 export const columnTitle = (column: BoardColumn, t: TFunction): string =>

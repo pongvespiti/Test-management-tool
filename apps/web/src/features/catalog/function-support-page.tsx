@@ -17,10 +17,12 @@ import { SegmentedControl } from '@/components/common/list-controls';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useDisclosure } from '@/hooks/use-disclosure';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { useT } from '@/lib/i18n';
 import { useCatalogFunctionMatrix } from '@/services/catalog-functions';
 import { useOptions } from '@/services/options';
+import { AppPlanModelsSheet } from './app-support/app-plan-models-sheet';
 import { takeSnapshot } from './bulk-spec-model';
 import { BulkSpecSheet } from './bulk-spec-sheet';
 import { FunctionMatrix } from './function-matrix';
@@ -130,6 +132,7 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
   const canEdit = useCanEditCatalog();
   const selection = useModelSelection(data.models, models);
   const [editing, setEditing] = useState(false);
+  const [planning, appPlan] = useDisclosure();
   const limits = useOptions().data?.limits.catalog;
   const { hidden, pinned } = view;
   const layout = useMemo(
@@ -207,6 +210,7 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
           selected={selection.selected}
           hidden={selection.hidden}
           maxCompare={limits?.maxCompareModels}
+          onSetAppSupport={canEdit ? appPlan.open : undefined}
           onEdit={canEdit ? () => setEditing(true) : undefined}
           onClear={selection.clear}
         />
@@ -273,6 +277,12 @@ function MatrixCard({ data, lists }: { data: CatalogFunctionMatrixDTO; lists: Li
         total={data.models.length}
         byId={showFound}
       />
+      {planning && (
+        <AppPlanModelsSheet
+          modelIds={selection.selected.map((m) => m.id)}
+          onClose={appPlan.close}
+        />
+      )}
       {editing && limits && (
         <BulkSpecSheet
           initial={() => takeSnapshot(selection.selected, data.functions)}

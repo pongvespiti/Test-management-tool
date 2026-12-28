@@ -113,6 +113,14 @@ export const TH_CATALOG_APP_SUPPORT: Readonly<Record<string, string>> = {
   'App support plan': 'แผนรองรับในแอป',
   'Which AC models the app supports, and in which version the rest are planned.':
     'แอปรองรับรุ่นแอร์ใดแล้ว และรุ่นที่เหลือวางแผนไว้ในเวอร์ชันใด',
+  // Summary strip of AC models
+  'App support, models': 'รองรับในแอป (รุ่น)',
+  'SW/EEPROM IDs, {classes}': 'SW/EEPROM ({classes})',
+  'with all 4|ids': 'ครบ 4 เลข',
+  'with some|ids': 'มีบางเลข',
+  'with none|ids': 'ยังไม่มีเลข',
+
+  // Places in the plan
   'Supported|app support': 'รองรับแล้ว',
   'Planned|app support': 'มีแผน',
   'From {version}|app support': 'ตั้งแต่ {version}',

@@ -4,7 +4,7 @@ import type { CatalogFunctionMatrixDTO, CatalogMatrixModelDTO } from '@tmt/share
 import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
 import { renderWithProviders } from '@/test/render';
 import { FunctionSupportPage } from './function-support-page';
-import { makeFunction } from './test-fixtures';
+import { editorAuth, makeFunction, makeModel, makeSupport, makeVersion } from './test-fixtures';
 
 const functions = [
   makeFunction(1, 'Eco', { nameTh: 'โหมดประหยัด' }),
@@ -400,5 +400,76 @@ describe('page "Function support"', () => {
       expect(again.scrollLeft).toBe(40);
       expect(cell('ACU004**X, Sleep via app: Spec not known')).toHaveFocus();
     });
+  });
+});
+
+describe('Set app support of the ticked models', () => {
+  const at = '2026-12-01T00:00:00.000Z';
+  const next = makeVersion(8, '1.1.8', { targetOn: '2027-01-20' });
+  const list = [
+    makeModel({ id: 7, code: 'ACU**X' }),
+    makeModel({ id: 8, code: 'ACK**D', appSupport: makeSupport('not_planned', null, at) }),
+  ];
+  const tick = (id: string) => screen.getByRole('checkbox', { name: `Select ${id}` });
+
+  function openAs(editor: boolean) {
+    openUrl('/catalog/functions');
+    const api = mockApi({
+      'GET /catalog/function-matrix': matrix,
+      'GET /catalog/models': list,
+      'GET /app-versions': [next],
+      'PUT /catalog/app-support': [],
+    });
+    return {
+      ...api,
+      ...renderWithProviders(<FunctionSupportPage />, editor ? { auth: editorAuth() } : {}),
+    };
+  }
+
+  beforeEach(() => window.sessionStorage.clear());
+
+  it('is not there for people who only read', async () => {
+    const { user } = openAs(false);
+    await table();
+    await user.click(tick('ACU**X'));
+    expect(screen.getByRole('region', { name: 'Selected rows' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set app support' })).not.toBeInTheDocument();
+  });
+
+  it('reads the models when it opens, and sends hidden ones and their updatedAt too', async () => {
+    const { user, find, rerender } = openAs(true);
+    await table();
+    await user.click(tick('ACU**X'));
+    await user.click(tick('ACK**D'));
+    // A filter hides one of them; it stays ticked.
+    openUrl('/catalog/functions?market=TH');
+    rerender(<FunctionSupportPage />);
+    expect(await screen.findByText(/1 not shown/)).toBeInTheDocument();
+    expect(find('GET', '/catalog/models')).toHaveLength(0);
+
+    const button = screen.getByRole('button', { name: 'Set app support' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    const field = await screen.findByRole('combobox', { name: 'New plan' });
+    expect(find('GET', '/catalog/models')).toHaveLength(1);
+    await waitFor(() => expect(field).toBeEnabled());
+    await user.click(field);
+    await user.click(await screen.findByRole('option', { name: 'Planned for 1.1.8' }));
+    await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'Agreed.');
+    await user.click(screen.getByRole('button', { name: 'Save 2 changes' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('combobox', { name: 'New plan' })).not.toBeInTheDocument(),
+    );
+    expect(find('PUT', '/catalog/app-support').map((c) => c.body)).toEqual([
+      {
+        models: [
+          { modelId: 7, updatedAt: null },
+          { modelId: 8, updatedAt: at },
+        ],
+        status: 'planned',
+        versionId: 8,
+        reason: 'Agreed.',
+      },
+    ]);
   });
 });

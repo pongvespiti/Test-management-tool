@@ -1,6 +1,11 @@
 'use client';
 
-import { filterCatalogModels, type CatalogMarketStatus } from '@tmt/shared';
+import {
+  CATALOG_APP_NOT_SET,
+  filterCatalogModels,
+  type CatalogAppChoice,
+  type CatalogMarketStatus,
+} from '@tmt/shared';
 import { AirVent, FileUp, ListTree, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -21,6 +26,7 @@ import { useOptions } from '@/services/options';
 import { ClassChipsKey } from './class-chips';
 import { CatalogFilterBar } from './catalog-filter-bar';
 import { isFilteringCatalog, sortCatalogModels } from './catalog-list-model';
+import { CatalogSummary } from './catalog-summary';
 import { CatalogTable } from './catalog-table';
 import { LastImport } from './last-import';
 import { ManageListsDialog } from './manage-lists-dialog';
@@ -35,11 +41,16 @@ const ICON = <AirVent className="size-6" strokeWidth={1.6} />;
 export function CatalogPage() {
   const t = useT();
   const canEdit = useCanEditCatalog();
-  const statuses = useOptions().data?.values.catalogMarketStatuses ?? NO_STATUSES;
+  const lists = useOptions().data?.values;
+  const statuses = lists?.catalogMarketStatuses ?? NO_STATUSES;
+  const appChoices = useMemo<CatalogAppChoice[]>(
+    () => (lists ? [...lists.catalogAppStatuses, CATALOG_APP_NOT_SET] : []),
+    [lists],
+  );
   const query = useCatalogModels();
-  const state = useCatalogUrlState(statuses);
+  const state = useCatalogUrlState(statuses, appChoices);
   const adding = useModalTarget<null>();
-  const [listsOpen, lists] = useDisclosure();
+  const [listsOpen, manageLists] = useDisclosure();
   // `?lists=functions`: the link of a dialog that misses a function.
   const [params] = useUrlSearchParams();
   const patchUrl = useUrlPatch();
@@ -73,7 +84,7 @@ export function CatalogPage() {
         actions={
           canEdit && (
             <>
-              <Button variant="outline" onClick={lists.open}>
+              <Button variant="outline" onClick={manageLists.open}>
                 <ListTree /> {t('Manage lists')}
               </Button>
               <Button asChild variant="outline">
@@ -88,8 +99,18 @@ export function CatalogPage() {
           )
         }
       />
+      {all && !empty && (
+        <CatalogSummary models={all} appChoices={appChoices} onShow={state.showOnly} />
+      )}
       <Card className="gap-0 overflow-hidden py-0">
-        {!empty && <CatalogFilterBar models={all} statuses={statuses} state={state} />}
+        {!empty && (
+          <CatalogFilterBar
+            models={all}
+            statuses={statuses}
+            appChoices={appChoices}
+            state={state}
+          />
+        )}
         <div className={empty ? undefined : 'border-t'}>
           <QueryState query={query}>
             {empty ? (
@@ -149,7 +170,7 @@ export function CatalogPage() {
       {(listsOpen || listsLinked) && (
         <ManageListsDialog
           onClose={() => {
-            lists.close();
+            manageLists.close();
             if (listsLinked) patchUrl({ lists: null });
           }}
         />

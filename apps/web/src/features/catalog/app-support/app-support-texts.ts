@@ -4,12 +4,21 @@ import {
   CATALOG_ERRORS,
   type AppSupportFace,
   type AppSupportWords,
+  type CatalogAppChoice,
   type CatalogAppSupportDTO,
   type CatalogStaleAppSupportDTO,
 } from '@tmt/shared';
 import { formatDateTime } from '@/lib/format';
 import type { TFunction } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
+
+/** The four places a model can have in the plan, without a version: quick views, filter, counts. */
+export const APP_CHOICE_TEXTS: Record<CatalogAppChoice, { label: string }> = {
+  supported: { label: 'Supported|app support' },
+  planned: { label: 'Planned|app support' },
+  not_planned: { label: 'Not planned|app support' },
+  not_set: { label: 'Not set|app support' },
+};
 
 /** The words of the pill; `version` is the name of the version it goes with. */
 export function appSupportText(face: AppSupportFace, version: string, t: TFunction): string {

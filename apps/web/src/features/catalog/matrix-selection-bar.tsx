@@ -7,6 +7,7 @@ import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
+import { SetAppSupportButton } from './app-support/set-app-support-button';
 import { MIN_COMPARED } from './compare/compare-functions-model';
 import { ModelSelectionBar } from './model-selection-bar';
 
@@ -15,6 +16,7 @@ export function MatrixSelectionBar({
   selected,
   hidden,
   maxCompare,
+  onSetAppSupport,
   onEdit,
   onClear,
 }: {
@@ -23,7 +25,8 @@ export function MatrixSelectionBar({
   hidden: number;
   /** Most models one page compares, from `/options`. */
   maxCompare: number | undefined;
-  /** Undefined = the person cannot edit the catalog. */
+  /** This and `onEdit`: undefined = the person cannot edit the catalog. */
+  onSetAppSupport?: () => void;
   onEdit?: () => void;
   onClear: () => void;
 }) {
@@ -31,6 +34,9 @@ export function MatrixSelectionBar({
   return (
     <ModelSelectionBar count={selected.length} hidden={hidden} onClear={onClear}>
       <CompareButton selected={selected} max={maxCompare} />
+      {onSetAppSupport && (
+        <SetAppSupportButton variant="outline" count={selected.length} onClick={onSetAppSupport} />
+      )}
       {onEdit && (
         <Button size="sm" onClick={onEdit}>
           <Pencil />

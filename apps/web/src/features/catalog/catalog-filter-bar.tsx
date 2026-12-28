@@ -6,6 +6,7 @@ import {
   catalogQuickViewCounts,
   filterCatalogModels,
   normalizeCatalogId,
+  type CatalogAppChoice,
   type CatalogMarketStatus,
   type CatalogModelDTO,
   type CatalogModelFilter,
@@ -15,10 +16,11 @@ import { CircleDashed } from 'lucide-react';
 import { FilterBar, type FilterField } from '@/components/common/filter-bar';
 import { SearchInput } from '@/components/common/list-controls';
 import { QuickViews } from '@/components/common/quick-views';
-import { ValueMenu } from '@/components/common/value-menu';
+import { chipText, ValueMenu } from '@/components/common/value-menu';
 import { TextMenu } from '@/components/common/text-menu';
 import { useT } from '@/lib/i18n';
 import { useOptions } from '@/services/options';
+import { APP_CHOICE_TEXTS } from './app-support/app-support-texts';
 import { traitFilterFields } from './trait-filter-fields';
 import type { CatalogUrlState } from './use-catalog-url-state';
 
@@ -26,14 +28,16 @@ const RETIRED = 'retired';
 
 const VIEW_LABELS: Record<CatalogQuickView, string> = { all: 'All', ids_missing: 'IDs missing' };
 
-/** Search, quick views, and the filters Market, SW/EEPROM, Market status, Gen and Retired models. */
+/** Search, quick views, and the filters Market, SW/EEPROM, Market status, App support, Gen, Retired models. */
 export function CatalogFilterBar({
   models,
   statuses,
+  appChoices,
   state,
 }: {
   models: readonly CatalogModelDTO[] | undefined;
   statuses: readonly CatalogMarketStatus[];
+  appChoices: readonly CatalogAppChoice[];
   state: CatalogUrlState;
 }) {
   const t = useT();
@@ -52,6 +56,8 @@ export function CatalogFilterBar({
         0,
       )
     : 0;
+
+  const appText = (choice: CatalogAppChoice) => t(APP_CHOICE_TEXTS[choice].label);
 
   const traits = traitFilterFields({ models: all, statuses, filter, setFilter, countWith });
   const fields: FilterField[] = [
@@ -75,6 +81,26 @@ export function CatalogFilterBar({
       ),
     },
     traits.status,
+    {
+      id: 'app',
+      label: 'App support',
+      chip: chipText(filter.appSupports.map(appText)),
+      onRemove: () => setFilter({ appSupports: [] }),
+      menu: (
+        <ValueMenu
+          name="App support"
+          options={appChoices.map((choice) => ({
+            value: choice,
+            label: appText(choice),
+            count: countWith({ appSupports: [choice] }),
+          }))}
+          selected={filter.appSupports}
+          onChange={(values) =>
+            setFilter({ appSupports: appChoices.filter((c) => values.includes(c)) })
+          }
+        />
+      ),
+    },
     traits.gen,
     {
       id: RETIRED,

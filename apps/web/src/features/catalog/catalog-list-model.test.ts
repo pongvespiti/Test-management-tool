@@ -1,5 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
-import { CATALOG_MARKET_STATUSES, DEFAULT_CATALOG_MODEL_FILTER } from '@tmt/shared';
+import {
+  CATALOG_APP_NOT_SET,
+  CATALOG_APP_STATUSES,
+  CATALOG_MARKET_STATUSES,
+  DEFAULT_CATALOG_MODEL_FILTER,
+} from '@tmt/shared';
 import {
   catalogFilterOf,
   catalogFilterParams,
@@ -10,19 +15,23 @@ import {
 import { makeModel } from './test-fixtures';
 
 const filterOf = (query: string) =>
-  catalogFilterOf(new URLSearchParams(query), CATALOG_MARKET_STATUSES);
+  catalogFilterOf(new URLSearchParams(query), CATALOG_MARKET_STATUSES, [
+    ...CATALOG_APP_STATUSES,
+    CATALOG_APP_NOT_SET,
+  ]);
 
 describe('filters in the address', () => {
   it('reads every filter and ignores a status the server does not know', () => {
     expect(
       filterOf(
-        'q=acu&view=ids_missing&status=sold,current,new&market=TH,VN,TH&gen=Gen+4&retired=true&ids=+sw-41+',
+        'q=acu&view=ids_missing&status=sold,current,new&market=TH,VN,TH&gen=Gen+4&retired=true&ids=+sw-41+&app=not_set,later,planned,planned',
       ),
     ).toEqual({
       ...DEFAULT_CATALOG_MODEL_FILTER,
       q: 'acu',
       view: 'ids_missing',
       marketStatuses: ['new', 'current'],
+      appSupports: ['planned', 'not_set'],
       markets: ['TH', 'VN'],
       gen: 'Gen 4',
       retired: true,
@@ -38,6 +47,10 @@ describe('filters in the address', () => {
     expect(catalogFilterParams({ marketStatuses: ['new', 'current'] })).toEqual({
       status: 'new,current',
     });
+    expect(catalogFilterParams({ appSupports: ['planned', 'not_set'] })).toEqual({
+      app: 'planned,not_set',
+    });
+    expect(catalogFilterParams({ appSupports: [] })).toEqual({ app: null });
     expect(catalogFilterParams({ marketStatuses: [] })).toEqual({ status: null });
     expect(catalogFilterParams({ view: 'all', markets: [], gen: null, retired: false })).toEqual({
       view: null,
@@ -56,6 +69,7 @@ describe('filters in the address', () => {
       'q=a',
       'view=ids_missing',
       'status=new',
+      'app=not_set',
       'market=TH',
       'gen=Gen+4',
       'retired=true',

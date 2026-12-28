@@ -33,9 +33,16 @@ const classPath = (classId: number) => `/catalog/classes/${classId}`;
 
 const listModels = () => api.get<CatalogModelDTO[]>('/catalog/models');
 
-/** Every model, retired ones included (the page filters). */
-export function useCatalogModels() {
-  return useQuery({ queryKey: qk.catalogModels, queryFn: listModels });
+/**
+ * Every model, retired ones included (the page filters). `fresh` = read again when the place opens,
+ * also when a list of a moment ago is there.
+ */
+export function useCatalogModels({ fresh = false } = {}) {
+  return useQuery({
+    queryKey: qk.catalogModels,
+    queryFn: listModels,
+    refetchOnMount: fresh ? 'always' : true,
+  });
 }
 
 /** The models as they are now, for a place that was refused and shows what somebody else saved. */
