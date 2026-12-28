@@ -14,6 +14,7 @@ import {
 import { HEAD_ROW, TH } from '@/features/reports/report-ui';
 import { askToClose } from '@/hooks/use-close-guard';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { AppVersionEditor } from './app-version-editor';
 import { AppVersionRow, type VersionPanel } from './app-version-row';
 import { RetireVersionQuestion } from './retire-version-question';
@@ -25,6 +26,9 @@ interface OpenRow {
   version: AppVersionDTO;
   panel: VersionPanel;
 }
+
+/** The names of the count columns wrap, so that the buttons fit at 1280 px. */
+const COUNT_TH = cn(TH, 'whitespace-normal');
 
 /** All versions, the newest first; retired ones in a closed group (picture 4c). */
 export function AppVersionList({
@@ -127,9 +131,9 @@ export function AppVersionList({
             <TableHead className={TH}>{t('Version')}</TableHead>
             <TableHead className={TH}>{t('Planned release')}</TableHead>
             <TableHead className={TH}>{t('Released|column')}</TableHead>
-            <TableHead className={TH}>{t('Models planned')}</TableHead>
-            <TableHead className={TH}>{t('Supported since|column')}</TableHead>
-            <TableHead className={TH}>{t('Server features start')}</TableHead>
+            <TableHead className={COUNT_TH}>{t('Models planned')}</TableHead>
+            <TableHead className={COUNT_TH}>{t('Supported since|column')}</TableHead>
+            <TableHead className={COUNT_TH}>{t('Server features start')}</TableHead>
             <TableHead className={TH}>{t('Note')}</TableHead>
             {canEdit && (
               <TableHead className={TH}>

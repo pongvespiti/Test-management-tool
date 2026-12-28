@@ -163,10 +163,10 @@ Run page divider (chunk 2a): `features/runs/split-resizer.tsx` (`role=separator`
 
 Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.tsx`, `defect-team-form.tsx`; services in `services/defect-teams.ts`): each team has a lead and members (multi-select of the people who work on defects; the lead is added to the members; limit `limits.maxDefectTeamMembers`). Assigning goes through one dialog: the inspector's "Assign…" button (`features/defects/assign-dialog.tsx`, hidden from viewers) holds Fixing team and Assignee; choosing a team puts its lead in Assignee (`assigneeAfterTeam`), and the Assignee list (`components/common/assignee-select.tsx`, groups built by `features/defects/assignee-groups.ts`) shows the team's people first (lead on top), then "Others in the project", then Unassigned; viewers and managers are never listed (the current assignee stays listed). The defect form uses the same `AssigneeSelect` beside `FixingTeamSelect` (`pickTeam` puts the team lead in Assignee when it is empty or still the previous team's lead). The Defects page has a Fixing team filter (`?team=none,3`, `teamsOf` in `lib/url-lists.ts`, counts from `facets.team`, "No team" = `none`). The Developer role has an orange tone in `lib/status.ts`; the roles help lists it.
 
-## Product catalog (rounds 1 to 5)
+## Product catalog (rounds 1 to 6a)
 
 - Routes `/catalog` (`catalog-page.tsx`), `/catalog/functions` (`function-support-page.tsx`) and
-  `/catalog/<id>` with `?tab=classes|status|history`, no tab = Functions (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
+  `/catalog/<id>` with `?tab=classes|status|server|history`, no tab = Functions (`model-page.tsx`) in `features/catalog`; services in `services/catalog.ts` (every mutation, also a
   refused one, refreshes `qk.catalog`). The pages belong to no project: the shell keeps the last
   opened project there (`project-scope.tsx`), and a person without a project starts on `/catalog`.
 - Rights come from the server: `useCanEditCatalog()` reads `me.catalog.edit`. Never use
@@ -190,7 +190,7 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   (`FilterField.menu` may be a function that gets `close`). `?tab=history&class=`
   shows one class (`routes.catalogClassHistory`).
 - Server team: the administrator sets `isServerTeam` on the Users page (`user-forms.tsx`; pill in the
-  Access column). It gives no right yet; never with technician (422 `SERVER_TEAM_TECHNICIAN`).
+  Access column). It gives the right to the server features only; never with technician (422 `SERVER_TEAM_TECHNICIAN`).
 - Declared spec (round 3a): values and control paths come from `/options`, their words and icons
   from `spec-texts.ts`; a function name is shown with `FunctionName` (English, Thai beside it in the
   Thai app). Services in `services/catalog-functions.ts`.
@@ -208,7 +208,17 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
     hidden and pinned columns are in `localStorage` (`use-matrix-view.ts`).
   - A link out of the matrix leaves its place in `history.state` (`matrix-place.ts`), so Back returns
     to the same cell. `/catalog/7?function=12` opens the Functions tab with that row marked.
-- Manage lists: `functions-list-tab.tsx` and `sizes-tab.tsx`, both with `list-history.tsx`.
+- Manage lists: `server/server-features-tab.tsx`, `functions-list-tab.tsx` and `sizes-tab.tsx`, all with
+  `list-history.tsx`. With only `editServerFeatures` the dialog has the first tab alone, and AC models has no button for it.
+- Server features (round 6a) in `features/catalog/server`; right `useCanEditServerFeatures()`, services in
+  `services/catalog-server.ts`.
+  - The rules of `@tmt/shared` return codes; every word is made in `server-texts.ts`, the looks in `server-pill.tsx`.
+    Give a rule only the values of its own model.
+  - Edit panel: `server-edit-sheet.tsx` + `use-server-edit.ts` + `server-draft-model.ts`. The draft is in `localStorage`
+    per user, model and feature, each value with the `updatedAt` seen. What went away meanwhile is worked out from the
+    fresh data, not from the error. After a 409, Save stays off until Keep mine or Take theirs.
+  - History: quick views in `history-views.ts`, words in `server-history-texts.ts`. History says what was stored
+    ("On from 1.1.8"), never live or planned.
 - Excel import (round 3b): `/catalog/import` and `/catalog/imports` (`?import=<id>` = one of them) in
   `features/catalog/import`; services in `services/catalog-imports.ts`. `use-catalog-import.ts` holds
   the file, the preview and the answers. The server keeps no file: every preview and Confirm sends it

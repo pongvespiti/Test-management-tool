@@ -86,6 +86,8 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
   'No model in use has a value for it.': 'ไม่มีรุ่นที่ใช้งานอยู่บันทึกค่าไว้',
   'Its values and history stay, but the feature leaves the pages and pick lists. You can restore it later.':
     'ค่าและประวัติยังอยู่ แต่ฟีเจอร์นี้จะไม่แสดงในหน้าต่าง ๆ และในรายการให้เลือก นำกลับมาใช้ภายหลังได้',
+  'Their values and history stay, but the feature leaves the pages and pick lists. You can restore it later.':
+    'ค่าและประวัติยังอยู่ แต่ฟีเจอร์นี้จะไม่แสดงในหน้าต่าง ๆ และในรายการให้เลือก นำกลับมาใช้ภายหลังได้',
   'server feature': 'ฟีเจอร์',
 
   // History

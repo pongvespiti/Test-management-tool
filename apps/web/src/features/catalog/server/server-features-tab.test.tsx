@@ -100,7 +100,7 @@ describe('Manage lists: server features', () => {
     const question = within(screen.getByRole('form', { name: /Retire Air card\?/ }));
     expect(
       question.getByText(
-        /7 models have a value for it\. Its values and history stay, but the feature leaves the pages and pick lists\. You can restore it later\./,
+        /7 models have a value for it\. Their values and history stay, but the feature leaves the pages and pick lists\. You can restore it later\./,
       ),
     ).toBeInTheDocument();
     await user.type(question.getByRole('textbox', { name: /Reason/ }), ' Replaced. ');

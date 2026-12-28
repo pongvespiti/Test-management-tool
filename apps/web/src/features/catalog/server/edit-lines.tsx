@@ -118,7 +118,7 @@ function MarketMenu({
         <Button
           size="sm"
           variant="ghost"
-          className="text-primary"
+          className="px-2 text-primary"
           data-markets
           aria-label={t('Set {code} for one market', { code: cls.code })}
         >
@@ -187,7 +187,7 @@ function EditLine({
       role="group"
       aria-label={name}
       data-line={lineKey(cls.id, market)}
-      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 py-1.5"
+      className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2 py-1.5"
     >
       {own ? (
         <span className={outside ? 'pl-3 text-sm' : 'w-20 pl-3 text-sm'}>
@@ -215,7 +215,7 @@ function EditLine({
           />
         )
       )}
-      <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="ml-auto flex flex-wrap items-center gap-x-1 gap-y-1">
         {entry && <UnsavedDot>{t('Not saved yet|server')}</UnsavedDot>}
         {own && !disabled && (
           <Button

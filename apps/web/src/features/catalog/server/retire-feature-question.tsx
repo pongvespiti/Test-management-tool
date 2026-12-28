@@ -45,9 +45,13 @@ export function RetireFeatureQuestion({
     >
       <p id={questionId}>
         <b>{t('Retire {name}?', { name })}</b> {usedText(modelCount, t)}{' '}
-        {t(
-          'Its values and history stay, but the feature leaves the pages and pick lists. You can restore it later.',
-        )}
+        {modelCount === 1
+          ? t(
+              'Its values and history stay, but the feature leaves the pages and pick lists. You can restore it later.',
+            )
+          : t(
+              'Their values and history stay, but the feature leaves the pages and pick lists. You can restore it later.',
+            )}
       </p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-60 flex-1 flex-col gap-2">
