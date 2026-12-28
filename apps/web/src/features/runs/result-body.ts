@@ -24,3 +24,23 @@ export function buildResultBody(
   }
   return body;
 }
+
+/**
+ * A body that writes everything the draft shows. Used to replace somebody else's result: fields left
+ * out of a body keep the stored values, which would be theirs.
+ */
+export function wholeResultBody(d: ResultDraft, body: SetResultBody): SetResultBody {
+  return {
+    ...body,
+    status: d.status,
+    actualResult: d.actualResult,
+    remark: d.remark,
+    elapsedSec: d.elapsedSec > 0 ? d.elapsedSec : null,
+    waitingSec: d.waitingSec > 0 ? d.waitingSec : null,
+    ...(d.stepResults.length > 0 && {
+      stepResults: d.stepResults.some(touchedStep)
+        ? d.stepResults.map((s) => ({ status: s.status, actual: s.actual }))
+        : null,
+    }),
+  };
+}

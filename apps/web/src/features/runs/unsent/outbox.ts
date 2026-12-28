@@ -5,6 +5,7 @@
 import type { SavedRunCaseDTO } from '@tmt/shared';
 import type { SetResultBody } from '@/services/runs';
 import type { ResultDraft } from '../drafts';
+import { wholeResultBody } from '../result-body';
 import {
   failureKind,
   mergedBody,
@@ -101,6 +102,8 @@ export class Outbox {
   enqueue({ body, draft, seen, ...of }: NewSave): boolean {
     const old = this.storage.get(of.runCaseId);
     const queued = old && (old.state === 'waiting' || old.state === 'auth') ? old.saves : [];
+    // Typed work that could not go (not yet chosen, or closed) is not replaced by the new save.
+    const stuck = old?.state === 'conflict' || old?.state === 'closed';
     const save = {
       key: newSaveKey(),
       body,
@@ -113,7 +116,7 @@ export class Outbox {
       state: 'waiting',
       saves: [...queued, save],
       draft,
-      kept: old?.kept,
+      kept: stuck ? old.draft : old?.kept,
       failed: queued.length > 0 && old?.failed,
       at: Date.now(),
     });
@@ -138,7 +141,14 @@ export class Outbox {
       ...entry,
       state: 'waiting',
       theirs: undefined,
-      saves: [{ ...last, key: newSaveKey(), seen: entry.theirs.id }],
+      saves: [
+        {
+          ...last,
+          body: wholeResultBody(last.draft, last.body),
+          key: newSaveKey(),
+          seen: entry.theirs.id,
+        },
+      ],
     });
     this.refresh();
     this.flush();

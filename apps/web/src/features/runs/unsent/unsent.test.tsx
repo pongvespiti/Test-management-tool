@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { ResultHistoryDTO } from '@tmt/shared';
 import { urlParams } from '../../cases/test-utils';
 import { draftsKey } from '../drafts';
-import { rc2, renderRun, savedRow, wideScreen } from '../run-test-setup';
+import { rc2, rc4, renderRun, savedRow, wideScreen } from '../run-test-setup';
 import { bob } from '../test-fixtures';
 
 const PUT = 'PUT /projects/3/run-cases/102/result';
@@ -205,6 +205,33 @@ describe('safe saving of results', () => {
     );
     expect(api.find('PUT', '/projects/3/run-cases/102/result')[0]!.body).toMatchObject({
       lastResultId: null,
+    });
+  });
+
+  it('replaces their step results too when my result is chosen', async () => {
+    const steps = [
+      { status: 'ng', actual: 'No screen' },
+      { status: 'untested', actual: '' },
+    ];
+    let calls = 0;
+    const { user, api } = renderRun('/projects/3/runs/7?case=104', {
+      handlers: {
+        'PUT /projects/3/run-cases/104/result': (c: never) =>
+          ++calls === 1
+            ? failure(409, 'RESULT_CHANGED', { result: { ...theirs, stepResults: steps } })
+            : savedRow(rc4)(c),
+      },
+    });
+    await screen.findByRole('heading', { name: 'Timer schedule' });
+    const result = screen.getByRole('group', { name: 'Result' });
+    await user.click(within(result).getByRole('button', { name: 'OK' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: 'Use my OK' }));
+    await waitFor(() => expect(calls).toBe(2));
+    expect(api.find('PUT', '/projects/3/run-cases/104/result')[1]!.body).toMatchObject({
+      status: 'ok',
+      stepResults: null,
+      elapsedSec: null,
     });
   });
 });

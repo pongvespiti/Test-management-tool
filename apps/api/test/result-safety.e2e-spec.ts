@@ -188,6 +188,37 @@ describe('saving a result that another person may have changed', () => {
     expect(await history(changed.id)).toHaveLength(1);
   });
 
+  it('counts a retried bulk as done, also when a colleague recorded on top since', async () => {
+    const rc = freshCase();
+    const url = `${P}/runs/${run.id}/results/bulk`;
+    const body = {
+      runCaseIds: [rc.id],
+      status: 'ok',
+      lastResults: [{ runCaseId: rc.id, lastResultId: null }],
+      clientKey: 'key-bulk-retry-0002',
+    };
+    expectBody(await bert.post(url, body), 200);
+    await put(anna, rc.id, { status: 'ng' });
+    expect(expectBody<BulkResultDTO>(await bert.post(url, body), 200)).toEqual({
+      affected: 1,
+      changed: [],
+    });
+    // Without `lastResults` (an API client) the retry records nothing either.
+    const { lastResults: _seen, ...plain } = body;
+    expect(expectBody<BulkResultDTO>(await bert.post(url, plain), 200).affected).toBe(1);
+    expect((await history(rc.id)).map((h) => h.status)).toEqual(['ng', 'ok']);
+    expect(errorCode(await anna.post(url, plain))).toBe('CLIENT_KEY_REUSED');
+  });
+
+  it('does not take an assignment by somebody else for a new result', async () => {
+    const rc = freshCase();
+    expectBody(
+      await lead.post(`${P}/runs/${run.id}/assign`, { runCaseIds: [rc.id], assigneeId: annaId }),
+      200,
+    );
+    expectBody(await put(bert, rc.id, { status: 'ok', lastResultId: null }), 200);
+  });
+
   it('still answers a retried save as saved after the plan was completed', async () => {
     const rc = freshCase();
     const body = { status: 'ok', lastResultId: null, clientKey: 'key-closed-0001' };

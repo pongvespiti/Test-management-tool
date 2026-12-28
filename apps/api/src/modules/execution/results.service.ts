@@ -121,6 +121,28 @@ async function replayOf(
   return found.id;
 }
 
+/**
+ * The cases an earlier try of the same bulk save wrote, also when somebody recorded on top since:
+ * a retry neither records them again nor reports them as changed. Like `replayOf`, a key can only
+ * be repeated by the person who used it.
+ */
+async function bulkReplaysOf(
+  db: Db,
+  userId: number,
+  clientKey: string | undefined,
+  cases: readonly { id: number }[],
+): Promise<Set<number>> {
+  if (clientKey === undefined) return new Set();
+  const found = await db.runCaseResult.findMany({
+    where: { clientKey: { in: cases.map((c) => bulkKey(clientKey, c.id)) } },
+    select: { runCaseId: true, executedById: true },
+  });
+  if (found.some((e) => e.executedById !== userId)) {
+    throw unprocessable('CLIENT_KEY_REUSED', 'This save key was already used for another result');
+  }
+  return new Set(found.map((e) => e.runCaseId));
+}
+
 /** 409 RESULT_CHANGED when the newest result of the case is not the one the sender saw. */
 async function assertSeen(db: Db, runCaseId: number, seen: number | null): Promise<void> {
   const latest = await db.runCaseResult.findFirst({
@@ -375,19 +397,7 @@ export class ResultsService {
       tx,
       cases.map((c) => c.id),
     );
-    const entries = input.clientKey
-      ? await tx.runCaseResult.findMany({
-          where: { id: { in: [...last.values()] } },
-          select: { runCaseId: true, clientKey: true, executedById: true },
-        })
-      : [];
-    const replayed = new Set(
-      entries
-        .filter(
-          (e) => e.executedById === me.id && e.clientKey === bulkKey(input.clientKey!, e.runCaseId),
-        )
-        .map((e) => e.runCaseId),
-    );
+    const replayed = await bulkReplaysOf(tx, me.id, input.clientKey, cases);
     const seen = new Map((input.lastResults ?? []).map((r) => [r.runCaseId, r.lastResultId]));
     const stale = cases.filter(
       (c) => !replayed.has(c.id) && seen.has(c.id) && seen.get(c.id) !== (last.get(c.id) ?? null),

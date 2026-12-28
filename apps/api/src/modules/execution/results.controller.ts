@@ -24,7 +24,7 @@ export class ResultsController {
   @Post('runs/:runId/results/bulk')
   @HttpCode(200)
   @ProjectPermission('execute')
-  @ApiErrorCodes('RUN_NOT_FOUND', 'PLAN_LOCKED', 'SIGNED_IN_AS_OTHER')
+  @ApiErrorCodes('RUN_NOT_FOUND', 'PLAN_LOCKED', 'SIGNED_IN_AS_OTHER', 'CLIENT_KEY_REUSED')
   bulk(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,

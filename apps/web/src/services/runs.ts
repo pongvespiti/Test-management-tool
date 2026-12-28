@@ -298,8 +298,9 @@ export function useBulkResults(projectId: number) {
     mutationFn: ({ runId, ...body }: BulkResultBody & { runId: number }) =>
       api.post<BulkResultDTO>(`/projects/${projectId}/runs/${runId}/results/bulk`, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.runCasesAll(projectId) });
       invalidate();
+      // Waited for: a save made before the rows are new again would meet this person's own bulk.
+      return qc.invalidateQueries({ queryKey: qk.runCasesAll(projectId) });
     },
   });
 }
