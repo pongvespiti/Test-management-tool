@@ -36,7 +36,11 @@ describe('topics compute', () => {
       state: 'in_progress',
     });
     // A finished run beside one whose cases were all removed: the suite is not done.
-    const done = { counts: counts({ ok: 1 }), runCounts: counts({ ok: 1 }), state: 'done' } as const;
+    const done = {
+      counts: counts({ ok: 1 }),
+      runCounts: counts({ ok: 1 }),
+      state: 'done',
+    } as const;
     const empty = { counts: counts({}), runCounts: counts({}), state: 'not_started' } as const;
     expect(sumsOf([done, empty])).toMatchObject({ runTotal: 1, state: 'in_progress' });
     expect(sumsOf([])).toMatchObject({ total: 0, runTotal: 0, state: 'not_started' });
