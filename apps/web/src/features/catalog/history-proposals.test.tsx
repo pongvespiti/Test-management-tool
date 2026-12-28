@@ -126,4 +126,12 @@ describe('requests in the history of a model', () => {
     expect(reason).toHaveTextContent('RUN-9');
     expect(within(reason!).queryByRole('link')).not.toBeInTheDocument();
   });
+
+  it('says so too for a rejection, which always has a reason', async () => {
+    const hidden = ref({ status: 'rejected', senderHidden: true, note: null });
+    open(sent({ action: 'rejected', before: null, user: LEAD, proposal: hidden }));
+    const [person, , , , reason] = await cells();
+    expect(person).toHaveTextContent('Demo Lead');
+    expect(reason).toHaveTextContent('The note is not shown: it is of another project. RUN-9');
+  });
 });

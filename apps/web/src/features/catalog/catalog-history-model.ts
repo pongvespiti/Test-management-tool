@@ -250,9 +250,8 @@ export function proposalReason(
   const { note, decisionNote, senderHidden } = proposal;
   const isAnswer = action === 'rejected' || action === 'withdrawn';
   const text = action === 'proposed' ? note : isAnswer ? decisionNote : (decisionNote ?? note);
-  // The sender's own words are hidden with the sender; the reason of a decision never is.
-  const isHidden = senderHidden && action !== 'rejected';
-  return text ?? (isHidden ? t('The note is not shown: it is of another project.') : null);
+  // What was written goes with the project of the sender, also the reason of a decision.
+  return text ?? (senderHidden ? t('The note is not shown: it is of another project.') : null);
 }
 
 const changedPlaces = ({ before, after }: CatalogHistoryEntryDTO) =>

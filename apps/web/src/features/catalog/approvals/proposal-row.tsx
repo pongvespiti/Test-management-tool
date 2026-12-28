@@ -33,7 +33,7 @@ export function ProposalsHead({ mine }: { mine: boolean }) {
         <TableHead className={cn(head, mine ? 'w-[92px]' : 'w-[138px]')}>
           {mine ? t('Read in') : t('Sent by')}
         </TableHead>
-        <TableHead className={cn(head, mine ? 'w-[290px]' : 'w-[190px]')}>
+        <TableHead className={cn(head, mine ? 'w-[21%]' : 'w-[190px]')}>
           {mine ? t('Status and answer') : t('Status')}
         </TableHead>
         <TableHead className={cn(TH, mine ? 'w-[142px]' : 'w-[104px]')}>

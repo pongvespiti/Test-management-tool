@@ -149,6 +149,8 @@ describe('the quick views of the History tab', () => {
     [{ after: { gen: 'G2' } }, null],
     [{ action: 'retired' }, null],
     [{ entityType: 'server_feature' }, null],
+    [{ entityType: 'proposal', action: 'proposed' }, 'sets'],
+    [{ entityType: 'proposal', action: 'withdrawn' }, 'sets'],
   ])('%j is in %s', (row, view) => {
     expect(catalogHistoryViewOf(entry(row))).toBe(view);
   });

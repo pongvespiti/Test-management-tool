@@ -7,6 +7,7 @@ import { MonoId } from '@/components/common/mono-id';
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { useOptions } from '@/services/options';
 import { IDS_ERROR_FIELD, type SetFormValues } from './set-form-model';
 import { PLACE_NAMES, placesText } from './set-text';
@@ -19,9 +20,12 @@ const ROWS: readonly { name: string; places: readonly CatalogIdPlace[] }[] = [
 
 function Grid({
   label,
+  narrow = false,
   renderCell,
 }: {
   label: string;
+  /** Each column as wide as its IDs, so that an old and a new ID stay in one line. */
+  narrow?: boolean;
   renderCell: (place: CatalogIdPlace) => ReactNode;
 }) {
   const t = useT();
@@ -29,7 +33,12 @@ function Grid({
     <div
       role="group"
       aria-label={label}
-      className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 text-sm"
+      className={cn(
+        'grid items-start gap-y-2.5 text-sm',
+        narrow
+          ? 'grid-cols-[auto_minmax(0,auto)_minmax(0,1fr)] gap-x-3'
+          : 'grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-x-4',
+      )}
     >
       <span />
       {/* Each field and value has its full name; the heads are for the eye. */}
@@ -99,10 +108,12 @@ export function IdChange({ before, after }: { before: string; after: string }) {
 /** The four IDs as they become; an ID that is replaced stands struck out before the new one. */
 export function ReplacedIds({
   label,
+  narrow,
   before,
   after,
 }: {
   label: string;
+  narrow?: boolean;
   before: CatalogIds | null;
   after: CatalogIds;
 }) {
@@ -110,6 +121,7 @@ export function ReplacedIds({
   return (
     <Grid
       label={label}
+      narrow={narrow}
       renderCell={(place) => {
         const [old, next] = [before?.[place] ?? '', after[place]];
         return (

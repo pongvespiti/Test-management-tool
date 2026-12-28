@@ -187,6 +187,20 @@ describe('Model data approvals', () => {
       expect(await rowOf('ACU50X')).toHaveTextContent('A person of another project');
     });
 
+    it('says that the reason of a rejection is hidden, not missing', async () => {
+      const hidden = makeProposal({
+        status: 'rejected',
+        senderHidden: true,
+        createdBy: null,
+        note: null,
+        decision: { by: LEAD, at: '2026-12-21T05:00:00.000Z', note: null, approved: null },
+      });
+      open({ url: '/catalog/approvals?view=decided', items: [hidden] });
+      expect(
+        await screen.findByText('The note is not shown: it is of another project.'),
+      ).toBeInTheDocument();
+    });
+
     it('speaks Thai', async () => {
       setCurrentLocale('th');
       window.localStorage.setItem('tmt.locale', 'th');

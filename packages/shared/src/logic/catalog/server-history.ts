@@ -138,6 +138,7 @@ export function catalogHistoryViewOf({
 }: ViewRow): Exclude<CatalogHistoryView, 'all'> | null {
   switch (entityType) {
     case 'configuration':
+    case 'proposal':
       return 'sets';
     case 'app_support':
       return 'app';

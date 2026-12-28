@@ -38,11 +38,9 @@ function Evidence({ proposal }: { proposal: CatalogProposalDTO }) {
         </p>
       )}
       {app && <p>{app}</p>}
-      {place?.environment.map(({ label, value }, i) => (
-        <p key={i}>
-          {label} {value}
-        </p>
-      ))}
+      {place && place.environment.length > 0 && (
+        <p>{place.environment.map(({ label, value }) => `${label} ${value}`).join(' · ')}</p>
+      )}
       {place && (
         <p>{[place.projectKey, place.planDocNo].filter((text) => text !== '').join(', ')}</p>
       )}
@@ -72,7 +70,7 @@ export function RequestDetails({ proposal }: { proposal: CatalogProposalDTO }) {
   return (
     <>
       <h3 className="text-sm font-semibold">{title}</h3>
-      <ReplacedIds label={title} before={recorded} after={ids} />
+      <ReplacedIds narrow label={title} before={recorded} after={ids} />
       {notRead.length > 0 && (
         <p className="text-[13px] text-muted-foreground">
           {t(notRead.length === 1 ? '{places} was not read.' : '{places} were not read.', {

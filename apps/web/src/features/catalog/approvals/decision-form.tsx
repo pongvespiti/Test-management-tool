@@ -29,6 +29,9 @@ import { chosenAnswerText, WHAT_HAPPENED } from './approval-effect';
 import { needsReason } from './decision-model';
 import type { Decision } from './use-decision';
 
+/** In the order of the pictures; the server says which of them there are. */
+const ANSWERS = Object.keys(WHAT_HAPPENED) as CatalogProposalKind[];
+
 /** "Your decision" of picture 9, with the fields of "Edit before approving". */
 export function DecisionForm({ decision }: { decision: Decision }) {
   const t = useT();
@@ -66,10 +69,9 @@ export function DecisionForm({ decision }: { decision: Decision }) {
               value={kind}
               disabled={!options || busy}
               onChange={decision.chooseKind}
-              options={(options?.values.catalogProposalKinds ?? []).map((value) => ({
-                value,
-                label: WHAT_HAPPENED[value].label,
-              }))}
+              options={ANSWERS.filter((value) =>
+                options?.values.catalogProposalKinds.includes(value),
+              ).map((value) => ({ value, label: WHAT_HAPPENED[value].label }))}
             />
             <p className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
               {chosenAnswerText(seen, kind, decision.values.start, t)}

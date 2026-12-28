@@ -286,7 +286,7 @@ function OpenedRows({
     <>
       {proposal && row(proposal, true)}
       <TableRow className="bg-accent/30 hover:bg-accent/30">
-        <TableCell colSpan={PROPOSAL_COLUMNS} className="px-4 pt-0 pb-3.5 whitespace-normal">
+        <TableCell colSpan={PROPOSAL_COLUMNS} className="px-4! pt-0 pb-3.5 whitespace-normal">
           {!proposal && query.isError ? (
             <MissingRequest error={query.error} onClose={onClose} />
           ) : (

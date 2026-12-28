@@ -120,6 +120,12 @@ export function ProposalAnswer({ proposal }: { proposal: CatalogProposalDTO }) {
           <b className="font-semibold">{t('Reason')}:</b> {decision.note}
         </span>
       )}
+      {/* Only a rejection always has a reason. */}
+      {!decision.note && senderHidden && proposal.status === 'rejected' && (
+        <span className="block text-muted-foreground">
+          {t('The note is not shown: it is of another project.')}
+        </span>
+      )}
     </span>
   );
 }

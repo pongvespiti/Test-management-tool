@@ -61,8 +61,8 @@ function SidebarSection({
                 )}
               >
                 <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.8} />
-                <span className="truncate">{t(item.label)}</span>
-                <WaitingCount count={item.waiting} className="ml-auto" />
+                <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
+                <WaitingCount count={item.waiting} className="-mx-2.5" />
               </Link>
             </li>
           );
@@ -97,7 +97,8 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   }, [pathname, projectId]);
 
   return (
-    <ScrollArea className="h-full">
+    // Radix makes the content a table, which grows with a long entry in place of cutting it off.
+    <ScrollArea className="h-full [&>[data-slot=scroll-area-viewport]>div]:block!">
       <nav ref={nav} aria-label={t('Main')} className="flex flex-col gap-1 p-3 pb-8">
         {sections.map((section) => (
           <SidebarSection
