@@ -358,6 +358,35 @@ describe('Develop or Final', () => {
     });
   });
 
+  it('keeps the approval when its set is chosen from the list and saved unchanged', async () => {
+    const run = await c.makeRun(code());
+    const sent = await c.read(run, c25, OTHER, { kind: 'new_configuration', label: 'final' });
+    await c.approve(sent.proposal!.id, { label: 'final' });
+    const approved = await c.unit(run);
+    const again = await c.read(run, c25, NOT_READ, { configurationId: approved.set!.id });
+    expect(again).toMatchObject({
+      state: 'approved',
+      label: 'final',
+      proposal: { id: sent.proposal!.id },
+      reading: { ids: OTHER, at: approved.reading!.at },
+    });
+  });
+
+  it('answers an editor opened before Back to Develop with 409, also of a Develop run', async () => {
+    const id = await makeFinal(c25);
+    const run = await c.makeRun(code());
+    const seen = await c.read(run, c25, NOW, { label: 'develop' });
+    const set = await c.as.lead.get(`/catalog/configurations/${id}`);
+    const { updatedAt } = expectBody<{ updatedAt: string }>(set, 200);
+    const reopen = { reason: 'Not ready.', updatedAt };
+    expectBody(await c.as.lead.post(`/catalog/configurations/${id}/back-to-develop`, reopen), 200);
+    const late = await c.as.tester.put(await c.unitUrl(run), {
+      unit: { ...NOW, classId: c25.id },
+      updatedAt: seen.updatedAt,
+    });
+    expect(errorCode(late)).toBe('RUN_UNIT_CHANGED');
+  });
+
   it('Back to Develop makes its Final runs Develop; Change to Final changes no run', async () => {
     const id = await makeFinal(c25);
     const run = await c.makeRun(code());

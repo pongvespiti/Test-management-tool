@@ -6,6 +6,7 @@ import {
   CATALOG_ID_PLACES,
   catalogIdsKey,
   placesNotRead,
+  readingIds,
   runUnitEnvironment,
   runUnitPlan,
   runUnitSchema,
@@ -145,10 +146,9 @@ export const isTyping = ({ choice }: Pick<UnitFormValues, 'choice'>, record: Run
 /** Four IDs that the run has already are not matched again (`isSameReading` of the API). */
 function isSameReading({ unit, classId }: UnitContext, input: RunUnitInput): boolean {
   if (!unit?.set || !unit.reading || unit.class?.id !== classId) return false;
-  return (
-    catalogIdsKey(unit.reading.ids) === catalogIdsKey(input) &&
-    (input.configurationId === null || input.configurationId === unit.set.id)
-  );
+  if (input.configurationId !== null && input.configurationId !== unit.set.id) return false;
+  const chosen = input.configurationId === null ? null : unit.set;
+  return catalogIdsKey(unit.reading.ids) === catalogIdsKey(readingIds(input, chosen));
 }
 
 /** Goes through the questions of a reading and answers those the form has an answer to. */

@@ -171,6 +171,14 @@ describe('the unit of a run in the form', () => {
     expect(changedRows(filled, unit, null)).toEqual([{ label: 'SW ID', value: '' }]);
   });
 
+  it('keeps the reading when its set is chosen from the list, without a new match', () => {
+    const ids = { swIndoor, swOutdoor, eepromIndoor, eepromOutdoor };
+    const unit = makeUnit({ state: 'approved', ids });
+    const set = unit.set!.id;
+    const c = context({ unit, classId: unit.class!.id });
+    expect(resolveUnit(values({ choice: String(set) }), c).plan).toEqual({ step: 'keep' });
+  });
+
   it('sees another spelling of an ID as no change', () => {
     expect(isUnitChanged(typed({ swIndoor: ' sw-4120' }), typed())).toBe(false);
     expect(isUnitChanged(typed({ note: 'x' }), typed())).toBe(true);

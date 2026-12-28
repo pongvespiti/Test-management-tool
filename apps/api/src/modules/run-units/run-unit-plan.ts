@@ -1,6 +1,7 @@
 import {
   catalogIdsKey,
   catalogIdsOf,
+  readingIds,
   runUnitPlan,
   type RunUnitInput,
   type RunUnitPlan,
@@ -42,11 +43,13 @@ export type SavePlan = Exclude<RunUnitPlan, { step: 'ask' | 'set_differs' }>;
  * The run is linked to a set with this reading already: nothing is matched again. So Develop or
  * Final can be answered alone, and a link that an approval or a correction gave stays.
  */
-export const isSameReading = (old: RunUnitRow, input: RunUnitInput): boolean =>
-  old.configurationId !== null &&
-  old.classId === input.classId &&
-  catalogIdsKey(old) === catalogIdsKey(input) &&
-  (input.configurationId === null || input.configurationId === old.configurationId);
+export function isSameReading(old: RunUnitRow, input: RunUnitInput): boolean {
+  const { configurationId } = old;
+  if (configurationId === null || old.classId !== input.classId) return false;
+  if (input.configurationId !== null && input.configurationId !== configurationId) return false;
+  const chosen = input.configurationId === null ? null : old.configuration;
+  return catalogIdsKey(old) === catalogIdsKey(readingIds(input, chosen));
+}
 
 /** What to do with a new reading; throws what it needs, or why it cannot be. */
 export function planReading(

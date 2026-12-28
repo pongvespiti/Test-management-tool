@@ -159,6 +159,10 @@ const askFor = (details: Partial<RunUnitAnswerDetails>): RunUnitPlan => ({
   details: { ...NO_ANSWER, ...details },
 });
 
+/** A set chosen from the list without typing gives its four IDs as the reading. */
+export const readingIds = (typed: CatalogIds, chosen: CatalogIds | null): CatalogIds =>
+  catalogIdsOf(chosen && placesNotRead(typed).length === CATALOG_ID_PLACES.length ? chosen : typed);
+
 /** Links a reading to a set of the class. */
 export function linkRunUnit(
   set: CatalogUsedSetDTO,
@@ -181,9 +185,7 @@ export function runUnitPlan(
   const { configurationId, kind, label } = reading;
   const chosen = record.sets.find((set) => set.id === configurationId) ?? null;
   if (configurationId !== null && !chosen) return { step: 'set_differs' };
-  const typed = catalogIdsOf(reading);
-  const isEmpty = placesNotRead(typed).length === CATALOG_ID_PLACES.length;
-  const ids = chosen && isEmpty ? catalogIdsOf(chosen) : typed;
+  const ids = readingIds(reading, chosen);
   if (chosen && readDifferences(ids, chosen).length > 0) return { step: 'set_differs' };
 
   const found = runUnitMatch(record, ids);

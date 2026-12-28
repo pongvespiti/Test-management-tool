@@ -112,10 +112,17 @@ export async function moveRuns(
   }
 }
 
-/** Back to Develop: what was Final in a run is not any more. `label_read` keeps what was read. */
+/**
+ * Back to Develop: what was Final in a run is not any more. `label_read` keeps what was read. Every
+ * run of the set counts as changed, so that an editor opened before is out of date.
+ */
 export async function lowerRunLabels(tx: Tx, configurationId: number): Promise<void> {
   await tx.runConfiguration.updateMany({
     where: { configurationId, label: 'final' },
     data: { label: 'develop' },
+  });
+  await tx.runConfiguration.updateMany({
+    where: { configurationId },
+    data: { updatedAt: new Date() },
   });
 }
