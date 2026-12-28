@@ -49,6 +49,8 @@ By person alone was not drawn as a fourth option: runs without a tester belong t
 | Phone                                          |       | cards                    | cards and a sheet                 | no                               |
 | Lost                                           |       | load of the other people | width: state pill moves at 1280   | run count, overdue run, release  |
 
+The review found that ticking saves nothing for 20 runs to one person (24 clicks against 23 for the bar). That is right when every run is ticked alone: B then needs 22. The saving comes from the box on a topic and on the title, which the review did not count.
+
 "81 for 5 people" is the review's own count of four clicks per run plus the filter; "14 or so" holds only when the work can be split by topic (tick topic, Give, for each group).
 
 ### Decision: B
@@ -260,7 +262,7 @@ Not in this size, possible later: "Share evenly" that proposes a split of the ti
 
 ## 9. Open questions for the owner
 
-1. **May several runs be given at once?** This opens decision 6C (one run at a time). Recommended: yes, 3 clicks instead of 81, with preview and Undo.
+1. **May several runs be given at once?** This opens decision 6C (one run at a time). Recommended: yes, 3 clicks instead of 81 when all go to one person, 22 when each run is ticked alone, with preview and Undo. If no, the panel stays and each press gives one run.
 2. **Tell the person who loses a run?** Today only the receiver is told. Recommended: yes, one message per hand-out.
 3. **Is load measured in cases left, with time beside it?** Recommended: yes; time is only right where every case has an estimate.
 
