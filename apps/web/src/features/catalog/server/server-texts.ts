@@ -14,8 +14,8 @@ import {
 import { pluralize } from '@/lib/format';
 import type { TFunction } from '@/lib/i18n';
 
-export const SERVER_OFF = 'Off|server';
-export const NOT_RECORDED = 'Not recorded|catalog';
+export const serverOffText = (t: TFunction) => t('Off|server');
+export const notRecordedText = (t: TFunction) => t('Not recorded|catalog');
 
 /** Thai says "some classes" or "some markets" where English has "some". */
 const byDiffer = (differ: ServerDiffer, classes: string, markets: string) =>
@@ -112,7 +112,7 @@ const partText = (state: string, part: ServerVersionPart | null, comma: boolean,
 
 /** "Off, on from 1.1.8 for 1 of 2 classes": nobody switched it off, it starts later. */
 function offText(later: ServerLater | null, t: TFunction): string {
-  if (!later) return t(SERVER_OFF);
+  if (!later) return serverOffText(t);
   const start = fromText(later.starts, t);
   const { part } = later;
   if (part.kind === 'classes')
@@ -131,7 +131,7 @@ const offPartText = (part: ServerPart, t: TFunction): string => {
     return t('Off for {n} of {total} classes|server', { n: part.count, total: part.total });
   return part.kind === 'markets'
     ? t('Off in {markets}|server', { markets: part.markets.join(', ') })
-    : t(SERVER_OFF);
+    : serverOffText(t);
 };
 
 const laterPartText = ({ starts, part }: ServerLater, t: TFunction): string => {
@@ -174,7 +174,7 @@ export function serverSummaryText({ state }: ServerSummary, t: TFunction): strin
       return offText(state.later, t);
     case 'not_recorded':
       return [
-        t(NOT_RECORDED),
+        notRecordedText(t),
         ...(state.off ? [offPartText(state.off, t)] : []),
         ...(state.later ? [laterPartText(state.later, t)] : []),
       ].join(t(', |server'));
@@ -188,8 +188,8 @@ export function serverCellText(
   t: TFunction,
 ): string {
   const { state, version } = cell;
-  if (state === 'not_recorded') return t(NOT_RECORDED);
-  if (state === 'off') return t(SERVER_OFF);
+  if (state === 'not_recorded') return notRecordedText(t);
+  if (state === 'off') return serverOffText(t);
   if (at.kind === 'version' && state === 'on')
     return t('On in {version}|server', { version: at.version.name });
   if (!version) return t('On|server');
@@ -232,8 +232,8 @@ function marketRestText(rest: Extract<ServerRest, { kind: 'market' }>, t: TFunct
       t('on for {n} of {total} classes|server', { n: on, total }),
       ...countTexts(rest, true, t),
     ].join(comma);
-  if (off === total) return t(SERVER_OFF);
-  if (notRecorded === total) return t(NOT_RECORDED);
+  if (off === total) return serverOffText(t);
+  if (notRecorded === total) return notRecordedText(t);
   if (later?.count === total)
     return t('Off, on {start}|server', { start: fromText(later.starts, t) });
   return countTexts(rest, false, t).join(comma);

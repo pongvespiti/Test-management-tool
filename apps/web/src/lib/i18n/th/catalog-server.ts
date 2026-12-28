@@ -40,4 +40,58 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
   '{classes} on {start}|server': 'จะเปิด{start} {classes}',
   '{market}: {value}|server': '{market}: {value}',
   '{version} is not released yet|server': '{version} ยังไม่ออก',
+
+  // Tab "Server features"
+  'Server features': 'ฟีเจอร์ฝั่งเซิร์ฟเวอร์',
+  'You can edit server features, and your changes need no approval. Everything else in Products is read only for you.':
+    'คุณแก้ฟีเจอร์ฝั่งเซิร์ฟเวอร์ได้โดยไม่ต้องรออนุมัติ ส่วนอื่นในเมนูผลิตภัณฑ์ดูได้อย่างเดียว',
+  'See all models': 'ดูทุกรุ่น',
+  'The app is now {now}. {version} is planned for {date}.':
+    'แอปตอนนี้คือ {now} ส่วน {version} กำหนดออก {date}',
+  'The app is now {now}.': 'แอปตอนนี้คือ {now}',
+  '{version} is planned for {date}.': '{version} กำหนดออก {date}',
+  'Show values for': 'แสดงค่าของ',
+  'All markets': 'ทุกตลาด',
+  'Feature|server': 'ฟีเจอร์',
+  'Whole model': 'ทั้งรุ่น',
+  'Value of each class': 'ค่าของแต่ละคลาส',
+  'all classes': 'ทุกคลาส',
+  'Manage features': 'จัดการรายการฟีเจอร์',
+  'No server features in use': 'ยังไม่มีฟีเจอร์ฝั่งเซิร์ฟเวอร์ที่ใช้งาน',
+  'Add a feature to the list, or restore one.': 'เพิ่มฟีเจอร์ในรายการ หรือนำฟีเจอร์เดิมกลับมาใช้',
+  'The server team, a lead or a manager adds the features.':
+    'ทีม Server หัวหน้าทีม หรือผู้จัดการเป็นคนเพิ่มฟีเจอร์',
+  'Add a class first. Values are entered for each class.':
+    'เพิ่มคลาสก่อน เพราะต้องกรอกค่าแยกตามคลาส',
+  'Last change: {features} (class {sizes}), {name}, {date}':
+    'แก้ไขล่าสุด: {features} (คลาส {sizes}) โดย {name} เมื่อ {date}',
+  'Last change: {features} (classes {sizes}), {name}, {date}':
+    'แก้ไขล่าสุด: {features} (คลาส {sizes}) โดย {name} เมื่อ {date}',
+  'See the change': 'ดูการแก้ไข',
+  'See all {n} changes': 'ดูทั้งหมด {n} รายการ',
+
+  // Manage lists
+  'Edit names': 'แก้ชื่อ',
+  'Edit names of {name}': 'แก้ชื่อของ {name}',
+  'Recorded in retired models only': 'บันทึกไว้เฉพาะในรุ่นที่เลิกใช้แล้ว',
+  'Add feature': 'เพิ่มฟีเจอร์',
+  'Add a server feature': 'เพิ่มฟีเจอร์ฝั่งเซิร์ฟเวอร์',
+  'Could not add the server feature': 'เพิ่มฟีเจอร์ไม่สำเร็จ',
+  'Could not save the server feature': 'บันทึกฟีเจอร์ไม่สำเร็จ',
+  '“{name}” is in the list and retired. Restore it instead.':
+    '“{name}” มีในรายการแล้วแต่เลิกใช้อยู่ ให้นำกลับมาใช้แทน',
+  '“{name}” is already in the list.': '“{name}” มีในรายการแล้ว',
+  '{n} models have a value for it.': 'มี {n} รุ่นที่บันทึกค่าไว้',
+  '1 model has a value for it.': 'มี 1 รุ่นที่บันทึกค่าไว้',
+  'No model in use has a value for it.': 'ไม่มีรุ่นที่ใช้งานอยู่บันทึกค่าไว้',
+  'Its values and history stay, but the feature leaves the pages and pick lists. You can restore it later.':
+    'ค่าและประวัติยังอยู่ แต่ฟีเจอร์นี้จะไม่แสดงในหน้าต่าง ๆ และในรายการให้เลือก นำกลับมาใช้ภายหลังได้',
+  'server feature': 'ฟีเจอร์',
+
+  // History
+  'App support': 'รองรับในแอป',
+  '{name}|feature': 'ฟีเจอร์ {name}',
+  'On from {version}|server': 'เปิดตั้งแต่ {version}',
+  'On in every version|server': 'เปิดทุกเวอร์ชัน',
+  '{classes}, only {market}|server': '{classes} เฉพาะ {market}',
 };

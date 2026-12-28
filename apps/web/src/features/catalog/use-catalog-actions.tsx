@@ -1,11 +1,13 @@
 'use client';
 
-import type {
-  CatalogClassDTO,
-  CatalogFunctionDTO,
-  CatalogFunctionMove,
-  CatalogModelDetailDTO,
-  CatalogSizeDTO,
+import {
+  retireServerFeatureSchema,
+  type CatalogClassDTO,
+  type CatalogFunctionDTO,
+  type CatalogFunctionMove,
+  type CatalogModelDetailDTO,
+  type CatalogServerFeatureDTO,
+  type CatalogSizeDTO,
 } from '@tmt/shared';
 import { useRouter } from 'next/navigation';
 import { confirmAction, confirmDelete } from '@/components/common/confirm-host';
@@ -30,6 +32,11 @@ import {
   useRetireCatalogFunction,
   useUpdateCatalogFunction,
 } from '@/services/catalog-functions';
+import {
+  useDeleteServerFeature,
+  useRestoreServerFeature,
+  useRetireServerFeature,
+} from '@/services/catalog-server';
 import { inUseDetails } from './catalog-errors';
 
 type Action = 'retire' | 'restore' | 'delete';
@@ -221,6 +228,30 @@ export function useFunctionActions() {
       confirmDelete(
         `function ${name}`,
         () => runAction('delete', name, () => remove.mutateAsync(id), inUseText(name)),
+        historyStays(),
+      ),
+  };
+}
+
+/** Retire, restore and delete a server feature; retiring is confirmed in its row, with a reason. */
+export function useServerFeatureActions() {
+  const retire = useRetireServerFeature();
+  const restore = useRestoreServerFeature();
+  const remove = useDeleteServerFeature();
+  return {
+    retire: ({ id, name }: CatalogServerFeatureDTO, reason: string) =>
+      runAction(
+        'retire',
+        name,
+        () => retire.mutateAsync({ id, body: retireServerFeatureSchema.parse({ reason }) }),
+        inUseText(name),
+      ),
+    restore: ({ id, name }: CatalogServerFeatureDTO) =>
+      runAction('restore', name, () => restore.mutateAsync(id), inUseText(name)),
+    remove: ({ id, name }: CatalogServerFeatureDTO) =>
+      confirmDelete(
+        `server feature ${name}`,
+        () => runAction('delete', name, () => remove.mutateAsync(id), usedByModels),
         historyStays(),
       ),
   };

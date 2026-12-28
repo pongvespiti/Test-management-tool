@@ -28,6 +28,11 @@ function open(
     'GET /catalog/models/7': model,
     'GET /catalog/sizes': [makeSize(25, 25), makeSize(60, 60), makeSize(35, 35), makeSize(71, 71)],
     'GET /catalog/history': [],
+    'GET /app-versions': [],
+    'GET /catalog/server-support': {
+      features: [{ id: 1, name: 'Air card', nameTh: 'แอร์การ์ด' }],
+      models: [],
+    },
     ...api,
   });
   return {
@@ -77,10 +82,11 @@ describe('AC model page', () => {
   });
 
   it('has no way to change anything for a reader, on any tab', async () => {
-    for (const tab of ['', 'status', 'history']) {
+    for (const tab of ['', 'status', 'server', 'history']) {
       const { unmount } = open(tab);
       await title();
-      for (const name of [/^Actions for/, /^Add class/, /^Edit/])
+      if (tab === 'server') await screen.findByRole('cell', { name: 'Air card' });
+      for (const name of [/^Actions for/, /^Add class/, /^Edit/, /^Manage/])
         expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
       unmount();
     }
@@ -347,7 +353,7 @@ describe('status and history', () => {
 
   it('shows person, value before and after, and folds what was saved together', async () => {
     const { user } = open('history', { api: { 'GET /catalog/history': history } });
-    const single = (await screen.findByText('Market status')).closest('tr')!;
+    const single = (await screen.findByRole('cell', { name: /Market status/ })).closest('tr')!;
     expect(
       within(single)
         .getAllByRole('cell')

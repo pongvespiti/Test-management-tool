@@ -2,6 +2,7 @@
 import { jest } from '@jest/globals';
 import {
   appSupportHistoryValues,
+  serverValueHistoryValues,
   type AppVersionDTO,
   type AppVersionRefDTO,
   type CatalogAppStatus,
@@ -13,6 +14,8 @@ import {
   type CatalogModelDetailDTO,
   type CatalogPeriodDTO,
   type CatalogPeriodSetDTO,
+  type CatalogServerFeatureDTO,
+  type CatalogServerValueDTO,
   type CatalogSetClassDTO,
   type CatalogSetDetailDTO,
   type CatalogSizeDTO,
@@ -288,3 +291,84 @@ export const makeSupportEntry = (
     at: `2026-12-${String(id).padStart(2, '0')}T05:00:00.000Z`,
     ...overrides,
   });
+
+/** "Air card", id 1, unless told. */
+export const makeFeature = (
+  overrides: Partial<CatalogServerFeatureDTO> = {},
+): CatalogServerFeatureDTO => ({
+  id: 1,
+  name: 'Air card',
+  nameTh: 'แอร์การ์ด',
+  retiredAt: null,
+  modelCount: 0,
+  deletable: true,
+  updatedAt: T0,
+  ...overrides,
+});
+
+/** A value of feature 1 for one class: on from a version, `null` in every version, or off. */
+export const makeServerValue = (
+  classId: number,
+  from: AppVersionRefDTO | null | 'off',
+  overrides: Partial<CatalogServerValueDTO> = {},
+): CatalogServerValueDTO => ({
+  classId,
+  featureId: 1,
+  market: '',
+  enabled: from !== 'off',
+  version: from === 'off' ? null : from,
+  updatedAt: T0,
+  updatedBy: LEAD,
+  ...overrides,
+});
+
+type ServerSide = { id: number; name: string } | null | 'off' | 'nothing';
+
+/** A row of a changed value of "Air card"; what is not told of it is for class 25, all markets. */
+export function makeServerEntry(
+  id: number,
+  before: ServerSide,
+  after: ServerSide,
+  {
+    size = 25,
+    market = '',
+    feature = 'Air card',
+    ...overrides
+  }: Partial<Omit<CatalogHistoryEntryDTO, 'before' | 'after' | 'size'>> & {
+    size?: number;
+    market?: string;
+    feature?: string;
+  } = {},
+): CatalogHistoryEntryDTO {
+  const values = (side: ServerSide) =>
+    serverValueHistoryValues(
+      { featureName: feature, size, market },
+      side === 'nothing'
+        ? null
+        : { enabled: side !== 'off', version: side === 'off' ? null : side },
+    );
+  return makeEntry({
+    id,
+    entityType: 'server_value',
+    entityId: 1,
+    classId: size * 10,
+    size,
+    action: before === 'nothing' ? 'created' : after === 'nothing' ? 'deleted' : 'updated',
+    before: values(before),
+    after: values(after),
+    ...overrides,
+  });
+}
+
+/** What a member of the server team without a project gets from `/auth/me`. */
+export const serverTeamAuth = () => {
+  const user = makeUser({ id: 8, username: 'demo.server', isServerTeam: true });
+  return {
+    user,
+    me: {
+      ...makeAuth({ user }).me!,
+      memberships: [],
+      catalog: { read: true, edit: false, editServerFeatures: true },
+    },
+  };
+};

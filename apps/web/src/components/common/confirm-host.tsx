@@ -45,7 +45,7 @@ export function confirmAction(request: ConfirmRequest): () => void {
 
 /** "run R-1" → the kind of thing ("run") in the language in use, then its name as written. */
 function nameOfWhat(what: string): string {
-  const named = /^(test case|test plan|the view|\w+) (.+)$/.exec(what);
+  const named = /^(test case|test plan|the view|server feature|\w+) (.+)$/.exec(what);
   return named ? `${translateNow(named[1]!)} ${named[2]}` : translateNow(what);
 }
 

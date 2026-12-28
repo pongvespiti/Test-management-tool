@@ -17,6 +17,7 @@ import type { TFunction } from '@/lib/i18n';
 import { appSupportWordText } from './app-support/app-support-texts';
 import { versionSentence } from './app-support/app-version-history';
 import { reviewSubject } from './change-points/review-history';
+import { serverFeatureSentence } from './server/server-history-texts';
 import { PLACE_NAMES, startText } from './set-text';
 
 /** Values of a change in a fixed order; the server may send its JSON keys in any order. */
@@ -94,6 +95,9 @@ export function historySubject(
     return t('Version {version}', {
       version: entry.after?.versionName ?? entry.before?.versionName,
     });
+  if (entry.entityType === 'server_value') return t('Server features');
+  if (entry.entityType === 'server_feature')
+    return entry.after?.featureName ?? entry.before?.featureName ?? t('Feature|server');
   return entry.size === null ? t('Class') : t('Class {size}', { size: entry.size });
 }
 
@@ -298,10 +302,18 @@ export function historySentence(
   names?: FunctionNames,
 ): string {
   const name = historySubject(entry, t, names);
-  const own = functionSentence(entry, name, t) ?? versionSentence(entry, t);
+  const own =
+    functionSentence(entry, name, t) ??
+    serverFeatureSentence(entry, name, t) ??
+    versionSentence(entry, t);
   if (own) return own;
   // Thai says what an English function name is: "เพิ่มฟังก์ชัน Eco".
-  const what = entry.entityType === 'function' ? t('{name}|function', { name }) : name;
+  const what =
+    entry.entityType === 'function'
+      ? t('{name}|function', { name })
+      : entry.entityType === 'server_feature'
+        ? t('{name}|feature', { name })
+        : name;
   switch (entry.action) {
     case 'created':
       return t('{name} added', { name: what });
@@ -333,6 +345,7 @@ export const operationAction = (
   t: TFunction,
 ): string => {
   const first = entries[0]!;
+  if (first.entityType === 'server_value') return '';
   const done = first.action === 'updated' ? t('Changed') : historyAction(first, t);
   const lost = entries.find((e) => e !== first && e.entityType === 'configuration');
   return lost ? `${done}. ${historyAction(lost, t)}` : done;
@@ -342,4 +355,13 @@ export const operationAction = (
 export const operationSubjects = (
   entries: readonly CatalogHistoryEntryDTO[],
   t: TFunction,
-): string => [...new Set(entries.map((e) => historySubject(e, t)))].join(', ');
+): string =>
+  [
+    ...new Set(
+      entries.map((e) =>
+        e.entityType === 'server_value'
+          ? ((e.after ?? e.before)?.featureName ?? '')
+          : historySubject(e, t),
+      ),
+    ),
+  ].join(', ');

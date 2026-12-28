@@ -11,7 +11,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -26,6 +25,7 @@ import { useCreateCatalogFunction } from '@/services/catalog-functions';
 import { useOptions } from '@/services/options';
 import { functionNameTakenText } from './catalog-errors';
 import { FieldLabel } from '@/components/common/field-label';
+import { NameField } from './name-field';
 
 const NEW_GROUP = 'new';
 const EXISTING = 'group:';
@@ -78,18 +78,12 @@ export function AddFunctionForm({ functions }: { functions: readonly CatalogFunc
   });
 
   const text = (name: 'name' | 'nameTh' | 'newGroup', label: string, max?: number) => (
-    <FormField
+    <NameField
       control={form.control}
       name={name}
-      render={({ field }) => (
-        <FormItem className="content-start">
-          <FieldLabel label={label} required={name !== 'nameTh'} optional={name === 'nameTh'} />
-          <FormControl>
-            <Input {...field} autoComplete="off" maxLength={max} />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
+      label={label}
+      max={max}
+      required={name !== 'nameTh'}
     />
   );
 

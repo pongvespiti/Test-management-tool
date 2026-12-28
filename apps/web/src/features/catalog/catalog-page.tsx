@@ -169,6 +169,7 @@ export function CatalogPage() {
       {adding.opened && <ModelFormDialog key={adding.key} model={null} onClose={adding.close} />}
       {(listsOpen || listsLinked) && (
         <ManageListsDialog
+          tab={listsLinked ? 'functions' : 'server'}
           onClose={() => {
             manageLists.close();
             if (listsLinked) patchUrl({ lists: null });

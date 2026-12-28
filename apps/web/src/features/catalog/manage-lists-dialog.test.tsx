@@ -27,6 +27,7 @@ async function open(extra: Record<string, unknown> = {}) {
     'GET /catalog/sizes': sizes,
     'GET /catalog/history': history,
     'GET /catalog/functions': [],
+    'GET /catalog/server-features': [],
     ...extra,
   });
   const view = renderWithProviders(<ManageListsDialog onClose={jest.fn()} />, {
@@ -122,11 +123,12 @@ describe('Manage lists: functions', () => {
   async function openFunctions(extra: Record<string, unknown> = {}) {
     const { calls } = mockApi({
       'GET /catalog/functions': functions,
+      'GET /catalog/server-features': [],
       'GET /catalog/sizes': [],
       'GET /catalog/history': [],
       ...extra,
     });
-    const view = renderWithProviders(<ManageListsDialog onClose={jest.fn()} />, {
+    const view = renderWithProviders(<ManageListsDialog tab="functions" onClose={jest.fn()} />, {
       auth: editorAuth(),
     });
     await screen.findByRole('cell', { name: 'Eco' });

@@ -28,6 +28,7 @@ import { MissingPill } from './missing-pill';
 import { ModelFacts } from './model-facts';
 import { ModelFormDialog } from './model-form-dialog';
 import { RetiredPill } from './retired-pill';
+import { ServerTab } from './server/server-tab';
 import { StatusTab } from './status-tab';
 import { useModelActions } from './use-catalog-actions';
 import { useCanEditCatalog } from './use-catalog-rights';
@@ -36,12 +37,13 @@ const TABS = [
   { id: 'functions', label: 'Functions' },
   { id: 'classes', label: 'Classes and SW/EEPROM' },
   { id: 'status', label: 'Status and app plan' },
+  { id: 'server', label: 'Server features' },
   { id: 'history', label: 'History' },
 ] as const;
 
 /**
- * Route `/catalog/[modelId]?tab=functions|classes|status|history` (functions without `tab`), the
- * history also with `class`. `modelId` null = not a number.
+ * Route `/catalog/[modelId]?tab=functions|classes|status|server|history` (functions without
+ * `tab`), the server features also with `market`, the history with `view` and `class`. `modelId` null = not a number.
  */
 export function ModelPage({ modelId }: { modelId: number | null }) {
   const query = useCatalogModel(modelId);
@@ -105,6 +107,7 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
       {tab === 'functions' && <FunctionsTab model={model} canEdit={canEdit} />}
       {tab === 'classes' && <ClassesTab model={model} canEdit={canEdit} onAdd={addClass} />}
       {tab === 'status' && <StatusTab model={model} canEdit={canEdit} onEdit={edit} />}
+      {tab === 'server' && <ServerTab model={model} />}
       {tab === 'history' && <HistoryTab model={model} />}
       {editor.opened && (
         <ModelFormDialog key={editor.key} model={editor.target} onClose={editor.close} />

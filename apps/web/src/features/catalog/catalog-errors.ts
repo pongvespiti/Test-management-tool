@@ -6,6 +6,7 @@ import {
   type CatalogImportNoModelsDetails,
   type CatalogInUseDetails,
   type CatalogPeriodOverlapDetails,
+  type CatalogServerFeatureTakenDetails,
   type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
 } from '@tmt/shared';
@@ -14,7 +15,7 @@ import type { TFunction } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { todayHere } from './set-form-model';
 
-const detailsOf = <T>(error: unknown, code: string): Partial<T> | null =>
+export const detailsOf = <T>(error: unknown, code: string): Partial<T> | null =>
   error instanceof ApiError && error.code === code ? ((error.details ?? {}) as Partial<T>) : null;
 
 /** Who saved first, when the record changed since it was opened. */
@@ -47,6 +48,18 @@ export function functionNameTakenText(error: unknown, t: TFunction): string | nu
   return details.retired
     ? t('“{name}” is retired in {group}. Restore it instead.', { name, group })
     : t('{group} already has “{name}”', { name, group });
+}
+
+/** Which server feature has the name already, and whether it only has to be restored. */
+export function serverFeatureTakenText(error: unknown, t: TFunction): string | null {
+  const details = detailsOf<CatalogServerFeatureTakenDetails>(
+    error,
+    CATALOG_ERRORS.serverFeatureTaken,
+  );
+  if (!details) return null;
+  return details.retired
+    ? t('“{name}” is in the list and retired. Restore it instead.', { name: details.name })
+    : t('“{name}” is already in the list.', { name: details.name });
 }
 
 /** A chosen class left the list while the form was open. */
