@@ -69,6 +69,19 @@ export const CATALOG_SET_LABELS = {
   final: 'Final',
 } as const satisfies Record<shared.CatalogSetLabel, string>;
 
+/** What a request asks for (the kinds come from GET /options). */
+export const CATALOG_PROPOSAL_KIND_LABELS = localised({
+  id_correction: 'Correct an ID',
+  new_configuration: 'New SW/EEPROM set',
+} satisfies Record<shared.CatalogProposalKind, string>);
+
+export const CATALOG_PROPOSAL_STATUS_LABELS = localised({
+  waiting: 'Waiting for approval',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  withdrawn: 'Withdrawn|request',
+} satisfies Record<shared.CatalogProposalStatus, string>);
+
 /** Decision of a change point (the decisions come from GET /options). */
 export const CATALOG_CHANGE_DECISION_LABELS = localised({
   test_again: 'Test again',

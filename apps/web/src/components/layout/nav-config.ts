@@ -22,6 +22,7 @@ import {
   ShieldUser,
   SlidersHorizontal,
   Smartphone,
+  Stamp,
   Users,
   UsersRound,
   type LucideIcon,
@@ -38,6 +39,8 @@ export interface NavItem {
   also?: string[];
   /** Path prefixes under `href` that belong to another item. */
   except?: string[];
+  /** Waiting for the person (Model data approvals); none at 0. */
+  waiting?: number;
 }
 
 export interface NavSection {
@@ -47,8 +50,16 @@ export interface NavSection {
   allProjects?: boolean;
 }
 
+/** What the Products section depends on. */
+export interface ProductsNavInput {
+  /** The person may send requests to change model data (`MeDTO.catalog.propose`). */
+  propose: boolean;
+  /** Requests that wait; undefined = not for this person, or not known yet. */
+  waiting?: number;
+}
+
 /** The product catalog: one list for all projects, so it has its place with or without a project. */
-export const PRODUCTS_NAV: NavSection = {
+export const productsNav = ({ propose, waiting }: ProductsNavInput): NavSection => ({
   title: 'Products',
   allProjects: true,
   items: [
@@ -56,16 +67,35 @@ export const PRODUCTS_NAV: NavSection = {
       label: 'AC models',
       href: routes.catalog,
       icon: AirVent,
-      except: [routes.catalogFunctions, routes.catalogAppSupport, routes.catalogCompare()],
+      except: [
+        routes.catalogFunctions,
+        routes.catalogAppSupport,
+        routes.catalogCompare(),
+        routes.catalogApprovals(),
+      ],
     },
     { label: 'Function support', href: routes.catalogFunctions, icon: Grid3x3 },
     { label: 'App support plan', href: routes.catalogAppSupport, icon: CalendarRange },
     { label: 'Compare SW/EEPROM', href: routes.catalogCompare(), icon: GitCompareArrows },
+    ...(propose
+      ? [
+          {
+            label: 'Model data approvals',
+            href: routes.catalogApprovals(),
+            icon: Stamp,
+            waiting,
+          },
+        ]
+      : []),
   ],
-};
+});
 
 /** Sidebar of a project: seven groups (2026-11-25 menu design, Products added 2026-12-22); items a role cannot use are hidden. */
-export function projectNav(projectId: number, can: (permission: string) => boolean): NavSection[] {
+export function projectNav(
+  projectId: number,
+  can: (permission: string) => boolean,
+  products: ProductsNavInput,
+): NavSection[] {
   const settings = routes.settingsGeneral(projectId);
   return [
     {
@@ -126,7 +156,7 @@ export function projectNav(projectId: number, can: (permission: string) => boole
         { label: 'Case reviews', href: routes.reviews(projectId), icon: ClipboardCheck },
       ],
     },
-    PRODUCTS_NAV,
+    productsNav(products),
     {
       title: 'Project settings',
       items: [
@@ -179,10 +209,13 @@ export function navSections(
   projectId: number | null,
   isAdmin: boolean,
   can: (permission: string) => boolean,
+  products: ProductsNavInput,
   isTechnician = false,
 ): NavSection[] {
   if (isTechnician) return [TECHNICIAN_NAV];
-  const sections = projectId ? projectNav(projectId, can) : [PRODUCTS_NAV, WORKSPACE_NAV];
+  const sections = projectId
+    ? projectNav(projectId, can, products)
+    : [productsNav(products), WORKSPACE_NAV];
   return isAdmin ? [...sections, ADMIN_NAV] : sections;
 }
 

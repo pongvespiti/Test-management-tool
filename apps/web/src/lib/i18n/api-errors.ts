@@ -68,6 +68,10 @@ const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
     (n) => `คลาส ${n} หรือรุ่นของคลาสนี้เลิกใช้แล้ว ให้นำกลับมาใช้ก่อน`,
   ],
   [
+    /^Class (.+) has no SW\/EEPROM set to correct$/,
+    (n) => `คลาส ${n} ยังไม่มีชุด SW/EEPROM ให้แก้`,
+  ],
+  [
     /^The start must be from (\S+) to (\S+)$/,
     (from, to) => `วันเริ่มต้องอยู่ระหว่าง ${from} ถึง ${to}`,
   ],

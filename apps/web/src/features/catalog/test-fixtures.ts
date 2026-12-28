@@ -48,17 +48,22 @@ export const freezeToday = () =>
     ],
   });
 
-/** What a lead or manager of any project gets from `/auth/me`. */
-export const editorAuth = () => {
+const authWith = (catalog: { edit: boolean; propose: boolean }) => {
   const user = makeUser();
   return {
     user,
     me: {
       ...makeAuth({ user }).me!,
-      catalog: { read: true, edit: true, editServerFeatures: true, propose: true },
+      catalog: { read: true, editServerFeatures: catalog.edit, ...catalog },
     },
   };
 };
+
+/** What a lead or manager of any project gets from `/auth/me`. */
+export const editorAuth = () => authWith({ edit: true, propose: true });
+
+/** The same of a tester: sends requests, changes nothing. */
+export const testerAuth = () => authWith({ edit: false, propose: true });
 
 export const makeSize = (
   id: number,

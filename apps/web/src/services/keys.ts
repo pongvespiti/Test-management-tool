@@ -31,6 +31,12 @@ export const qk = {
   catalogMergePreview: (targetId: number, fromId: number) =>
     ['catalog', 'merge-preview', targetId, fromId] as const,
   catalogHistory: (params: object) => ['catalog', 'history', params] as const,
+  /** Under the catalog: a decision changes models, sets and history too. */
+  catalogProposals: ['catalog', 'proposals'] as const,
+  catalogProposalList: (params: object) => ['catalog', 'proposals', 'list', params] as const,
+  catalogProposalCount: ['catalog', 'proposals', 'count'] as const,
+  catalogProposal: (proposalId: number, ids: object | null) =>
+    ['catalog', 'proposals', 'one', proposalId, ids] as const,
   catalogImports: ['catalog', 'imports'] as const,
   catalogImport: (importId: number) => ['catalog', 'imports', importId] as const,
 

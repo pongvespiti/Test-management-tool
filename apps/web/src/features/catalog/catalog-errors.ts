@@ -6,6 +6,7 @@ import {
   type CatalogImportNoModelsDetails,
   type CatalogInUseDetails,
   type CatalogPeriodOverlapDetails,
+  type CatalogProposalWaitingDetails,
   type CatalogServerFeatureTakenDetails,
   type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
@@ -131,3 +132,12 @@ export const isSetStateChanged = (error: unknown) =>
   [CATALOG_ERRORS.notDevelop, CATALOG_ERRORS.notFinal, CATALOG_ERRORS.notReviewed].some((code) =>
     isCode(error, code),
   );
+
+/** A request for the class and these IDs waits already: which one. */
+export const proposalWaitingDetails = (error: unknown) =>
+  detailsOf<CatalogProposalWaitingDetails>(error, CATALOG_ERRORS.proposalWaiting);
+/** The class uses or used the IDs that were read. */
+export const isSetKnown = (error: unknown) => isCode(error, CATALOG_ERRORS.setKnown);
+/** The class has nothing to correct any more. */
+export const isNoSet = (error: unknown) => isCode(error, CATALOG_ERRORS.noSet);
+export const isReasonRequired = (error: unknown) => isCode(error, CATALOG_ERRORS.reasonRequired);

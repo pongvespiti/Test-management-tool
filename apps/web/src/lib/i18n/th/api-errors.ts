@@ -8,6 +8,13 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
     'เฉพาะผู้ดูแลระบบ และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์เท่านั้นที่แก้รายการผลิตภัณฑ์ได้',
   'Only administrators, the server team and the leads and managers of a project can change server features':
     'เฉพาะผู้ดูแลระบบ ทีม Server และหัวหน้าทีมหรือผู้จัดการของโปรเจกต์เท่านั้นที่แก้ฟีเจอร์ฝั่งเซิร์ฟเวอร์ได้',
+  'Only administrators and the leads, managers and testers of a project can ask for a change of model data':
+    'เฉพาะผู้ดูแลระบบ และหัวหน้าทีม ผู้จัดการ หรือผู้ทดสอบของโปรเจกต์เท่านั้นที่ขอเปลี่ยนข้อมูลรุ่นได้',
+  'Only the person who sent a request can withdraw it': 'เฉพาะผู้ส่งคำขอเท่านั้นที่ถอนคำขอได้',
+  'A request for this class and these IDs waits already':
+    'มีคำขอของคลาสนี้ที่ใช้เลขชุดเดียวกันรออนุมัติอยู่แล้ว',
+  'The class uses or used these four IDs already': 'คลาสนี้ใช้หรือเคยใช้เลขทั้งสี่นี้แล้ว',
+  'A correction needs a reason': 'การแก้เลขที่ผิดต้องมีเหตุผล',
   'The chosen app version does not exist': 'ไม่มีเวอร์ชันของแอปที่เลือก',
   'A value is changed twice': 'มีค่าเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว',
   'A plan cannot copy itself': 'แผนทดสอบคัดลอกตัวเองไม่ได้',
@@ -140,6 +147,7 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
 
 /** Thai for the thing named in "<thing> not found". */
 export const TH_API_THINGS: Readonly<Record<string, string>> = {
+  Request: 'คำขอ',
   Attachment: 'ไฟล์แนบ',
   Booking: 'การจอง',
   Build: 'Build',

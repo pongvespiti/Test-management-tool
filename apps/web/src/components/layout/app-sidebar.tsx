@@ -4,11 +4,14 @@ import { Globe } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { WaitingCount } from '@/components/common/waiting-count';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useCanEditCatalog, useCanProposeCatalog } from '@/features/catalog/use-catalog-rights';
 import { useAuth } from '@/providers/auth-provider';
 import { useOptionalProject } from '@/providers/project-provider';
+import { useWaitingProposalCount } from '@/services/catalog-proposals';
 import { CreatorCredit } from './creator-credit';
 import { isNavItemActive, navSections, type NavSection } from './nav-config';
 
@@ -59,6 +62,7 @@ function SidebarSection({
               >
                 <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.8} />
                 <span className="truncate">{t(item.label)}</span>
+                <WaitingCount count={item.waiting} className="ml-auto" />
               </Link>
             </li>
           );
@@ -74,10 +78,14 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const project = useOptionalProject();
   const { isAdmin, isTechnician } = useAuth();
+  // Only those who decide see how many wait.
+  const waiting = useWaitingProposalCount(useCanEditCatalog()).data?.waiting;
+  const propose = useCanProposeCatalog();
   const sections = navSections(
     project?.projectId ?? null,
     isAdmin,
     (permission) => project?.can(permission as never) ?? false,
+    { propose, waiting },
     isTechnician,
   );
   const nav = useRef<HTMLElement>(null);

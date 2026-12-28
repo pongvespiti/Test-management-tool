@@ -8,6 +8,7 @@ import {
   type CasePriority,
   type CatalogChangeDecision,
   type CatalogMarketStatus,
+  type CatalogProposalStatus,
   type CatalogSetLabel,
   type TopicJudgement,
   type CaseStatus,
@@ -207,6 +208,14 @@ export const CATALOG_MARKET_STATUS_TONES: Record<CatalogMarketStatus, Tone> = {
 export const CATALOG_SET_LABEL_TONES: Record<CatalogSetLabel, Tone> = {
   develop: TEAL,
   final: GRAY,
+};
+
+/** State of a request to change model data; the pill also carries an icon. */
+export const CATALOG_PROPOSAL_STATUS_TONES: Record<CatalogProposalStatus, Tone> = {
+  waiting: ORANGE,
+  approved: GREEN,
+  rejected: RED,
+  withdrawn: GRAY,
 };
 
 /** Decision of a change point; the pill also carries an icon. */

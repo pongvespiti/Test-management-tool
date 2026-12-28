@@ -124,4 +124,19 @@ describe('translateApiMessage', () => {
   it('keeps a message it does not know', () => {
     expect(translateApiMessage('th', 'Something odd happened')).toBe('Something odd happened');
   });
+
+  it('words the refusals of requests to change model data in Thai', () => {
+    const th = (m: string) => translateApiMessage('th', m);
+    expect(th('Request not found')).toBe('ไม่พบคำขอ');
+    expect(th('Class ACU60X has no SW/EEPROM set to correct')).toBe(
+      'คลาส ACU60X ยังไม่มีชุด SW/EEPROM ให้แก้',
+    );
+    for (const message of [
+      'A request for this class and these IDs waits already',
+      'The class uses or used these four IDs already',
+      'A correction needs a reason',
+      'Only the person who sent a request can withdraw it',
+    ])
+      expect(th(message)).not.toBe(message);
+  });
 });

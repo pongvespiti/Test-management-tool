@@ -27,7 +27,7 @@ describe('translate', () => {
   });
 
   it('has a Thai wording for every menu group and item', () => {
-    const missing = projectNav(3, () => true)
+    const missing = projectNav(3, () => true, { propose: true })
       .flatMap((s) => [s.title, ...s.items.map((i) => i.label)])
       .filter((text) => !(text in TH));
     expect(missing).toEqual([]);

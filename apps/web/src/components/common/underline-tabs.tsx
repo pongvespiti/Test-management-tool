@@ -3,12 +3,15 @@
 import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { WaitingCount } from './waiting-count';
 
 export interface UnderlineTab {
   id: string;
   /** English text (translated here). */
   label: string;
   href: string;
+  /** Things in the section that wait for somebody; none at 0. */
+  waiting?: number;
 }
 
 /**
@@ -36,7 +39,7 @@ export function UnderlineTabs({
             href={tab.href}
             aria-current={on ? 'page' : undefined}
             className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
               on
                 ? 'border-primary font-semibold text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',

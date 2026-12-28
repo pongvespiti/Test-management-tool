@@ -8,8 +8,9 @@ const TESTER = (p: string) =>
     p,
   );
 const MANAGER = (p: string) => p === 'viewTeam';
+const NO_PROPOSALS = { propose: false };
 const items = (can: (p: string) => boolean) =>
-  projectNav(3, can).map((s) => [s.title, s.items.map((i) => i.label)]);
+  projectNav(3, can, NO_PROPOSALS).map((s) => [s.title, s.items.map((i) => i.label)]);
 
 describe('navigation config', () => {
   it('groups the project menu as approved', () => {
@@ -36,7 +37,7 @@ describe('navigation config', () => {
   });
 
   it('keeps moved pages under their new menu item', () => {
-    const all = projectNav(3, ALL).flatMap((s) => s.items);
+    const all = projectNav(3, ALL, NO_PROPOSALS).flatMap((s) => s.items);
     const find = (label: string) => all.find((i) => i.label === label)!;
     expect(isNavItemActive('/projects/3/settings/environment', find('Devices'))).toBe(true);
     expect(isNavItemActive('/projects/3/settings/templates', find('Settings'))).toBe(true);
@@ -48,7 +49,7 @@ describe('navigation config', () => {
   });
 
   it('marks the shared products and keeps a model page under AC models', () => {
-    const products = projectNav(3, ALL).find((s) => s.title === 'Products')!;
+    const products = projectNav(3, ALL, NO_PROPOSALS).find((s) => s.title === 'Products')!;
     expect(products.allProjects).toBe(true);
     expect(products.items[0]!.href).toBe('/catalog');
     expect(isNavItemActive('/catalog/7', products.items[0]!)).toBe(true);
@@ -62,31 +63,54 @@ describe('navigation config', () => {
     expect(compare!.label).toBe('Compare SW/EEPROM');
     for (const path of ['/catalog/compare', '/catalog/compare/functions'])
       expect(products.items.filter((i) => isNavItemActive(path, i))).toEqual([compare]);
-    expect(projectNav(3, ALL).filter((s) => s.allProjects)).toHaveLength(1);
+    expect(projectNav(3, ALL, NO_PROPOSALS).filter((s) => s.allProjects)).toHaveLength(1);
+  });
+
+  it('has the approvals with their count for people who propose, with and without a project', () => {
+    for (const projectId of [3, null]) {
+      const products = (propose: boolean) =>
+        navSections(projectId, false, ALL, { propose, waiting: 4 }).find(
+          (s) => s.title === 'Products',
+        )!.items;
+      const entry = products(true).at(-1)!;
+      expect(entry).toMatchObject({
+        label: 'Model data approvals',
+        href: '/catalog/approvals',
+        waiting: 4,
+      });
+      expect(products(true).filter((i) => isNavItemActive('/catalog/approvals', i))).toEqual([
+        entry,
+      ]);
+      expect(products(false).map((i) => i.label)).not.toContain('Model data approvals');
+      expect(products(false).filter((i) => isNavItemActive('/catalog/approvals', i))).toEqual([]);
+    }
   });
 
   it('shows technicians the test stands only', () => {
-    const sections = navSections(3, false, ALL, true);
+    const sections = navSections(3, false, ALL, NO_PROPOSALS, true);
     expect(sections.map((s) => s.title)).toEqual(['Lab']);
     expect(sections[0]!.items.map((i) => [i.label, i.href])).toEqual([['Test stands', '/stands']]);
   });
 
   it('shows the products first, then the workspace outside projects, and the admin section to admins only', () => {
-    expect(navSections(null, false, ALL).map((s) => s.title)).toEqual(['Products', 'Workspace']);
-    expect(navSections(null, true, ALL).map((s) => s.title)).toEqual([
+    expect(navSections(null, false, ALL, NO_PROPOSALS).map((s) => s.title)).toEqual([
+      'Products',
+      'Workspace',
+    ]);
+    expect(navSections(null, true, ALL, NO_PROPOSALS).map((s) => s.title)).toEqual([
       'Products',
       'Workspace',
       'Admin',
     ]);
     expect(
-      navSections(3, true, ALL)
+      navSections(3, true, ALL, NO_PROPOSALS)
         .map((s) => s.title)
         .at(-1),
     ).toBe('Admin');
   });
 
   it('marks the dashboard only on exact match and keeps plans and runs apart', () => {
-    const all = projectNav(3, ALL).flatMap((s) => s.items);
+    const all = projectNav(3, ALL, NO_PROPOSALS).flatMap((s) => s.items);
     const dashboard = all.find((i) => i.label === 'Dashboard')!;
     const plans = all.find((i) => i.label === 'Test plans')!;
     const runs = all.find((i) => i.label === 'Test runs')!;

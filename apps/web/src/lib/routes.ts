@@ -71,6 +71,9 @@ export const routes = {
     return `/catalog/compare/functions${toQueryString(query)}`;
   },
   /** Import the model workbook: Upload, Check, Done. */
+  /** Model data approvals; `proposal` = the request that stands open. */
+  catalogApprovals: (query?: { proposal?: Id }) =>
+    `/catalog/approvals${toQueryString({ proposal: query?.proposal })}`,
   catalogImport: '/catalog/import',
   /** Past imports, or what one of them changed. */
   catalogImports: (importId?: Id) => `/catalog/imports${toQueryString({ import: importId })}`,
