@@ -55,7 +55,7 @@ Nothing in this round says or implies that a function or server feature was test
 - `20261230010000_catalog_run_units`:
   - **`catalog_proposals`**: `kind` (`new_configuration`, `id_correction`), `origin` (`run` = a reading typed in a run, `classes` =
     sent from the Classes tab), `class_id` (`Restrict`), `configuration_id` (`Restrict`; the wrong set, only for a correction),
-    the four proposed IDs, `not_read` (the places the sender left empty), `label`, `valid_from` (null while it waits: worked out from the test date, see Requests; null for a correction), `note`, `status` (`waiting`, `approved`, `rejected`,
+    the four proposed IDs, `not_read` (the places the sender left empty), `label`, `valid_from` (null while it waits: worked out from the test date, see Requests; filled at the decision or withdrawal with the start proposed then; the approved start is in the history; null for a correction), `note`, `status` (`waiting`, `approved`, `rejected`,
     `withdrawn`), `created_by_id`, `created_at`, `updated_at`, `decided_by_id`, `decided_at`, `decision_note`.
     What was approved in the end: `decided_kind`, `decided_configuration_id` and, for a correction, `decided_wrong_configuration_id` (both `Restrict`). The proposed values are never overwritten.
     - A withdrawal fills `decided_by_id` (who withdrew it, or who changed the last reading), `decided_at` and, when given, `decision_note`.
@@ -66,7 +66,8 @@ Nothing in this round says or implies that a function or server feature was test
   - **`run_configurations`**: `run_id` (primary key, `Cascade`), `class_id` (`Restrict`), `configuration_id` (`Restrict`, null = no set
     linked), `proposal_id` (`SetNull`), `source` (`at_test`, `copied`), `copied_from_run_id` (`SetNull`), `label` (the one that counts;
     null without a linked set). Snapshot: `model_code`, `class_code`, the four IDs as read, `label_read`, `label_answered` (the tester chose the
-    label, it was not taken from the set). `env_filled` = the environment labels that TMT filled in this run. `linked_by_id`,
+    label, it was not taken from the set). `env_entries` (JSON) = the environment rows that say what was read: label, value, and
+    `filled` (by TMT) or `typed` (a person had typed the same). `linked_by_id`,
     `linked_at` = who saved the reading. `corrected_by_id`, `corrected_at` = the last correction that moved the link.
     `updated_at`: every write of the row sets it. A decision or withdrawal of a request sets it on all runs of the request, also a rejection.
     Indexes `configuration_id`, `class_id`, `proposal_id`. Check: `copied` has no set, proposal, IDs or label.
@@ -108,7 +109,8 @@ The first line that fits counts, in this order:
 - **Joining:** an empty place is filled from the record before a reading is matched with a waiting correction, so the same partial reading joins
   it. When another request with the same IDs was saved a moment earlier, the run joins that one; it is not an error.
 - A set that only another class uses is not known for this class, so it asks.
-- **Answers:** This unit has a new set = `new_configuration`. The recorded ID is wrong = `id_correction` of the current set. I
+- **Answers:** This unit has a new set = `new_configuration`. The recorded ID is wrong = `id_correction` of the current set, or of the set of the run
+  or row from which Propose a correction was opened. I
   typed it wrong = back to the field, nothing is saved.
 - **Start of a new set:** the test date; without one, or with a date in the future, the day it is saved. The approver can change it.
 
@@ -156,8 +158,8 @@ The first line that fits; the run page and the plan warning use this one functio
 - **From a reading:** the run belongs to the request (`run_configurations.proposal_id`). **From the Classes tab** the named run is only
   evidence: sending, rejecting or withdrawing changes nothing in it, and an approval does not link it. An approved correction moves it only when it
   is linked to the wrong set, like every other run (Corrections move runs). A run may join such a request later.
-- **A new reading** (Change) or Remove unit takes the run off its request. When the request has origin `run` and no run is left on it, it is
-  withdrawn in the same transaction. When runs of other people remain, it stays and says "RUN-5 was read again; the request goes on for
+- **A new reading** (Change) or Remove unit takes the run off its request. When the request still waits, has origin `run` and no run is left on it, it is
+  withdrawn in the same transaction. A decided request never changes. When other runs remain, it stays and says "RUN-5 was read again; the request goes on for
   RUN-7" (`run_left_at`). After approval the period then says only "Approved by Demo Lead", not "Read in RUN-5".
 - **Live while the run exists:** its code, plan, test date and app version are read from the run. The copies are written again at the decision
   and before the run or its plan is deleted.
@@ -166,7 +168,7 @@ The first line that fits; the run page and the plan warning use this one functio
 - **Every change of the runs of a request** (join, leave, delete) sets `updated_at` of the request, so the approver always sees the runs that will be linked.
 - **Withdraw** is for the sender while it waits, with an optional reason. When a reading of another person has joined it is refused
   (409 `CATALOG_PROPOSAL_SHARED`): the sender can change the reading of the own run instead, or a lead rejects it.
-  When a run of the request is in a completed plan, the dialog first says "The plan of RUN-9 is completed, so its unit cannot be read again."
+  When a run whose reading belongs to the request is in a completed plan, the dialog first says "The plan of RUN-9 is completed, so its unit cannot be read again."
 - **A deleted run, plan or project** leaves the request waiting with its copies and "Run deleted". It can still be decided. (The API deletes runs and plans; a project only disappears in the
   database.)
 - A lead, admin or anybody else who types a different reading **in a run** also sends a request, which the lead or admin may
@@ -198,7 +200,7 @@ Under the locks, with the kind, IDs, label, start and classes the approver sends
 - **An existing Develop set keeps its label** (3.6), also when the request says Final. The page says so before the press, and after
   it offers "Change to Final". An existing Final set stays Final when the request says Develop.
 - **A correction always has a reason** (plan 3.7, ADR-011): when the request has no note, the approver types one, else 422.
-- **A rejection** needs a reason. The record does not change. Rejecting is possible in every case above. When a run of the request is in a
+- **A rejection** needs a reason. The record does not change. Rejecting is possible in every case above. When a run whose reading belongs to the request is in a
   completed plan, the page says before the press: "The plan of RUN-9 is completed, so its unit cannot be read again. You can put the IDs right and
   approve instead." For a run of another project it says only that the unit cannot be read again.
 - An approver may decide the own request. Approval works while the plan of a run is completed: it writes `run_configurations`
@@ -211,7 +213,7 @@ Under the locks, with the kind, IDs, label, start and classes the approver sends
   the IDs as read. This is inside the shared function, so a direct correction, an approval and the correction in an Excel import
   (`catalog-import-classes.ts` calls it) do the same.
 - **A class where only runs have the wrong set** skips the step of the periods: the runs move, no period is written, and the class still gets its
-  `corrected` row. `not_used` and `nothingToCorrect` are answered only when neither a period nor a run changes.
+  `corrected` row, without a start, because there is no period to read it from. `not_used` and `nothingToCorrect` are answered only when neither a period nor a run changes.
 - When only the start changes (the right set is the wrong set), no run is touched.
 - A class that is not ticked keeps its record and its runs.
 - `linkWhenUnused` counts run links as well as periods: a set that a run is still linked to is not marked as corrected away.
@@ -236,11 +238,10 @@ Under the locks, with the kind, IDs, label, start and classes the approver sends
 
 - **Filled** only when a reading is saved in an open plan, with the values as read, and only in rows that exist and are empty.
   No row is added. The values go through `DimensionsService.canonicalize` like typed ones.
-- **Replaced** only when the value is what the previous reading of this run, or the reading of the run it was copied from, had for
-  that place. Otherwise a copied run would print the old IDs beside a new reading.
-- **Emptied:** when the unit is removed, or the new reading leaves a place empty, the row becomes empty again, but only when TMT filled it
-  (`env_filled`) and the value is still that of the reading. Text that a person typed stays, also when it is the same. A copy that takes the
-  environment takes `env_filled` with it.
+- **Remembered:** each save of a reading writes `env_entries`. A copy that takes the environment takes them along, so the source run is not needed later.
+- **Replaced** only when the value is still the one in `env_entries`. Otherwise a copied run would print the old IDs beside a new reading.
+- **Emptied:** when the unit is removed, or the new reading leaves a place empty, the row becomes empty again, but only when its
+  entry says `filled` and the value is still that one. Text that a person typed stays, also when it is the same.
 - The editor names the rows that will change before it is saved.
 - These rules compare IDs after `normalizeCatalogId` and the class code as the library spells it, so another spelling is not another value.
 - **Any other text stays.** Where it differs from the reading the page says "Environment says SW-4119, the unit was read as SW-4120."
@@ -273,7 +274,7 @@ Every route below that returns evidence goes through this one mapper. The server
 
 ## Words
 
-Thai from pictures 3, 3c, 8, 9, 9b, 10, 10b, 10c and 12. Lines marked * are in no picture (at least in part) and are proposed here.
+Thai from pictures 1, 3, 3c, 8, 9, 9b, 10, 10b, 10c and 12. Lines marked * are in no picture (at least in part) and are proposed here.
 
 | English                                                                            | Thai                                                                        |
 | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -349,15 +350,16 @@ Class, model and set names, IDs, run codes and labels are not translated.
 | `GET /catalog/proposals?status=waiting\|decided&mine=&q=&kind=&page=&pageSize=`: masked per person; waiting oldest first, decided newest first; page sizes of `OptionsDTO.paging`. The answer also has `counts` (waiting, decided, mine) under the same search and type. Decided = approved, rejected and withdrawn | read    |
 | `GET /catalog/proposals/count`: how many wait; the menu asks for it with `edit` only                                                                                                                                                                                                                                | edit    |
 | `GET /catalog/proposals/:id`: one, with its runs, the recorded set, the other classes with the wrong set and the runs that a correction moves                                                                                                                                                                       | read    |
-| `POST /catalog/proposals` (`classId`, `kind`, IDs, `label`, `runId`, `note`, `currentPeriodId`)                                                                                                                                                                                                                     | propose |
+| `POST /catalog/proposals` (`classId`, `kind`, `wrongConfigurationId` for a correction, IDs, `label`, `runId`, `note`, `currentPeriodId`)                                                                                                                                                                            | propose |
 | `POST /catalog/proposals/:id/withdraw` (`note`, optional): the sender only, others 403                                                                                                                                                                                                                              | propose |
 | `POST /catalog/proposals/:id/approve` (`updatedAt`, `currentPeriodId`, `kind`, `wrongConfigurationId` for a correction, IDs, `label`, `validFrom`, `classIds`, `note`: required for a correction whose request has none)                                                                                            | edit    |
 | `POST /catalog/proposals/:id/reject` (`updatedAt`, `note`)                                                                                                                                                                                                                                                          | edit    |
 
 - A proposal from the Classes tab needs a run and a note (picture 3c). The runs offered are those of projects where the person has
   `execute`, newest first, with a search; `GET /projects/:projectId/runs` exists for one project, so the dialog asks for the project first when
-  there is more than one. The list shows code, test date and plan document number. IDs of the current set are refused (422), for a new set also those of a previous
-  set. A retired class takes only a correction. IDs that wait are refused too (409 `CATALOG_PROPOSAL_WAITING`
+  there is more than one. The list shows code, test date and plan document number. For a new set the IDs of any set used by
+  the class are refused (422), for a correction those of the wrong set. The wrong set is that of the row on the Classes tab or of the run it was opened from;
+  the class must use it. A retired class takes only a correction. IDs that wait are refused too (409 `CATALOG_PROPOSAL_WAITING`
   with the id, so the page can point at it).
 - **Locks:** `lockSets`, for an approval also `lockFunctions`, then `lockClasses`, in the order of `catalog.queries.ts`. So two people who send
   the same IDs at once create one request. New files follow `catalog-sets.service.ts`; new codes go into `CATALOG_ERRORS`.
@@ -426,7 +428,8 @@ Class, model and set names, IDs, run codes and labels are not translated.
 - A 409 keeps the typed reason and edits, shows who changed what (`ChangedNotice`), and works out the effect again.
 - Leaving with a typed reason or edit asks first (`use-close-guard`, `use-leave-guard`).
 - **Classes tab (picture 3):** under a class each waiting request with IDs, sender, date and, with `edit`, Review, which opens the page at
-  that request. Withdraw for the own one. The row also has the label, "Read in RUN-18" or "RUN-9 keeps the ID as it was recorded". A class without a set says "A set
+  that request. Withdraw for the own one. The row also has the label and "Read in RUN-18"; from 7b "RUN-9 keeps
+  the ID as it was recorded" instead, only when the named run is linked to the wrong set. A class without a set says "A set
   from RUN-18 waits" in the source column. The tab shows the number of waiting requests as a warning count (`UnderlineTabs` gets it, read out as "2
   waiting"). The menu of a
   class has for testers "Propose a correction" and "Propose a new set" (or "Propose IDs"); both open the dialog of picture 3c with
@@ -488,7 +491,8 @@ Class, model and set names, IDs, run codes and labels are not translated.
   numbers are named constants in one place.
 - **Shortcuts:** while the focus is in the unit box or its editor, no shortcut of the run page works (result keys, J/K, arrows, Enter, Ctrl+Enter).
   Today `run-page.tsx` would save the selected case.
-- **Propose a correction** on a known set opens the dialog of picture 3c with this run filled in. People with `edit` get "Correct an ID", which opens the class.
+- **Propose a correction** on a known set opens the dialog of picture 3c with this run filled in. People with `edit` get "Correct an ID", which
+  opens the correction dialog of the set dialogs for the set of the run. So a previous set, and one that only runs still have, can be corrected too.
 - **Copy and re-run** (`DuplicateRunForm` and `RerunForm` in `plans/run-forms.tsx`, `rerun-dialog.tsx`): one line, only when the source has a unit: "ACU35X is
   copied without its IDs. Confirm them on the page of the new run." With "copy environment" off: "The unit is not copied."
 - **Completing a plan** has a question today (`plan-detail-page.tsx`). It gets a part when runs wait for approval, were rejected or withdrawn, are not confirmed, or have the question Develop or Final open: it names them and says "After
@@ -613,14 +617,14 @@ Server team is an account with only the flag. "no" on a project route is the ans
     correction and an Excel import. Also when the named run of a request from the Classes tab is the one linked to the wrong set.
 17. A correction of one class moves only its runs. A set that a run of another class still uses is not marked as corrected away. Correcting back clears
     the line on the run, and a label that became Develop stays Develop. A changed start moves no run. A set that was replaced on the same day and that only a
-    run has can be corrected, is known when it is read again, and its test is still found.
+    run has can be corrected from that run, by a lead directly and by a tester with a request, is known when it is read again, and its test is still found.
 18. A copy and a re-run have the class and no confirmed IDs; the source IDs are offered. They wait in no list, link no set and count nowhere until
     confirmed. Copies of a copy, of a deleted source, of a retired class, and of a source that is corrected, waiting or rejected work as written: a wrong ID is
     never offered again.
-19. Changing the reading of the last run withdraws its request; a request with a second run stays and says which run was read again. Every join, leave and
+19. Changing the reading of the last run withdraws its waiting request, never a decided one; a request with a second run stays and says which run was read again. Every join, leave and
     delete makes an open decision answer 409. The proposed start follows the test date. Withdraw with a reading of another person on it
     is refused. Deleting the run or its plan leaves the request, which can be decided.
-20. Environment: empty rows are filled, typed text stays with a warning, no row is added, a copied old ID is replaced after confirming. Removing the
+20. Environment: empty rows are filled, typed text stays with a warning, no row is added, a copied old ID is replaced after confirming, also when the source was deleted or read again after the copy. Removing the
     unit, or leaving a place empty, empties only what TMT filled in. Signatures are
     cleared only when a row changed. An approval changes no environment.
 21. **Exports of old runs and of runs without a unit** (test report, topic summary, test plan with Device under test, results) are the same before and after
