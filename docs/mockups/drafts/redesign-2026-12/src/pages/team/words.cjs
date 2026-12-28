@@ -30,6 +30,10 @@ module.exports = {
     'Tick runs, then choose who gets them. Open a topic to see its runs',
   ],
   wholeTeam: ['ทั้งทีม', 'Whole team'],
+  plusOther: [
+    '+ คือเคสที่เหลือในรุ่นอื่นที่กำลังทดสอบ',
+    '+ means cases left in other releases being tested',
+  ],
   otherRel: ['รุ่นอื่น', 'other releases'],
   // panel, runs ticked
   giveTitle: ['ให้ใครทำ', 'Who gets them'],
@@ -64,7 +68,7 @@ module.exports = {
     'ให้ {who} ได้ {n} จาก {of} รอบ อีก 1 รอบ {other} เพิ่งได้ไปจากหัวหน้าอีกคน',
     'Gave {who} {n} of {of} runs. Another lead has just given one to {other}',
   ],
-  takenRow: ['ไม่ได้เปลี่ยน มีคนให้ไปก่อน', 'Not changed, given a moment ago'],
+  takenRow: ['หัวหน้าอีกคนให้ไปก่อน', 'Given by another lead first'],
   // one person
   allPeople: ['ทุกคน', 'Everyone'],
   prevPerson: ['คนก่อนหน้า', 'Previous person'],

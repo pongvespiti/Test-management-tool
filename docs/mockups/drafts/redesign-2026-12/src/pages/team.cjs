@@ -21,6 +21,7 @@ const filtered = (v, team, keep, opts = () => ({}), onTopic = () => false) =>
 const listOf = (v, team, o = {}) =>
   v.list(filtered(v, team, o.keep, o.opts, o.onTopic), {
     tickAll: v.tick(o.ticked ? 'some' : false),
+    fold: 'open',
   });
 
 const states = {

@@ -11,13 +11,13 @@ const CSS = `
 .who{position:sticky;top:117px;align-self:start;max-height:calc(100vh - 118px);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
 .who>header{padding:10px 16px 8px;display:flex;flex-direction:column;gap:6px}
 .who .plist{overflow:auto;flex:1;min-height:0;scrollbar-width:thin}
-.who .pcols,.who .prow{display:grid;grid-template-columns:minmax(0,1fr) 62px 82px 24px;gap:6px;align-items:center;padding:0 16px}
-.who .pcols{font-size:12px;font-weight:600;color:var(--muted-foreground);background:var(--muted);height:34px;border:solid var(--border);border-width:0 0 1px;white-space:nowrap}
+.who .pcols,.who .prow{display:grid;grid-template-columns:minmax(0,1fr) 62px 74px 22px;gap:6px;align-items:center;padding:0 16px}
+.who .pcols{flex:none;font-size:12px;font-weight:600;color:var(--muted-foreground);background:var(--muted);height:34px;border:solid var(--border);border-width:0 0 1px;white-space:nowrap}
 
 .who .prow{min-height:35px;border-bottom:1px solid var(--divider);width:100%;text-align:left;font-size:13px}
 .who .prow.hot{background:var(--accent)}
 .who .prow.none{background:#fffaf2}
-.who.give .pcols,.who.give .prow{grid-template-columns:minmax(0,1fr) 126px 62px}
+.who.give .pcols,.who.give .prow{grid-template-columns:minmax(0,1fr) 118px 56px}
 .who.give .prow{min-height:44px}
 .who.give>header{background:var(--accent);border-bottom:1px solid #c5d2f6}
 .who>footer{padding:8px 16px 10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-foreground);display:flex;flex-direction:column;gap:4px}
@@ -45,8 +45,8 @@ td.tk{padding-right:0}
 .only-phone{display:none}
 col.wide,th.wide,td.wide{}
 .narrow{display:none}
-@media (max-width:1300px){col.wide,th.wide,td.wide{display:none}.narrow{display:inline-flex}.wideonly{display:none}.desk{grid-template-columns:minmax(0,1fr) 296px}.who .pcols,.who .prow{grid-template-columns:minmax(0,1fr) 62px 62px 22px;gap:4px;padding:0 12px}.who>header,.who>footer{padding-left:12px;padding-right:12px}.who.give .pcols,.who.give .prow{grid-template-columns:minmax(0,1fr) 104px 60px}}
-@media (max-width:639px){.desk{display:block}.who{position:static;height:auto;max-height:none;border-left:0}.only-phone{display:block}.stickbar{position:static}.who .prow{min-height:48px}.who .plist{max-height:none}.who.sheet{background:var(--card);border-radius:16px 16px 0 0;max-height:78vh;overflow:hidden}.who.sheet .plist{overflow:auto}.who.sheet .prow{min-height:56px}.who.sheet .btn{min-height:40px}.toasts{right:12px}}
+@media (max-width:1300px){col.wide,th.wide,td.wide{display:none}.narrow{display:inline-flex}.wideonly{display:none}.desk{grid-template-columns:minmax(0,1fr) 296px}.who .pcols,.who .prow{grid-template-columns:minmax(0,1fr) 62px 62px 22px;gap:4px;padding:0 12px}.who>header,.who>footer{padding-left:12px;padding-right:12px}.who.give .pcols,.who.give .prow{grid-template-columns:minmax(0,1fr) 98px 54px}}
+@media (max-width:639px){.desk{display:block}.who{position:static;height:auto;max-height:none;border-left:0}.only-phone{display:block}.stickbar{position:static}.who .prow{min-height:48px}.who .plist{max-height:none}.who.sheet{align-self:end;background:var(--card);border-radius:16px 16px 0 0;max-height:78vh;overflow:hidden}.who.sheet .plist{overflow:auto}.who.sheet .prow{min-height:56px}.who.sheet .btn{min-height:40px}.toasts{right:12px}}
 `;
 
 module.exports = (ui) => {
@@ -131,7 +131,9 @@ module.exports = (ui) => {
       : o.given
         ? `<span class="col" style="gap:2px;align-items:flex-start">${ui.person(r.tester)}<span class="wideonly xs" style="color:var(--success);font-weight:600">${t('givenRow')}</span><span class="narrow">${undo}</span></span>`
         : r.tester
-          ? ui.person(r.tester)
+          ? o.taken
+            ? `<span class="col" style="gap:2px">${ui.person(r.tester)}<span class="warn xs" style="line-height:1.35">${t('takenRow')}</span></span>`
+            : ui.person(r.tester)
           : can
             ? `<span class="col" style="gap:3px;align-items:flex-start"><span class="warn xs nw">${t('noTester')}</span>${o.on || o.asking ? '' : ui.button(t('nowAssign'), { size: 'xs' })}</span>`
             : `<span class="muted xs">${t('noTester')}</span>`;
@@ -175,7 +177,7 @@ module.exports = (ui) => {
       COLS({
         tick: tickAll,
         who,
-        name: `<span class="row" style="gap:10px"><span class="cut">${head}</span>${fold ? `<a class="link" style="font-weight:500">${t('openAllRows')}</a>` : ''}</span>`,
+        name: `<span class="row" style="gap:10px"><span class="cut">${head}</span>${fold ? `<a class="link" style="font-weight:500">${t(fold === 'open' ? 'collapseAll' : 'openAllRows')}</a>` : ''}</span>`,
       }),
       rows,
     );
@@ -207,15 +209,15 @@ module.exports = (ui) => {
       const id = p.person?.id ?? null;
       const name = id
         ? ui.person(id)
-        : `<span class="row">${ui.avatar(null)}<span class="cut warn" style="font-weight:600" title="${t('nobodyRow')}">${t('nobodyRow')}</span></span>`;
+        : `<span class="row">${ui.avatar(null)}<span class="cut ${p.openRuns || giving ? 'warn' : 'muted'}" style="font-weight:600" title="${t('nobodyRow')}">${t('nobodyRow')}</span></span>`;
       if (!giving)
-        return `<button class="${ui.cls('prow', id === picked && (id || picked === 'nobody') && 'hot', !id && 'none')}">${name}<span class="num nw">${id ? `<b>${n(p.openRuns)}</b><span class="muted"> / ${n(p.runs)}</span>` : `<b>${n(p.openRuns)}</b>`}</span><span class="row" style="gap:7px">${relBar(parts(p), scale, rest(p))}<span class="num" style="min-width:24px;text-align:right" ><b>${n(one ? p.left : p.leftAll)}</b></span></span><span class="num right">${p.overdue ? `<b class="danger">${n(p.overdue)}</b>` : '<span class="muted">0</span>'}</span></button>`;
+        return `<button class="${ui.cls('prow', id === picked && (id || picked === 'nobody') && 'hot', !id && p.openRuns && 'none')}">${name}<span class="num nw">${id ? `<b>${n(p.openRuns)}</b><span class="muted"> / ${n(p.runs)}</span>` : `<b>${n(p.openRuns)}</b>`}</span><span class="row" style="gap:7px">${relBar(parts(p), scale, rest(p))}<span class="num" style="min-width:24px;text-align:right;line-height:1.05"><b>${n(one ? p.left : p.leftAll)}</b>${one && p.leftAll - p.left ? `<span class="muted xs"> +${n(p.leftAll - p.left)}</span>` : ''}</span></span><span class="num right">${p.overdue ? `<b class="danger">${n(p.overdue)}</b>` : '<span class="muted">0</span>'}</span></button>`;
       const own = sum(ticked.filter((r) => r.tester === id));
       const gets = id ? pickedLeft - own : 0;
       const after = p.leftAll + gets;
       if (!id && !ticked.some((r) => r.tester)) return '';
       if (!id)
-        return `<div class="prow none">${name}<span class="xs muted">${t('takeBack').replace(/^.*\(|\)$/g, '')}</span>${ui.button(t('takeBackShort'), { size: 'xs' })}</div>`;
+        return `<div class="prow none"><span style="grid-column:span 2">${name}</span>${ui.button(t('takeBackShort'), { size: 'xs' })}</div>`;
       const gone = own && !gets;
       const bars = gone
         ? `<span class="lbar"><i class="r0" style="width:${((p.leftAll - own) / scale) * 100}%"></i><i class="off" style="width:${(own / scale) * 100}%"></i></span>`
@@ -223,11 +225,11 @@ module.exports = (ui) => {
       return `<div class="${ui.cls('prow', id === hot && 'hot')}">${name}<span class="col" style="gap:3px"><span class="num nw sm">${n(p.leftAll)} → <b>${n(gone ? p.leftAll - own : after)}</b>${p.overdueAll ? ` <span class="danger xs">· ${t('lateShort', { n: p.overdueAll })}</span>` : ''}</span>${bars}</span>${gone ? `<span class="xs muted nw">${t('givesAway')}</span>` : ui.button(t('give'), { size: 'xs', kind: id === hot ? 'primary' : 'outline' }).replace('class="btn', 'style="width:100%" class="btn')}</div>`;
     };
     const legend = one
-      ? `<span class="row wrap" style="gap:4px 12px"><span class="row" style="gap:5px"><span class="sq r0"></span>${team.scope[0] ?? t('noRelease')}</span><span class="row" style="gap:5px"><span class="sq rx"></span>${t('otherRel')}</span></span>`
+      ? `<span class="row wrap" style="gap:4px 12px"><span class="row" style="gap:5px"><span class="sq r0"></span>${team.scope[0] ?? t('noRelease')}</span><span class="row" style="gap:5px"><span class="sq rx"></span>+ ${t('otherRel')}</span></span>`
       : `<span class="row wrap" style="gap:4px 12px">${M.REL.map((r, i) => `<span class="row" style="gap:5px"><span class="sq r${i}"></span>${r ?? t('noRelease')}</span>`).join('')}</span>`;
     const head = giving
       ? `<div class="row"><h2>${t('giveTitle')}</h2><span class="sp"></span>${ui.button(t('clear'), { kind: 'ghost', size: 'xs' })}</div><p class="sm">${t('picked', { n: n(ticked.length), c: n(pickedLeft), m: ui.minutes(M.minutesOf(ticked)) })}</p>${late ? `<p class="xs danger">${t('lateGoes', { n: late })}</p>` : ''}<div class="row" style="gap:8px">${ui.search(t('findPerson'), {})}<span class="muted xs nw">${t('due')}</span>${ui.select(t('keepDueShort'), { size: 's', width: 92 })}</div>`
-      : `<div class="row"><h2>${t('people')} <span class="pcount sm">${n(team.people.length)}</span></h2><span class="sp"></span>${ui.button(t('leastFirst'), { kind: 'ghost', size: 'xs', after: 'ArrowUpDown' })}</div>`;
+      : `<div class="row"><h2>${t('people')} <span class="pcount sm">${n(team.people.length)}</span></h2><span class="sp"></span>${ui.button(t('leastFirst'), { kind: 'ghost', size: 'xs', after: 'ArrowUpDown' })}</div>${one ? `<p class="xs muted">${t('plusOther')}</p>` : ''}`;
     const cols = giving
       ? `<div class="pcols"><span>${t('colPerson')}</span><span>${t('colAfter')}</span><span></span></div>`
       : `<div class="pcols"><span>${t('colPerson')}</span><span>${t('colRuns')}</span><span>${t('colLeft')}</span><span class="right">${t('colLate')}</span></div>`;
@@ -239,9 +241,11 @@ module.exports = (ui) => {
 
   // ---- everybody, full width
   const sq = (i) => `<span class="sq r${i}" style="margin-right:5px;vertical-align:-1px"></span>`;
+  const hours = (m) =>
+    `<span class="nw">${m < 60 ? t('min', { m }) : t('h', { h: m < 600 ? (Math.round(m / 6) / 10).toString() : Math.round(m / 60) })}</span>`;
   const peopleTable = (team) => {
     const cols = [
-      { label: t('colPerson'), width: '13.5%' },
+      { label: t('colPerson'), width: '14.5%' },
       { label: t('runsHeld'), right: true, width: '7%' },
       { label: t('done'), right: true, width: '5%' },
       { label: t('stillOpen'), right: true, width: '5%' },
@@ -252,12 +256,12 @@ module.exports = (ui) => {
           '<svg',
           '<svg style="display:inline;vertical-align:-2px"',
         ),
-        width: '13.5%',
+        width: '12.5%',
       },
       { label: `${sq(0)}1.1.8`, right: true, width: '5.5%' },
       { label: `${sq(1)}1.1.7`, right: true, width: '5.5%' },
       { label: `${sq(2)}${t('noRelease')}`, right: true, width: '9.5%' },
-      { label: t('timeLeft'), right: true, width: '9.5%' },
+      { label: t('timeLeft'), right: true, width: '7.5%' },
       { label: 'NG', right: true, width: '4.5%' },
       { label: t('last7'), right: true },
     ];
@@ -274,7 +278,7 @@ module.exports = (ui) => {
           num(p.total ? ui.testedOf(p) : grey(0)),
           `<span class="row">${relBar(p.perRelease, team.max)}<b class="num right" style="min-width:32px">${n(p.left)}</b></span>`,
           ...p.perRelease.map((v) => num(v ? n(v) : grey(0))),
-          num(p.minutes ? ui.minutes(p.minutes) : grey('–')),
+          num(p.minutes ? hours(p.minutes) : grey('–')),
           num(p.counts.ng ? `<span class="danger">${n(p.counts.ng)}</span>` : grey(0)),
           num(p.last7 ? n(p.last7) : grey(0)),
         ],
@@ -293,7 +297,7 @@ module.exports = (ui) => {
           num(ui.testedOf(s)),
           num(n(team.left)),
           ...M.REL.map((rel) => num(n(M.leftOf(team.runs.filter((r) => r.release === rel))))),
-          num(ui.minutes(team.minutes)),
+          num(hours(team.minutes)),
           num(n(s.counts.ng)),
           num(n(s.last7)),
         ],
