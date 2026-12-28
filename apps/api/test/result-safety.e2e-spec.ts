@@ -192,7 +192,7 @@ describe('saving a result that another person may have changed', () => {
     const rc = freshCase();
     const body = { status: 'ok', lastResultId: null, clientKey: 'key-closed-0001' };
     const first = expectBody<SavedRunCaseDTO>(await put(anna, rc.id, body), 200);
-    expectBody(await lead.patch(`${P}/plans/${plan.id}`, { status: 'completed' }), 200);
+    expectBody(await lead.post(`${P}/plans/${plan.id}/complete`), 200);
     expect(expectBody<SavedRunCaseDTO>(await put(anna, rc.id, body), 200).savedResultId).toBe(
       first.savedResultId,
     );
