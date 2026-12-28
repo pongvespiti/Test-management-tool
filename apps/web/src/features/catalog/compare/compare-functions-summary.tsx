@@ -9,16 +9,22 @@ import { pathTexts } from './compare-functions-texts';
 export function CompareFunctionsSummary({
   comparisons,
   path,
+  withServer,
 }: {
   comparisons: SpecComparisons;
   path: CatalogControlPath;
+  /** The table has server features too, which these lines do not count. */
+  withServer: boolean;
 }) {
   const t = useT();
   return (
     <div className="flex flex-col gap-1.5 px-5 py-4 text-sm">
       <p>
         <Counts comparison={comparisons[path]} />{' '}
-        <span className="text-muted-foreground">{pathTexts(t)[path].counted}</span>
+        <span className="text-muted-foreground">
+          {pathTexts(t)[path].counted}
+          {withServer && ` ${t('Server features are not in this count.')}`}
+        </span>
       </p>
       <p>
         <span>{t('App and Remote together:')}</span> <Counts comparison={comparisons.both} />

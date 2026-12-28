@@ -35,6 +35,12 @@ describe('routes', () => {
     expect(routes.catalogCompareFunctions({ models: [3, 7] })).toBe(
       '/catalog/compare/functions?models=3%2C7',
     );
+    expect(routes.catalogCompareFunctions({ models: [3], version: 8 })).toBe(
+      '/catalog/compare/functions?models=3&version=8',
+    );
+    expect(routes.catalogCompareFunctions({ models: [3], version: null })).toBe(
+      '/catalog/compare/functions?models=3',
+    );
   });
 
   it('keeps the login back-link except for the start page', () => {

@@ -209,6 +209,7 @@ export function MatrixCard({ data, support, versions, lists }: MatrixProps) {
           selected={selection.selected}
           hidden={selection.hidden}
           maxCompare={limits?.maxCompareModels}
+          versionId={version?.id ?? null}
           onSetAppSupport={canEdit ? appPlan.open : undefined}
           onSetServerFeature={canEditServer ? serverPlan.open : undefined}
           onEdit={canEdit ? () => setEditing(true) : undefined}

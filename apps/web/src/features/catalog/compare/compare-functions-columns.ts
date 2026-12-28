@@ -31,6 +31,9 @@ export interface DrawnColumn {
   index: number;
 }
 
+/** The place of a column among those that are compared, from 0. */
+export const placeOfColumn = ({ index }: DrawnColumn) => index - FIRST_INDEX;
+
 /**
  * Which compared columns are drawn, and the pins of the table. A group has no limit, and hundreds
  * of columns times all functions would make every switch slow.

@@ -17,6 +17,7 @@ export function MatrixSelectionBar({
   selected,
   hidden,
   maxCompare,
+  versionId,
   onSetAppSupport,
   onSetServerFeature,
   onEdit,
@@ -27,6 +28,8 @@ export function MatrixSelectionBar({
   hidden: number;
   /** Most models one page compares, from `/options`. */
   maxCompare: number | undefined;
+  /** The app version the server columns look at; Compare functions starts with it. */
+  versionId: number | null;
   /** This and `onEdit`: undefined = the person cannot edit the catalog. */
   onSetAppSupport?: () => void;
   onEdit?: () => void;
@@ -37,7 +40,7 @@ export function MatrixSelectionBar({
   const t = useT();
   return (
     <ModelSelectionBar count={selected.length} hidden={hidden} onClear={onClear}>
-      <CompareButton selected={selected} max={maxCompare} />
+      <CompareButton selected={selected} max={maxCompare} versionId={versionId} />
       {onSetAppSupport && (
         <SetAppSupportButton variant="outline" count={selected.length} onClick={onSetAppSupport} />
       )}
@@ -62,9 +65,11 @@ export function MatrixSelectionBar({
 function CompareButton({
   selected,
   max,
+  versionId,
 }: {
   selected: readonly CatalogMatrixModelDTO[];
   max: number | undefined;
+  versionId: number | null;
 }) {
   const t = useT();
   const reasonId = useId();
@@ -77,7 +82,12 @@ function CompareButton({
   if (max !== undefined && selected.length >= MIN_COMPARED && selected.length <= max)
     return (
       <Button size="sm" variant="outline" asChild>
-        <Link href={routes.catalogCompareFunctions({ models: selected.map((m) => m.id) })}>
+        <Link
+          href={routes.catalogCompareFunctions({
+            models: selected.map((m) => m.id),
+            version: versionId,
+          })}
+        >
           {content}
         </Link>
       </Button>

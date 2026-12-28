@@ -7,6 +7,7 @@ import {
   type CatalogFunctionRefDTO,
   type CatalogSpecComparison,
 } from '@tmt/shared';
+import type { ReactNode } from 'react';
 import {
   Table,
   TableBody,
@@ -17,7 +18,6 @@ import {
 } from '@/components/ui/table';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { FunctionName } from '../function-name';
 import { SpecValueText } from '../spec-value';
 import {
   COMPARISON,
@@ -28,17 +28,19 @@ import {
 } from './compare-functions-columns';
 import { CompareFunctionsHeading } from './compare-functions-heading';
 import type { ComparedColumn } from './compare-functions-model';
-import { CompareWord } from './compare-word';
+import { CompareRow } from './compare-row';
+import type { ComparedServer } from './compare-server-model';
+import { CompareServerRows } from './compare-server-rows';
 
 /** Column headings are names and IDs here, not the short capitals of a list. */
 const HEAD =
   'h-auto border-b py-3.5 align-top [&:not([scope=row])]:text-sm [&:not([scope=row])]:tracking-normal [&:not([scope=row])]:text-foreground [&:not([scope=row])]:normal-case';
-const CELL = 'border-b py-3.5';
+const GROUP = cn(HEAD, 'py-2.5');
 
 /**
  * One row per function with the value of every unit or model and what the comparison says. The
- * headings, the function names and the comparison stay in place while the rest scrolls. The lines
- * belong to the cells: those of a row would stay behind when the headings stick.
+ * headings, the function names and the comparison stay in place while the rest scrolls. The server
+ * features are the last group.
  */
 export function CompareFunctionsTable({
   label,
@@ -46,19 +48,33 @@ export function CompareFunctionsTable({
   groups,
   comparison,
   path,
+  server,
+  all,
+  noDifferences,
+  onVersion,
 }: {
   label: string;
   columns: readonly ComparedColumn[];
   groups: readonly CatalogFunctionGroup<CatalogFunctionRefDTO>[];
   comparison: CatalogSpecComparison;
   path: CatalogControlPath;
+  /** Null = no server feature is in use. */
+  server: ComparedServer | null;
+  /** Every server feature, not only the differences. */
+  all: boolean;
+  /** In place of the functions, over the server features. */
+  noDifferences: ReactNode;
+  onVersion: (versionId: number) => void;
 }) {
   const t = useT();
   const { attach, onFocus, pins, drawn, count, minWidth } = useCompareColumns(columns);
+  const layout = { drawn, pins, count };
   return (
     <Table
       ref={attach}
       stickyHead
+      // `cqw` is the visible part of the table.
+      containerClassName="@container"
       aria-label={label}
       aria-colcount={count}
       onFocus={onFocus}
@@ -103,39 +119,42 @@ export function CompareFunctionsTable({
       {groups.map((group) => (
         <TableBody key={group.groupName}>
           <TableRow className="bg-muted hover:bg-muted">
-            <TableHead scope="rowgroup" colSpan={drawn.length + 2} className={cn(HEAD, 'py-2.5')}>
+            <TableHead scope="rowgroup" colSpan={drawn.length + 2} className={GROUP}>
               {/* Stays in view while the table scrolls sideways. */}
               <span className="sticky left-5 ml-1 inline-block">{group.groupName}</span>
             </TableHead>
           </TableRow>
           {group.functions.map((fn) => (
-            <TableRow key={fn.id} className="bg-card">
-              <TableHead
-                scope="row"
-                {...pins.cell(FUNCTION, cn(CELL, 'pl-5 font-medium whitespace-normal'))}
-              >
-                <FunctionName fn={fn} />
-              </TableHead>
-              {drawn.map((d) =>
-                d.column ? (
-                  <TableCell
-                    key={d.id}
-                    aria-colindex={d.index}
-                    {...pins.cell(d.id, cn(CELL, 'border-l'))}
-                  >
-                    <SpecValueText value={catalogSpecValue(d.column.specs, fn.id, path)} />
-                  </TableCell>
-                ) : (
-                  <td key={d.id} aria-hidden className="border-b" />
-                ),
+            <CompareRow
+              key={fn.id}
+              fn={fn}
+              layout={layout}
+              word={comparison.states.get(fn.id)!}
+              value={(column) => (
+                <SpecValueText value={catalogSpecValue(column.specs, fn.id, path)} />
               )}
-              <TableCell aria-colindex={count} {...pins.cell(COMPARISON, cn(CELL, 'border-l'))}>
-                <CompareWord word={comparison.states.get(fn.id)!} strong />
-              </TableCell>
-            </TableRow>
+            />
           ))}
         </TableBody>
       ))}
+      {noDifferences && (
+        <TableBody>
+          <TableRow className="bg-card hover:bg-card">
+            <TableCell colSpan={drawn.length + 2} className="p-0 whitespace-normal">
+              <div className="sticky left-0 w-[100cqw] max-w-full">{noDifferences}</div>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      )}
+      {server && (
+        <CompareServerRows
+          server={server}
+          layout={layout}
+          all={all}
+          headClass={GROUP}
+          onVersion={onVersion}
+        />
+      )}
     </Table>
   );
 }

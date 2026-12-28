@@ -201,6 +201,16 @@ export const TH_CATALOG_SERVER: Readonly<Record<string, string>> = {
   '{name}, for a part of the classes or markets': '{name} (เปิดบางคลาสหรือบางตลาด)',
   'Will be on|server': 'จะเปิด',
 
+  // Compare functions
+  'No difference in {features}:': 'ไม่ต่างกันทั้ง {features}:',
+  'on|compare': 'เปิด',
+  'off|compare': 'ปิด',
+  'not on in {version}|compare': 'ยังไม่เปิดใน {version}',
+  'not on in every version|compare': 'ไม่ได้เปิดในทุกเวอร์ชัน',
+  'in part ({value})|compare': 'เปิดบางส่วน ({value})',
+  'On: {value}|server': 'เปิด: {value}',
+  'Server features are not in this count.': 'ไม่รวมฟีเจอร์ฝั่งเซิร์ฟเวอร์',
+
   // One feature for several models
   'Set server feature': 'ตั้งฟีเจอร์ฝั่งเซิร์ฟเวอร์',
   'At most {max} classes can be saved at once. The ticked models have {n}.':

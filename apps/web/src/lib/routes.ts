@@ -56,9 +56,18 @@ export const routes = {
   catalogAppSupport: '/catalog/app-support',
   /** Compare SW/EEPROM: units by indoor SW number, or only what `q` finds. */
   catalogCompare: (query?: { q?: string }) => `/catalog/compare${toQueryString({ q: query?.q })}`,
-  /** Compare functions of the units with one indoor SW number, or of chosen models. */
-  catalogCompareFunctions: (of?: { sw: string } | { models: readonly Id[] }) => {
-    const query = of && ('sw' in of ? { sw: of.sw } : { models: of.models.join(',') });
+  /**
+   * Compare functions of the units with one indoor SW number, or of chosen models; `version` = the
+   * app version for the server features.
+   */
+  catalogCompareFunctions: (
+    of?: { sw: string } | { models: readonly Id[]; version?: Id | null },
+  ) => {
+    const query =
+      of &&
+      ('sw' in of
+        ? { sw: of.sw }
+        : { models: of.models.join(','), version: of.version ?? undefined });
     return `/catalog/compare/functions${toQueryString(query)}`;
   },
   /** Import the model workbook: Upload, Check, Done. */

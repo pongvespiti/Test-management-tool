@@ -183,6 +183,15 @@ export function serverSummaryText({ state }: ServerSummary, t: TFunction): strin
   }
 }
 
+/** The same without the version part, beside a version that is named already: "On", "TH only". */
+export function serverStateText(summary: ServerSummary, t: TFunction): string {
+  const { state } = summary;
+  return serverSummaryText(
+    { ...summary, state: 'version' in state ? { ...state, version: null } : state },
+    t,
+  );
+}
+
 /** One class (in one market): "Will be on in 1.1.8". */
 export function serverCellText(
   cell: ServerCell,

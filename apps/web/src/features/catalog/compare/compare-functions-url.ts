@@ -21,7 +21,10 @@ export function useCompareFunctionsUrl() {
     path: params.get('path'),
     /** All functions, not only the differences. */
     all: params.get('show') === ALL,
+    /** The app version of the server features; the page knows which there are. */
+    versionId: idsOf(params.get('version'))[0] ?? null,
     setPath: (path: CatalogControlPath) => patch({ path }),
+    setVersion: (versionId: number) => patch({ version: String(versionId) }),
     setAll: (all: boolean) => patch({ show: all ? ALL : null }),
   };
 }

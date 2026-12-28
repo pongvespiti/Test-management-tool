@@ -14,6 +14,7 @@ export const TH_NOUNS: Readonly<Record<string, string>> = {
   run: 'รอบทดสอบ',
   'test run': 'รอบทดสอบ',
   function: 'ฟังก์ชัน',
+  feature: 'ฟีเจอร์',
   model: 'รุ่น',
   class: 'คลาส',
   unit: 'เครื่อง',

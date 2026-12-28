@@ -1,13 +1,20 @@
 'use client';
 
-import type { CatalogControlPath, CatalogFunctionMatrixDTO } from '@tmt/shared';
+import type {
+  AppVersionDTO,
+  CatalogControlPath,
+  CatalogFunctionMatrixDTO,
+  CatalogServerSupportDTO,
+} from '@tmt/shared';
 import { useMemo } from 'react';
 import { QueryState } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
+import { useAppVersions } from '@/services/app-versions';
 import { useCatalogFunctionMatrix } from '@/services/catalog-functions';
+import { useServerSupport } from '@/services/catalog-server';
 import { useOptions } from '@/services/options';
 import { CompareFunctionsCard } from './compare-functions-card';
 import { TooFewToCompare } from './compare-functions-empty';
@@ -15,25 +22,30 @@ import { MIN_COMPARED, modelColumns, unitColumns } from './compare-functions-mod
 import { useCompareFunctionsUrl } from './compare-functions-url';
 
 /**
- * Route `/catalog/compare/functions`: the declared spec side by side, of the units with one indoor
+ * Route `/catalog/compare/functions`: the declared spec and the server features side by side, of the units with one indoor
  * SW number (`?sw=`) or of models ticked in Function support (`?models=`).
  */
 export function CompareFunctionsPage() {
   const matrix = useCatalogFunctionMatrix();
+  const support = useServerSupport();
+  const versions = useAppVersions();
   const options = useOptions();
   const { sw } = useCompareFunctionsUrl();
-  if (matrix.data && options.data)
+  if (matrix.data && support.data && versions.data && options.data)
     return (
       <Compared
         data={matrix.data}
+        support={support.data}
+        versions={versions.data}
         paths={options.data.values.catalogControlPaths}
         max={options.data.limits.catalog.maxCompareModels}
       />
     );
+  const loading = [matrix, support, versions, options].find((query) => !query.data) ?? matrix;
   return (
     <>
       <CompareFunctionsHeader sw={sw} />
-      <QueryState query={matrix.data ? options : matrix}>{null}</QueryState>
+      <QueryState query={loading}>{null}</QueryState>
     </>
   );
 }
@@ -58,10 +70,14 @@ function CompareFunctionsHeader({ sw, subtitle }: { sw: string; subtitle?: strin
 
 function Compared({
   data: { models, functions },
+  support,
+  versions,
   paths,
   max,
 }: {
   data: CatalogFunctionMatrixDTO;
+  support: CatalogServerSupportDTO;
+  versions: readonly AppVersionDTO[];
   paths: readonly CatalogControlPath[];
   max: number;
 }) {
@@ -103,6 +119,8 @@ function Compared({
         functions={functions}
         columns={columns}
         paths={paths}
+        support={support}
+        versions={versions}
         state={state}
         notes={notes}
       />

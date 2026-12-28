@@ -93,6 +93,24 @@ beforeEach(() => {
 afterEach(() => window.localStorage.clear());
 
 describe('server columns of Function support', () => {
+  it('take the chosen app version along to Compare functions', async () => {
+    window.sessionStorage.setItem('tmt:matrixSelection:1', '7,8');
+    open({ query: '?version=8' });
+    expect(await screen.findByRole('link', { name: 'Compare functions' })).toHaveAttribute(
+      'href',
+      '/catalog/compare/functions?models=7%2C8&version=8',
+    );
+  });
+
+  it('leave a retired app version of the address out of the link to Compare functions', async () => {
+    window.sessionStorage.setItem('tmt:matrixSelection:1', '7,8');
+    open({ query: '?version=9' });
+    expect(await screen.findByRole('link', { name: 'Compare functions' })).toHaveAttribute(
+      'href',
+      '/catalog/compare/functions?models=7%2C8',
+    );
+  });
+
   it('show a short text, and everything in the name of the cell', async () => {
     open();
     await table();

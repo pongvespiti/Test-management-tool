@@ -22,6 +22,9 @@ import { useT } from '@/lib/i18n';
 import { SERVER_TONES } from '@/lib/status';
 import { notReleasedText, serverCellText, serverSummaryText } from './server-texts';
 
+/** On for a part of the classes, or of the markets. */
+export const SERVER_PART_ICONS = { some_classes: CircleDotDashed, some_markets: MapPin };
+
 interface Face {
   tone: ServerTone | 'off';
   Icon: LucideIcon;
@@ -32,9 +35,8 @@ function summaryFace({ state, tone }: ServerSummary): Face {
     case 'on':
       return { tone, Icon: tone === 'live' ? CircleCheck : CalendarClock };
     case 'some_classes':
-      return { tone, Icon: CircleDotDashed };
     case 'some_markets':
-      return { tone, Icon: MapPin };
+      return { tone, Icon: SERVER_PART_ICONS[state.kind] };
     case 'off':
       return { tone: 'off', Icon: PowerOff };
     case 'not_recorded':

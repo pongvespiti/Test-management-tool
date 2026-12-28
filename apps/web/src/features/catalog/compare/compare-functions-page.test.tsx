@@ -32,7 +32,12 @@ function open(
   openUrl(`/catalog/compare/functions${query}`);
   const options = testOptions();
   if (max) options.limits.catalog.maxCompareModels = max;
-  mockApi({ 'GET /options': options, 'GET /catalog/function-matrix': { functions, models } });
+  mockApi({
+    'GET /options': options,
+    'GET /catalog/function-matrix': { functions, models },
+    'GET /catalog/server-support': { features: [], models: [] },
+    'GET /app-versions': [],
+  });
   const view = renderWithProviders(<CompareFunctionsPage />);
   /** Draws the page with the address it has now. */
   const follow = () => {
