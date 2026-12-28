@@ -62,7 +62,7 @@ export function RunPicker({ disabled }: { disabled: boolean }) {
   const pageSize = useOptions().data?.paging.listDefaultPageSize;
   const runs = useProjectRuns(
     projectId ?? 0,
-    { q: q || undefined, page: 1, pageSize },
+    { q: q || undefined, page: 1, pageSize, order: 'newest' },
     { enabled: projectId !== null && pageSize !== undefined },
   );
   // Only of this project and this search: the runs of the last one stay until the next are there.

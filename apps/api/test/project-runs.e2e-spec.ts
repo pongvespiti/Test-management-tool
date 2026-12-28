@@ -105,6 +105,11 @@ describe('GET /projects/:id/runs', () => {
     expect((await list()).items[0]!.code).toBe('A2');
   });
 
+  it('lists the run created last first with order=newest, whatever was changed since', async () => {
+    // A2 was changed by the test before, so it leads the default order.
+    expect((await list('?order=newest')).items.map((r) => r.code)).toEqual(['B1', 'A2', 'A1']);
+  });
+
   it('pages the list', async () => {
     const first = await list('?pageSize=2');
     expect(first).toMatchObject({ total: 3, page: 1, pageSize: 2 });

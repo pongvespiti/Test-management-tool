@@ -93,6 +93,8 @@ export const listProjectRunsQuerySchema = paginationSchema
      * group starts. Omitted: most recently changed first.
      */
     group: z.enum(['topic']).optional(),
+    /** `newest`: the run created last first, for picking a run. Ignored with `group`. */
+    order: z.enum(['newest']).optional(),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, {
     message: '`from` must not be after `to`',

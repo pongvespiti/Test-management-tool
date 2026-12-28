@@ -83,7 +83,7 @@ export class RunsService {
     );
   }
 
-  /** One page of the runs of every plan of the project, most recently changed first. */
+  /** One page of the runs of every plan of the project, most recently changed first (or created last). */
   async listForProject(projectId: number, q: ListProjectRunsQuery): Promise<Paged<RunDTO>> {
     const db = this.prisma.db;
     const where = projectRunsWhere(projectId, q);
@@ -118,7 +118,7 @@ export class RunsService {
       rows = await db.testRun.findMany({
         where,
         include: { plan: true },
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ [q.order === 'newest' ? 'createdAt' : 'updatedAt']: 'desc' }, { id: 'desc' }],
         ...window,
       });
     }

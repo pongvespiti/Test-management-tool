@@ -278,6 +278,10 @@ describe('the dialog of a tester', () => {
     await user.click(await screen.findByRole('option', { name: /DEMO2/ }));
     await user.click(await within(dialog).findByRole('combobox', { name: /Read in run/ }));
     expect(await screen.findByRole('option', { name: /RUN-7/ })).toBeInTheDocument();
+    // Newest first, not the run somebody touched last.
+    expect(calls.find((c: ApiCall) => c.path === '/projects/4/runs')!.query.get('order')).toBe(
+      'newest',
+    );
     // The server searches: the list is a page of all runs.
     await user.type(screen.getByPlaceholderText('Search runs…'), '55');
     await waitFor(() =>

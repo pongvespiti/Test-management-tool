@@ -60,6 +60,8 @@ export interface RunListParams {
   pageSize?: number;
   /** `topic`: the list in the order of the groups of `GET …/runs/groups`. */
   group?: 'topic';
+  /** `newest`: the run created last first. Omitted: most recently changed first. */
+  order?: 'newest';
 }
 
 /** Rows per request when the whole filtered run list is read (the API's largest page). */
@@ -112,6 +114,7 @@ export function useProjectRuns(
         page: params.page,
         pageSize: params.pageSize,
         group: params.group,
+        order: params.order,
       }),
     placeholderData: keepPreviousData,
     enabled,
