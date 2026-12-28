@@ -12,6 +12,9 @@ import {
   type CatalogInUseDetails,
   type CatalogMergeChoicesDetails,
   type CatalogPeriodOverlapDetails,
+  type CatalogServerFeatureTakenDetails,
+  type CatalogServerRefusedDetails,
+  type CatalogStaleServerValueDTO,
   type CatalogSetLabel,
   type CatalogSetLabelDetails,
   type CatalogSizeTakenDetails,
@@ -36,7 +39,9 @@ export const BAD_CATALOG_SIZE = 'BAD_CATALOG_SIZE';
 export const BAD_CATALOG_FUNCTION = 'BAD_CATALOG_FUNCTION';
 
 export const modelNotFound = () => notFound('Model', CATALOG_NOT_FOUND.model);
-export const classNotFound = () => notFound('Class', CATALOG_NOT_FOUND.class);
+/** `details`: of a save of server values, all that is unknown. */
+export const classNotFound = (details?: CatalogServerRefusedDetails) =>
+  notFound('Class', CATALOG_NOT_FOUND.class, details);
 export const sizeNotFound = () => notFound('Size', CATALOG_NOT_FOUND.size);
 
 export const setNotFound = () => notFound('SW/EEPROM set', CATALOG_NOT_FOUND.set);
@@ -84,8 +89,8 @@ export const modelCellsChanged = (modelCells: CatalogStaleModelCellDTO[]) => {
   } satisfies CatalogChangedDetails);
 };
 
-export const modelRetired = (code: string) =>
-  unprocessable(CATALOG_ERRORS.modelRetired, `Model ${code} is retired: restore it first`);
+export const modelRetired = (code: string, details?: CatalogServerRefusedDetails) =>
+  unprocessable(CATALOG_ERRORS.modelRetired, `Model ${code} is retired: restore it first`, details);
 
 export const functionNotFound = () => notFound('Function', CATALOG_NOT_FOUND.function);
 
@@ -151,10 +156,11 @@ export const setNotReviewed = () =>
     'The change points of these IDs were never reviewed: there is nothing to edit',
   );
 
-export const classRetired = (code: string) =>
+export const classRetired = (code: string, details?: CatalogServerRefusedDetails) =>
   unprocessable(
     CATALOG_ERRORS.classRetired,
     `Class ${code} or its model is retired: restore it first`,
+    details,
   );
 
 export const nothingToCorrect = () =>
@@ -184,8 +190,8 @@ export const importDecisions = (details: CatalogImportDecisionsDetails) =>
 export const versionNotFound = () => notFound('App version', CATALOG_ERRORS.versionNotFound);
 
 /** A version id in a body that does not exist. */
-export const badAppVersion = () =>
-  unprocessable(CATALOG_ERRORS.badAppVersion, 'The chosen app version does not exist');
+export const badAppVersion = (details?: CatalogServerRefusedDetails) =>
+  unprocessable(CATALOG_ERRORS.badAppVersion, 'The chosen app version does not exist', details);
 
 /** `details`: the version that has the key of the name. */
 export const versionTaken = (details: CatalogVersionTakenDetails) =>
@@ -207,12 +213,16 @@ export const versionSupported = (name: string, models: AppVersionModelRefDTO[]) 
 export const versionInUse = (name: string, details: AppVersionInUseDetails) =>
   conflict(
     CATALOG_ERRORS.inUse,
-    `Version ${name} is used by ${details.models.length} model(s) and ${details.releases} release(s): it cannot be deleted`,
+    `Version ${name} is used by ${details.models.length} model(s), the server features of ${details.serverModels.length} model(s) and ${details.releases} release(s): it cannot be deleted`,
     details,
   );
 
-export const versionRetired = (name: string) =>
-  unprocessable(CATALOG_ERRORS.versionRetired, `Version ${name} is retired: restore it first`);
+export const versionRetired = (name: string, details?: CatalogServerRefusedDetails) =>
+  unprocessable(
+    CATALOG_ERRORS.versionRetired,
+    `Version ${name} is retired: restore it first`,
+    details,
+  );
 
 export const versionReleased = (name: string) =>
   unprocessable(
@@ -239,5 +249,38 @@ export const appSupportChanged = (appSupports: CatalogStaleAppSupportDTO[]) => {
     changedBy: newest.changedBy,
     changedAt: newest.changedAt,
     appSupports,
+  } satisfies CatalogChangedDetails);
+};
+
+export const serverFeatureNotFound = (details?: CatalogServerRefusedDetails) =>
+  notFound('Server feature', CATALOG_ERRORS.serverFeatureNotFound, details);
+
+export const serverFeatureTaken = (details: CatalogServerFeatureTakenDetails) =>
+  conflict(
+    CATALOG_ERRORS.serverFeatureTaken,
+    details.retired
+      ? `Server feature ${details.name} exists already and is retired: restore it instead`
+      : `Server feature ${details.name} exists already`,
+    details,
+  );
+
+export const serverFeatureRetired = (name: string, details?: CatalogServerRefusedDetails) =>
+  unprocessable(
+    CATALOG_ERRORS.serverFeatureRetired,
+    `Server feature ${name} is retired: restore it first`,
+    details,
+  );
+
+/** `what`: the classes with the market, e.g. "ACU25X in TW". */
+export const serverMarketUnknown = (what: string, details: CatalogServerRefusedDetails) =>
+  unprocessable(CATALOG_ERRORS.serverMarket, `Not a market of the model: ${what}`, details);
+
+/** A save of server values; who and when = those of the newest of the stale values. */
+export const serverValuesChanged = (serverValues: CatalogStaleServerValueDTO[]) => {
+  const newest = serverValues.reduce((a, b) => (b.changedAt > a.changedAt ? b : a));
+  return conflict(CATALOG_ERRORS.changed, 'Someone else changed this record first', {
+    changedBy: newest.changedBy,
+    changedAt: newest.changedAt,
+    serverValues,
   } satisfies CatalogChangedDetails);
 };

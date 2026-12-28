@@ -61,6 +61,31 @@ export function appSupportSubject({ id, code }: Pick<CatalogModel, 'id' | 'code'
   return { entityType: 'app_support', entityId: id, modelId: id, modelCode: code, classId: null };
 }
 
+/** A row of a server feature; its values name the feature themselves (`featureName`). */
+export function serverFeatureSubject({ id }: { id: number }): CatalogSubject {
+  return {
+    entityType: 'server_feature',
+    entityId: id,
+    modelId: null,
+    modelCode: null,
+    classId: null,
+  };
+}
+
+/** One value of a server feature: the record is named by the feature, also after it was cleared. */
+export function serverValueSubject(
+  featureId: number,
+  { id, modelId, model }: Pick<CatalogClass, 'id' | 'modelId'> & { model: { code: string } },
+): CatalogSubject {
+  return {
+    entityType: 'server_value',
+    entityId: featureId,
+    modelId,
+    modelCode: model.code,
+    classId: id,
+  };
+}
+
 export function functionValues({
   name,
   nameTh,

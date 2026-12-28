@@ -98,10 +98,10 @@ export async function loadSize(db: Db, id: number): Promise<SizeRow> {
 }
 
 /*
- * Locks. Every change takes them in this order: codes, sets, functions, app versions, then models,
- * classes, sizes; several rows of a table in the order of their ids. The row of a model also
- * protects its classes, its spec values and its app support, so a rename, a delete, a new set, a
- * spec save and an app support save never cross.
+ * Locks. Every change takes them in this order: codes, sets, functions, server features, app
+ * versions, then models, classes, sizes; several rows of a table in the order of their ids. The row
+ * of a model also protects its classes, its spec values, its app support and its server values, so a
+ * rename, a delete, a new set and a save of any of those never cross.
  */
 
 /**
@@ -148,15 +148,24 @@ export async function lockFunctions(tx: Tx): Promise<void> {
 }
 
 /**
- * For every write of an app version, of an app support and of a release that names a version, so a
+ * For every write of a server feature and of its values, so a feature cannot be retired or deleted
+ * while somebody saves a value for it, and names and order stay unique.
+ */
+export async function lockServerFeatures(tx: Tx): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_server_features'))`;
+}
+
+/**
+ * For every write of an app version, of an app support, of a server value and of a release that names a
+ * version, so a
  * version cannot be retired, deleted or un-released while somebody picks it.
  */
 export async function lockAppVersions(tx: Tx): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalog_app_versions'))`;
 }
 
-/** Locks classes with their models and reads them by id; one that is gone is left out. */
-export async function lockClasses(tx: Tx, ids: readonly number[]): Promise<ClassOfModelRow[]> {
+/** Locks classes with their models, both by id; one that is gone is left out. */
+export async function lockClassRows(tx: Tx, ids: readonly number[]): Promise<void> {
   const list = Prisma.join([...ids]);
   await tx.$queryRaw`
     SELECT id FROM catalog_models
@@ -164,6 +173,11 @@ export async function lockClasses(tx: Tx, ids: readonly number[]): Promise<Class
     ORDER BY id FOR UPDATE`;
   await tx.$queryRaw`
     SELECT id FROM catalog_classes WHERE id IN (${list}) ORDER BY id FOR UPDATE`;
+}
+
+/** Locks classes with their models and reads them by id. */
+export async function lockClasses(tx: Tx, ids: readonly number[]): Promise<ClassOfModelRow[]> {
+  await lockClassRows(tx, ids);
   return tx.catalogClass.findMany({
     where: { id: { in: [...ids] } },
     include: CLASS_OF_MODEL_INCLUDE,

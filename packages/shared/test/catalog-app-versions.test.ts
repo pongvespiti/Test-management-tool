@@ -128,9 +128,27 @@ describe('the reason of an edit', () => {
 describe('deleting a version', () => {
   it('is possible only when nothing uses it', () => {
     expect(appVersionInUseDetails([], 0)).toBeNull();
-    expect(appVersionInUseDetails([gone], 0)).toEqual({ count: 1, models: [gone], releases: 0 });
-    expect(appVersionInUseDetails([], 2)).toEqual({ count: 2, models: [], releases: 2 });
+    expect(appVersionInUseDetails([gone], 0)).toEqual({
+      count: 1,
+      models: [gone],
+      serverModels: [],
+      releases: 0,
+    });
+    expect(appVersionInUseDetails([], 2)).toEqual({
+      count: 2,
+      models: [],
+      serverModels: [],
+      releases: 2,
+    });
     expect(appVersionInUseDetails([model, gone], 1)?.count).toBe(3);
+    // A model that is in both lists counts once.
+    expect(appVersionInUseDetails([model], 1, [model, gone])).toEqual({
+      count: 3,
+      models: [model],
+      serverModels: [model, gone],
+      releases: 1,
+    });
+    expect(appVersionInUseDetails([], 0, [gone])?.count).toBe(1);
   });
 });
 

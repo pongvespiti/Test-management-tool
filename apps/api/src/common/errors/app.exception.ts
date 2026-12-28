@@ -22,8 +22,8 @@ export const unauthorized = (message = 'Please sign in', code = 'UNAUTHENTICATED
   new AppException(401, code, message);
 export const forbidden = (message = 'You do not have permission to do this', code = 'FORBIDDEN') =>
   new AppException(403, code, message);
-export const notFound = (what = 'Resource', code = 'NOT_FOUND') =>
-  new AppException(404, code, `${what} not found`);
+export const notFound = (what = 'Resource', code = 'NOT_FOUND', details?: unknown) =>
+  new AppException(404, code, `${what} not found`, details);
 export const conflict = (code: string, message: string, details?: unknown) =>
   new AppException(409, code, message, details);
 export const unprocessable = (code: string, message: string, details?: unknown) =>

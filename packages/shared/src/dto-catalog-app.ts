@@ -22,6 +22,8 @@ export interface AppVersionDTO extends AppVersionRefDTO {
   supportedModels: number;
   /** Models in use that are planned for it. */
   plannedModels: number;
+  /** Models in use with a server value that starts in it, also one of a retired class. */
+  serverModels: number;
   /** Releases of all projects that test it. */
   releases: number;
   /** Anything uses it, retired models included: it cannot be deleted. */
@@ -64,9 +66,15 @@ export interface CatalogVersionSupportedDetails {
   models: AppVersionModelRefDTO[];
 }
 
-/** `details` of 409 `CATALOG_IN_USE` of a version; releases are a count only. */
+/**
+ * `details` of 409 `CATALOG_IN_USE` of a version, retired models included; releases are a count only.
+ * `count`: a model that is in both lists counts once.
+ */
 export interface AppVersionInUseDetails extends CatalogInUseDetails {
+  /** Supported since it or planned for it. */
   models: AppVersionModelRefDTO[];
+  /** With a server value that starts in it. */
+  serverModels: AppVersionModelRefDTO[];
   releases: number;
 }
 

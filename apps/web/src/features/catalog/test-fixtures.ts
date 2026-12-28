@@ -253,6 +253,7 @@ export const makeVersion = (
   retiredAt: null,
   supportedModels: 0,
   plannedModels: 0,
+  serverModels: 0,
   releases: 0,
   used: false,
   updatedAt: T0,

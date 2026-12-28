@@ -16,6 +16,10 @@ import { CatalogMatrixExportController } from './catalog-matrix-export.controlle
 import { CatalogMatrixExportService } from './catalog-matrix-export.service.js';
 import { CatalogModelsController } from './catalog-models.controller.js';
 import { CatalogModelsService } from './catalog-models.service.js';
+import { CatalogServerFeaturesController } from './catalog-server-features.controller.js';
+import { CatalogServerFeaturesService } from './catalog-server-features.service.js';
+import { CatalogServerValuesController } from './catalog-server-values.controller.js';
+import { CatalogServerValuesService } from './catalog-server-values.service.js';
 import { CatalogSetReviewsController } from './catalog-set-reviews.controller.js';
 import { CatalogSetReviewsService } from './catalog-set-reviews.service.js';
 import { CatalogSetsController } from './catalog-sets.controller.js';
@@ -28,7 +32,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
 /**
  * Product catalog: AC models, their classes, sizes and SW/EEPROM sets with their change points,
  * unit functions with the declared spec, their Excel import, the app versions with the app support
- * of each model, and the history of every change.
+ * of each model, the server features with their values, and the history of every change.
  */
 @Module({
   controllers: [
@@ -44,6 +48,8 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogHistoryController,
     AppVersionsController,
     AppSupportController,
+    CatalogServerFeaturesController,
+    CatalogServerValuesController,
   ],
   providers: [
     CatalogModelsService,
@@ -59,6 +65,8 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogHistoryService,
     AppVersionsService,
     AppSupportService,
+    CatalogServerFeaturesService,
+    CatalogServerValuesService,
   ],
 })
 export class CatalogModule {}

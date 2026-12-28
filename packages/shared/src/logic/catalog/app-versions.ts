@@ -102,12 +102,14 @@ export function appVersionEditNeedsReason(
 
 /**
  * What keeps a version from being deleted, else null. `models` = those supported since it or
- * planned for it, retired ones included.
+ * planned for it, `serverModels` = those with a server value that starts in it, retired ones included.
  */
 export function appVersionInUseDetails(
   models: readonly AppVersionModelRefDTO[],
   releases: number,
+  serverModels: readonly AppVersionModelRefDTO[] = [],
 ): AppVersionInUseDetails | null {
-  const count = models.length + releases;
-  return count === 0 ? null : { count, models: [...models], releases };
+  const count = new Set([...models, ...serverModels].map((m) => m.id)).size + releases;
+  if (count === 0) return null;
+  return { count, models: [...models], serverModels: [...serverModels], releases };
 }

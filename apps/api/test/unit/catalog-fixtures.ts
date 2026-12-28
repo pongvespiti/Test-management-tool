@@ -1,3 +1,8 @@
+import type {
+  ServerClassRow,
+  ServerFeatureRow,
+  ServerValueRow,
+} from '../../src/modules/catalog/catalog-server.queries.js';
 import type { CatalogConfiguration, CatalogModel, CatalogSpec } from '@tmt/database';
 import { jest } from '@jest/globals';
 import {
@@ -259,6 +264,7 @@ export function appVersionRow(
     updatedBy: BOB,
     sinceSupports: [],
     plannedSupports: [],
+    serverStarts: [],
     _count: { releases: 0 },
     ...overrides,
   };
@@ -291,4 +297,64 @@ export function supportModelRow(
   overrides: Partial<SupportModel> = {},
 ): SupportModel {
   return { id, code: `ACU**${id}`, retiredAt: null, createdAt: T0, appSupport, ...overrides };
+}
+
+/** Server feature `F<id>` in use at place `id`, without a value; changed by Bob. */
+export function serverFeatureRow(
+  id: number,
+  overrides: Partial<ServerFeatureRow> = {},
+): ServerFeatureRow {
+  return {
+    id,
+    name: `F${id}`,
+    nameTh: null,
+    nameKey: `f${id}`,
+    sortOrder: id,
+    retiredAt: null,
+    ...AUDIT,
+    updatedBy: BOB,
+    values: [],
+    ...overrides,
+  };
+}
+
+/** Class `size` of ACU**X (its id is its size), as a save of server values reads it. */
+export function serverClassRow(
+  size: number,
+  {
+    model,
+    ...overrides
+  }: Partial<Omit<ServerClassRow, 'model'>> & {
+    model?: Partial<ServerClassRow['model']>;
+  } = {},
+): ServerClassRow {
+  return {
+    id: size,
+    modelId: 1,
+    code: `ACU${size}X`,
+    retiredAt: null,
+    createdAt: AUDIT.createdAt,
+    size: { size },
+    model: { code: 'ACU**X', markets: ['TH', 'TW'], retiredAt: null, ...model },
+    ...overrides,
+  };
+}
+
+/** A value of class `classId`: on in every version, changed by Bob. */
+export function serverValueRow(
+  classId: number,
+  overrides: Partial<ServerValueRow> = {},
+): ServerValueRow {
+  return {
+    id: classId * 100,
+    classId,
+    featureId: 1,
+    market: '',
+    enabled: true,
+    fromVersionId: null,
+    ...AUDIT,
+    fromVersion: null,
+    updatedBy: BOB,
+    ...overrides,
+  };
 }

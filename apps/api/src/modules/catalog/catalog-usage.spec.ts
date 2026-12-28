@@ -1,16 +1,20 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  appVersionRow,
   catalogClassRow,
   catalogFunctionRow,
   catalogModelRow,
   catalogPeriodRow,
   catalogSizeRow,
+  serverFeatureRow,
 } from '../../../test/unit/catalog-fixtures.js';
 import {
   assertClassUnused,
   assertFunctionUnused,
   assertModelUnused,
+  assertServerFeatureUnused,
   assertSizeUnused,
+  assertVersionUnused,
 } from './catalog-usage.js';
 
 describe('what is in use', () => {
@@ -58,7 +62,46 @@ describe('what is in use', () => {
     );
   });
 
+  const ofModel = (id: number, retiredAt: Date | null = null) => ({
+    class: { model: { id, code: `M${id}`, retiredAt } },
+  });
+
+  it('counts the models with a value of a server feature, retired ones too', () => {
+    const values = [ofModel(1), ofModel(1), ofModel(2, new Date())];
+    expect(() => assertServerFeatureUnused(serverFeatureRow(1, { values }))).toThrow(
+      expect.objectContaining({
+        code: 'CATALOG_IN_USE',
+        message: 'Server feature F1 has a value in 2 model(s): retire it instead',
+        details: { count: 2 },
+      }),
+    );
+  });
+
+  it('names the models of an app version, one of both kinds counted once', () => {
+    const plannedSupports = [{ model: ofModel(1).class.model }];
+    const serverStarts = [ofModel(1), ofModel(1), ofModel(2, new Date())];
+    const one = { id: 1, code: 'M1', retired: false };
+    expect(() =>
+      assertVersionUnused(appVersionRow(8, '1.1.8', { plannedSupports, serverStarts })),
+    ).toThrow(
+      expect.objectContaining({
+        status: 409,
+        code: 'CATALOG_IN_USE',
+        message:
+          'Version 1.1.8 is used by 1 model(s), the server features of 2 model(s) and 0 release(s): it cannot be deleted',
+        details: {
+          count: 2,
+          models: [one],
+          serverModels: [one, { id: 2, code: 'M2', retired: true }],
+          releases: 0,
+        },
+      }),
+    );
+  });
+
   it('lets go what nothing uses', () => {
+    expect(() => assertServerFeatureUnused(serverFeatureRow(1))).not.toThrow();
+    expect(() => assertVersionUnused(appVersionRow(8, '1.1.8'))).not.toThrow();
     expect(() => assertSizeUnused(catalogSizeRow(25))).not.toThrow();
     expect(() => assertClassUnused(catalogClassRow(25))).not.toThrow();
     expect(() => assertFunctionUnused(catalogFunctionRow(1))).not.toThrow();

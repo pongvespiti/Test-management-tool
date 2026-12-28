@@ -28,18 +28,28 @@ export function toAppVersionRefDTO(v: AppVersion): AppVersionRefDTO {
   return { id: v.id, name, targetOn, releasedOn, retired: v.retiredAt !== null };
 }
 
+type ModelOfVersion = VersionRow['sinceSupports'][number]['model'];
+
+const toModelRef = ({ id, code, retiredAt }: ModelOfVersion): AppVersionModelRefDTO => ({
+  id,
+  code,
+  retired: retiredAt !== null,
+});
+
 /** The models of the app supports of a version, retired ones marked. */
-export function versionModels(supports: VersionRow['sinceSupports']): AppVersionModelRefDTO[] {
-  return supports.map(({ model: { id, code, retiredAt } }) => ({
-    id,
-    code,
-    retired: retiredAt !== null,
-  }));
+export const versionModels = (supports: VersionRow['sinceSupports']): AppVersionModelRefDTO[] =>
+  supports.map((s) => toModelRef(s.model));
+
+/** The models with a server value that starts in the version, each once. */
+export function versionServerModels(v: Pick<VersionRow, 'serverStarts'>): AppVersionModelRefDTO[] {
+  const models = new Map(v.serverStarts.map(({ class: { model } }) => [model.id, model]));
+  return [...models.values()].map(toModelRef);
 }
 
 export function toAppVersionDTO(v: VersionRow): AppVersionDTO {
   const supported = versionModels(v.sinceSupports);
   const planned = versionModels(v.plannedSupports);
+  const serverModels = versionServerModels(v);
   const releases = v._count.releases;
   return {
     ...toAppVersionRefDTO(v),
@@ -47,8 +57,9 @@ export function toAppVersionDTO(v: VersionRow): AppVersionDTO {
     retiredAt: iso(v.retiredAt),
     supportedModels: countInUse(supported),
     plannedModels: countInUse(planned),
+    serverModels: countInUse(serverModels),
     releases,
-    used: supported.length + planned.length + releases > 0,
+    used: supported.length + planned.length + serverModels.length + releases > 0,
     updatedAt: v.updatedAt.toISOString(),
   };
 }

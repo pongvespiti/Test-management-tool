@@ -54,5 +54,10 @@ export async function loadHistorySizes(
       if (size !== undefined) found.set(entityKey(s), size);
     }
   }
-  return (row) => row.class?.size.size ?? found.get(entityKey(row)) ?? null;
+  return (row) => {
+    // A server value has a copy of its own, so its text stays as it was.
+    const copied =
+      row.entityType === 'server_value' ? (sizeOf(row.after) ?? sizeOf(row.before)) : undefined;
+    return copied ?? row.class?.size.size ?? found.get(entityKey(row)) ?? null;
+  };
 }

@@ -1,7 +1,8 @@
 import { appVersionInUseDetails } from '@tmt/shared';
-import { versionModels } from './app-version.mapper.js';
+import { versionModels, versionServerModels } from './app-version.mapper.js';
 import type { VersionRow } from './app-version.queries.js';
 import type { FunctionRow } from './catalog-function.queries.js';
+import type { ServerFeatureRow } from './catalog-server.queries.js';
 import { inUse, versionInUse } from './catalog.errors.js';
 import type { ClassRow, ModelDetailRow, SizeRow } from './catalog.queries.js';
 
@@ -46,9 +47,18 @@ export function assertFunctionUnused({ name, specs, changePoints, _count }: Func
   }
 }
 
-/** An app version that a model, retired ones too, is supported since or planned for, or a release. */
+/** A server feature with a value of any class, also of a retired model or class. */
+export function assertServerFeatureUnused({ name, values }: ServerFeatureRow): void {
+  const count = new Set(values.map((v) => v.class.model.id)).size;
+  if (count > 0) throw inUse(`Server feature ${name} has a value in ${count} model(s)`, count);
+}
+
+/**
+ * An app version that a model, retired ones too, is supported since or planned for, that a server
+ * value starts in, or that a release tests.
+ */
 export function assertVersionUnused(v: VersionRow): void {
   const models = versionModels([...v.sinceSupports, ...v.plannedSupports]);
-  const details = appVersionInUseDetails(models, v._count.releases);
+  const details = appVersionInUseDetails(models, v._count.releases, versionServerModels(v));
   if (details) throw versionInUse(v.name, details);
 }

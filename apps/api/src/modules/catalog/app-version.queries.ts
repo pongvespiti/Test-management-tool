@@ -16,11 +16,19 @@ const MODELS_OF_VERSION = {
   orderBy: { model: { refNo: 'asc' } },
 } as const;
 
+/** The models of the server values that start in a version, one row per class. */
+const SERVER_MODELS_OF_VERSION = {
+  distinct: ['classId'],
+  select: { class: { select: { model: { select: { id: true, code: true, retiredAt: true } } } } },
+  orderBy: [{ class: { model: { refNo: 'asc' } } }, { classId: 'asc' }],
+} satisfies Prisma.AppVersion$serverStartsArgs;
+
 /** A version with all that uses it. */
 export const VERSION_INCLUDE = {
   updatedBy: USER,
   sinceSupports: MODELS_OF_VERSION,
   plannedSupports: MODELS_OF_VERSION,
+  serverStarts: SERVER_MODELS_OF_VERSION,
   _count: { select: { releases: true } },
 } satisfies Prisma.AppVersionInclude;
 

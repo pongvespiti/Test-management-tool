@@ -78,7 +78,8 @@ export interface CatalogStaleServerValueDTO {
 
 /**
  * `details` of the 404 and 422 answers of `PUT /catalog/server-enablements`: all that is refused for
- * the reason of the code.
+ * the reason of the code. Only the lists that apply are there; a 404 can have both unknown classes
+ * and unknown features (the code is that of the classes then).
  */
 export interface CatalogServerRefusedDetails {
   classIds?: number[];
