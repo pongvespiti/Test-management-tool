@@ -60,7 +60,7 @@ from the others.
 | `modules/requirements`                             | requirements table, Excel import, read-only Jira import/refresh, links to cases                                                       |
 | `modules/sessions`                                 | exploratory sessions: charter, time box, notes timeline, linked defects                                                               |
 | `modules/dashboard`                                | release overview, results per build, readiness, retest queue, topics, due runs, requirement coverage                                  |
-| `modules/topics`                                   | progress by topic → suite → run in a release (whole team or one person), handing suites to a person                                   |
+| `modules/topics`                                   | progress by topic → suite → run in a release (whole team or one person), runs still to hand out, handing a run to a person            |
 | `modules/my-work`                                  | cases waiting for the signed-in user and a day/week summary of their results                                                          |
 | `modules/notifications`                            | in-app notifications: assignment, calendar reminders (sweep), retest, changed requirement                                             |
 | `modules/devices`                                  | test device registry (units, phones, routers) with check-out / return                                                                 |

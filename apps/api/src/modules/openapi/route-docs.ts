@@ -897,7 +897,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Runs',
     summary: 'Progress by topic and suite of a release (whole team or one person)',
     notes:
-      'Runs of a release grouped by the topic of their suite. Without `userId` it is the whole team (managers and leads) and lists suites without a run; with `userId` only that person’s cases count (own list: any member, another person: managers and leads).',
+      'Runs of a release grouped by the topic of their suite. Without `userId` it is the whole team (managers and leads); with `userId` the runs the person tests or has a case in (own list: any member, another person: managers and leads; 422 BAD_USER for somebody who is no member and has no work in the project). `counts` / `total` are the person’s cases, `runCounts` / `runTotal` the whole run, and `state`, `dueDate` and `overdue` always follow the whole run. Managers and leads also get `openRuns` (runs of plans that are not completed, each counted once, for the whole release) and the suites without a run.',
     success: 200,
     response: 'TopicsDTO',
   },
@@ -905,7 +905,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Runs',
     summary: 'Give one run to a person',
     notes:
-      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of one run. Open to managers and leads (`assignTopics`). A run in a completed plan is refused (409 PLAN_LOCKED). Case-level assignments stay.',
+      'Sets the tester (null = none) and, when `dueDate` is sent, the due date of one run. Open to managers and leads (`assignTopics`). A run in a completed plan is refused (409 PLAN_LOCKED). Taking back a run nobody holds changes and logs nothing. Case-level assignments stay.',
     success: 200,
     response: 'AssignRunResultDTO',
   },
@@ -1128,7 +1128,9 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   },
   'GET /api/v1/projects/{projectId}/reports/workload': {
     tag: 'Reports',
-    summary: 'Run cases per effective assignee over open plans',
+    summary: 'Run cases per effective assignee, and runs held, over open plans',
+    notes:
+      'A person holds a run (`runs`) when they are its tester or a case in it is assigned to them: a run of two people counts for both, so the rows do not add up; the total is `openRuns` of the topics. `unfinishedRuns` have an untested case, whoever has it, or no case. The row without a user counts the runs without a tester.',
     success: 200,
     response: 'WorkloadRowDTO[]',
   },
