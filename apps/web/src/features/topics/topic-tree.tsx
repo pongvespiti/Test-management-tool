@@ -155,7 +155,11 @@ function TopicHeader({
       )}
       <TopicResults part={group} person={person} className="min-w-[110px] flex-1" />
       <TopicUntested part={group} person={person} className={UNTESTED_COLUMN} />
-      <div className={cn(LAST_COLUMN, 'flex flex-col gap-3')}>
+      {/* Two bars look the same to a screen reader; the lines before them say it in words. */}
+      <div
+        aria-hidden={person !== null || undefined}
+        className={cn(LAST_COLUMN, 'flex flex-col gap-3')}
+      >
         <StackedProgress counts={group.counts} height={6} />
         {person !== null && <StackedProgress counts={group.runCounts} height={6} />}
       </div>

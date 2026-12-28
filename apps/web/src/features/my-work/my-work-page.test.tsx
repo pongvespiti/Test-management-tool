@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import { emptyCounts, type MyWorkDTO } from '@tmt/shared';
 import {
+  apiError,
   followUrl,
   mockApi,
   openUrl,
@@ -353,6 +354,17 @@ describe('MyWorkPage', () => {
     expect(call.query.get('userId')).toBe('5');
     // Testers cannot pick another person.
     expect(screen.queryByLabelText('Person')).not.toBeInTheDocument();
+  });
+
+  it('offers a way out of a release that is not there', async () => {
+    openUrl('/projects/3/my-work?release=999');
+    mockApi({
+      'GET /projects/3/my-work': makeMyWork(),
+      'GET /projects/3/topics': () => apiError(422, 'BAD_RELEASE'),
+    });
+    const { user } = renderWithProviders(<MyWorkPage />, { project });
+    await user.click(await screen.findByRole('button', { name: 'Show the current release' }));
+    expect(urlParams()).toEqual({});
   });
 
   it('filters my topics by topic and sub-topic and keeps the choices in the URL', async () => {

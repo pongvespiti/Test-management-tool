@@ -65,6 +65,8 @@ describe('id helpers', () => {
     expect(toId('')).toBeNull();
     expect(toId('0')).toBeNull();
     expect(toId('1.5')).toBeNull();
+    // More than the database can hold: the API would refuse it.
+    expect(toId('99999999999')).toBeNull();
     expect(toId(null)).toBeNull();
     expect(fromId(12)).toBe('12');
     expect(fromId(null)).toBe('');

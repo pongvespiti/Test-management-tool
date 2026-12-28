@@ -1,3 +1,4 @@
+import { MAX_ID } from '@tmt/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { FieldValues, Resolver } from 'react-hook-form';
 import type { z } from 'zod';
@@ -85,11 +86,11 @@ export function formResolver<Input extends FieldValues, Output>(
   return zodResolver(schema, { error: formErrorMap }) as Resolver<Input, unknown, Output>;
 }
 
-/** Selects use string values; convert to a positive id or null. */
+/** Selects and links use text; convert to an id the API can take, or null. */
 export function toId(value: string | null | undefined): number | null {
   if (value === null || value === undefined || value === '') return null;
   const n = Number(value);
-  return Number.isInteger(n) && n > 0 ? n : null;
+  return Number.isInteger(n) && n > 0 && n <= MAX_ID ? n : null;
 }
 
 export function fromId(id: number | null | undefined): string {

@@ -13,6 +13,7 @@ export function useTopics(
   userId: number | null,
   /** Show one topic and / or one sub-topic (suite) only. */
   filter: { topic?: string | null; suiteId?: number | null } = {},
+  enabled = true,
 ) {
   const topic = filter.topic ?? null;
   const suiteId = filter.suiteId ?? null;
@@ -25,6 +26,7 @@ export function useTopics(
         topic: topic ?? undefined,
         suiteId: suiteId ?? undefined,
       }),
+    enabled,
     placeholderData: keepPreviousData,
     staleTime: 0,
     refetchOnMount: 'always',

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { CutText } from '@/components/common/cut-text';
 import { StackedProgress, testedSummary } from '@/components/common/stacked-progress';
 import { formatNumber, formatShortDate } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useT, type TFunction } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** Counts of a run, a suite or a topic: the person's own cases and all of them. */
@@ -13,6 +13,9 @@ export type TopicCounts = Pick<TopicRunDTO, 'counts' | 'total' | 'runCounts' | '
 
 /** Whose list it is: null = the whole team, `you` = one's own, `they` = somebody else's. */
 export type TopicPerson = 'you' | 'they' | null;
+
+const ownLabel = (person: 'you' | 'they', t: TFunction) =>
+  person === 'you' ? t('Your cases') : t('Their cases');
 
 /** Two lines, one per set of counts; the results and untested columns line up by it. */
 const LINES = 'flex min-w-0 flex-col gap-0.5 text-[12px] leading-4 text-muted-foreground';
@@ -79,20 +82,18 @@ export function TopicResults({
         className,
       )}
     >
-      <Line
-        counts={part.counts}
-        label={person === 'you' ? t('Your cases') : t('Their cases')}
-        bar={bar}
-      />
+      <Line counts={part.counts} label={ownLabel(person, t)} bar={bar} />
       <Line counts={part.runCounts} label={t('All cases')} bar={bar} />
     </span>
   );
 }
 
-function Untested({ count }: { count: number }) {
+function Untested({ count, label }: { count: number; label?: string }) {
   const t = useT();
   return (
     <span className={cn('whitespace-nowrap', count > 0 && 'font-semibold text-foreground')}>
+      {/* The results column beside it shows whose cases a line counts; said here for a screen reader. */}
+      {label && <span className="sr-only">{label}: </span>}
       {t('{count} untested', { count: formatNumber(count) })}
     </span>
   );
@@ -108,10 +109,14 @@ export function TopicUntested({
   person: TopicPerson;
   className?: string;
 }) {
+  const t = useT();
   return (
     <span className={cn(LINES, className)}>
-      <Untested count={part.counts.untested} />
-      {person !== null && <Untested count={part.runCounts.untested} />}
+      <Untested
+        count={part.counts.untested}
+        label={person === null ? undefined : ownLabel(person, t)}
+      />
+      {person !== null && <Untested count={part.runCounts.untested} label={t('All cases')} />}
     </span>
   );
 }

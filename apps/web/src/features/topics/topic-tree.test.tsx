@@ -108,6 +108,9 @@ describe('TopicTree', () => {
     );
     expect(within(runs).getByText('0 untested')).toBeInTheDocument();
     expect(within(runs).getByText('12 untested')).toBeInTheDocument();
+    // A screen reader hears whose cases a number counts.
+    const untested = within(runs).getByText('12 untested').parentElement!;
+    expect(untested).toHaveTextContent('Their cases: 0 untestedAll cases: 12 untested');
     // Their part is done, the run is not.
     expect(within(runs).getByText('In progress')).toBeInTheDocument();
     rerender(<TopicTree projectId={3} topics={topics} userId={5} own />);

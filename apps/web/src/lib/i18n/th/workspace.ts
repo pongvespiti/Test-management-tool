@@ -129,6 +129,7 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'This release is not in the project': 'ไม่พบรุ่นที่ปล่อยนี้ในโปรเจกต์',
   'It may have been deleted, or the link is from another project.':
     'อาจถูกลบไปแล้ว หรือลิงก์มาจากโปรเจกต์อื่น',
+  'This person has no runs in this release': 'คนนี้ไม่มีรอบทดสอบในรุ่นนี้',
   'This person has no work in this project': 'คนนี้ไม่มีงานในโปรเจกต์นี้',
   'They are not a member, and no run or case is given to them any more.':
     'ไม่ได้เป็นสมาชิก และไม่มีรอบทดสอบหรือเคสที่มอบให้แล้ว',

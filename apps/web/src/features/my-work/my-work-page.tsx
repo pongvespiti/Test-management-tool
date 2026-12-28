@@ -25,6 +25,7 @@ import { formatDuration } from '@/features/runs/time';
 import { Refreshing, SectionCard } from '@/features/reports/report-ui';
 import { useHiddenColumns } from '@/hooks/use-hidden-columns';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
+import { toId } from '@/lib/forms';
 import { useT } from '@/lib/i18n';
 import { useMyWork } from '@/services/my-work';
 import { copyText } from '@/lib/clipboard';
@@ -81,14 +82,11 @@ function MyWork() {
   const range: MyWorkRange = ranges?.find((r) => r === params.get('range')) ?? DEFAULT_RANGE;
   const dateParam = params.get('date');
   const date = dateParam && DATE_PARAM.test(dateParam) ? dateParam : null;
-  const userParam = Number(params.get('user'));
-  const userId = Number.isInteger(userParam) && userParam > 0 ? userParam : null;
-  const releaseParam = Number(params.get('release'));
-  const releaseId = Number.isInteger(releaseParam) && releaseParam > 0 ? releaseParam : null;
+  const userId = toId(params.get('user'));
+  const releaseId = toId(params.get('release'));
   const query = useMyWork(projectId, range, date, userId);
   const topic = params.get('topic')?.trim() || null;
-  const suiteParam = Number(params.get('suite'));
-  const suiteId = Number.isInteger(suiteParam) && suiteParam > 0 ? suiteParam : null;
+  const suiteId = toId(params.get('suite'));
   const pickTopicSuite = (next: TopicSuiteValue) =>
     setParams((prev) => {
       const out = new URLSearchParams(prev);

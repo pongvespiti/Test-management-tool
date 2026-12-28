@@ -5,6 +5,7 @@ import { ComboboxSelect } from '@/components/common/combobox-select';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { Refreshing, SectionCard } from '@/features/reports/report-ui';
+import { isReleaseGone, ReleaseGone } from '@/features/topics/release-gone';
 import { TopicTree } from '@/features/topics/topic-tree';
 import { TopicSuiteFilter, type TopicSuiteValue } from '@/features/topics/topic-suite-filter';
 import { useT } from '@/lib/i18n';
@@ -79,31 +80,35 @@ export function MyTopics({
       }
       flush
     >
-      <QueryState query={query}>
-        {data && (
-          <Refreshing active={query.isFetching}>
-            {data.topics.length === 0 && filtered ? (
-              <EmptyState
-                compact
-                icon={<Layers className="size-6" strokeWidth={1.6} />}
-                title={t('No topic matches the filter')}
-                description={t('Choose another topic or sub-topic, or clear the filter.')}
-              />
-            ) : data.topics.length === 0 ? (
-              <EmptyState
-                compact
-                icon={<Layers className="size-6" strokeWidth={1.6} />}
-                title={
-                  own ? t('No topic is handed to you in this release') : t('Nothing handed out')
-                }
-                description={t('A manager or a lead gives test runs to people on the Team page.')}
-              />
-            ) : (
-              <TopicTree projectId={projectId} topics={data.topics} userId={userId} own={own} />
-            )}
-          </Refreshing>
-        )}
-      </QueryState>
+      {isReleaseGone(query.error) ? (
+        <ReleaseGone onShowCurrent={() => onRelease(null)} />
+      ) : (
+        <QueryState query={query}>
+          {data && (
+            <Refreshing active={query.isFetching}>
+              {data.topics.length === 0 && filtered ? (
+                <EmptyState
+                  compact
+                  icon={<Layers className="size-6" strokeWidth={1.6} />}
+                  title={t('No topic matches the filter')}
+                  description={t('Choose another topic or sub-topic, or clear the filter.')}
+                />
+              ) : data.topics.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={<Layers className="size-6" strokeWidth={1.6} />}
+                  title={
+                    own ? t('No topic is handed to you in this release') : t('Nothing handed out')
+                  }
+                  description={t('A manager or a lead gives test runs to people on the Team page.')}
+                />
+              ) : (
+                <TopicTree projectId={projectId} topics={data.topics} userId={userId} own={own} />
+              )}
+            </Refreshing>
+          )}
+        </QueryState>
+      )}
     </SectionCard>
   );
 }

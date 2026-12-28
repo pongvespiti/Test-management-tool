@@ -216,6 +216,7 @@ describe('TeamPage', () => {
     expect(screen.getByRole('button', { name: /^Unassigned/ })).toHaveTextContent('Unassigned1');
     await user.click(within(list).getByRole('button', { name: 'Show them' }));
     expect(urlParams()).toEqual({ show: 'unassigned' });
+    expect(screen.getByRole('region', { name: 'Topics' }).parentElement).toHaveFocus();
     followUrl();
     rerender(<TeamPage />);
     await waitFor(() =>
@@ -244,6 +245,45 @@ describe('TeamPage', () => {
     });
     await user.click(await screen.findByRole('button', { name: 'Show the current release' }));
     expect(urlParams()).toEqual({});
+  });
+
+  it('opens the current release when the number in the link cannot be a release', async () => {
+    openUrl('/projects/3/team?release=99999999999&person=99999999999');
+    const api = stubs();
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    expect(await screen.findByRole('button', { name: 'Change release' })).toBeInTheDocument();
+    const [call] = api.find('GET', '/projects/3/topics');
+    expect([call!.query.get('releaseId'), call!.query.get('userId')]).toEqual([null, null]);
+  });
+
+  it('keeps the release and the numbers right when the person has no work here any more', async () => {
+    openUrl('/projects/3/team?person=77');
+    const api = stubs({
+      'GET /projects/3/topics': (req: { query: URLSearchParams }) =>
+        req.query.get('userId') ? apiError(422, 'BAD_USER') : makeTopics(),
+    });
+    const { user } = renderWithProviders(<TeamPage />, {
+      project: makeProject({ myRole: 'manager' }),
+    });
+    await screen.findByText('This person has no work in this project');
+    expect(await screen.findByRole('button', { name: 'Change release' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Unassigned/ })).toHaveTextContent('Unassigned1');
+    expect(screen.queryByText(/^\d+ topics? · /)).toBeNull();
+    // Load is that of the release shown, not of the whole project.
+    await waitFor(() =>
+      expect(api.find('GET', '/projects/3/reports/workload').at(-1)!.query.get('releaseId')).toBe(
+        '5',
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Show everyone' }));
+    expect(screen.getByRole('region', { name: 'Topics' }).parentElement).toHaveFocus();
+  });
+
+  it('says that the person, not the release, has no runs', async () => {
+    openUrl('/projects/3/team?person=5');
+    stubs({ 'GET /projects/3/topics': makeTopics({ user: workload[0]!.user, topics: [] }) });
+    renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'manager' }) });
+    expect(await screen.findByText('This person has no runs in this release')).toBeInTheDocument();
   });
 
   it('offers everyone when the person has no work here any more', async () => {
