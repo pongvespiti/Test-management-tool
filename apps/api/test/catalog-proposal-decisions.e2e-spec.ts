@@ -351,6 +351,17 @@ describe('what is refused', () => {
     expect((await c.reject(id)).status).toBe('rejected');
   });
 
+  it('a new set of a class whose model was retired meanwhile; a correction still passes', async () => {
+    const next = await c.send(cls, runId, newSet);
+    const wrong = await c.send(cls, runId, correction);
+    const { modelId } = await c.t.prisma.db.catalogClass.findUniqueOrThrow({
+      where: { id: cls.id },
+    });
+    await c.as.lead.post(`/catalog/models/${modelId}/retire`);
+    await expectRefused(c.t, await approving(next.id), 422, 'CATALOG_CLASS_RETIRED');
+    expect((await c.approve(wrong.id)).status).toBe('approved');
+  });
+
   it('a correction of a class without a set', async () => {
     const { id } = await c.send(empty, runId, newSet);
     const { id: wrongConfigurationId } = (await c.cls(cls)).currentSet!;

@@ -208,6 +208,13 @@ function ProposalTable({
     pressed.current = null;
     toggle.focus();
   };
+  // A decided request is not in the list any more when it closes: then the page gets the focus, and a
+  // row that comes back later does not take it.
+  useEffect(() => {
+    if (pressed.current?.opened === false)
+      document.querySelector('main')?.focus({ preventScroll: true });
+    pressed.current = null;
+  }, [proposalId]);
   const row = (proposal: CatalogProposalDTO, opened: boolean) => (
     <ProposalRow
       proposal={proposal}

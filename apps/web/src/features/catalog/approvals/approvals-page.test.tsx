@@ -518,6 +518,50 @@ describe('Model data approvals', () => {
       expect(toggle()).toHaveFocus();
     });
 
+    it('gives the focus to the page when the closed request is not in the list any more', async () => {
+      let items = [correction, newSet];
+      const { user, follow } = open({ api: { [LIST]: () => listOf(items) } });
+      await user.click(await button('Review the request for ACU60X'));
+      follow();
+      // Decided meanwhile: the list is read again without it.
+      items = [correction];
+      await user.click(await button(/^Decided/));
+      follow();
+      await user.click(await button(/^Waiting for approval/));
+      follow();
+      await user.click(await button('New SW/EEPROM set, ACU60X'));
+      follow();
+      expect(screen.queryByRole('link', { name: 'ACU60X' })).not.toBeInTheDocument();
+      expect(screen.getByRole('main')).toHaveFocus();
+      // The row comes back with another list: it does not pull the focus out of the search box.
+      items = [correction, newSet];
+      await user.type(screen.getByRole('textbox', { name: 'Search model or class code' }), 'ACU');
+      await waitFor(() => expect(urlParams()).toEqual({ q: 'ACU' }));
+      follow();
+      await rowOf('ACU60X');
+      expect(screen.getByRole('textbox', { name: 'Search model or class code' })).toHaveFocus();
+    });
+
+    it('says which label stands when Final was asked and Develop approved', async () => {
+      const set = makeSet({ id: 61, label: 'develop' });
+      const asDevelop = makeProposal({
+        ...approved,
+        label: 'final',
+        decision: {
+          ...approved.decision!,
+          approved: { ...approved.decision!.approved!, set },
+        },
+      });
+      open({
+        url: '/catalog/approvals?view=decided&proposal=23',
+        items: [asDevelop],
+        details: [makeProposalDetail(asDevelop)],
+      });
+      expect(
+        await screen.findByText('The request asked for Final, but the set is Develop.'),
+      ).toBeInTheDocument();
+    });
+
     it('says what a correction changes when the record was corrected after it was sent', async () => {
       const now = makeSet({ id: 51, swIndoor: 'SW-4999', eepromIndoor: 'EE-2261' });
       open({
