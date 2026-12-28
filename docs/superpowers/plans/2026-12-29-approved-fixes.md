@@ -9,7 +9,7 @@ No layout redesign in this batch.
   It ends where the next period starts. The current set, and what Compare groups by, do not change.
 - The shared rule `proposalEffect` decides; the "If you approve" text and the API follow it.
 - Cases: between two existing periods; same day; same IDs as a neighbour; next period with an unknown start.
-  Where the order cannot be known, keep refusing.
+  If the current set has no known start, a dated reading becomes the current set, as before (refusing would block ordinary approvals); where the order between closed periods cannot be known, refuse.
 
 ## 2. Safe saving of results (C1 to C4 of `specs/2026-12-27-test-runs-review/report.md`; rules in `redesign-2026-12/test-runs.md` 5.3, 5.4, 7)
 

@@ -31,6 +31,8 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 ## Resume here (2026-12-28)
 
+**Now building the redesigned run page** (`docs/mockups/drafts/redesign-2026-12/test-runs.md`; contract `docs/superpowers/plans/2026-12-29-run-page.md`, written by the first steps of the work), after a browser recheck of safe saving. Then Team, the Test runs list, Defect (retest counting waits for the owner), then the round 8 contract.
+
 **Product catalog round 7 is done (2026-12-28): built (7a, 7b, 7c, API and web), reviewed, checked in a browser, final gate green.** Contract: `docs/superpowers/plans/2026-12-28-catalog-round-7.md`; rules in `apps/api/CLAUDE.md`, `apps/web/CLAUDE.md` and `packages/shared/CLAUDE.md`; known limits and decisions in PENDING B29. A deploy needs `pnpm db:deploy` (`20261230000000_catalog_run_unit_values`, `20261230010000_catalog_run_units`).
 
 **The approved-fixes batch is done (2026-12-28)**, contract `docs/superpowers/plans/2026-12-29-approved-fixes.md`: (1) an approval of a SW/EEPROM reading older than the current set is saved as an earlier, closed period; (2) safe saving of results, C1 to C4, with the three security review findings of section 4; (3) the runs of a completed plan are not overdue (one rule, `isRunOverdue` in `packages/shared`). Known limits and interpretations are in PENDING B29 (part 1) and A38 (parts 2 and 3). A deploy needs `pnpm db:deploy` (`20261231000000_result_client_key`); new optional env `RESULT_RETRY_SECONDS` (default 15).
