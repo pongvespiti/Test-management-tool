@@ -3,6 +3,7 @@ const CSS = require('./test-run/style.cjs');
 const makeParts = require('./test-run/parts.cjs');
 const makeCompare = require('./test-run/compare.cjs');
 const makePhone = require('./test-run/phone.cjs');
+const more = require('./test-run/more.cjs');
 
 const okAll = (steps) => steps.map((s) => ({ ...s, status: 'ok' }));
 
@@ -67,8 +68,12 @@ module.exports = {
           }) +
           p.resultTabs() +
           p.resultFields({ actual: `${t('stepN', { n: 3 })} (NG): ${note}` }),
-        bar: p.bar({ suggested: 'ng' }),
-        css: `${SHORT}@media (max-width:1300px){.cb>*:first-child{margin-top:-248px}}`,
+        bar: p.bar({
+          suggested: 'ng',
+          key: 'Ctrl Enter', // a text field has the cursor: plain Enter goes to the next step there
+          left: `<span class="lefttext xs warn" style="margin-right:8px;line-height:1.3">${t('stepsLeft', { n: d.steps.length - 3 })}</span>`,
+        }),
+        css: `${SHORT}.sv{display:none}.svi{display:inline-flex}@media (max-width:1300px){.cb>*:first-child{margin-top:-248px}.bar2 .res kbd{display:none}}.bar2{gap:5px;padding:0 9px}`,
       });
     },
     unit: (ui, D) => {
@@ -92,7 +97,7 @@ module.exports = {
           title: t('conflictTitle', { who: p.name('tC'), code: 'UO-058' }),
           hint: t('conflictText'),
           width: 560,
-          body: `<div style="display:grid;grid-template-columns:auto auto 1fr;gap:12px 14px;align-items:start;border:1px solid var(--border);border-radius:10px;padding:14px">${line(t('resultNow'), ui.resultPill('ng'), `“${t('conflictNote')}”<br><span class="xs muted">${p.name('tC')} · 10:38</span>`)}${line(t('yourResult'), ui.resultPill('ok'), `<span class="muted">${t('noText')}</span>`)}</div><p class="xs muted" style="margin-top:10px">${t('replacedStays')}</p>`,
+          body: `<div style="display:grid;grid-template-columns:auto auto 1fr;gap:12px 14px;align-items:start;border:1px solid var(--border);border-radius:10px;padding:14px">${line(t('resultNow'), ui.resultPill('ng'), `“${t('conflictNote')}”<br><span class="xs muted">${p.name('tC')} · 10:38</span>`)}${line(t('yourResult'), ui.resultPill('ok'), `<span class="muted">${t('noText')}</span>`)}</div><p class="xs muted" style="margin-top:10px">${t('replacedStays', { who: p.name('tC') })}</p>`,
           footer: [
             ui.button(t('useMine')),
             ui.button(t('keepIt', { who: p.name('tC') }), { kind: 'primary focus' }),
@@ -131,7 +136,7 @@ module.exports = {
       return {
         bare: true,
         css: `${CSS}.main{padding:0;gap:0;background:var(--card)}.frame{border:0;border-radius:0;box-shadow:none}.work{--cols:360px 1fr}.fh{display:flex;align-items:center;gap:12px;height:46px;padding:0 14px;border-bottom:1px solid var(--border)}.fe{display:flex;align-items:center;gap:14px;height:42px;padding:0 14px;border-bottom:1px solid var(--border);background:var(--muted)}.two{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:16px;flex:1;min-height:0}.two>aside{border-left:1px solid var(--border);padding-left:16px;display:flex;flex-direction:column;gap:10px}.two>div{display:flex;flex-direction:column;gap:10px}.cb{padding-bottom:12px}.aside .tabs{flex-wrap:wrap}.tag{display:inline-flex}.bar2{border-radius:0}.two>aside .tabs>*{padding:9px 8px;font-size:13px}.sh{height:46px}.st{padding-top:11px;padding-bottom:11px}`,
-        body: `<main class="main"><header class="fh"><b class="mono">${p.run.code}</b><b class="cut">${x(p.run.scenario)}</b>${ui.releaseChip(p.run.release)}<span class="sm muted nw">Build ${p.run.build}</span><span class="sp"></span>${p.progress(200)}<span class="sp"></span><span class="draft">R2 · ${t('draft')}</span>${ui.button(t('leaveFocus'), { icon: 'Minimize2', size: 's', key: 'Esc' })}</header><div class="fe">${p.envLine()}<span class="sp"></span>${p.timeButton}${p.defectButton}</div><div class="frame"><div class="work"><section class="left">${p.list({ from: 46, open: 58 })}</section><section class="case">${p.positionRow(58, { focus: ui.button(t('hideList'), { icon: 'PanelLeftClose', size: 's' }) })}<div class="cb"><div class="two"><div>${p.caseHead(c, d)}${p.steps(okAll(d.steps), { advice: { tone: 'ok', text: t('allJudgedOk', { n: 5 }) } })}</div><aside>${ui.tabs([{ label: t('resultTab'), on: true }, { label: t('history'), count: 0 }, { label: t('otherRuns'), count: 1 }, { label: `${t('moreActions')} ▾` }])}${p.resultFields()}</aside></div></div></section></div>${p.bar({ suggested: 'ok' })}</div></main>`,
+        body: `<main class="main"><header class="fh"><b class="mono">${p.run.code}</b><b class="cut">${x(p.run.scenario)}</b>${ui.releaseChip(p.run.release)}<span class="sm muted nw">Build ${p.run.build}</span><span class="sp"></span>${p.progress(160)}<span class="wide sm nw"><b class="danger">${p.run.counts.ng} NG</b> · ${p.run.counts.blocked} ${t('blocked')} · ${t('passOf')} ${ui.pct(p.run.passRate)}</span><span class="sp"></span><span class="draft">R2 · ${t('draft')}</span>${ui.button(t('leaveFocus'), { icon: 'Minimize2', size: 's', key: 'Esc' })}</header><div class="fe">${p.envLine()}<span class="sp"></span>${p.timeButton}${p.defectButton}</div><div class="frame"><div class="work"><section class="left">${p.list({ from: 46, open: 58 })}</section><section class="case">${p.positionRow(58, { focus: ui.button(t('hideList'), { icon: 'PanelLeftClose', size: 's' }) })}<div class="cb"><div class="two"><div>${p.caseHead(c, d)}${p.steps(okAll(d.steps), { advice: { tone: 'ok', text: t('allJudgedOk', { n: 5 }) } })}</div><aside>${ui.tabs([{ label: t('resultTab'), on: true }, { label: t('history'), count: 0 }, { label: t('otherRuns'), count: 1 }, { label: `${t('moreActions')} ▾` }])}${p.resultFields()}</aside></div></div></section></div>${p.bar({ suggested: 'ok' })}</div></main>`,
       };
     },
     noresult: (ui, D) => {
@@ -178,6 +183,12 @@ module.exports = {
       return makeCompare(ui, D, p, (extra) => mainState(ui, D, extra));
     },
     phone: (ui, D) => makePhone(ui, D, makeParts(ui, D), CSS),
+    phoneUnsaved: (ui, D) => makePhone(ui, D, makeParts(ui, D), CSS, { unsaved: true }),
+    api: more.api,
+    text: more.text,
+    finished: more.finished,
+    viewer: more.viewer,
+    unitStates: more.unitStates,
   },
   shots: [
     { state: 'main', lang: 'th', width: 1440 },
@@ -190,5 +201,12 @@ module.exports = {
     })),
     { state: 'ng', lang: 'th', width: 1280 },
     { state: 'phone', lang: 'th', width: 390 },
+    { state: 'phoneUnsaved', lang: 'th', width: 390 },
+    ...['api', 'text', 'finished', 'viewer', 'unitStates'].map((state) => ({
+      state,
+      lang: 'th',
+      width: 1440,
+    })),
+    { state: 'api', lang: 'th', width: 1280 },
   ],
 };
