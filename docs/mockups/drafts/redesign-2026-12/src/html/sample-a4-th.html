@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>S0</title>
+    <link rel="stylesheet" href="../theme.css" />
+    <style>
+      :root {
+        --radius: 0.75rem;
+        --background: #f4f5f7;
+        --foreground: #1b1f2a;
+        --card: #ffffff;
+        --card-foreground: #1b1f2a;
+        --popover: #ffffff;
+        --popover-foreground: #1b1f2a;
+        --primary: #2552d9;
+        --primary-foreground: #ffffff;
+        --secondary: #eef0f4;
+        --secondary-foreground: #1b1f2a;
+        --muted: #f7f8fa;
+        --muted-foreground: #5b6272;
+        --accent: #eef2ff;
+        --accent-foreground: #243b9e;
+        --destructive: #c92a2a;
+        --destructive-foreground: #ffffff;
+        --success: #237032;
+        --warning: #b45309;
+        --border: #e6e8ed;
+        --input: #d5d9e0;
+        --divider: #eef0f3;
+        --ring: #2552d9;
+        --chart-1: #2552d9;
+        --chart-2: #40c057;
+        --chart-3: #c92a2a;
+        --chart-4: #f08c00;
+        --chart-5: #0c8599;
+        --sidebar: #fbfbfc;
+        --sidebar-end: #f4f5f7;
+        --sidebar-foreground: #1b1f2a;
+        --sidebar-primary: #2552d9;
+        --sidebar-primary-foreground: #ffffff;
+        --sidebar-accent: #ffffff;
+        --sidebar-accent-foreground: #2552d9;
+        --sidebar-border: #e6e8ed;
+        --sidebar-ring: #2552d9;
+      }
+      body {
+        background: #dfe2e8;
+        padding: 24px;
+        display: grid;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <article class="paper">
+      <h1 style="font-size: 18px; line-height: 26px">สรุปรุ่นที่ปล่อย 1.1.6</h1>
+      <p class="muted" style="margin-bottom: 14px">ตัวอย่างกระดาษ A4</p>
+      <span class="bar" style="height: 8px; width: 100%"
+        ><i style="flex: 973 0 0; background: #40c057"></i
+        ><i style="flex: 30 0 0; background: #0c8599"></i
+        ><i style="flex: 21 0 0; background: #c92a2a"></i
+        ><i style="flex: 4 0 0; background: #f08c00"></i
+        ><i style="flex: 4 0 0; background: #495057"></i
+        ><i style="flex: 20 0 0; background: #adb5bd"></i
+      ></span>
+      <div style="margin: 8px 0 16px">
+        <span class="legend"
+          ><span><span class="sq" style="background: #40c057"></span><b class="num">973</b>OK</span
+          ><span
+            ><span class="sq" style="background: #0c8599"></span><b class="num">30</b>OK w/
+            cond.</span
+          ><span><span class="sq" style="background: #c92a2a"></span><b class="num">21</b>NG</span
+          ><span
+            ><span class="sq" style="background: #f08c00"></span><b class="num">4</b>ถูกบล็อก</span
+          ><span><span class="sq" style="background: #495057"></span><b class="num">4</b>N/T</span
+          ><span
+            ><span class="sq" style="background: #adb5bd"></span><b class="num">20</b>N/A</span
+          ></span
+        >
+      </div>
+      <table style="">
+        <colgroup>
+          <col style="" />
+          <col style="" />
+          <col style="" />
+          <col style="" />
+          <col style="" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="">หัวข้อ</th>
+            <th class="right">รอบทดสอบ</th>
+            <th class="right">ทดสอบแล้ว</th>
+            <th class="right">NG</th>
+            <th class="right">อัตราผ่าน</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="">
+            <td>01 Unit operation test</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>70</b> / 70</span>
+            </td>
+            <td class="right num">3</td>
+            <td class="right num">95%</td>
+          </tr>
+          <tr class="">
+            <td>02 Modbus system test</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>126</b> / 126</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+          <tr class="">
+            <td>03 Adapter operation test</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>88</b> / 88</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+          <tr class="">
+            <td>04 Pairing and onboarding</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>106</b> / 106</span>
+            </td>
+            <td class="right num">10</td>
+            <td class="right num">89%</td>
+          </tr>
+          <tr class="">
+            <td>05 Schedules and timers</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>80</b> / 80</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+          <tr class="">
+            <td>06 Energy report</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>78</b> / 78</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+          <tr class="">
+            <td>07 Notifications</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>114</b> / 114</span>
+            </td>
+            <td class="right num">4</td>
+            <td class="right num">94%</td>
+          </tr>
+          <tr class="">
+            <td>08 User rights and sharing</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>82</b> / 82</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+          <tr class="">
+            <td>09 Offline behaviour</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>82</b> / 82</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+          <tr class="">
+            <td>10 OS compatibility</td>
+            <td class="right num">6</td>
+            <td class="right">
+              <span class="nw num"><b>82</b> / 82</span>
+            </td>
+            <td class="right num">4</td>
+            <td class="right num">93%</td>
+          </tr>
+          <tr class="">
+            <td>11 Cloud API</td>
+            <td class="right num">5</td>
+            <td class="right">
+              <span class="nw num"><b>66</b> / 66</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+          <tr class="">
+            <td>12 Smoke test</td>
+            <td class="right num">5</td>
+            <td class="right">
+              <span class="nw num"><b>78</b> / 78</span>
+            </td>
+            <td class="right num">0</td>
+            <td class="right num">100%</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="signs" style="margin-top: 18px">
+        <div>
+          <h6>ผู้จัดทำ</h6>
+          <div class="ink">Lead</div>
+          <p class="muted">Demo Lead · 28 ธ.ค. 2026</p>
+        </div>
+        <div>
+          <h6>ผู้ตรวจ</h6>
+          <div class="ink">Lead</div>
+          <p class="muted">Demo Lead · 28 ธ.ค. 2026</p>
+        </div>
+        <div>
+          <h6>ผู้อนุมัติ</h6>
+          <div class="ink"></div>
+          <p class="muted">ชื่อและวันที่</p>
+        </div>
+      </div>
+      <footer>
+        <span>Smart AC controller (demo)</span><span>พิมพ์เมื่อ 28 ธ.ค. 2026</span
+        ><span class="num">หน้า 1 / 1</span>
+      </footer>
+    </article>
+  </body>
+</html>
