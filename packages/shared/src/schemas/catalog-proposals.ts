@@ -15,7 +15,7 @@ import { idSchema, paginationSchema, queryBool } from './common';
 const updatedAt = z.iso.datetime();
 
 /** A reason that may be left out; a text without a letter is none. */
-const optionalReason = z
+export const optionalReasonSchema = z
   .union([
     z
       .string()
@@ -36,9 +36,9 @@ const whatChanges = {
   currentPeriodId: idSchema.nullable(),
 };
 
-const namesWrongSet = (v: { kind: string; wrongConfigurationId: number | null }) =>
+export const namesWrongSet = (v: { kind?: string; wrongConfigurationId: number | null }) =>
   (v.kind === 'id_correction') === (v.wrongConfigurationId !== null);
-const WRONG_SET = {
+export const WRONG_SET = {
   message: 'A correction names the wrong set, a new set does not',
   path: ['wrongConfigurationId'],
 };
@@ -57,7 +57,7 @@ export const createCatalogProposalSchema = z
 export type CreateCatalogProposalInput = z.infer<typeof createCatalogProposalSchema>;
 
 /** `POST /catalog/proposals/:id/withdraw`. */
-export const withdrawCatalogProposalSchema = z.object({ note: optionalReason });
+export const withdrawCatalogProposalSchema = z.object({ note: optionalReasonSchema });
 export type WithdrawCatalogProposalInput = z.infer<typeof withdrawCatalogProposalSchema>;
 
 /** `POST /catalog/proposals/:id/reject`. */
@@ -77,7 +77,7 @@ export const approveCatalogProposalSchema = z
       .max(MAX_CATALOG_CORRECTION_CLASSES)
       .refine((v) => new Set(v).size === v.length, { message: 'A class is chosen twice' })
       .default([]),
-    note: optionalReason,
+    note: optionalReasonSchema,
   })
   .refine(hasAnyCatalogId, NO_CATALOG_ID)
   .refine(namesWrongSet, WRONG_SET)

@@ -128,6 +128,11 @@ export const CATALOG_APP_NOT_SET = 'not_set';
 /** Most class codes named in `CatalogSetLabelDetails`. */
 export const CATALOG_SET_LABEL_CLASSES = 5;
 
+/** Runs a sentence names before "and 12 more". */
+export const RUN_UNIT_NAMED_RUNS = 3;
+/** Runs the question before a plan is completed lists before it only says how many more. */
+export const RUN_UNIT_CHECK_RUNS = 10;
+
 /** Most classes one correction of a set, or its change to Final, may name. */
 export const MAX_CATALOG_CORRECTION_CLASSES = 1000;
 
@@ -237,4 +242,16 @@ export const CATALOG_ERRORS = {
   setKnown: 'CATALOG_SET_KNOWN',
   /** 422: a class without a set has nothing to correct. */
   noSet: 'CATALOG_NO_SET',
+  /** 409: somebody else read a unit with these IDs too, so the sender cannot withdraw the request. */
+  proposalShared: 'CATALOG_PROPOSAL_SHARED',
+} as const;
+
+/** Stable error codes of the unit of a run; the shape of `details` is in `dto-run-unit.ts`. */
+export const RUN_UNIT_ERRORS = {
+  /** 409: the unit is no longer the one the person saw (`RunUnitChangedDetails`). */
+  changed: 'RUN_UNIT_CHANGED',
+  /** 422: the reading needs an answer (`RunUnitAnswerDetails`). */
+  answerRequired: 'RUN_UNIT_ANSWER_REQUIRED',
+  /** 422: the chosen set is not one of the class, or an ID that was read is not its ID. */
+  setDiffers: 'RUN_UNIT_SET_DIFFERS',
 } as const;

@@ -73,6 +73,7 @@ import type {
 import type { CatalogStaleServerValueDTO } from './dto-catalog-server';
 import type { CatalogImportRefDTO } from './dto-catalog-import';
 import type { CatalogProposalDTO, CatalogProposalRefDTO } from './dto-catalog-proposals';
+import type { CatalogRunRefDTO, CatalogUsedSetDTO } from './dto-run-unit';
 import type { CatalogRights } from './logic/catalog/rights';
 import type { TopicScope, TopicSummaryPart } from './logic/topic-summary';
 
@@ -2336,6 +2337,8 @@ export type CatalogChangePointCounts = Record<CatalogChangeDecision, number>;
 export interface CatalogPeriodSetDTO extends CatalogSetDTO {
   /** When the change points were reviewed; null = no review, and then there are none. */
   finalisedAt: string | null;
+  /** The calendar date of `finalisedAt` in the time zone of the reports. */
+  finalisedOn: string | null;
   changePointCounts: CatalogChangePointCounts;
 }
 
@@ -2442,9 +2445,11 @@ export interface CatalogClassDTO extends CatalogClassRefDTO {
   modelId: number;
   /** Newest first; the first one holds `currentSet` when its `validTo` is null. */
   periods: CatalogPeriodDTO[];
+  /** Sets that no period has any more, but a run of the class is linked to. They count as used. */
+  linkedSets: CatalogUsedSetDTO[];
   /** The requests that wait for a decision, oldest first. */
   waiting: CatalogProposalDTO[];
-  /** False: something uses it (a set, a request), so it can only be retired. */
+  /** False: something uses it (a set, a request, a run), so it can only be retired. */
   canDelete: boolean;
   createdAt: string;
   updatedBy: UserRef | null;
@@ -2475,8 +2480,13 @@ export interface CatalogSetClassDTO {
 export interface CatalogSetDetailDTO extends CatalogSetDTO {
   /** Classes that use it now. */
   currentClasses: CatalogSetClassDTO[];
-  /** Classes that used it and use another one now; none of `currentClasses` is repeated here. */
+  /**
+   * Classes that used it and use another one now, or of which only runs have it; none of
+   * `currentClasses` is repeated here.
+   */
   pastClasses: CatalogSetClassDTO[];
+  /** The runs linked to it, newest test first: a correction of their class moves them. */
+  runs: CatalogRunRefDTO[];
   /** When and by whom the change points were reviewed; null = no review (or the account is gone). */
   finalisedAt: string | null;
   finalisedBy: UserRef | null;
@@ -2676,8 +2686,8 @@ export interface CatalogSizeTakenDetails {
 /** `details` of 409 `CATALOG_IN_USE`. */
 export interface CatalogInUseDetails {
   /**
-   * A size: the models that use it. A model: its classes in use. A class: its periods and requests. A
-   * function: the spec values, workbook headers or change points it has.
+   * A size: the models that use it. A model: its classes in use. A class: its periods, requests and
+   * runs. A function: the spec values, workbook headers or change points it has.
    */
   count: number;
 }

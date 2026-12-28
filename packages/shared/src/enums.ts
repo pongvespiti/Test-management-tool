@@ -388,6 +388,35 @@ export type CatalogProposalStatus = (typeof CATALOG_PROPOSAL_STATUSES)[number];
 export const RUN_CONFIGURATION_SOURCES = ['at_test', 'copied'] as const;
 export type RunConfigurationSource = (typeof RUN_CONFIGURATION_SOURCES)[number];
 
+/** State of the unit of a run, in the order in which `runUnitState` looks for it. */
+export const RUN_UNIT_STATES = [
+  'not_recorded',
+  'unconfirmed',
+  'waiting',
+  'rejected',
+  'withdrawn',
+  'corrected_later',
+  'approved_other',
+  'approved',
+  'known',
+] as const;
+export type RunUnitState = (typeof RUN_UNIT_STATES)[number];
+
+/** What a reading still needs: which set fits, what happened, Develop or Final. */
+export const RUN_UNIT_ASKS = ['set', 'kind', 'label'] as const;
+export type RunUnitAsk = (typeof RUN_UNIT_ASKS)[number];
+
+/** Why the question before a plan is completed names a run; `label` = Develop or Final is open. */
+export const RUN_UNIT_CHECK_REASONS = [
+  'unconfirmed',
+  'waiting',
+  'rejected',
+  'withdrawn',
+  'label',
+  'not_recorded',
+] as const;
+export type RunUnitCheckReason = (typeof RUN_UNIT_CHECK_REASONS)[number];
+
 /** How a unit function is used. Always kept apart. */
 export const CATALOG_CONTROL_PATHS = ['app', 'remote'] as const;
 export type CatalogControlPath = (typeof CATALOG_CONTROL_PATHS)[number];

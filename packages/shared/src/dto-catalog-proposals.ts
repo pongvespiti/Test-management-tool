@@ -8,6 +8,7 @@ import type {
   Paged,
   UserRef,
 } from './dto';
+import type { CatalogRunRefDTO } from './dto-run-unit';
 import type {
   CatalogIdPlace,
   CatalogProposalKind,
@@ -95,6 +96,12 @@ export interface CatalogProposalDTO {
   /** The person sent it. */
   own: boolean;
   evidence: CatalogEvidenceDTO;
+  /** The runs whose reading belongs to the request: an approval links them. Oldest test first. */
+  runs: CatalogRunRefDTO[];
+  /** When the run of `evidence` was read again while the request waited; the request went on for `runs`. */
+  runLeftAt: string | null;
+  /** Of a correction: the run of `evidence` is linked to the wrong set and keeps the ID as it was read. */
+  runKeepsId: boolean;
   /** Null = it waits. */
   decision: CatalogProposalDecisionDTO | null;
   /** Send it back with Approve and Reject. */
@@ -134,8 +141,14 @@ export interface CatalogProposalDetailDTO extends CatalogProposalDTO {
    * one it was corrected to, else the current one. Null = the class has no set.
    */
   wrongSet: CatalogSetDTO | null;
-  /** The other classes that use or used `wrongSet`, by code. */
+  /** Sets that only runs of the class are linked to: no period has them. They count as used. */
+  linkedSets: CatalogSetDTO[];
+  /** The other classes that use or used `wrongSet`, also those of which only runs have it, by code. */
   otherClasses: CatalogSetClassDTO[];
+  /** The runs of every class that are linked to `wrongSet`, newest test first. */
+  wrongSetRuns: CatalogRunRefDTO[];
+  /** Somebody else read a unit with these IDs too: the sender cannot withdraw it. */
+  shared: boolean;
   /** The set that has the IDs of the query, else those of the request; null = it would be new. */
   existingSet: CatalogSetDTO | null;
 }
@@ -150,6 +163,8 @@ export interface CatalogProposalRefDTO {
   note: string | null;
   /** The reason of the decision or withdrawal. */
   decisionNote: string | null;
+  /** The run of `evidence` was read again before the decision: do not say "Read in" it. */
+  runLeft: boolean;
   evidence: CatalogEvidenceDTO;
 }
 

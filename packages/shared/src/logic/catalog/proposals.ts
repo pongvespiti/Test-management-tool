@@ -4,7 +4,8 @@
  * same function: what the person reads before the press is what happens.
  */
 import type { CatalogIds, CatalogSetClassDTO, CatalogSetDTO } from '../../dto';
-import type { CatalogProposalDTO, CatalogProposalPeriodDTO } from '../../dto-catalog-proposals';
+import type { CatalogProposalDetailDTO, CatalogProposalDTO } from '../../dto-catalog-proposals';
+import type { CatalogRunRefDTO } from '../../dto-run-unit';
 import {
   CATALOG_ID_PLACES,
   type CatalogIdPlace,
@@ -54,13 +55,15 @@ export function proposedStart(
   return testedOn !== null && testedOn <= today ? testedOn : sentOn;
 }
 
-type Periods = readonly CatalogProposalPeriodDTO[];
+/** What is recorded for the class: its periods, and the sets that only its runs still have. */
+export type ProposalRecord = Pick<CatalogProposalDetailDTO, 'periods' | 'linkedSets'>;
 
 const hasIds = (set: CatalogIds, ids: CatalogIds) => catalogIdsKey(set) === catalogIdsKey(ids);
 
-/** The set with these IDs that the class uses or used. */
-export const usedSetByIds = (periods: Periods, ids: CatalogIds): CatalogSetDTO | null =>
-  periods.find((p) => hasIds(p.set, ids))?.set ?? null;
+const usedSets = ({ periods, linkedSets }: ProposalRecord): CatalogSetDTO[] => [
+  ...periods.map((p) => p.set),
+  ...linkedSets,
+];
 
 export interface ProposalChoice {
   kind: CatalogProposalKind;
@@ -80,15 +83,16 @@ export type ProposalStep =
   | { step: 'refused'; problem: 'no_set' | 'wrong_set_gone' };
 
 export function proposalStep(
-  periods: Periods,
+  record: ProposalRecord,
   { kind, ids, wrongSetId }: ProposalChoice,
 ): ProposalStep {
-  const used = usedSetByIds(periods, ids);
+  const sets = usedSets(record);
+  const used = sets.find((set) => hasIds(set, ids));
   if (kind === 'new_configuration') {
     return used ? { step: 'nothing', set: used } : { step: 'record' };
   }
-  if (periods.length === 0) return { step: 'refused', problem: 'no_set' };
-  const wrong = periods.find((p) => p.set.id === wrongSetId)?.set;
+  if (sets.length === 0) return { step: 'refused', problem: 'no_set' };
+  const wrong = sets.find((set) => set.id === wrongSetId);
   if (!wrong)
     return used ? { step: 'nothing', set: used } : { step: 'refused', problem: 'wrong_set_gone' };
   return hasIds(wrong, ids) ? { step: 'nothing', set: wrong } : { step: 'correct', wrong };
@@ -104,6 +108,8 @@ export interface ProposalEffectInput extends ProposalChoice {
   /** The other classes that have the wrong set, and those of them to correct too. */
   otherClasses: readonly CatalogSetClassDTO[];
   classIds: readonly number[];
+  /** The runs linked to the wrong set, of the class and of `otherClasses`. */
+  wrongSetRuns: readonly CatalogRunRefDTO[];
   testedOn: string | null;
 }
 
@@ -134,21 +140,24 @@ export type ProposalEffect =
       /** Other classes with the wrong set: those that are corrected too, and those that keep it. */
       corrected: CatalogSetClassDTO[];
       kept: CatalogSetClassDTO[];
+      /** Runs that move to the right set, and those whose class is not corrected. */
+      movedRuns: CatalogRunRefDTO[];
+      keptRuns: CatalogRunRefDTO[];
     } & WithLabel);
 
-export function proposalEffect(periods: Periods, input: ProposalEffectInput): ProposalEffect {
+export function proposalEffect(record: ProposalRecord, input: ProposalEffectInput): ProposalEffect {
   const labelled = (label: CatalogSetLabel): WithLabel => ({
     label,
     labelStays: label !== input.label,
   });
-  const step = proposalStep(periods, input);
+  const step = proposalStep(record, input);
   switch (step.step) {
     case 'refused':
       return step;
     case 'nothing':
       return { ...step, ...labelled(step.set.label) };
     case 'record': {
-      const current = periods.find((p) => p.validTo === null) ?? null;
+      const current = record.periods.find((p) => p.validTo === null) ?? null;
       const sameStart = current !== null && current.validFrom === input.validFrom;
       const start = current?.validFrom ?? null;
       const isBefore = start !== null && input.testedOn !== null && input.testedOn < start;
@@ -163,10 +172,14 @@ export function proposalEffect(periods: Periods, input: ProposalEffectInput): Pr
     }
     case 'correct': {
       const isChosen = (c: CatalogSetClassDTO) => input.classIds.includes(c.id);
+      const keepsIt = (run: CatalogRunRefDTO) =>
+        input.otherClasses.some((c) => c.id === run.classId && !isChosen(c));
       return {
         ...step,
         corrected: input.otherClasses.filter(isChosen),
         kept: input.otherClasses.filter((c) => !isChosen(c)),
+        movedRuns: input.wrongSetRuns.filter((run) => !keepsIt(run)),
+        keptRuns: input.wrongSetRuns.filter(keepsIt),
         ...labelled(input.existingSet?.label ?? step.wrong.label),
       };
     }

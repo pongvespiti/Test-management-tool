@@ -15,6 +15,7 @@ import {
   withdrawCatalogProposalSchema,
   type CatalogIds,
   type CatalogProposalPeriodDTO,
+  type CatalogRunRefDTO,
   type CatalogSetClassDTO,
   type CatalogSetDTO,
   type CatalogSetLabel,
@@ -44,6 +45,20 @@ const PERIODS: CatalogProposalPeriodDTO[] = [
   { id: 12, set: NOW, validFrom: '2026-12-10', validTo: null },
   { id: 11, set: OLD, validFrom: null, validTo: '2026-12-10' },
 ];
+/** A set that a run still has, but no period: a newer set took its place on the same day. */
+const LINKED = set(3, ids('SW-4121', 'EE-2299'));
+const record = (periods = PERIODS, linkedSets: CatalogSetDTO[] = []) => ({ periods, linkedSets });
+const run = (runCode: string, classId: number): CatalogRunRefDTO => ({
+  evidenceNo: 'E-9',
+  runCode,
+  testedOn: null,
+  classId,
+  classCode: 'ACU50X',
+  setId: NOW.id,
+  label: 'final',
+  planCompleted: false,
+  place: null,
+});
 const cls = (id: number, code: string): CatalogSetClassDTO => ({
   id,
   code,
@@ -88,9 +103,9 @@ describe('proposedStart', () => {
 
 describe('proposalStep', () => {
   const isNew = (values: CatalogIds) =>
-    proposalStep(PERIODS, { kind: 'new_configuration', ids: values, wrongSetId: null });
+    proposalStep(record(), { kind: 'new_configuration', ids: values, wrongSetId: null });
   const correct = (values: CatalogIds, wrongSetId: number, periods = PERIODS) =>
-    proposalStep(periods, { kind: 'id_correction', ids: values, wrongSetId });
+    proposalStep(record(periods), { kind: 'id_correction', ids: values, wrongSetId });
 
   it('records a new set, unless the class uses or used it', () => {
     expect(isNew(OTHER)).toEqual({ step: 'record' });
@@ -114,9 +129,26 @@ describe('proposalStep', () => {
   });
 });
 
+describe('proposalStep with a set that only a run has', () => {
+  const step = (choice: Parameters<typeof proposalStep>[1], periods = PERIODS) =>
+    proposalStep(record(periods, [LINKED]), choice);
+
+  it('counts it as used', () => {
+    const isNew = { kind: 'new_configuration', wrongSetId: null } as const;
+    expect(step({ ...isNew, ids: LINKED })).toEqual({ step: 'nothing', set: LINKED });
+    expect(step({ ...isNew, ids: LINKED }, [])).toEqual({ step: 'nothing', set: LINKED });
+  });
+
+  it('corrects it, also when the class has no period', () => {
+    const choice = { kind: 'id_correction', ids: OTHER, wrongSetId: LINKED.id } as const;
+    expect(step(choice)).toEqual({ step: 'correct', wrong: LINKED });
+    expect(step(choice, [])).toEqual({ step: 'correct', wrong: LINKED });
+  });
+});
+
 describe('proposalEffect', () => {
   const effect = (more: Partial<ProposalEffectInput>, periods = PERIODS) =>
-    proposalEffect(periods, {
+    proposalEffect(record(periods), {
       kind: 'new_configuration',
       ids: OTHER,
       wrongSetId: null,
@@ -125,6 +157,7 @@ describe('proposalEffect', () => {
       existingSet: null,
       otherClasses: [],
       classIds: [],
+      wrongSetRuns: [],
       testedOn: '2026-12-18',
       ...more,
     });
@@ -177,8 +210,16 @@ describe('proposalEffect', () => {
       wrong: NOW,
       corrected: [otherClasses[1]],
       kept: [otherClasses[0]],
+      movedRuns: [],
+      keptRuns: [],
       label: 'final',
       labelStays: true,
+    });
+    const wrongSetRuns = [run('RUN-5', 1), run('RUN-6', 4), run('RUN-7', 5)];
+    const both = { otherClasses: [cls(4, 'ACU60X'), cls(5, 'ACU70X')], classIds: [5] };
+    expect(effect({ ...correction, ...both, wrongSetRuns })).toMatchObject({
+      movedRuns: [{ runCode: 'RUN-5' }, { runCode: 'RUN-7' }],
+      keptRuns: [{ runCode: 'RUN-6' }],
     });
     const existingSet = set(5, OTHER, 'develop');
     expect(effect({ ...correction, existingSet })).toMatchObject({ label: 'develop' });

@@ -31,6 +31,7 @@ import {
   queryBool,
   requiredLine,
 } from './common';
+import { runUnitSchema } from './run-unit';
 import { envKey } from '../logic/env-dimensions';
 import { HEX_COLOR } from '../logic/colors';
 import { libraryProblems } from '../logic/device-library';
@@ -151,6 +152,8 @@ export const createRunSchema = z.object({
   dueDate: optionalDate,
   /** Document number of the run's test report (from the company system; may be shared). */
   reportDocNo: optionalLine(60),
+  /** The unit that is tested; left out = none. */
+  unit: runUnitSchema.optional(),
   ...runCaseFilterFields,
 });
 export type CreateRunInput = z.infer<typeof createRunSchema>;
