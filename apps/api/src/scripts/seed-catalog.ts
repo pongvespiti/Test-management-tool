@@ -13,6 +13,7 @@ import { DEMO_MODELS, DEMO_SIZES, type DemoModel, type DemoSet } from './demo-ca
 import { seedAppSupport } from './seed-catalog-app-support.js';
 import { seedFunctionsAndSpecs } from './seed-catalog-functions.js';
 import { seedReviews } from './seed-catalog-reviews.js';
+import { seedServerFeatures } from './seed-catalog-server.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -142,11 +143,16 @@ async function seedModel(
 }
 
 /**
- * Demo models, functions and app versions of the product catalog, with their history. The catalog
- * belongs to no project, so one that holds any model, size, function or app version already is
- * left alone.
+ * Demo models, functions, app versions and server features of the product catalog, with their
+ * history. The catalog belongs to no project, so one that holds any model, size, function or app
+ * version already is left alone; the server features come with the migration and do not count.
  */
-export async function seedCatalog(prisma: PrismaService, userId: number): Promise<void> {
+export async function seedCatalog(
+  prisma: PrismaService,
+  userId: number,
+  /** Who set the values of the server features. */
+  serverTeamId = userId,
+): Promise<void> {
   await prisma.db.$transaction(async (tx) => {
     const counts = [
       await tx.catalogSize.count(),
@@ -160,5 +166,6 @@ export async function seedCatalog(prisma: PrismaService, userId: number): Promis
     await seedFunctionsAndSpecs(tx, userId);
     await seedReviews(tx, userId);
     await seedAppSupport(tx, userId);
+    await seedServerFeatures(tx, serverTeamId);
   });
 }

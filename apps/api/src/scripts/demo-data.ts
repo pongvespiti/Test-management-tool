@@ -677,6 +677,9 @@ export const DEMO_DEVICES = [
 /** Technician account of the demo: sees only the test stands. */
 export const DEMO_TECHNICIAN = { username: 'demo.tech', displayName: 'Demo Technician' };
 
+/** Server team account of the demo: edits the server features, in no project. */
+export const DEMO_SERVER_TEAM = { username: 'demo.server', displayName: 'Demo Server' };
+
 /**
  * Lab layout of the demo: zones with stands and the model installed on each (null = empty).
  * Neutral model names only.

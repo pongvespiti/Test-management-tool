@@ -73,7 +73,8 @@ runs with environments and results, defects (one reopened twice), requirements w
 exploratory sessions in each state, test devices (one in repair) and a shared summary view. Look at
 Reports (Summary, Schedule, Reopens, Compare, Traceability), Requirements, Exploratory and Devices.
 The lab's **Test stands** (shared by all projects) have two zones, two bookings and a request to the
-demo technician (`demo.tech`, who sees only the stands).
+demo technician (`demo.tech`, who sees only the stands) and a demo account of the server team (`demo.server`, who
+edits only the server features).
 
 ## Docker (one server)
 

@@ -49,6 +49,7 @@ import {
   DEMO_SUITES,
   DEMO_STAND_ZONES,
   DEMO_TEAMS,
+  DEMO_SERVER_TEAM,
   DEMO_TECHNICIAN,
   DEMO_USERS,
   DEMO_VIEWS,
@@ -113,16 +114,17 @@ async function ensureDemoUsers(
   return { ids, created };
 }
 
-/** The demo technician (created once, like the other demo accounts). */
-async function ensureDemoTechnician(prisma: PrismaService, password: string): Promise<number> {
-  const existing = await prisma.db.user.findUnique({
-    where: { username: DEMO_TECHNICIAN.username },
-  });
+/** A demo account outside the project (created once, like the other demo accounts). */
+async function ensureDemoAccount(
+  prisma: PrismaService,
+  password: string,
+  account: { username: string; displayName: string; isTechnician?: true; isServerTeam?: true },
+): Promise<number> {
+  const existing = await prisma.db.user.findUnique({ where: { username: account.username } });
   if (existing) return existing.id;
   const user = await prisma.db.user.create({
     data: {
-      ...DEMO_TECHNICIAN,
-      isTechnician: true,
+      ...account,
       passwordHash: await hashPassword(password),
       mustChangePassword: false,
     },
@@ -515,7 +517,14 @@ async function seed(app: NestExpressApplication): Promise<void> {
   }
   const password = configured || randomPassword();
   const users = await ensureDemoUsers(prisma, password);
-  const technicianId = await ensureDemoTechnician(prisma, password);
+  const technicianId = await ensureDemoAccount(prisma, password, {
+    ...DEMO_TECHNICIAN,
+    isTechnician: true,
+  });
+  const serverTeamId = await ensureDemoAccount(prisma, password, {
+    ...DEMO_SERVER_TEAM,
+    isServerTeam: true,
+  });
 
   // Creating a project and its member list are administrator actions: done with the services.
   const actor: AuthUser = {
@@ -554,7 +563,7 @@ async function seed(app: NestExpressApplication): Promise<void> {
     await seedProjectContent(call, project.id, testerId, leadId, users.ids);
     await backdateDemoDefects(prisma, project.id);
     await seedStands(app.get(StandsService), actor, call, project.id, technicianId);
-    await seedCatalog(prisma, leadId);
+    await seedCatalog(prisma, leadId, serverTeamId);
     await linkDemoRelease(prisma, project.id);
   } finally {
     await call('POST', '/auth/logout').catch(() => undefined);
@@ -562,7 +571,7 @@ async function seed(app: NestExpressApplication): Promise<void> {
 
   say(`Seeded project ${DEMO_PROJECT.key} — ${DEMO_PROJECT.name} (id ${project.id}).`);
   say(
-    `Demo accounts: ${DEMO_USERS.map((u) => `${u.username} (${u.role})`).join(', ')}, ${DEMO_TECHNICIAN.username} (technician)`,
+    `Demo accounts: ${DEMO_USERS.map((u) => `${u.username} (${u.role})`).join(', ')}, ${DEMO_TECHNICIAN.username} (technician), ${DEMO_SERVER_TEAM.username} (server team)`,
   );
   if (!users.created) say('The demo accounts already existed and keep their password.');
   else if (configured) say('Password of the demo accounts: the value of SEED_USER_PASSWORD.');

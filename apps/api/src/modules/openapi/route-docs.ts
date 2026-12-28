@@ -2090,11 +2090,72 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'CatalogModelDTO[]',
   },
+  'GET /api/v1/catalog/server-features': {
+    tag: 'Product catalog',
+    summary: 'Features that the server switches on, in order, retired ones included',
+    notes:
+      '`modelCount` counts the models in use with any value of the feature. `deletable` is false while any value names it, also one of a retired model or class.',
+    success: 200,
+    response: 'CatalogServerFeatureDTO[]',
+  },
+  'POST /api/v1/catalog/server-features': {
+    tag: 'Product catalog',
+    summary: 'Add a server feature',
+    notes:
+      'It goes to the end. 409 `CATALOG_SERVER_FEATURE_TAKEN` names the feature that has the name in any letter case, retired ones included.',
+    success: 201,
+    response: 'CatalogServerFeatureDTO',
+  },
+  'PATCH /api/v1/catalog/server-features/{featureId}': {
+    tag: 'Product catalog',
+    summary: 'Change the names of a server feature',
+    notes:
+      'Send the `updatedAt` you read: 409 `CATALOG_CHANGED` tells who saved first. A retired feature is restored before it is renamed.',
+    success: 200,
+    response: 'CatalogServerFeatureDTO',
+  },
+  'DELETE /api/v1/catalog/server-features/{featureId}': {
+    tag: 'Product catalog',
+    summary: 'Delete an unused server feature',
+    notes:
+      '409 `CATALOG_IN_USE` with the number of models while any value names it, also one of a retired model or class. The history stays.',
+    success: 204,
+    response: 'void',
+  },
+  'POST /api/v1/catalog/server-features/{featureId}/retire': {
+    tag: 'Product catalog',
+    summary: 'Retire a server feature',
+    notes: 'It leaves the pages and pick lists; its values stay and come back with Restore.',
+    success: 200,
+    response: 'CatalogServerFeatureDTO',
+  },
+  'POST /api/v1/catalog/server-features/{featureId}/restore': {
+    tag: 'Product catalog',
+    summary: 'Restore a retired server feature',
+    success: 200,
+    response: 'CatalogServerFeatureDTO',
+  },
+  'GET /api/v1/catalog/server-support': {
+    tag: 'Product catalog',
+    summary: 'For which classes and markets each server feature is on',
+    notes:
+      'The features in use, and for every model its stored values. No value = Not recorded, which is not Off. `market` empty = all markets; a value of one market wins over it. `version` null of a value that is on = in every version.',
+    success: 200,
+    response: 'CatalogServerSupportDTO',
+  },
+  'PUT /api/v1/catalog/server-enablements': {
+    tag: 'Product catalog',
+    summary: 'Set or clear values of server features',
+    notes:
+      'All or nothing; answers with the values of the classes named, of all features in use. `value` is `on` with `fromVersionId` (null = every version), `off` or `clear` (Not recorded; for one market: it follows the value for all markets). `updatedAt` is that of the value the person saw, null when it was Not recorded: 409 `CATALOG_CHANGED` with `details.serverValues` when one is another now. The 404 and 422 answers name all classes, features, versions or markets they refuse. A value that is the wanted one is left alone. At most `limits.catalog.maxServerChanges` changes.',
+    success: 200,
+    response: 'CatalogServerValueDTO[]',
+  },
   'GET /api/v1/app-versions': {
     tag: 'Product catalog',
     summary: 'Versions of the app, the oldest first, retired ones included',
     notes:
-      '`supportedModels` and `plannedModels` count models in use; `used` also counts retired models and releases.',
+      '`supportedModels`, `plannedModels` and `serverModels` (a server value starts in it) count models in use; `used` also counts retired models and releases.',
     success: 200,
     response: 'AppVersionDTO[]',
   },
@@ -2118,7 +2179,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Delete an unused app version',
     notes:
-      '409 `CATALOG_IN_USE` while a model is supported since it or planned for it, or a release tests it; `details` names the models and counts the releases. The history stays.',
+      '409 `CATALOG_IN_USE` while a model is supported since it or planned for it, a server value starts in it, or a release tests it; `details` names the models (`models`, `serverModels`) and counts the releases. The history stays.',
     success: 204,
     response: 'void',
   },
@@ -2139,7 +2200,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'History of the catalog, newest first',
     notes:
-      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. Change to Final, edited change points and Back to Develop (`entityType` `configuration`) have one row per class that uses or used the set, with its change points before and after. The rows saved together share an `operationId`. An app support (`entityType` `app_support`, `entityId` = the model id) has one row per changed model, with the status and a copy of the version before and after (null = Not set). An app version (`app_version`, no model) has one row per changed value, each with `versionName`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
+      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. Change to Final, edited change points and Back to Develop (`entityType` `configuration`) have one row per class that uses or used the set, with its change points before and after. The rows saved together share an `operationId`. An app support (`entityType` `app_support`, `entityId` = the model id) has one row per changed model, with the status and a copy of the version before and after (null = Not set). An app version (`app_version`, no model) has one row per changed value, each with `versionName`. A server value (`server_value`, `entityId` = the feature) has one row per class and market, with copies of the feature name, size, market, value and version; null before or after = Not recorded. A server feature (`server_feature`, no model) has one row per changed name, each with `featureName`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
     success: 200,
     response: 'CatalogHistoryEntryDTO[]',
   },

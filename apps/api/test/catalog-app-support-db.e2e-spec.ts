@@ -188,6 +188,7 @@ describe('demo app plan of the seed', () => {
       ['ACK**D', 'supported', '1.0'],
       ['ACL**C', 'not_planned', null],
       ['ACN**F', null, null],
+      ['ACP**G', null, null],
       ['ACQ**H', null, null],
       ['ACR**J', 'planned', '1.0'],
       ['ACU**X', 'planned', '1.1'],

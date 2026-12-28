@@ -86,6 +86,8 @@ export const DEMO_MODELS: readonly DemoModel[] = [
   },
   { code: 'ACR**J', markets: ['TW'], marketStatus: 'current', gen: 'Gen 3', sizes: [22, 35, 71] },
   { code: 'ACN**F', markets: ['TW'], marketStatus: 'new', gen: 'Gen 5', sizes: [35] },
+  // Listed before anybody knows its sizes.
+  { code: 'ACP**G', markets: ['TH'], marketStatus: 'new', gen: 'Gen 5', sizes: [] },
   {
     code: 'ACU**X',
     markets: ['TH', 'TW'],
@@ -220,7 +222,7 @@ const LIST_STARTED = 'Entered when the list was started.';
 
 /**
  * The plan of the demo models, each from its oldest change on. ACK**D was confirmed after 1.0 came
- * out, ACR**J still waits for that, ACU**X was moved twice; ACQ**H and ACN**F stay Not set.
+ * out, ACR**J still waits for that, ACU**X was moved twice; ACQ**H, ACN**F and ACP**G stay Not set.
  */
 export const DEMO_APP_SUPPORTS: readonly {
   code: string;
@@ -266,4 +268,137 @@ export const DEMO_APP_SUPPORTS: readonly {
       },
     ],
   },
+];
+
+/** The features of the migration; the seed adds one that is missing. */
+export const DEMO_SERVER_FEATURES = [
+  { name: 'Energy monitoring', nameTh: 'ดูการใช้พลังงาน' },
+  { name: 'Air card', nameTh: 'แอร์การ์ด' },
+  { name: 'GPS Interlock', nameTh: null },
+  { name: 'Service linkage', nameTh: 'เชื่อมต่อบริการ' },
+] as const;
+
+/** On in every version or from an app version, off, or cleared (Not recorded again). */
+export type DemoServerValue = 'every version' | `from ${string}` | 'off' | 'clear';
+
+/** One save of the server team: values of one feature for classes of one model. */
+export interface DemoServerSave {
+  code: string;
+  feature: (typeof DEMO_SERVER_FEATURES)[number]['name'];
+  days: number;
+  values: readonly {
+    /** Not given = every class. */
+    sizes?: readonly number[];
+    /** Not given = all markets. */
+    market?: string;
+    value: DemoServerValue;
+  }[];
+  reason?: string;
+}
+
+/**
+ * The server features of the demo models, each from its oldest save on. Together they show every
+ * state of the whole model; ACL**C has no value at all and ACP**G no class.
+ */
+export const DEMO_SERVER_SAVES: readonly DemoServerSave[] = [
+  // Three start versions.
+  {
+    code: 'ACK**A',
+    feature: 'Energy monitoring',
+    days: -100,
+    values: [
+      { sizes: [18], value: 'from 0.9' },
+      { sizes: [25], value: 'from 1.0' },
+      { sizes: [35, 50], value: 'from 1.1' },
+    ],
+  },
+  // Every version mixed with a later one.
+  {
+    code: 'ACK**A',
+    feature: 'Service linkage',
+    days: -98,
+    values: [
+      { sizes: [18, 25, 35], value: 'every version' },
+      { sizes: [50], value: 'from 1.1' },
+    ],
+  },
+  // Two versions, none released.
+  {
+    code: 'ACK**A',
+    feature: 'Air card',
+    days: -60,
+    values: [
+      { sizes: [18, 25], value: 'from 1.1' },
+      { sizes: [35, 50], value: 'from 1.2' },
+    ],
+  },
+  // On; it was planned for 1.1 first.
+  { code: 'ACU**X', feature: 'Energy monitoring', days: -75, values: [{ value: 'from 1.1' }] },
+  {
+    code: 'ACU**X',
+    feature: 'Energy monitoring',
+    days: -40,
+    values: [{ value: 'from 1.0' }],
+    reason: 'The server is ready earlier.',
+  },
+  // A part of the classes, with a market of its own.
+  {
+    code: 'ACU**X',
+    feature: 'Air card',
+    days: -20,
+    values: [{ sizes: [25, 35, 50], value: 'from 1.1' }],
+  },
+  {
+    code: 'ACU**X',
+    feature: 'Air card',
+    days: -8,
+    values: [
+      { sizes: [50], value: 'clear' },
+      { sizes: [35], market: 'TW', value: 'off' },
+    ],
+    reason: 'The adapter of class 50 is not decided yet.',
+  },
+  // Off.
+  { code: 'ACU**X', feature: 'GPS Interlock', days: -15, values: [{ value: 'off' }] },
+  // Two versions, one released.
+  {
+    code: 'ACK**D',
+    feature: 'Energy monitoring',
+    days: -45,
+    values: [
+      { sizes: [20, 25, 35, 50], value: 'from 1.0' },
+      { sizes: [60], value: 'from 1.1' },
+    ],
+  },
+  // One market only.
+  {
+    code: 'ACK**D',
+    feature: 'Air card',
+    days: -12,
+    values: [{ value: 'from 1.1' }, { market: 'VN', value: 'off' }],
+  },
+  // Off for some classes, the others not recorded.
+  {
+    code: 'ACK**D',
+    feature: 'GPS Interlock',
+    days: -14,
+    values: [{ sizes: [20, 25], value: 'off' }],
+  },
+  // On in every version.
+  { code: 'ACK**D', feature: 'Service linkage', days: -90, values: [{ value: 'every version' }] },
+  // Another market for each class.
+  {
+    code: 'ACQ**H',
+    feature: 'Energy monitoring',
+    days: -30,
+    values: [
+      { sizes: [25], market: 'TH', value: 'from 1.0' },
+      { sizes: [35], market: 'VN', value: 'from 1.0' },
+    ],
+  },
+  // Off in one market, the other not recorded.
+  { code: 'ACQ**H', feature: 'GPS Interlock', days: -29, values: [{ market: 'VN', value: 'off' }] },
+  { code: 'ACR**J', feature: 'Energy monitoring', days: -28, values: [{ value: 'off' }] },
+  // Will be on.
+  { code: 'ACN**F', feature: 'Energy monitoring', days: -5, values: [{ value: 'from 1.1' }] },
 ];
