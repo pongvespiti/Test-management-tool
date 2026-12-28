@@ -67,7 +67,7 @@ export function ServerEditSheet({
   const changes = edit.ready.length;
   return (
     <Sheet open onOpenChange={(open) => !open && edit.requestClose()}>
-      <SheetContent className="w-full gap-0 bg-card sm:max-w-[720px]">
+      <SheetContent className="w-full gap-0 bg-card sm:max-w-[50rem]">
         <div className="px-6 pt-5 pr-12">
           <SheetTitle ref={title} tabIndex={-1} className="text-lg outline-none">
             <FunctionName fn={feature} />, <span className="font-mono">{model.code}</span>

@@ -41,7 +41,7 @@ export function ManageListsDialog({
   const sizes = useCatalogSizes().data?.filter((s) => !s.retiredAt).length;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[60rem]">
+      <DialogContent className="bg-card sm:max-w-[60rem]">
         <DialogHeader>
           <DialogTitle>{t('Manage lists')}</DialogTitle>
           <DialogDescription>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import type {
   AppVersionDTO,
   CatalogModelDetailDTO,
@@ -132,6 +132,26 @@ describe('edit panel of a server feature', () => {
       },
     ]);
     expect(window.localStorage).toHaveLength(0);
+  });
+
+  it('sets a value and its start version with the keyboard only', async () => {
+    const { user, panel, calls } = await open();
+    act(() => line(panel, 'ACU60X').getByRole('radio', { name: 'Not recorded' }).focus());
+    await user.keyboard('{ArrowLeft}{ArrowLeft} ');
+    expect(line(panel, 'ACU60X').getByRole('radio', { name: 'On' })).toBeChecked();
+    await user.tab();
+    expect(panel.getByRole('combobox', { name: 'Start version of ACU60X' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('option', { name: 'Every version' });
+    await user.keyboard('{Home}{Enter}');
+    await waitFor(() => expect(save(panel)).toBeEnabled());
+    act(() => save(panel).focus());
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(bodies(calls)).toEqual([
+        { changes: [change(600, { state: 'on', fromVersionId: null }, null)] },
+      ]),
+    );
   });
 
   it('sets one market, tells what it had before, and takes the value away again', async () => {
