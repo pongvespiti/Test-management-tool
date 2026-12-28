@@ -139,6 +139,12 @@ describe('App support plan', () => {
     expect(await column('Supported')).toBeInTheDocument();
   });
 
+  it('says that the plan could not be loaded, also when only the versions fail', async () => {
+    open({ api: { 'GET /app-versions': () => apiError(500, 'INTERNAL') } });
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Not set' })).not.toBeInTheDocument();
+  });
+
   it('gives a person who may only read no tick box, button or menu', async () => {
     open({ editor: false });
     await column('Supported');

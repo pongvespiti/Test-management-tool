@@ -67,7 +67,9 @@ describe('Set app support of several models', () => {
 
   it('shows what is now, then the effect on each model, and saves all with one reason', async () => {
     const page = open([FIRST, NOT_SET, THERE, SINCE]);
-    expect(await screen.findByRole('dialog', { name: 'Set app support of 4 models' })).toBeVisible();
+    expect(
+      await screen.findByRole('dialog', { name: 'Set app support of 4 models' }),
+    ).toBeVisible();
     await newPlan();
     expect(rows()).toEqual([
       ['ACA**H', 'Planned for 1.1.9'],
@@ -191,8 +193,7 @@ describe('Set app support of several models', () => {
   it('leaves out a model that was retired meanwhile and names it', async () => {
     let refused = false;
     const page = open([NOT_SET, THERE], {
-      'GET /catalog/models': () =>
-        refused ? [NOT_SET, { ...THERE, retiredAt: at(20) }] : ALL,
+      'GET /catalog/models': () => (refused ? [NOT_SET, { ...THERE, retiredAt: at(20) }] : ALL),
       'PUT /catalog/app-support': () => {
         refused = true;
         return apiError(422, 'CATALOG_MODEL_RETIRED');

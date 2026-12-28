@@ -255,6 +255,25 @@ Settings has a fourth tab "Fixing teams" (`features/settings/defect-teams-page.t
   Custom fields of the case table move under the title when they do not fit
   (`features/cases/use-fields-fit.ts`).
 
+- App support plan (round 5b): `/catalog/app-support` in `app-support/board`. The columns, their
+  order and every count come from `appBoard` and `appBoardViewCounts` of `@tmt/shared`; the web only
+  draws them. `q`, `view`, `market`, `status`, `gen` are in the address; Market, Market status and Gen
+  are the same fields as on AC models (`trait-filter-fields.tsx`).
+  - One box scrolls both ways (`app-board.tsx`), heads stay on top, Not set stays at the right from
+    `md`. A pinned board column needs `data-board-column`, `data-pin` and is known to `ScrollEdges`.
+  - Cards are memoised: give `AppBoardCard` only values and the one stable `BoardActions` object. 301
+    models, 1440 px, production build, 2026-12-28: a quick view took 62 ms (longest 83), a search 51
+    (62), a filter 25 (37), Show all 71 (99), a tick 11 (17).
+  - Ticks: `useModelSelection(all, shown, 'appBoard')`, apart from those of Function support; the bar
+    is `ModelSelectionBar` for both.
+  - Several models: `SetAppSupportButton` (off above `maxAppSupportModels`) opens
+    `AppPlanModelsSheet`, which needs only `modelIds` and reads the models itself. It shows the effect
+    on each model first; after a 409 "Apply mine again" renews that list and waits for Save. Models
+    that are gone or retired meanwhile are left out by name. The fields are `app-plan-fields.tsx`,
+    shared with the panel of one model.
+  - `useConfirmSupport()` takes a list. After a 409 the question becomes a notice with what changed
+    (`confirmAction({ notice: true })`: one button, no Cancel).
+
 ## Focus after a dialog
 
 - `components/ui/restore-focus.tsx` gives the focus back for every Dialog, AlertDialog and Sheet: to
