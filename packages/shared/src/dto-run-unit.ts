@@ -15,6 +15,9 @@ export interface CatalogUsedSetDTO extends CatalogSetDTO {
   finalisedOn: string | null;
 }
 
+/** Where a run is, without its environment. */
+export type CatalogRunPlaceDTO = Omit<CatalogEvidencePlaceDTO, 'environment'>;
+
 /** A run that has a class as its unit, as the pages of the catalog name it. */
 export interface CatalogRunRefDTO {
   /** `E-` and the id of the run. */
@@ -31,7 +34,7 @@ export interface CatalogRunRefDTO {
   /** The plan of the run is completed, so its unit cannot be read again. */
   planCompleted: boolean;
   /** Null = the person may not see where it is. */
-  place: Omit<CatalogEvidencePlaceDTO, 'environment'> | null;
+  place: CatalogRunPlaceDTO | null;
 }
 
 /** `filled`: TMT wrote the value into the row. `typed`: a person had typed the same. */

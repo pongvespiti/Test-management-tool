@@ -14,9 +14,10 @@ import { useT } from '@/lib/i18n';
 import { APP_CHOICE_TEXTS } from './app-support/app-support-texts';
 
 /**
- * The numbers above the AC models: their app support, and the SW/EEPROM IDs of their classes. They
- * count everything in use, whatever the filters are, so a press shows exactly these models: its
- * filter takes the place of the others.
+ * The numbers above the AC models: their app support, the SW/EEPROM IDs of their classes, and the
+ * requests that wait. They count everything in use, whatever the filters are, so a press shows
+ * exactly these models: its filter takes the place of the others. Requests count for retired models
+ * too, like the number of the menu.
  */
 export function CatalogSummary({
   models,
@@ -28,11 +29,11 @@ export function CatalogSummary({
   onShow: (filter: Partial<Pick<CatalogModelFilter, 'appSupports' | 'view'>>) => void;
 }) {
   const t = useT();
-  const { appSupport, ids } = useMemo(() => catalogModelTotals(models), [models]);
+  const { appSupport, ids, waiting } = useMemo(() => catalogModelTotals(models), [models]);
   // The view lists models, not classes: every one that misses an ID.
   const showMissing = () => onShow({ view: 'ids_missing' });
   return (
-    <Card className="mb-4 grid gap-0 py-0 max-sm:divide-y sm:grid-cols-[auto_1fr] sm:divide-x">
+    <Card className="mb-4 grid gap-0 py-0 max-sm:divide-y sm:auto-cols-auto sm:grid-flow-col sm:justify-start sm:divide-x">
       <Block title={t('App support, models')}>
         {appChoices.map((choice) => (
           <Total
@@ -50,6 +51,15 @@ export function CatalogSummary({
         <Total count={ids.partial} label={t('with some|ids')} onClick={showMissing} />
         <Total count={ids.none} label={t('with none|ids')} onClick={showMissing} />
       </Block>
+      {waiting > 0 && (
+        <Block title={t('Work to do, items')}>
+          <Total
+            count={waiting}
+            label={t('Waiting for approval')}
+            onClick={() => onShow({ view: 'waiting' })}
+          />
+        </Block>
+      )}
     </Card>
   );
 }

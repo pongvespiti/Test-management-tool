@@ -16,13 +16,14 @@ import { loadEvidenceRun } from '../catalog/catalog-evidence.queries.js';
 import type { ProposalRow } from '../catalog/catalog-proposal.queries.js';
 import { CatalogProposalWriterService } from '../catalog/catalog-proposal-writer.service.js';
 import { CatalogReaderService } from '../catalog/catalog-reader.service.js';
+import { stateOfUnit } from '../catalog/catalog-run-state.js';
 import { classNotFound } from '../catalog/catalog.errors.js';
 import { type ClassOfModelRow, lockClasses } from '../catalog/catalog.queries.js';
 import { DimensionsService } from '../dimensions/dimensions.service.js';
 import { envInput, envOf } from '../execution/execution.mapper.js';
 import { markReviewsChanged } from '../execution/review-changes.js';
 import { unitAnswerRequired } from './run-unit.errors.js';
-import { entriesInput, envEntriesOf, stateOfUnit } from './run-unit.mapper.js';
+import { entriesInput, envEntriesOf } from './run-unit.mapper.js';
 import { isSameReading, planReading, type SavePlan } from './run-unit-plan.js';
 import { hasResults, type RunUnitRow } from './run-units.queries.js';
 

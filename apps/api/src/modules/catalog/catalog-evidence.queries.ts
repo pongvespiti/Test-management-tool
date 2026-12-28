@@ -23,11 +23,16 @@ export const EVIDENCE_INCLUDE = {
 export type EvidenceRunRow = Prisma.TestRunGetPayload<{ include: typeof EVIDENCE_RUN_INCLUDE }>;
 export type EvidenceRow = Prisma.CatalogProposalGetPayload<{ include: typeof EVIDENCE_INCLUDE }>;
 
+interface TestedAppVersion {
+  testedDate: Date | null;
+  plan: { release: { appVersion: { name: string; releasedOn: Date | null } | null } | null };
+}
+
 /** The app version of the release, and whether the run tested a build from before its release day. */
 export function evidenceAppVersion({
   plan,
   testedDate,
-}: EvidenceRunRow): CatalogEvidenceAppVersionDTO | null {
+}: TestedAppVersion): CatalogEvidenceAppVersionDTO | null {
   const version = plan.release?.appVersion;
   if (!version) return null;
   const { name, releasedOn } = version;

@@ -5,7 +5,8 @@ import {
   catalogSetRow,
 } from '../../../test/unit/catalog-fixtures.js';
 import { runRow } from '../../../test/unit/fixtures.js';
-import { stateOfUnit, toNoUnitDTO, toRunUnitDTO } from './run-unit.mapper.js';
+import { stateOfUnit } from '../catalog/catalog-run-state.js';
+import { toNoUnitDTO, toRunUnitDTO } from './run-unit.mapper.js';
 import type { RunUnitRow } from './run-units.queries.js';
 
 const T0 = new Date('2026-12-20T08:00:00.000Z');

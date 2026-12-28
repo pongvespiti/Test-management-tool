@@ -1826,7 +1826,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Every AC model with its classes, retired ones included',
     notes:
-      '`currentSet` of a class: the SW/EEPROM IDs it uses now; null = not recorded. `appSupport` of a model: its place in the app support plan; null = Not set.',
+      '`currentSet` of a class: the SW/EEPROM IDs it uses now; null = not recorded. `appSupport` of a model: its place in the app support plan; null = Not set. `waiting`: requests to change its data that wait for a decision; the sum over all models is the number of `GET /catalog/proposals/count`.',
     success: 200,
     response: 'CatalogModelDTO[]',
   },
@@ -1834,9 +1834,25 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'One model with its classes',
     notes:
-      '`periods` of a class: every set it had, newest first, with the days it was used. The set of a period also says when its change points were reviewed (`finalisedAt`, null = never) and how many there are by decision.',
+      '`periods` of a class: every set it had, newest first, with the days it was used. The set of a period also says when its change points were reviewed (`finalisedAt`, null = never) and how many there are by decision. `tests` of a period: the runs that tested the class with this set, as in `GET /catalog/compare`. `runCount`: the runs that name a class of the model, whatever the state of their unit; `GET …/runs` lists them.',
     success: 200,
     response: 'CatalogModelDetailDTO',
+  },
+  'GET /api/v1/catalog/models/{modelId}/runs': {
+    tag: 'Product catalog',
+    summary: 'The runs that name a class of the model, newest first',
+    notes:
+      'With the class and the state of the unit, never the results of the cases. `q`: part of a run or class code, an evidence number (`E-12`), or part of the doc no. of a plan you may see. `classId` and `configurationId` (runs linked to that set) also work alone. `place` is null when the run is of a project you are not in: then you see its code, evidence number and test date only.',
+    success: 200,
+    response: 'Paged<CatalogModelRunDTO>',
+  },
+  'GET /api/v1/catalog/compare': {
+    tag: 'Product catalog',
+    summary: 'What was already tested on every class in use, and which IDs wait for approval',
+    notes:
+      'A run is an earlier test when its unit is linked to a set and at least one case is OK, OK with condition or NG. `tests`: those with the current set of the class (`setId`), newest first; without any, `previous` is the newest one with another set. `state` speaks of test cases only. `waiting`: requests for the class, without sender or note. `place` is null when the run is of a project you are not in.',
+    success: 200,
+    response: 'CatalogCompareDTO',
   },
   'POST /api/v1/catalog/models': {
     tag: 'Product catalog',
@@ -1858,7 +1874,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Delete a model with its classes',
     notes:
-      '409 `CATALOG_IN_USE` when a class ever had SW/EEPROM IDs: retire the model instead. The history stays.',
+      '409 `CATALOG_IN_USE` when a class ever had SW/EEPROM IDs, a request or a run: retire the model instead. `details.runs` is the number of runs, when there are any. The history stays.',
     success: 204,
     response: 'void',
   },

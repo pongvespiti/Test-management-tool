@@ -13,8 +13,11 @@ import {
   type CatalogModelIds,
 } from './ids';
 
-/** Quick views of the AC model list: everything, or the models that miss an SW or EEPROM ID. */
-export const CATALOG_QUICK_VIEWS = ['all', 'ids_missing'] as const;
+/**
+ * Quick views of the AC model list: everything, the models with a request that waits for approval,
+ * or those that miss an SW or EEPROM ID.
+ */
+export const CATALOG_QUICK_VIEWS = ['all', 'waiting', 'ids_missing'] as const;
 export type CatalogQuickView = (typeof CATALOG_QUICK_VIEWS)[number];
 
 export interface CatalogServerFilter {
@@ -56,7 +59,7 @@ export const DEFAULT_CATALOG_MODEL_FILTER: CatalogModelFilter = {
 
 export type CatalogFilterRow = Pick<
   CatalogModelDTO,
-  'code' | 'remark' | 'markets' | 'gen' | 'marketStatus' | 'retiredAt' | 'appSupport'
+  'code' | 'remark' | 'markets' | 'gen' | 'marketStatus' | 'retiredAt' | 'appSupport' | 'waiting'
 > &
   CatalogModelIds<CatalogClassIds & { code: string }>;
 
@@ -119,6 +122,23 @@ function matchesServer<M>(
   return place !== null && filter.places.includes(place);
 }
 
+type InView = Pick<CatalogFilterRow, 'waiting' | 'retiredAt'> & CatalogModelIds;
+
+const VIEWS: Record<CatalogQuickView, (model: InView) => boolean> = {
+  all: () => true,
+  waiting: (model) => model.waiting > 0,
+  ids_missing: modelMissesIds,
+};
+
+/**
+ * The models a list is made of before any filter: those in use, or the retired ones. A request can
+ * also wait for a retired model, and the view `waiting` shows that one too.
+ */
+export const isCatalogModelListed = (
+  { retiredAt, waiting }: Pick<CatalogFilterRow, 'waiting' | 'retiredAt'>,
+  { view, retired }: Pick<CatalogModelFilter, 'view' | 'retired'>,
+): boolean => (retiredAt !== null) === retired || (!retired && view === 'waiting' && waiting > 0);
+
 /** Every filter except the quick view. */
 function matchesFilters<M extends CatalogFilterRow>(
   model: M,
@@ -126,7 +146,7 @@ function matchesFilters<M extends CatalogFilterRow>(
   placeOf: CatalogServerPlaceOf<M> | undefined,
 ): boolean {
   return (
-    (model.retiredAt !== null) === filter.retired &&
+    isCatalogModelListed(model, filter) &&
     matchesCatalogTraits(model, filter) &&
     (filter.appSupports.length === 0 ||
       filter.appSupports.includes(appSupportChoice(model.appSupport))) &&
@@ -142,9 +162,7 @@ export function filterCatalogModels<M extends CatalogFilterRow>(
   filter: CatalogModelFilter,
   placeOf?: CatalogServerPlaceOf<M>,
 ): M[] {
-  return models.filter(
-    (m) => (filter.view === 'all' || modelMissesIds(m)) && matchesFilters(m, filter, placeOf),
-  );
+  return models.filter((m) => VIEWS[filter.view](m) && matchesFilters(m, filter, placeOf));
 }
 
 /** Number of models each quick view would show with the other filters as they are. */
@@ -153,8 +171,9 @@ export function catalogQuickViewCounts<M extends CatalogFilterRow>(
   filter: CatalogModelFilter,
   placeOf?: CatalogServerPlaceOf<M>,
 ): Record<CatalogQuickView, number> {
-  const rows = models.filter((m) => matchesFilters(m, filter, placeOf));
-  return { all: rows.length, ids_missing: rows.filter(modelMissesIds).length };
+  const count = (view: CatalogQuickView) =>
+    filterCatalogModels(models, { ...filter, view }, placeOf).length;
+  return { all: count('all'), waiting: count('waiting'), ids_missing: count('ids_missing') };
 }
 
 export interface CatalogModelTotals {
@@ -162,6 +181,8 @@ export interface CatalogModelTotals {
   appSupport: Record<CatalogAppChoice, number>;
   /** Classes: all, with all four IDs, with some, with none. */
   ids: { total: number; complete: number; partial: number; none: number };
+  /** Requests that wait, for retired models too: the number of the menu. */
+  waiting: number;
 }
 
 /** The summary strip of AC models: models and classes in use, whatever the filters are. */
@@ -175,5 +196,6 @@ export function catalogModelTotals(models: readonly CatalogFilterRow[]): Catalog
     ids.none += none;
     ids.partial += total - complete - none;
   }
-  return { appSupport: appSupportCounts(inUse), ids };
+  const waiting = models.reduce((sum, model) => sum + model.waiting, 0);
+  return { appSupport: appSupportCounts(inUse), ids, waiting };
 }

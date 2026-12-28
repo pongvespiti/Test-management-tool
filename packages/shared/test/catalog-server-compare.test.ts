@@ -73,6 +73,7 @@ describe('server features on AC models', () => {
       marketStatus: 'current',
       retiredAt: null,
       appSupport: null,
+      waiting: 0,
       classes: [],
     });
     const places: Record<string, CatalogServerPlace | null> = {

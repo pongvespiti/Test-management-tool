@@ -6,6 +6,7 @@ import {
   catalogCodeKey,
   catalogGenChoices,
   catalogMarketChoices,
+  catalogModelTotals,
   catalogQuickViewCounts,
   catalogRefNo,
   catalogRights,
@@ -165,6 +166,7 @@ describe('catalog list filter', () => {
     retiredAt: null,
     classes: [],
     appSupport: null,
+    waiting: 0,
     ...values,
   });
   const cls = (swIndoor: string, eepromOutdoor = 'EE-3310') => ({
@@ -225,10 +227,28 @@ describe('catalog list filter', () => {
     expect(codes({ view: 'ids_missing' })).toEqual(['ACU-1**X']);
   });
 
+  it('shows every model with a request that waits, a retired one too', () => {
+    const asked = models.map((m, i) => ({ ...m, waiting: [0, 2, 0, 1][i]! }));
+    const inView = (filter: Partial<CatalogModelFilter>) => {
+      const full = { ...DEFAULT_CATALOG_MODEL_FILTER, ...filter };
+      const shown = filterCatalogModels(asked, full).map((m) => m.code);
+      expect(catalogQuickViewCounts(asked, full).waiting).toBe(
+        filterCatalogModels(asked, { ...full, view: 'waiting' }).length,
+      );
+      return shown;
+    };
+    expect(inView({ view: 'waiting' })).toEqual(['ACU-1**X', 'ACR**J']);
+    expect(inView({ view: 'waiting', retired: true })).toEqual(['ACR**J']);
+    expect(inView({ view: 'waiting', markets: ['VN'] })).toEqual(['ACU-1**X']);
+    expect(inView({ view: 'all' })).toHaveLength(3);
+    // The number of the menu, whatever models it is about.
+    expect(catalogModelTotals(asked).waiting).toBe(3);
+  });
+
   it('counts each view with the other filters, not with the open view', () => {
     const count = (filter: Partial<CatalogModelFilter>) =>
       catalogQuickViewCounts(models, { ...DEFAULT_CATALOG_MODEL_FILTER, ...filter });
-    expect(count({ view: 'ids_missing' })).toEqual({ all: 3, ids_missing: 1 });
-    expect(count({ marketStatuses: ['current'] })).toEqual({ all: 1, ids_missing: 0 });
+    expect(count({ view: 'ids_missing' })).toEqual({ all: 3, waiting: 0, ids_missing: 1 });
+    expect(count({ marketStatuses: ['current'] })).toEqual({ all: 1, waiting: 0, ids_missing: 0 });
   });
 });

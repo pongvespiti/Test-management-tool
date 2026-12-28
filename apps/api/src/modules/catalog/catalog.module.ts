@@ -25,6 +25,8 @@ import { CatalogServerFeaturesController } from './catalog-server-features.contr
 import { CatalogServerFeaturesService } from './catalog-server-features.service.js';
 import { CatalogServerValuesController } from './catalog-server-values.controller.js';
 import { CatalogServerValuesService } from './catalog-server-values.service.js';
+import { CatalogTestsController } from './catalog-tests.controller.js';
+import { CatalogTestsService } from './catalog-tests.service.js';
 import { CatalogSetReviewsController } from './catalog-set-reviews.controller.js';
 import { CatalogSetReviewsService } from './catalog-set-reviews.service.js';
 import { CatalogSetsController } from './catalog-sets.controller.js';
@@ -57,6 +59,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     AppSupportController,
     CatalogServerFeaturesController,
     CatalogServerValuesController,
+    CatalogTestsController,
   ],
   providers: [
     CatalogModelsService,
@@ -78,6 +81,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     AppSupportService,
     CatalogServerFeaturesService,
     CatalogServerValuesService,
+    CatalogTestsService,
   ],
   // For the unit of a run, whose reading can send, join or leave a request.
   exports: [CatalogProposalWriterService, CatalogReaderService],

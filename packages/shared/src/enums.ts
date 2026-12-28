@@ -402,6 +402,17 @@ export const RUN_UNIT_STATES = [
 ] as const;
 export type RunUnitState = (typeof RUN_UNIT_STATES)[number];
 
+/** What the cases of an earlier test say, in the order in which `earlierTestState` looks for it. */
+export const CATALOG_TEST_STATES = [
+  'ng',
+  'in_progress',
+  'no_result',
+  'nt',
+  'ok_cond',
+  'done',
+] as const;
+export type CatalogTestState = (typeof CATALOG_TEST_STATES)[number];
+
 /** What a reading still needs: which set fits, what happened, Develop or Final. */
 export const RUN_UNIT_ASKS = ['set', 'kind', 'label'] as const;
 export type RunUnitAsk = (typeof RUN_UNIT_ASKS)[number];

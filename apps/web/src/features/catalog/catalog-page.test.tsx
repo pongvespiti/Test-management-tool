@@ -155,6 +155,37 @@ describe('AC models list', () => {
     expect(urlParams()['status']).toBe('new,current');
   });
 
+  it('shows what waits for approval above the list, in the row and as a quick view', async () => {
+    const [ac, other, retired] = models;
+    const asked = [{ ...ac!, waiting: 2 }, other!, { ...retired!, waiting: 1 }];
+    const { user, sync } = open('/catalog?market=VN', {
+      api: routesWith({ 'GET /catalog/models': asked }),
+    });
+    const work = await screen.findByRole('group', { name: 'Work to do, items' });
+    // The number of the menu: the request of the retired model counts.
+    const total = within(work).getByRole('button', { name: '3 Waiting for approval' });
+    expect(within(work).getAllByRole('button')).toHaveLength(1);
+    await user.click(total);
+    sync();
+    expect(urlParams()).toEqual({ view: 'waiting' });
+    await waitFor(() => expect(codes()).toEqual(['ACR**R', 'ACU**X']));
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 3 models');
+    expect(screen.getByRole('button', { name: 'Waiting for approval 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const row = screen.getByRole('link', { name: 'ACU**X' }).closest('tr')!;
+    expect(within(row).getByText('Waiting for approval 2')).toBeInTheDocument();
+  });
+
+  it('has no block and no pill when nothing waits', async () => {
+    open();
+    await screen.findByRole('link', { name: 'ACU**X' });
+    expect(screen.queryByText('Work to do, items')).not.toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(within(table).queryByText(/Waiting for approval/)).not.toBeInTheDocument();
+  });
+
   it('chooses a quick view and the retired models, and puts them in the address', async () => {
     const { user, sync } = open();
     await screen.findByRole('link', { name: 'ACU**X' });

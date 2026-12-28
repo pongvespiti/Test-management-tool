@@ -17,7 +17,12 @@ import { dateOnly, iso } from '../../common/users/user-refs.js';
 import { toCatalogAppSupportDTO } from './app-version.mapper.js';
 import { changePointCounts, toCatalogChangePointDTO } from './catalog-change-point.mapper.js';
 import type { ChangePointRow } from './catalog-change-points.queries.js';
-import { toCatalogProposalRefDTO, toCatalogRunRefDTO } from './catalog-evidence.mapper.js';
+import type { TestsOfSet } from './catalog-earlier-tests.js';
+import {
+  toCatalogEarlierTestDTO,
+  toCatalogProposalRefDTO,
+  toCatalogRunRefDTO,
+} from './catalog-evidence.mapper.js';
 import type { HistoryRow } from './catalog-history.queries.js';
 import { toCatalogProposalDTO } from './catalog-proposal.mapper.js';
 import type { CatalogReader } from './catalog-reader.service.js';
@@ -72,7 +77,11 @@ export function toCatalogSetDetailDTO(
 const toImportRef = (i: CatalogImportRefDTO | null): CatalogImportRefDTO | null =>
   i && { id: i.id, fileName: i.fileName };
 
-export function toCatalogPeriodDTO(p: PeriodRow, reader: CatalogReader): CatalogPeriodDTO {
+export function toCatalogPeriodDTO(
+  p: PeriodRow,
+  reader: CatalogReader,
+  testsOf: TestsOfSet,
+): CatalogPeriodDTO {
   return {
     id: p.id,
     set: toCatalogPeriodSetDTO(p.configuration, reader.timeZone),
@@ -83,6 +92,7 @@ export function toCatalogPeriodDTO(p: PeriodRow, reader: CatalogReader): Catalog
     proposal: p.proposal && toCatalogProposalRefDTO(p.proposal, reader),
     recordedBy: p.createdBy,
     recordedAt: p.createdAt.toISOString(),
+    tests: testsOf(p.configurationId).map((test) => toCatalogEarlierTestDTO(test, reader)),
   };
 }
 
@@ -105,7 +115,7 @@ function toClassRef(c: ClassWithSets): CatalogClassRefDTO {
   };
 }
 
-function modelFields(m: Omit<ModelRow, 'classes'>): Omit<CatalogModelDTO, 'classes'> {
+function modelFields(m: Omit<ModelRow, 'classes'>): Omit<CatalogModelDTO, 'classes' | 'waiting'> {
   return {
     id: m.id,
     refNo: catalogRefNo(m.refNo),
@@ -130,15 +140,26 @@ function modelFields(m: Omit<ModelRow, 'classes'>): Omit<CatalogModelDTO, 'class
   };
 }
 
+const total = <T>(rows: readonly T[], of: (row: T) => number): number =>
+  rows.reduce((sum, row) => sum + of(row), 0);
+
 export function toCatalogModelDTO(m: ModelRow): CatalogModelDTO {
-  return { ...modelFields(m), classes: m.classes.map(toClassRef) };
+  return {
+    ...modelFields(m),
+    classes: m.classes.map(toClassRef),
+    waiting: total(m.classes, (c) => c._count.proposals),
+  };
 }
 
-export function toCatalogClassDTO(c: ClassRow, reader: CatalogReader): CatalogClassDTO {
+export function toCatalogClassDTO(
+  c: ClassRow,
+  reader: CatalogReader,
+  testsOf: TestsOfSet,
+): CatalogClassDTO {
   return {
     ...toClassRef(c),
     modelId: c.modelId,
-    periods: c.periods.map((p) => toCatalogPeriodDTO(p, reader)),
+    periods: c.periods.map((p) => toCatalogPeriodDTO(p, reader, testsOf)),
     linkedSets: linkedSetsOf(c).map((set) => toCatalogUsedSetDTO(set, reader.timeZone)),
     waiting: c.proposals.map((p) => toCatalogProposalDTO(p, reader)),
     canDelete: classUses(c) === 0,
@@ -151,10 +172,13 @@ export function toCatalogClassDTO(c: ClassRow, reader: CatalogReader): CatalogCl
 export function toCatalogModelDetailDTO(
   m: ModelDetailRow,
   reader: CatalogReader,
+  testsOf: (classId: number) => TestsOfSet,
 ): CatalogModelDetailDTO {
   return {
     ...modelFields(m),
-    classes: m.classes.map((c) => toCatalogClassDTO(c, reader)),
+    classes: m.classes.map((c) => toCatalogClassDTO(c, reader, testsOf(c.id))),
+    waiting: total(m.classes, (c) => c.proposals.length),
+    runCount: total(m.classes, (c) => c._count.runs),
     createdBy: m.createdBy,
     createdAt: m.createdAt.toISOString(),
     updatedBy: m.updatedBy,

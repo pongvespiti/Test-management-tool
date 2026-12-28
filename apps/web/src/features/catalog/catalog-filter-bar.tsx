@@ -28,7 +28,11 @@ import type { CatalogUrlState } from './use-catalog-url-state';
 
 const RETIRED = 'retired';
 
-const VIEW_LABELS: Record<CatalogQuickView, string> = { all: 'All', ids_missing: 'IDs missing' };
+const VIEW_LABELS: Record<CatalogQuickView, string> = {
+  all: 'All',
+  waiting: 'Waiting for approval',
+  ids_missing: 'IDs missing',
+};
 
 /** Search, quick views, and the filters Market, SW/EEPROM, Market status, App support, Gen, Server feature, Retired models. */
 export function CatalogFilterBar({

@@ -27,6 +27,8 @@ export function createPrismaMock(): PrismaMock {
   // No run has a unit unless a test says so (a correction looks them up).
   db.runConfiguration.findMany.mockResolvedValue([]);
   db.runConfiguration.count.mockResolvedValue(0);
+  // No case has a result unless a test says so (earlier tests count them).
+  (db.runCase.groupBy as unknown as jest.Mock<() => Promise<unknown>>).mockResolvedValue([]);
   // No project roles unless a test says so (the profile looks them up).
   db.projectMember.findMany.mockResolvedValue([]);
   // No time logged outside cases unless a test says so.

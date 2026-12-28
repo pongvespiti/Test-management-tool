@@ -72,6 +72,7 @@ import type {
 } from './dto-catalog-app';
 import type { CatalogStaleServerValueDTO } from './dto-catalog-server';
 import type { CatalogImportRefDTO } from './dto-catalog-import';
+import type { CatalogEarlierTestDTO } from './dto-catalog-tests';
 import type { CatalogProposalDTO, CatalogProposalRefDTO } from './dto-catalog-proposals';
 import type { CatalogRunRefDTO, CatalogUsedSetDTO } from './dto-run-unit';
 import type { CatalogRights } from './logic/catalog/rights';
@@ -2404,6 +2405,8 @@ export interface CatalogPeriodDTO {
   /** Who typed the set, put it right or approved it, and when. */
   recordedBy: UserRef | null;
   recordedAt: string;
+  /** The runs that tested the class with this set, newest first (`isEarlierTest`). */
+  tests: CatalogEarlierTestDTO[];
 }
 
 /** The import a model is missing since ("Not in the last file"). */
@@ -2434,6 +2437,8 @@ export interface CatalogModelDTO {
   missingSince: CatalogMissingSinceDTO | null;
   /** Null = Not set. */
   appSupport: CatalogAppSupportDTO | null;
+  /** Requests for its classes, retired ones too, that wait for a decision. */
+  waiting: number;
   retiredAt: string | null;
   /** By size, retired ones included. */
   classes: CatalogClassRefDTO[];
@@ -2460,6 +2465,8 @@ export interface CatalogClassDTO extends CatalogClassRefDTO {
 export interface CatalogModelDetailDTO extends Omit<CatalogModelDTO, 'classes'> {
   /** By size, retired ones included. */
   classes: CatalogClassDTO[];
+  /** Runs that name one of its classes, whatever the state of their unit (`GET …/runs` lists them). */
+  runCount: number;
   createdBy: UserRef | null;
   createdAt: string;
   updatedBy: UserRef | null;
@@ -2690,6 +2697,8 @@ export interface CatalogInUseDetails {
    * runs. A function: the spec values, workbook headers or change points it has.
    */
   count: number;
+  /** A model or a class: the runs that name it, when there are any. */
+  runs?: number;
 }
 
 /** `details` of 409 `CATALOG_PERIOD_OVERLAP`: the starts that are possible, both included. */

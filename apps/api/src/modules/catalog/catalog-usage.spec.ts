@@ -30,7 +30,7 @@ describe('what is in use', () => {
         status: 409,
         code: 'CATALOG_IN_USE',
         message: 'Class ACU25X is used by 3 request(s) or run(s): retire it instead',
-        details: { count: 3 },
+        details: { count: 3, runs: 2 },
       }),
     );
     const model = catalogModelRow({}, [25, 60]);
@@ -38,8 +38,16 @@ describe('what is in use', () => {
     expect(() => assertModelUnused(model)).toThrow(
       expect.objectContaining({
         code: 'CATALOG_IN_USE',
-        message: 'Model ACU**X has 1 class(es) in use: retire it instead',
-        details: { count: 1 },
+        message: 'Model ACU**X has 1 class(es) in use and is used in 2 run(s): retire it instead',
+        details: { count: 1, runs: 2 },
+      }),
+    );
+    const recorded = catalogClassRow(25, { periods, _count: { proposals: 0, runs: 4 } });
+    expect(() => assertClassUnused(recorded)).toThrow(
+      expect.objectContaining({
+        message:
+          'Class ACU25X has SW/EEPROM IDs recorded and is used in 4 run(s): retire it instead',
+        details: { count: 2, runs: 4 },
       }),
     );
   });

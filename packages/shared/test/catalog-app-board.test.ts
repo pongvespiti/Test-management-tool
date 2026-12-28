@@ -52,6 +52,7 @@ const model = (code: string, values: Partial<AppBoardModel> = {}): AppBoardModel
   retiredAt: null,
   classes: [],
   appSupport: null,
+  waiting: 0,
   ...values,
 });
 

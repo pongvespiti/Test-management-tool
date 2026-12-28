@@ -15,10 +15,8 @@ import {
 } from '@tmt/shared';
 import { dateOnly, parseDateOnly } from '../src/common/users/user-refs.js';
 import { isUniqueViolation } from '../src/common/errors/prisma-errors.js';
-import {
-  toCatalogModelDetailDTO,
-  toCatalogModelDTO,
-} from '../src/modules/catalog/catalog.mapper.js';
+import { answerModel } from '../src/modules/catalog/catalog-answers.js';
+import { toCatalogModelDTO } from '../src/modules/catalog/catalog.mapper.js';
 import { loadModel, MODEL_ROW_INCLUDE } from '../src/modules/catalog/catalog.queries.js';
 import { seedCatalog } from '../src/scripts/seed-catalog.js';
 import { createTestApp, createUser, truncateAll, type TestApp } from './helpers.js';
@@ -291,7 +289,7 @@ describe('demo sets of the seed', () => {
     expect(first.slice(-2)).toEqual([8, 30]);
 
     const { id } = await db.catalogModel.findUniqueOrThrow({ where: { codeKey: 'ACU**X' } });
-    const model = toCatalogModelDetailDTO(await loadModel(db, id), catalogReader());
+    const model = await answerModel(db, await loadModel(db, id), catalogReader());
     expect(
       model.classes.map((c) => [c.size, catalogIdState(c.currentSet), c.currentSet?.label]),
     ).toEqual([

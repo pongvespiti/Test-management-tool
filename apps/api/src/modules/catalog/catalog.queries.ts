@@ -25,6 +25,7 @@ export const MODEL_ROW_INCLUDE = {
     include: {
       size: { select: { size: true } },
       periods: { where: { validTo: null }, include: { configuration: true } },
+      _count: { select: { proposals: { where: { status: 'waiting' } } } },
     },
     orderBy: CLASS_ORDER,
   },

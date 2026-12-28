@@ -8,6 +8,7 @@ import type {
 import type { AuthUser } from '../../common/types/auth.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { LONG_TX } from '../library/library.errors.js';
+import { answerClass } from './catalog-answers.js';
 import { namedClasses } from './catalog-change-rows.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
 import { CatalogReaderService } from './catalog-reader.service.js';
@@ -20,7 +21,6 @@ import { setsChanged, withSetConflicts } from './catalog-set-conflicts.js';
 import { loadSetDetail } from './catalog-set-detail.js';
 import { loadSet } from './catalog-sets.queries.js';
 import { classNotFound, classRetired } from './catalog.errors.js';
-import { toCatalogClassDTO } from './catalog.mapper.js';
 import { loadClass, lockClasses, lockFunctions, lockSets } from './catalog.queries.js';
 
 /** SW/EEPROM sets: which four IDs each class uses, since when, and what used them before. */
@@ -56,7 +56,7 @@ export class CatalogSetsService {
         const rows = await setClassConfiguration(tx, me.id, cls, next);
         const summary = `Recorded SW/EEPROM IDs of class ${cls.code}`;
         await this.history.recordChange(tx, me.id, summary, rows);
-        return toCatalogClassDTO(await loadClass(tx, classId), await this.readers.of(tx, me));
+        return answerClass(tx, await loadClass(tx, classId), await this.readers.of(tx, me));
       }, LONG_TX),
     );
   }

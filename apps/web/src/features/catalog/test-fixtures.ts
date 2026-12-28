@@ -122,6 +122,7 @@ export const makePeriod = (overrides: Partial<CatalogPeriodDTO> = {}): CatalogPe
   proposal: null,
   recordedBy: LEAD,
   recordedAt: T0,
+  tests: [],
   ...overrides,
 });
 
@@ -208,6 +209,8 @@ export function makeModel(overrides: Partial<CatalogModelDetailDTO> = {}): Catal
     workbookEepromId: null,
     missingSince: null,
     appSupport: null,
+    waiting: 0,
+    runCount: 0,
     retiredAt: null,
     classes: [makeClass(), makeClass({ size: 60, marketStatus: 'new' })],
     createdBy: LEAD,

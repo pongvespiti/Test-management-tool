@@ -3,6 +3,7 @@
 import {
   CATALOG_APP_NOT_SET,
   filterCatalogModels,
+  isCatalogModelListed,
   type CatalogAppChoice,
   type CatalogMarketStatus,
   type CatalogServerFeatureRefDTO,
@@ -80,8 +81,8 @@ export function CatalogPage() {
     [all, server, filter, sort, statuses],
   );
   const empty = all?.length === 0;
-  /** Without filters the list holds the models in use; the filter "Retired models" the others. */
-  const listed = (all ?? []).filter((m) => (m.retiredAt !== null) === filter.retired).length;
+  /** Without other filters. The filter "Retired models" lists those instead of the models in use. */
+  const listed = (all ?? []).filter((m) => isCatalogModelListed(m, filter)).length;
 
   return (
     <>

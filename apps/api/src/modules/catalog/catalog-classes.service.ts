@@ -7,6 +7,7 @@ import {
 } from '@tmt/shared';
 import type { AuthUser } from '../../common/types/auth.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { answerClass } from './catalog-answers.js';
 import {
   classSubject,
   classValues,
@@ -26,7 +27,6 @@ import { CatalogReaderService } from './catalog-reader.service.js';
 import { clearReference, forgetWorkbookIds } from './catalog-reference.js';
 import { assertClassUnused } from './catalog-usage.js';
 import { badSize, classRetired, recordChanged } from './catalog.errors.js';
-import { toCatalogClassDTO } from './catalog.mapper.js';
 import { loadClass, lockClass, lockCodes, lockModel } from './catalog.queries.js';
 
 /** The classes of a model: one per size. */
@@ -66,7 +66,7 @@ export class CatalogClassesService {
       await this.history.recordChange(tx, me.id, `Added class ${code}`, [
         createdRow(classSubject(cls, model.code), classValues(cls)),
       ]);
-      return toCatalogClassDTO(cls, await this.readers.of(tx, me));
+      return answerClass(tx, cls, await this.readers.of(tx, me));
     });
   }
 
@@ -90,7 +90,7 @@ export class CatalogClassesService {
         { ...classValues(cls), isReference },
         next,
       );
-      if (!first) return toCatalogClassDTO(cls, await this.readers.of(tx, me));
+      if (!first) return answerClass(tx, cls, await this.readers.of(tx, me));
       if (next.isReference !== undefined && next.isReference !== isReference) {
         if (next.isReference && (cls.retiredAt !== null || cls.model.retiredAt !== null)) {
           throw classRetired(cls.code);
@@ -100,7 +100,7 @@ export class CatalogClassesService {
       }
       await tx.catalogClass.update({ where: { id }, data: { ...next, updatedById: me.id } });
       await this.history.recordChange(tx, me.id, `Changed class ${cls.code}`, [first, ...others]);
-      return toCatalogClassDTO(await loadClass(tx, id), await this.readers.of(tx, me));
+      return answerClass(tx, await loadClass(tx, id), await this.readers.of(tx, me));
     });
   }
 
@@ -109,7 +109,7 @@ export class CatalogClassesService {
     return this.prisma.db.$transaction(async (tx) => {
       const cls = await lockClass(tx, id);
       if ((cls.retiredAt !== null) === retired)
-        return toCatalogClassDTO(cls, await this.readers.of(tx, me));
+        return answerClass(tx, cls, await this.readers.of(tx, me));
       await tx.catalogClass.update({
         where: { id },
         data: { retiredAt: retired ? new Date() : null, updatedById: me.id },
@@ -118,7 +118,7 @@ export class CatalogClassesService {
       await this.history.recordChange(tx, me.id, summary, [
         retiredRow(classSubject(cls, cls.model.code), retired),
       ]);
-      return toCatalogClassDTO(await loadClass(tx, id), await this.readers.of(tx, me));
+      return answerClass(tx, await loadClass(tx, id), await this.readers.of(tx, me));
     });
   }
 

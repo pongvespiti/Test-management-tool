@@ -15,6 +15,7 @@ import { type Db, PrismaService, type Tx } from '../../prisma/prisma.service.js'
 import { notifyProposed } from '../catalog/catalog-proposal-notify.js';
 import type { ProposalRow } from '../catalog/catalog-proposal.queries.js';
 import { CatalogReaderService } from '../catalog/catalog-reader.service.js';
+import { stateOfUnit } from '../catalog/catalog-run-state.js';
 import { toCatalogSetClassDTO } from '../catalog/catalog-set.mapper.js';
 import { lockSets } from '../catalog/catalog.queries.js';
 import { envOf } from '../execution/execution.mapper.js';
@@ -25,7 +26,7 @@ import {
   getRunInProject,
 } from '../execution/execution.queries.js';
 import { unitChanged } from './run-unit.errors.js';
-import { stateOfUnit, toNoUnitDTO, toRunUnitDTO } from './run-unit.mapper.js';
+import { toNoUnitDTO, toRunUnitDTO } from './run-unit.mapper.js';
 import { RunUnitWriterService, type UnitOwner } from './run-unit-writer.service.js';
 import { loadRunsToCheck, loadUnit, lockRunForUnit, type RunUnitRow } from './run-units.queries.js';
 

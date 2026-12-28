@@ -28,6 +28,7 @@ import { MissingPill } from './missing-pill';
 import { RetiredPill } from './retired-pill';
 import type { ModelsServer } from './server/models-server';
 import { ServerCountsCell } from './server/server-counts-cell';
+import { WaitingPill } from './waiting-pill';
 
 /** The model stays in place while the table scrolls sideways. */
 const MODEL = 'code';
@@ -121,6 +122,7 @@ const ModelRow = memo(function ModelRow({
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
           {model.markets.join(', ')}
           {model.retiredAt && <RetiredPill />}
+          {model.waiting > 0 && <WaitingPill count={model.waiting} />}
           {model.missingSince && <MissingPill since={model.missingSince} />}
         </span>
       </TableCell>

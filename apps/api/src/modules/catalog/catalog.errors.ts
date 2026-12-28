@@ -63,9 +63,10 @@ export const sizeTaken = (size: number) =>
   } satisfies CatalogSizeTakenDetails);
 
 /** `why`: what uses the record, e.g. "Size 25 is used by 2 model(s)". */
-export const inUse = (why: string, count: number) =>
+export const inUse = (why: string, count: number, runs = 0) =>
   conflict(CATALOG_ERRORS.inUse, `${why}: retire it instead`, {
     count,
+    ...(runs > 0 && { runs }),
   } satisfies CatalogInUseDetails);
 
 /** `cells`: of a spec save, those that are not as the person saw them. */
