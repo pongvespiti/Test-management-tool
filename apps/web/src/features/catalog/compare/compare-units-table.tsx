@@ -32,7 +32,8 @@ import {
 const HEAD_HEIGHT = 40;
 /** Rows drawn above and below the visible ones. */
 const OVERSCAN = 8;
-const HEAD = 'h-10 border-b bg-muted px-2 first:pl-5 last:pr-5';
+// Two lines where a column is narrow, so that no heading runs into the next one.
+const HEAD = 'h-10 border-b bg-muted px-2 leading-4 whitespace-normal first:pl-5 last:pr-5';
 const PINNED = [UNIT_COLUMN];
 const NOTHING_TWICE: ReadonlySet<string> = new Set();
 /** Drawing the rows above it can move the row that was left once more. */
