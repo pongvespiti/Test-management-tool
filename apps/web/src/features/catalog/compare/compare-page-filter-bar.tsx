@@ -24,7 +24,7 @@ import {
 export const COMPARE_QUICK_VIEWS: Record<CompareView, { label: string }> = {
   all: { label: 'All' },
   shared: { label: 'Shares its SW number' },
-  untested: { label: 'Not tested yet' },
+  untested: { label: 'Not tested yet|unit' },
 };
 
 /** Search, quick views, and the filters Model, Market and SW/EEPROM. The counts are units. */

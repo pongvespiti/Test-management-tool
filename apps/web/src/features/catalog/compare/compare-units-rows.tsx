@@ -224,7 +224,8 @@ function WaitingLines({ waiting, place }: { waiting: WaitingId[]; place: Catalog
         <Clock aria-hidden className="mt-[3px] size-3.5 flex-none" />
         <span className="min-w-0 [overflow-wrap:anywhere]">
           {place === 'swIndoor' ? t('SW indoor waiting for approval') : t('Waiting for approval')}:{' '}
-          <MonoId className="font-normal whitespace-normal">{value}</MonoId>
+          {/* A block of its own, so that a narrow column does not break the ID at its hyphen. */}
+          <MonoId className="inline-block max-w-full font-normal whitespace-normal">{value}</MonoId>
         </span>
       </span>
     ));

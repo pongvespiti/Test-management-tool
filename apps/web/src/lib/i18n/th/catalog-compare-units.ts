@@ -5,8 +5,6 @@
 export const TH_CATALOG_COMPARE_UNITS: Readonly<Record<string, string>> = {
   'Compare SW/EEPROM': 'เทียบ SW/EEPROM',
   'Compare functions of {id}': 'เทียบฟังก์ชันของ {id}',
-  'Look up which units share an indoor SW number and how they differ.':
-    'ดูว่าเครื่องใดใช้เลข SW คอยล์เย็นเดียวกัน และต่างกันตรงไหน',
 
   // Search, quick views and what they found
   'Find a class or SW': 'ค้นหาคลาสหรือเลข SW',

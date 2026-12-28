@@ -1,20 +1,23 @@
-import type { CatalogEarlierTestDTO, CatalogTestState } from '@tmt/shared';
+import type { CatalogEarlierTestDTO } from '@tmt/shared';
 import type { TFunction } from '@/lib/i18n';
-
-/** English texts of the states; `one` when the state speaks of one case. */
-export const TEST_STATE_TEXTS: Record<CatalogTestState, { one?: string; other: string }> = {
-  ng: { other: '{n} NG|cases' },
-  in_progress: { other: 'Test in progress' },
-  no_result: { one: '1 case without a result', other: '{n} cases without a result' },
-  nt: { one: '1 case N/T', other: '{n} cases N/T' },
-  ok_cond: { other: '{n} OK with condition|cases' },
-  done: { other: 'All cases OK or N/A' },
-};
 
 /** It speaks of test cases, never of the functions of the unit. */
 export function testStateText({ state, cases }: CatalogEarlierTestDTO, t: TFunction): string {
-  const { one, other } = TEST_STATE_TEXTS[state];
-  return cases === 1 && one ? t(one) : t(other, { n: cases });
+  const n = cases;
+  switch (state) {
+    case 'ng':
+      return t('{n} NG|cases', { n });
+    case 'in_progress':
+      return t('Test in progress');
+    case 'no_result':
+      return n === 1 ? t('1 case without a result') : t('{n} cases without a result', { n });
+    case 'nt':
+      return n === 1 ? t('1 case N/T') : t('{n} cases N/T', { n });
+    case 'ok_cond':
+      return t('{n} OK with condition|cases', { n });
+    case 'done':
+      return t('All cases OK or N/A');
+  }
 }
 
 export function testedAppText({ appVersion }: CatalogEarlierTestDTO, t: TFunction): string {

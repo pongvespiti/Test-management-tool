@@ -58,7 +58,11 @@ describe('"Used in n runs"', () => {
       run(6, { place: null, testedOn: null, state: 'unconfirmed', runCode: 'RUN-5' }),
     ]);
     const { user } = open(makeModel({ runCount: 2 }), list);
-    await user.click(await screen.findByRole('button', { name: 'Used in 2 runs' }));
+    const button = await screen.findByRole('button', { name: 'Used in 2 runs' });
+    // As drawn: the words stand before the link, which is the number.
+    expect(button).toHaveTextContent(/^2 runs$/);
+    expect(button.parentElement).toHaveTextContent('Used in 2 runs');
+    await user.click(button);
     const sheet = await screen.findByRole('dialog', { name: 'Runs of ACU**X' });
     const items = await within(sheet).findAllByRole('listitem');
     expect(items[0]).toHaveTextContent('RUN-5ACU25XDEMO · 26TR-01');

@@ -177,11 +177,9 @@ function CompareCard({
             {compare.isError && !isOpenQuestion && (
               <p role="alert" className="flex items-center gap-2 leading-7">
                 <TriangleAlert aria-hidden className="size-4 flex-none text-warning" />
-                {t(
-                  compare.data
-                    ? 'The earlier tests may be out of date.'
-                    : 'The earlier tests could not be read.',
-                )}
+                {compare.data
+                  ? t('The earlier tests may be out of date.')
+                  : t('The earlier tests could not be read.')}
                 <Button
                   variant="link"
                   className="h-auto p-0 text-[13px]"

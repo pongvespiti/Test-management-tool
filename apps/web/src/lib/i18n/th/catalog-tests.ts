@@ -6,7 +6,7 @@ export const TH_CATALOG_TESTS: Readonly<Record<string, string>> = {
   'Tested before': 'เคยทดสอบแล้ว',
   'Tested on': 'วันที่ทดสอบ',
   'App and suite': 'แอปและชุดทดสอบ',
-  'Not tested yet': 'ยังไม่เคยทดสอบ',
+  'Not tested yet|unit': 'ยังไม่เคยทดสอบ',
   'Earlier tests could not be read': 'อ่านการทดสอบก่อนหน้าไม่ได้',
   'The earlier tests could not be read.': 'อ่านการทดสอบก่อนหน้าไม่ได้',
   'The earlier tests may be out of date.': 'การทดสอบก่อนหน้าอาจไม่ใช่ข้อมูลล่าสุด',
@@ -35,6 +35,7 @@ export const TH_CATALOG_TESTS: Readonly<Record<string, string>> = {
   // The page of a model
   'Source and runs': 'ที่มาและรอบการทดสอบ',
   'Tested in {runs}': 'ทดสอบใน {runs}',
+  'Used in {runs}|model': 'ใช้ใน {runs}',
   'Used in 1 run': 'ใช้ใน 1 รอบการทดสอบ',
   'Used in {n} runs': 'ใช้ใน {n} รอบการทดสอบ',
   'Runs of {model}': 'รอบการทดสอบของ {model}',

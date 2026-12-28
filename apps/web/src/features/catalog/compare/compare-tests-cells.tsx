@@ -40,7 +40,7 @@ export function CompareTestsCells(props: TestsProps) {
     return (
       <TableCell colSpan={TEST_COLUMNS} className={cn(className, SMALL)}>
         <span className={LINE}>
-          {t(status === 'failed' ? 'Earlier tests could not be read' : 'Loading…')}
+          {status === 'failed' ? t('Earlier tests could not be read') : t('Loading…')}
         </span>
       </TableCell>
     );
@@ -158,7 +158,7 @@ function NotTested({
   const plan = previous && needsPlan(previous, repeated) ? previous.place?.planDocNo : null;
   return (
     <TableCell colSpan={TEST_COLUMNS} className={cn(className, SMALL, 'whitespace-normal')}>
-      <span className="block leading-5">{t('Not tested yet')}</span>
+      <span className="block leading-5">{t('Not tested yet|unit')}</span>
       {previous && (
         <span className="block leading-5 [overflow-wrap:anywhere]">
           <RichText
