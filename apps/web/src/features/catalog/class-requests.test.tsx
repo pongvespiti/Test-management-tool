@@ -126,6 +126,7 @@ describe('requests on the Classes tab', () => {
         senderHidden: false,
         note,
         decisionNote: null,
+        runLeft: false,
         evidence,
       },
     });

@@ -103,7 +103,7 @@ export function decisionEffect(
   values: SetFormValues,
   existingSet: CatalogSetDTO | null,
 ): ProposalEffect {
-  return proposalEffect(seen.periods, {
+  return proposalEffect(seen, {
     kind,
     ids: typedIds(values),
     wrongSetId: kind === 'id_correction' ? (seen.wrongSet?.id ?? null) : null,
@@ -112,6 +112,7 @@ export function decisionEffect(
     existingSet,
     otherClasses: seen.otherClasses,
     classIds: values.otherClassIds,
+    wrongSetRuns: seen.wrongSetRuns,
     testedOn: seen.evidence.testedOn,
   });
 }

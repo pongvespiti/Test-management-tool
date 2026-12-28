@@ -24,6 +24,7 @@ const ref = (over: Partial<CatalogProposalRefDTO> = {}): CatalogProposalRefDTO =
   senderHidden: false,
   note: correction.note,
   decisionNote: null,
+  runLeft: false,
   evidence: makeEvidence(),
   ...over,
 });
