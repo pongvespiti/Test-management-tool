@@ -1,7 +1,7 @@
 'use client';
 
 import type { CatalogProposalDetailDTO, CatalogProposalKind, ProposalEffect } from '@tmt/shared';
-import { CalendarClock, Cpu, Layers, Tag, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Cpu, Layers, Tag, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatDate } from '@/lib/format';
 import { useT, type TFunction } from '@/lib/i18n';
 import { CATALOG_SET_LABELS } from '@/lib/labels';

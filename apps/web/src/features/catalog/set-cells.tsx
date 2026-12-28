@@ -1,7 +1,7 @@
 'use client';
 
 import { CATALOG_ID_PLACES, type CatalogIdPlace, type CatalogPeriodDTO } from '@tmt/shared';
-import { FileSpreadsheet, Keyboard, Replace } from 'lucide-react';
+import { CirclePlay, FileSpreadsheet, Keyboard, Replace } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { TableCell } from '@/components/ui/table';
@@ -12,7 +12,7 @@ import { periodText } from './set-text';
 const CELL = 'py-3 align-top whitespace-normal';
 const WRAP = 'whitespace-normal [overflow-wrap:anywhere]';
 
-/** The six columns a set fills: four IDs, the period with its label, and who typed it. */
+/** The six columns a set fills: four IDs, the period with its label, and where it came from. */
 export function SetCells({
   period,
   changed = [],
@@ -52,6 +52,18 @@ function SetSource({ period }: { period: CatalogPeriodDTO }) {
   const t = useT();
   const name = period.recordedBy?.displayName ?? t('Unknown');
   const fromFile = period.source === 'workbook';
+  if (period.source === 'run' && period.proposal)
+    return (
+      <span className="flex items-start gap-1.5">
+        <CirclePlay aria-hidden className="mt-0.5 size-4 flex-none" />
+        <span className="[overflow-wrap:anywhere]">
+          {t('Read in {run}, approved by {name}', {
+            run: period.proposal.evidence.runCode,
+            name,
+          })}
+        </span>
+      </span>
+    );
   const Icon = fromFile ? FileSpreadsheet : Keyboard;
   return (
     <span className="flex items-start gap-1.5">

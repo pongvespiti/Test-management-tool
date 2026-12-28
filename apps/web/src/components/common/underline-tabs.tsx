@@ -46,6 +46,7 @@ export function UnderlineTabs({
             )}
           >
             {t(tab.label)}
+            {tab.waiting ? <WaitingCount count={tab.waiting} icon /> : null}
           </Link>
         );
       })}

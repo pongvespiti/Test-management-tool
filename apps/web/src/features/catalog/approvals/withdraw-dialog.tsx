@@ -83,7 +83,7 @@ export function WithdrawDialog({
             />
           </div>
           <ErrorAlert
-            title="Could not withdraw the request"
+            title={t('Could not withdraw the request')}
             error={
               isDecided
                 ? new Error(t('It was decided meanwhile. Close this to see the answer.'))

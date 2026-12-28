@@ -6,17 +6,17 @@ import type {
   CatalogSetLabel,
   CatalogWorkbookIdPlace,
 } from '@tmt/shared';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
 import { DateInput } from '@/components/common/date-input';
 import { MonoId } from '@/components/common/mono-id';
 import { RichText } from '@/components/common/rich-text';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { useOptions } from '@/services/options';
+import { FramedChoice } from '../framed-choice';
 import { ReplacedIds } from '../id-grid';
 import { todayHere } from '../set-form-model';
 import { PLACE_NAMES } from '../set-text';
@@ -93,7 +93,7 @@ export function SetChoice({
         onValueChange={(action) => onChange({ ...answer, action: action as CatalogImportIdAction })}
       >
         {cls.actions.includes('keep') && (
-          <Choice
+          <FramedChoice
             value="keep"
             chosen={answer.action}
             title={
@@ -107,7 +107,7 @@ export function SetChoice({
           />
         )}
         {cls.actions.includes('new_set') && (
-          <Choice
+          <FramedChoice
             value="new_set"
             chosen={answer.action}
             title={<RichText text="{ids} is a new set" values={{ ids: mono(newIds) }} />}
@@ -130,17 +130,17 @@ export function SetChoice({
             }
           >
             <NewSetFields cls={cls} answer={answer} onChange={onChange} />
-          </Choice>
+          </FramedChoice>
         )}
         {cls.actions.includes('correct') && (
-          <Choice
+          <FramedChoice
             value="correct"
             chosen={answer.action}
             title={<RichText text="{ids} corrects a wrong ID" values={{ ids: mono(newIds) }} />}
             text={correctionText(cls, t)}
           >
             <ReasonField answer={answer} onChange={onChange} />
-          </Choice>
+          </FramedChoice>
         )}
       </RadioGroup>
       {problem && (
@@ -159,56 +159,6 @@ function correctionText(cls: CatalogImportClassDTO, t: ReturnType<typeof useT>):
     : t('Asks for a reason. The outdoor IDs stay. {codes} keep the set as it is.', {
         codes: others.join(', '),
       });
-}
-
-/** One framed radio button; its fields open below it when it is chosen. */
-function Choice({
-  value,
-  chosen,
-  title,
-  text,
-  aside,
-  children,
-}: {
-  value: CatalogImportIdAction;
-  chosen: IdsAnswer['action'];
-  title: ReactNode;
-  text: string | null;
-  /** Beside the title, once it is chosen. */
-  aside?: ReactNode;
-  children?: ReactNode;
-}) {
-  const id = useId();
-  const on = chosen === value;
-  return (
-    <div
-      className={cn(
-        'rounded-lg border px-4 py-3',
-        on && 'border-primary bg-accent/40 ring-1 ring-primary',
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Label htmlFor={id} className="flex cursor-pointer items-start gap-3 font-normal">
-          <RadioGroupItem
-            id={id}
-            value={value}
-            className="mt-0.5"
-            aria-describedby={text === null ? undefined : `${id}-text`}
-          />
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-sm leading-5 font-semibold">{title}</span>
-            {text !== null && (
-              <span id={`${id}-text`} className="text-[13px] leading-5 text-muted-foreground">
-                {text}
-              </span>
-            )}
-          </span>
-        </Label>
-        {on && aside}
-      </div>
-      {on && children && <div className="mt-3 pl-7">{children}</div>}
-    </div>
-  );
 }
 
 function RequiredLabel({ htmlFor, children }: { htmlFor: string; children: string }) {

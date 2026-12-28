@@ -78,6 +78,7 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
   const editor = useModalTarget<CatalogModelDetailDTO>();
   const adding = useModalTarget<null>();
   const edit = () => editor.open(model);
+  const waiting = model.classes.reduce((n, c) => n + c.waiting.length, 0);
   // "History of this class" is chosen in a menu that is gone on the next tab: the focus would be lost.
   useEffect(() => {
     if (document.activeElement === document.body)
@@ -102,7 +103,12 @@ function ModelView({ model }: { model: CatalogModelDetailDTO }) {
       <UnderlineTabs
         label="Model sections"
         active={tab}
-        tabs={TABS.map(({ id, label }) => ({ id, label, href: routes.catalogModel(model.id, id) }))}
+        tabs={TABS.map(({ id, label }) => ({
+          id,
+          label,
+          href: routes.catalogModel(model.id, id),
+          waiting: id === 'classes' ? waiting : undefined,
+        }))}
       />
       {tab === 'functions' && <FunctionsTab model={model} canEdit={canEdit} />}
       {tab === 'classes' && <ClassesTab model={model} canEdit={canEdit} onAdd={addClass} />}
@@ -187,8 +193,8 @@ function ModelHeader({
                 {
                   label: 'Delete',
                   destructive: true,
-                  // A class with a set is in use, so the model can only be retired.
-                  visible: model.classes.every((c) => c.periods.length === 0),
+                  // A class with a set or a request is in use, so the model can only be retired.
+                  visible: model.classes.every((c) => c.canDelete),
                   onSelect: () => actions.remove(model),
                 },
               ]}

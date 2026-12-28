@@ -117,6 +117,53 @@ export const TH_CATALOG_PROPOSALS: Readonly<Record<string, string>> = {
   'The request asked for Final. The set was there already and stays Develop.':
     'คำขอระบุเป็น Final แต่ชุดนี้มีอยู่แล้วและยังเป็น Develop',
 
+  // Classes tab
+  'Propose a correction': 'เสนอแก้เลข',
+  'Propose a new set': 'เสนอชุดใหม่',
+  'Propose IDs': 'เสนอเลข',
+  'A request from {run} is waiting.': 'มีคำขอจาก {run} รออนุมัติอยู่',
+  'A set from {run} waits': 'มีชุดเลขจาก {run} รออนุมัติ',
+  'Requests for {code}': 'คำขอของ {code}',
+  'Read in {run}': 'อ่านใน {run}',
+  'Read in {run}, approved by {name}': 'อ่านใน {run} อนุมัติโดย {name}',
+  'A lead or manager corrects an ID directly, with a reason. A tester proposes a correction, which then waits for approval.':
+    'หัวหน้าทีมหรือผู้จัดการแก้เลขที่ผิดได้ทันทีโดยใส่เหตุผล ผู้ทดสอบเสนอแก้เลขแล้วรออนุมัติ',
+  'A request for {code} is waiting': 'มีคำขอของ {code} รออนุมัติอยู่',
+  '{n} requests for {code} are waiting': 'มีคำขอของ {code} รออนุมัติอยู่ {n} รายการ',
+  'TMT asks first, so that the set is not recorded twice. If {run} read the same unit, review that request instead.':
+    'TMT ถามก่อน เพื่อไม่ให้บันทึกชุดเดียวกันซ้ำ ถ้า {run} อ่านเลขจากเครื่องเดียวกัน ให้ตรวจคำขอนั้นแทน',
+
+  // Propose
+  'Propose a correction: {code}': 'เสนอแก้เลข: {code}',
+  'Propose a new set: {code}': 'เสนอชุดใหม่: {code}',
+  'Propose IDs: {code}': 'เสนอเลข: {code}',
+  'A lead or manager decides. The record does not change until then. Leave an ID empty when it was not read.':
+    'หัวหน้าทีมหรือผู้จัดการเป็นผู้ตัดสิน ระหว่างนี้ข้อมูลที่บันทึกไว้ไม่เปลี่ยน เลขที่ไม่ได้อ่านให้เว้นว่างไว้',
+  'As read from the unit': 'ที่อ่านจากเครื่อง',
+  'The old set becomes the previous set.': 'ชุดเดิมจะเป็นชุดก่อนหน้า',
+  'The record is incomplete': 'เลขที่บันทึกไว้ยังไม่ครบ',
+  'The missing ID is added to the record.': 'เพิ่มเลขที่ขาดลงในข้อมูลที่บันทึกไว้',
+  'Read in run': 'อ่านในรอบ',
+  'Project of the run': 'โปรเจกต์ของรอบการทดสอบ',
+  'Choose a project': 'เลือกโปรเจกต์',
+  'Choose the project first': 'เลือกโปรเจกต์ก่อน',
+  'Search projects…': 'ค้นหาโปรเจกต์…',
+  'Choose the run': 'เลือกรอบการทดสอบ',
+  'Search runs…': 'ค้นหารอบการทดสอบ…',
+  'No run found': 'ไม่พบรอบการทดสอบ',
+  'Could not load the runs': 'โหลดรอบการทดสอบไม่ได้',
+  'Type a note': 'ใส่หมายเหตุ',
+  'These are the recorded IDs': 'เลขเหล่านี้ตรงกับที่บันทึกไว้',
+  'The class uses or used a set with these IDs': 'คลาสนี้ใช้หรือเคยใช้ชุดที่มีเลขเหล่านี้',
+  'Leads and managers of other projects can read this.':
+    'หัวหน้าทีมและผู้จัดการของโปรเจกต์อื่นอ่านข้อความนี้ได้',
+  'Send for approval': 'ส่งขออนุมัติ',
+  'Could not send the request': 'ส่งคำขอไม่ได้',
+  'Request for {code} sent for approval.': 'ส่งคำขอของ {code} เพื่อขออนุมัติแล้ว',
+  'A request with these IDs is waiting already': 'มีคำขอที่มีเลขเหล่านี้รออนุมัติอยู่แล้ว',
+  'Nothing was sent.': 'ยังไม่ได้ส่งคำขอ',
+  'Open that request': 'เปิดคำขอนั้น',
+
   // History
   'Request sent': 'ส่งคำขอแล้ว',
   'Request approved': 'อนุมัติคำขอแล้ว',

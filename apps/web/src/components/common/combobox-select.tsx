@@ -40,6 +40,12 @@ interface ComboboxSelectProps {
   /** Shows a search box above the options. */
   searchable?: boolean;
   searchPlaceholder?: string;
+  /**
+   * The server searches: gets the text of the box, and `options` are what it found. The chosen one
+   * may not be among them, so it is given as `selectedOption`.
+   */
+  onSearch?: (text: string) => void;
+  selectedOption?: ComboOption | null;
   emptyText?: string;
   icon?: ReactNode;
   disabled?: boolean;
@@ -48,6 +54,7 @@ interface ComboboxSelectProps {
   'aria-label'?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
+  'aria-required'?: boolean;
 }
 
 /** Select with an optional search box (Popover + Command), for long or filterable lists. */
@@ -59,6 +66,8 @@ export function ComboboxSelect({
   clearLabel,
   searchable = true,
   searchPlaceholder = 'Search…',
+  onSearch,
+  selectedOption,
   emptyText = 'Nothing found',
   icon,
   disabled,
@@ -66,7 +75,7 @@ export function ComboboxSelect({
   ...trigger
 }: ComboboxSelectProps) {
   const [open, setOpen] = useState(false);
-  const selected = options.find((o) => o.value === value) ?? null;
+  const selected = options.find((o) => o.value === value) ?? selectedOption ?? null;
   const pick = (next: string | null) => {
     onChange(next);
     setOpen(false);
@@ -97,8 +106,8 @@ export function ComboboxSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-[220px] p-0">
-        <Command filter={matchLabel}>
-          {searchable && <CommandInput placeholder={searchPlaceholder} />}
+        <Command filter={matchLabel} shouldFilter={!onSearch}>
+          {searchable && <CommandInput placeholder={searchPlaceholder} onValueChange={onSearch} />}
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             {clearLabel && (

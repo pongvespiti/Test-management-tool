@@ -95,6 +95,10 @@ export function DecisionForm({ decision }: { decision: Decision }) {
               <FormControl>
                 <Input
                   {...field}
+                  onChange={(e) => {
+                    form.clearErrors('reason');
+                    field.onChange(e);
+                  }}
                   autoComplete="off"
                   required={required}
                   maxLength={options?.limits.catalog.maxReason}
@@ -105,11 +109,11 @@ export function DecisionForm({ decision }: { decision: Decision }) {
           )}
         />
         <ErrorAlert
-          title="Could not check the IDs"
+          title={t('Could not check the IDs')}
           error={decision.lookupError}
           onRetry={decision.retryLookup}
         />
-        <ErrorAlert title="Could not save the decision" error={decision.failure} />
+        <ErrorAlert title={t('Could not save the decision')} error={decision.failure} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button
             type="button"

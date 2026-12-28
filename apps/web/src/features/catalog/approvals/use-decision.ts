@@ -6,7 +6,7 @@ import {
   type CatalogProposalDetailDTO,
   type CatalogProposalKind,
 } from '@tmt/shared';
-import { useImperativeHandle, useRef, useState, type RefObject } from 'react';
+import { useImperativeHandle, useState, type RefObject } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { askToClose } from '@/hooks/use-close-guard';
 import { useDebouncedValue } from '@/hooks/use-debounce';
@@ -27,7 +27,7 @@ import {
   decisionValues,
   isDecisionTyped,
   kindOf,
-  REASON_MISSING,
+  reasonMissing,
   rejectionBody,
   rejectionErrors,
   startsTooEarly,
@@ -63,15 +63,9 @@ export function useDecision({
   const [editing, setEditing] = useState(false);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
-  /** Which button is pressed: the two need other fields. */
-  const action = useRef<'approve' | 'reject'>('approve');
   const form = useForm<SetFormValues>({
     defaultValues: decisionValues(opened, kind),
-    resolver: flatResolver((typed) =>
-      action.current === 'approve'
-        ? approvalErrors(seen, kind, typed)
-        : rejectionErrors(seen, typed),
-    ),
+    resolver: flatResolver((typed) => approvalErrors(seen, kind, typed)),
   });
   const values = useWatch({ control: form.control }) as SetFormValues;
   const typed = isDecisionTyped(seen, kind, values);
@@ -127,37 +121,32 @@ export function useDecision({
     if (overlap) {
       setEditing(true);
       form.setError('start', { message: overlap });
-    } else if (isReasonRequired(error)) form.setError('reason', { message: REASON_MISSING });
+    } else if (isReasonRequired(error)) form.setError('reason', { message: reasonMissing() });
     else setFailure(error);
   };
 
-  const send = (run: (checked: SetFormValues) => Promise<unknown>) =>
-    form.handleSubmit(
-      async (checked) => {
-        setFailure(null);
-        setConflict(null);
-        try {
-          await run(checked);
-          onDecided();
-        } catch (error) {
-          await fail(error);
-        }
-      },
-      // A field that has to be put right must be there to see.
-      (errors) => setEditing((on) => on || Object.keys(errors).some((name) => name !== 'reason')),
-    );
-
-  const onApprove = () => {
-    action.current = 'approve';
-    return send((checked) =>
-      approve.mutateAsync({ id: seen.id, body: approvalBody(seen, kind, checked) }),
-    )();
+  const send = async (run: () => Promise<unknown>) => {
+    setFailure(null);
+    setConflict(null);
+    try {
+      await run();
+      onDecided();
+    } catch (error) {
+      await fail(error);
+    }
   };
-  const onReject = () => {
-    action.current = 'reject';
-    return send((checked) =>
-      reject.mutateAsync({ id: seen.id, body: rejectionBody(seen, checked) }),
-    )();
+  const onApprove = form.handleSubmit(
+    (checked) =>
+      send(() => approve.mutateAsync({ id: seen.id, body: approvalBody(seen, kind, checked) })),
+    // A field that has to be put right must be there to see.
+    (errors) => setEditing((on) => on || Object.keys(errors).some((name) => name !== 'reason')),
+  );
+  /** A rejection needs only its reason, whatever stands in the other fields. */
+  const onReject = async () => {
+    const sent = form.getValues();
+    const { reason } = rejectionErrors(seen, sent);
+    if (reason) return form.setError('reason', { message: reason }, { shouldFocus: true });
+    await send(() => reject.mutateAsync({ id: seen.id, body: rejectionBody(seen, sent) }));
   };
 
   useLeaveGuard(typed && !busy, {

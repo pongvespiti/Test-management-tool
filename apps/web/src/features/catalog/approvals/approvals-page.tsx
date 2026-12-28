@@ -302,7 +302,7 @@ function MissingRequest({ error, onClose }: { error: unknown; onClose: () => voi
   const t = useT();
   return (
     <div className="flex flex-col items-start gap-3 pt-3.5">
-      <ErrorAlert title="Could not open the request" error={error} />
+      <ErrorAlert title={t('Could not open the request')} error={error} />
       <Button size="sm" variant="outline" onClick={onClose}>
         {t('Close')}
       </Button>

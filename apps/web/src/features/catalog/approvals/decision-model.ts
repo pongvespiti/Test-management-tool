@@ -16,6 +16,7 @@ import {
 } from '@tmt/shared';
 import { toDateOnly } from '@/components/common/date-input';
 import { schemaErrors, type FlatErrors } from '@/lib/form-errors';
+import { translateNow } from '@/lib/i18n';
 import {
   idsKey,
   START_MISSING,
@@ -160,7 +161,7 @@ const rawApproval = (
   };
 };
 
-export const REASON_MISSING = 'Type a reason';
+export const reasonMissing = () => translateNow('Type a reason');
 
 const fieldOf = (path: string) =>
   path === 'validFrom' ? 'start' : path === 'note' ? 'reason' : path;
@@ -179,7 +180,7 @@ export function approvalErrors(
     if (seen.periods.length > 0) errors.start = START_MISSING;
     else if (!values.startUnknown) errors.start = START_MISSING_OR_UNKNOWN;
   }
-  if (needsReason(seen, kind) && values.reason.trim() === '') errors.reason = REASON_MISSING;
+  if (needsReason(seen, kind) && values.reason.trim() === '') errors.reason = reasonMissing();
   return errors;
 }
 
@@ -196,7 +197,7 @@ const rawRejection = (seen: CatalogProposalDetailDTO, { reason }: SetFormValues)
 });
 
 export function rejectionErrors(seen: CatalogProposalDetailDTO, values: SetFormValues): FlatErrors {
-  if (values.reason.trim() === '') return { reason: REASON_MISSING };
+  if (values.reason.trim() === '') return { reason: reasonMissing() };
   return schemaErrors(rejectCatalogProposalSchema, rawRejection(seen, values), fieldOf);
 }
 
