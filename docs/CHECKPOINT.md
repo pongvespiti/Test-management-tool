@@ -33,7 +33,7 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 **Product catalog round 7 is done (2026-12-28): built (7a, 7b, 7c, API and web), reviewed, checked in a browser, final gate green.** Contract: `docs/superpowers/plans/2026-12-28-catalog-round-7.md`; rules in `apps/api/CLAUDE.md`, `apps/web/CLAUDE.md` and `packages/shared/CLAUDE.md`; known limits and decisions in PENDING B29. A deploy needs `pnpm db:deploy` (`20261230000000_catalog_run_unit_values`, `20261230010000_catalog_run_units`).
 
-**Next: write the contract of round 8** (`docs/superpowers/plans/2026-12-21-model-catalog.md` section 13; no contract yet, nothing of rounds 8 and 9 is approved to build). Also approved by the owner for after round 7 and not built: a set read earlier but approved later is recorded as an earlier, closed period on its real dates (round 7 contract, interpreted point 16; PENDING B29).
+**Now building `docs/superpowers/plans/2026-12-29-approved-fixes.md`** (earlier SW/EEPROM sets, safe saving C1 to C4, completed plans not overdue), parts in that order, each pushed. Then the redesigned screens (`docs/mockups/drafts/redesign-2026-12/`), then the contract of round 8 (nothing of rounds 8 and 9 is approved to build). Waiting for the owner, not blocking this batch: Release summary A or B; whether an NG retested OK counts as passed.
 
 **Final gate 2026-12-28 on `0892246`, all green:** typecheck, lint 0 errors, `format:check`; shared 907, database 37, excel 176, API unit 1007, API e2e 1196 (79 suites, whole suite, own PostgreSQL), web 2662 (297 suites, alone). The one change the gate needed: `.prettierignore` now skips `docs/mockups/drafts/*/src/html` (103 files written by the mockup render script failed the format check).
 
