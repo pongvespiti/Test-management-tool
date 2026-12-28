@@ -1,11 +1,20 @@
 'use client';
 
-import type { CatalogProposalDetailDTO, CatalogProposalKind, ProposalEffect } from '@tmt/shared';
-import { Cpu, Layers, Tag, TriangleAlert, type LucideIcon } from 'lucide-react';
+import {
+  CATALOG_ID_PLACES,
+  changedIds,
+  proposalIds,
+  type CatalogIds,
+  type CatalogProposalDetailDTO,
+  type CatalogProposalKind,
+  type ProposalEffect,
+} from '@tmt/shared';
+import { Cpu, Layers, PencilLine, Tag, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatDate } from '@/lib/format';
 import { useT, type TFunction } from '@/lib/i18n';
 import { CATALOG_SET_LABELS } from '@/lib/labels';
-import { typedIds } from '../set-form-model';
+import { idsKey, typedIds } from '../set-form-model';
+import { PLACE_NAMES } from '../set-text';
 import { idsThatDiffer } from './decision-model';
 
 /** The two answers to "What happened". */
@@ -22,9 +31,64 @@ interface Line {
 
 const codesOf = (classes: readonly { code: string }[]) => classes.map((c) => c.code).join(', ');
 
+/** What the effect is worked out from. */
+interface EffectContext {
+  seen: CatalogProposalDetailDTO;
+  /** The IDs that would be saved. */
+  ids: CatalogIds;
+  tooEarly: string | null;
+  isRetired: boolean;
+}
+
+/** The IDs of a new set, when they are not those of the request beside it. */
+function editedSetLine({ seen, ids }: EffectContext, t: TFunction): Line[] {
+  if (idsKey(ids) === idsKey(proposalIds(seen, 'new_configuration', null))) return [];
+  const list = CATALOG_ID_PLACES.filter((place) => ids[place] !== '').map(
+    (place) => `${t(PLACE_NAMES[place])} ${ids[place]}`,
+  );
+  return [{ icon: PencilLine, text: t('IDs of the new set: {ids}.', { ids: list.join(', ') }) }];
+}
+
+/**
+ * What a correction changes, when that is not what the request beside it shows: somebody corrected
+ * the record after it was sent, or the approver typed other IDs.
+ */
+function correctedIdsLine(
+  wrong: CatalogIds & { id: number },
+  context: EffectContext,
+  t: TFunction,
+) {
+  const { seen, ids } = context;
+  const isOtherRecord = wrong.id !== seen.recorded?.id;
+  if (!isOtherRecord && idsKey(ids) === idsKey(seen.ids)) return [];
+  const nameOf = (id: string) => id || t('Not recorded|catalog');
+  const changes = changedIds(wrong, ids)
+    .map((place) =>
+      t('{cell}: {before} to {after}', {
+        cell: t(PLACE_NAMES[place]),
+        before: nameOf(wrong[place]),
+        after: nameOf(ids[place]),
+      }),
+    )
+    .join(', ');
+  const line: Line = isOtherRecord
+    ? {
+        icon: TriangleAlert,
+        warning: true,
+        text: t(
+          'The record changed after this request was sent. This is corrected now: {changes}.',
+          {
+            changes,
+          },
+        ),
+      }
+    : { icon: PencilLine, text: t('This is corrected: {changes}.', { changes }) };
+  return [line];
+}
+
 function recordLines(
   effect: Extract<ProposalEffect, { step: 'record' }>,
-  { seen, tooEarly }: { seen: CatalogProposalDetailDTO; tooEarly: string | null },
+  { seen, tooEarly }: EffectContext,
   t: TFunction,
 ): Line[] {
   const { validFrom, previous, replaced, readBefore } = effect;
@@ -108,12 +172,28 @@ function correctLines(
   return lines;
 }
 
-/** Everything the approval would do, in the words of the page. */
-export function effectLines(
-  effect: ProposalEffect,
-  context: { seen: CatalogProposalDetailDTO; tooEarly: string | null; isRetired: boolean },
+function effectOnRecord(
+  effect: Exclude<ProposalEffect, { step: 'refused' }>,
+  context: EffectContext,
   t: TFunction,
 ): Line[] {
+  switch (effect.step) {
+    case 'nothing':
+      return [
+        { icon: Cpu, text: `${t('The class has this set already.')} ${t('Nothing changes.')}` },
+      ];
+    case 'record':
+      return [...editedSetLine(context, t), ...recordLines(effect, context, t)];
+    case 'correct':
+      return [
+        ...correctedIdsLine(effect.wrong, context, t),
+        ...correctLines(effect, context.seen.class.code, t),
+      ];
+  }
+}
+
+/** Everything the approval would do, in the words of the page. */
+export function effectLines(effect: ProposalEffect, context: EffectContext, t: TFunction): Line[] {
   const { seen, isRetired } = context;
   if (effect.step === 'refused')
     return [
@@ -137,14 +217,7 @@ export function effectLines(
         ),
       },
     ];
-  if (effect.step === 'nothing')
-    return [
-      { icon: Cpu, text: `${t('The class has this set already.')} ${t('Nothing changes.')}` },
-    ];
-  const lines =
-    effect.step === 'record'
-      ? recordLines(effect, context, t)
-      : correctLines(effect, seen.class.code, t);
+  const lines = effectOnRecord(effect, context, t);
   const label = CATALOG_SET_LABELS[effect.label];
   if (effect.labelStays) lines.push({ icon: Tag, text: t('The set stays {label}.', { label }) });
   else if (effect.step === 'record' && !context.tooEarly)
@@ -153,31 +226,19 @@ export function effectLines(
 }
 
 /** "If you approve": only what is true with the values of the form. */
-export function ApprovalEffect({
-  effect,
-  seen,
-  tooEarly,
-  isRetired,
-}: {
-  effect: ProposalEffect;
-  seen: CatalogProposalDetailDTO;
-  tooEarly: string | null;
-  isRetired: boolean;
-}) {
+export function ApprovalEffect({ effect, ...context }: EffectContext & { effect: ProposalEffect }) {
   const t = useT();
   return (
     <ul className="flex flex-col gap-2.5 text-sm" aria-live="polite">
-      {effectLines(effect, { seen, tooEarly, isRetired }, t).map(
-        ({ icon: Icon, text, warning }) => (
-          <li key={text} className="flex items-start gap-2.5">
-            <Icon
-              aria-hidden
-              className={`mt-0.5 size-4 flex-none ${warning ? 'text-warning' : 'text-muted-foreground'}`}
-            />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
-          </li>
-        ),
-      )}
+      {effectLines(effect, context, t).map(({ icon: Icon, text, warning }) => (
+        <li key={text} className="flex items-start gap-2.5">
+          <Icon
+            aria-hidden
+            className={`mt-0.5 size-4 flex-none ${warning ? 'text-warning' : 'text-muted-foreground'}`}
+          />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -198,7 +259,7 @@ export function chosenAnswerText(
       { code },
     );
   const { before, after } = seen.wrongSet
-    ? idsThatDiffer(seen.wrongSet, seen.ids)
+    ? idsThatDiffer(seen.wrongSet, proposalIds(seen, 'id_correction', seen.wrongSet))
     : { before: '', after: '' };
   const date = formatDate(start);
   return before && after

@@ -1,7 +1,9 @@
 'use client';
 
 import type { CatalogProposalDTO } from '@tmt/shared';
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import { CATALOG_PROPOSAL_KIND_LABELS } from '@/lib/labels';
@@ -17,17 +19,20 @@ import { ProposalStatusPill } from './proposal-status-pill';
 export function ProposalResult({
   proposal,
   focus,
+  notSaved = false,
 }: {
   proposal: CatalogProposalDTO;
   /** The person has just decided: the form that had the focus is gone. */
   focus: boolean;
+  /** Somebody else decided first: what the person pressed was not saved. */
+  notSaved?: boolean;
 }) {
   const t = useT();
   const canEdit = useCanEditCatalog();
   const [finalising, setFinalising] = useState(false);
   const { status, decision, label, class: cls } = proposal;
   const approved = decision?.approved;
-  /** Asked for Final; a request never changes the label of a set that exists. */
+  /** Asked for Final: the set was there with its own label, or the approver chose Develop. */
   const staysDevelop = approved?.set.label === 'develop' && label === 'final';
   return (
     <section
@@ -36,6 +41,13 @@ export function ProposalResult({
       aria-label={t('Result|request')}
       className="flex flex-col items-start gap-2.5 outline-none"
     >
+      {notSaved && (
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>{t('Your decision was not saved')}</AlertTitle>
+          <AlertDescription>{t('Somebody else ended this request first.')}</AlertDescription>
+        </Alert>
+      )}
       <ProposalStatusPill status={status} />
       <ProposalAnswer proposal={proposal} />
       {approved && (
@@ -55,9 +67,7 @@ export function ProposalResult({
         </>
       )}
       {staysDevelop && (
-        <p className="text-sm">
-          {t('The request asked for Final. The set was there already and stays Develop.')}
-        </p>
+        <p className="text-sm">{t('The request asked for Final, but the set is Develop.')}</p>
       )}
       {staysDevelop && canEdit && (
         <Button size="sm" variant="outline" onClick={() => setFinalising(true)}>

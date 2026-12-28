@@ -59,6 +59,7 @@ import {
   isProposeTyped,
   kindsFor,
   placesDifferent,
+  proposalOnTop,
   proposeBody,
   proposeErrors,
   proposeFormValues,
@@ -136,12 +137,11 @@ export function ProposeDialog({
       fail(error);
     }
   });
-  /** The IDs are those of the unit, so they stay; only what is recorded beside them is new. */
   const applyMine = () => {
     if (!newest) return;
-    form.setValue('currentPeriodId', currentPeriodOf(newest)?.id ?? null);
-    form.setValue('base', fresh ?? null);
-    if (!fresh) form.setValue('kind', 'new_configuration');
+    form.reset(proposalOnTop(form.getValues(), { ...target, cls: newest }, fresh ?? null), {
+      keepDefaultValues: true,
+    });
     setConflict(null);
     void submit();
   };

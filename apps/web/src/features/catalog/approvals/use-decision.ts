@@ -11,6 +11,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { askToClose } from '@/hooks/use-close-guard';
 import { useDebouncedValue } from '@/hooks/use-debounce';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { useAuth } from '@/providers/auth-provider';
 import { flatResolver } from '@/lib/form-errors';
 import { translateNow } from '@/lib/i18n';
 import {
@@ -55,9 +56,11 @@ export function useDecision({
 }: {
   /** The request as it was loaded when it opened. */
   opened: CatalogProposalDetailDTO;
-  onDecided: () => void;
+  /** `mine` false: somebody else decided first, and this decision was not saved. */
+  onDecided: (mine: boolean) => void;
   askRef: RefObject<AskFirst | null>;
 }) {
+  const { me } = useAuth();
   const [seen, setSeen] = useState(opened);
   const [kind, setKind] = useState(() => kindOf(opened));
   const [editing, setEditing] = useState(false);
@@ -105,8 +108,9 @@ export function useDecision({
   const lookAgain = async (details: Partial<CatalogChangedDetails>) => {
     const { data: now, error } = await newest.refetch();
     if (!now) return setFailure(error);
-    // Decided by somebody else: the page shows that in place of the form.
-    if (now.status !== 'waiting') return onDecided();
+    // Decided meanwhile: the page shows that in place of the form. It can be the own decision, when
+    // only its answer was lost on the way.
+    if (now.status !== 'waiting') return onDecided(now.decision?.by?.id === me?.user.id);
     const nextKind = now.wrongSet ? kind : 'new_configuration';
     setAll(valuesFor(form.getValues(), { seen, kind }, { seen: now, kind: nextKind }));
     setKind(nextKind);
@@ -130,7 +134,7 @@ export function useDecision({
     setConflict(null);
     try {
       await run();
-      onDecided();
+      onDecided(true);
     } catch (error) {
       await fail(error);
     }

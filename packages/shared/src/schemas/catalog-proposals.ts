@@ -14,9 +14,16 @@ import { idSchema, paginationSchema, queryBool } from './common';
 /** What the person saw. */
 const updatedAt = z.iso.datetime();
 
-/** A reason that may be left out; an empty text is none. */
+/** A reason that may be left out; a text without a letter is none. */
 const optionalReason = z
-  .union([z.literal('').transform(() => undefined), catalogReasonSchema])
+  .union([
+    z
+      .string()
+      .trim()
+      .length(0)
+      .transform(() => undefined),
+    catalogReasonSchema,
+  ])
   .optional();
 
 const whatChanges = {

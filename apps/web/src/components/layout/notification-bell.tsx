@@ -2,7 +2,6 @@
 
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -29,7 +28,6 @@ export function NotificationBell() {
 function BellMenu({ projectId }: { projectId: number | null }) {
   const t = useT();
   const relative = useRelativeTime();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const query = useNotifications(projectId, {
     limit: useOptions().data?.paging.notificationPreviewSize,
@@ -90,7 +88,6 @@ function BellMenu({ projectId }: { projectId: number | null }) {
                   onOpen={() => {
                     if (!n.read) read.mutate(n.id);
                     setOpen(false);
-                    router.push(n.link);
                   }}
                   time={relative(n.createdAt)}
                 />

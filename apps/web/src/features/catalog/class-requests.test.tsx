@@ -156,6 +156,15 @@ describe('requests on the Classes tab', () => {
     await waitFor(() => expect(find('POST', '/catalog/proposals/21/withdraw')).toHaveLength(1));
   });
 
+  it('does not offer it to a sender who may not send requests any more', async () => {
+    open({
+      auth: { ...testerAuth(), me: undefined as never },
+      shown: makeModel({ classes: [{ ...with50, waiting: [makeProposal({ own: true })] }] }),
+    });
+    await requests('ACU50X');
+    expect(screen.queryByRole('button', { name: /Withdraw/ })).not.toBeInTheDocument();
+  });
+
   it('does not offer Delete for a class with a request', async () => {
     const { user } = open({ auth: editorAuth() });
     const menu = await openMenu(user, 'ACU60X');
@@ -326,6 +335,8 @@ describe('the dialog of a tester', () => {
       currentPeriodId: 252,
       wrongConfigurationId: 52,
       eepromIndoor: 'EE-22619',
+      // Nobody typed it, so the request does not ask to undo what was corrected meanwhile.
+      swIndoor: 'SW-4999',
       note: 'x',
     });
   });

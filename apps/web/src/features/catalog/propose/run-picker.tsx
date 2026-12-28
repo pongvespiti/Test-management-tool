@@ -95,7 +95,6 @@ export function RunPicker({ disabled }: { disabled: boolean }) {
                 selectedOption={field.value && runOption(field.value, t)}
                 value={field.value && String(field.value.id)}
                 onChange={(value) => {
-                  setText('');
                   const run = found.find((r) => String(r.id) === value);
                   if (run) field.onChange(run);
                 }}

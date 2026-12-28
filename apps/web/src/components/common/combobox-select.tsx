@@ -76,14 +76,19 @@ export function ComboboxSelect({
 }: ComboboxSelectProps) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value) ?? selectedOption ?? null;
+  /** The box is empty when the list opens again, so the server is asked without its text. */
+  const show = (next: boolean) => {
+    setOpen(next);
+    if (!next) onSearch?.('');
+  };
   const pick = (next: string | null) => {
     onChange(next);
-    setOpen(false);
+    show(false);
   };
 
   return (
     // `modal`: the list scrolls with the wheel also inside dialogs.
-    <Popover open={open} onOpenChange={setOpen} modal>
+    <Popover open={open} onOpenChange={show} modal>
       <PopoverTrigger asChild>
         <Button
           type="button"

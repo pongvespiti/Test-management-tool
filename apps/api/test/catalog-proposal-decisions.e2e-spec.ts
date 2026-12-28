@@ -303,6 +303,35 @@ describe('when the record changed meanwhile', () => {
     await expectRefused(c.t, stale, 409, 'CATALOG_CHANGED');
     expect((await c.approve(id)).evidence.runDeleted).toBe(true);
   });
+
+  it('crosses the deletion of the run and of its plan with a clear answer, never a 500', async () => {
+    const remove = (path: string) => c.as.lead.delete(`/projects/${c.projectId}/${path}`);
+    for (const what of ['run', 'plan'] as const) {
+      for (const n of [1, 2, 3, 4]) {
+        const run = await c.addRun(`RUN-X-${what}-${n}`);
+        // A plan of its own: the runs of the other tests stay.
+        const { id: planId } = await c.t.prisma.db.testPlan.create({
+          data: { projectId: c.projectId, docNo: `26TR-X-${what}-${n}`, title: 'Plan' },
+        });
+        await c.t.prisma.db.testRun.update({ where: { id: run }, data: { planId } });
+        const { id } = await c.send(cls, run, { ...correction, ids: ids(`SW-X${n}`, 'EE-1') });
+        const send = await c.sendBody(cls, run, {
+          kind: 'id_correction',
+          ids: ids(`SW-Y${n}`, 'EE-1'),
+        });
+        const body = await c.approveBody(id);
+        const [approved, sent, removed] = await Promise.all([
+          c.as.lead.post(`${PROPOSALS}/${id}/approve`, body),
+          c.as.tester.post(PROPOSALS, send),
+          remove(what === 'run' ? `runs/${run}` : `plans/${planId}`),
+        ]);
+        expect([200, 409]).toContain(approved.status);
+        // 404: the run was gone first. 409: the approval changed the set first.
+        expect([201, 404, 409]).toContain(sent.status);
+        expect(removed.status).toBe(204);
+      }
+    }
+  });
 });
 
 describe('what is refused', () => {

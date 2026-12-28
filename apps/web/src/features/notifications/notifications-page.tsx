@@ -1,7 +1,6 @@
 'use client';
 
 import { Bell } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { EmptyState } from '@/components/common/empty-state';
 import { QueryState } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
@@ -23,7 +22,6 @@ export function NotificationsPage() {
   const { project, projectId } = useProject();
   const t = useT();
   const relative = useRelativeTime();
-  const router = useRouter();
   const [params, setParams] = useUrlSearchParams();
   const unreadOnly = params.get('show') === 'unread';
   const limit = useOptions().data?.paging.notificationPageSize;
@@ -90,7 +88,6 @@ export function NotificationsPage() {
                   time={relative(n.createdAt)}
                   onOpen={() => {
                     if (!n.read) read.mutate(n.id);
-                    router.push(n.link);
                   }}
                 />
               </li>

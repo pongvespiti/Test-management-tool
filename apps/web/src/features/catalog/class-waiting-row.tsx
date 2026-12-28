@@ -14,12 +14,15 @@ import { WaitingRequest } from './propose/waiting-request';
 export function ClassWaitingRow({
   cls,
   canEdit,
+  canPropose,
   columns,
   isLast,
   onWithdraw,
 }: {
   cls: CatalogClassDTO;
   canEdit: boolean;
+  /** Taking a request back needs the same right as sending it. */
+  canPropose: boolean;
   columns: number;
   /** No other row of the class follows. */
   isLast: boolean;
@@ -37,7 +40,7 @@ export function ClassWaitingRow({
                 proposal={proposal}
                 actions={
                   <>
-                    {proposal.own && (
+                    {proposal.own && canPropose && (
                       <Button
                         size="sm"
                         variant="outline"

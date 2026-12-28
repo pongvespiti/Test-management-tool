@@ -5,6 +5,7 @@ import {
   isProposeTyped,
   kindsFor,
   placesDifferent,
+  proposalOnTop,
   proposeBody,
   proposeErrors,
   proposeFormValues,
@@ -74,6 +75,20 @@ describe('a proposal', () => {
       reason: 'Type a note',
     });
     expect(errors.label).toBeDefined();
+  });
+
+  it('keeps every ID typed into empty fields when the record changed', () => {
+    const asNew = { ...target, kind: 'new_configuration' as const };
+    const fresh = makePeriod({ id: 900, set: makeSet({ id: 90, swIndoor: 'SW-4999' }) });
+    const now = { ...asNew, cls: makeClassWithSets([fresh]) };
+    const values = { ...proposeFormValues(asNew), swIndoor: 'SW-1', eepromIndoor: 'EE-9' };
+    expect(proposalOnTop(values, now, fresh)).toMatchObject({
+      swIndoor: 'SW-1',
+      swOutdoor: '',
+      eepromIndoor: 'EE-9',
+      base: fresh,
+      currentPeriodId: 900,
+    });
   });
 
   it('counts as typed once something is there', () => {

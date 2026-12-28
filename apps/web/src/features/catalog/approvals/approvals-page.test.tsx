@@ -425,6 +425,32 @@ describe('Model data approvals', () => {
       await user.click(await button('Approve'));
       expect(await screen.findByText('What was approved')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+      // The own press did nothing, also when both wanted the same.
+      expect(await screen.findByText('Your decision was not saved')).toBeInTheDocument();
+      expect(screen.getByText(/Demo Lead/)).toBeInTheDocument();
+    });
+
+    it('shows no such notice when the own decision was saved and only its answer was lost', async () => {
+      let done = false;
+      const auth = editorAuth();
+      const own = {
+        ...DECIDED,
+        decision: { ...DECIDED.decision!, by: { ...LEAD, id: auth.me!.user.id } },
+      };
+      const { user } = open({
+        auth,
+        url: '/catalog/approvals?proposal=21',
+        api: {
+          'GET /catalog/proposals/21': () => makeProposalDetail(done ? own : correction),
+          'POST /catalog/proposals/21/approve': () => {
+            done = true;
+            return apiError(409, 'CATALOG_CHANGED', 'changed', {});
+          },
+        },
+      });
+      await user.click(await button('Approve'));
+      await waitFor(() => expect(screen.getByRole('region', { name: 'Result' })).toHaveFocus());
+      expect(screen.queryByText('Your decision was not saved')).not.toBeInTheDocument();
     });
 
     it('opens the fields and marks the start when the start is not possible', async () => {
@@ -467,6 +493,76 @@ describe('Model data approvals', () => {
       // The set is there with its own label, which a request never changes.
       expect(screen.getByText('The set stays Final.')).toBeInTheDocument();
       expect(screen.queryByRole('radio', { name: 'Develop' })).not.toBeInTheDocument();
+    });
+
+    it('keeps typed work when another view is chosen', async () => {
+      const { user, follow } = open({ url: '/catalog/approvals?proposal=21' });
+      await user.type(await screen.findByLabelText(/Reason/), 'Half a rea');
+      for (const view of [/^My proposals/, /^Decided/, /^Waiting for approval/]) {
+        await user.click(await button(view));
+        follow();
+        expect(await screen.findByLabelText(/Reason/)).toHaveValue('Half a rea');
+      }
+    });
+
+    it('keeps the focus on its row when it opens and closes', async () => {
+      const { user, follow } = open();
+      await user.click(await button('Review the request for ACU60X'));
+      follow();
+      const toggle = () => screen.getByRole('button', { name: 'New SW/EEPROM set, ACU60X' });
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+      expect(toggle()).toHaveFocus();
+      await user.keyboard('{Enter}');
+      follow();
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle()).toHaveFocus();
+    });
+
+    it('says what a correction changes when the record was corrected after it was sent', async () => {
+      const now = makeSet({ id: 51, swIndoor: 'SW-4999', eepromIndoor: 'EE-2261' });
+      open({
+        url: '/catalog/approvals?proposal=21',
+        details: [
+          makeProposalDetail(correction, {
+            wrongSet: now,
+            periods: [{ id: 502, validFrom: '2026-12-08', validTo: null, set: now }],
+          }),
+        ],
+      });
+      const line = await screen.findByText(/The record changed after this request was sent/);
+      expect(line).toHaveTextContent(`SW indoor: SW-4999 to ${correction.ids.swIndoor}`);
+      expect(line).toHaveTextContent('EEPROM indoor: EE-2261 to EE-2216');
+    });
+
+    it('says what is saved when the approver typed other IDs, also with the fields closed', async () => {
+      const { user } = open({ url: '/catalog/approvals?proposal=21' });
+      await user.click(await button('Edit before approving…'));
+      await user.type(screen.getByLabelText('EEPROM indoor'), '7');
+      await user.click(await button('Hide the fields'));
+      expect(
+        screen.getByText('This is corrected: EEPROM indoor: EE-2261 to EE-22167.'),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole('radio', { name: 'This unit has a new set' }));
+      expect(screen.getByText(/^IDs of the new set:.*EEPROM indoor EE-22167/)).toBeInTheDocument();
+    });
+
+    it('says that the label stays, also when only the set is there already', async () => {
+      const there = makeSet({ id: 70, ...newSet.ids, label: 'develop' });
+      const asked = makeNewSetProposal({ label: 'final' });
+      open({
+        url: '/catalog/approvals?proposal=22',
+        details: [
+          makeProposalDetail(asked, {
+            currentPeriodId: 503,
+            periods: [{ id: 503, validFrom: '2026-12-19', validTo: null, set: there }],
+            existingSet: there,
+          }),
+        ],
+      });
+      expect(
+        await screen.findByText('The class has this set already. Nothing changes.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('The set stays Develop.')).toBeInTheDocument();
     });
 
     it('asks before typed work goes', async () => {

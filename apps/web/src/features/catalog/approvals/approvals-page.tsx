@@ -80,7 +80,7 @@ export function ApprovalsPage() {
       />
       <Card className="gap-0 overflow-hidden py-0">
         <ApprovalsFilterBar state={state} kinds={kinds} counts={list?.counts} />
-        <ProposalTable key={view === 'mine' ? 'mine' : 'all'} state={state} query={query} />
+        <ProposalTable state={state} query={query} />
         {list && list.total > 0 && (
           <PagingFooter
             page={page}
@@ -187,16 +187,26 @@ function ProposalTable({
   const [place, setPlace] = useState<Place | null>(null);
   const askRef = useRef<AskFirst | null>(null);
   const withdrawing = useModalTarget<CatalogProposalDTO>();
+  /** The row whose button was pressed: it is drawn anew in its other state, and gets the focus. */
+  const pressed = useRef<{ id: number; opened: boolean } | null>(null);
   const items = query.data?.items ?? [];
   const list = [view, state.q, state.kind, state.page].join(' ');
 
   const open = (id: number | null) => {
     const go = () => {
-      if (id !== null) setPlace({ id, list, index: items.findIndex((p) => p.id === id) });
+      if (id !== null) {
+        setPlace({ id, list, index: items.findIndex((p) => p.id === id) });
+        pressed.current = { id, opened: true };
+      } else if (proposalId !== null) pressed.current = { id: proposalId, opened: false };
       openProposal(id);
     };
     if (askRef.current) askRef.current(go);
     else go();
+  };
+  const takeFocus = (id: number, opened: boolean) => (toggle: HTMLElement | null) => {
+    if (!toggle || pressed.current?.id !== id || pressed.current.opened !== opened) return;
+    pressed.current = null;
+    toggle.focus();
   };
   const row = (proposal: CatalogProposalDTO, opened: boolean) => (
     <ProposalRow
@@ -204,6 +214,7 @@ function ProposalTable({
       mine={mine}
       canEdit={canEdit}
       opened={opened}
+      toggleRef={takeFocus(proposal.id, opened)}
       onToggle={() => open(opened ? null : proposal.id)}
       onWithdraw={() => withdrawing.open(proposal)}
     />

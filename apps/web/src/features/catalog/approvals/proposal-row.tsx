@@ -2,7 +2,7 @@
 
 import type { CatalogProposalDTO } from '@tmt/shared';
 import { ChevronDown, ChevronRight, Undo2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { MultilineText } from '@/components/common/multiline-text';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -64,6 +64,7 @@ export interface ProposalRowProps {
   mine: boolean;
   canEdit: boolean;
   opened: boolean;
+  toggleRef?: Ref<HTMLButtonElement>;
   /** Opens or closes the request. */
   onToggle: () => void;
   onWithdraw: () => void;
@@ -75,6 +76,7 @@ export function ProposalRow({
   mine,
   canEdit,
   opened,
+  toggleRef,
   onToggle,
   onWithdraw,
 }: ProposalRowProps) {
@@ -115,6 +117,7 @@ export function ProposalRow({
       <TableCell className={cn(CELL, 'pl-3')}>
         {canToggle ? (
           <Button
+            ref={toggleRef}
             variant="ghost"
             className="h-auto min-h-8 gap-1.5 px-1.5 py-1 text-left font-semibold whitespace-normal"
             aria-expanded={opened}

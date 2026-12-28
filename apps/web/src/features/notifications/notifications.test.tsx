@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { NotificationDTO, NotificationListDTO } from '@tmt/shared';
 import { screen, waitFor } from '@testing-library/react';
 import { NotificationBell } from '@/components/layout/notification-bell';
-import { mockRouter, resetNavigation } from '@/test/mocks/next-navigation';
+import { resetNavigation } from '@/test/mocks/next-navigation';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { followUrl, mockApi, openUrl, urlParams } from '../cases/test-utils';
 import { NotificationsPage } from './notifications-page';
@@ -41,8 +41,9 @@ describe('Notification bell', () => {
     const { user } = renderWithProviders(<NotificationBell />, as());
     const bell = await screen.findByRole('button', { name: 'Notifications, 1 unread' });
     await user.click(bell);
-    await user.click(await screen.findByRole('button', { name: /Run "Smoke 1.2" is yours/ }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/runs/9');
+    const item = await screen.findByRole('link', { name: /Run "Smoke 1.2" is yours/ });
+    expect(item).toHaveAttribute('href', '/projects/3/runs/9');
+    await user.click(item);
     await waitFor(() =>
       expect(api.find('POST', '/projects/3/notifications/1/read')).toHaveLength(1),
     );
@@ -54,8 +55,9 @@ describe('Notification bell', () => {
     });
     const { user } = renderWithProviders(<NotificationBell />, as());
     await user.click(await screen.findByRole('button', { name: 'Notifications' }));
-    await user.click(await screen.findByRole('button', { name: /is yours/ }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/runs/9');
+    const item = await screen.findByRole('link', { name: /is yours/ });
+    expect(item).toHaveAttribute('href', '/projects/3/runs/9');
+    await user.click(item);
     expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
 
@@ -132,9 +134,10 @@ describe('Notification bell', () => {
       'href',
       '/stands?tab=requests',
     );
-    await user.click(screen.getByRole('button', { name: /Install ACU-25/ }));
+    const item = screen.getByRole('link', { name: /Install ACU-25/ });
+    expect(item).toHaveAttribute('href', '/stands?tab=requests&request=4');
+    await user.click(item);
     await waitFor(() => expect(api.find('POST', '/notifications/7/read')).toHaveLength(1));
-    expect(mockRouter.push).toHaveBeenCalledWith('/stands?tab=requests&request=4');
   });
 });
 
@@ -159,8 +162,10 @@ describe('Notifications page', () => {
     });
     const { user } = renderWithProviders(<NotificationsPage />, as());
     expect(await screen.findByText('Assigned to you', { exact: false })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /DEF-4 is ready for retest/ }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/defects?defect=4');
+    // A link, so that a page with typed work asks before it goes.
+    const item = screen.getByRole('link', { name: /DEF-4 is ready for retest/ });
+    expect(item).toHaveAttribute('href', '/projects/3/defects?defect=4');
+    await user.click(item);
     await waitFor(() =>
       expect(api.find('POST', '/projects/3/notifications/2/read')).toHaveLength(1),
     );

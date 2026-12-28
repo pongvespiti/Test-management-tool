@@ -270,6 +270,7 @@ describe('request schemas', () => {
     expect(accepts(rejectCatalogProposalSchema, { updatedAt, note: ' ' })).toBe(false);
     expect(accepts(rejectCatalogProposalSchema, { updatedAt, note: 'No' })).toBe(true);
     expect(withdrawCatalogProposalSchema.parse({ note: '' })).toEqual({ note: undefined });
+    expect(withdrawCatalogProposalSchema.parse({ note: '  ' })).toEqual({ note: undefined });
     expect(accepts(withdrawCatalogProposalSchema, {})).toBe(true);
   });
 

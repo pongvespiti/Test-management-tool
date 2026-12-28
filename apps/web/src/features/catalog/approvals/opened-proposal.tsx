@@ -6,6 +6,7 @@ import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useCatalogProposal } from '@/services/catalog-proposals';
+import { typedIds } from '../set-form-model';
 import { useCanEditCatalog } from '../use-catalog-rights';
 import { ApprovalEffect } from './approval-effect';
 import { DecisionForm } from './decision-form';
@@ -24,7 +25,7 @@ export function OpenedProposal({
 }) {
   const canEdit = useCanEditCatalog();
   const query = useCatalogProposal(proposalId);
-  const [decided, setDecided] = useState(false);
+  const [decided, setDecided] = useState<{ mine: boolean } | null>(null);
   // A record from the cache is only good when it was just checked: the decision counts for it.
   const [seen, setSeen] = useState<CatalogProposalDetailDTO | null>(null);
   if (!seen && query.data && !query.isFetching && !query.isError) setSeen(query.data);
@@ -42,11 +43,15 @@ export function OpenedProposal({
     return (
       <Parts>
         <RequestDetails proposal={newest} />
-        <ProposalResult proposal={newest} focus={decided} />
+        <ProposalResult
+          proposal={newest}
+          focus={decided !== null}
+          notSaved={decided?.mine === false}
+        />
       </Parts>
     );
   return canEdit ? (
-    <WaitingDecision opened={seen} askRef={askRef} onDecided={() => setDecided(true)} />
+    <WaitingDecision opened={seen} askRef={askRef} onDecided={(mine) => setDecided({ mine })} />
   ) : (
     <WaitingToRead proposal={newest} />
   );
@@ -59,7 +64,7 @@ function WaitingDecision({
 }: {
   opened: CatalogProposalDetailDTO;
   askRef: RefObject<AskFirst | null>;
-  onDecided: () => void;
+  onDecided: (mine: boolean) => void;
 }) {
   const t = useT();
   const decision = useDecision({ opened, askRef, onDecided });
@@ -69,7 +74,13 @@ function WaitingDecision({
       <RequestDetails proposal={seen} />
       <>
         <h3 className="text-sm font-semibold">{t('If you approve')}</h3>
-        <ApprovalEffect effect={effect} seen={seen} tooEarly={tooEarly} isRetired={isRetired} />
+        <ApprovalEffect
+          effect={effect}
+          ids={typedIds(decision.values)}
+          seen={seen}
+          tooEarly={tooEarly}
+          isRetired={isRetired}
+        />
       </>
       <DecisionForm decision={decision} />
     </Parts>
@@ -80,12 +91,8 @@ function WaitingDecision({
 function WaitingToRead({ proposal }: { proposal: CatalogProposalDetailDTO }) {
   const t = useT();
   const kind = kindOf(proposal);
-  const effect = decisionEffect(
-    proposal,
-    kind,
-    decisionValues(proposal, kind),
-    proposal.existingSet,
-  );
+  const values = decisionValues(proposal, kind);
+  const effect = decisionEffect(proposal, kind, values, proposal.existingSet);
   return (
     <Parts>
       <RequestDetails proposal={proposal} />
@@ -93,6 +100,7 @@ function WaitingToRead({ proposal }: { proposal: CatalogProposalDetailDTO }) {
         <h3 className="text-sm font-semibold">{t('If it is approved')}</h3>
         <ApprovalEffect
           effect={effect}
+          ids={typedIds(values)}
           seen={proposal}
           tooEarly={startsTooEarly(proposal, effect)}
           isRetired={proposal.class.retired && effect.step === 'record'}

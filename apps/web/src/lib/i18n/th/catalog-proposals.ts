@@ -114,8 +114,14 @@ export const TH_CATALOG_PROPOSALS: Readonly<Record<string, string>> = {
   'Could not save the decision': 'บันทึกการตัดสินไม่ได้',
   'Result|request': 'ผลการตัดสิน',
   'What was approved': 'สิ่งที่อนุมัติ',
-  'The request asked for Final. The set was there already and stays Develop.':
-    'คำขอระบุเป็น Final แต่ชุดนี้มีอยู่แล้วและยังเป็น Develop',
+  'The request asked for Final, but the set is Develop.':
+    'คำขอระบุเป็น Final แต่ชุดนี้เป็น Develop',
+  'Your decision was not saved': 'การตัดสินของคุณไม่ได้บันทึก',
+  'Somebody else ended this request first.': 'มีคนอื่นปิดคำขอนี้ไปก่อนแล้ว',
+  'IDs of the new set: {ids}.': 'เลขของชุดใหม่: {ids}',
+  'This is corrected: {changes}.': 'สิ่งที่จะแก้: {changes}',
+  'The record changed after this request was sent. This is corrected now: {changes}.':
+    'ข้อมูลที่บันทึกไว้เปลี่ยนไปหลังจากส่งคำขอนี้ ถ้าอนุมัติตอนนี้จะแก้: {changes}',
 
   // Classes tab
   'Propose a correction': 'เสนอแก้เลข',

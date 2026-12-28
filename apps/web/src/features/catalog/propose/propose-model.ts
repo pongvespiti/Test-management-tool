@@ -14,6 +14,7 @@ import { schemaErrors, type FlatErrors } from '@/lib/form-errors';
 import { translateNow } from '@/lib/i18n';
 import {
   correctFormValues,
+  correctionOnTop,
   IDS_ERROR_FIELD,
   NO_ID_TYPED,
   recordFormValues,
@@ -32,6 +33,25 @@ export interface ProposeTarget {
 }
 
 export type ChosenRun = Pick<RunDTO, 'id' | 'code' | 'testedDate' | 'planDocNo'>;
+
+/**
+ * What the person typed, beside the newest record (`fresh`, null = the class has no set) after a
+ * refused save. A form that started with the recorded IDs takes over those nobody touched: else it
+ * would ask to undo what somebody just corrected. IDs typed into empty fields are those of the unit.
+ */
+export function proposalOnTop(
+  values: ProposeFormValues,
+  { cls, kind }: ProposeTarget,
+  fresh: CatalogPeriodDTO | null,
+): ProposeFormValues {
+  const wasFilled = kind === 'id_correction';
+  return {
+    ...values,
+    ...(fresh && wasFilled ? correctionOnTop(values, fresh) : { base: fresh }),
+    ...(!fresh && { kind: 'new_configuration' as const }),
+    currentPeriodId: currentPeriodOf(cls)?.id ?? null,
+  };
+}
 
 /** The fields of the set dialogs; `reason` is the note, `base` the recorded set beside them. */
 export interface ProposeFormValues extends SetFormValues {

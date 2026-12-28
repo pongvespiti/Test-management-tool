@@ -7,7 +7,8 @@ import {
   makeSet,
 } from '../test-fixtures';
 import type { TFunction } from '@/lib/i18n';
-import { effectLines } from './approval-effect';
+import { typedIds } from '../set-form-model';
+import { chosenAnswerText, effectLines } from './approval-effect';
 import {
   approvalBody,
   approvalErrors,
@@ -39,7 +40,9 @@ const textsOf = (
 ) => {
   const effect = decisionEffect(seen, kind, values, seen.existingSet);
   const tooEarly = startsTooEarly(seen, effect);
-  return effectLines(effect, { seen, tooEarly, isRetired: false }, say).map((l) => l.text);
+  return effectLines(effect, { seen, ids: typedIds(values), tooEarly, isRetired: false }, say).map(
+    (l) => l.text,
+  );
 };
 
 beforeEach(() => void freezeToday());
@@ -52,6 +55,16 @@ describe('the decision on a request', () => {
     expect(isDecisionTyped(correction, 'id_correction', values)).toBe(false);
     expect(isDecisionTyped(correction, 'new_configuration', values)).toBe(true);
     expect(isDecisionTyped(correction, 'id_correction', { ...values, reason: 'x' })).toBe(true);
+  });
+
+  it('names in the answers only IDs that differ from the record as it is now', () => {
+    // SW indoor was not read, and somebody corrected it in the record after the request was sent.
+    const now = makeSet({ id: 51, swIndoor: 'SW-4999', eepromIndoor: 'EE-2261' });
+    const partly = { ...correction, notRead: ['swIndoor' as const], wrongSet: now };
+    const text = chosenAnswerText(partly, 'id_correction', '2026-12-10', say);
+    expect(text).toContain('EE-2216 then starts');
+    expect(text).toContain('EE-2261 stays');
+    expect(text).not.toContain('SW-');
   });
 
   it('is about a new set when the class has nothing to correct any more', () => {

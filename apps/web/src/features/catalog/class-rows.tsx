@@ -125,6 +125,7 @@ export function ClassRows({
         <ClassWaitingRow
           cls={cls}
           canEdit={canEdit}
+          canPropose={canPropose}
           columns={columnsOf(hasMenu)}
           isLast={!open}
           onWithdraw={dialogs.withdraw}
