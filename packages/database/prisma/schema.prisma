@@ -1126,6 +1126,8 @@ model RunCaseResult {
   executedAt   DateTime     @default(now()) @map("executed_at") @db.Timestamptz(6)
   elapsedSec   Int?         @map("elapsed_sec")
   waitingSec   Int?         @map("waiting_sec")
+  /// Made up by the client for one save, so that a retry after a lost answer records nothing twice.
+  clientKey    String?      @unique @map("client_key")
 
   runCase    RunCase @relation(fields: [runCaseId], references: [id], onDelete: Cascade)
   executedBy User?   @relation(fields: [executedById], references: [id], onDelete: SetNull)

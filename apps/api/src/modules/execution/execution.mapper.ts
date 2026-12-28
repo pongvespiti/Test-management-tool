@@ -135,6 +135,7 @@ export function toRunCaseDTO(
   users: Map<number, UserRef>,
   defectCount = 0,
   attachmentCount = 0,
+  lastResultId: number | null = null,
 ): RunCaseDTO {
   return {
     id: rc.id,
@@ -169,6 +170,7 @@ export function toRunCaseDTO(
     stepResults: stepResultsOf(rc.stepResults),
     defectCount,
     attachmentCount,
+    lastResultId,
   };
 }
 

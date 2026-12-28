@@ -3,9 +3,10 @@ import { ApiTags } from '@nestjs/swagger';
 import {
   bulkResultSchema,
   setResultSchema,
+  type BulkResultDTO,
   type BulkResultInput,
   type RunCaseDetailDTO,
-  type RunCaseDTO,
+  type SavedRunCaseDTO,
   type SetResultInput,
 } from '@tmt/shared';
 import type { Request } from 'express';
@@ -29,7 +30,7 @@ export class ResultsController {
     @CurrentUser() me: AuthUser,
     @Param('runId', ID) runId: number,
     @Body({ schema: bulkResultSchema }) body: BulkResultInput,
-  ): Promise<{ affected: number }> {
+  ): Promise<BulkResultDTO> {
     return this.results.bulk(ctx, me, runId, body);
   }
 
@@ -46,18 +47,27 @@ export class ResultsController {
   /**
    * Records a result; requests with an API token are stored with source `api`. Saved in the app
    * (not with a token), every NG step needs a note (422 STEP_NOTE_REQUIRED, `details.steps` lists
-   * the 1-based step numbers).
+   * the 1-based step numbers). With `lastResultId`, a result recorded since is not overwritten
+   * (409 RESULT_CHANGED, `details.result` is the newest one); `clientKey` makes a retry safe.
    */
   @Put('run-cases/:runCaseId/result')
   @ProjectPermission('execute')
-  @ApiErrorCodes('RUN_CASE_NOT_FOUND', 'PLAN_LOCKED', 'STEP_COUNT_MISMATCH', 'STEP_NOTE_REQUIRED')
+  @ApiErrorCodes(
+    'RUN_CASE_NOT_FOUND',
+    'PLAN_LOCKED',
+    'STEP_COUNT_MISMATCH',
+    'STEP_NOTE_REQUIRED',
+    'RESULT_CHANGED',
+    'CLIENT_KEY_REUSED',
+    'SIGNED_IN_AS_OTHER',
+  )
   setResult(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
     @Param('runCaseId', ID) runCaseId: number,
     @Body({ schema: setResultSchema }) body: SetResultInput,
     @Req() req: Request,
-  ): Promise<RunCaseDTO> {
+  ): Promise<SavedRunCaseDTO> {
     return this.results.setResult(
       ctx,
       me,

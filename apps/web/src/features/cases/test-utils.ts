@@ -106,6 +106,7 @@ export const testOptions = (): OptionsDTO => ({
     listDefaultPageSize: 25,
   },
   notificationPollSeconds: 60,
+  resultRetrySeconds: 15,
   timer: { idleMinutes: 0, entryKinds: [...TIME_ENTRY_KINDS] },
   publicUrl: null,
   tokenExpiry: { days: [30, 90, 365], defaultDays: 90 },

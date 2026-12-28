@@ -228,6 +228,9 @@ export const duplicateRunSchema = z.object({
 });
 export type DuplicateRunInput = z.infer<typeof duplicateRunSchema>;
 
+/** Key that makes a repeated save of a result safe (see `clientKey`). */
+export const resultKeySchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+
 /** Result of one step of a step-by-step run case (index-aligned with `RunCaseDTO.steps`). */
 export const stepResultSchema = z.object({
   status: z.enum(RESULT_STATUSES),
@@ -247,12 +250,31 @@ export const setResultSchema = z.object({
    * Omitted = keep the current step results; null = clear them.
    */
   stepResults: z.array(stepResultSchema).max(300).nullable().optional(),
+  /**
+   * The newest history entry the person saw when entering this result (null = the case had none).
+   * If another result was recorded since, the save is refused (409 RESULT_CHANGED). Omitted = no
+   * check (API tokens, imports).
+   */
+  lastResultId: idSchema.nullable().optional(),
+  /** Made up once per save by the client: a retry with the same key records nothing twice. */
+  clientKey: resultKeySchema.optional(),
+  /** Who typed the result; refused if the session now belongs to somebody else. */
+  savedBy: idSchema.optional(),
 });
 export type SetResultInput = z.infer<typeof setResultSchema>;
 
 export const bulkResultSchema = z.object({
   runCaseIds: z.array(idSchema).min(1).max(2000),
   status: z.enum(EXECUTED_STATUSES),
+  /**
+   * What the person saw per case (see `setResultSchema.lastResultId`). A case with a newer result
+   * is left as it is and named in the answer. Cases not listed are not checked.
+   */
+  lastResults: z
+    .array(z.object({ runCaseId: idSchema, lastResultId: idSchema.nullable() }))
+    .max(2000)
+    .optional(),
+  clientKey: resultKeySchema.optional(),
 });
 export type BulkResultInput = z.infer<typeof bulkResultSchema>;
 

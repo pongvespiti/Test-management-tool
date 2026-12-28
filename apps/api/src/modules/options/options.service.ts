@@ -86,6 +86,7 @@ export class OptionsService {
         listDefaultPageSize: this.config.listDefaultPageSize,
       },
       notificationPollSeconds: this.config.notificationPollSeconds,
+      resultRetrySeconds: this.config.resultRetrySeconds,
       timer: { idleMinutes: this.config.timerIdleMinutes, entryKinds: [...TIME_ENTRY_KINDS] },
       publicUrl: this.config.publicUrl,
       myWorkRanges: [...MY_WORK_RANGES],

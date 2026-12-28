@@ -382,6 +382,7 @@ export function runCaseResultRow(overrides: Partial<RunCaseResult> = {}): RunCas
     executedAt: T0,
     elapsedSec: null,
     waitingSec: null,
+    clientKey: null,
     ...overrides,
   };
 }

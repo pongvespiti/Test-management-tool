@@ -83,12 +83,14 @@ describe('ResultsService', () => {
     service = new ResultsService(mock.prisma, activity as unknown as ActivityService);
     mock.db.testPlan.findUnique.mockResolvedValue(planRow());
     groupByMock(mock.db.attachment.groupBy).mockResolvedValue([]);
+    groupByMock(mock.db.runCaseResult.groupBy).mockResolvedValue([]);
+    mock.db.runCaseResult.create.mockResolvedValue(runCaseResultRow());
   });
 
-  const withRunCase = (rc = runCaseRow({ steps })) => {
+  const withRunCase = (rc = runCaseRow({ steps }), plan = planRow()) => {
     mock.db.runCase.findFirst.mockResolvedValue({
       ...rc,
-      run: { ...runRow(), plan: planRow() },
+      run: { ...runRow(), plan },
     } as never);
     mock.db.runCase.findUnique.mockResolvedValue(rc);
     mock.db.runCase.findMany.mockResolvedValue([{ ...rc, _count: { defectLinks: 0 } }] as never);
@@ -209,6 +211,7 @@ describe('ResultsService', () => {
     mock.db.runCase.updateManyAndReturn.mockResolvedValue([]);
     expect(await service.bulk(ctx, me, 3, { runCaseIds: [50], status: 'ok' })).toEqual({
       affected: 0,
+      changed: [],
     });
     expect(activity.log).not.toHaveBeenCalled();
     mock.db.runCase.updateManyAndReturn.mockResolvedValue([
@@ -222,9 +225,7 @@ describe('ResultsService', () => {
       },
     ] as never);
     expect(await service.bulk(ctx, me, 3, { runCaseIds: [50, 51, 99], status: 'ok_cond' })).toEqual(
-      {
-        affected: 2,
-      },
+      { affected: 2, changed: [] },
     );
     expect(mock.db.runCase.updateManyAndReturn.mock.calls[1]![0]!.where).toEqual({
       runId: 3,
@@ -262,5 +263,63 @@ describe('ResultsService', () => {
       { executedAt: 'desc' },
       { id: 'desc' },
     ]);
+  });
+  describe('two people and lost replies', () => {
+    const latest = runCaseResultRow({ id: 901, status: 'ng', clientKey: 'their-key-1' });
+    const send = (input: Record<string, unknown>) =>
+      service.setResult(ctx, me, 50, { status: 'ok', ...input }, 'ui');
+
+    it('refuses a result typed by somebody else than the signed-in person', async () => {
+      await expect(send({ savedBy: 2 })).rejects.toMatchObject({ code: 'SIGNED_IN_AS_OTHER' });
+      expect(mock.db.runCaseResult.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses when a newer result was recorded, with that result in the details', async () => {
+      withRunCase();
+      mock.db.runCaseResult.findFirst.mockResolvedValue(latest);
+      mock.db.user.findMany.mockResolvedValue([]);
+      for (const lastResultId of [900, null]) {
+        await expect(send({ lastResultId })).rejects.toMatchObject({
+          code: 'RESULT_CHANGED',
+          details: { result: { id: 901, status: 'ng', clientKey: 'their-key-1' } },
+        });
+      }
+      expect(mock.db.runCaseResult.create).not.toHaveBeenCalled();
+      expect(mock.db.runCase.update).not.toHaveBeenCalled();
+    });
+
+    it('saves on top of the result that was seen, and without the field (API tokens)', async () => {
+      withRunCase();
+      mock.db.runCaseResult.findFirst.mockResolvedValue(latest);
+      await expect(send({ lastResultId: 901, clientKey: 'my-key-0001' })).resolves.toMatchObject({
+        savedResultId: 900,
+      });
+      expect(mock.db.runCaseResult.create.mock.calls[0]![0].data).toMatchObject({
+        clientKey: 'my-key-0001',
+      });
+      await send({});
+      expect(mock.db.runCaseResult.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('answers a repeated key as saved, without a second entry, also in a closed plan', async () => {
+      withRunCase(runCaseRow({ steps }), planRow({ status: 'completed' }));
+      mock.db.runCaseResult.findUnique.mockResolvedValue(
+        runCaseResultRow({ id: 905, runCaseId: 50, executedById: 1 }),
+      );
+      await expect(send({ clientKey: 'my-key-0001', lastResultId: null })).resolves.toMatchObject({
+        savedResultId: 905,
+      });
+      expect(mock.db.runCaseResult.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a key that belongs to another case or person', async () => {
+      withRunCase();
+      for (const other of [{ runCaseId: 51 }, { executedById: 2 }]) {
+        mock.db.runCaseResult.findUnique.mockResolvedValue(runCaseResultRow(other));
+        await expect(send({ clientKey: 'my-key-0001' })).rejects.toMatchObject({
+          code: 'CLIENT_KEY_REUSED',
+        });
+      }
+    });
   });
 });

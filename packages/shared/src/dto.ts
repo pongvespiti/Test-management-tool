@@ -621,6 +621,32 @@ export interface RunCaseDTO {
   stepResults: StepResultDTO[] | null;
   defectCount: number;
   attachmentCount: number;
+  /** Id of the newest history entry (null = nothing was ever recorded). Sent back when saving. */
+  lastResultId: number | null;
+}
+
+/** Answer of a save: the run case as it is now and the history entry this save made. */
+export interface SavedRunCaseDTO extends RunCaseDTO {
+  savedResultId: number;
+}
+
+/** `details` of 409 RESULT_CHANGED: the newest result, which the sender had not seen. */
+export interface ResultConflictDetails {
+  result: (ResultHistoryDTO & { clientKey: string | null }) | null;
+}
+
+/** A case a bulk update left alone because somebody recorded it since it was seen. */
+export interface BulkChangedCase {
+  runCaseId: number;
+  displayId: string;
+  status: ResultStatus;
+  lastResultId: number | null;
+  executedBy: UserRef | null;
+}
+
+export interface BulkResultDTO {
+  affected: number;
+  changed: BulkChangedCase[];
 }
 
 export interface ResultHistoryDTO {
@@ -2821,6 +2847,8 @@ export interface OptionsDTO {
   };
   /** How often the web asks for new notifications. */
   notificationPollSeconds: number;
+  /** How often a result that could not be saved is sent again. */
+  resultRetrySeconds: number;
   /** Case timer: minutes without activity before it pauses (0 = never) and the kinds of logged time. */
   timer: { idleMinutes: number; entryKinds: TimeEntryKind[] };
   /** Address people reach the tool at (PUBLIC_URL); QR stickers point there. Null = use the address in the browser. */

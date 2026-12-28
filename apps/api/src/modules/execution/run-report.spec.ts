@@ -112,6 +112,7 @@ describe('run report helpers', () => {
       },
       { ...runCaseRow({ id: 51, sectionPath: ['B'] }), _count: { defectLinks: 0 } },
     ] as never);
+    groupByMock(db.runCaseResult.groupBy).mockResolvedValue([]);
     groupByMock(db.attachment.groupBy).mockResolvedValue([]);
     db.user.findMany.mockResolvedValue([tom] as never);
     db.testRun.findMany.mockResolvedValue([{ id: 2, code: 'SRC' }] as never);

@@ -226,6 +226,7 @@ describe('execution DTO builders', () => {
       { ...runCaseRow({ id: 50, assigneeId: 5 }), _count: { defectLinks: 2 } },
       { ...runCaseRow({ id: 51, executedById: 5 }), _count: { defectLinks: 0 } },
     ] as never);
+    groupByMock(db.runCaseResult.groupBy).mockResolvedValue([]);
     groupByMock(db.attachment.groupBy).mockResolvedValue([
       { entityId: 51, _count: { _all: 3 } },
     ] as never);

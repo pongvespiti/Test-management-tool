@@ -102,6 +102,7 @@ export function makeRunCase(overrides: Partial<RunCaseDTO> = {}): RunCaseDTO {
     stepResults: null,
     defectCount: 0,
     attachmentCount: 0,
+    lastResultId: null,
     ...overrides,
   };
 }

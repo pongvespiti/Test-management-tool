@@ -4,17 +4,21 @@ import {
   ngStepsWithoutNote,
   normalizeText,
   RESULT_LABELS,
+  type BulkChangedCase,
+  type BulkResultDTO,
   type BulkResultInput,
+  type ResultConflictDetails,
   type ResultSource,
   type RunCaseDetailDTO,
   type RunCaseDTO,
+  type SavedRunCaseDTO,
   type SetResultInput,
   type StepResultDTO,
 } from '@tmt/shared';
-import { unprocessable } from '../../common/errors/app.exception.js';
+import { conflict, forbidden, unprocessable } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { loadUserRefs, refOf } from '../../common/users/user-refs.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { toAttachmentDTO } from '../collab/attachments.mapper.js';
 import { attachmentsOf } from '../collab/attachments.queries.js';
@@ -31,6 +35,7 @@ import {
   caseRunHistory,
   getRunCaseInProject,
   getRunInProject,
+  lastResultIds,
   loadRunCaseDTOs,
   lockEditablePlan,
   markPlanInProgress,
@@ -94,6 +99,46 @@ export function assertNgStepNotes(input: SetResultInput): void {
   );
 }
 
+/** The key one row of a bulk save is stored under (the column is unique). */
+const bulkKey = (clientKey: string, runCaseId: number) => `${clientKey}:${runCaseId}`;
+
+/**
+ * The history entry an earlier try of the same save made, or null. A key can only be repeated by
+ * the person who used it, for the same case.
+ */
+async function replayOf(
+  db: Db,
+  clientKey: string | undefined,
+  runCaseId: number,
+  userId: number,
+): Promise<number | null> {
+  if (clientKey === undefined) return null;
+  const found = await db.runCaseResult.findUnique({ where: { clientKey } });
+  if (!found) return null;
+  if (found.runCaseId !== runCaseId || found.executedById !== userId) {
+    throw unprocessable('CLIENT_KEY_REUSED', 'This save key was already used for another result');
+  }
+  return found.id;
+}
+
+/** 409 RESULT_CHANGED when the newest result of the case is not the one the sender saw. */
+async function assertSeen(db: Db, runCaseId: number, seen: number | null): Promise<void> {
+  const latest = await db.runCaseResult.findFirst({
+    where: { runCaseId },
+    orderBy: { id: 'desc' },
+  });
+  if ((latest?.id ?? null) === seen) return;
+  const users = await loadUserRefs(db, [latest?.executedById ?? null]);
+  const details: ResultConflictDetails = {
+    result: latest && { ...toResultHistoryDTO(latest, users), clientKey: latest.clientKey },
+  };
+  throw conflict(
+    'RESULT_CHANGED',
+    'Somebody recorded a result for this case after you opened it',
+    details,
+  );
+}
+
 /** Run cases of a run, their detail and results (single and bulk). */
 @Injectable()
 export class ResultsService {
@@ -153,9 +198,20 @@ export class ResultsService {
     runCaseId: number,
     input: SetResultInput,
     source: Extract<ResultSource, 'ui' | 'api'>,
-  ): Promise<RunCaseDTO> {
+  ): Promise<SavedRunCaseDTO> {
     const db = this.prisma.db;
+    if (input.savedBy !== undefined && input.savedBy !== me.id) {
+      throw forbidden('This result was typed by somebody else', 'SIGNED_IN_AS_OTHER');
+    }
     const { rc, run, plan } = await getRunCaseInProject(db, ctx.id, runCaseId);
+    const saved = async (savedResultId: number): Promise<SavedRunCaseDTO> => {
+      const [dto] = await loadRunCaseDTOs(db, { ids: [rc.id] });
+      return { ...dto!, savedResultId };
+    };
+    // Before every other check: a save that did land must be answered as saved, also when the
+    // plan was completed or somebody else recorded in the meantime.
+    const earlier = await replayOf(db, input.clientKey, rc.id, me.id);
+    if (earlier !== null) return saved(earlier);
     assertPlanEditable(plan);
     // Step results are index-aligned with the snapshot steps (immutable after the snapshot).
     const stepCount = runStepsOf(rc).length;
@@ -167,9 +223,13 @@ export class ResultsService {
       );
     }
     if (source === 'ui') assertNgStepNotes(input);
-    await db.$transaction(async (tx) => {
+    const resultId = await db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);
       await tx.$queryRaw`SELECT id FROM run_cases WHERE id = ${rc.id} FOR UPDATE`;
+      // Asked again under the lock: two tries of one save can arrive together.
+      const again = await replayOf(tx, input.clientKey, rc.id, me.id);
+      if (again !== null) return again;
+      if (input.lastResultId !== undefined) await assertSeen(tx, rc.id, input.lastResultId);
       const current = (await tx.runCase.findUnique({ where: { id: rc.id } })) ?? rc;
       const next = nextResultValues(current, input);
       const now = new Date();
@@ -187,8 +247,9 @@ export class ResultsService {
           executedAt: executed ? now : null,
         },
       });
-      await tx.runCaseResult.create({
+      const entry = await tx.runCaseResult.create({
         data: {
+          clientKey: input.clientKey ?? null,
           runCaseId: rc.id,
           status: input.status,
           actualResult: next.actualResult,
@@ -218,26 +279,33 @@ export class ResultsService {
         note: `${run.code} · ${rc.displayId} → ${RESULT_LABELS[input.status]}`,
         runIds: [run.id],
       });
+      return entry.id;
     });
-    const [dto] = await loadRunCaseDTOs(db, { ids: [rc.id] });
-    return dto!;
+    return saved(resultId);
   }
 
-  /** Sets one result on many run cases of the run (ids of other runs are ignored). */
+  /**
+   * Sets one result on many run cases of the run (ids of other runs are ignored). A case recorded
+   * since the sender saw it (`lastResults`) is left alone and named in the answer.
+   */
   async bulk(
     ctx: ProjectContext,
     me: AuthUser,
     runId: number,
     input: BulkResultInput,
-  ): Promise<{ affected: number }> {
+  ): Promise<BulkResultDTO> {
     const db = this.prisma.db;
     const { run, plan } = await getRunInProject(db, ctx.id, runId);
     assertPlanEditable(plan);
-    const affected = await db.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);
+      // Row locks in id order: the same order for everyone, so two writers cannot deadlock.
+      await tx.$queryRaw`SELECT id FROM run_cases WHERE run_id = ${run.id} AND id = ANY(${input.runCaseIds}::int[]) ORDER BY id FOR UPDATE`;
+      const { ids, done, changed } = await this.sortBulk(tx, me, run.id, input);
+      if (ids.length === 0) return { affected: done, changed };
       const now = new Date();
       const updated = await tx.runCase.updateManyAndReturn({
-        where: { runId: run.id, id: { in: input.runCaseIds } },
+        where: { runId: run.id, id: { in: ids } },
         data: { status: input.status, executedById: me.id, executedAt: now },
         select: {
           id: true,
@@ -248,7 +316,7 @@ export class ResultsService {
           stepResults: true,
         },
       });
-      if (updated.length === 0) return 0;
+      if (updated.length === 0) return { affected: done, changed };
       for (let i = 0; i < updated.length; i += HISTORY_CHUNK) {
         await tx.runCaseResult.createMany({
           data: updated.slice(i, i + HISTORY_CHUNK).map((u) => ({
@@ -262,6 +330,7 @@ export class ResultsService {
             executedAt: now,
             elapsedSec: u.elapsedSec,
             waitingSec: u.waitingSec,
+            clientKey: input.clientKey ? bulkKey(input.clientKey, u.id) : null,
           })),
         });
       }
@@ -282,8 +351,59 @@ export class ResultsService {
         note: `${run.code}: ${updated.length} result(s) → ${RESULT_LABELS[input.status]}`,
         runIds: [run.id],
       });
-      return updated.length;
+      return { affected: updated.length + done, changed };
     }, BULK_TX);
-    return { affected };
+  }
+
+  /** Which cases of a bulk save to write, were written by an earlier try, or changed meanwhile. */
+  private async sortBulk(
+    tx: Db,
+    me: AuthUser,
+    runId: number,
+    input: BulkResultInput,
+  ): Promise<{ ids: number[]; done: number; changed: BulkChangedCase[] }> {
+    if (!input.lastResults && !input.clientKey)
+      return { ids: input.runCaseIds, done: 0, changed: [] };
+    const cases = await tx.runCase.findMany({
+      where: { runId, id: { in: input.runCaseIds } },
+      select: { id: true, displayId: true, status: true, executedById: true },
+    });
+    const last = await lastResultIds(
+      tx,
+      cases.map((c) => c.id),
+    );
+    const entries = input.clientKey
+      ? await tx.runCaseResult.findMany({
+          where: { id: { in: [...last.values()] } },
+          select: { runCaseId: true, clientKey: true, executedById: true },
+        })
+      : [];
+    const replayed = new Set(
+      entries
+        .filter(
+          (e) => e.executedById === me.id && e.clientKey === bulkKey(input.clientKey!, e.runCaseId),
+        )
+        .map((e) => e.runCaseId),
+    );
+    const seen = new Map((input.lastResults ?? []).map((r) => [r.runCaseId, r.lastResultId]));
+    const stale = cases.filter(
+      (c) => !replayed.has(c.id) && seen.has(c.id) && seen.get(c.id) !== (last.get(c.id) ?? null),
+    );
+    const users = await loadUserRefs(
+      tx,
+      stale.map((c) => c.executedById),
+    );
+    const staleIds = new Set(stale.map((c) => c.id));
+    return {
+      ids: cases.filter((c) => !replayed.has(c.id) && !staleIds.has(c.id)).map((c) => c.id),
+      done: replayed.size,
+      changed: stale.map((c) => ({
+        runCaseId: c.id,
+        displayId: c.displayId,
+        status: c.status,
+        lastResultId: last.get(c.id) ?? null,
+        executedBy: refOf(users, c.executedById),
+      })),
+    };
   }
 }

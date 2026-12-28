@@ -315,9 +315,32 @@ export async function loadRunCaseDTOs(
     db,
     rows.flatMap((r) => [r.executedById, r.assigneeId]),
   );
-  return rows.map(({ _count, ...rc }) =>
-    toRunCaseDTO(rc, users, _count.defectLinks, fileCounts.get(rc.id) ?? 0),
+  const last = await lastResultIds(
+    db,
+    rows.map((r) => r.id),
   );
+  return rows.map(({ _count, ...rc }) =>
+    toRunCaseDTO(
+      rc,
+      users,
+      _count.defectLinks,
+      fileCounts.get(rc.id) ?? 0,
+      last.get(rc.id) ?? null,
+    ),
+  );
+}
+
+/**
+ * Newest history entry per run case (by id: the order in which the results were written). Cases
+ * without one are missing from the map.
+ */
+export async function lastResultIds(db: Db, runCaseIds: number[]): Promise<Map<number, number>> {
+  const rows = await db.runCaseResult.groupBy({
+    by: ['runCaseId'],
+    where: { runCaseId: { in: runCaseIds } },
+    _max: { id: true },
+  });
+  return new Map(rows.flatMap((r) => (r._max.id === null ? [] : [[r.runCaseId, r._max.id]])));
 }
 
 /** PlanDTOs with runs summary, counts, release, users and signed copy — order preserved. */
