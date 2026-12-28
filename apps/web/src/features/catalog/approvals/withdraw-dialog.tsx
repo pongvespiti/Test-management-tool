@@ -1,7 +1,7 @@
 'use client';
 
 import type { CatalogProposalDTO } from '@tmt/shared';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -36,6 +36,7 @@ export function WithdrawDialog({
   const maxReason = useOptions().data?.limits.catalog.maxReason;
   const withdraw = useWithdrawCatalogProposal();
   const [note, setNote] = useState('');
+  const sent = useRef(false);
   const { code } = proposal.class;
   const requestClose = useCloseGuard({
     changed: note.trim() !== '' && !withdraw.isPending,
@@ -47,6 +48,7 @@ export function WithdrawDialog({
   const send = async () => {
     try {
       await withdraw.mutateAsync({ id: proposal.id, body: { note } });
+      sent.current = true;
       notifySuccess(translateNow('Request for {code} withdrawn.', { code }));
       onClose();
     } catch {
@@ -55,7 +57,19 @@ export function WithdrawDialog({
   };
   return (
     <Dialog open onOpenChange={(open) => !open && requestClose()}>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(e) => {
+          if (!sent.current) return;
+          // The button that opened the dialog is gone: the focus goes to the answer, when the
+          // request is opened on the page. Elsewhere the page itself places it.
+          const result = document.querySelector<HTMLElement>(
+            `[data-request-result="${proposal.id}"]`,
+          );
+          if (!result) return;
+          e.preventDefault();
+          result.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t('Withdraw the request for {code}?', { code })}</DialogTitle>
           <DialogDescription>

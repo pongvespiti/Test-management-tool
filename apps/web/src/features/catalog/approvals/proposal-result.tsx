@@ -38,6 +38,7 @@ export function ProposalResult({
     <section
       ref={focus ? focusNotice : undefined}
       tabIndex={-1}
+      data-request-result={proposal.id}
       aria-label={t('Result|request')}
       className="flex flex-col items-start gap-2.5 outline-none"
     >

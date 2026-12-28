@@ -153,6 +153,30 @@ describe('Model data approvals', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
+    it('puts the focus on the result when the opened request is withdrawn', async () => {
+      const mine = { ...correction, own: true };
+      const withdrawn = {
+        ...mine,
+        status: 'withdrawn' as const,
+        decision: { by: LEAD, at: '2026-12-21T05:00:00.000Z', note: null, approved: null },
+      };
+      let gone = false;
+      const { user } = open({
+        auth: testerAuth(),
+        url: '/catalog/approvals?view=mine&proposal=21',
+        items: [mine],
+        api: {
+          'GET /catalog/proposals/21': () => makeProposalDetail(gone ? withdrawn : mine),
+          'POST /catalog/proposals/21/withdraw': () => ((gone = true), withdrawn),
+        },
+      });
+      await user.click(await button('Withdraw the request for ACU50X'));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.getByRole('region', { name: 'Result' })).toHaveFocus());
+    });
+
     it('has no My proposals for people without a role, also when the address asks for it', async () => {
       const { calls } = open({
         auth: { ...testerAuth(), me: undefined as never },
