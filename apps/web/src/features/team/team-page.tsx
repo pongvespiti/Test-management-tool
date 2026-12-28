@@ -106,12 +106,8 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
   const topics = data ? filterTopicGroups(data.topics, quick, text) : [];
   const shown = countTopicGroups(topics);
   const handOut = data ? handOutOf(data, text) : null;
-  const quickCounts: Record<TeamQuick, number | undefined> = {
+  const quickCounts: Partial<Record<TeamQuick, number>> = {
     unassigned: handOut?.count ?? undefined,
-    overdue:
-      data && !personGone
-        ? countTopicGroups(filterTopicGroups(data.topics, 'overdue', text)).runs
-        : undefined,
   };
   const filters: FilterField[] = [
     {
@@ -147,7 +143,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
         eyebrow={projectName}
         title="Team"
         subtitle={t(
-          'Who holds which topic in a release, how far they are, and what still has no owner.',
+          'Who tests which runs of a release, how far they are, and which runs still have no tester.',
         )}
         actions={
           data && data.releases.length > 0 ? (

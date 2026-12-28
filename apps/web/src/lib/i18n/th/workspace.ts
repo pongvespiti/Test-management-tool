@@ -154,8 +154,8 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
     'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
   'Ask a lead of the project to change your role if you need it.':
     'ขอให้หัวหน้าโปรเจกต์เปลี่ยนบทบาทของคุณหากจำเป็น',
-  'Who holds which topic in a release, how far they are, and what still has no owner.':
-    'ใครถือหัวข้อไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และหัวข้อไหนยังไม่มีเจ้าของ',
+  'Who tests which runs of a release, how far they are, and which runs still have no tester.':
+    'ใครทดสอบรอบไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และรอบไหนยังไม่มี Tester',
   'Load per person': 'ภาระงานต่อคน',
   'Topic › Suite': 'หัวข้อ › ชุดทดสอบ',
   'Change release': 'เปลี่ยนรุ่นที่ปล่อย',

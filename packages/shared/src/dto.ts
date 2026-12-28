@@ -1322,7 +1322,7 @@ export interface TopicSuiteDTO {
   total: number;
   runCounts: StatusCounts;
   runTotal: number;
-  /** From `runCounts`. */
+  /** From the states of the runs (`combinedTopicState`): done only when every run is. */
   state: TopicState;
   /** Earliest due date of the runs that are not done. */
   dueDate: string | null;

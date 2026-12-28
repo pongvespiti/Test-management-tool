@@ -91,7 +91,9 @@ export function TopicResults({
 function Untested({ count, label }: { count: number; label?: string }) {
   const t = useT();
   return (
-    <span className={cn('whitespace-nowrap', count > 0 && 'font-semibold text-foreground')}>
+    <span
+      className={cn('relative whitespace-nowrap', count > 0 && 'font-semibold text-foreground')}
+    >
       {/* The results column beside it shows whose cases a line counts; said here for a screen reader. */}
       {label && <span className="sr-only">{label}: </span>}
       {t('{count} untested', { count: formatNumber(count) })}
