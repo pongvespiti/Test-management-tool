@@ -585,6 +585,7 @@ function RunExecution({ run }: { run: RunDTO }) {
           <section
             key={url.caseId ?? 'none'}
             aria-label={t('Selected case')}
+            data-run-panel
             className={cn(
               'min-w-0 overflow-y-auto rounded-xl border bg-card px-5 pt-5 shadow-xs',
               WORK_H,

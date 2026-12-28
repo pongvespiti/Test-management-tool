@@ -113,6 +113,10 @@ function SaveState({
   );
 }
 
+/** Enter is pressed from anywhere on the page: the answer must be seen, also below the window. */
+const bringIntoView = (el: HTMLElement | null) =>
+  (el?.closest('[data-run-panel]') ?? el)?.scrollIntoView?.({ block: 'nearest' });
+
 /**
  * What the steps say about the case result, always in view: the suggestion that Enter would save,
  * a choice that differs from the steps, and steps not judged yet.
@@ -126,7 +130,7 @@ function SuggestionLine({
   const { draft, suggested, effective, needsResult } = form;
   if (needsResult) {
     return (
-      <p role="alert" className="mb-2 text-sm font-semibold text-warning">
+      <p ref={bringIntoView} role="alert" className="mb-2 text-sm font-semibold text-warning">
         {t('Choose a result first, or press J to skip')}
       </p>
     );
