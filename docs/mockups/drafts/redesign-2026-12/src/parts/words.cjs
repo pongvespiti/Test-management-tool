@@ -189,6 +189,15 @@ module.exports = {
   given: ['ให้ {who} แล้ว', 'Given to {who}'],
   morePeople: ['อีก {n} คน เลื่อนลงหรือค้นหา', '{n} more, scroll or search'],
   keepDue: ['กำหนดส่งคงเดิม', 'Due date stays'],
+  assignDefectHint: [
+    'นักพัฒนาที่มี defect เปิดอยู่น้อยที่สุดอยู่บนสุด ถ้าส่งให้ทีม หัวหน้าทีมนั้นจะเป็นผู้รับ',
+    'Least open defects first. Sending it to a team gives it to the lead of that team.',
+  ],
+  unassign: ['ไม่ให้ใครรับ', 'Nobody'],
+  openDefects: ['Defect ที่เปิด', 'Open defects'],
+  critMajor: ['วิกฤต + ร้ายแรง', 'Critical + Major'],
+  teamLead: ['หัวหน้าทีม', 'team lead'],
+  noBuild: ['ไม่ระบุ Build', 'No build'],
   // paper
   make: ['ผู้จัดทำ', 'Make'],
   check: ['ผู้ตรวจ', 'Check'],

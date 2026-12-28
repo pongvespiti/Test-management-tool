@@ -501,6 +501,24 @@ const defect = {
   ],
 };
 
+/** What happens after today's state. Only the defect page may show it: no total anywhere counts it, and the build is not in BUILDS. */
+const defectLater = {
+  build: '1.1.8.31',
+  ready: { by: 'dA', at: '2026-12-28 09:10', what: 'status', to: 'ready_for_verification' },
+  closed: { by: 'tA', at: '2026-12-28 14:20', what: 'status', to: 'closed', result: 'ok' },
+  reopened: {
+    by: 'tA',
+    at: '2026-12-28 14:20',
+    what: 'status',
+    to: 'reopened',
+    result: 'ng',
+    note: T(
+      'การ์ดแสดง 25.5 °C แล้ว แต่กลับเป็น 25 °C เมื่อปิดแอปแล้วเปิดใหม่',
+      'The card shows 25.5 °C now, but goes back to 25 °C after the app is restarted',
+    ),
+  },
+};
+
 module.exports = {
   SECTIONS,
   cases,
@@ -515,4 +533,5 @@ module.exports = {
   environment,
   time,
   defect,
+  defectLater,
 };

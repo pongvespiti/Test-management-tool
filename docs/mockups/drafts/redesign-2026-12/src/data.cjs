@@ -230,27 +230,35 @@ const summaryPage = (release) => {
   };
 };
 
-/** The defect page in an earlier state: history, fix details and status as they were then. Totals of other pages do not follow. */
+/** The defect page in another state than today's: history, fix details and status as they are then. Other pages do not follow. */
 const heroDefectAt = (status) => {
-  const h = H.defect.history;
-  const end = h.findIndex((e) => e.to === status || (status === 'new' && e.what === 'created'));
-  if (end < 0) throw new Error(`the hero defect never was ${status}`);
-  const events = h.slice(0, end + 1);
+  const later = H.defectLater;
+  const all = [...H.defect.history, later.ready, ...(later[status] ? [later[status]] : [])];
+  const end = all.findIndex((e) => e.to === status || (status === 'new' && e.what === 'created'));
+  if (end < 0) throw new Error(`the hero defect has no state ${status}`);
+  const events = all.slice(0, end + 1);
   const at = events.at(-1).at;
-  const fixed = status === 'resolved';
+  const fixed = events.some((e) => e.to === 'resolved');
+  const sent = events.includes(later.ready);
   return {
     ...G.heroDefect,
     ...H.defect,
     status,
+    isOpen: R.OPEN_STATES.includes(status),
     next: R.TRANSITIONS[status],
     history: events,
     comments: H.defect.comments.filter((c) => c.at <= at),
     changedAt: at,
+    changed: at.slice(0, 10),
+    closed: status === 'closed' ? at.slice(0, 10) : null,
+    team: status === 'new' ? null : H.defect.team,
     assignee: ['new', 'open'].includes(status) ? null : H.defect.assignee,
     resolvedAt: fixed ? H.defect.resolvedAt : null,
     rootCauseType: fixed ? H.defect.rootCauseType : null,
     rootCause: fixed ? H.defect.rootCause : null,
     modifyPoint: fixed ? H.defect.modifyPoint : null,
+    fixedBuild: sent ? later.build : null,
+    retest: later[status]?.result ? later[status] : null,
   };
 };
 

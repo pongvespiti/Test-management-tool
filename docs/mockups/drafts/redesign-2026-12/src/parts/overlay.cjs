@@ -96,7 +96,12 @@ module.exports = (c, k, s) => {
       top[shown - 1] = people.find((p) => p.person.id === chosen);
     const head = [
       { label: t('person') },
-      ...releases.map((r) => ({ label: r ?? t('noRelease'), width: r ? 62 : 108, right: true })),
+      ...releases.map((r) => ({
+        label: r ?? t('noRelease'),
+        width: r ? 62 : 108,
+        right: true,
+        class: 'hide-phone',
+      })),
       { label: t('total'), width: 70, right: true },
       { label: t('overdue'), width: 92, right: true },
     ];
@@ -106,7 +111,7 @@ module.exports = (c, k, s) => {
           `<span class="row">${k.radio(p.person.id === chosen)}${s.person(p.person.id, { sub: p.person.id === now ? t('tester') : '' })}</span>`,
           ...releases.map((r) => ({
             right: true,
-            class: 'num muted',
+            class: 'num muted hide-phone',
             html: n(p.perRelease[r ?? 'none'].untested),
           })),
           { right: true, class: 'num', html: `<b>${n(p.untested)}</b>` },
@@ -131,7 +136,48 @@ module.exports = (c, k, s) => {
       footer: [k.button(t('cancel')), k.button(t('assign'), { kind: 'primary', off: !chosen })],
     });
   };
+  /** Hand a defect to a developer, or to a team (its lead gets it). */
+  const assignDefectDialog = ({ what, detail, chosen, now = null }) => {
+    const open = D.defects.filter((d) => d.isOpen);
+    const people = D.PEOPLE.filter((p) => p.role === 'developer')
+      .map((p) => {
+        const mine = open.filter((d) => d.assignee === p.id);
+        const serious = mine.filter((d) => ['critical', 'major'].includes(d.severity)).length;
+        return { p, open: mine.length, serious };
+      })
+      .sort((a, b) => a.open - b.open || a.p.name.localeCompare(b.p.name));
+    const teams = k.segmented(
+      [{ label: t('all'), on: true }].concat(D.TEAMS.map((x) => ({ label: c.x(x.name) }))),
+    );
+    const head = [
+      { label: t('person') },
+      { label: t('openDefects'), width: 110, right: true },
+      { label: t('critMajor'), width: 130, right: true },
+    ];
+    const rows = people.map(({ p, open: count, serious }) => {
+      const team = D.TEAMS.find((x) => x.id === p.team);
+      const sub = `${c.x(team.name)}${team.lead === p.id ? ` · ${t('teamLead')}` : ''}`;
+      return k.tr(
+        [
+          `<span class="row">${k.radio(p.id === chosen)}${s.person(p.id, { sub })}</span>`,
+          { right: true, class: 'num', html: `<b>${count}</b>` },
+          { right: true, class: 'num', html: String(serious) },
+        ],
+        { class: p.id === chosen ? 'sel' : '' },
+      );
+    });
+    const body = `<div class="row" style="margin-bottom:12px;align-items:flex-start">${detail}</div><div class="row wrap" style="margin-bottom:12px">${k.search(t('findPerson'), { width: 220 })}${teams}</div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">${k.table(head, rows, { style: '--stick:0' })}</div>`;
+    return dialog({
+      title: t('assignTitle', { what }),
+      hint: t('assignDefectHint'),
+      body,
+      width: 600,
+      left: now ? k.button(t('unassign'), { kind: 'ghost' }) : '',
+      footer: [k.button(t('cancel')), k.button(t('assign'), { kind: 'primary', off: !chosen })],
+    });
+  };
   return {
+    assignDefectDialog,
     anchor,
     pop,
     menu,

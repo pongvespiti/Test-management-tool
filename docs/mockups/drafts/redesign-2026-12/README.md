@@ -35,17 +35,17 @@ module.exports = {
 
 ### Parts (`ui.…`)
 
-| Group           | Parts                                                                                                                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Language        | `t(key, values)`, `x({ th, en })` for data, `n(number)`, `pct`, `date`, `dateTime`, `minutes`, `icon('LucideName', size)`, `esc`                                                          |
-| Page            | `pageHeader({ title, crumbs, badges, subtitle, actions })`, `releasePicker({ scope, open, single, count })`, `tabs`, `paper({ head, body, signs, page, of })`                             |
-| List            | `filterBar({ search, quick, chips, right, sub })`, `search`, `quickViews(views, active)`, `filterChip`, `table(cols, rows)`, `tr(cells)`, `groupName`, `pagingFooter`, `bulkBar`, `empty` |
-| Controls        | `button(label, { kind, size, icon, after, key, off })`, `iconButton(icon, label)`, `segmented`, `select`, `field`, `check`, `radio`, `kbd`                                                |
-| Runs            | `runState`, `judgement`, `planState`, `due(run)`, `overdueCount`, `noTesterCount`, `releaseChip`                                                                                          |
-| Results         | `bar(counts)`, `resultCell(counts)` (bar and words), `resultWords`, `legend`, `testedOf`, `resultPill`, `resultButtons({ value, suggested })`                                             |
-| Defects, people | `defectState`, `severity`, `priority`, `person(id, { sub, nobody })`, `avatar`, `role`                                                                                                    |
-| On top          | `anchor(control, layer, position)`, `menu`, `pop`, `tooltip`, `dialog`, `assignDialog`, `toast`, `banner`, `bottomBar`                                                                    |
-| Drawn content   | `phoneScreen('25.5')` (evidence on the run and the defect page), `code(text)`                                                                                                             |
+| Group           | Parts                                                                                                                                                                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language        | `t(key, values)`, `x({ th, en })` for data, `n(number)`, `pct`, `date`, `dateTime`, `minutes`, `icon('LucideName', size)`, `esc`                                                                                                                                                                |
+| Page            | `pageHeader({ title, crumbs, badges, subtitle, actions })`, `releasePicker({ scope, open, single, count })`, `tabs`, `paper({ head, body, signs, page, of })`                                                                                                                                   |
+| List            | `filterBar({ search, quick, chips, right, sub })`, `search`, `quickViews(views, active)`, `filterChip`, `table(cols, rows)`, `tr(cells)`, `groupName`, `pagingFooter`, `bulkBar`, `empty`; phones: `cards([listCard({ title, meta, state, body, foot })])` beside a table in a `hide-phone` box |
+| Controls        | `button(label, { kind, size, icon, after, key, off })`, `iconButton(icon, label)`, `segmented`, `select`, `field`, `check`, `radio`, `kbd`                                                                                                                                                      |
+| Runs            | `runState`, `judgement`, `planState`, `due(run)`, `overdueCount`, `noTesterCount`, `releaseChip`                                                                                                                                                                                                |
+| Results         | `bar(counts)`, `resultCell(counts)` (bar and words), `resultWords`, `legend`, `testedOf`, `resultPill`, `resultButtons({ value, suggested })`                                                                                                                                                   |
+| Defects, people | `defectState`, `severity`, `priority`, `person(id, { sub, nobody })`, `avatar`, `role`                                                                                                                                                                                                          |
+| On top          | `anchor(control, layer, position)`, `menu`, `pop`, `tooltip`, `dialog`, `assignDialog` (runs, cases), `assignDefectDialog` (developers, teams), `toast`, `banner`, `bottomBar`                                                                                                                  |
+| Drawn content   | `phoneScreen('25.5')` (evidence on the run and the defect page), `code(text)`                                                                                                                                                                                                                   |
 
 Table heads stay under the top bar. When something else is sticky above them, set `--stick` on the table. The parts say how a thing looks, never where it stands: the layout is yours.
 
@@ -53,15 +53,15 @@ Table heads stay under the top bar. When something else is sticky above them, se
 
 **Never type a total.** Ask the page function; `check.cjs` proves that they agree.
 
-| Call                                                                               | Gives                                                                                             |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `D.listPage(scope)`                                                                | runs, `sum`, `tree` (topic > sub topic > runs), counts of the quick views                         |
-| `D.teamPage(scope)`                                                                | a row per lead and tester, `perRelease`, `nobody`, `tree`                                         |
-| `D.defectsPage(scope)`                                                             | list, per state, per severity (all and open), quick views                                         |
-| `D.summaryPage('1.1.8')`                                                           | gate, blockers, builds, tree, sections, defects of one release                                    |
-| `D.heroRun`, `D.hero`                                                              | the run of the run page: 120 cases with titles, open case, unit, environment, time                |
-| `D.heroDefectAt('assigned')`                                                       | the defect of the defect page as it was in `new`, `open`, `assigned`, `in_progress` or `resolved` |
-| `D.sum(runs)`, `D.runsIn(scope)`, `D.personOf`, `D.topicOf`, `D.planOf`, `D.runOf` | building blocks                                                                                   |
+| Call                                                                               | Gives                                                                                                                         |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `D.listPage(scope)`                                                                | runs, `sum`, `tree` (topic > sub topic > runs), counts of the quick views                                                     |
+| `D.teamPage(scope)`                                                                | a row per lead and tester, `perRelease`, `nobody`, `tree`                                                                     |
+| `D.defectsPage(scope)`                                                             | list, per state, per severity (all and open), quick views                                                                     |
+| `D.summaryPage('1.1.8')`                                                           | gate, blockers, builds, tree, sections, defects of one release                                                                |
+| `D.heroRun`, `D.hero`                                                              | the run of the run page: 120 cases with titles, open case, unit, environment, time                                            |
+| `D.heroDefectAt('assigned')`                                                       | the defect of the defect page in any state but `rejected`; today it is `resolved`. Later ones bring `fixedBuild` and `retest` |
+| `D.sum(runs)`, `D.runsIn(scope)`, `D.personOf`, `D.topicOf`, `D.planOf`, `D.runOf` | building blocks                                                                                                               |
 
 `scope` is a list of releases; `null` = no release. Today is 2026-12-28.
 
@@ -74,7 +74,8 @@ Table heads stay under the top bar. When something else is sticky above them, se
 | 1.1.6, completed    |      70 |     1,052 / 1,052 |       0 |         0 |            2 | 4 of 4 |
 
 In the data on purpose: two unfinished, past-due runs in completed plans of 1.1.7 (not overdue; one has no tester and does not count as such), overdue runs without a tester, open runs without a due date, Tester M with no run at all, Tester N with only finished runs, a defect without build and run, tested runs that nobody judged, N/T results.
-Hero defects at an earlier state change only the defect page; totals elsewhere stay those of today.
+`heroDefectAt` in another state than `resolved` changes only the defect page; totals elsewhere stay those of today, and its build 1.1.8.31 is in no summary.
+Runs without a release have no build, because a build belongs to a release: show "ไม่ระบุ Build".
 
 ## 2. Meaning
 
@@ -129,7 +130,7 @@ Buttons say what happens and keep their name in the message after it. Errors say
 ### Rules for every page
 
 1. **Release:** opens with everything being tested, "no release" included and counted by itself; one release is one click; finished releases behind "รุ่นอื่น". Release summary is about one release (`single: true`).
-2. Quick views show counts, exactly one is on. Everything else is behind "+ ตัวกรอง" and becomes a chip.
+2. Quick views show counts, exactly one is on. Everything else is behind "+ ตัวกรอง" and becomes a chip in the line below, so the first line stays one line at 1280 and nothing jumps sideways.
 3. Only a lead or manager gives work to people. A tester may hand his own run back. Assign dialog: everybody, also with no work, least left first.
 4. After handing out: a message with Undo. Undo works although the notification was sent.
 5. Nothing overwrites a result or a text without a question. A result counts as saved only after the server's answer.
@@ -209,7 +210,7 @@ Sources: A23 (F3), A24 (F4), A33; `approved-queue/A23-*`, `A24-*`.
 - **Comments** (developers too, A33) and **history**; state changes and comments may share one time line if both can be found.
 - **Fixing team:** [A] sending it to a team assigns the team lead.
 - [P] The list of defects stays one press away: next, previous, back to the same filter.
-- States: resolved (main, tester verifies), new (lead decides), in progress (developer), the Mark resolved dialog, NG on retest, phone.
+- States: resolved (main; send for verification with the fixed build), ready for verification (tester verifies), new (lead decides), in progress (developer), the Mark resolved dialog, reopened after an NG retest, closed, phone.
 
 ### 3.5 Release summary
 

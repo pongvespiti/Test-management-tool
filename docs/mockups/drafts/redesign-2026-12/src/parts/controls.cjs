@@ -28,15 +28,25 @@ module.exports = (c) => {
     `<span class="row views">${views.map((v) => `<button class="${cls('qv', v.id === active && 'on')}">${v.label}<i>${n(v.count)}</i></button>`).join('')}</span>`;
   const filterChip = (name, value) =>
     `<span class="fchip">${name}: <b>${value}</b>${icon('X', 14)}</span>`;
-  /** One line: search, quick views, chips in use, "+ Filter", then what belongs to the view. `sub` = the line with counts under it. */
-  const filterBar = ({ search: s, quick = '', chips = [], right = '', sub = '', maxChips = 2 }) => {
+  /**
+   * First line: search, quick views, "+ Filter", then what belongs to the view. It stays one line at 1280.
+   * Second line: the filters in use with "Clear all", then `sub` (counts, expand all).
+   */
+  const filterBar = ({ search: s, quick = '', chips = [], right = '', sub = '', maxChips = 3 }) => {
     const rest = chips.length - maxChips;
-    return `<div class="fbar">${s}${quick}${chips.slice(0, maxChips).join('')}${rest > 0 ? `<button class="btn outline s" style="border-style:dashed">${t('more', { n: rest })}</button>` : ''}${button(t('filter'), { icon: 'Plus', size: 's' })}${chips.length ? button(t('clearAll'), { kind: 'text', size: 's' }) : ''}<span class="sp"></span>${right}</div>${sub ? `<div class="fsub">${sub}</div>` : ''}`;
+    const inUse = chips.length
+      ? `${chips.slice(0, maxChips).join('')}${rest > 0 ? `<button class="btn outline s" style="border-style:dashed">${t('more', { n: rest })}</button>` : ''}${button(t('clearAll'), { kind: 'text', size: 's' })}`
+      : '';
+    return `<div class="fbar">${s}${quick}${button(t('filter'), { icon: 'Plus', size: 's' })}<span class="sp"></span>${right}</div>${inUse || sub ? `<div class="fsub">${inUse}${sub}</div>` : ''}`;
   };
+  /** A row of a list on a phone (a table is hidden there with class "hide-phone"; put the cards in `cards`). */
+  const listCard = ({ title, meta = '', state = '', body = '', foot = '' }) =>
+    `<article class="lcard"><div class="row" style="align-items:flex-start"><b style="flex:1;min-width:0">${title}</b>${state}</div>${meta ? `<div class="row wrap xs muted" style="gap:4px 8px">${meta}</div>` : ''}${body}${foot ? `<div class="row wrap">${foot}</div>` : ''}</article>`;
+  const cards = (items) => `<div class="cards">${items.join('')}</div>`;
 
   /** cols: [{ label, width, right }] ; rows: strings made with `tr` or `groupRow`. The head stays in view under the top bar (or under --stick). */
   const table = (cols, rows, { style = '' } = {}) =>
-    `<table style="${style}"><colgroup>${cols.map((k) => `<col style="${k.width ? `width:${typeof k.width === 'number' ? `${k.width}px` : k.width}` : ''}">`).join('')}</colgroup><thead><tr>${cols.map((k) => `<th class="${k.right ? 'right' : ''}">${k.label}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    `<table style="${style}"><colgroup>${cols.map((k) => `<col class="${k.class ?? ''}" style="${k.width ? `width:${typeof k.width === 'number' ? `${k.width}px` : k.width}` : ''}">`).join('')}</colgroup><thead><tr>${cols.map((k) => `<th class="${cls(k.right && 'right', k.class)}">${k.label}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
   /** cells: string, or { html, right, span, class } */
   const tr = (cells, { class: name = '' } = {}) =>
     `<tr class="${name}">${cells.map((k) => (typeof k === 'string' ? `<td>${k}</td>` : `<td class="${cls(k.right && 'right', k.class)}" ${k.span ? `colspan="${k.span}"` : ''}>${k.html}</td>`)).join('')}</tr>`;
@@ -63,6 +73,8 @@ module.exports = (c) => {
     quickViews,
     filterChip,
     filterBar,
+    listCard,
+    cards,
     table,
     tr,
     groupName,

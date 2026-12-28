@@ -112,7 +112,7 @@ const addRun = (release, i, state) => {
     planDone: p.state === 'completed',
     topic: topic.id,
     sub,
-    build: build.id,
+    build: release === null ? null : build.id, // a build belongs to a release, as in the schema
     scenario: pick(C.SCENARIOS),
     tester: pick(heavy),
     state,

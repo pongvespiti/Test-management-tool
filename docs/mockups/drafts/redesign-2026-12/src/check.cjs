@@ -47,7 +47,9 @@ for (const scope of [D.DEFAULT_SCOPE, D.ALL_RELEASES, ...D.ALL_RELEASES.map((r) 
     `${name} plans`,
   );
   sameTotals(
-    D.BUILDS.map((b) => D.sum(list.runs.filter((r) => r.build === b.id))),
+    [null, ...D.BUILDS.map((b) => b.id)].map((id) =>
+      D.sum(list.runs.filter((r) => r.build === id)),
+    ),
     list.sum,
     `${name} builds`,
   );
@@ -147,9 +149,15 @@ a.equal(
 a.equal(hero.time.handsOn + hero.time.waiting + hero.time.logged, hero.time.spent);
 a.equal(hero.time.remaining, run.remaining);
 a.equal(hero.environment.flatMap((g) => g.values).length, 12);
-['new', 'open', 'assigned', 'in_progress', 'resolved'].forEach((s) =>
-  a.equal(D.heroDefectAt(s).status, s),
-);
+D.rules.DEFECT_STATES.filter((s) => s !== 'rejected').forEach((s) => {
+  const d = D.heroDefectAt(s);
+  a.equal(d.status, s);
+  a.equal(d.history.at(-1).to ?? 'new', s);
+  const fixed = ['resolved', 'ready_for_verification', 'closed', 'reopened'].includes(s);
+  a.equal(!!d.rootCause && !!d.modifyPoint, fixed, `fix details in ${s}`);
+  a.equal(!!d.fixedBuild, fixed && s !== 'resolved', `fixed in build in ${s}`);
+  a.equal(!!d.team, s !== 'new', `team in ${s}`);
+});
 
 // awkward cases that must stay in the data
 const some = (what, list, f) => a.ok(list.some(f), `missing: ${what}`);
@@ -167,6 +175,11 @@ some(
   'fully tested but not judged',
   D.runs,
   (r) => r.state === 'done' && !r.judgement && !r.planDone,
+);
+some('run without a build', D.runs, (r) => r.build === null);
+a.ok(
+  D.runs.every((r) => !r.build || D.buildOf(r.build).release === r.release),
+  'build and release of a run',
 );
 some('person without any run', D.teamPage(D.ALL_RELEASES).people, (p) => p.runs === 0);
 some(

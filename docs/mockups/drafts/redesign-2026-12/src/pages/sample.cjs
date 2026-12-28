@@ -3,6 +3,11 @@ module.exports = {
   name: 'sample',
   tag: 'S0',
   words: {
+    noRunsTitle: ['ไม่พบรอบทดสอบ', 'No test runs found'],
+    noRunsText: [
+      'ลองล้างตัวกรอง หรือค้นด้วยคำที่สั้นลง',
+      'Clear the filters or search with a shorter word',
+    ],
     sampleTitle: ['ชิ้นส่วนที่ใช้ร่วมกัน', 'Shared parts'],
     sampleSub: ['หน้าตัวอย่าง ไม่ใช่แบบที่เสนอ', 'A sample page, not a proposal'],
     searchRuns: ['ค้นหารอบ แผน หัวข้อ คน', 'Search run, plan, topic, person'],
@@ -50,7 +55,7 @@ module.exports = {
         );
       const row = (r) =>
         ui.tr([
-          `<span class="row" style="padding-left:36px;align-items:flex-start"><span class="col" style="gap:1px"><span class="cut" title="${ui.esc(x(r.scenario))}"><a class="mono link">${r.code}</a> ${x(r.scenario)}</span><span class="row xs muted nw" style="gap:6px">${ui.releaseChip(r.release)}Build ${r.build}</span></span></span>`,
+          `<span class="row" style="padding-left:36px;align-items:flex-start"><span class="col" style="gap:1px"><span class="cut" title="${ui.esc(x(r.scenario))}"><a class="mono link">${r.code}</a> ${x(r.scenario)}</span><span class="row xs muted nw" style="gap:6px">${ui.releaseChip(r.release)}${r.build ? `Build ${r.build}` : t('noBuild')}</span></span></span>`,
           `<span class="mono xs">${r.docNo}</span><br><span class="xs muted">${r.lastResult ? t('lastResult', { date: ui.date(r.lastResult) }) : t('noResults')}</span>`,
           r.tester || !r.noTester
             ? ui.person(r.tester)
@@ -74,7 +79,64 @@ module.exports = {
         menu: 'testRuns',
         body: `${ui.pageHeader({ title: t('sampleTitle'), subtitle: t('sampleSub'), actions: ui.releasePicker({}) + ui.button(t('newRun'), { kind: 'primary', icon: 'Plus' }) })}
         <div class="card">${ui.filterBar({ search: ui.search(t('searchRuns'), { width: 240 }), quick: ui.quickViews(views, 'all'), right: ui.button(t('view'), { icon: 'SlidersHorizontal', size: 's' }), sub: `<span class="num">${t('nRuns', { n: n(list.sum.runs) })}</span><span>${t('nCases', { n: n(list.sum.total) })}</span><span class="sp"></span><a class="link">${t('expandAll')}</a><a class="link">${t('collapseAll')}</a>` })}
-        ${ui.table(cols, rows)}${ui.pagingFooter({ from: 1, to: 25, total: list.sum.runs, page: 1, pages: Math.ceil(list.sum.runs / 25) })}</div>`,
+        <div class="hide-phone">${ui.table(cols, rows)}</div>${ui.cards(topic.subs[1].list.slice(0, 6).map((r) => ui.listCard({ title: `<a class="mono link">${r.code}</a> ${x(r.scenario)}`, state: ui.runState(r.state), meta: `${ui.releaseChip(r.release)}<span>${topic.topic.id} ${x(topic.subs[1].name)}</span><span>${ui.t('due')} ${r.due ? ui.date(r.due) : t('noDue')}</span>${r.overdue ? `<b class="danger">${t('daysLate', { n: r.daysLate })}</b>` : ''}`, body: `<div class="row"><span style="flex:1;min-width:0">${ui.resultCell(r.counts)}</span>${ui.testedOf(r)}</div>`, foot: `${ui.person(r.tester)}<span class="sp"></span>${r.noTester ? ui.button(t('assign'), { size: 's' }) : ''}` })))}${ui.pagingFooter({ from: 1, to: 25, total: list.sum.runs, page: 1, pages: Math.ceil(list.sum.runs / 25) })}</div>`,
+      };
+    },
+    // the same page scrolled: the head of the table stays
+    scrolled: (ui, D) => module.exports.states.main(ui, D),
+    filtered: (ui, D) => {
+      const { t, x, n } = ui;
+      const list = D.listPage(['1.1.8']);
+      const mine = list.runs.filter(
+        (r) => r.build === '1.1.8.28' && r.topic === '01' && r.state !== 'done',
+      );
+      const views = ['all', 'mine', 'unfinished', 'overdue', 'noTester'].map((id) => ({
+        id,
+        label: t(id),
+        count: list.views[id],
+      }));
+      const cols = [
+        { label: ui.check('some'), width: 44 },
+        { label: t('run') },
+        { label: t('due'), width: 110 },
+        { label: t('results'), width: 260 },
+        { label: t('state'), width: 140 },
+      ];
+      const rows = mine.map((r, i) =>
+        ui.tr(
+          [
+            ui.check(i < 2),
+            `<span class="cut" title="${ui.esc(x(r.scenario))}"><a class="mono link">${r.code}</a> ${x(r.scenario)}</span>`,
+            ui.due(r),
+            ui.resultCell(r.counts),
+            ui.runState(r.state),
+          ],
+          { class: i < 2 ? 'sel' : '' },
+        ),
+      );
+      const chips = [
+        ui.filterChip(t('build'), '1.1.8.28'),
+        ui.filterChip(t('topic'), D.topicOf('01').name),
+        ui.filterChip(t('state'), t('unfinished')),
+        ui.filterChip(t('release'), '1.1.8'),
+      ];
+      return {
+        menu: 'testRuns',
+        body: `${ui.pageHeader({ title: t('sampleTitle'), actions: ui.releasePicker({ scope: '1.1.8' }) })}
+        <div class="card">${ui.filterBar({ search: ui.search(t('searchRuns'), { width: 240 }), quick: ui.quickViews(views, 'unfinished'), chips, right: ui.button(t('view'), { icon: 'SlidersHorizontal', size: 's' }), sub: `<span class="num">${t('nRuns', { n: n(mine.length) })}</span>` })}${ui.bulkBar(2, [ui.button(t('assign'), { size: 'xs' })])}${ui.table(cols, rows)}${ui.pagingFooter({ from: 1, to: mine.length, total: mine.length, page: 1, pages: 1 })}</div>
+        <div class="card" style="margin-top:16px"><div class="fbar">${ui.releasePicker({ scope: '1.1.8', single: true })}<span class="sp"></span>${ui.segmented([{ label: t('topic'), on: true }, { label: t('person') }])}${ui.select('25', { size: 's', width: 72 })}</div>${ui.empty(t('noRunsTitle'), t('noRunsText'), ui.button(t('clearAll'), { size: 's' }))}</div>`,
+      };
+    },
+    assignDefect: (ui, D) => {
+      const d = D.heroDefectAt('open');
+      return {
+        ...module.exports.states.main(ui, D),
+        menu: 'defects',
+        overlay: ui.assignDefectDialog({
+          what: d.key,
+          chosen: 'dA',
+          detail: `${ui.severity(d.severity)}<span>${ui.x(d.title)}</span>`,
+        }),
       };
     },
     parts: (ui, D) => {
@@ -200,5 +262,12 @@ module.exports = {
     { state: 'release', lang: 'th', width: 1440 },
     { state: 'a4', lang: 'th', width: 900, height: 1200 },
     { state: 'parts', lang: 'th', width: 390 },
+    { state: 'main', lang: 'th', width: 390 },
+    { state: 'assign', lang: 'th', width: 390 },
+    { state: 'scrolled', lang: 'th', width: 1440, scroll: 200 },
+    { state: 'filtered', lang: 'th', width: 1440 },
+    { state: 'filtered', lang: 'th', width: 1280 },
+    { state: 'filtered', lang: 'en', width: 1280 },
+    { state: 'assignDefect', lang: 'th', width: 1440 },
   ],
 };

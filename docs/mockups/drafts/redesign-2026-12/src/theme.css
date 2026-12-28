@@ -78,6 +78,7 @@ ol {
 }
 /* one line, cut with "…"; always give it a title or a tooltip */
 .cut {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -675,6 +676,19 @@ tr:last-child td {
   font-size: 13px;
 }
 
+/* list cards, phones only */
+.cards {
+  display: none;
+  border-top-width: 1px;
+}
+.lcard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--divider);
+}
+
 /* ---- tabs */
 .tabs {
   display: flex;
@@ -1006,6 +1020,9 @@ tr:last-child td {
   }
 }
 @media (max-width: 639px) {
+  col.hide-phone,
+  th.hide-phone,
+  td.hide-phone,
   .hide-phone,
   .topsearch,
   .brand b {
@@ -1032,6 +1049,22 @@ tr:last-child td {
   }
   .bottom .row {
     flex-wrap: wrap;
+  }
+  .cards {
+    display: block;
+  }
+  .dialog > section {
+    padding: 4px 14px 14px;
+  }
+  .dialog > header {
+    padding: 16px 48px 10px 14px;
+  }
+  .anchor {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .fbar > .sp {
+    display: none;
   }
   .bottom kbd {
     display: none;
