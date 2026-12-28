@@ -55,7 +55,7 @@ export const editorAuth = () => {
     user,
     me: {
       ...makeAuth({ user }).me!,
-      catalog: { read: true, edit: true, editServerFeatures: true },
+      catalog: { read: true, edit: true, editServerFeatures: true, propose: true },
     },
   };
 };
@@ -79,6 +79,8 @@ export function makeClass(overrides: Partial<CatalogClassDTO> = {}): CatalogClas
     isReference: false,
     currentSet: null,
     periods: [],
+    waiting: [],
+    canDelete: true,
     createdAt: T0,
     updatedBy: LEAD,
     updatedAt: T0,
@@ -106,6 +108,7 @@ export const makePeriod = (overrides: Partial<CatalogPeriodDTO> = {}): CatalogPe
   validTo: null,
   source: 'manual',
   import: null,
+  proposal: null,
   recordedBy: LEAD,
   recordedAt: T0,
   ...overrides,
@@ -119,6 +122,7 @@ export const makeClassWithSets = (
   makeClass({
     periods,
     currentSet: periods.find((p) => p.validTo === null)?.set ?? null,
+    canDelete: periods.length === 0,
     ...overrides,
   });
 
@@ -236,6 +240,7 @@ export function makeEntry(overrides: Partial<CatalogHistoryEntryDTO> = {}): Cata
     reason: null,
     source: 'manual',
     import: null,
+    proposal: null,
     user: LEAD,
     at: '2026-12-15T05:20:00.000Z',
     ...overrides,
@@ -368,7 +373,7 @@ export const serverTeamAuth = () => {
     me: {
       ...makeAuth({ user }).me!,
       memberships: [],
-      catalog: { read: true, edit: false, editServerFeatures: true },
+      catalog: { read: true, edit: false, editServerFeatures: true, propose: false },
     },
   };
 };

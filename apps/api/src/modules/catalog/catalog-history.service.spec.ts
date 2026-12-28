@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Prisma } from '@tmt/database';
-import { catalogClassRow, catalogModelRow } from '../../../test/unit/catalog-fixtures.js';
+import {
+  catalogClassRow,
+  catalogModelRow,
+  catalogReadersMock,
+} from '../../../test/unit/catalog-fixtures.js';
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
+import type { AuthUser } from '../../common/types/auth.js';
 import type { ActivityService } from '../activity/activity.service.js';
 import { classSubject, deletedRow, modelSubject, updatedRows } from './catalog-change-rows.js';
 import type { HistoryRow } from './catalog-history.queries.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+
+const me = { id: 4 } as AuthUser;
 
 function historyRow(overrides: Partial<HistoryRow> = {}): HistoryRow {
   return {
@@ -23,6 +30,8 @@ function historyRow(overrides: Partial<HistoryRow> = {}): HistoryRow {
     source: 'manual',
     importId: null,
     import: null,
+    proposalId: null,
+    proposal: null,
     userId: 1,
     at: new Date('2026-01-15T08:00:00.000Z'),
     user: null,
@@ -39,7 +48,11 @@ describe('CatalogHistoryService', () => {
   beforeEach(() => {
     mock = createPrismaMock();
     log = jest.fn<ActivityService['log']>().mockResolvedValue(undefined);
-    service = new CatalogHistoryService(mock.prisma, { log } as unknown as ActivityService);
+    service = new CatalogHistoryService(
+      mock.prisma,
+      { log } as unknown as ActivityService,
+      catalogReadersMock(),
+    );
   });
 
   it('writes the rows of one operation and one line in the activity log', async () => {
@@ -91,9 +104,9 @@ describe('CatalogHistoryService', () => {
 
   it('filters by what is given only, newest first', async () => {
     mock.db.catalogChange.findMany.mockResolvedValue([]);
-    await service.list({});
-    await service.list({ modelId: 1 });
-    await service.list({ entityType: 'class', entityId: 3 });
+    await service.list(me, {});
+    await service.list(me, { modelId: 1 });
+    await service.list(me, { entityType: 'class', entityId: 3 });
     const calls = mock.db.catalogChange.findMany.mock.calls.map((c) => c[0]!);
     expect(calls.map((c) => c.where)).toEqual([
       {},
@@ -121,7 +134,7 @@ describe('CatalogHistoryService', () => {
         historyRow({ entityType: 'class', entityId: 60, before: null, after: { size: 60 } }),
         historyRow({ entityType: 'size', entityId: 60, before: { size: 18 }, after: null }),
       ]);
-    const entries = await service.list({});
+    const entries = await service.list(me, {});
     expect(entries.map((e) => [e.id, e.size])).toEqual([
       [5, null],
       [4, 25],

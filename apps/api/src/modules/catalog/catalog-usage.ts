@@ -17,17 +17,25 @@ export function assertSizeUnused({ size, _count }: SizeRow): void {
   }
 }
 
-/** A class is in use once a set was recorded for it, also when that was long ago. */
-export function assertClassUnused({ code, periods }: Pick<ClassRow, 'code' | 'periods'>): void {
+/** What uses a class, also when that was long ago: its sets, requests of any status, and runs. */
+export const classUses = ({ periods, _count }: Pick<ClassRow, 'periods' | '_count'>): number =>
+  periods.length + _count.proposals + _count.runs;
+
+export function assertClassUnused(cls: Pick<ClassRow, 'code' | 'periods' | '_count'>): void {
+  const { code, periods } = cls;
   if (periods.length > 0) throw inUse(`Class ${code} has SW/EEPROM IDs recorded`, periods.length);
+  const uses = classUses(cls);
+  if (uses > 0) throw inUse(`Class ${code} is used by ${uses} request(s) or run(s)`, uses);
 }
 
 /** A model goes together with its classes, retired ones too, so each of them must be unused. */
 export function assertModelUnused({ code, classes }: ModelDetailRow): void {
-  const count = classes.filter((c) => c.periods.length > 0).length;
-  if (count > 0) {
+  const withSets = classes.filter((c) => c.periods.length > 0).length;
+  const count = classes.filter((c) => classUses(c) > 0).length;
+  if (withSets > 0 && withSets === count) {
     throw inUse(`Model ${code} has ${count} class(es) with SW/EEPROM IDs recorded`, count);
   }
+  if (count > 0) throw inUse(`Model ${code} has ${count} class(es) in use`, count);
 }
 
 /**

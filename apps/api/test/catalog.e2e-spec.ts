@@ -408,15 +408,16 @@ describe('rights', () => {
     );
     const writes = Object.entries(doc.paths)
       // The import sends a file: its rights are in catalog-imports.e2e-spec.ts. Server features
-      // have a right of their own: catalog-server.e2e-spec.ts.
-      .filter(([url]) => /\/catalog\/(?!imports|server-)/.test(url))
+      // have a right of their own: catalog-server.e2e-spec.ts, and so have requests to change model
+      // data: catalog-proposal-rights.e2e-spec.ts.
+      .filter(([url]) => /\/catalog\/(?!imports|server-|proposals)/.test(url))
       .flatMap(([, methods]) => Object.keys(methods).filter((m) => m !== 'get'));
     expect(writes).toHaveLength(WRITES.length);
   });
 
   it.each(EDITORS)('%s reads and changes everything', async (name) => {
     const { catalog } = expectBody<MeDTO>(await as[name].get('/auth/me'), 200);
-    expect(catalog).toEqual({ read: true, edit: true, editServerFeatures: true });
+    expect(catalog).toEqual({ read: true, edit: true, editServerFeatures: true, propose: true });
     for (const url of readUrls())
       expect([url, (await as[name].get(url)).status]).toEqual([url, 200]);
     expect((await as[name].get(previewUrl())).status).toBe(200);
@@ -433,6 +434,7 @@ describe('rights', () => {
       edit: false,
       // The one thing the server team may edit: catalog-server.e2e-spec.ts.
       editServerFeatures: name === 'serverteam',
+      propose: name === 'tester',
     });
     for (const url of readUrls())
       expect([url, (await as[name].get(url)).status]).toEqual([url, 200]);
@@ -447,7 +449,12 @@ describe('rights', () => {
 
   it.each(TECHNICIANS)('%s, a technician account, gets 403 everywhere', async (name) => {
     const { catalog } = expectBody<MeDTO>(await as[name].get('/auth/me'), 200);
-    expect(catalog).toEqual({ read: false, edit: false, editServerFeatures: false });
+    expect(catalog).toEqual({
+      read: false,
+      edit: false,
+      editServerFeatures: false,
+      propose: false,
+    });
     const before = await snapshot();
     const replies = [];
     for (const url of [...readUrls(), previewUrl()]) replies.push(await as[name].get(url));

@@ -138,6 +138,7 @@ describe('PlansService', () => {
     mock.db.attachment.findMany
       .mockResolvedValueOnce([{ storageKey: 'files/a' }] as never)
       .mockResolvedValueOnce([{ storageKey: 'files/signed' }] as never);
+    mock.db.testRun.findMany.mockResolvedValue([]);
     await service.remove(ctx, me, 7);
     expect(mock.db.runCase.findMany.mock.calls[0]![0]!.where).toEqual({ run: { planId: 7 } });
     expect(mock.db.attachment.findMany.mock.calls.map((c) => c[0]!.where)).toEqual([
@@ -145,6 +146,11 @@ describe('PlansService', () => {
       { entityType: 'plan', entityId: { in: [7] } },
     ]);
     expect(mock.db.testPlan.delete).toHaveBeenCalledWith({ where: { id: 7 } });
+    // What requests keep of the run is written before it goes.
+    const order = [mock.db.testRun.findMany.mock, mock.db.testPlan.delete.mock].map(
+      (m) => m.invocationCallOrder[0]!,
+    );
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
     expect(storage.removeMany).toHaveBeenCalledWith(['files/a', 'files/signed']);
     expect(activity.log.mock.calls[0]![1]).toMatchObject({ action: 'deleted' });
   });

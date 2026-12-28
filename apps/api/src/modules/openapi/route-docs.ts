@@ -2196,11 +2196,61 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'AppVersionDTO',
   },
+  'GET /api/v1/catalog/proposals': {
+    tag: 'Product catalog',
+    summary: 'Requests to change the SW/EEPROM IDs of a class',
+    notes:
+      '`status=waiting` is oldest first, `status=decided` (approved, rejected and withdrawn) newest decision first, and without it all are newest first. `mine` leaves only those you sent, `q` is a part of a model or class code. `counts` follow `q` and `kind`. Who sent a request, its note and its reason are left out (`senderHidden`) unless you sent it, can decide it, or are a member of the project of its run; the project, plan, environment and link (`evidence.place`) are only for members of that project and administrators.',
+    success: 200,
+    response: 'CatalogProposalListDTO',
+  },
+  'GET /api/v1/catalog/proposals/count': {
+    tag: 'Product catalog',
+    summary: 'How many requests wait for a decision',
+    success: 200,
+    response: 'CatalogProposalCountDTO',
+  },
+  'GET /api/v1/catalog/proposals/{proposalId}': {
+    tag: 'Product catalog',
+    summary: 'One request with what is recorded for the class now',
+    notes:
+      'Everything that says what an approval does: the periods of the class, the set that a correction would put right, the other classes that have it, and `existingSet`, the set that has the proposed IDs already. Send all four IDs in the query to look up `existingSet` for others. The same values are left out as in the list.',
+    success: 200,
+    response: 'CatalogProposalDetailDTO',
+  },
+  'POST /api/v1/catalog/proposals': {
+    tag: 'Product catalog',
+    summary: 'Ask for a new SW/EEPROM set of a class or for the correction of a wrong ID',
+    notes:
+      'Nothing changes until a lead or manager approves it. `runId` is the run the IDs were read in: 404 unless you record results in its project; the run itself does not change. An empty ID was not read; a correction keeps the recorded one there. 409 `CATALOG_PROPOSAL_WAITING` with `proposalId`: a request for this class and these IDs waits already. 409 `CATALOG_CHANGED`: `currentPeriodId` is not the one you read, or the class does not use the wrong set. A retired class takes only a correction.',
+    success: 201,
+    response: 'CatalogProposalDTO',
+  },
+  'POST /api/v1/catalog/proposals/{proposalId}/withdraw': {
+    tag: 'Product catalog',
+    summary: 'Withdraw a request you sent, while it waits',
+    success: 200,
+    response: 'CatalogProposalDTO',
+  },
+  'POST /api/v1/catalog/proposals/{proposalId}/approve': {
+    tag: 'Product catalog',
+    summary: 'Approve a request, with changes if needed',
+    notes:
+      'Saves the kind, IDs, label, start and classes that you send; the request keeps what was asked for. A new set needs `validFrom`, a correction `wrongConfigurationId`, and a `note` when the request has none. When the class has the set already, nothing in the catalog changes. The label is used only for IDs that no set has yet; it never refuses an approval. 409 `CATALOG_CHANGED` with who and when: the request was decided, or the class has another set now. 409 `CATALOG_PERIOD_OVERLAP`: the start is before that of the current set.',
+    success: 200,
+    response: 'CatalogProposalDTO',
+  },
+  'POST /api/v1/catalog/proposals/{proposalId}/reject': {
+    tag: 'Product catalog',
+    summary: 'Reject a request with a reason; the catalog does not change',
+    success: 200,
+    response: 'CatalogProposalDTO',
+  },
   'GET /api/v1/catalog/history': {
     tag: 'Product catalog',
     summary: 'History of the catalog, newest first',
     notes:
-      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. Change to Final, edited change points and Back to Develop (`entityType` `configuration`) have one row per class that uses or used the set, with its change points before and after. The rows saved together share an `operationId`. An app support (`entityType` `app_support`, `entityId` = the model id) has one row per changed model, with the status and a copy of the version before and after (null = Not set). An app version (`app_version`, no model) has one row per changed value, each with `versionName`. A server value (`server_value`, `entityId` = the feature) has one row per class and market, with copies of the feature name, size, market, value and version; null before or after = Not recorded. A server feature (`server_feature`, no model) has one row per changed name, each with `featureName`. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
+      'One row per changed value; a recorded or corrected set has one row per class with the four IDs, the label and the start, and a correction also a `reason`. Change to Final, edited change points and Back to Develop (`entityType` `configuration`) have one row per class that uses or used the set, with its change points before and after. The rows saved together share an `operationId`. An app support (`entityType` `app_support`, `entityId` = the model id) has one row per changed model, with the status and a copy of the version before and after (null = Not set). An app version (`app_version`, no model) has one row per changed value, each with `versionName`. A server value (`server_value`, `entityId` = the feature) has one row per class and market, with copies of the feature name, size, market, value and version; null before or after = Not recorded. A server feature (`server_feature`, no model) has one row per changed name, each with `featureName`. A request to change model data (`proposal`) has rows for `proposed`, `rejected` and `withdrawn`; an approval writes the rows of the change it made, or one `approved` row when nothing changed. `proposal` names the request, with only what you may see of it. Each filter also works alone. After a delete, look up `entityType` with `entityId`.',
     success: 200,
     response: 'CatalogHistoryEntryDTO[]',
   },

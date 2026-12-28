@@ -74,7 +74,9 @@ export async function setClassConfiguration(
   return dropped ? [recorded, ...reviewRows(set.id, [cls], dropped)] : [recorded];
 }
 
-type Correction = Omit<CorrectCatalogSetInput, 'classIds'>;
+/** Without a reason the correction comes from a request, which has its own. */
+type Correction = Omit<CorrectCatalogSetInput, 'classIds' | 'reason'> &
+  Partial<Pick<CorrectCatalogSetInput, 'reason'>>;
 
 /**
  * Every period of `classes` with the `wrong` set gets the right one, and one period perhaps
@@ -122,7 +124,7 @@ export async function correctClassConfigurations(
 type Reviewed = Pick<CatalogConfiguration, 'label' | 'finalisedAt' | 'finalisedById'>;
 
 /** False for a record that was itself corrected away: used again, it counts as a new one. */
-const isInOwnState = (set: CatalogConfiguration | null): set is CatalogConfiguration =>
+export const isInOwnState = (set: CatalogConfiguration | null): set is CatalogConfiguration =>
   set !== null && set.correctedToId === null;
 
 /** The label a right set has or gets: its own, or that of the wrong one when it is new. */
@@ -271,7 +273,7 @@ function correctedRow(
   cls: ClassOfModelRow,
   wrong: CatalogConfiguration,
   right: CatalogConfiguration,
-  reason: string,
+  reason: string | undefined,
   period: Correction['period'],
 ): CatalogChangeRow {
   const named = cls.periods.find((p) => p.id === period?.id);

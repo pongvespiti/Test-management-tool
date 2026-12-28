@@ -1,6 +1,8 @@
 import { Prisma } from '@tmt/database';
 import type { Db, Tx } from '../../prisma/prisma.service.js';
 import { APP_SUPPORT_INCLUDE } from './app-version.queries.js';
+import { EVIDENCE_INCLUDE } from './catalog-evidence.queries.js';
+import { PROPOSAL_INCLUDE } from './catalog-proposal.queries.js';
 import { classNotFound, modelNotFound, sizeNotFound } from './catalog.errors.js';
 
 /** Sizes everywhere in the order of the list. */
@@ -37,10 +39,22 @@ const CLASS_INCLUDE = {
   size: { select: { size: true } },
   updatedBy: USER,
   periods: {
-    include: { configuration: SET_WITH_DECISIONS, createdBy: USER, import: IMPORT_REF },
+    include: {
+      configuration: SET_WITH_DECISIONS,
+      createdBy: USER,
+      import: IMPORT_REF,
+      proposal: { include: EVIDENCE_INCLUDE },
+    },
     // Newest first; an unknown start is before every date.
     orderBy: { validFrom: { sort: 'desc', nulls: 'last' } },
   },
+  proposals: {
+    where: { status: 'waiting' },
+    include: PROPOSAL_INCLUDE,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+  // Requests of any status and runs of any plan: the class cannot be deleted.
+  _count: { select: { proposals: true, runs: true } },
 } satisfies Prisma.CatalogClassInclude;
 
 const MODEL_DETAIL_INCLUDE = {

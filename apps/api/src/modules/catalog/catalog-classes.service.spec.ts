@@ -5,6 +5,7 @@ import {
   catalogModelRow,
   catalogPeriodRow,
   catalogSizeRow,
+  catalogReadersMock,
 } from '../../../test/unit/catalog-fixtures.js';
 import { authUser } from '../../../test/unit/fixtures.js';
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
@@ -24,7 +25,7 @@ describe('CatalogClassesService', () => {
   beforeEach(() => {
     mock = createPrismaMock();
     changes = catalogHistoryMock();
-    service = new CatalogClassesService(mock.prisma, changes.history);
+    service = new CatalogClassesService(mock.prisma, changes.history, catalogReadersMock());
   });
 
   describe('create', () => {

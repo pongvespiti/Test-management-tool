@@ -1,6 +1,5 @@
 import type { CatalogClass, CatalogConfiguration } from '@tmt/database';
 import {
-  catalogIdsOf,
   catalogRefNo,
   type CatalogClassDTO,
   type CatalogClassRefDTO,
@@ -11,39 +10,27 @@ import {
   type CatalogModelDTO,
   type CatalogPeriodDTO,
   type CatalogPeriodSetDTO,
-  type CatalogSetClassDTO,
   type CatalogSetDetailDTO,
-  type CatalogSetDTO,
   type CatalogSizeDTO,
 } from '@tmt/shared';
 import { dateOnly, iso } from '../../common/users/user-refs.js';
 import { toCatalogAppSupportDTO } from './app-version.mapper.js';
 import { changePointCounts, toCatalogChangePointDTO } from './catalog-change-point.mapper.js';
 import type { ChangePointRow } from './catalog-change-points.queries.js';
+import { toCatalogProposalRefDTO } from './catalog-evidence.mapper.js';
 import type { HistoryRow } from './catalog-history.queries.js';
+import { toCatalogProposalDTO } from './catalog-proposal.mapper.js';
+import type { CatalogReader } from './catalog-reader.service.js';
+import { toCatalogSetClassDTO, toCatalogSetDTO } from './catalog-set.mapper.js';
 import type { ClassOfSetRow, ReviewedSetRow } from './catalog-sets.queries.js';
+import { classUses } from './catalog-usage.js';
 import type { ClassRow, ModelDetailRow, ModelRow, PeriodRow, SizeRow } from './catalog.queries.js';
-
-export function toCatalogSetDTO(set: CatalogConfiguration): CatalogSetDTO {
-  return { id: set.id, ...catalogIdsOf(set), label: set.label };
-}
 
 function toCatalogPeriodSetDTO(set: PeriodRow['configuration']): CatalogPeriodSetDTO {
   return {
     ...toCatalogSetDTO(set),
     finalisedAt: iso(set.finalisedAt),
     changePointCounts: changePointCounts(set.changePoints),
-  };
-}
-
-function toCatalogSetClassDTO(c: ClassOfSetRow): CatalogSetClassDTO {
-  return {
-    id: c.id,
-    code: c.code,
-    size: c.size.size,
-    modelId: c.modelId,
-    modelCode: c.model.code,
-    retired: c.retiredAt !== null || c.model.retiredAt !== null,
   };
 }
 
@@ -69,7 +56,7 @@ export function toCatalogSetDetailDTO(
 const toImportRef = (i: CatalogImportRefDTO | null): CatalogImportRefDTO | null =>
   i && { id: i.id, fileName: i.fileName };
 
-export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {
+export function toCatalogPeriodDTO(p: PeriodRow, reader: CatalogReader): CatalogPeriodDTO {
   return {
     id: p.id,
     set: toCatalogPeriodSetDTO(p.configuration),
@@ -77,6 +64,7 @@ export function toCatalogPeriodDTO(p: PeriodRow): CatalogPeriodDTO {
     validTo: dateOnly(p.validTo),
     source: p.source,
     import: toImportRef(p.import),
+    proposal: p.proposal && toCatalogProposalRefDTO(p.proposal, reader),
     recordedBy: p.createdBy,
     recordedAt: p.createdAt.toISOString(),
   };
@@ -130,21 +118,26 @@ export function toCatalogModelDTO(m: ModelRow): CatalogModelDTO {
   return { ...modelFields(m), classes: m.classes.map(toClassRef) };
 }
 
-export function toCatalogClassDTO(c: ClassRow): CatalogClassDTO {
+export function toCatalogClassDTO(c: ClassRow, reader: CatalogReader): CatalogClassDTO {
   return {
     ...toClassRef(c),
     modelId: c.modelId,
-    periods: c.periods.map(toCatalogPeriodDTO),
+    periods: c.periods.map((p) => toCatalogPeriodDTO(p, reader)),
+    waiting: c.proposals.map((p) => toCatalogProposalDTO(p, reader)),
+    canDelete: classUses(c) === 0,
     createdAt: c.createdAt.toISOString(),
     updatedBy: c.updatedBy,
     updatedAt: c.updatedAt.toISOString(),
   };
 }
 
-export function toCatalogModelDetailDTO(m: ModelDetailRow): CatalogModelDetailDTO {
+export function toCatalogModelDetailDTO(
+  m: ModelDetailRow,
+  reader: CatalogReader,
+): CatalogModelDetailDTO {
   return {
     ...modelFields(m),
-    classes: m.classes.map(toCatalogClassDTO),
+    classes: m.classes.map((c) => toCatalogClassDTO(c, reader)),
     createdBy: m.createdBy,
     createdAt: m.createdAt.toISOString(),
     updatedBy: m.updatedBy,
@@ -155,11 +148,17 @@ export function toCatalogSizeDTO(s: SizeRow): CatalogSizeDTO {
   return { id: s.id, size: s.size, retiredAt: iso(s.retiredAt), modelCount: s._count.classes };
 }
 
+/** Only the sender sends and withdraws a request. */
+const isBySender = ({ entityType, action }: HistoryRow): boolean =>
+  entityType === 'proposal' && (action === 'proposed' || action === 'withdrawn');
+
 /** `size`: of the class or size the row is about (see `loadHistorySizes`). */
 export function toCatalogHistoryEntryDTO(
   r: HistoryRow,
   size: number | null,
+  reader: CatalogReader,
 ): CatalogHistoryEntryDTO {
+  const proposal = r.proposal && toCatalogProposalRefDTO(r.proposal, reader);
   return {
     id: r.id,
     operationId: r.operationId,
@@ -175,7 +174,8 @@ export function toCatalogHistoryEntryDTO(
     reason: r.reason,
     source: r.source,
     import: r.import,
-    user: r.user,
+    proposal,
+    user: proposal?.senderHidden && isBySender(r) ? null : r.user,
     at: r.at.toISOString(),
   };
 }

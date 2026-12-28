@@ -42,6 +42,12 @@ export async function savePeriods(
   }
 }
 
+/** A request names the run in which the IDs were read, so its period says `run`. */
+const periodOrigin = ({ source, ...from }: CatalogOrigin) => ({
+  ...from,
+  source: source === 'proposal' ? ('run' as const) : source,
+});
+
 async function savePeriod(
   tx: Tx,
   userId: number,
@@ -67,7 +73,7 @@ async function savePeriod(
           configurationId: write.configurationId ?? newSetId,
           validFrom: parseDateOnly(write.validFrom),
           validTo: parseDateOnly(write.validTo),
-          ...origin,
+          ...periodOrigin(origin),
           createdById: userId,
           updatedById: userId,
         },

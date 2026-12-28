@@ -144,6 +144,14 @@ export function historyAction(
       return entry.before?.points?.length
         ? t('Changed back to Develop, change points withdrawn')
         : t('Changed back to Develop');
+    case 'proposed':
+      return t('Request sent');
+    case 'approved':
+      return t('Request approved');
+    case 'rejected':
+      return t('Request rejected');
+    case 'withdrawn':
+      return t('Request withdrawn');
     case 'updated': {
       // An import and "Edit details" can change several values at once.
       const keys = VALUE_ORDER.filter(
@@ -332,6 +340,10 @@ export function historySentence(
     case 'points_changed':
     case 'reopened':
     case 'confirmed':
+    case 'proposed':
+    case 'approved':
+    case 'rejected':
+    case 'withdrawn':
       return t('{name} changed', { name: what });
   }
 }

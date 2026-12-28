@@ -26,6 +26,7 @@ import {
   withCodeConflicts,
 } from './catalog-codes.js';
 import { CatalogHistoryService } from './catalog-history.service.js';
+import { CatalogReaderService } from './catalog-reader.service.js';
 import { renameClasses } from './catalog-renames.js';
 import { assertModelUnused } from './catalog-usage.js';
 import { recordChanged } from './catalog.errors.js';
@@ -44,6 +45,7 @@ export class CatalogModelsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly history: CatalogHistoryService,
+    private readonly readers: CatalogReaderService,
   ) {}
 
   /** All models, retired ones included, in the order of their reference numbers. */
@@ -55,8 +57,11 @@ export class CatalogModelsService {
     return rows.map(toCatalogModelDTO);
   }
 
-  async get(id: number): Promise<CatalogModelDetailDTO> {
-    return toCatalogModelDetailDTO(await loadModel(this.prisma.db, id));
+  async get(me: AuthUser, id: number): Promise<CatalogModelDetailDTO> {
+    return toCatalogModelDetailDTO(
+      await loadModel(this.prisma.db, id),
+      await this.readers.of(this.prisma.db, me),
+    );
   }
 
   async create(me: AuthUser, input: CreateCatalogModelInput): Promise<CatalogModelDetailDTO> {
@@ -88,7 +93,7 @@ export class CatalogModelsService {
           createdRow(modelSubject(model), modelValues(model)),
           ...model.classes.map((c) => createdRow(classSubject(c, code), classValues(c))),
         ]);
-        return toCatalogModelDetailDTO(model);
+        return toCatalogModelDetailDTO(model, await this.readers.of(tx, me));
       }),
     );
   }
@@ -112,7 +117,7 @@ export class CatalogModelsService {
           modelValues(model),
           next,
         );
-        if (!first) return toCatalogModelDetailDTO(model);
+        if (!first) return toCatalogModelDetailDTO(model, await this.readers.of(tx, me));
         await tx.catalogModel.update({
           where: { id },
           data: { ...next, updatedById: me.id, ...(await this.newCode(tx, model, code)) },
@@ -121,7 +126,7 @@ export class CatalogModelsService {
         const summary =
           code === model.code ? `Changed model ${code}` : `Renamed model ${model.code} to ${code}`;
         await this.history.recordChange(tx, me.id, summary, [first, ...others, ...classRows]);
-        return toCatalogModelDetailDTO(await loadModel(tx, id));
+        return toCatalogModelDetailDTO(await loadModel(tx, id), await this.readers.of(tx, me));
       }),
     );
   }
@@ -130,7 +135,8 @@ export class CatalogModelsService {
   async setRetired(me: AuthUser, id: number, retired: boolean): Promise<CatalogModelDetailDTO> {
     return this.prisma.db.$transaction(async (tx) => {
       const model = await lockModel(tx, id);
-      if ((model.retiredAt !== null) === retired) return toCatalogModelDetailDTO(model);
+      if ((model.retiredAt !== null) === retired)
+        return toCatalogModelDetailDTO(model, await this.readers.of(tx, me));
       await tx.catalogModel.update({
         where: { id },
         data: { retiredAt: retired ? new Date() : null, updatedById: me.id },
@@ -139,7 +145,7 @@ export class CatalogModelsService {
       await this.history.recordChange(tx, me.id, summary, [
         retiredRow(modelSubject(model), retired),
       ]);
-      return toCatalogModelDetailDTO(await loadModel(tx, id));
+      return toCatalogModelDetailDTO(await loadModel(tx, id), await this.readers.of(tx, me));
     });
   }
 

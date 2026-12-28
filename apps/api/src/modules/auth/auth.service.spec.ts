@@ -147,17 +147,20 @@ describe('AuthService', () => {
         read: true,
         edit: true,
         editServerFeatures: true,
+        propose: true,
       });
       expect(mock.db.projectMember.findMany.mock.calls[0]![0]!.where).toEqual({ userId: 1 });
       expect(await profileOf({}, ['developer', 'tester'])).toEqual({
         read: true,
         edit: false,
         editServerFeatures: false,
+        propose: true,
       });
       expect(await profileOf({}, [])).toEqual({
         read: true,
         edit: false,
         editServerFeatures: false,
+        propose: false,
       });
     });
 
@@ -166,16 +169,19 @@ describe('AuthService', () => {
         read: true,
         edit: true,
         editServerFeatures: true,
+        propose: true,
       });
       expect(await profileOf({ isTechnician: true }, ['lead'])).toEqual({
         read: false,
         edit: false,
         editServerFeatures: false,
+        propose: false,
       });
       expect(await profileOf({ isServerTeam: true }, [])).toEqual({
         read: true,
         edit: false,
         editServerFeatures: true,
+        propose: false,
       });
     });
   });

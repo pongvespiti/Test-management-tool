@@ -16,6 +16,10 @@ import { CatalogMatrixExportController } from './catalog-matrix-export.controlle
 import { CatalogMatrixExportService } from './catalog-matrix-export.service.js';
 import { CatalogModelsController } from './catalog-models.controller.js';
 import { CatalogModelsService } from './catalog-models.service.js';
+import { CatalogProposalDecisionsService } from './catalog-proposal-decisions.service.js';
+import { CatalogProposalsController } from './catalog-proposals.controller.js';
+import { CatalogProposalsService } from './catalog-proposals.service.js';
+import { CatalogReaderService } from './catalog-reader.service.js';
 import { CatalogServerFeaturesController } from './catalog-server-features.controller.js';
 import { CatalogServerFeaturesService } from './catalog-server-features.service.js';
 import { CatalogServerValuesController } from './catalog-server-values.controller.js';
@@ -32,7 +36,8 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
 /**
  * Product catalog: AC models, their classes, sizes and SW/EEPROM sets with their change points,
  * unit functions with the declared spec, their Excel import, the app versions with the app support
- * of each model, the server features with their values, and the history of every change.
+ * of each model, the server features with their values, requests to change model data with their
+ * decision, and the history of every change.
  */
 @Module({
   controllers: [
@@ -46,6 +51,7 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogMatrixExportController,
     CatalogImportsController,
     CatalogHistoryController,
+    CatalogProposalsController,
     AppVersionsController,
     AppSupportController,
     CatalogServerFeaturesController,
@@ -63,6 +69,9 @@ import { CatalogSpecsService } from './catalog-specs.service.js';
     CatalogMatrixExportService,
     CatalogImportsService,
     CatalogHistoryService,
+    CatalogReaderService,
+    CatalogProposalsService,
+    CatalogProposalDecisionsService,
     AppVersionsService,
     AppSupportService,
     CatalogServerFeaturesService,

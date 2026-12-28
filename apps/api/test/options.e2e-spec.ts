@@ -143,6 +143,8 @@ describe('GET /options', () => {
         catalogAppStatuses: ['supported', 'planned', 'not_planned'],
         catalogSpecValues: ['read_write', 'read_only', 'not_supported', 'unknown'],
         catalogControlPaths: ['app', 'remote'],
+        catalogProposalKinds: ['id_correction', 'new_configuration'],
+        catalogProposalStatuses: ['waiting', 'approved', 'rejected', 'withdrawn'],
       },
       defectViews: [
         { id: 'open', statuses: ['new', 'open', 'assigned', 'reopened'] },

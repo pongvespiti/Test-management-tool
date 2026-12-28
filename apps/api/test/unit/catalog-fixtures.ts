@@ -22,6 +22,10 @@ import type { CatalogChangeRow } from '../../src/modules/catalog/catalog-change-
 import type { FunctionRow } from '../../src/modules/catalog/catalog-function.queries.js';
 import type { CatalogHistoryService } from '../../src/modules/catalog/catalog-history.service.js';
 import type {
+  CatalogReader,
+  CatalogReaderService,
+} from '../../src/modules/catalog/catalog-reader.service.js';
+import type {
   ClassOfModelRow,
   ModelDetailRow,
   PeriodRow,
@@ -32,6 +36,19 @@ const T0 = new Date('2026-01-15T08:00:00.000Z');
 
 const AUDIT = { createdById: 1, updatedById: 1, createdAt: T0, updatedAt: T0 };
 const BOB = { id: 2, username: 'bob', displayName: 'Bob' };
+
+/** A person who decides requests and is a member of no project. */
+export const catalogReader = (overrides: Partial<CatalogReader> = {}): CatalogReader => ({
+  userId: 1,
+  isAdmin: false,
+  edit: true,
+  projectIds: new Set(),
+  timeZone: 'Asia/Bangkok',
+  ...overrides,
+});
+
+export const catalogReadersMock = (reader = catalogReader()): CatalogReaderService =>
+  ({ of: () => Promise.resolve(reader) }) as unknown as CatalogReaderService;
 
 export function catalogSizeRow(size: number, overrides: Partial<SizeRow> = {}): SizeRow {
   return {
@@ -97,6 +114,8 @@ export function catalogClassRow(
     size: { size },
     model: { code: modelCode, retiredAt: null },
     periods: [],
+    proposals: [],
+    _count: { proposals: 0, runs: 0 },
     updatedBy: BOB,
     ...overrides,
   };
@@ -138,6 +157,8 @@ export function catalogPeriodRow(
     source: 'manual',
     importId: null,
     import: null,
+    proposalId: null,
+    proposal: null,
     ...AUDIT,
     createdBy: BOB,
     configuration: { ...catalogSetRow(setId), changePoints: [] },

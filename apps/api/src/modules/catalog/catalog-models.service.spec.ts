@@ -5,6 +5,7 @@ import {
   catalogModelRow,
   catalogPeriodRow,
   catalogSizeRow,
+  catalogReadersMock,
 } from '../../../test/unit/catalog-fixtures.js';
 import { authUser } from '../../../test/unit/fixtures.js';
 import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-mock.js';
@@ -24,7 +25,7 @@ describe('CatalogModelsService', () => {
   beforeEach(() => {
     mock = createPrismaMock();
     changes = catalogHistoryMock();
-    service = new CatalogModelsService(mock.prisma, changes.history);
+    service = new CatalogModelsService(mock.prisma, changes.history, catalogReadersMock());
     mock.db.catalogClass.findFirst.mockResolvedValue(null);
   });
 
@@ -41,7 +42,7 @@ describe('CatalogModelsService', () => {
   it('answers 404 for a model that is not there', async () => {
     stored(null, null, null);
     const notFound = { status: 404, code: 'CATALOG_MODEL_NOT_FOUND' };
-    await expect(service.get(9)).rejects.toMatchObject(notFound);
+    await expect(service.get(me, 9)).rejects.toMatchObject(notFound);
     await expect(service.setRetired(me, 9, true)).rejects.toMatchObject(notFound);
     await expect(service.remove(me, 9)).rejects.toMatchObject(notFound);
     expect(changes.recordChange).not.toHaveBeenCalled();

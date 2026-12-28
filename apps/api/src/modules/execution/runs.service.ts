@@ -20,6 +20,8 @@ import { assertActiveUser, parseDateOnly } from '../../common/users/user-refs.js
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { DimensionsService } from '../dimensions/dimensions.service.js';
+import { keepEvidence } from '../catalog/catalog-evidence.queries.js';
+import { lockSets } from '../catalog/catalog.queries.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { envTemplateOf } from '../library/library.mapper.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -361,6 +363,8 @@ export class RunsService {
         note: `Run ${run.code} deleted`,
         runIds: [run.id],
       });
+      await lockSets(tx);
+      await keepEvidence(tx, [run.id]);
       await tx.testRun.delete({ where: { id: run.id } });
       await touchPlan(tx, plan.id);
       await this.activity.log(tx, {

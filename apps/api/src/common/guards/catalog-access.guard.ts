@@ -10,6 +10,8 @@ import { loadUserRoles } from '../users/user-roles.js';
 const REFUSED: Record<keyof CatalogRights, string> = {
   read: 'Technician accounts cannot open the product catalog',
   edit: 'Only administrators and the leads and managers of a project can change the product catalog',
+  propose:
+    'Only administrators and the leads, managers and testers of a project can ask for a change of model data',
   editServerFeatures:
     'Only administrators, the server team and the leads and managers of a project can change server features',
 };

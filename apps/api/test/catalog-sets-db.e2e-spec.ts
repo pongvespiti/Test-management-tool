@@ -2,6 +2,7 @@
  * What PostgreSQL itself guarantees about SW/EEPROM sets and the periods of a class (migration
  * `catalog_configurations`), whatever the services do. Also the demo sets of the seed.
  */
+import { catalogReader } from './unit/catalog-fixtures.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   catalogIdState,
@@ -290,7 +291,7 @@ describe('demo sets of the seed', () => {
     expect(first.slice(-2)).toEqual([8, 30]);
 
     const { id } = await db.catalogModel.findUniqueOrThrow({ where: { codeKey: 'ACU**X' } });
-    const model = toCatalogModelDetailDTO(await loadModel(db, id));
+    const model = toCatalogModelDetailDTO(await loadModel(db, id), catalogReader());
     expect(
       model.classes.map((c) => [c.size, catalogIdState(c.currentSet), c.currentSet?.label]),
     ).toEqual([

@@ -48,8 +48,11 @@ export class CatalogModelsController {
   @Get(':modelId')
   @CatalogPermission('read')
   @ApiErrorCodes(CATALOG_NOT_FOUND.model)
-  get(@Param('modelId', ID) modelId: number): Promise<CatalogModelDetailDTO> {
-    return this.models.get(modelId);
+  get(
+    @CurrentUser() me: AuthUser,
+    @Param('modelId', ID) modelId: number,
+  ): Promise<CatalogModelDetailDTO> {
+    return this.models.get(me, modelId);
   }
 
   @Patch(':modelId')

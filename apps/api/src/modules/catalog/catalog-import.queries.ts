@@ -12,7 +12,7 @@ import type { Db } from '../../prisma/prisma.service.js';
 import { toCatalogFunctionRefDTO } from './catalog-function.mapper.js';
 import { storedPeriods } from './catalog-periods.js';
 import { importNotFound } from './catalog.errors.js';
-import { toCatalogSetDTO } from './catalog.mapper.js';
+import { toCatalogSetDTO } from './catalog-set.mapper.js';
 
 const USER = { select: { id: true, username: true, displayName: true } } as const;
 
@@ -99,7 +99,9 @@ function toStoredClass(c: StateModel['classes'][number]): CatalogImportStoredCla
  * or the server features of a model, so a change of those leaves an open preview as it is.
  */
 const IMPORT_RELEVANT = {
-  entityType: { notIn: ['app_version', 'app_support', 'server_feature', 'server_value'] },
+  entityType: {
+    notIn: ['app_version', 'app_support', 'server_feature', 'server_value', 'proposal'],
+  },
 } satisfies Prisma.CatalogChangeWhereInput;
 
 /** What the fingerprint of a preview says about the catalog. */

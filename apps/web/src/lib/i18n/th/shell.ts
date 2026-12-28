@@ -74,6 +74,8 @@ export const TH_SHELL: Readonly<Record<string, string>> = {
   'Due soon': 'ใกล้ถึงกำหนด',
   'Stand booking starts soon': 'การจองสแตนด์ใกล้เริ่ม',
   'Device held for long': 'ถืออุปกรณ์นาน',
+  'Model data to approve': 'ข้อมูลรุ่นรออนุมัติ',
+  'Model data request decided': 'คำขอแก้ข้อมูลรุ่นมีผลแล้ว',
   Overdue: 'เลยกำหนด',
   'Ready for retest': 'พร้อมทดสอบซ้ำ',
   'Requirement changed': 'requirement เปลี่ยน',

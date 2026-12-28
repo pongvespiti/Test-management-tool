@@ -12,6 +12,7 @@ import {
   type CatalogInUseDetails,
   type CatalogMergeChoicesDetails,
   type CatalogPeriodOverlapDetails,
+  type CatalogProposalWaitingDetails,
   type CatalogServerFeatureTakenDetails,
   type CatalogServerRefusedDetails,
   type CatalogStaleServerValueDTO,
@@ -165,6 +166,22 @@ export const classRetired = (code: string, details?: CatalogServerRefusedDetails
 
 export const nothingToCorrect = () =>
   unprocessable(CATALOG_ERRORS.nothingToCorrect, 'Neither an ID nor the start date changes');
+
+export const proposalNotFound = () => notFound('Request', CATALOG_ERRORS.proposalNotFound);
+
+export const proposalWaiting = (proposalId: number) =>
+  conflict(CATALOG_ERRORS.proposalWaiting, 'A request for this class and these IDs waits already', {
+    proposalId,
+  } satisfies CatalogProposalWaitingDetails);
+
+export const setKnown = () =>
+  unprocessable(CATALOG_ERRORS.setKnown, 'The class uses or used these four IDs already');
+
+export const noSet = (code: string) =>
+  unprocessable(CATALOG_ERRORS.noSet, `Class ${code} has no SW/EEPROM set to correct`);
+
+export const correctionReasonRequired = () =>
+  unprocessable(CATALOG_ERRORS.reasonRequired, 'A correction needs a reason');
 
 export const importNotFound = () => notFound('Import', CATALOG_NOT_FOUND.import);
 

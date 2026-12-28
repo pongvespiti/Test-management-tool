@@ -16,6 +16,8 @@ import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { dateOnly, parseDateOnly } from '../../common/users/user-refs.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
+import { keepEvidence } from '../catalog/catalog-evidence.queries.js';
+import { lockSets } from '../catalog/catalog.queries.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { StorageService } from '../storage/storage.service.js';
 import { UploadService, type MultipartFile } from '../storage/upload.service.js';
@@ -271,6 +273,12 @@ export class PlansService {
           ).map((r) => r.id),
         )),
       ];
+      await lockSets(tx);
+      const runs = await tx.testRun.findMany({ where: { planId: plan.id }, select: { id: true } });
+      await keepEvidence(
+        tx,
+        runs.map((r) => r.id),
+      );
       await tx.testPlan.delete({ where: { id: plan.id } });
       await this.activity.log(tx, {
         projectId: ctx.id,

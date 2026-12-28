@@ -1,10 +1,12 @@
 import type { Prisma } from '@tmt/database';
 import type { CatalogHistoryQuery } from '@tmt/shared';
 import type { Db } from '../../prisma/prisma.service.js';
+import { EVIDENCE_INCLUDE } from './catalog-evidence.queries.js';
 
 const HISTORY_INCLUDE = {
   user: { select: { id: true, username: true, displayName: true } },
   import: { select: { id: true, fileName: true } },
+  proposal: { include: EVIDENCE_INCLUDE },
   class: { select: { size: { select: { size: true } } } },
 } satisfies Prisma.CatalogChangeInclude;
 

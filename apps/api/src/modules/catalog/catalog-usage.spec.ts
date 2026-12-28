@@ -23,6 +23,27 @@ describe('what is in use', () => {
     catalogPeriodRow(1, 1, null, '2026-11-26'),
   ];
 
+  it('counts requests and runs as a use of a class and its model', () => {
+    const cls = catalogClassRow(25, { _count: { proposals: 1, runs: 2 } });
+    expect(() => assertClassUnused(cls)).toThrow(
+      expect.objectContaining({
+        status: 409,
+        code: 'CATALOG_IN_USE',
+        message: 'Class ACU25X is used by 3 request(s) or run(s): retire it instead',
+        details: { count: 3 },
+      }),
+    );
+    const model = catalogModelRow({}, [25, 60]);
+    model.classes[0] = cls;
+    expect(() => assertModelUnused(model)).toThrow(
+      expect.objectContaining({
+        code: 'CATALOG_IN_USE',
+        message: 'Model ACU**X has 1 class(es) in use: retire it instead',
+        details: { count: 1 },
+      }),
+    );
+  });
+
   it('says in words that fit the record what uses it', () => {
     const inUse = { status: 409, code: 'CATALOG_IN_USE' };
     expect(() => assertSizeUnused(catalogSizeRow(25, { _count: { classes: 3 } }))).toThrow(

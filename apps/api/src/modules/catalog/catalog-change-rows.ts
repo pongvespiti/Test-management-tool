@@ -16,12 +16,23 @@ export interface CatalogSubject {
   classId: number | null;
 }
 
-/** Where a change comes from: typed in TMT, or an Excel import. */
+/** Where a change comes from: typed in TMT, an Excel import, or a request to change model data. */
 export type CatalogOrigin =
-  { source: 'manual'; importId: null } | { source: 'workbook'; importId: number };
+  | { source: 'manual'; importId: null; proposalId: null }
+  | { source: 'workbook'; importId: number; proposalId: null }
+  | { source: 'proposal'; importId: null; proposalId: number };
 
-export const TYPED: CatalogOrigin = { source: 'manual', importId: null };
-export const fromImport = (importId: number): CatalogOrigin => ({ source: 'workbook', importId });
+export const TYPED: CatalogOrigin = { source: 'manual', importId: null, proposalId: null };
+export const fromImport = (importId: number): CatalogOrigin => ({
+  source: 'workbook',
+  importId,
+  proposalId: null,
+});
+export const fromProposal = (proposalId: number): CatalogOrigin => ({
+  source: 'proposal',
+  importId: null,
+  proposalId,
+});
 
 /** One history row; what it holds per action is described at `CatalogHistoryEntryDTO`. */
 export interface CatalogChangeRow extends CatalogSubject {
@@ -41,6 +52,20 @@ export function classSubject(
   modelCode: string,
 ): CatalogSubject {
   return { entityType: 'class', entityId: id, modelId, modelCode, classId: id };
+}
+
+/** A request to change the IDs of a class; it stands in the history of the model and the class. */
+export function proposalSubject(
+  proposalId: number,
+  { id, modelId, model }: Pick<CatalogClass, 'id' | 'modelId'> & { model: { code: string } },
+): CatalogSubject {
+  return {
+    entityType: 'proposal',
+    entityId: proposalId,
+    modelId,
+    modelCode: model.code,
+    classId: id,
+  };
 }
 
 export function sizeSubject({ id }: Pick<CatalogSize, 'id'>): CatalogSubject {

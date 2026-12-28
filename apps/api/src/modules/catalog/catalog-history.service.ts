@@ -6,6 +6,7 @@ import type {
   CatalogHistoryQuery,
   CatalogHistoryValues,
 } from '@tmt/shared';
+import type { AuthUser } from '../../common/types/auth.js';
 import { chunked } from '../../common/lists/chunked.js';
 import { PrismaService, type Tx } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
@@ -16,6 +17,7 @@ import {
   type CatalogOrigin,
 } from './catalog-change-rows.js';
 import { loadHistory, loadHistorySizes } from './catalog-history.queries.js';
+import { CatalogReaderService } from './catalog-reader.service.js';
 import { toCatalogHistoryEntryDTO } from './catalog.mapper.js';
 
 const json = (values: CatalogHistoryValues | null) =>
@@ -26,6 +28,7 @@ export class CatalogHistoryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
+    private readonly readers: CatalogReaderService,
   ) {}
 
   /**
@@ -38,8 +41,9 @@ export class CatalogHistoryService {
     userId: number,
     summary: string,
     rows: readonly [CatalogChangeRow, ...CatalogChangeRow[]],
+    origin: CatalogOrigin = TYPED,
   ): Promise<void> {
-    const operationId = await insertRows(tx, userId, rows, TYPED);
+    const operationId = await insertRows(tx, userId, rows, origin);
     const { entityType, entityId, action } = rows[0];
     await this.activity.log(tx, {
       projectId: null,
@@ -71,10 +75,11 @@ export class CatalogHistoryService {
     });
   }
 
-  async list(q: CatalogHistoryQuery): Promise<CatalogHistoryEntryDTO[]> {
+  async list(me: AuthUser, q: CatalogHistoryQuery): Promise<CatalogHistoryEntryDTO[]> {
     const rows = await loadHistory(this.prisma.db, q);
     const sizeOf = await loadHistorySizes(this.prisma.db, rows);
-    return rows.map((r) => toCatalogHistoryEntryDTO(r, sizeOf(r)));
+    const reader = await this.readers.of(this.prisma.db, me);
+    return rows.map((r) => toCatalogHistoryEntryDTO(r, sizeOf(r), reader));
   }
 }
 
