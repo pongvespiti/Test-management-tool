@@ -1,12 +1,12 @@
-import { CATALOG_ID_PLACES, type CatalogPeriodDTO } from '@tmt/shared';
+import { CATALOG_ID_PLACES, type CatalogProposalPeriodDTO } from '@tmt/shared';
 import type { TFunction } from '@/lib/i18n';
 import { CATALOG_SET_LABELS } from '@/lib/labels';
 import { PLACE_NAMES, startText } from './set-text';
 
 /** Name and new value of what somebody else changed in a period, for "Show the new value". */
 export function periodDifferences(
-  seen: CatalogPeriodDTO | null,
-  now: CatalogPeriodDTO | null,
+  seen: CatalogProposalPeriodDTO | null,
+  now: CatalogProposalPeriodDTO | null,
   t: TFunction,
 ): { label: string; value: string }[] {
   if (!now) return seen ? [{ label: t('SW/EEPROM'), value: t('Not recorded|catalog') }] : [];

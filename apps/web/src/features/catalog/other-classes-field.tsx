@@ -8,18 +8,21 @@ import { useT } from '@/lib/i18n';
 import type { SetFormValues } from './set-form-model';
 
 export interface OtherClass extends CatalogSetClassDTO {
-  /** Uses the set now; false = used it earlier. */
-  current: boolean;
+  /** False = it used the set earlier, not now; undefined = not said. */
+  current?: boolean;
 }
 
 /** The classes that share the wrong record; only the ticked ones are put right with `code`. */
 export function OtherClassesField({
   code,
   others,
+  help,
 }: {
   /** The class the dialog was opened for; always included. */
   code: string;
   others: readonly OtherClass[];
+  /** Already translated, in place of the text that also speaks of the start date. */
+  help?: string;
 }) {
   const t = useT();
   const { control, setValue } = useFormContext<SetFormValues>();
@@ -32,10 +35,11 @@ export function OtherClassesField({
         {t('Other classes have the same record')}
       </legend>
       <p className="text-[13px] text-muted-foreground">
-        {t(
-          'Tick a class only when its IDs were recorded wrong too. The others keep the record. The start date changes only for {code}.',
-          { code },
-        )}
+        {help ??
+          t(
+            'Tick a class only when its IDs were recorded wrong too. The others keep the record. The start date changes only for {code}.',
+            { code },
+          )}
       </p>
       <ul className="max-h-48 overflow-y-auto rounded-md border py-1">
         <li>
@@ -53,9 +57,9 @@ export function OtherClassesField({
                 onCheckedChange={(on) => toggle(cls.id, on === true)}
               />
               <MonoId>{cls.code}</MonoId>
-              {(!cls.current || cls.retired) && (
+              {(cls.current === false || cls.retired) && (
                 <span className="text-[13px] text-muted-foreground">
-                  {[!cls.current && t('used it earlier'), cls.retired && t('Retired')]
+                  {[cls.current === false && t('used it earlier'), cls.retired && t('Retired')]
                     .filter(Boolean)
                     .join(', ')}
                 </span>

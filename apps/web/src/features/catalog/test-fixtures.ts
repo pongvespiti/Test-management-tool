@@ -9,11 +9,14 @@ import {
   type CatalogAppSupportDTO,
   type CatalogChangePointDTO,
   type CatalogClassDTO,
+  type CatalogEvidenceDTO,
   type CatalogFunctionDTO,
   type CatalogHistoryEntryDTO,
   type CatalogModelDetailDTO,
   type CatalogPeriodDTO,
   type CatalogPeriodSetDTO,
+  type CatalogProposalDetailDTO,
+  type CatalogProposalDTO,
   type CatalogServerFeatureDTO,
   type CatalogServerValueDTO,
   type CatalogSetClassDTO,
@@ -22,6 +25,7 @@ import {
 } from '@tmt/shared';
 import { userRef } from '@/features/cases/test-utils';
 import { makeAuth, makeUser } from '@/test/render';
+import { typedIds } from './set-form-model';
 
 const T0 = '2026-12-01T03:00:00.000Z';
 export const LEAD = userRef(5, 'Demo Lead');
@@ -382,3 +386,97 @@ export const serverTeamAuth = () => {
     },
   };
 };
+
+export const TESTER = userRef(6, 'Demo Tester');
+
+/** Evidence as a member of the project of RUN-9 sees it. */
+export const makeEvidence = (overrides: Partial<CatalogEvidenceDTO> = {}): CatalogEvidenceDTO => ({
+  evidenceNo: 'E-1009',
+  runCode: 'RUN-9',
+  testedOn: '2026-12-10',
+  appVersion: { name: '1.1.8', testBuild: true },
+  runDeleted: false,
+  place: {
+    projectId: 3,
+    projectKey: 'ACS',
+    planId: 12,
+    planDocNo: '26TR-TEAM-12-001',
+    runId: 1009,
+    environment: [{ label: 'Wi-Fi adapter', value: 'Gen 4, firmware 3.6.0' }],
+  },
+  ...overrides,
+});
+
+/** What everybody else sees of a run of another project. */
+export const HIDDEN_SENDER = {
+  senderHidden: true,
+  createdBy: null,
+  note: null,
+  evidence: makeEvidence({ place: null }),
+} as const;
+
+/** A waiting correction of class 50: EEPROM indoor EE-2261 is EE-2216. */
+export function makeProposal(overrides: Partial<CatalogProposalDTO> = {}): CatalogProposalDTO {
+  const recorded = makeSet({ id: 50, eepromIndoor: 'EE-2261' });
+  return {
+    id: 21,
+    kind: 'id_correction',
+    origin: 'classes',
+    status: 'waiting',
+    class: { ...makeSetClass({ size: 50 }), modelRefNo: 'FAM-07' },
+    recorded,
+    ids: { ...typedIds(recorded), eepromIndoor: 'EE-2216' },
+    notRead: [],
+    label: 'final',
+    validFrom: null,
+    senderHidden: false,
+    createdBy: TESTER,
+    note: 'Two digits were swapped when it was typed.',
+    createdAt: '2026-12-20T05:00:00.000Z',
+    own: false,
+    evidence: makeEvidence(),
+    decision: null,
+    updatedAt: '2026-12-20T05:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** A waiting first set of class 60, read in RUN-18; EEPROM outdoor was not read. */
+export const makeNewSetProposal = (
+  overrides: Partial<CatalogProposalDTO> = {},
+): CatalogProposalDTO =>
+  makeProposal({
+    id: 22,
+    kind: 'new_configuration',
+    class: { ...makeSetClass({ size: 60 }), modelRefNo: 'FAM-07' },
+    recorded: null,
+    ids: {
+      swIndoor: 'SW-4122',
+      swOutdoor: 'SW-5126',
+      eepromIndoor: 'EE-2218',
+      eepromOutdoor: '',
+    },
+    notRead: ['eepromOutdoor'],
+    label: 'develop',
+    validFrom: '2026-12-19',
+    note: 'Read from the unit with the service tool.',
+    evidence: makeEvidence({ evidenceNo: 'E-1018', runCode: 'RUN-18', testedOn: '2026-12-19' }),
+    ...overrides,
+  });
+
+/** A request with what is recorded now; of a correction one period with the wrong set. */
+export function makeProposalDetail(
+  proposal: CatalogProposalDTO = makeProposal(),
+  overrides: Partial<CatalogProposalDetailDTO> = {},
+): CatalogProposalDetailDTO {
+  const { recorded } = proposal;
+  return {
+    ...proposal,
+    currentPeriodId: recorded ? 501 : null,
+    periods: recorded ? [{ id: 501, validFrom: '2026-12-08', validTo: null, set: recorded }] : [],
+    wrongSet: recorded,
+    otherClasses: [],
+    existingSet: null,
+    ...overrides,
+  };
+}

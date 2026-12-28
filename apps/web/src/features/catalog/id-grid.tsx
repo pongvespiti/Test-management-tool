@@ -77,6 +77,25 @@ export function RecordedIds({ label, ids }: { label: string; ids: CatalogIds }) 
   );
 }
 
+/** The old ID struck out, then the new one in a frame; without an old one only the new. */
+export function IdChange({ before, after }: { before: string; after: string }) {
+  return (
+    <>
+      {before !== '' && (
+        <>
+          <MonoId className="text-muted-foreground">
+            <s>{before}</s>
+          </MonoId>
+          <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" />
+        </>
+      )}
+      <MonoId className="rounded-md border border-primary bg-accent px-1.5 py-0.5 font-semibold">
+        {after}
+      </MonoId>
+    </>
+  );
+}
+
 /** The four IDs as they become; an ID that is replaced stands struck out before the new one. */
 export function ReplacedIds({
   label,
@@ -104,15 +123,7 @@ export function ReplacedIds({
             ) : old === '' || old === next ? (
               <MonoId className="font-semibold">{next}</MonoId>
             ) : (
-              <>
-                <MonoId className="text-muted-foreground">
-                  <s>{old}</s>
-                </MonoId>
-                <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" />
-                <MonoId className="rounded-md border border-primary bg-accent px-1.5 py-0.5 font-semibold">
-                  {next}
-                </MonoId>
-              </>
+              <IdChange before={old} after={next} />
             )}
           </span>
         );

@@ -1,0 +1,114 @@
+'use client';
+
+import type { CatalogProposalDTO } from '@tmt/shared';
+import { useId, useState } from 'react';
+import { ErrorAlert } from '@/components/common/error-alert';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useCloseGuard } from '@/hooks/use-close-guard';
+import { translateNow, useT } from '@/lib/i18n';
+import { notifySuccess } from '@/lib/notify';
+import { useWithdrawCatalogProposal } from '@/services/catalog-proposals';
+import { useOptions } from '@/services/options';
+import { changedDetails } from '../catalog-errors';
+import { ProposedIds } from './proposal-parts';
+
+/** Takes the own request back while it waits; the reason may be left out. */
+export function WithdrawDialog({
+  proposal,
+  onClose,
+}: {
+  proposal: CatalogProposalDTO;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const id = useId();
+  const maxReason = useOptions().data?.limits.catalog.maxReason;
+  const withdraw = useWithdrawCatalogProposal();
+  const [note, setNote] = useState('');
+  const { code } = proposal.class;
+  const requestClose = useCloseGuard({
+    changed: note.trim() !== '' && !withdraw.isPending,
+    saving: withdraw.isPending,
+    onClose,
+  });
+  const isDecided = changedDetails(withdraw.error) !== null;
+  const send = async () => {
+    try {
+      await withdraw.mutateAsync({ id: proposal.id, body: { note } });
+      notifySuccess(translateNow('Request for {code} withdrawn.', { code }));
+      onClose();
+    } catch {
+      // Shown in the dialog.
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(open) => !open && requestClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('Withdraw the request for {code}?', { code })}</DialogTitle>
+          <DialogDescription>
+            {t('The record does not change. The request stays in the list as withdrawn.')}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isDecided) void send();
+          }}
+        >
+          <ProposedIds proposal={proposal} />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={id} className="gap-1">
+              {t('Reason')}
+              <span className="font-normal text-muted-foreground">{t('(optional)')}</span>
+            </Label>
+            <Input
+              id={id}
+              autoComplete="off"
+              maxLength={maxReason}
+              value={note}
+              onChange={(e) => setNote(e.currentTarget.value)}
+            />
+          </div>
+          <ErrorAlert
+            title="Could not withdraw the request"
+            error={
+              isDecided
+                ? new Error(t('It was decided meanwhile. Close this to see the answer.'))
+                : withdraw.error
+            }
+          />
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={withdraw.isPending}
+              onClick={requestClose}
+            >
+              {t('Cancel')}
+            </Button>
+            <Button
+              type="submit"
+              loading={withdraw.isPending}
+              disabled={maxReason === undefined || isDecided}
+            >
+              {t('Withdraw|request')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

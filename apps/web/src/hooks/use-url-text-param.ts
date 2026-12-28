@@ -22,9 +22,10 @@ export function useUrlPatch() {
 
 /**
  * A search box kept in the address: the text is there at once, the address follows after a short
- * pause, and a change of the address (back button, a link) shows in the box.
+ * pause, and a change of the address (back button, a link) shows in the box. `resets` = parameters
+ * that go when the text changes, such as the page of the list.
  */
-export function useUrlTextParam(key: string) {
+export function useUrlTextParam(key: string, resets: readonly string[] = []) {
   const [params] = useUrlSearchParams();
   const patch = useUrlPatch();
   const urlText = params.get(key) ?? '';
@@ -34,10 +35,12 @@ export function useUrlTextParam(key: string) {
     setSyncedText(urlText);
     if (text.trim() !== urlText) setText(urlText);
   }
-  const commit = useDebouncedCallback(
-    (value: string) => patch({ [key]: value.trim() || null }),
-    TYPING_PAUSE_MS,
-  );
+  const save = (value: string) =>
+    patch({
+      ...Object.fromEntries(resets.map((name) => [name, null])),
+      [key]: value.trim() || null,
+    });
+  const commit = useDebouncedCallback(save, TYPING_PAUSE_MS);
   return {
     text,
     set: (value: string) => {
@@ -47,7 +50,7 @@ export function useUrlTextParam(key: string) {
     clear: () => {
       commit.cancel();
       setText('');
-      patch({ [key]: null });
+      save('');
     },
   };
 }

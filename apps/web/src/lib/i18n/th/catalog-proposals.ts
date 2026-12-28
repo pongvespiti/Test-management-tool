@@ -6,6 +6,117 @@ export const TH_CATALOG_PROPOSALS: Readonly<Record<string, string>> = {
   'New SW/EEPROM set': 'เลขชุดใหม่',
   'Withdrawn|request': 'ถอนคำขอแล้ว',
 
+  // The page
+  'Model data that testers want to change.': 'ข้อมูลรุ่นแอร์ที่ผู้ทดสอบขอเปลี่ยน',
+  'A lead or manager decides. You can withdraw your own request while it waits.':
+    'หัวหน้าทีมหรือผู้จัดการเป็นผู้ตัดสิน คุณถอนคำขอของตัวเองได้ระหว่างรออนุมัติ',
+  'To propose something new, open the class on its model page.':
+    'ถ้าต้องการเสนอเรื่องใหม่ ให้เปิดคลาสในหน้ารุ่น',
+  'Waiting for approval': 'รออนุมัติ',
+  Decided: 'ตัดสินแล้ว',
+  'My proposals': 'คำขอของฉัน',
+  'Search model or class code': 'ค้นหารุ่นหรือรหัสคลาส',
+  'Search model or class code…': 'ค้นหารุ่นหรือรหัสคลาส…',
+  'No request waits': 'ไม่มีคำขอที่รออนุมัติ',
+  'No request was decided yet': 'ยังไม่มีคำขอที่ตัดสินแล้ว',
+  'You have sent no request yet': 'คุณยังไม่ได้ส่งคำขอ',
+  'No request matches': 'ไม่พบคำขอที่ตรงกับเงื่อนไข',
+  'Could not open the request': 'เปิดคำขอไม่ได้',
+  'Request|proposal': 'เรื่อง',
+  'What changes': 'สิ่งที่เปลี่ยน',
+  'What you proposed': 'สิ่งที่เสนอ',
+  'Read in': 'อ่านใน',
+  'Sent by': 'ผู้ส่ง',
+  'Status and answer': 'สถานะและคำตอบ',
+  'Sent {date}': 'ส่งเมื่อ {date}',
+  '{code} has no IDs yet.': '{code} ยังไม่มีเลข',
+  'Starts {date}': 'เริ่มใช้ {date}',
+  'Review|request': 'ตรวจ',
+  'Review the request for {code}': 'ตรวจคำขอของ {code}',
+  'Withdraw|request': 'ถอนคำขอ',
+  'Withdraw the request for {code}': 'ถอนคำขอของ {code}',
+  'Withdraw the request for {code}?': 'ถอนคำขอของ {code} ใช่ไหม',
+  'The record does not change. The request stays in the list as withdrawn.':
+    'ข้อมูลที่บันทึกไว้ไม่เปลี่ยน คำขอยังอยู่ในรายการโดยมีสถานะถอนคำขอแล้ว',
+  'Request for {code} withdrawn.': 'ถอนคำขอของ {code} แล้ว',
+  'Could not withdraw the request': 'ถอนคำขอไม่ได้',
+  'It was decided meanwhile. Close this to see the answer.':
+    'มีคนตัดสินคำขอนี้ไปแล้ว ปิดหน้าต่างนี้เพื่อดูคำตอบ',
+  'A person of another project': 'ผู้ใช้จากโปรเจกต์อื่น',
+  'The old ID stays in use until a decision.': 'ระหว่างนี้ยังใช้เลขเดิม',
+  'You can keep testing.': 'ระหว่างนี้ทดสอบต่อได้',
+
+  // The opened request: what was sent
+  'Recorded ID and right ID': 'เลขที่บันทึกไว้และเลขที่ถูก',
+  'Recorded set and new set': 'ชุดที่บันทึกไว้และชุดใหม่',
+  '{places} was not read.': 'ยังไม่ได้อ่าน {places}',
+  '{places} were not read.': 'ยังไม่ได้อ่าน {places}',
+  'The recorded value stays there.': 'ตรงนั้นยังใช้ค่าที่บันทึกไว้',
+  'App {version}': 'แอป {version}',
+  'App {version} test build': 'แอป {version} บิลด์ทดสอบ',
+  'no test date': 'ไม่มีวันที่ทดสอบ',
+  'Run deleted': 'รอบการทดสอบถูกลบแล้ว',
+  'Evidence no.': 'เลขหลักฐาน',
+  'Tested in another project: the project, plan and run page are not shown.':
+    'ทดสอบในโปรเจกต์อื่น จึงไม่แสดงชื่อโปรเจกต์ แผน และหน้ารอบการทดสอบ',
+
+  // What an approval does
+  'If you approve': 'ถ้าอนุมัติ',
+  'If it is approved': 'ถ้าได้รับอนุมัติ',
+  'The record is corrected. Only {code} uses it.': 'แก้เลขที่บันทึกไว้ มีแค่ {code} ที่ใช้ชุดนี้',
+  'The record of {codes} is corrected.': 'แก้เลขที่บันทึกไว้ของ {codes}',
+  'The old ID stays in History.': 'เลขเดิมยังอยู่ในประวัติ',
+  '{codes} has the same record and keeps it, unless you tick it.':
+    '{codes} บันทึกไว้เหมือนกันและจะคงเดิม เว้นแต่คุณจะติ๊กเลือก',
+  '{codes} have the same record and keep it, unless you tick them.':
+    '{codes} บันทึกไว้เหมือนกันและจะคงเดิม เว้นแต่คุณจะติ๊กเลือก',
+  '{code} uses the new set from {date}.': '{code} ใช้ชุดใหม่ตั้งแต่ {date}',
+  '{code} gets this set. Its start is not known.': '{code} จะใช้ชุดนี้ โดยไม่ทราบวันเริ่ม',
+  'It is the first set of {code}.': 'เป็นชุดแรกของ {code}',
+  'The set recorded now ends on that day and becomes the previous set.':
+    'ชุดที่บันทึกไว้ตอนนี้สิ้นสุดในวันนั้นและเป็นชุดก่อนหน้า',
+  '{id} was recorded for the same day and is replaced.':
+    '{id} บันทึกไว้ในวันเดียวกันและจะถูกแทนที่',
+  'This unit was read before the recorded set started ({date}).':
+    'เครื่องนี้อ่านเลขก่อนวันที่ชุดที่บันทึกไว้เริ่มใช้ ({date})',
+  'If you approve it with a later start, its set becomes the current one.':
+    'ถ้าอนุมัติโดยให้เริ่มหลังจากนั้น ชุดนี้จะเป็นชุดปัจจุบัน',
+  'The start {start} is before the start of the recorded set ({date}), so it cannot be approved like this. Choose a later start under Edit before approving, or reject the request.':
+    'วันเริ่ม {start} อยู่ก่อนวันเริ่มของชุดที่บันทึกไว้ ({date}) จึงยังอนุมัติไม่ได้ เลือกวันเริ่มที่หลังจากนั้นใน แก้ไขก่อนอนุมัติ หรือปฏิเสธคำขอ',
+  'The class has this set already.': 'คลาสนี้มีชุดนี้แล้ว',
+  'Nothing changes.': 'ไม่มีอะไรเปลี่ยน',
+  'The set stays {label}.': 'ชุดนี้ยังเป็น {label}',
+  'Its label is {label}.': 'ป้ายของชุดคือ {label}',
+  'The class has no set to correct.': 'คลาสนี้ไม่มีชุดเลขให้แก้',
+  'The class does not use the wrong set any more.': 'คลาสนี้ไม่ได้ใช้ชุดที่ผิดแล้ว',
+  '{code} or its model is retired, so it gets no new set. Restore it first, or reject the request.':
+    '{code} หรือรุ่นของคลาสนี้เลิกใช้แล้ว จึงเพิ่มชุดใหม่ไม่ได้ ให้นำกลับมาใช้ก่อน หรือปฏิเสธคำขอ',
+
+  // The decision
+  'Your decision': 'การตัดสินของคุณ',
+  'What happened': 'เกิดอะไรขึ้น',
+  'This unit has a new set': 'เครื่องนี้ใช้เลขชุดใหม่',
+  'The recorded ID is wrong': 'เลขที่บันทึกไว้ผิด',
+  'The tester chose “{answer}”.': 'ผู้ทดสอบเลือก “{answer}”',
+  'The tester chose this. Change it if the record of {code} is wrong: it is then corrected and no new set starts.':
+    'ผู้ทดสอบเลือกข้อนี้ ถ้าเลขที่บันทึกไว้ของ {code} ผิด ให้เลือกอีกข้อ ระบบจะแก้เลขที่บันทึกไว้โดยไม่เริ่มชุดใหม่',
+  'The tester chose this. Change it if the set of {code} really changed: {after} then starts on {date} and {before} stays as the previous set.':
+    'ผู้ทดสอบเลือกข้อนี้ ถ้า {code} เปลี่ยนชุดจริงให้เลือกอีกข้อ ชุดที่มี {after} จะเริ่ม {date} และ {before} เป็นชุดก่อนหน้า',
+  'The tester chose this. Change it if the set of {code} really changed: the new set then starts on {date}.':
+    'ผู้ทดสอบเลือกข้อนี้ ถ้า {code} เปลี่ยนชุดจริงให้เลือกอีกข้อ ชุดใหม่จะเริ่ม {date}',
+  '(required when you reject)': '(ต้องกรอกถ้าปฏิเสธ)',
+  'Edit before approving…': 'แก้ไขก่อนอนุมัติ…',
+  'Hide the fields': 'ซ่อนช่องแก้ไข',
+  'Type a reason': 'ใส่เหตุผล',
+  'Tick a class only when its IDs were recorded wrong too. The others keep the record.':
+    'เลือกเฉพาะคลาสที่บันทึกเลขผิดเหมือนกัน คลาสอื่นยังใช้ข้อมูลเดิม',
+  'Could not check the IDs': 'ตรวจเลขไม่ได้',
+  'Could not save the decision': 'บันทึกการตัดสินไม่ได้',
+  'Result|request': 'ผลการตัดสิน',
+  'What was approved': 'สิ่งที่อนุมัติ',
+  'The request asked for Final. The set was there already and stays Develop.':
+    'คำขอระบุเป็น Final แต่ชุดนี้มีอยู่แล้วและยังเป็น Develop',
+
   // History
   'Request sent': 'ส่งคำขอแล้ว',
   'Request approved': 'อนุมัติคำขอแล้ว',

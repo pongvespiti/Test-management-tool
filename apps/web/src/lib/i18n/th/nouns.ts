@@ -58,5 +58,6 @@ export const TH_NOUNS: Readonly<Record<string, string>> = {
   placeholder: 'ตัวแทนข้อความ',
   'unknown placeholder': 'ตัวแทนข้อความที่ไม่รู้จัก',
   'saved view': 'มุมมองที่บันทึกไว้',
+  request: 'คำขอ',
   item: 'รายการ',
 };

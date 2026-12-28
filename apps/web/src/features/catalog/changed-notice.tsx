@@ -12,7 +12,7 @@ import { NOTICE_FOCUS } from './focus-notice';
 /**
  * Answer to a 409: who saved first and when. The form around it keeps what the person typed;
  * "Show the new value" lists what the other person saved, "Apply mine again" saves the person's
- * own changes on top of it.
+ * own changes on top of it. Without `onApply` the form itself goes on from the new record.
  */
 export function ChangedNotice({
   details,
@@ -23,8 +23,8 @@ export function ChangedNotice({
   details: Partial<CatalogChangedDetails>;
   /** The values that are different now; `null` while the newest record loads. */
   newValues: readonly { label: string; value: string }[] | null;
-  busy: boolean;
-  onApply: () => void;
+  busy?: boolean;
+  onApply?: () => void;
 }) {
   const t = useT();
   const [shown, setShown] = useState(false);
@@ -67,15 +67,17 @@ export function ChangedNotice({
           >
             {t('Show the new value')}
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            loading={busy}
-            disabled={newValues === null}
-            onClick={onApply}
-          >
-            {t('Apply mine again')}
-          </Button>
+          {onApply && (
+            <Button
+              type="button"
+              size="sm"
+              loading={busy}
+              disabled={newValues === null}
+              onClick={onApply}
+            >
+              {t('Apply mine again')}
+            </Button>
+          )}
         </div>
       </AlertDescription>
     </Alert>

@@ -47,6 +47,7 @@ export const HELP_KEYS = [
   'catalog-compare-functions',
   'catalog-import',
   'catalog-imports',
+  'catalog-approvals',
   'notifications',
   'api-tokens',
   'api-docs',
@@ -908,6 +909,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'Classes: add a class for each size. A class has the market status of the model unless you set its own.',
         'Record IDs saves the four IDs of a class. When the unit gets other IDs, Add new set keeps the old set as the previous one.',
         'Correct an ID is only for a wrong record, also of a previous set. It needs a reason and stays in History.',
+        'Testers propose instead: Propose a correction or Propose a new set, in the menu of a class. The request waits under the class until a lead or manager decides, and the recorded IDs stay in use meanwhile.',
         'Change to Final keeps the four IDs. List what changed in the unit and decide for each point: Test again or No new test. It counts for every class that uses the set.',
         'Open a class to read since when its set is Final and what was decided. Edit change points and Back to Develop are in the menu and need a reason.',
         'The reference class is the one whose indoor IDs the workbook has. An import compares its IDs with it. Set or change it in the menu of a class.',
@@ -933,6 +935,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
         'คลาส: เพิ่มคลาสตามขนาด คลาสใช้สถานะในตลาดตามรุ่น เว้นแต่จะกำหนดเฉพาะคลาส',
         'บันทึกเลข ใช้บันทึก 4 เลขของคลาส เมื่อเครื่องเปลี่ยนไปใช้เลขอื่น ให้เพิ่มชุดใหม่ ชุดเดิมจะเป็นชุดก่อนหน้า',
         'แก้เลขที่ผิด ใช้เมื่อบันทึกผิดเท่านั้น แก้ชุดก่อนหน้าได้ด้วย ต้องใส่เหตุผล และเก็บไว้ในประวัติ',
+        'ผู้ทดสอบใช้วิธีเสนอแทน: เสนอแก้เลข หรือเสนอชุดใหม่ ในเมนูของคลาส คำขอจะรออยู่ใต้คลาสจนกว่าหัวหน้าทีมหรือผู้จัดการจะตัดสิน ระหว่างนี้ยังใช้เลขที่บันทึกไว้',
         'เปลี่ยนเป็น Final โดยเลขทั้ง 4 คงเดิม ใส่สิ่งที่เปลี่ยนในเครื่อง แล้วเลือกแต่ละจุดว่าต้องทดสอบใหม่หรือไม่ มีผลกับทุกคลาสที่ใช้ชุดนี้',
         'เปิดดูคลาสเพื่ออ่านว่าชุดเป็น Final ตั้งแต่เมื่อไหร่ และตัดสินไว้อย่างไร แก้จุดเปลี่ยน และกลับเป็น Develop อยู่ในเมนู ต้องใส่เหตุผล',
         'คลาสอ้างอิง คือคลาสที่ไฟล์ Excel มีเลขคอยล์เย็น ตอนนำเข้าจะเทียบเลขกับคลาสนี้ ตั้งหรือเปลี่ยนได้ที่เมนูของคลาส',
@@ -950,10 +953,42 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
       note: 'เลิกขาย หมายถึงไม่ขายในตลาดแล้ว ส่วนเลิกใช้ หมายถึงไม่ใช้ใน TMT แล้ว เป็นคนละเรื่องกัน',
     },
   },
+  'catalog-approvals': {
+    en: {
+      about:
+        'Requests of testers to change the SW/EEPROM IDs of a class. Nothing changes in the catalog until a lead or manager approves.',
+      steps: [
+        'Waiting for approval shows what is still open, Decided what was approved, rejected or withdrawn, and My proposals what you sent.',
+        'Open a request to see the recorded ID beside the right one, the run it was read in, and exactly what an approval would do.',
+        'Leads and managers of any project decide. Approve saves the change at once; Reject needs a reason, which the sender reads.',
+        'What happened: the unit has a new set, or the recorded ID is wrong. Change the answer when the tester chose the other one by mistake.',
+        'Edit before approving opens the IDs, the start date and the label, or the other classes that have the same wrong record.',
+        'If somebody else changed the record first, nothing is saved. What you typed stays, and you look at the new record before you approve.',
+        'You can withdraw your own request while it waits. A decided request cannot be changed; send a new one.',
+        'To propose a change, open the class on its model page and use its menu.',
+      ],
+      note: 'A request read in another project shows the run code, the test date and the app version, but not the project, the plan or the run page. The person who sent it is not named either.',
+    },
+    th: {
+      about:
+        'คำขอของผู้ทดสอบให้เปลี่ยนเลข SW/EEPROM ของคลาส ข้อมูลรุ่นจะไม่เปลี่ยนจนกว่าหัวหน้าทีมหรือผู้จัดการจะอนุมัติ',
+      steps: [
+        'รออนุมัติ คือคำขอที่ยังค้างอยู่ ตัดสินแล้ว คือคำขอที่อนุมัติ ปฏิเสธ หรือถอนไปแล้ว ส่วนคำขอของฉัน คือคำขอที่คุณส่งเอง',
+        'เปิดคำขอเพื่อดูเลขที่บันทึกไว้คู่กับเลขที่ถูก รอบการทดสอบที่อ่านเลขมา และสิ่งที่จะเกิดขึ้นถ้าอนุมัติ',
+        'หัวหน้าทีมและผู้จัดการของโปรเจกต์ใดก็ได้เป็นผู้ตัดสิน อนุมัติแล้วบันทึกทันที ถ้าปฏิเสธต้องใส่เหตุผล ซึ่งผู้ส่งจะอ่านได้',
+        'เกิดอะไรขึ้น: เครื่องนี้ใช้เลขชุดใหม่ หรือเลขที่บันทึกไว้ผิด เปลี่ยนคำตอบได้ถ้าผู้ทดสอบเลือกผิดข้อ',
+        'แก้ไขก่อนอนุมัติ ใช้แก้เลข วันเริ่ม และป้ายของชุด หรือเลือกคลาสอื่นที่บันทึกผิดเหมือนกัน',
+        'ถ้ามีคนอื่นแก้ข้อมูลไปก่อน ระบบจะไม่บันทึก สิ่งที่พิมพ์ไว้ยังอยู่ และให้คุณดูข้อมูลใหม่ก่อนอนุมัติ',
+        'ถอนคำขอของตัวเองได้ระหว่างรออนุมัติ คำขอที่ตัดสินแล้วแก้ไม่ได้ ให้ส่งคำขอใหม่',
+        'ถ้าต้องการเสนอแก้ข้อมูล ให้เปิดคลาสในหน้ารุ่นแล้วใช้เมนูของคลาส',
+      ],
+      note: 'คำขอที่อ่านเลขในโปรเจกต์อื่นจะแสดงรหัสรอบการทดสอบ วันที่ทดสอบ และเวอร์ชันแอป แต่ไม่แสดงโปรเจกต์ แผน และหน้ารอบการทดสอบ และไม่บอกชื่อผู้ส่ง',
+    },
+  },
   notifications: {
     en: {
       about:
-        'Runs given to you, due dates, fixes to retest, changed requirements and report reviews.',
+        'Runs given to you, due dates, fixes to retest, changed requirements, report reviews and decisions on model data.',
       steps: [
         'Open a notification to go to the item.',
         'Mark one or all as read.',
@@ -962,7 +997,7 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
     },
     th: {
       about:
-        'งานที่ได้รับมอบหมาย กำหนดส่ง defect ที่รอทดสอบซ้ำ ข้อกำหนดที่เปลี่ยน และการรีวิวรายงาน',
+        'งานที่ได้รับมอบหมาย กำหนดส่ง defect ที่รอทดสอบซ้ำ ข้อกำหนดที่เปลี่ยน การรีวิวรายงาน และผลอนุมัติข้อมูลรุ่น',
       steps: [
         'เปิดการแจ้งเตือนเพื่อไปยังรายการนั้น',
         'ทำเครื่องหมายว่าอ่านแล้วทีละรายการหรือทั้งหมด',
