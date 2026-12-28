@@ -2086,7 +2086,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     tag: 'Product catalog',
     summary: 'Set the app support of one model or many',
     notes:
-      'One target for all models named, all or nothing; answers with those models. `updatedAt` of a model is that of the app support the person saw, null when it was Not set: 409 `CATALOG_CHANGED` with `details.appSupports` when one changed meanwhile. `versionId` goes with `supported` (a released version) and `planned` (one that is not). Every change but the first one and confirming a plan needs a `reason` (422 `CATALOG_REASON_REQUIRED`). A model at the target already is left alone.',
+      'One target for all models named, all or nothing; answers with those models. `updatedAt` of a model is that of the app support the person saw, null when it was Not set: 409 `CATALOG_CHANGED` with `details.appSupports` when one changed meanwhile. `versionId` goes with `supported` (a released version) and `planned` (one that is not). Every change but the first one and confirming a plan needs a `reason` (422 `CATALOG_REASON_REQUIRED`). A model at the target already is left alone. No other model is changed: to confirm a released version, send the models planned for it that the person saw. At most `limits.catalog.maxAppSupportModels` models.',
     success: 200,
     response: 'CatalogModelDTO[]',
   },

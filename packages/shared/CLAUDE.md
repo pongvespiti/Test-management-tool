@@ -22,7 +22,7 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
 - Product catalog (`logic/catalog/`, `schemas/catalog.ts`, `CATALOG_LIMITS`, `CATALOG_ERRORS`): `codes.ts`
   (`isCatalogModelCode`, `catalogCodeKey` = what counts as the same code, `catalogClassCode`, `catalogRefNo`),
   `markets.ts`, `rights.ts` (`catalogRights`: exactly lead or manager, never by rank), `status.ts`,
-  `list-filter.ts` (list and quick view counts: All, IDs missing), `history.ts` (one row per changed value, grouped by operation).
+  `list-filter.ts` (list, quick view counts, `catalogModelTotals` = the summary strip), `history.ts` (one row per changed value, grouped by operation).
 - SW/EEPROM sets of a class (`schemas/catalog-sets.ts`, `logic/catalog/`): `ids.ts` (one way to write an ID, missing IDs,
   `changedIds`, `matchCatalogIds`), `dates.ts` (calendar dates as text, `latestCalendarDate` = UTC+14), `periods.ts`
   (`recordCatalogPeriod`, `correctCatalogPeriods` return the wanted periods of a class; `catalogPeriodWrites` the writes in
@@ -33,7 +33,9 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   empty = nothing changed).
 - App versions and app support (`schemas/catalog-app.ts`, `logic/catalog/`): `app-versions.ts` (the only place that reads a
   version name; what may be done with a version; `appVersionEditNeedsReason` = a changed planned date), `app-support.ts`
-  (`appSupportChange` = kind of a change and whether it needs a reason), `app-history.ts`.
+  (`appSupportChange` = kind of a change and whether it needs a reason; `appSupportChoice` = Supported, Planned, Not planned or Not set, the only place that
+  counts and filters read it), `app-board.ts` (the App support plan: `appBoard` = columns and cards,
+  `appBoardViewCounts`), `app-history.ts`.
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).
