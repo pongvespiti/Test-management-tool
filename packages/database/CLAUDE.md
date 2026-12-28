@@ -34,6 +34,10 @@
   `20261227000000_catalog_app_support_values` (round 5: only new enum values of the history) and
   `20261227010000_catalog_app_support` (`app_versions` with the unique `sort_key`; `catalog_app_supports`, at most one per
   model, no row = Not set, a check ties status and version; `releases.app_version_id`). Round 5b added no migration.
+  `20261229000000_catalog_server_feature_values` (round 6: only new enum values of the history) and
+  `20261229010000_catalog_server_features` (`catalog_server_features` with the unique `name_key`, the first four come with
+  the migration; `catalog_server_enablements`, one per class, feature and market, `''` = all markets, no row = Not recorded, a
+  check keeps a version off a value that is off; both `Restrict` the feature and the version, a class takes its values with it).
 - JSON columns used for presentation data: `projects.device_table_settings`, `projects.release_gate`,
   `users.device_table_view`, `test_plans.print_setup`, `test_plan_rows.device_table`.
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`

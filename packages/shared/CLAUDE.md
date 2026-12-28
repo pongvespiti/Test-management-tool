@@ -36,6 +36,12 @@ Never redefine a DTO, enum or limit in an app. Built with `tsup`; run
   (`appSupportChange` = kind of a change and whether it needs a reason; `appSupportChoice` = Supported, Planned, Not planned or Not set, the only place that
   counts and filters read it), `app-board.ts` (the App support plan: `appBoard` = columns and cards,
   `appBoardViewCounts`), `app-history.ts`.
+- Server features (`schemas/catalog-server.ts`, `dto-catalog-server.ts`, `logic/catalog/server-*.ts`). No screen works out a
+  value itself: `server-support.ts` (one class in one market, the next app version, live or not, `serverSummary` = the whole
+  model, `serverShortText` = a matrix cell), `server-detail.ts` (lines per class, `serverValueAction` = what a save writes,
+  `serverEffect` = before and after a save), `server-counts.ts` (AC models: counts and filter), `server-compare.ts` (Compare
+  functions), `server-history.ts` (history values, joined lines, quick views and change counts of the History tab),
+  `server-features.ts` (name key, order). They return codes and parts, never sentences; the web has the words.
 - Unit functions and declared spec (`schemas/catalog-functions.ts`, `logic/catalog/`): `functions.ts` (name key, order,
   place of a new one, up/down, search), `specs.ts` (missing cell = `unknown`, what a save writes, matrix filter),
   `merge.ts` (spec values when a duplicate is merged).

@@ -217,8 +217,12 @@ Reports added later, all computed on request (no stored aggregates):
   control path), `catalog_function_headers` and `catalog_imports` (Excel import; the file itself is not kept) and
   `catalog_changes` (history). `app_versions` and `catalog_app_supports` hold the app support plan (no row = Not set);
   its board is grouped by a pure function of `packages/shared` from the lists of models and versions, without a route of
-  its own; AC models counts and filters the same places. Every write takes one lock; leads and managers edit, everyone
-  signed in but technicians reads.
+  its own; AC models counts and filters the same places. `catalog_server_features` and `catalog_server_enablements` hold
+  what the server switches on, per class and per market or all of them (`market` empty; no row = Not recorded, which is
+  not Off), since which app version; what a whole model shows is worked out by pure functions of `packages/shared`. Every
+  write takes its locks in one order: codes, sets, functions, server features, app versions, then models, classes and
+  sizes. Leads and managers edit; the server team (`users.is_server_team`) edits the server features and nothing else;
+  everyone signed in but technicians reads.
 - **Test stands** (`stand_zones`, `stands`, `stand_bookings`, `stand_requests`, `stand_issues`) belong to the lab,
   not to a project. Bookings of one stand may not overlap (checked under a row lock on the stand,
   409 `STAND_BOOKED`). A request goes requested → accepted (with the day the technician will do it)
