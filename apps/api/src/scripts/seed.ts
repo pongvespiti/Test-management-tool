@@ -15,13 +15,7 @@ import { linkCandidate } from '@tmt/shared';
 import type { AddressInfo } from 'node:net';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import {
-  API_PREFIX,
-  CSRF_HEADER,
-  CSRF_HEADER_VALUE,
-  passwordSchema,
-  type ProjectDTO,
-} from '@tmt/shared';
+import { API_PREFIX, passwordSchema, type ProjectDTO, type ProjectRole } from '@tmt/shared';
 import { AppModule } from '../app.module.js';
 import { configureApp } from '../app.setup.js';
 import type { AuthUser } from '../common/types/auth.js';
@@ -57,12 +51,9 @@ import {
 } from './demo-data.js';
 import { linkDemoRelease } from './seed-catalog-app-support.js';
 import { seedCatalog } from './seed-catalog.js';
-
-interface Id {
-  id: number;
-}
-
-type Call = <T = Id>(method: string, path: string, body?: unknown) => Promise<T>;
+import { DEMO_SECOND_PROJECT, DEMO_SECOND_TESTER } from './demo-proposals.js';
+import { seedProposals, seedSecondRun } from './seed-catalog-proposals.js';
+import { type Call, type Id, restClient } from './seed-client.js';
 
 /** `YYYY-MM-DD` of today plus `days` (UTC calendar; demo dates need no time zone care). */
 function dayFromToday(days: number): string {
@@ -71,20 +62,6 @@ function dayFromToday(days: number): string {
 
 function say(line: string): void {
   process.stdout.write(`${line}\n`);
-}
-
-/** REST client of the in-process API, signed in with a session cookie. */
-function restClient(baseUrl: string, cookie: string): Call {
-  return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const res = await fetch(baseUrl + path, {
-      method,
-      headers: { 'content-type': 'application/json', [CSRF_HEADER]: CSRF_HEADER_VALUE, cookie },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const text = await res.text();
-    if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${text}`);
-    return (text ? JSON.parse(text) : null) as T;
-  };
 }
 
 /** Creates the missing demo accounts; returns their ids by username and whether any was created. */
@@ -526,6 +503,8 @@ async function seed(app: NestExpressApplication): Promise<void> {
     isServerTeam: true,
   });
 
+  const secondTesterId = await ensureDemoAccount(prisma, password, DEMO_SECOND_TESTER);
+
   // Creating a project and its member list are administrator actions: done with the services.
   const actor: AuthUser = {
     id: admin.id,
@@ -553,25 +532,54 @@ async function seed(app: NestExpressApplication): Promise<void> {
   const leadId = users.ids.get(DEMO_USERS.find((u) => u.role === 'lead')!.username)!;
   const testerId = users.ids.get(DEMO_USERS.find((u) => u.role === 'tester')!.username)!;
   const sessions = app.get(SessionService);
-  const session = await sessions.create(leadId, { userAgent: 'db:seed' });
   const { port } = app.getHttpServer().address() as AddressInfo;
-  const call = restClient(
-    `http://127.0.0.1:${port}${API_PREFIX}`,
-    `${config.sessionCookieName}=${session.token}`,
-  );
+  const opened: Call[] = [];
+  const signIn = async (userId: number): Promise<Call> => {
+    const session = await sessions.create(userId, { userAgent: 'db:seed' });
+    const signedIn = restClient(
+      `http://127.0.0.1:${port}${API_PREFIX}`,
+      `${config.sessionCookieName}=${session.token}`,
+    );
+    opened.push(signedIn);
+    return signedIn;
+  };
   try {
+    const call = await signIn(leadId);
     await seedProjectContent(call, project.id, testerId, leadId, users.ids);
     await backdateDemoDefects(prisma, project.id);
     await seedStands(app.get(StandsService), actor, call, project.id, technicianId);
     await seedCatalog(prisma, leadId, serverTeamId);
     await linkDemoRelease(prisma, project.id);
+    // After the catalog and the runs, because a request names a class and a run.
+    const secondTester = await signIn(secondTesterId);
+    const second = await projects.create(actor, { ...DEMO_SECOND_PROJECT });
+    const setSecondRole = (role: ProjectRole) =>
+      projects.setMembers(
+        { id: second.id, key: second.key, name: second.name, role: 'lead' },
+        actor,
+        {
+          members: [
+            { userId: admin.id, role: 'lead' },
+            { userId: secondTesterId, role },
+          ],
+        },
+      );
+    // Only a lead can make a suite and a plan.
+    await setSecondRole('lead');
+    const secondRunId = await seedSecondRun(secondTester, second.id);
+    await setSecondRole('tester');
+    await seedProposals(
+      { lead: call, tester: await signIn(testerId), secondTester },
+      project.id,
+      secondRunId,
+    );
   } finally {
-    await call('POST', '/auth/logout').catch(() => undefined);
+    for (const signedIn of opened) await signedIn('POST', '/auth/logout').catch(() => undefined);
   }
 
   say(`Seeded project ${DEMO_PROJECT.key} — ${DEMO_PROJECT.name} (id ${project.id}).`);
   say(
-    `Demo accounts: ${DEMO_USERS.map((u) => `${u.username} (${u.role})`).join(', ')}, ${DEMO_TECHNICIAN.username} (technician), ${DEMO_SERVER_TEAM.username} (server team)`,
+    `Demo accounts: ${DEMO_USERS.map((u) => `${u.username} (${u.role})`).join(', ')}, ${DEMO_TECHNICIAN.username} (technician), ${DEMO_SERVER_TEAM.username} (server team), ${DEMO_SECOND_TESTER.username} (tester of ${DEMO_SECOND_PROJECT.key})`,
   );
   if (!users.created) say('The demo accounts already existed and keep their password.');
   else if (configured) say('Password of the demo accounts: the value of SEED_USER_PASSWORD.');
