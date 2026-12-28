@@ -454,6 +454,251 @@ scenarios.rest = async () => {
   await a.close();
   await b.close();
 };
+// 10. A bulk save that loses its reply, then a colleague records on top and the writer presses again.
+const bulkRetry = async ({ run, first, second, reconnect }) => {
+  const a = await open('lead');
+  const b = await open('tester');
+  const p = a.page;
+  const rows = async (id) => history(b.page, run, id);
+  await d.go(p, url(run, first));
+  await d.go(b.page, `/projects/${project}/runs`);
+  const before = [(await rows(first)).length, (await rows(second)).length];
+  const sent = [];
+  p.on('request', (r) => {
+    if (r.url().endsWith('/results/bulk')) sent.push(r.postDataJSON());
+  });
+  const pattern = `**/runs/${runId(run)}/results/bulk`;
+  // The server gets the request and saves; the browser never hears the answer.
+  let landed;
+  const done = new Promise((ok) => (landed = ok));
+  await p.route(pattern, async (r) => {
+    const answer = await r.fetch();
+    await r.abort();
+    landed(answer.status());
+  });
+  for (const id of [first, second]) await p.getByRole('checkbox', { name: `เลือก ${id}` }).click();
+  const setBlocked = async () => {
+    await p.getByRole('button', { name: 'ตั้งผล' }).click();
+    await p
+      .getByRole('menuitem')
+      .filter({ hasText: /Blocked|บล็อก/i })
+      .click();
+    await settle(p, 2000);
+  };
+  await setBlocked();
+  const status = await done;
+  await p.unroute(pattern);
+  const label = reconnect ? 'bulk, connection lost and back' : 'bulk, reply lost';
+  check(
+    `${label}: the server had saved both`,
+    status === 200 && (await rows(first))[0].status === 'blocked',
+    String(status),
+  );
+  if (reconnect) await a.ctx.setOffline(true);
+  await record(b.page, run, first, {
+    status: 'ng',
+    actualResult: 'Recorded by the colleague on top',
+  });
+  if (reconnect) {
+    // Longer than the cache counts as fresh, so coming back online reads the list again.
+    await settle(p, 16000);
+    await a.ctx.setOffline(false);
+    await settle(p, 3000);
+  }
+  await setBlocked();
+  await shot(p, reconnect ? '19-bulk-connection-back' : '18-bulk-reply-lost-retried');
+  check(
+    `${label}: the retry carries the same save key`,
+    sent.length === 2 && sent[1].clientKey === sent[0].clientKey,
+    JSON.stringify(sent.map((x) => x.clientKey.slice(0, 6))),
+  );
+  const [one, two] = [await rows(first), await rows(second)];
+  check(
+    `${label}: the colleague's result stays on top, no question`,
+    one[0].status === 'ng' && !(await p.getByRole('alertdialog').isVisible()),
+    one[0].status,
+  );
+  check(
+    `${label}: each case was written once by the bulk save`,
+    one.length === before[0] + 2 && two.length === before[1] + 1,
+    `${one.length - before[0]} and ${two.length - before[1]} new rows`,
+  );
+  await a.close();
+  await b.close();
+};
+scenarios.bulkLost = () => bulkRetry({ run: 'RUN-8', first: 'AP-001', second: 'AP-002' });
+scenarios.bulkReconnect = () =>
+  bulkRetry({ run: 'RUN-8', first: 'AP-003', second: 'AP-004', reconnect: true });
+
+// 11. A person without the right signs in on the writer's computer, then the writer again.
+scenarios.noRight = async () => {
+  const s = await open('lead');
+  const p = s.page;
+  const reader = await open('lead');
+  const read = (run, id) => history(reader.page, run, id);
+  const typed = 'Typed by the lead before the viewer came';
+  await d.go(p, url('RUN-3', 'MB-004'));
+  // For the whole browser: a second tab of the writer would send the waiting result at once.
+  await s.ctx.route(resultPath('RUN-3', 'MB-004'), (r) => r.abort());
+  await fill(p, 'OK', typed);
+  await saveBtn(p).click();
+  await line(p, /ยังไม่ได้บันทึก 1/).waitFor({ timeout: 8000 });
+  // Another tab of the same browser: the lead signs out there and the viewer signs in.
+  const other = await s.ctx.newPage();
+  await d.go(other, `/projects/${project}/runs`);
+  await d.api(other, 'POST', '/auth/logout');
+  await other.goto(`${WEB}/login`, { waitUntil: 'networkidle' });
+  await login(other, 'demo.viewer');
+  const answers = [];
+  p.on('response', (r) => {
+    if (r.url().endsWith('/result')) answers.push(r.status());
+  });
+  await s.ctx.unroute(resultPath('RUN-3', 'MB-004'));
+  // The timer may have sent it already; pressing "Try again" sends it either way.
+  await p
+    .getByRole('button', { name: 'ลองอีกครั้ง' })
+    .click({ timeout: 5000 })
+    .catch(() => {});
+  await settle(p, 2000);
+  await shot(p, '20-viewer-signed-in-writer-tab');
+  check(
+    'no right: the server refuses the send under the viewer',
+    answers.includes(403),
+    JSON.stringify(answers),
+  );
+  check(
+    'no right: the result still waits, it is not "cannot be saved"',
+    (await line(p, /ยังไม่ได้บันทึก 1/).isVisible()) &&
+      !(await line(p, /บันทึกไม่ได้/).isVisible()),
+  );
+  check('no right: nothing was written', (await read('RUN-3', 'MB-004')).length === 0);
+  await d.api(other, 'POST', '/auth/logout');
+  await other.goto(`${WEB}/login`, { waitUntil: 'networkidle' });
+  await login(other, 'demo.lead');
+  await settle(other, 2000);
+  const h = await read('RUN-3', 'MB-004');
+  check(
+    'no right: the writer signs in again, saved once with the typed text',
+    h.length === 1 && h[0].actualResult === typed && h[0].executedBy.username === 'demo.lead',
+    JSON.stringify(h.map((x) => [x.executedBy.username, x.status])),
+  );
+  await p.reload({ waitUntil: 'networkidle' });
+  await settle(p);
+  check(
+    'no right: the writer tab has nothing left waiting',
+    !(await line(p, /ยังไม่ได้บันทึก \d/).isVisible()),
+  );
+  await s.close();
+
+  // The same with an ended session and the sign-in page (nothing is sent under the viewer).
+  const t = await open('lead');
+  const q = t.page;
+  const sent = [];
+  await d.go(q, url('RUN-6', 'AO-005'));
+  await fill(q, 'NG', 'Typed before the session ended, viewer next');
+  await t.ctx.clearCookies();
+  await saveBtn(q).click();
+  await q.waitForURL(/\/login/, { timeout: 15000 });
+  await settle(q);
+  q.on('request', (r) => {
+    if (r.method() === 'PUT' && r.url().endsWith('/result')) sent.push(r.url());
+  });
+  await login(q, 'demo.viewer');
+  check(
+    'no right: the viewer sends nothing from the sign-in page',
+    sent.length === 0 && (await read('RUN-6', 'AO-005')).length === 0,
+  );
+  await t.ctx.clearCookies();
+  await q.goto(`${WEB}/login`, { waitUntil: 'networkidle' });
+  await login(q, 'demo.lead');
+  const after = await read('RUN-6', 'AO-005');
+  check(
+    'no right: then the writer signs in and it is saved once',
+    after.length === 1 && after[0].status === 'ng' && after[0].executedBy.username === 'demo.lead',
+    JSON.stringify(after.map((x) => [x.executedBy.username, x.status])),
+  );
+  await t.close();
+  await reader.close();
+};
+
+// 12. "Use my result" after a conflict: nothing of the colleague's stays in the saved data.
+const useMine = async ({ run, touchStep }) => {
+  const id = 'AO-007';
+  const a = await open('lead');
+  const b = await open('tester');
+  const p = a.page;
+  const detail = () => d.api(b.page, 'GET', casePath(run, id));
+  await d.go(p, url(run, id));
+  await d.go(b.page, `/projects/${project}/runs`);
+  const before = (await detail()).history.length;
+  await record(b.page, run, id, {
+    status: 'ng',
+    actualResult: 'Theirs actual',
+    remark: 'Theirs remark',
+    elapsedSec: 900,
+    waitingSec: 300,
+    stepResults: [1, 2, 3, 4].map((n) => ({ status: 'ng', actual: `Theirs step ${n}` })),
+  });
+  if (touchStep)
+    await p
+      .locator('[data-step-row]')
+      .first()
+      .getByRole('button', { name: 'OK', exact: true })
+      .click();
+  await fill(p, 'OK', 'Mine actual');
+  await saveBtn(p).click();
+  const dialog = p.getByRole('dialog');
+  await dialog.waitFor({ timeout: 8000 });
+  await shot(p, `21-use-mine-question-${run}`);
+  await dialog.getByRole('button', { name: /ใช้ผล OK/ }).click();
+  await settle(p, 2500);
+  const now = await detail();
+  const [mine, theirs] = now.history;
+  const label = touchStep ? 'use mine, one step entered' : 'use mine, no step entered';
+  const steps = (r) => (r.stepResults ?? []).map((s) => `${s.status}:${s.actual}`).join(',');
+  const wanted = touchStep ? 'ok:,untested:,untested:,untested:' : '';
+  for (const [where, r, remark, by] of [
+    ['run case', now, now.resultRemark, now.executedBy],
+    ['history', mine, mine.remark, mine.executedBy],
+  ]) {
+    check(
+      `${label}: the ${where} holds only the writer's values`,
+      r.status === 'ok' &&
+        r.actualResult === 'Mine actual' &&
+        !remark &&
+        steps(r) === wanted &&
+        (r.elapsedSec ?? 0) < 900 &&
+        !r.waitingSec &&
+        by.username === 'demo.lead',
+      JSON.stringify([
+        r.status,
+        r.actualResult,
+        remark,
+        steps(r),
+        r.elapsedSec,
+        r.waitingSec,
+        by.username,
+      ]),
+    );
+  }
+  check(
+    `${label}: the colleague's result is intact below`,
+    now.history.length === before + 2 &&
+      theirs.status === 'ng' &&
+      theirs.actualResult === 'Theirs actual' &&
+      theirs.remark === 'Theirs remark' &&
+      theirs.elapsedSec === 900 &&
+      theirs.waitingSec === 300 &&
+      steps(theirs) === [1, 2, 3, 4].map((n) => `ng:Theirs step ${n}`).join(','),
+    `${now.history.length - before} new rows`,
+  );
+  await a.close();
+  await b.close();
+};
+scenarios.useMine = async () => {
+  await useMine({ run: 'RUN-4', touchStep: false });
+  await useMine({ run: 'RUN-6', touchStep: true });
+};
 (async () => {
   const s = await open('lead');
   const found = await d.api(s.page, 'GET', '/projects');

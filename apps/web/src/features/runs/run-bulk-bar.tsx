@@ -32,7 +32,7 @@ import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SelectionBar } from '@/components/common/list-controls';
 import { assignableMembers } from './run-cases';
-import { newSaveKey } from './unsent/unsent-model';
+import { failureKind, newSaveKey } from './unsent/unsent-model';
 
 /** Actions on the selected run cases: set a result, assign, remove from the run. */
 export function RunBulkBar({
@@ -71,21 +71,28 @@ export function RunBulkBar({
     [members.data],
   );
 
-  /** Kept until the save is answered, so that pressing again records nothing twice. */
-  const bulkKey = useRef<{ for: string; key: string } | null>(null);
+  /**
+   * A save the server has not answered. Pressing again sends the same key and the same "seen", also
+   * when the list was read again meanwhile: nothing is recorded twice, and a result recorded on top
+   * since then stays.
+   */
+  const unanswered = useRef<{ for: string; key: string; seen: ReturnType<typeof lastSeen> }>(null);
 
   const setResult = async (status: ExecutedStatus, seen = lastSeen(ids)) => {
-    const what = JSON.stringify([status, seen]);
-    if (bulkKey.current?.for !== what) bulkKey.current = { for: what, key: newSaveKey() };
+    const what = JSON.stringify([status, seen.map((s) => s.runCaseId).toSorted()]);
+    if (unanswered.current?.for !== what)
+      unanswered.current = { for: what, key: newSaveKey(), seen };
+    const save = unanswered.current;
     try {
       const res = await bulk.mutateAsync({
         runId,
-        runCaseIds: seen.map((s) => s.runCaseId),
+        runCaseIds: save.seen.map((s) => s.runCaseId),
         status,
-        lastResults: seen,
+        lastResults: save.seen,
         savedBy: user?.id,
-        clientKey: bulkKey.current.key,
+        clientKey: save.key,
       });
+      unanswered.current = null;
       if (res.affected > 0 || res.changed.length === 0) {
         notifySuccess(
           translateNow('{cases} set to {status}.', {
@@ -118,6 +125,8 @@ export function RunBulkBar({
       }
       onDone();
     } catch (err) {
+      // A refusal is an answer: the next press is a new save.
+      if (failureKind(err) !== 'retry') unanswered.current = null;
       notifyError(err, 'Could not set the results');
     }
   };

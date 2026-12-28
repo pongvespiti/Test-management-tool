@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { qk } from '@/services/keys';
+import { jsonResponse } from '@/test/render';
 import { urlParams } from '../cases/test-utils';
 import { draftsKey } from './drafts';
-import { cases, rc2, rc3, rc4, renderRun, savedRow, wideScreen } from './run-test-setup';
+import { cases, rc1, rc2, rc3, rc4, renderRun, savedRow, wideScreen } from './run-test-setup';
 import { alice, bob, makeDefectItem, makeDetail, makeRun } from './test-fixtures';
 
 /** What every save adds to the result: what was seen, a key and who typed it. */
@@ -250,6 +252,50 @@ describe('RunPage', () => {
       runCaseIds: [101, 102, 103],
       assigneeId: 2,
     });
+  });
+
+  it.each([
+    ['gets no answer', 500, 'the same save (key and what was seen)'],
+    ['is refused', 422, 'a new save'],
+  ])('a bulk set that %s: pressing again sends %s', async (_, status) => {
+    let changed = false;
+    const answers = [jsonResponse({ error: { code: 'X', message: 'No' } }, status)];
+    const { user, api, queryClient } = renderRun('/projects/3/runs/7?case=102', {
+      handlers: {
+        // A colleague records on 101 between the two presses.
+        'GET /projects/3/runs/7/cases': () =>
+          changed ? [{ ...rc1, lastResultId: 9 }, rc2, rc3, rc4] : cases,
+        'POST /projects/3/runs/7/results/bulk': () =>
+          answers.shift() ?? { affected: 2, changed: [] },
+      },
+    });
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(screen.getByRole('checkbox', { name: 'Select UOT-001' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Select UOT-002' }));
+    const setOk = async () => {
+      await user.click(screen.getByRole('button', { name: 'Set result' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'OK O' }));
+    };
+    const bulk = () => api.find('POST', '/projects/3/runs/7/results/bulk');
+    await setOk();
+    await waitFor(() => expect(bulk()).toHaveLength(1));
+    changed = true;
+    await act(() => queryClient.invalidateQueries());
+    await waitFor(() =>
+      expect(queryClient.getQueryData(qk.runCases(3, 7))).toContainEqual(
+        expect.objectContaining({ id: 101, lastResultId: 9 }),
+      ),
+    );
+    await setOk();
+    await waitFor(() => expect(bulk()).toHaveLength(2));
+    const [first, second] = bulk().map(
+      (c) => c.body as { clientKey: string; lastResults: unknown },
+    );
+    if (status === 500) expect(second).toEqual(first);
+    else {
+      expect(second!.clientKey).not.toBe(first!.clientKey);
+      expect(second!.lastResults).toContainEqual({ runCaseId: 101, lastResultId: 9 });
+    }
   });
 
   it('removes selected cases after a confirmation', async () => {
