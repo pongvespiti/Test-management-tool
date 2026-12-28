@@ -47,6 +47,8 @@ const run = makeRun({
   ],
 });
 
+const options = { limits: { catalog: { maxReason: 500 } }, timer: { idleMinutes: 0 } };
+
 function open(
   unit: RunUnitDTO,
   {
@@ -372,6 +374,30 @@ describe('recording the unit of a run', () => {
     });
   });
 
+  it('fills in what the environment names, and saves only on Save', async () => {
+    const { user, api } = open(
+      makeUnit({
+        state: 'not_recorded',
+        fromEnvironment: { classCode: 'ACU25X', class: makeSetClass(), ids: UNIT_IDS },
+      }),
+    );
+    await openBox(user);
+    await press(user, 'Record the unit');
+    const form = await editor();
+    expect(form.getByText(/^From the environment: ACU25X, SW-4120/)).toBeInTheDocument();
+    await user.click(form.getByRole('button', { name: 'Fill in' }));
+    await waitFor(() =>
+      expect(form.getByRole('textbox', { name: 'SW indoor' })).toHaveValue(UNIT_IDS.swIndoor),
+    );
+    expect(puts(api.calls)).toHaveLength(0);
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(puts(api.calls)).toHaveLength(1));
+    expect(puts(api.calls)[0]!.body).toMatchObject({
+      updatedAt: null,
+      unit: { classId: 250, ...UNIT_IDS },
+    });
+  });
+
   it('confirms the offered IDs of a copy with one press', async () => {
     const { user, api } = open(makeUnit({ state: 'unconfirmed' }));
     await openBox(user);
@@ -436,6 +462,53 @@ describe('after an action of the unit box', () => {
     expect(await screen.findByText('No unit is recorded for this run.')).toBeInTheDocument();
     expect(puts(api.calls)).toHaveLength(0);
     expect(api.find('DELETE', UNIT)[1]!.query.get('updatedAt')).toBe(newer.updatedAt);
+  });
+
+  it('keeps the focus in the box after typed IDs were given up', async () => {
+    const { user } = open(makeUnit());
+    await openBox(user);
+    await press(user, 'Change');
+    await choose(user, 'SW/EEPROM set', /Other IDs/);
+    const form = await editor();
+    await user.type(form.getByRole('textbox', { name: 'SW indoor' }), 'SW-9');
+    await user.click(form.getByRole('button', { name: 'Cancel' }));
+    await answer(user, 'Close without saving');
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'Unit tested' })).toContainElement(
+        document.activeElement as HTMLElement,
+      ),
+    );
+  });
+
+  it('keeps the focus in the box after a request was withdrawn', async () => {
+    let isWithdrawn = false;
+    const waiting = makeUnit({
+      state: 'waiting',
+      proposal: makeProposal({ own: true, createdAt: AT }),
+    });
+    const { user } = open(waiting, {
+      api: {
+        [`GET ${UNIT}`]: () => (isWithdrawn ? makeUnit({ state: 'withdrawn' }) : waiting),
+        'GET /options': options,
+        'POST /catalog/proposals/21/withdraw': () => {
+          isWithdrawn = true;
+          return makeProposal({ status: 'withdrawn' });
+        },
+      },
+    });
+    await openBox(user);
+    await press(user, 'Withdraw');
+    const dialog = within(await screen.findByRole('dialog'));
+    const confirm = dialog.getByRole('button', { name: 'Withdraw' });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+    await screen.findByRole('button', { name: 'Read again' });
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'Unit tested' })).toContainElement(
+        document.activeElement as HTMLElement,
+      ),
+    );
   });
 
   it('keeps the focus in the box after "Same IDs", so that Enter records no result', async () => {

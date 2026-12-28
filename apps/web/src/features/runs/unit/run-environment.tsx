@@ -60,6 +60,8 @@ export function RunEnvironment({
   const closeEditor = () => {
     setEditing(null);
     boxRef.current?.focus();
+    // A question that closed the editor still traps the focus now, and gives it away after this.
+    setTimeout(() => boxRef.current?.focus());
   };
 
   return (

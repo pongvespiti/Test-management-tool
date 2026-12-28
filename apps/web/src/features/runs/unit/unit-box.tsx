@@ -10,7 +10,7 @@ import {
 } from '@tmt/shared';
 import { Check, Pencil, Plus, RefreshCw, RotateCcw, Undo2 } from 'lucide-react';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ import { useProject } from '@/providers/project-provider';
 import { useCatalogModel } from '@/services/catalog';
 import { useSaveRunUnit } from '@/services/run-unit';
 import { CorrectUnitDialog } from './correct-unit-dialog';
+import { useBoxFocus } from './use-box-focus';
 import { ChangedRows } from './unit-fields';
 import {
   changedRows,
@@ -69,10 +70,10 @@ export function UnitBox({
   const model = useCatalogModel(isUnconfirmed && cls ? cls.modelId : null);
   const copied = model.data?.classes.find((c) => c.id === cls?.id);
 
-  const rootRef = useRef<HTMLDivElement>(null);
+  const boxFocus = useBoxFocus(`${state} ${unit.updatedAt}`);
   const send = async (input: RunUnitInput) => {
     // The pressed button goes with the old state; on the page the next key would record a result.
-    rootRef.current?.closest<HTMLElement>('[data-unit-box]')?.focus();
+    boxFocus.focus();
     try {
       await save.mutateAsync({ unit: input, updatedAt: unit.updatedAt });
       notifySuccess(translateNow('Unit of {run} saved.', { run: run.code }));
@@ -103,7 +104,7 @@ export function UnitBox({
   );
   const isNothingToDo = state === 'corrected_later' && !unit.finalSince && !unit.labelQuestion;
   return (
-    <div ref={rootRef} className="flex min-w-0 flex-col items-start gap-3 text-sm">
+    <div {...boxFocus.props} className="flex min-w-0 flex-col items-start gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         {cls ? (
           <Link
@@ -220,7 +221,10 @@ export function UnitBox({
         <WithdrawDialog
           key={withdrawing.key}
           proposal={withdrawing.target}
-          onClose={withdrawing.close}
+          onClose={() => {
+            withdrawing.close();
+            boxFocus.focusAfterDialog();
+          }}
         />
       )}
       {correcting.opened && correcting.target && (
@@ -228,7 +232,10 @@ export function UnitBox({
           key={correcting.key}
           run={run}
           unit={correcting.target}
-          onClose={correcting.close}
+          onClose={() => {
+            correcting.close();
+            boxFocus.focusAfterDialog();
+          }}
         />
       )}
     </div>
