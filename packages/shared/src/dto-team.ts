@@ -78,6 +78,8 @@ export interface TeamRunDTO extends TopicRunDTO, TeamMovingDTO {
   overdueDays: number;
   /** Cases of the run given to somebody who is not its tester. */
   others: TeamPersonCasesDTO[];
+  /** Untested cases that stay with their person, whoever gets the run. */
+  staying: TeamPersonCasesDTO[];
 }
 
 export interface TeamRunsDTO extends Paged<TeamRunDTO> {
@@ -91,6 +93,8 @@ export interface TeamSelectionRunDTO extends TeamMovingDTO {
   planId: number;
   planDocNo: string;
   planStatus: TopicRunDTO['planStatus'];
+  /** null = a plan without a release. */
+  releaseId: number | null;
   topic: string;
   suite: { id: number; name: string };
   tester: UserRef | null;

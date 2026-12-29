@@ -334,9 +334,10 @@ describe('the reads', () => {
       'FREE',
       'NFORMER',
     ]);
-    expect(selection.runs.find((r) => r.code === 'BIG')!.staying).toEqual([
-      { user: expect.objectContaining({ username: 'kim' }), cases: 4 },
-    ]);
+    const kept = [{ user: expect.objectContaining({ username: 'kim' }), cases: 4 }];
+    expect(selection.runs.find((r) => r.code === 'BIG')!.staying).toEqual(kept);
+    expect(big.staying).toEqual(kept);
+    expect(selection.runs.find((r) => r.code === 'BIG')!.releaseId).toBe(big.release!.id);
   });
 
   it('groups by topic with the numbers of the whole group, filtered to matching runs', async () => {

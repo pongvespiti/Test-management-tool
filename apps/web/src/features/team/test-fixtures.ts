@@ -23,6 +23,7 @@ export function makeTeamRun(over: Partial<TeamRunDTO> = {}): TeamRunDTO {
     movingMinutes: 10,
     movingWithoutEstimate: 0,
     others: [],
+    staying: [],
     ...over,
   };
 }

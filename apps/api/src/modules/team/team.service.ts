@@ -123,6 +123,7 @@ export class TeamService {
         planId: r.planId,
         planDocNo: r.planDocNo,
         planStatus: r.planStatus,
+        releaseId: r.releaseId,
         topic: r.topic,
         suite: { id: r.suite.id, name: r.suite.name },
         tester: r.tester,
@@ -133,7 +134,7 @@ export class TeamService {
         movingCases: r.movingCases,
         movingMinutes: r.movingMinutes,
         movingWithoutEstimate: r.movingWithoutEstimate,
-        staying: casesByAssignee(r, people, (c) => c.status === 'untested'),
+        staying: stayingOf(r, people),
       })),
     };
   }
@@ -257,5 +258,9 @@ function toRunDTO(run: RunFacts, { people, releases, today }: Loaded): TeamRunDT
     movingMinutes: run.movingMinutes,
     movingWithoutEstimate: run.movingWithoutEstimate,
     others: casesByAssignee(run, people, (c) => c.assigneeId !== run.testerId),
+    staying: stayingOf(run, people),
   };
 }
+
+const stayingOf = (run: RunFacts, people: ProjectRuns['people']) =>
+  casesByAssignee(run, people, (c) => c.status === 'untested');
