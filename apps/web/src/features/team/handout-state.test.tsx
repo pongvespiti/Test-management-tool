@@ -158,4 +158,15 @@ describe('Team page: hand-out state', () => {
     expect(screen.getByRole('button', { name: 'Undo all 1' })).toBeInTheDocument();
     expect(posts(api)).toHaveLength(2);
   });
+
+  it('reaches the second choice through the sheet on a phone', async () => {
+    setWidth(390);
+    server({ 'GET /projects/3/team/selection': selection([pickOf(held)]) });
+    const { user } = open();
+    await user.click(await topicBox());
+    await user.click(await screen.findByRole('button', { name: 'Choose person' }));
+    const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('button', { name: 'Include 1 run somebody has' }));
+    expect(sheet).toHaveTextContent('Assign 1 run');
+  });
 });

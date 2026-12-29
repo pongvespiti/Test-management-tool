@@ -679,4 +679,89 @@ describe('handing runs out', () => {
     expect((await stored('V1')).testerId).toBeNull();
     expect(await seen.entries()).toEqual([]);
   });
+
+  it('writes who had the run when the run editor changes its tester or date', async () => {
+    await addRun('EDIT', 'pa', 'Alpha', id.tom!, { dueDate: '2027-07-01' });
+    const seen = await watch();
+    expectBody(
+      await clients.lead!.patch(`${P}/runs/${run.EDIT!.id}`, {
+        testerId: id.ann!,
+        dueDate: '2027-07-02',
+      }),
+      200,
+    );
+    expect((await seen.entries())[0]!.data).toMatchObject({
+      testerId: id.ann,
+      from: id.tom,
+      dueDate: '2027-07-02',
+      fromDueDate: '2027-07-01',
+    });
+  });
+
+  it('keeps one tester when a hand-out and a hand back arrive together', async () => {
+    await addRun('BACK', 'pa', 'Alpha', id.tom!);
+    const give = await item('BACK', id.ann!);
+    const [results, back] = await Promise.all([
+      assign([give]),
+      clients.tom!.post(`${P}/runs/${run.BACK!.id}/hand-back`),
+    ]);
+    // Either the hand-out was first (not Tom's run any more) or the hand back was.
+    if (results[0]!.outcome === 'given') {
+      expect(back.status).toBe(403);
+      expect((await stored('BACK')).testerId).toBe(id.ann);
+    } else {
+      expect(results[0]).toMatchObject({ outcome: 'changed_by_other', testerId: null });
+      expect(back.status).toBe(200);
+      expect((await stored('BACK')).testerId).toBeNull();
+    }
+  });
+
+  it('shows and writes nothing of another project', async () => {
+    const other = await createProject(t.prisma, 'OTHER', [{ userId: id.boss!, role: 'lead' }]);
+    const theirs = await createSuite(t, other.id, { name: 'Theirs', prefix: 'TH' });
+    const section = await createSection(t, theirs.id, 'All');
+    await createCase(t, theirs, id.boss!, { title: 'Case', sectionId: section.id });
+    const Q = `/projects/${other.id}`;
+    const theirPlan = expectBody<PlanDTO>(
+      await clients.boss!.post(`${Q}/plans`, { docNo: 'other', title: 'other' }),
+      201,
+    );
+    const theirRun = expectBody<RunDTO>(
+      await clients.boss!.post(`${Q}/plans/${theirPlan.id}/runs`, {
+        suiteId: theirs.id,
+        code: 'THEIRS',
+      }),
+      201,
+    );
+    expect((await topics(`?release=all&suiteId=${theirs.id}`)).topics).toEqual([]);
+    expect((await teamRuns(`&release=all&suiteId=${theirs.id}`)).items).toEqual([]);
+    expect((await read<TeamSelectionDTO>('selection?release=all&q=THEIRS')).runs).toEqual([]);
+    await addRun('MINE', 'pa', 'Alpha', null);
+    const results = await assign([
+      { runId: theirRun.id, expectedTesterId: null, expectedDueDate: null, testerId: id.ann! },
+      await item('MINE', id.ann!),
+    ]);
+    expect(results).toEqual([
+      { runId: theirRun.id, outcome: 'not_found', testerId: null, dueDate: null },
+      expect.objectContaining({ outcome: 'given' }),
+    ]);
+    const after = await t.prisma.db.testRun.findUniqueOrThrow({ where: { id: theirRun.id } });
+    expect(after.testerId).toBeNull();
+  });
+
+  it('refuses an Undo in a plan completed meanwhile', async () => {
+    expectBody(
+      await clients.lead!.post(`${P}/plans`, { docNo: 'pz', title: 'pz', releaseId: rel.A!.id }),
+      201,
+    );
+    plan.pz = (await t.prisma.db.testPlan.findFirstOrThrow({
+      where: { projectId, docNo: 'pz' },
+    })) as unknown as PlanDTO;
+    await addRun('LATE', 'pz', 'Alpha', id.tom!);
+    await assign([await item('LATE', id.ann!)]);
+    const undo = [await item('LATE', id.tom!)];
+    expectBody(await clients.lead!.post(`${P}/plans/${plan.pz.id}/complete`), 200);
+    expect(outcomes(await assign(undo, { undo: true }))).toEqual(['plan_locked']);
+    expect((await stored('LATE')).testerId).toBe(id.ann);
+  });
 });

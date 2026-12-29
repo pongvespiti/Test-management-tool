@@ -17,7 +17,7 @@ import { conflict, forbidden, unprocessable } from '../../common/errors/app.exce
 import { pageWindow, paged } from '../../common/http/pagination.js';
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
-import { parseDateOnly } from '../../common/users/user-refs.js';
+import { dateOnly, parseDateOnly } from '../../common/users/user-refs.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { DimensionsService } from '../dimensions/dimensions.service.js';
@@ -299,7 +299,7 @@ export class RunsService {
         // Read under the lock: the run may have been handed back since it was first read.
         const current = await tx.testRun.findUniqueOrThrow({
           where: { id: run.id },
-          select: { testerId: true },
+          select: { testerId: true, dueDate: true },
         });
         // The same tester is always fine, so that a run of a former member can still be edited.
         const testerChanges = input.testerId !== undefined && input.testerId !== current.testerId;
@@ -339,7 +339,12 @@ export class RunsService {
           entityId: run.id,
           action: 'updated',
           summary: `Updated run ${r.code} in ${plan.docNo}`,
-          data: input,
+          // Who had the run and when it was due, when the edit changes that.
+          data: {
+            ...input,
+            ...(testerChanges && { from: current.testerId }),
+            ...(input.dueDate !== undefined && { fromDueDate: dateOnly(current.dueDate) }),
+          },
         });
         await markReviewsChanged(tx, {
           projectId: ctx.id,
