@@ -1,76 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import type { TeamAssignRunsInput, TeamRunDTO } from '@tmt/shared';
+import type { TeamAssignRunsInput } from '@tmt/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
-import { makeProject, renderWithProviders } from '@/test/render';
-import { pickOf } from './picks';
+import { followUrl, openUrl, urlParams } from '@/features/cases/test-utils';
 import { TeamPage } from './team-page';
-import {
-  ann,
-  makeGroup,
-  makeTeamLoad,
-  makeTeamRun,
-  makeTeamRuns,
-  makeTeamTopics,
-  tom,
-} from './test-fixtures';
+import { ann, tom } from './test-fixtures';
 import { setWidth } from './test-screen';
-
-const free = makeTeamRun({ id: 8, code: 'KR_02', tester: null });
-const held = makeTeamRun({ id: 7, code: 'KR_01' });
-
-type Call = { body: unknown; query: URLSearchParams };
-
-/** A server that stores testers, so that the lists and the answers agree. */
-function server(extra: Record<string, unknown> = {}) {
-  const runs = new Map<number, TeamRunDTO>([free, held].map((r) => [r.id, r]));
-  const users = [tom, ann];
-  const found = (q: URLSearchParams) =>
-    [...runs.values()].filter((r) => q.get('view') !== 'noTester' || !r.tester);
-  const assign = ({ body }: Call) => ({
-    results: (body as TeamAssignRunsInput).items.map((item) => {
-      const run = runs.get(item.runId)!;
-      const tester = users.find((u) => u.id === item.testerId) ?? null;
-      const dueDate = item.dueDate === undefined ? run.dueDate : item.dueDate;
-      runs.set(run.id, { ...run, tester, dueDate });
-      return { runId: run.id, outcome: 'given', testerId: item.testerId, dueDate };
-    }),
-  });
-  return mockApi({
-    'GET /projects/3/team/topics': ({ query }: Call) => {
-      const n = found(query).length;
-      const group = makeGroup({ matching: n });
-      return makeTeamTopics({
-        topics: n
-          ? [
-              {
-                topic: 'Remote control',
-                ...group,
-                suites: [{ suite: held.suite, ...group }],
-              },
-            ]
-          : [],
-      });
-    },
-    'GET /projects/3/team/load': makeTeamLoad(),
-    'GET /projects/3/team/runs': ({ query }: Call) => makeTeamRuns(found(query)),
-    'GET /projects/3/team/selection': ({ query }: Call) => ({
-      today: '2026-11-01',
-      runs: found(query).map(pickOf),
-    }),
-    'GET /projects/3/runs/assignees': users,
-    'POST /projects/3/team/assign-runs': assign,
-    ...extra,
-  } as never);
-}
-
-const open = () => renderWithProviders(<TeamPage />, { project: makeProject({ myRole: 'lead' }) });
-
-const posts = (api: ReturnType<typeof server>) =>
-  api.find('POST', '/projects/3/team/assign-runs').map((c) => c.body as TeamAssignRunsInput);
-
-const panel = () => screen.findByRole('region', { name: 'Assign runs' });
-const title = () => screen.findByRole('checkbox', { name: 'Tick every run shown' });
+import { free, open, panel, posts, server, title, type Call } from './test-server';
 
 describe('Team page: handing out', () => {
   beforeEach(() => {

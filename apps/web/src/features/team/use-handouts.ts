@@ -43,6 +43,8 @@ interface State {
   view: string;
   marks: ReadonlyMap<number, Mark>;
   held: HeldRun[];
+  /** Tester and due date as the server last answered, also after an Undo took the mark away. */
+  stored: ReadonlyMap<number, Pick<TeamAssignResultDTO, 'testerId' | 'dueDate'>>;
   batch: number;
   /** The last request was an Undo, and how many runs it put back. */
   undone: { count: number; of: number } | null;
@@ -54,6 +56,7 @@ const fresh = (view: string): State => ({
   view,
   marks: new Map(),
   held: [],
+  stored: new Map(),
   batch: 0,
   undone: null,
   failed: null,
@@ -82,7 +85,11 @@ export function useHandouts(projectId: number, ctx: Context) {
   /** The rows as they are on screen now, before the lists are read again. */
   const rowsNow = (ids: ReadonlySet<number>): HeldRun[] =>
     qc
-      .getQueriesData<InfiniteData<TeamRunsDTO>>({ queryKey: [...qk.team(projectId), 'runs'] })
+      // Only the lists on screen: a list of an earlier view would bring its rows into this one.
+      .getQueriesData<InfiniteData<TeamRunsDTO>>({
+        queryKey: [...qk.team(projectId), 'runs'],
+        type: 'active',
+      })
       .flatMap(([, data]) => holdRuns(data?.pages.flatMap((p) => p.items) ?? [], ids));
 
   const apply = (
@@ -91,9 +98,13 @@ export function useHandouts(projectId: number, ctx: Context) {
     rows: HeldRun[],
     retry: boolean,
     failed: Request | null,
+    view: string,
   ) =>
     setState((prev) => {
+      // Another view was opened while the request ran: say what happened, keep no row, no Undo.
+      const left = prev.view !== view;
       const marks = new Map(prev.marks);
+      const now = new Map(prev.stored);
       let back = 0;
       for (const result of results) {
         const sent = items.find((i) => i.runId === result.runId)!;
@@ -105,6 +116,7 @@ export function useHandouts(projectId: number, ctx: Context) {
           batch,
           pick,
         };
+        if (result.outcome !== 'not_found') now.set(result.runId, result);
         if (undo && result.outcome === 'given') {
           back += 1;
           marks.delete(result.runId);
@@ -112,7 +124,7 @@ export function useHandouts(projectId: number, ctx: Context) {
           marks.set(result.runId, { ...stored, ...(undo && { kept: true }) });
         } else {
           // Unchanged on a first try: somebody else made the same change, there is nothing to undo.
-          const mine = !result.unchanged || retry;
+          const mine = !left && (!result.unchanged || retry);
           marks.set(result.runId, { ...stored, ...(mine && { undo: undoItem(sent, result) }) });
         }
       }
@@ -120,9 +132,11 @@ export function useHandouts(projectId: number, ctx: Context) {
       return {
         ...prev,
         marks,
-        held: [...prev.held, ...rows.filter((h) => !known.has(h.run.id))],
-        batch: undo ? prev.batch : batch,
-        undone: undo ? { count: back, of: items.length } : null,
+        stored: left ? prev.stored : now,
+        held: left ? prev.held : [...prev.held, ...rows.filter((h) => !known.has(h.run.id))],
+        // Without any answer the hand-out before stays the latest, with its "Undo all".
+        batch: undo || results.length === 0 ? prev.batch : batch,
+        undone: undo && results.length > 0 ? { count: back, of: items.length } : null,
         failed,
       };
     });
@@ -131,6 +145,7 @@ export function useHandouts(projectId: number, ctx: Context) {
     if (busy.current || req.items.length === 0 || ctx.max === undefined) return;
     busy.current = true;
     const total = req.items.length;
+    const { view } = state;
     setProgress({ sent: 0, total });
     const rows = rowsNow(new Set(req.items.map((i) => i.runId)));
     const sent = await sendInParts(
@@ -152,6 +167,7 @@ export function useHandouts(projectId: number, ctx: Context) {
       rows,
       retry,
       sent.error && !gone ? { ...req, items: sent.rest } : null,
+      view,
     );
     setProgress(null);
     busy.current = false;
@@ -192,10 +208,10 @@ export function useHandouts(projectId: number, ctx: Context) {
         list,
         state.held.filter((h) => keep(h.run)),
       ).map((r) => {
-        const mark = state.marks.get(r.id);
-        if (!mark || list.includes(r)) return r;
-        const tester = mark.testerId === null ? null : (ctx.people.get(mark.testerId) ?? r.tester);
-        return asStored(r, { tester, dueDate: mark.dueDate }, ctx.today);
+        const now = state.stored.get(r.id);
+        if (!now || list.includes(r)) return r;
+        const tester = now.testerId === null ? null : (ctx.people.get(now.testerId) ?? r.tester);
+        return asStored(r, { tester, dueDate: now.dueDate }, ctx.today);
       }),
     held: state.held,
   };

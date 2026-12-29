@@ -24,6 +24,7 @@ import { useNoticeText } from './notice-text';
 import { PeoplePanel } from './people-panel';
 import { inPeopleFilter, PeopleTable } from './people-table';
 import { PersonView } from './person-view';
+import { inChoice } from './preview';
 import { ReleaseButtons } from './release-buttons';
 import { SkeletonRows } from './run-list';
 import { TeamBar } from './team-bar';
@@ -133,7 +134,9 @@ export function TeamBoard({ projectId, projectName }: { projectId: number; proje
   };
 
   const canAssign = can('assignTopics');
-  const picking = canAssign && ticks.picks.length > 0;
+  // Also without a pick: the second choice, "Counting" and its failure are in the panel.
+  const picking =
+    canAssign && (ticks.picks.length + ticks.offered.length > 0 || ticks.counting || ticks.failed);
   const panel = (showChosen: boolean) => (
     <AssignPanel
       picks={ticks.picks}
@@ -144,15 +147,17 @@ export function TeamBoard({ projectId, projectName }: { projectId: number; proje
       today={today}
       hidden={table ? ticks.picks.length : ticks.hidden.length}
       onShowHidden={() => {
-        const outside = typeof current === 'number' || current === 'none';
+        const hidden = table ? ticks.picks : ticks.picks.filter((p) => ticks.hidden.includes(p.id));
+        const outside =
+          current !== undefined && hidden.some((p) => !inChoice(p, { choice: current, activeIds }));
         change({ ...NO_FILTERS, by: undefined, ...(outside && { release: 'all' }) });
       }}
       offered={ticks.offered.length}
       onInclude={ticks.includeOffered}
       counting={ticks.counting}
-      countFailed={ticks.failed !== null}
-      onCountAgain={() => ticks.failed && void ticks.pressScope(ticks.failed)}
-      disabled={handouts.progress !== null || !options.data}
+      countFailed={ticks.failed}
+      onCountAgain={ticks.recount}
+      disabled={handouts.progress !== null || !options.data || ticks.unsure}
       onAssign={(target, due) => void actions.assign(target, due)}
       onRemove={(id) => ticks.remove([id])}
       onClear={ticks.clear}
@@ -337,6 +342,7 @@ export function TeamBoard({ projectId, projectName }: { projectId: number; proje
         {!wide && (
           <HandBar
             picks={picking ? ticks.picks : []}
+            pending={picking}
             notice={noticeCard}
             open={actions.sheet}
             onOpenChange={actions.setSheet}

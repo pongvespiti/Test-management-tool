@@ -44,6 +44,9 @@ export function useTicks(projectId: number, filters: TeamQueryFilters, person: n
   const view = useTeamSelection(projectId, filters, ticked.size > 0);
   const viewRuns = view.data?.runs;
 
+  // Which ticked runs the list does not show is not known until this view's runs are read.
+  const unsure = ticked.size > 0 && !viewRuns;
+
   const forget = () => {
     turn.current += 1;
     setCounting(null);
@@ -87,8 +90,10 @@ export function useTicks(projectId: number, filters: TeamQueryFilters, person: n
     ticked,
     picks: [...ticked.values()],
     offered,
-    counting: counting !== null,
-    failed,
+    unsure,
+    counting: counting !== null || (unsure && !view.isError),
+    failed: failed !== null || (unsure && view.isError),
+    recount: () => void (failed ? pressScope(failed) : view.refetch()),
     hidden: viewRuns ? [...ticked.keys()].filter((id) => !shownIds.has(id)) : [],
     pickById: (id: number) => viewRuns?.find((r) => r.id === id),
     box: (scope: TickScope): BoxState =>

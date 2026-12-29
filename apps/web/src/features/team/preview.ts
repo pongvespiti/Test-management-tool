@@ -75,7 +75,10 @@ export interface PreviewContext {
 }
 
 /** The load numbers count only the runs of the releases shown. */
-function counted(pick: TeamPick, { choice, activeIds }: PreviewContext): boolean {
+export function inChoice(
+  pick: Pick<TeamPick, 'releaseId'>,
+  { choice, activeIds }: Pick<PreviewContext, 'choice' | 'activeIds'>,
+): boolean {
   if (choice === 'all') return true;
   const releaseless = pick.releaseId === null;
   if (choice === 'active') return releaseless || activeIds.has(pick.releaseId!);
@@ -90,7 +93,7 @@ function previewOf(row: TeamLoadRowDTO, user: UserRef, picks: TeamPick[], ctx: P
   for (const pick of picks) {
     const mine = pick.tester?.id === user.id;
     if (mine) held += 1;
-    if (!counted(pick, ctx)) continue;
+    if (!inChoice(pick, ctx)) continue;
     const lateNow = pick.overdue ? 1 : 0;
     const lateThen = isRunOverdue(
       { dueDate: newDueDate(pick, ctx.due), planStatus: pick.planStatus, counts: pick.counts },

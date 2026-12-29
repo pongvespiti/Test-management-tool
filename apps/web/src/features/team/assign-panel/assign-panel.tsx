@@ -76,7 +76,7 @@ export function AssignPanel(props: AssignPanelProps) {
   const first = listed.find((r) => canPick(r) && r.held === 0)?.user.id ?? choosable[0];
   const active = pointed !== null && choosable.includes(pointed) ? pointed : first;
   const most = Math.max(...rows.map((r) => Math.max(r.before.left, r.gets.left)), 0);
-  const off = disabled || props.counting;
+  const off = disabled || props.counting || picks.length === 0;
 
   const onKeys = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

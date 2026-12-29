@@ -15,6 +15,7 @@ import { TOUCH } from './team-grid';
  */
 export function HandBar({
   picks,
+  pending,
   notice,
   open,
   onOpenChange,
@@ -23,6 +24,8 @@ export function HandBar({
   children,
 }: {
   picks: readonly TeamPick[];
+  /** There is something to choose or to say, also before a run is ticked. */
+  pending: boolean;
   notice: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,7 +41,7 @@ export function HandBar({
     <>
       <div className="sticky bottom-0 z-10 rounded-b-xl border-t bg-card shadow-card empty:hidden">
         {notice}
-        {runs > 0 && (
+        {pending && (
           <div className="flex items-center justify-between gap-2 px-4 py-2.5">
             <span className="text-[13px] font-medium">
               {`${pluralize(runs, 'run')} · ${pluralize(cases, 'case')}`}
@@ -49,7 +52,7 @@ export function HandBar({
           </div>
         )}
       </div>
-      <Sheet open={open && runs > 0} onOpenChange={onOpenChange}>
+      <Sheet open={open && pending} onOpenChange={onOpenChange}>
         <SheetContent
           side="bottom"
           aria-describedby={undefined}
