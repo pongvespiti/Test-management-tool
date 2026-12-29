@@ -138,7 +138,7 @@ export function RunStrip({
             <span
               key={`${e.label}-${i}`}
               title={`${e.label}: ${e.value || '—'}`}
-              className="max-w-full truncate text-sm leading-5"
+              className="max-w-[min(100%,30ch)] truncate text-sm leading-5"
             >
               <span className="text-muted-foreground">{e.label}</span>{' '}
               <strong>{e.value || '—'}</strong>

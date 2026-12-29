@@ -55,7 +55,7 @@ export function SidePanel({
       <TabsList
         data-run-side={tab !== 'cases' || undefined}
         aria-label={t('Run panel')}
-        className="h-auto w-full justify-start gap-1 rounded-none border-b bg-transparent p-0"
+        className="h-auto w-full flex-wrap justify-start gap-x-1 rounded-none border-b bg-transparent p-0"
       >
         <TabsTrigger value="cases" className={TRIGGER}>
           {t('Cases')} {caseCount}
