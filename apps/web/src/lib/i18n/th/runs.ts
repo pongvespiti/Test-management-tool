@@ -153,7 +153,6 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Actual:': 'ผลจริง:',
   '{stepsDone} of {stepCount} executed': 'ทดสอบแล้ว {stepsDone} จาก {stepCount}',
   'Suggested result': 'ผลที่แนะนำ',
-  Apply: 'นำไปใช้',
   'What happened? (required for NG)': 'เกิดอะไรขึ้น (จำเป็นสำหรับ NG)',
   'Optional — e.g. reproduced 3/3 times': 'ไม่บังคับ — เช่น เกิดซ้ำ 3 จาก 3 ครั้ง',
   'Pause timer': 'หยุดจับเวลา',
@@ -250,7 +249,6 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Filter by result': 'กรองตามผล',
   'Show all results': 'แสดงทุกผล',
   'No cases yet': 'ยังไม่มีเคส',
-  'Remaining estimate': 'เวลาที่เหลือโดยประมาณ',
   'Select a case': 'เลือกเคส',
   'Pick a case in the list to record its result. Move with J / K (or ↓ / ↑).':
     'เลือกเคสในรายการเพื่อบันทึกผล เลื่อนด้วย J / K (หรือ ↓ / ↑)',

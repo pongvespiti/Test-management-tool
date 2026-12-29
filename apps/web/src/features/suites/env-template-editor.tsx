@@ -92,7 +92,7 @@ export function EnvTemplateEditor({
               <div className="mt-0.5 flex shrink-0 gap-0.5">
                 <IconButton
                   type="button"
-                  label={t(isPinned ? 'Unpin {name}' : 'Pin {name}', { name })}
+                  label={isPinned ? t('Unpin {name}', { name }) : t('Pin {name}', { name })}
                   aria-pressed={isPinned}
                   disabled={!isPinned && (!limits || pinned >= limits.maxEnvPins)}
                   onClick={() =>

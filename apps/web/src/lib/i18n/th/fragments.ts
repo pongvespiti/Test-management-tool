@@ -163,17 +163,10 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
   'No run case would change. Check the matching rule':
     'ไม่มีเคสในรอบทดสอบที่จะเปลี่ยน ตรวจกฎการจับคู่',
   Elapsed: 'เวลาที่ใช้',
-  'Keys:': 'ปุ่มลัด:',
-  'OK ·': 'OK ·',
-  'OK w/ cond. ·': 'OK แบบมีเงื่อนไข ·',
-  'Blocked ·': 'ถูกบล็อก ·',
-  'next/previous ·': 'ถัดไป/ก่อนหน้า ·',
-  'save & next': 'บันทึกและถัดไป',
   'Save & next': 'บันทึกและถัดไป',
   'Evidence (': 'หลักฐาน (',
   'Linked defects (': 'defect ที่เชื่อม (',
   'Other runs': 'รอบทดสอบอื่น',
-  '· Tester': '· Tester',
   'is completed, so results of this run cannot be changed. A lead can reopen the plan.':
     'เสร็จสิ้นแล้ว จึงเปลี่ยนผลของรอบทดสอบนี้ไม่ได้ หัวหน้าทีมเปิดแผนซ้ำได้',
   'Download Excel': 'ดาวน์โหลด Excel',

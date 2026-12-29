@@ -43,7 +43,6 @@ export const TH_THAI_PAGES: Readonly<Record<string, string>> = {
   Matrix: 'เมทริกซ์',
   '{name} (run tester)': '{name} (Tester ของรอบ)',
   'of {total}': 'จาก {total}',
-  'No estimates': 'ยังไม่มีค่าประมาณ',
   '{count} linked defect': '{count} defect ที่เชื่อม',
   '{count} linked defects': '{count} defect ที่เชื่อม',
   '{case} in run {run}': '{case} ในรอบ {run}',

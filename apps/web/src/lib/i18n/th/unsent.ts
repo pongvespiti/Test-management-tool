@@ -3,7 +3,6 @@ export const TH_UNSENT: Readonly<Record<string, string>> = {
   'This computer could not keep the result. Do not close this page until it is saved.':
     'เครื่องนี้เก็บผลไว้ไม่ได้ อย่าปิดหน้านี้จนกว่าจะบันทึกสำเร็จ',
   '{results} not saved yet': 'ยังไม่ได้บันทึก {results}',
-  Hide: 'ซ่อน',
   Show: 'แสดง',
   'Waiting to save': 'รอบันทึก',
   'Choose a result first, or press J to skip': 'เลือกผลก่อนบันทึก หรือกด J เพื่อข้าม',
