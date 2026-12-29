@@ -3,7 +3,7 @@
 import { formatMinutes } from '@tmt/shared';
 import { ClearButton } from '@/components/common/clear-button';
 import { CutText } from '@/components/common/cut-text';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { TeamPick } from '../picks';
 import { summarize } from '../preview';
@@ -32,7 +32,7 @@ export function Summary({ picks }: { picks: readonly TeamPick[] }) {
   return (
     <div className="flex flex-col gap-1">
       <p>
-        {t('{count} cases left', { count: formatNumber(sum.cases) })}
+        {t('{cases} left', { cases: pluralize(sum.cases, 'case') })}
         {time && ` · ${sum.about ? t('about {time}', { time }) : time}`}
       </p>
       <p
@@ -43,15 +43,13 @@ export function Summary({ picks }: { picks: readonly TeamPick[] }) {
       </p>
       {sum.overdue > 0 && (
         <p className="font-medium text-destructive">
-          {t('{count} overdue runs go along and stay overdue', {
-            count: formatNumber(sum.overdue),
-          })}
+          {t('Stays overdue after the move: {runs}', { runs: pluralize(sum.overdue, 'run') })}
         </p>
       )}
       {sum.staying.map((s) => (
         <p key={s.user.id} className="text-muted-foreground">
-          {t('{count} cases stay with {name}', {
-            count: formatNumber(s.count),
+          {t('Stays with {name}: {cases}', {
+            cases: pluralize(s.count, 'case'),
             name: s.user.displayName,
           })}
         </p>

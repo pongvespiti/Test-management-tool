@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/features/collab/user-avatar';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { useTeamRuns, type TeamQueryFilters } from '@/services/team';
@@ -51,7 +51,7 @@ function Figures({ row, releases }: { row: TeamLoadRowDTO; releases: TeamLoadDTO
         alarm={row.runs.overdue > 0}
       />
       <Figure
-        value={t('{count} cases left', { count: formatNumber(row.left.cases) })}
+        value={t('{cases} left', { cases: pluralize(row.left.cases, 'case') })}
         label={perRelease}
       />
       <Figure value={formatMinutes(row.left.minutes) || '—'} label={t('Time left')} />
@@ -59,7 +59,7 @@ function Figures({ row, releases }: { row: TeamLoadRowDTO; releases: TeamLoadDTO
       {row.inOthers.runs > 0 && (
         <Figure
           value={formatNumber(row.inOthers.cases)}
-          label={t('cases in {count} runs of others', { count: formatNumber(row.inOthers.runs) })}
+          label={t('cases in {runs} of others', { runs: pluralize(row.inOthers.runs, 'run') })}
         />
       )}
     </div>

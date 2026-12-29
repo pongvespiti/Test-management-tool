@@ -84,7 +84,7 @@ describe('Team page: handing out', () => {
     const { user } = open();
     await user.click(await title());
     const assign = await panel();
-    expect(assign).toHaveTextContent('Assign 1 runs');
+    expect(assign).toHaveTextContent('Assign 1 run');
     await user.click(within(assign).getByRole('button', { name: 'Assign to Tom' }));
     expect(posts(api)).toEqual([
       {
@@ -98,7 +98,7 @@ describe('Team page: handing out', () => {
     expect(screen.getByRole('link', { name: 'KR_02' })).toBeInTheDocument();
     const undoAll = await screen.findByRole('button', { name: 'Undo all 1' });
     await waitFor(() => expect(undoAll).toHaveFocus());
-    expect(screen.getByRole('status')).toHaveTextContent('Assigned 1 runs to Tom (Remote control)');
+    expect(screen.getByRole('status')).toHaveTextContent('Assigned 1 run to Tom (Remote control)');
     await user.click(screen.getByRole('button', { name: 'Undo KR_02' }));
     await waitFor(() => expect(posts(api)).toHaveLength(2));
     expect(posts(api)[1]).toEqual({
@@ -122,7 +122,8 @@ describe('Team page: handing out', () => {
     await user.click(await title());
     await user.click(within(await panel()).getByRole('button', { name: 'Assign to Ann' }));
     await screen.findByRole('button', { name: 'Undo all 1' });
-    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    // A Thai layout gives another letter for the same physical key.
+    fireEvent.keyDown(window, { key: 'ผ', code: 'KeyZ', ctrlKey: true });
     await waitFor(() => expect(posts(api)).toHaveLength(2));
     expect(posts(api)[1]!.undo).toBe(true);
   });
@@ -135,8 +136,8 @@ describe('Team page: handing out', () => {
       await screen.findByRole('checkbox', { name: 'Tick the runs of Remote control' }),
     );
     const assign = await panel();
-    expect(assign).toHaveTextContent('Assign 1 runs');
-    await user.click(within(assign).getByRole('button', { name: 'Include 1 runs somebody has' }));
+    expect(assign).toHaveTextContent('Assign 1 run');
+    await user.click(within(assign).getByRole('button', { name: 'Include 1 run somebody has' }));
     expect(assign).toHaveTextContent('Assign 2 runs');
     // Folded: no run was read for it.
     expect(api.find('GET', '/projects/3/team/runs')).toHaveLength(0);
@@ -155,13 +156,37 @@ describe('Team page: handing out', () => {
     const { user } = open();
     await user.click(await title());
     const assign = await panel();
-    await user.click(within(assign).getByRole('button', { name: 'Include 1 runs somebody has' }));
+    await user.click(within(assign).getByRole('button', { name: 'Include 1 run somebody has' }));
     await user.click(within(assign).getByRole('button', { name: 'Assign to Tom' }));
     expect(
       await screen.findAllByText(/Somebody else changed it first \(now with Ann\)/),
     ).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Undo all 1' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Assign runs' })).toBeNull();
+  });
+
+  it('says why a run of a former tester ends without one after Undo', async () => {
+    openUrl('/projects/3/team');
+    server({
+      'POST /projects/3/team/assign-runs': ({ body }: Call) => {
+        const { items, undo } = body as TeamAssignRunsInput;
+        return {
+          results: items.map((item) => ({
+            runId: item.runId,
+            outcome: undo ? 'tester_gone' : 'given',
+            testerId: undo ? null : item.testerId,
+            dueDate: null,
+          })),
+        };
+      },
+    });
+    const { user } = open();
+    await user.click(await title());
+    await user.click(within(await panel()).getByRole('button', { name: 'Assign to Tom' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo all 1' }));
+    expect(
+      await screen.findByText(/The former tester left the project/, { selector: 'li' }),
+    ).toBeInTheDocument();
   });
 
   it('after an Undo, names only what the Undo left', async () => {
@@ -182,10 +207,10 @@ describe('Team page: handing out', () => {
     const { user } = open();
     await user.click(await title());
     const assign = await panel();
-    await user.click(within(assign).getByRole('button', { name: 'Include 1 runs somebody has' }));
+    await user.click(within(assign).getByRole('button', { name: 'Include 1 run somebody has' }));
     await user.click(within(assign).getByRole('button', { name: 'Assign to Tom' }));
     await user.click(await screen.findByRole('button', { name: 'Undo all 1' }));
-    expect(await screen.findAllByText('Put back 1 of 1 runs')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Put back 1 of 1 run')).not.toHaveLength(0);
     expect(
       screen.queryByText(/Somebody else changed it first \(now with Ann\)/, { selector: 'li' }),
     ).toBeNull();
@@ -211,9 +236,9 @@ describe('Team page: handing out', () => {
     await user.click(await title());
     await user.click(within(await panel()).getByRole('button', { name: 'Assign to Tom' }));
     expect(
-      await screen.findAllByText('1 runs were not sent. Nothing changed for them.'),
+      await screen.findAllByText('No answer for 1 run. Try again to send them.'),
     ).not.toHaveLength(0);
-    expect(screen.getByRole('region', { name: 'Assign runs' })).toHaveTextContent('Assign 1 runs');
+    expect(screen.getByRole('region', { name: 'Assign runs' })).toHaveTextContent('Assign 1 run');
     online = true;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     // The first try had arrived: it is still this person's to undo.
@@ -233,7 +258,7 @@ describe('Team page: handing out', () => {
     }));
     await user.click(await title());
     const assign = await panel();
-    await user.click(within(assign).getByRole('button', { name: 'Include 1 runs somebody has' }));
+    await user.click(within(assign).getByRole('button', { name: 'Include 1 run somebody has' }));
     await user.click(within(assign).getByRole('button', { name: 'Assign to Ann' }));
     expect(await screen.findByRole('button', { name: 'Undo all 2' })).toBeInTheDocument();
     expect(posts(api).map((p) => p.items.length)).toEqual([1, 1]);
@@ -299,6 +324,6 @@ describe('Team page: handing out', () => {
     });
     // One person's view: the title ticks only the runs that person tests.
     await user.click(await title());
-    expect(await panel()).toHaveTextContent('Assign 1 runs');
+    expect(await panel()).toHaveTextContent('Assign 1 run');
   });
 });

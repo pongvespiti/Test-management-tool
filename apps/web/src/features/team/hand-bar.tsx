@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { formatNumber } from '@/lib/format';
+import { pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { TeamPick } from './picks';
 import { summarize } from './preview';
@@ -41,10 +41,7 @@ export function HandBar({
         {runs > 0 && (
           <div className="flex items-center justify-between gap-2 px-4 py-2.5">
             <span className="text-[13px] font-medium">
-              {t('{runs} runs · {cases} cases', {
-                runs: formatNumber(runs),
-                cases: formatNumber(cases),
-              })}
+              {`${pluralize(runs, 'run')} · ${pluralize(cases, 'case')}`}
             </span>
             <Button className={TOUCH} onClick={() => onOpenChange(true)}>
               {t('Choose person')}

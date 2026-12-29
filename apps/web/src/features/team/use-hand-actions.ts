@@ -92,7 +92,8 @@ export function useHandActions(
     if (handouts.latestUndo.length === 0 || handouts.progress !== null) return;
     const onKey = (event: KeyboardEvent) => {
       const undoKey = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
-      if (!undoKey || event.key.toLowerCase() !== 'z' || isField(event.target)) return;
+      // The physical key, so that it also works on a Thai keyboard layout.
+      if (!undoKey || event.code !== 'KeyZ' || isField(event.target)) return;
       event.preventDefault();
       void undo(handouts.latestUndo);
     };

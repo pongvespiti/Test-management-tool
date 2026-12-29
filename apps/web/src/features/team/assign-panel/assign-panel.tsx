@@ -8,7 +8,7 @@ import type { TeamLoadRowDTO, TeamReleaseChoice, UserRef } from '@tmt/shared';
 import { useState, type KeyboardEvent, type Ref } from 'react';
 import { SearchInput } from '@/components/common/list-controls';
 import { Button } from '@/components/ui/button';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { TeamPick } from '../picks';
@@ -102,7 +102,7 @@ export function AssignPanel(props: AssignPanelProps) {
       <div className="flex flex-col gap-2 p-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">
-            {t('Assign {count} runs', { count: formatNumber(picks.length) })}
+            {t('Assign {runs}', { runs: pluralize(picks.length, 'run') })}
           </h2>
           <Button variant="ghost" size="sm" className={`ml-auto ${TOUCH}`} onClick={props.onClear}>
             {t('Clear|ticks')}
@@ -145,7 +145,7 @@ export function AssignPanel(props: AssignPanelProps) {
             className={`w-fit bg-card ${TOUCH}`}
             onClick={props.onInclude}
           >
-            {t('Include {count} runs somebody has', { count: formatNumber(props.offered) })}
+            {t('Include {runs} somebody has', { runs: pluralize(props.offered, 'run') })}
           </Button>
         )}
         {props.showChosen && <ChosenRuns picks={picks} onRemove={props.onRemove} />}

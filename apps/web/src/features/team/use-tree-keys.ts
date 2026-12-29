@@ -68,7 +68,8 @@ export function useTreeKeys(
     const target = event.target as HTMLElement;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Escape') onEscape();
-    else if (event.key.toLowerCase() === 'g') onFind();
+    // The physical key, so that it also works on a Thai keyboard layout.
+    else if (event.code === 'KeyG') onFind();
     else if (!target.matches(ROW) || !moveOn(rowsIn(ref.current), target, event.key)) return;
     event.preventDefault();
   };

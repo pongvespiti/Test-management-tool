@@ -1,7 +1,7 @@
 'use client';
 
 import type { UserRef } from '@tmt/shared';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { OUTCOMES } from './run-row';
 import { succeeded } from './send';
@@ -16,8 +16,12 @@ export function useNoticeText(handouts: Handouts, people: ReadonlyMap<number, Us
   const name = (id: number) => people.get(id)?.displayName ?? t('somebody else');
   const given = latest.filter((m) => succeeded({ ...m, runId: m.pick.id }));
   const refused = latest.filter((m) => !given.includes(m));
-  // After an Undo, name what it left; what the hand-out refused was said before.
-  const lines = (undone ? refused.filter((m) => m.kept) : refused).map((m) => {
+  // After an Undo, name what it left (what the hand-out refused was said before). A former tester
+  // counts as done but still needs its reason said.
+  const said = latest.filter((m) =>
+    undone ? m.kept : !given.includes(m) || m.outcome === 'tester_gone',
+  );
+  const lines = said.map((m) => {
     const why = t(OUTCOMES[m.outcome].label);
     const now =
       m.outcome === 'changed_by_other' && m.testerId !== null
@@ -28,40 +32,40 @@ export function useNoticeText(handouts: Handouts, people: ReadonlyMap<number, Us
 
   const headline = () => {
     if (progress) {
-      return t('Sending {sent} of {total} runs', {
+      return t('Sending {sent} of {runs}', {
         sent: formatNumber(progress.sent),
-        total: formatNumber(progress.total),
+        runs: pluralize(progress.total, 'run'),
       });
     }
     if (undone) {
-      return t('Put back {count} of {total} runs', {
+      return t('Put back {count} of {runs}', {
         count: formatNumber(undone.count),
-        total: formatNumber(undone.of),
+        runs: pluralize(undone.of, 'run'),
       });
     }
     if (latest.length === 0) return '';
-    const count =
+    const runs =
       refused.length === 0
-        ? formatNumber(given.length)
-        : t('{ok} of {total}', {
+        ? pluralize(given.length, 'run')
+        : t('{ok} of {runs}', {
             ok: formatNumber(given.length),
-            total: formatNumber(latest.length),
+            runs: pluralize(latest.length, 'run'),
           });
     const topics = [...new Set(given.map((m) => m.pick.topic))];
     const about = topics.length === 1 ? ` (${topics[0]})` : '';
     const first = given[0] ?? latest[0]!;
     if (given.length > 0 && given.every(DATE_ONLY)) {
-      return t('Changed the due date of {count} runs', { count }) + about;
+      return t('Changed the due date of {runs}', { runs }) + about;
     }
     if (given.length === 0) return t('No run was changed');
     return first.testerId === null
-      ? t('Took back {count} runs', { count }) + about
-      : t('Assigned {count} runs to {name}', { count, name: name(first.testerId) }) + about;
+      ? t('Took back {runs}', { runs }) + about
+      : t('Assigned {runs} to {name}', { runs, name: name(first.testerId) }) + about;
   };
 
   const problem = failed
-    ? t('{count} runs were not sent. Nothing changed for them.', {
-        count: formatNumber(failed.items.length),
+    ? t('No answer for {runs}. Try again to send them.', {
+        runs: pluralize(failed.items.length, 'run'),
       })
     : '';
   const visible = progress !== null || failed !== null || undone !== null || latest.length > 0;
