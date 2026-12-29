@@ -12,7 +12,8 @@ import { TOUCH } from './team-grid';
 import { otherActiveLeft, sortPeople, type PeopleOrder } from './team-model';
 import { workTime } from './work-time';
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_52px_84px_44px] items-center gap-x-1.5 px-3';
+const COLUMNS =
+  'grid grid-cols-[minmax(0,1fr)_52px_84px_44px] items-center gap-x-1.5 px-3 max-md:grid-cols-[minmax(0,1fr)_48px_72px_32px]';
 /** One shade per release, so that the parts of a bar can be told apart. */
 export const PART_SHADES = [
   'bg-primary',
