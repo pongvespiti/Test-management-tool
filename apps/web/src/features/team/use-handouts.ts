@@ -25,6 +25,8 @@ export interface Mark {
   dueDate: string | null;
   /** Set while the run can still be put back. */
   undo?: TeamAssignItem;
+  /** An Undo left it as it is. */
+  kept?: boolean;
   /** The press it came from: "Undo all" and Ctrl+Z take the latest one. */
   batch: number;
   pick: TeamPick;
@@ -107,7 +109,7 @@ export function useHandouts(projectId: number, ctx: Context) {
           back += 1;
           marks.delete(result.runId);
         } else if (undo || !succeeded(result)) {
-          marks.set(result.runId, stored);
+          marks.set(result.runId, { ...stored, ...(undo && { kept: true }) });
         } else {
           // Unchanged on a first try: somebody else made the same change, there is nothing to undo.
           const mine = !result.unchanged || retry;

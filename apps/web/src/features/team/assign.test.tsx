@@ -164,6 +164,33 @@ describe('Team page: handing out', () => {
     expect(screen.queryByRole('region', { name: 'Assign runs' })).toBeNull();
   });
 
+  it('after an Undo, names only what the Undo left', async () => {
+    openUrl('/projects/3/team');
+    server({
+      'POST /projects/3/team/assign-runs': ({ body }: Call) => {
+        const { items, undo } = body as TeamAssignRunsInput;
+        return {
+          results: items.map((item) => ({
+            runId: item.runId,
+            outcome: !undo && item.runId === 7 ? 'changed_by_other' : 'given',
+            testerId: !undo && item.runId === 7 ? ann.id : item.testerId,
+            dueDate: null,
+          })),
+        };
+      },
+    });
+    const { user } = open();
+    await user.click(await title());
+    const assign = await panel();
+    await user.click(within(assign).getByRole('button', { name: 'Include 1 runs somebody has' }));
+    await user.click(within(assign).getByRole('button', { name: 'Assign to Tom' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo all 1' }));
+    expect(await screen.findAllByText('Put back 1 of 1 runs')).not.toHaveLength(0);
+    expect(
+      screen.queryByText(/Somebody else changed it first \(now with Ann\)/, { selector: 'li' }),
+    ).toBeNull();
+  });
+
   it('keeps the ticks when the request fails, and sends the same request again', async () => {
     let online = false;
     const api = server({

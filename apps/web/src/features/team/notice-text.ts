@@ -16,7 +16,8 @@ export function useNoticeText(handouts: Handouts, people: ReadonlyMap<number, Us
   const name = (id: number) => people.get(id)?.displayName ?? t('somebody else');
   const given = latest.filter((m) => succeeded({ ...m, runId: m.pick.id }));
   const refused = latest.filter((m) => !given.includes(m));
-  const lines = refused.map((m) => {
+  // After an Undo, name what it left; what the hand-out refused was said before.
+  const lines = (undone ? refused.filter((m) => m.kept) : refused).map((m) => {
     const why = t(OUTCOMES[m.outcome].label);
     const now =
       m.outcome === 'changed_by_other' && m.testerId !== null
