@@ -14,11 +14,11 @@ export const eventsFor = (qc: QueryClient): OutboxEvents => ({
   onSaved: (entry, saved) => applySavedResult(qc, entry.projectId, saved),
   undo: (entry, resultId) =>
     undoResults(entry.projectId, entry.runId, { resultIds: [resultId], savedBy: entry.userId }),
-  onUndone: (entry) => void refreshAfterUndo(qc, entry.projectId, entry.runId),
+  onUndone: (entry) => void refreshAfterUndo(qc, entry.projectId),
   onUndoRefused: (entry, err) => {
     const title = translateNow('Could not undo {displayId}', { displayId: entry.displayId });
     notifyError(err ?? new Error(translateNow('Something was recorded on top of it.')), title);
-    void refreshAfterUndo(qc, entry.projectId, entry.runId);
+    void refreshAfterUndo(qc, entry.projectId);
   },
   onStale: (entry) => {
     void qc.invalidateQueries({ queryKey: qk.runCases(entry.projectId, entry.runId) });

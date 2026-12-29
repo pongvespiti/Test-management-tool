@@ -91,7 +91,7 @@ export function useOfferBulkUndo(projectId: number, runId: number) {
     const undo = async () => {
       try {
         const res = await undoResults(projectId, runId, { resultIds, savedBy: user?.id });
-        await refreshAfterUndo(qc, projectId, runId);
+        await refreshAfterUndo(qc, projectId);
         if (res.skipped.length > 0) {
           notifyWarning(
             translateNow('Not undone, something was recorded on top: {cases}', {

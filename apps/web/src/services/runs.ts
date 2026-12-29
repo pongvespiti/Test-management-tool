@@ -323,11 +323,7 @@ export function undoResults(
  * After an undo, or before the rows it restores are read again: what counts results is stale, and
  * reads still on their way must not put the undone result back.
  */
-export async function refreshAfterUndo(
-  qc: QueryClient,
-  projectId: number,
-  runId: number,
-): Promise<void> {
+export async function refreshAfterUndo(qc: QueryClient, projectId: number): Promise<void> {
   await qc.cancelQueries({ queryKey: qk.runCasesAll(projectId) });
   void qc.invalidateQueries({ queryKey: qk.runs(projectId) });
   void qc.invalidateQueries({ queryKey: qk.plans(projectId) });

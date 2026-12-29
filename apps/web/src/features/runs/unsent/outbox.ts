@@ -9,7 +9,6 @@ import type { ResultDraft } from '../drafts';
 import { wholeResultBody } from '../result-body';
 import {
   failureKind,
-  liveSave,
   mergedBody,
   newSaveKey,
   sameAnswer,
