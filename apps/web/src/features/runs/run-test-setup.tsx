@@ -90,11 +90,20 @@ export function runHandlers(overrides: Record<string, unknown> = {}, runDto: Run
  * virtualised case list renders its rows (jsdom has no layout).
  */
 export function wideScreen(wide = true) {
+  screenOf(wide ? '(min-width: 1200px)' : null);
+}
+
+/** A phone: under 768 px. */
+export function phoneScreen() {
+  screenOf('(max-width: 767px)');
+}
+
+function screenOf(matching: string | null) {
   jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(800);
   jest.spyOn(window, 'matchMedia').mockImplementation(
     (query: string) =>
       ({
-        matches: wide && query === '(min-width: 1200px)',
+        matches: query === matching,
         media: query,
         onchange: null,
         addEventListener: () => undefined,

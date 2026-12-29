@@ -10,9 +10,8 @@ import {
   type ResultStatus,
   type RunDTO,
 } from '@tmt/shared';
-import { Bug, Clock, MonitorSmartphone, TriangleAlert } from 'lucide-react';
+import { Bug, Clock } from 'lucide-react';
 import { JudgementBadge } from '@/components/common/badges';
-import { MonoId } from '@/components/common/mono-id';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/common/copy-button';
@@ -25,12 +24,10 @@ import { cn } from '@/lib/utils';
 import { useProject } from '@/providers/project-provider';
 import { useDefects } from '@/services/defects';
 import { useOptions } from '@/services/options';
-import { useRunUnit } from '@/services/run-unit';
 import { statusLabelOf } from '../run-cases';
 import { formatDuration } from '../time';
-import { UnitLabelPill } from '../unit/unit-box';
-import { UnitPill } from '../unit/unit-pill';
 import type { SideTab } from './side-panel';
+import { UnitButton } from './unit-button';
 
 /**
  * Two lines about the run: tested, results (each filters the list), pass rate and judgement; then
@@ -55,7 +52,6 @@ export function RunStrip({
 }) {
   const t = useT();
   const { projectId } = useProject();
-  const unit = useRunUnit(projectId, run.id).data;
   const defects = useDefects(projectId, { runId: run.id }).data;
   const limit = useOptions().data?.limits.maxEnvPins;
   const counts = run.counts;
@@ -123,30 +119,7 @@ export function RunStrip({
       </div>
       {/* The values wrap inside their own space, so the buttons stay on this line on a wide screen. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-[1200px]:flex-nowrap">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-pressed={tab === 'unit'}
-          className="h-auto min-h-8 flex-wrap py-1 aria-pressed:bg-accent"
-          onClick={() => onTab(tab === 'unit' ? 'cases' : 'unit')}
-        >
-          <MonitorSmartphone />
-          {t('Unit|run')}
-          {unit?.class && (
-            <>
-              <MonoId className="text-sm">{unit.reading?.classCode ?? unit.class.code}</MonoId>
-              <UnitLabelPill unit={unit} />
-              {unit.differences.length > 0 && (
-                <span className="inline-flex items-center gap-1 font-semibold text-warning">
-                  <TriangleAlert aria-hidden />
-                  {t('{count} differences', { count: unit.differences.length })}
-                </span>
-              )}
-              <UnitPill state={unit.state} />
-            </>
-          )}
-        </Button>
+        <UnitButton run={run} tab={tab} onTab={onTab} />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4">
           {/* Two lines at most on a wide screen; every value is whole in the Unit tab. */}
           <div

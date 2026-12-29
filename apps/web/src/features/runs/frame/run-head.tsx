@@ -14,7 +14,6 @@ import {
   Repeat,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
 import { PlanStatusBadge } from '@/components/common/badges';
 import { PageHelp } from '@/components/common/page-help';
 import {
@@ -36,13 +35,12 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { notifyError } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
-import { downloadRunReport } from '@/services/automation';
 import { runDue } from '../due';
 import { HandBackButton } from '../hand-back-button';
-import { Property } from '../run-ui';
+import { RunDetails } from './run-details';
+import { useRunExcel } from './use-run-excel';
 
 export interface RunActions {
   onEdit?: () => void;
@@ -58,19 +56,8 @@ export interface RunActions {
 export function RunHead({ run, actions }: { run: RunDTO; actions: RunActions }) {
   const t = useT();
   const { projectId } = useProject();
-  const [downloading, setDownloading] = useState(false);
+  const { downloading, download } = useRunExcel(run);
   const due = runDue(run);
-
-  const download = async () => {
-    setDownloading(true);
-    try {
-      await downloadRunReport(projectId, run);
-    } catch (err) {
-      notifyError(err, 'Could not download the Excel report');
-    } finally {
-      setDownloading(false);
-    }
-  };
 
   return (
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 max-sm:grid-cols-1">
@@ -183,27 +170,7 @@ export function RunHead({ run, actions }: { run: RunDTO; actions: RunActions }) 
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-[min(360px,90vw)]">
-            <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2">
-              <Property label={t('Suite')}>{run.suite.name}</Property>
-              <Property label={t('Test ID')}>{run.code}</Property>
-              <Property label={t('Tested')}>
-                {run.testedDate ? formatDate(run.testedDate) : '—'}
-              </Property>
-              <Property label={t('Re-run of')}>
-                {run.sourceRun ? (
-                  <Link
-                    href={routes.run(projectId, run.sourceRun.id)}
-                    className="inline-flex items-center gap-1 text-primary hover:underline"
-                  >
-                    <Repeat className="size-3" aria-hidden />
-                    {run.sourceRun.code}
-                  </Link>
-                ) : (
-                  '—'
-                )}
-              </Property>
-              <Property label={t('Report doc. no.')}>{run.reportDocNo || '—'}</Property>
-            </dl>
+            <RunDetails run={run} />
           </PopoverContent>
         </Popover>
       </div>

@@ -12,6 +12,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { missingNote, type StepStatus } from './step-flow';
 import { StepResultButtons } from './step-result-buttons';
+import { PHONE_QUERY } from './frame/screens';
 import { StepAttachButton, StepEvidenceBadge, StepTiles } from './step-evidence';
 import { STEP_TONES } from './step-tones';
 import type { StepEvidence } from './use-step-evidence';
@@ -155,9 +156,9 @@ function NoteRow({
   const ng = result.status === 'ng';
   if (!editable) {
     return (
-      <tr className={look}>
-        <td />
-        <td colSpan={3} className="pb-3 text-sm">
+      <tr className={cn(look, 'max-md:block')}>
+        <td className="max-md:hidden" />
+        <td colSpan={3} className="pb-3 text-sm max-md:block max-md:px-3">
           <span className="font-semibold">{ng ? t('What was different?') : t('Note')}: </span>
           <span className="whitespace-multiline">{result.actual}</span>
         </td>
@@ -168,9 +169,9 @@ function NoteRow({
   const id = `step-note-${index}`;
   const askForNote = empty && asked;
   return (
-    <tr className={look}>
-      <td />
-      <td colSpan={3} className="pb-3 pr-3">
+    <tr className={cn(look, 'max-md:block')}>
+      <td className="max-md:hidden" />
+      <td colSpan={3} className="pb-3 pr-3 max-md:block max-md:pl-3">
         <label htmlFor={id} className="mb-1 flex items-center gap-2 text-sm font-semibold">
           {ng ? t('What was different?') : t('Note')}
           {ng ? (
@@ -259,7 +260,7 @@ function NoteRow({
           </p>
         )}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 max-md:hidden">
             <Kbd>Enter</Kbd> {t('save and go to next step')} · <Kbd>Shift+Enter</Kbd>{' '}
             {t('new line')}
           </span>
@@ -305,12 +306,21 @@ export function StepRow(all: Props) {
         aria-label={t('Step {number}', { number: index + 1 })}
         aria-current={current ? 'step' : undefined}
         data-step-row={index}
-        className={cn('border-t align-top', look)}
+        className={cn(
+          'border-t align-top max-md:grid max-md:grid-cols-[2.75rem_minmax(0,1fr)]',
+          look,
+        )}
+        // On a phone a tap anywhere on a step makes it the current one.
+        onClick={(e) => {
+          if (!editable || current || !window.matchMedia(PHONE_QUERY).matches) return;
+          if ((e.target as Element).closest('button, a, input, textarea, label')) return;
+          all.onSelect();
+        }}
       >
-        <td className="w-10 px-1.5 py-3 text-center">
+        <td className="w-10 px-1.5 py-3 text-center max-md:row-span-3 max-md:w-auto">
           <NumberCell n={index + 1} status={result.status} current={current} />
         </td>
-        <td className="px-2 py-3 text-sm">
+        <td className="px-2 py-3 text-sm max-md:pb-1">
           <div className="flex flex-wrap items-center gap-2">
             <MultilineText value={step.action} rich />
             {current && (
@@ -329,7 +339,8 @@ export function StepRow(all: Props) {
             </span>
           )}
         </td>
-        <td className="px-2 py-3 text-sm">
+        <td className="px-2 py-3 text-sm max-md:col-start-2 max-md:py-0 max-md:text-muted-foreground">
+          <span className="md:hidden">{t('Expected')}: </span>
           <MultilineText value={step.expected} rich />
           {showAttachLink && (
             <div className="mt-2">
@@ -337,15 +348,24 @@ export function StepRow(all: Props) {
             </div>
           )}
         </td>
-        <td className="px-2 py-3 text-right">
+        <td
+          className={cn(
+            'px-2 py-3 text-right',
+            current
+              ? 'max-md:col-span-2 max-md:col-start-1'
+              : 'max-md:col-start-2 max-md:py-1 max-md:text-left',
+            // Only the current step has buttons on a phone.
+            editable && !current && !judged && 'max-md:hidden',
+          )}
+        >
           <ResultCell {...props} />
         </td>
       </tr>
       {showNote && <NoteRow {...props} look={look} />}
       {showEvidenceRow && (
-        <tr className={look}>
-          <td />
-          <td colSpan={3} className="pb-3 pr-3">
+        <tr className={cn(look, 'max-md:block')}>
+          <td className="max-md:hidden" />
+          <td colSpan={3} className="pb-3 pr-3 max-md:block max-md:pl-3">
             <StepTiles index={index} evidence={evidence} />
           </td>
         </tr>

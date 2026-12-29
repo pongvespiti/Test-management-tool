@@ -21,12 +21,15 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { elapsedNow, type ResultDraft } from './drafts';
 import { useRunBar } from './frame/bar-context';
 import { JudgeBar } from './frame/judge-bar';
 import { MessageLine, type BarMessage } from './frame/message-line';
+import { PhoneResults } from './frame/phone-results';
+import { PHONE_QUERY } from './frame/screens';
 import { formatClock } from './time';
 import { useOutboxSnapshot } from './unsent/outbox-provider';
 import { KeptDraft } from './unsent/kept-draft';
@@ -202,6 +205,7 @@ export function ResultSaveBar({
   const { draft, running, dirty, saving, effective, suggested } = form;
   const unsentMessages = useUnsentMessages(rc.runId);
   const formMessages = useFormMessages(form);
+  const phone = useMediaQuery(PHONE_QUERY);
   // The button names the result when it is the suggested one that would be saved.
   const offered = draft.status === 'untested' && effective !== 'untested' ? effective : null;
   // Typing in a field of the case is changing it: the result buttons and keys come back.
@@ -220,95 +224,136 @@ export function ResultSaveBar({
       </div>
     );
   }
+  const timed = draft.elapsedSec > 0 || draft.waitingSec > 0 || running;
+  const value = draft.status === 'untested' ? null : draft.status;
+  const offeredButton = suggested && suggested !== draft.status ? suggested : null;
+  const statuses = RESULT_BAR_ORDER.filter(isExecuted);
+  const timer = (
+    <>
+      <TipButton
+        label={running ? t('Pause timer') : t('Start timer')}
+        variant={running ? 'default' : 'outline'}
+        onClick={form.toggleTimer}
+      >
+        {running ? <Pause /> : <Play />}
+      </TipButton>
+      <TimerDisplay draft={draft} />
+      {draft.waitingSec > 0 && (
+        <span
+          title={t('Waiting time you chose to count')}
+          className="text-xs text-muted-foreground"
+        >
+          {t('Waiting')} {formatClock(draft.waitingSec)}
+        </span>
+      )}
+    </>
+  );
+  const moreMenu = (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="outline" aria-label={t('More result actions')}>
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="top">
+        <DropdownMenuItem disabled={!dirty} onSelect={form.discard}>
+          <RotateCcw />
+
+          {t('Discard changes')}
+        </DropdownMenuItem>
+        {phone && (
+          <DropdownMenuItem disabled={!timed} onSelect={form.resetTimer}>
+            <RotateCcw />
+            {t('Reset timer')}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={rc.status === 'untested' && !rc.actualResult && !rc.resultRemark}
+          onSelect={form.resetResult}
+        >
+          {t('Reset to untested…')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const saveButtons = (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => form.save(false)}
+        loading={saving}
+        disabled={!dirty && effective === 'untested'}
+      >
+        {t('Save')}
+      </Button>
+      <Button
+        onClick={() => form.save(true)}
+        disabled={saving && !dirty}
+        title={`${t('Save and go to the next case (Enter)')}${effective === 'untested' ? '' : ` — ${RESULT_LABELS[effective]}`}`}
+      >
+        {offered
+          ? t('Save as {status} and next', { status: RESULT_LABELS[offered] })
+          : t('Save & next')}
+        <kbd
+          aria-hidden={!offered}
+          className="rounded border border-primary-foreground/50 px-1 font-mono text-[11px]"
+        >
+          Enter
+        </kbd>
+        <ArrowRight />
+      </Button>
+    </>
+  );
   return (
     <div className="flex flex-col gap-2">
       <MessageLine messages={[...unsentMessages, ...formMessages, ...(bar?.messages ?? [])]} />
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex items-center gap-1.5">
-          <TipButton
-            label={running ? t('Pause timer') : t('Start timer')}
-            variant={running ? 'default' : 'outline'}
-            onClick={form.toggleTimer}
-          >
-            {running ? <Pause /> : <Play />}
-          </TipButton>
-          <TimerDisplay draft={draft} />
-          {draft.waitingSec > 0 && (
-            <span
-              title={t('Waiting time you chose to count')}
-              className="text-xs text-muted-foreground"
-            >
-              {t('Waiting')} {formatClock(draft.waitingSec)}
-            </span>
-          )}
-          {(draft.elapsedSec > 0 || draft.waitingSec > 0 || running) && (
-            <TipButton
-              label={t('Reset timer')}
-              variant="ghost"
-              className="size-7"
-              onClick={form.resetTimer}
-            >
-              <RotateCcw className="size-3.5" />
-            </TipButton>
-          )}
+      {phone ? (
+        <>
           <SaveState form={form} rc={rc} />
-        </div>
-        <ResultButtons
-          variant="bar"
-          value={draft.status === 'untested' ? null : draft.status}
-          onChange={form.setStatus}
-          suggested={suggested && suggested !== draft.status ? suggested : null}
-          required={form.needsResult}
-          statuses={RESULT_BAR_ORDER.filter(isExecuted)}
-        />
-        <div className="ml-auto flex items-center gap-2">
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="outline" aria-label={t('More result actions')}>
-                <Ellipsis />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" side="top">
-              <DropdownMenuItem disabled={!dirty} onSelect={form.discard}>
-                <RotateCcw />
-
-                {t('Discard changes')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={rc.status === 'untested' && !rc.actualResult && !rc.resultRemark}
-                onSelect={form.resetResult}
+          <PhoneResults
+            statuses={statuses}
+            value={value}
+            suggested={offeredButton}
+            required={form.needsResult}
+            onChange={form.setStatus}
+          />
+          <div className="flex min-w-0 items-center gap-1.5 [&>button:last-child]:min-w-0 [&>button:last-child]:flex-1 [&>button:last-child]:whitespace-normal [&>button:last-child_kbd]:hidden">
+            {timer}
+            {moreMenu}
+            {saveButtons}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex items-center gap-1.5">
+            {timer}
+            {timed && (
+              <TipButton
+                label={t('Reset timer')}
+                variant="ghost"
+                className="size-7"
+                onClick={form.resetTimer}
               >
-                {t('Reset to untested…')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button
-            variant="outline"
-            onClick={() => form.save(false)}
-            loading={saving}
-            disabled={!dirty && effective === 'untested'}
-          >
-            {t('Save')}
-          </Button>
-          <Button
-            onClick={() => form.save(true)}
-            disabled={saving && !dirty}
-            title={`${t('Save and go to the next case (Enter)')}${effective === 'untested' ? '' : ` — ${RESULT_LABELS[effective]}`}`}
-          >
-            {offered
-              ? t('Save as {status} and next', { status: RESULT_LABELS[offered] })
-              : t('Save & next')}
-            <kbd
-              aria-hidden={!offered}
-              className="rounded border border-primary-foreground/50 px-1 font-mono text-[11px]"
-            >
-              Enter
-            </kbd>
-            <ArrowRight />
-          </Button>
+                <RotateCcw className="size-3.5" />
+              </TipButton>
+            )}
+            <SaveState form={form} rc={rc} />
+          </div>
+          <ResultButtons
+            variant="bar"
+            value={value}
+            onChange={form.setStatus}
+            suggested={offeredButton}
+            required={form.needsResult}
+            statuses={statuses}
+          />
+          <div className="ml-auto flex items-center gap-2">
+            {moreMenu}
+            {saveButtons}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

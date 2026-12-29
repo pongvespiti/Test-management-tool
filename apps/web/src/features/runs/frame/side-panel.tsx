@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { IconButton } from '@/components/common/icon-button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -27,6 +29,7 @@ export function SidePanel({
   defects,
   className,
   hidden = false,
+  onClose,
 }: {
   tab: SideTab;
   onTab: (tab: SideTab) => void;
@@ -39,6 +42,8 @@ export function SidePanel({
   className?: string;
   /** Folded away (focus view, phone): stays mounted, takes no key and no pointer. */
   hidden?: boolean;
+  /** Set when the panel lies over the case (phone). */
+  onClose?: () => void;
 }) {
   const t = useT();
   const panels = { unit, time, defects };
@@ -81,6 +86,11 @@ export function SidePanel({
         <TabsTrigger value="defects" className={TRIGGER}>
           {t('Defects')} {defectCount ?? ''}
         </TabsTrigger>
+        {onClose && (
+          <IconButton label={t('Close panel')} className="ml-auto" onClick={onClose}>
+            <X />
+          </IconButton>
+        )}
       </TabsList>
       <div className="relative min-h-0 flex-1">
         <TabsContent

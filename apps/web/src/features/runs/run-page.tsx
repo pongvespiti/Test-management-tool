@@ -40,7 +40,8 @@ import { RunPageForms } from './run-page-forms';
 import { DraftStore, draftsKey, oldDraftsKey, useDraftIds } from './drafts';
 import { useRunKeys } from './use-run-keys';
 import { FocusHead } from './frame/focus-head';
-import { WIDE_QUERY } from './frame/screens';
+import { PhoneHead } from './frame/phone-head';
+import { PHONE_QUERY, WIDE_QUERY } from './frame/screens';
 import { useCoverApp } from './frame/use-cover-app';
 import { isTextEntry } from '../collab/dom';
 import { RunBulkBar } from './run-bulk-bar';
@@ -187,6 +188,11 @@ function RunExecution({
   const idleMinutes = options.data?.timer.idleMinutes ?? 0;
   const draftIds = useDraftIds(store);
   const inline = useMediaQuery(WIDE_QUERY);
+  const phone = useMediaQuery(PHONE_QUERY);
+  /** The case stands in the page frame (wide, phone); between them it is a drawer. */
+  const docked = inline || phone;
+  /** Phone: the case list lies over the case. */
+  const [listOpen, setListOpen] = useState(false);
   const focus = inline && url.focus;
   /** The case list folded away in the focus view. */
   const [listHidden, setListHidden] = useState(false);
@@ -289,9 +295,11 @@ function RunExecution({
     () => setSelection({ key: filtersKey, ids: NO_IDS }),
     [filtersKey],
   );
-  const listSelection: ListSelection | undefined = canBulk
-    ? { ids: selected, toggle: toggleSelect, setMany, allIds: navOrder }
-    : undefined;
+  // Many cases at once is work for a computer.
+  const listSelection: ListSelection | undefined =
+    canBulk && !phone
+      ? { ids: selected, toggle: toggleSelect, setMany, allIds: navOrder }
+      : undefined;
 
   // ------------------------------------------------------------------ navigation
   // The URL (`?case=`) updates a render later; quick key repeats continue from the intended case.
@@ -377,14 +385,14 @@ function RunExecution({
   // First visit on a wide screen: open the first untested case.
   const autoSelected = useRef(false);
   useEffect(() => {
-    if (autoSelected.current || !inline || url.caseId !== null || !casesQ.data) return;
+    if (autoSelected.current || !docked || url.caseId !== null || !casesQ.data) return;
     autoSelected.current = true;
     const first = navOrder.find((id) => casesById.get(id)?.status === 'untested') ?? navOrder[0];
     if (first !== undefined) {
       currentRef.current = first;
       update({ caseId: first });
     }
-  }, [inline, url.caseId, casesQ.data, navOrder, casesById, update]);
+  }, [docked, url.caseId, casesQ.data, navOrder, casesById, update]);
 
   // Drafts restored from an earlier visit: drop those of removed cases or already saved values.
   const pruned = useRef(false);
@@ -484,6 +492,7 @@ function RunExecution({
   const openCase = useCallback(
     (id: number) => {
       setEditingCase(true);
+      setListOpen(false);
       select(id, 'nearest');
     },
     [select],
@@ -539,7 +548,7 @@ function RunExecution({
       canDefects={can('writeDefects')}
       canComment={can('comment')}
       onNext={onNext}
-      onClose={inline ? undefined : closeCase}
+      onClose={docked ? undefined : closeCase}
       formRef={attachForm}
       getDraft={getDraft}
     />
@@ -571,7 +580,7 @@ function RunExecution({
         title={t('No cases in this run')}
         description={t("Add cases from the suite's library to start testing.")}
         action={
-          canWrite ? (
+          canWrite && !phone ? (
             <Button onClick={() => setDialog('add')}>
               <ListPlus />
 
@@ -625,8 +634,10 @@ function RunExecution({
       data-run-bar
       className={cn(
         'min-w-0 border border-border bg-card px-3 py-2 empty:hidden',
-        inline || url.caseId === null ? 'rounded-xl shadow-xs' : 'border-x-0 border-b-0',
-        !inline && url.caseId === null && 'sticky bottom-0 z-[3]',
+        !phone && (inline || url.caseId === null)
+          ? 'rounded-xl shadow-xs'
+          : 'border-x-0 border-b-0',
+        !docked && url.caseId === null && 'sticky bottom-0 z-[3]',
       )}
     >
       {!panelHasBar && (
@@ -652,7 +663,7 @@ function RunExecution({
         }
       : null;
   const positionRow = position && <PositionRow {...position} />;
-  const folded = focus && listHidden && tab === 'cases';
+  const folded = phone ? !listOpen && tab === 'cases' : focus && listHidden && tab === 'cases';
 
   const casePane = (
     <>
@@ -714,6 +725,7 @@ function RunExecution({
           data-run-frame
           style={{ '--run-min-work': MIN_WORK } as CSSProperties}
           data-run-focus={focus || undefined}
+          data-run-phone={phone || undefined}
           className={
             inline
               ? cn(
@@ -721,11 +733,22 @@ function RunExecution({
                   // The focus view lies over the app's header and menu, under dialogs and menus.
                   focus ? 'top-0 z-[45]' : 'top-[61px] z-[1] lg:left-60',
                 )
-              : 'flex flex-col gap-3'
+              : phone
+                ? 'fixed inset-x-0 top-[61px] bottom-0 z-[1] grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-background'
+                : 'flex flex-col gap-3'
           }
         >
           <div className="flex min-w-0 flex-col gap-2">
-            {focus ? (
+            {phone ? (
+              <PhoneHead
+                run={run}
+                tab={tab}
+                onTab={changeTab}
+                onList={() => setListOpen(true)}
+                onRerun={canWrite ? () => setDialog('rerun') : undefined}
+                onDuplicate={canWrite ? () => setDialog('duplicate') : undefined}
+              />
+            ) : focus ? (
               <FocusHead
                 run={run}
                 position={position}
@@ -771,16 +794,18 @@ function RunExecution({
                 </Button>
               </p>
             )}
-            <RunStrip
-              run={run}
-              statusFilter={filters.status}
-              onStatusFilter={(status) => {
-                changeTab('cases', () => update({ status }));
-              }}
-              tab={tab}
-              onTab={changeTab}
-              variant={focus ? 'focus' : 'normal'}
-            />
+            {!phone && (
+              <RunStrip
+                run={run}
+                statusFilter={filters.status}
+                onStatusFilter={(status) => {
+                  changeTab('cases', () => update({ status }));
+                }}
+                tab={tab}
+                onTab={changeTab}
+                variant={focus ? 'focus' : 'normal'}
+              />
+            )}
           </div>
 
           <div
@@ -791,14 +816,21 @@ function RunExecution({
               'grid min-h-0 grid-cols-[minmax(0,1fr)]',
               inline
                 ? 'grid-cols-[minmax(0,var(--run-list-fr,1fr))_var(--run-handle)_minmax(0,var(--run-case-fr,1fr))] grid-rows-[minmax(0,1fr)]'
-                : 'h-[70vh]',
-              folded && 'grid-cols-[0px_0px_minmax(0,1fr)]',
+                : phone
+                  ? 'grid-rows-[minmax(0,1fr)]'
+                  : 'h-[70vh]',
+              focus && folded && 'grid-cols-[0px_0px_minmax(0,1fr)]',
             )}
           >
             <SidePanel
               tab={tab}
               onTab={changeTab}
               hidden={folded}
+              // Phone: over the whole page under the app's header.
+              className={
+                phone ? 'fixed inset-x-0 top-[61px] bottom-0 z-[46] rounded-none' : undefined
+              }
+              onClose={phone ? () => changeTab('cases', () => setListOpen(false)) : undefined}
               caseCount={cases.length}
               defectCount={defects?.total}
               cases={
@@ -814,7 +846,7 @@ function RunExecution({
                   run={run}
                   canChangeUnit={canExecute}
                   onRerun={canWrite ? () => setDialog('rerun') : undefined}
-                  onEdit={canWrite ? () => setDialog('edit') : undefined}
+                  onEdit={canWrite && !phone ? () => setDialog('edit') : undefined}
                   dirtyRef={unitDirty}
                 />
               }
@@ -847,15 +879,20 @@ function RunExecution({
               />
             )}
 
-            {inline && (
-              <div className="flex min-h-0 min-w-0 flex-col overflow-clip rounded-xl border bg-card">
+            {docked && (
+              <div
+                className={cn(
+                  'flex min-h-0 min-w-0 flex-col overflow-clip bg-card',
+                  !phone && 'rounded-xl border',
+                )}
+              >
                 {!focus && positionRow}
                 {/* Keyed by the case: a new case starts scrolled to the top. */}
                 <section
                   key={url.caseId ?? 'none'}
                   aria-label={t('Selected case')}
                   data-run-panel
-                  className="@container/case relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5"
+                  className="@container/case relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5 max-md:px-3"
                 >
                   {detail}
                 </section>
@@ -863,10 +900,10 @@ function RunExecution({
             )}
           </div>
 
-          {(inline || url.caseId === null) && bar}
+          {(docked || url.caseId === null) && bar}
         </div>
 
-        {!inline && (
+        {!docked && (
           <Sheet open={url.caseId !== null} onOpenChange={(o) => !o && closeCase()}>
             <SheetContent
               side="right"

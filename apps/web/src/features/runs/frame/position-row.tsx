@@ -29,11 +29,18 @@ export function PositionRow({
 }) {
   const t = useT();
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', !bare && 'border-b px-3 py-1.5')}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-2',
+        !bare && 'border-b px-3 py-1.5 max-md:justify-between',
+      )}
+    >
       <Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={onPrevious}>
         <ChevronLeft />
-        {t('Previous case')}
-        <Kbd aria-hidden>K</Kbd>
+        <span className="max-md:sr-only">{t('Previous case')}</span>
+        <Kbd aria-hidden className="max-md:hidden">
+          K
+        </Kbd>
       </Button>
       {index >= 0 && (
         <span className="text-sm font-semibold">
@@ -47,14 +54,18 @@ export function PositionRow({
         disabled={index === count - 1}
         onClick={onNext}
       >
-        {t('Next case')}
+        <span className="max-md:sr-only">{t('Next case')}</span>
         <ChevronRight />
-        <Kbd aria-hidden>J</Kbd>
+        <Kbd aria-hidden className="max-md:hidden">
+          J
+        </Kbd>
       </Button>
       <Button type="button" variant="secondary" size="sm" onClick={onNextUntested}>
         {t('Next untested')}
         <SkipForward />
-        <Kbd aria-hidden>U</Kbd>
+        <Kbd aria-hidden className="max-md:hidden">
+          U
+        </Kbd>
       </Button>
     </div>
   );

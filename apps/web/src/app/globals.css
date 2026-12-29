@@ -121,6 +121,21 @@
   }
 }
 
+/* The run page on a phone: every target is 40 px or more, also in its menus and popovers. */
+@media (max-width: 767px) {
+  body:has([data-run-phone])
+    :is(
+      [data-slot='button'],
+      button:not([role='checkbox'], [data-close-button]),
+      [role='menuitem'],
+      [role='tab'],
+      input:not([type='checkbox'], [type='file'], [type='radio'])
+    ) {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -28,7 +28,7 @@ export function StepResultButtons({
       role="group"
       aria-label={t('Result of step {stepNumber}', { stepNumber })}
       className={cn(
-        'inline-flex flex-nowrap gap-0.5 rounded-lg border bg-card p-0.5',
+        'inline-flex flex-nowrap gap-0.5 rounded-lg border bg-card p-0.5 max-md:grid max-md:w-full max-md:grid-cols-3',
         muted && 'border-dashed',
       )}
     >
@@ -46,12 +46,15 @@ export function StepResultButtons({
             className={cn(
               'inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-1.5 text-[13px] font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
               selected ? `${tone.tint} ${tone.text} border-current` : `${tone.text} hover:bg-muted`,
+              'max-md:h-12 max-md:justify-center max-md:text-sm',
             )}
           >
             <Icon aria-hidden className="size-3.5" />
             {/* Narrow case panel: icon and key only; the name stays for screen readers. */}
-            <span className="sr-only @[40rem]:not-sr-only">{RESULT_LABELS[s]}</span>
-            <Kbd aria-hidden className="h-4 min-w-4 text-[11px]">
+            <span className="sr-only max-md:not-sr-only @[40rem]:not-sr-only">
+              {RESULT_LABELS[s]}
+            </span>
+            <Kbd aria-hidden className="h-4 min-w-4 text-[11px] max-md:hidden">
               {KEY_OF[s]}
             </Kbd>
           </button>

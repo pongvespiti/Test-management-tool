@@ -37,4 +37,9 @@ export const TH_RUN_FRAME: Readonly<Record<string, string>> = {
   'Show case list': 'แสดงรายการเคส',
   'Hide case list': 'ซ่อนรายการเคส',
   'View all {count} values': 'ดูทั้ง {count} ค่า',
+  'Case list': 'รายการเคส',
+  'Close panel': 'ปิดแผง',
+  'Other results': 'ผลอื่น',
+  'Editing the run, a result for many cases, Add cases and JUnit upload are done on a computer.':
+    'การแก้ไขรอบการทดสอบ ใส่ผลหลายเคส เพิ่มเคส และอัปโหลด JUnit ทำบนคอมพิวเตอร์',
 };

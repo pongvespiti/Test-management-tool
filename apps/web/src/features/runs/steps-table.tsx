@@ -111,7 +111,7 @@ function StatusLine({
             >
               <Undo2 aria-hidden className="size-4" />
               {t('Undo')}
-              <span aria-hidden className="inline-flex gap-1">
+              <span aria-hidden className="inline-flex gap-1 max-md:hidden">
                 <Kbd>Ctrl</Kbd>
                 <Kbd>Z</Kbd>
               </span>
@@ -126,7 +126,7 @@ function StatusLine({
 function KeyHints({ editable }: { editable: boolean }) {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground max-md:hidden">
       {editable ? (
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1">
@@ -223,7 +223,7 @@ export function StepsTable({
               >
                 <CheckCheck aria-hidden />
                 {t('Mark all OK')}
-                <span aria-hidden className="hidden gap-1 @[40rem]:inline-flex">
+                <span aria-hidden className="hidden gap-1 @[40rem]:inline-flex max-md:hidden">
                   <Kbd>Shift</Kbd>
                   <Kbd>1</Kbd>
                 </span>
@@ -232,8 +232,11 @@ export function StepsTable({
           <Legend />
         </div>
       </div>
-      <table aria-label={t('Steps')} className="w-full table-auto border-collapse text-left">
-        <thead>
+      <table
+        aria-label={t('Steps')}
+        className="w-full table-auto border-collapse text-left max-md:block"
+      >
+        <thead className="max-md:sr-only">
           <tr className="bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             <th scope="col" className="w-10 px-1.5 py-2 text-center">
               #
@@ -249,7 +252,7 @@ export function StepsTable({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-md:block">
           {steps.map((s, i) => (
             <StepRow
               key={i}
