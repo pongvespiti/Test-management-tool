@@ -1,7 +1,7 @@
 /** What a hand-out must not do when the list, the view or the answers change around it. */
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { TeamAssignRunsInput } from '@tmt/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { apiError, openUrl, urlParams } from '@/features/cases/test-utils';
 import { pickOf } from './picks';
 import { TeamPage } from './team-page';
