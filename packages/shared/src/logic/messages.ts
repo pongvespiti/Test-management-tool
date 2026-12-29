@@ -25,6 +25,27 @@ export const MESSAGES = T({
     th: 'คุณได้รับมอบหมายรอบ {code} · {suite}',
   },
   run_assigned_plain: { en: 'Run {code} was given to you', th: 'คุณได้รับมอบหมายรอบ {code}' },
+  runs_given_many: {
+    en: '{n} runs were given to you',
+    th: 'คุณได้รับมอบหมาย {n} รอบการทดสอบ',
+  },
+  run_moved_plain: {
+    en: 'Run {code} was given to somebody else',
+    th: 'รอบ {code} ถูกมอบหมายให้คนอื่นแล้ว',
+  },
+  runs_moved_many: {
+    en: '{n} of your runs were given to somebody else',
+    th: 'รอบการทดสอบของคุณ {n} รอบถูกมอบหมายให้คนอื่นแล้ว',
+  },
+  run_taken_back_plain: { en: 'Run {code} was taken back', th: 'รอบ {code} ถูกเรียกคืน' },
+  runs_taken_back_many: {
+    en: '{n} of your runs were taken back',
+    th: 'รอบการทดสอบของคุณ {n} รอบถูกเรียกคืน',
+  },
+  runs_removed_many: {
+    en: '{n} runs are no longer yours',
+    th: 'มี {n} รอบการทดสอบที่ไม่ใช่ของคุณแล้ว',
+  },
   run_handed_back: {
     en: '{actor} handed back run {code} · {suite}',
     th: '{actor} ส่งคืนรอบการทดสอบ {code} · {suite}',

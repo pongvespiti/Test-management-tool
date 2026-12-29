@@ -42,3 +42,8 @@ export function earliest(dates: ReadonlyArray<string | null>): string | null {
   const set = dates.filter((d): d is string => d !== null).toSorted();
   return set[0] ?? null;
 }
+
+/** The topic a sub topic is listed under: the suite's topic, or the suite name when it has none. */
+export function topicOf(suite: { name: string; topic: string | null }): string {
+  return suite.topic?.trim() || suite.name;
+}

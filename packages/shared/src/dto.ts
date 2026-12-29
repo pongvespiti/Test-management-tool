@@ -2869,6 +2869,8 @@ export interface OptionsDTO {
     listPageSizes: number[];
     listDefaultPageSize: number;
   };
+  /** Team page: the most runs one assignment request takes (larger choices are sent in parts). */
+  team: { assignMaxRuns: number };
   /** How often the web asks for new notifications. */
   notificationPollSeconds: number;
   /** How often a result that could not be saved is sent again. */

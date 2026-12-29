@@ -30,6 +30,9 @@ described in `.env.example`.
 `RESULT_UNDO_SECONDS` (default 10, 3–60, 0 = off) sets how long the "Undo" button is offered after a
 result was saved; the web reads it from `GET /options`. The server itself accepts an undo at any age.
 
+`TEAM_ASSIGN_MAX_RUNS` (default 200, 1–500) is the most runs one assignment request of the Team page
+takes; the web reads it from `GET /options` and sends a larger choice in parts.
+
 Services: `db` (PostgreSQL 16) → `migrate` (one-shot `prisma migrate deploy`) → `api` → `web`.
 Data lives in the volumes `db-data` (database) and `tmt-data` (uploads, templates, generated
 secret). Web is published on `WEB_PORT` (default 3000). The API is published on

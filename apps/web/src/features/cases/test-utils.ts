@@ -109,6 +109,7 @@ export const testOptions = (): OptionsDTO => ({
   notificationPollSeconds: 60,
   resultRetrySeconds: 15,
   resultUndoSeconds: 10,
+  team: { assignMaxRuns: 200 },
   timer: { idleMinutes: 0, entryKinds: [...TIME_ENTRY_KINDS] },
   publicUrl: null,
   tokenExpiry: { days: [30, 90, 365], defaultDays: 90 },

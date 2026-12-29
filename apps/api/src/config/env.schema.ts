@@ -1,4 +1,4 @@
-import { MAX_API_TOKEN_DAYS, MAX_PAGE_SIZE } from '@tmt/shared';
+import { MAX_API_TOKEN_DAYS, MAX_PAGE_SIZE, TEAM_ASSIGN_HARD_MAX } from '@tmt/shared';
 import { z } from 'zod';
 
 const boolish = z
@@ -129,6 +129,8 @@ export const envSchema = z
     /** "Rows per page" choices of the big lists and the one used by default (must be in the list). */
     LIST_PAGE_SIZES: optional(rowCounts(MAX_PAGE_SIZE)).transform((v) => v ?? [25, 50, 100]),
     LIST_DEFAULT_PAGE_SIZE: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(25),
+    /** Most runs one assignment request of the Team page takes. */
+    TEAM_ASSIGN_MAX_RUNS: z.coerce.number().int().min(1).max(TEAM_ASSIGN_HARD_MAX).default(200),
     REMINDER_SWEEP_MINUTES: z.coerce.number().int().min(0).max(1440).default(15),
     /** Minutes without activity before the case timer pauses by itself (0 = never). */
     TIMER_IDLE_MINUTES: z.coerce.number().int().min(0).max(240).default(10),

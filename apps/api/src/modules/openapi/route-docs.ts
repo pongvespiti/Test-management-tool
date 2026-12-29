@@ -936,6 +936,45 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'RunUnitCheckDTO',
   },
+  'GET /api/v1/projects/{projectId}/team/topics': {
+    tag: 'Runs',
+    summary: 'Team page: topics and sub topics with their numbers, without the runs',
+    notes:
+      '`release` = active (default; all when no release is active), all, none or a release id. Filters: view (all, noTester, overdue, unfinished), person, topic, suiteId, state, buildId, dueBefore, noDue, q.',
+    success: 200,
+    response: 'TeamTopicsDTO',
+  },
+  'GET /api/v1/projects/{projectId}/team/runs': {
+    tag: 'Runs',
+    summary: 'Team page: the matching runs, one page',
+    notes:
+      '`release` = active (default; all when no release is active), all, none or a release id. Filters: view (all, noTester, overdue, unfinished), person, topic, suiteId, state, buildId, dueBefore, noDue, q. `sort` = group or due; `pageSize` is one of the list page sizes.',
+    success: 200,
+    response: 'TeamRunsDTO',
+  },
+  'GET /api/v1/projects/{projectId}/team/load': {
+    tag: 'Runs',
+    summary: 'Team page: load per person, the runs without a tester and the total',
+    notes:
+      '`release` = active (default; all when no release is active), all, none or a release id. ',
+    success: 200,
+    response: 'TeamLoadDTO',
+  },
+  'GET /api/v1/projects/{projectId}/team/selection': {
+    tag: 'Runs',
+    summary: 'Team page: every matching run that can be handed out (never paged)',
+    notes:
+      '`release` = active (default; all when no release is active), all, none or a release id. Filters: view (all, noTester, overdue, unfinished), person, topic, suiteId, state, buildId, dueBefore, noDue, q.',
+    success: 200,
+    response: 'TeamSelectionDTO',
+  },
+  'POST /api/v1/projects/{projectId}/team/assign-runs': {
+    tag: 'Runs',
+    summary: 'Team page: give several runs to people, or take them back',
+    notes: 'Answers per run; `undo` puts back what was there. At most `team.assignMaxRuns` runs.',
+    success: 200,
+    response: 'TeamAssignRunsDTO',
+  },
   'GET /api/v1/projects/{projectId}/topics': {
     tag: 'Runs',
     summary: 'Progress by topic and suite of a release (whole team or one person)',

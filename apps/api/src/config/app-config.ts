@@ -39,6 +39,7 @@ export class AppConfig {
   readonly resultUndoSeconds!: number;
   readonly listPageSizes!: number[];
   readonly listDefaultPageSize!: number;
+  readonly teamAssignMaxRuns!: number;
   readonly reminderSweepMinutes!: number;
   readonly timerIdleMinutes!: number;
   readonly dateYearsAhead!: number;
@@ -97,6 +98,7 @@ export class AppConfig {
       resultUndoSeconds: e.RESULT_UNDO_SECONDS,
       listPageSizes: e.LIST_PAGE_SIZES,
       listDefaultPageSize: e.LIST_DEFAULT_PAGE_SIZE,
+      teamAssignMaxRuns: e.TEAM_ASSIGN_MAX_RUNS,
       reminderSweepMinutes: e.REMINDER_SWEEP_MINUTES,
       timerIdleMinutes: e.TIMER_IDLE_MINUTES,
       dateYearsAhead: e.DATE_YEARS_AHEAD,

@@ -1,4 +1,3 @@
-import { textMessage } from '@tmt/shared';
 import { Injectable } from '@nestjs/common';
 import {
   can,
@@ -17,25 +16,19 @@ import {
   type TopicsQuery,
   type TopicSuiteDTO,
 } from '@tmt/shared';
-import { forbidden } from '../../common/errors/app.exception.js';
+import { forbidden, notFound } from '../../common/errors/app.exception.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { loadProjectPerson } from '../../common/users/project-person.js';
-import { dateOnly, loadUserRefs, parseDateOnly, toUserRef } from '../../common/users/user-refs.js';
+import { dateOnly, loadUserRefs, toUserRef } from '../../common/users/user-refs.js';
 import { AppConfig } from '../../config/app-config.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
-import { ActivityService } from '../activity/activity.service.js';
 import { pickRelease } from '../dashboard/dashboard.service.js';
-import {
-  assertPlanEditable,
-  getRunInProject,
-  lockEditablePlan,
-} from '../execution/execution.queries.js';
-import { assertAssignee } from '../execution/assignees.js';
+import { assertPlanEditable, getRunInProject } from '../execution/execution.queries.js';
+import { TeamAssignService } from '../team/team-assign.service.js';
 import { localDate } from '../reports/report-dates.js';
 import { planScopeSql } from '../reports/reports.service.js';
 import { loadOpenRuns } from '../reports/run-load.js';
-import { earliest, stateOf, sumsOf } from './topics.compute.js';
-import { notifyUsers } from '../notifications/notify.js';
+import { earliest, stateOf, sumsOf, topicOf } from './topics.compute.js';
 
 interface RunAggregate {
   counts: StatusCounts;
@@ -50,7 +43,7 @@ export class TopicsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
-    private readonly activity: ActivityService,
+    private readonly assignments: TeamAssignService,
   ) {}
 
   async get(
@@ -203,102 +196,13 @@ export class TopicsService {
     me: AuthUser,
     input: AssignRunInput,
   ): Promise<AssignRunResultDTO> {
-    const db = this.prisma.db;
-    const { run, plan } = await getRunInProject(db, ctx.id, input.runId);
+    const { plan } = await getRunInProject(this.prisma.db, ctx.id, input.runId);
     assertPlanEditable(plan);
-    const updated = await db.$transaction(async (tx) => {
-      await lockEditablePlan(tx, plan.id);
-      const current = await tx.testRun.findUniqueOrThrow({
-        where: { id: run.id },
-        select: { testerId: true, dueDate: true },
-      });
-      // The run stays with whom it is (also a former member) or with nobody: only the date can change.
-      if (current.testerId === input.testerId) {
-        return this.changeDueDate(tx, ctx, me, { run, plan, current, dueDate: input.dueDate });
-      }
-      if (input.testerId !== null) await assertAssignee(tx, ctx.id, input.testerId);
-      const person =
-        input.testerId === null
-          ? null
-          : await tx.user.findUnique({
-              where: { id: input.testerId },
-              select: { displayName: true },
-            });
-      const r = await tx.testRun.update({
-        where: { id: run.id },
-        data: {
-          testerId: input.testerId,
-          ...(input.dueDate !== undefined && { dueDate: parseDateOnly(input.dueDate) }),
-        },
-        select: { testerId: true, dueDate: true },
-      });
-      await this.activity.log(tx, {
-        projectId: ctx.id,
-        userId: me.id,
-        entityType: 'run',
-        entityId: run.id,
-        action: 'assigned',
-        summary:
-          person === null
-            ? `Took run ${run.code} in ${plan.docNo} away from its tester`
-            : `Gave run ${run.code} in ${plan.docNo} to ${person.displayName}`,
-        data: { testerId: input.testerId },
-      });
-      if (input.testerId !== null) {
-        await notifyUsers(
-          tx,
-          [
-            {
-              userId: input.testerId,
-              projectId: ctx.id,
-              kind: 'assigned',
-              message: {
-                title: { key: 'run_assigned_plain', vars: { code: run.code } },
-                body: textMessage(plan.docNo),
-              },
-              link: `/projects/${ctx.id}/runs/${run.id}`,
-            },
-          ],
-          me.id,
-        );
-      }
-      return r;
-    });
-    return { runId: run.id, testerId: updated.testerId, dueDate: dateOnly(updated.dueDate) };
-  }
-
-  /** New due date of a run (undefined = none sent); without a change nothing is saved or logged. */
-  private async changeDueDate(
-    tx: Db,
-    ctx: ProjectContext,
-    me: AuthUser,
-    {
-      run,
-      plan,
-      current,
-      dueDate,
-    }: {
-      run: { id: number; code: string };
-      plan: { docNo: string };
-      current: { testerId: number | null; dueDate: Date | null };
-      dueDate: AssignRunInput['dueDate'];
-    },
-  ): Promise<{ testerId: number | null; dueDate: Date | null }> {
-    if (dueDate === undefined || dueDate === dateOnly(current.dueDate)) return current;
-    const updated = await tx.testRun.update({
-      where: { id: run.id },
-      data: { dueDate: parseDateOnly(dueDate) },
-      select: { testerId: true, dueDate: true },
-    });
-    await this.activity.log(tx, {
-      projectId: ctx.id,
-      userId: me.id,
-      entityType: 'run',
-      entityId: run.id,
-      action: 'updated',
-      summary: `Changed the due date of run ${run.code} in ${plan.docNo}`,
-    });
-    return updated;
+    const [result] = await this.assignments.assign(ctx, me, [input], { checkDone: false });
+    if (result!.outcome === 'not_found') throw notFound('Test run', 'RUN_NOT_FOUND');
+    // The plan was completed between the first look and the lock.
+    if (result!.outcome === 'plan_locked') assertPlanEditable({ ...plan, status: 'completed' });
+    return { runId: result!.runId, testerId: result!.testerId, dueDate: result!.dueDate };
   }
 }
 
@@ -328,8 +232,4 @@ async function loadAggregates(
     aggregates.set(row.runId, agg);
   }
   return aggregates;
-}
-
-function topicOf(suite: { name: string; topic: string | null }): string {
-  return suite.topic?.trim() || suite.name;
 }

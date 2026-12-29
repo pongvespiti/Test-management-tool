@@ -86,6 +86,7 @@ export class OptionsService {
         listPageSizes: [...this.config.listPageSizes],
         listDefaultPageSize: this.config.listDefaultPageSize,
       },
+      team: { assignMaxRuns: this.config.teamAssignMaxRuns },
       notificationPollSeconds: this.config.notificationPollSeconds,
       resultRetrySeconds: this.config.resultRetrySeconds,
       resultUndoSeconds: this.config.resultUndoSeconds,

@@ -8,6 +8,8 @@ export * from './schemas/library';
 export * from './schemas/case-sets';
 export * from './schemas/defect-teams';
 export * from './schemas/execution';
+export * from './schemas/team';
+export * from './dto-team';
 export * from './schemas/time-entries';
 export * from './schemas/summary';
 export * from './schemas/release-summary';

@@ -31,6 +31,7 @@ import { StandsModule } from './modules/stands/stands.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { MyWorkModule } from './modules/my-work/my-work.module.js';
 import { DimensionsModule } from './modules/dimensions/dimensions.module.js';
+import { TeamModule } from './modules/team/team.module.js';
 import { TopicsModule } from './modules/topics/topics.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { RequirementsModule } from './modules/requirements/requirements.module.js';
@@ -63,6 +64,7 @@ const FEATURE_MODULES = [
   StandsModule,
   CatalogModule,
   NotificationsModule,
+  TeamModule,
   TopicsModule,
   DimensionsModule,
   RequirementsModule,
