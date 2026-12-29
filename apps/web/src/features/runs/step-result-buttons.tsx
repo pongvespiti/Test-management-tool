@@ -51,7 +51,7 @@ export function StepResultButtons({
           >
             <Icon aria-hidden className="size-3.5" />
             {/* Narrow case panel: icon and key only; the name stays for screen readers. */}
-            <span className="sr-only max-md:not-sr-only @[40rem]:not-sr-only">
+            <span className="sr-only max-md:not-sr-only max-md:whitespace-nowrap @[40rem]:not-sr-only @[40rem]:whitespace-nowrap">
               {RESULT_LABELS[s]}
             </span>
             <Kbd aria-hidden className="h-4 min-w-4 text-[11px] max-md:hidden">

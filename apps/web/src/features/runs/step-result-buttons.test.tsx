@@ -16,4 +16,13 @@ describe('StepResultButtons', () => {
     expect(screen.getByRole('button', { name: /NG/ })).toHaveClass('text-destructive');
     expect(screen.getByRole('button', { name: /Blocked/ })).toHaveClass('text-warning');
   });
+
+  it('keeps a result name on one line where the name is shown', () => {
+    render(<StepResultButtons stepNumber={1} value="untested" muted={false} onPick={jest.fn()} />);
+    // `not-sr-only` resets white-space, so each shown state sets it again.
+    expect(screen.getByText('Blocked')).toHaveClass(
+      'max-md:whitespace-nowrap',
+      '@[40rem]:whitespace-nowrap',
+    );
+  });
 });

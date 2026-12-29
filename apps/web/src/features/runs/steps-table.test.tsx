@@ -133,6 +133,13 @@ describe('Steps table (normal case panel)', () => {
     expect(urlParams().case).toBe('105');
   });
 
+  it('lets the step count wrap under the title on a narrow panel', async () => {
+    openCase(stepCase());
+    // The card clips its overflow, so a header that cannot wrap cuts the text off.
+    const count = await screen.findByText('0 of 3 steps judged');
+    expect(count.parentElement).toHaveClass('flex-wrap');
+  });
+
   it('reopens a judged step with Change', async () => {
     const { user } = openCase(stepCase());
     await screen.findByRole('heading', { name: 'Steps (3)' });

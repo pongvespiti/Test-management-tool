@@ -197,7 +197,7 @@ export function StepsTable({
       className="@container overflow-hidden rounded-xl border bg-card shadow-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="shrink-0 text-base font-bold whitespace-nowrap">
             {t('Steps')} ({steps.length})
           </h3>
