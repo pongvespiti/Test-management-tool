@@ -354,8 +354,12 @@ function RunExecution({
 
   const onNext = () => {
     setEditingCase(false);
+    // The next row of the list, passing over results that still wait to be saved.
     const step = () => {
-      if (!move(1)) notifyInfo('That was the last case in the list.');
+      const at = currentRef.current === null ? -1 : (fullPos.get(currentRef.current) ?? -1);
+      const target = navOrder.find((id) => (fullPos.get(id) ?? 0) > at && !unsent.has(id));
+      if (target === undefined) notifyInfo('That was the last case in the list.');
+      else select(target, 'nearest');
     };
     // A filter without the untested cases (a retest of NG or blocked ones) is walked row by row.
     if (filters.status.length > 0 && !filters.status.includes('untested')) return step();
@@ -429,18 +433,20 @@ function RunExecution({
     totalOf(run.counts) > 0 &&
     !queued;
   const judging = toJudge && !editingCase;
+  // Only going to another case brings the result keys back on a run that waits to be judged.
   const moveByHand = (delta: 1 | -1) => {
-    setEditingCase(true);
-    return move(delta);
+    const moved = move(delta);
+    if (moved) setEditingCase(true);
+    return moved;
+  };
+  const untestedByHand = () => {
+    if (toNextUntested()) setEditingCase(true);
   };
   const { formRef, attachForm } = useRunKeys({
     currentRef,
     canExecute: canExecute && !judging,
     move: moveByHand,
-    nextUntested: () => {
-      setEditingCase(true);
-      toNextUntested();
-    },
+    nextUntested: untestedByHand,
   });
 
   // ------------------------------------------------------------------ render
@@ -458,11 +464,12 @@ function RunExecution({
   const [tab, setTab] = useState<SideTab>('cases');
   /** The unit editor holds changes: leaving its tab asks first. */
   const unitDirty = useRef(false);
-  const changeTab = (next: SideTab) => {
-    if (next === tab) return;
+  const changeTab = (next: SideTab, then?: () => void) => {
+    if (next === tab) return then?.();
     const go = () => {
       unitDirty.current = false;
       setTab(next);
+      then?.();
     };
     if (tab === 'unit' && unitDirty.current) askToClose(go);
     else go();
@@ -624,10 +631,7 @@ function RunExecution({
       count={navOrder.length}
       onPrevious={() => moveByHand(-1)}
       onNext={() => moveByHand(1)}
-      onNextUntested={() => {
-        setEditingCase(true);
-        toNextUntested();
-      }}
+      onNextUntested={untestedByHand}
     />
   );
 
@@ -732,8 +736,7 @@ function RunExecution({
               run={run}
               statusFilter={filters.status}
               onStatusFilter={(status) => {
-                changeTab('cases');
-                update({ status });
+                changeTab('cases', () => update({ status }));
               }}
               tab={tab}
               onTab={changeTab}

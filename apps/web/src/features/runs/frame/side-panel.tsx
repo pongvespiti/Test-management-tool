@@ -43,7 +43,11 @@ export function SidePanel({
   // Opened from the strip: the focus follows, so the next key does not act on the case.
   useEffect(() => {
     const el = otherRef.current;
-    if (tab !== 'cases' && el && !el.contains(document.activeElement)) el.focus();
+    const focused = document.activeElement;
+    // Arrow keys along the tabs keep the focus on the tabs.
+    if (tab === 'cases' || !el || el.contains(focused) || focused?.closest('[role="tablist"]'))
+      return;
+    el.focus();
   }, [tab]);
 
   return (

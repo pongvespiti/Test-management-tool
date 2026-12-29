@@ -22,6 +22,7 @@ export const TH_RUN_FRAME: Readonly<Record<string, string>> = {
     'OK และ OK แบบมีเงื่อนไข จากเคสที่ตัดสินผลแล้ว',
   '+{count} more values': 'อีก {count} ค่า',
   '{time} left': 'เหลือ {time}',
+  '{count} differences': 'ต่างกัน {count}',
   'Run panel': 'แผงของรอบการทดสอบ',
   'No untested case in this filter · {count} more in the run':
     'ไม่มีเคสที่ยังไม่ทดสอบในตัวกรองนี้ · อีก {count} เคสในรอบ',

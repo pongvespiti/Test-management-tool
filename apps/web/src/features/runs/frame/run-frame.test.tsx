@@ -126,4 +126,29 @@ describe('a run with every case tested', () => {
     expect(within(bar()).getByRole('group', { name: 'Result' })).toBeInTheDocument();
     expect(screen.queryByText('Judge this run')).not.toBeInTheDocument();
   });
+
+  it('keeps the result keys off when U or J find no other case', async () => {
+    const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+      role: 'lead',
+      runDto: finished(),
+      handlers,
+    });
+    await screen.findByLabelText('Actual result');
+    // 102 is the last case of the list, and no case is left to test.
+    await user.keyboard('uj');
+    await user.keyboard('n{Enter}');
+    expect(screen.getByText('Judge this run')).toBeInTheDocument();
+    expect(api.calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
+  });
+
+  it('brings the result buttons back when the person types in a field of the case', async () => {
+    const { user } = renderRun('/projects/3/runs/7?case=101', {
+      role: 'lead',
+      runDto: finished(),
+      handlers,
+    });
+    await user.type(await screen.findByLabelText('Actual result'), 'Seen again');
+    expect(within(bar()).getByRole('group', { name: 'Result' })).toBeInTheDocument();
+    expect(screen.queryByText('Judge this run')).not.toBeInTheDocument();
+  });
 });

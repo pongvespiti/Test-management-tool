@@ -10,7 +10,7 @@ import {
   type ResultStatus,
   type RunDTO,
 } from '@tmt/shared';
-import { Bug, Clock, MonitorSmartphone } from 'lucide-react';
+import { Bug, Clock, MonitorSmartphone, TriangleAlert } from 'lucide-react';
 import { JudgementBadge } from '@/components/common/badges';
 import { MonoId } from '@/components/common/mono-id';
 import { StackedProgress } from '@/components/common/stacked-progress';
@@ -129,21 +129,30 @@ export function RunStrip({
             <>
               <MonoId className="text-sm">{unit.reading?.classCode ?? unit.class.code}</MonoId>
               <UnitLabelPill unit={unit} />
+              {unit.differences.length > 0 && (
+                <span className="inline-flex items-center gap-1 font-semibold text-warning">
+                  <TriangleAlert aria-hidden />
+                  {t('{count} differences', { count: unit.differences.length })}
+                </span>
+              )}
               <UnitPill state={unit.state} />
             </>
           )}
         </Button>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4">
-          {values.map((e, i) => (
-            <span
-              key={`${e.label}-${i}`}
-              title={`${e.label}: ${e.value || '—'}`}
-              className="max-w-[min(100%,30ch)] truncate text-sm leading-5"
-            >
-              <span className="text-muted-foreground">{e.label}</span>{' '}
-              <strong>{e.value || '—'}</strong>
-            </span>
-          ))}
+          {/* Two lines at most on a wide screen; every value is whole in the Unit tab. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 min-[1200px]:max-h-10 min-[1200px]:overflow-hidden">
+            {values.map((e, i) => (
+              <span
+                key={`${e.label}-${i}`}
+                title={`${e.label}: ${e.value || '—'}`}
+                className="max-w-[min(100%,30ch)] truncate text-sm leading-5"
+              >
+                <span className="text-muted-foreground">{e.label}</span>{' '}
+                <strong>{e.value || '—'}</strong>
+              </span>
+            ))}
+          </div>
           {more > 0 && (
             <Button
               type="button"

@@ -204,6 +204,12 @@ export function ResultSaveBar({
   const formMessages = useFormMessages(form);
   // The button names the result when it is the suggested one that would be saved.
   const offered = draft.status === 'untested' && effective !== 'untested' ? effective : null;
+  // Typing in a field of the case is changing it: the result buttons and keys come back.
+  const typing = !!bar?.judging && dirty;
+  const onEditCase = bar?.onEditCase;
+  useEffect(() => {
+    if (typing) onEditCase?.();
+  }, [typing, onEditCase]);
   if (run && bar?.judging && !dirty) {
     return (
       <div className="flex flex-col gap-2">
