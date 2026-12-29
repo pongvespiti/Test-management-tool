@@ -157,6 +157,12 @@ export const qk = {
     topic: string | null = null,
     suiteId: number | null = null,
   ) => ['topics', projectId, releaseId, userId, topic, suiteId] as const,
+  /** Everything of the Team page, to refresh it after a hand-out. */
+  team: (projectId: number) => ['team', projectId] as const,
+  teamTopics: (projectId: number, params: object) => ['team', projectId, 'topics', params] as const,
+  teamRuns: (projectId: number, params: object) => ['team', projectId, 'runs', params] as const,
+  teamLoad: (projectId: number, release: string | number | null) =>
+    ['team', projectId, 'load', release] as const,
   myWork: (projectId: number, range: string, date: string | null, userId: number | null = null) =>
     ['my-work', projectId, range, date, userId] as const,
 

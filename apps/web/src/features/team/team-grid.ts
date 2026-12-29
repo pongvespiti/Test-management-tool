@@ -1,0 +1,14 @@
+/**
+ * The columns of the list, by the width of the list itself (`@container`), so that topic, sub topic
+ * and run rows line up: stacked on a phone; name, tester, due, tested with the state under the last;
+ * the state in a column of its own when there is room.
+ */
+export const TEAM_GRID =
+  'flex flex-col gap-1.5 px-3 py-2 @xl:grid @xl:grid-cols-[minmax(0,1fr)_128px_96px_128px] @xl:items-center @xl:gap-x-3 @3xl:grid-cols-[minmax(0,1fr)_140px_112px_160px_104px]';
+
+/** The state: under the results, or in its own column; it is drawn once. */
+export const STATE_CELL = '@xl:col-start-4 @3xl:col-start-5 @3xl:row-start-1';
+
+/** Targets on a phone are 40 px high. */
+export const TOUCH = 'max-md:min-h-10';
+export const TOUCH_SQUARE = 'max-md:size-10';

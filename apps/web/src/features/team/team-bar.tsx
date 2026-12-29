@@ -1,0 +1,183 @@
+'use client';
+
+import { TEAM_VIEWS, type TeamLoadRowDTO, type TeamTopicsDTO, type TeamView } from '@tmt/shared';
+import { useEffect, useState } from 'react';
+import { DateInput } from '@/components/common/date-input';
+import { FilterBar, type FilterField } from '@/components/common/filter-bar';
+import { SearchInput } from '@/components/common/list-controls';
+import { QuickViews } from '@/components/common/quick-views';
+import { ValueMenu } from '@/components/common/value-menu';
+import { Checkbox } from '@/components/ui/checkbox';
+import { TOPIC_STATE_LABELS } from '@/features/topics/topic-state';
+import { useDebouncedCallback } from '@/hooks/use-debounce';
+import { formatShortDate } from '@/lib/format';
+import { useT } from '@/lib/i18n';
+import { NO_FILTERS, type TeamChoices } from './team-url';
+
+const VIEW_LABELS: Record<TeamView, string> = {
+  all: 'All',
+  noTester: 'No tester|team',
+  overdue: 'Overdue',
+  unfinished: 'Not finished',
+};
+
+/** Search box: what is typed shows at once, the address follows when typing pauses. */
+function Search({ value, onChange }: { value: string; onChange: (q: string) => void }) {
+  const t = useT();
+  const [text, setText] = useState(value);
+  const later = useDebouncedCallback(onChange, 250);
+  // A change from outside (Clear all, Back) replaces what is in the box.
+  useEffect(() => {
+    later.cancel();
+    setText(value);
+  }, [value, later]);
+  return (
+    <SearchInput
+      value={text}
+      onValueChange={(next) => {
+        setText(next);
+        later.run(next);
+      }}
+      aria-label={t('Search run, topic or person')}
+      placeholder={t('Search run, topic or person')}
+      className="w-[240px] max-sm:w-full"
+    />
+  );
+}
+
+export function TeamBar({
+  choices,
+  base,
+  people,
+  viewCounts,
+  onChange,
+}: {
+  choices: TeamChoices;
+  /** The answer without filters: what the menus offer. */
+  base: TeamTopicsDTO | undefined;
+  people: readonly TeamLoadRowDTO[];
+  viewCounts: Record<TeamView, number> | undefined;
+  onChange: (change: Partial<TeamChoices>) => void;
+}) {
+  const t = useT();
+  const users = people.flatMap((r) => (r.user ? [r.user] : []));
+  const topics = base?.topics ?? [];
+  const suites = topics
+    .filter((g) => !choices.topic || g.topic === choices.topic)
+    .flatMap((g) => g.suites.map((s) => s.suite));
+
+  /** A single-value filter from a list. */
+  const pick = (
+    id: string,
+    label: string,
+    options: { value: string; label: string }[],
+    selected: string | undefined,
+    set: (value: string | undefined) => void,
+  ): FilterField => ({
+    id,
+    label,
+    chip:
+      selected === undefined
+        ? null
+        : (options.find((o) => o.value === selected)?.label ?? selected),
+    onRemove: () => set(undefined),
+    menu: (
+      <ValueMenu
+        name={label}
+        single
+        options={options}
+        selected={selected === undefined ? [] : [selected]}
+        onChange={([v]) => set(v)}
+      />
+    ),
+  });
+
+  const filters: FilterField[] = [
+    pick(
+      'person',
+      'Person',
+      users.map((u) => ({ value: String(u.id), label: u.displayName })),
+      choices.person?.toString(),
+      (v) => onChange({ person: v ? Number(v) : undefined }),
+    ),
+    pick(
+      'topic',
+      'Topic',
+      topics.map((g) => ({ value: g.topic, label: g.topic })),
+      choices.topic,
+      (v) => onChange({ topic: v, suiteId: undefined }),
+    ),
+    pick(
+      'suite',
+      'Sub topic',
+      suites.map((s) => ({ value: String(s.id), label: s.name })),
+      choices.suiteId?.toString(),
+      (v) => onChange({ suiteId: v ? Number(v) : undefined }),
+    ),
+    pick(
+      'state',
+      'State',
+      Object.entries(TOPIC_STATE_LABELS).map(([value, label]) => ({ value, label: t(label) })),
+      choices.state,
+      (v) => onChange({ state: v as TeamChoices['state'] }),
+    ),
+    pick(
+      'build',
+      'Build',
+      (base?.builds ?? []).map((b) => ({ value: String(b.id), label: b.name })),
+      choices.buildId?.toString(),
+      (v) => onChange({ buildId: v ? Number(v) : undefined }),
+    ),
+    {
+      id: 'due',
+      label: 'Due date',
+      chip: choices.noDue
+        ? t('No due date')
+        : choices.dueBefore
+          ? t('up to {date}', { date: formatShortDate(choices.dueBefore) })
+          : null,
+      onRemove: () => onChange({ dueBefore: undefined, noDue: undefined }),
+      menu: (
+        <div className="flex flex-col gap-3 p-3 text-[13px]">
+          <label htmlFor="team-due" className="font-medium">
+            {t('Due on or before')}
+          </label>
+          <DateInput
+            id="team-due"
+            value={choices.dueBefore ?? ''}
+            onChange={(v) => onChange({ dueBefore: v ?? undefined, noDue: undefined })}
+          />
+          <label className="flex items-center gap-2">
+            <Checkbox
+              checked={choices.noDue ?? false}
+              onCheckedChange={(on) =>
+                onChange({ noDue: on === true || undefined, dueBefore: undefined })
+              }
+            />
+            {t('No due date')}
+          </label>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <FilterBar
+      search={<Search value={choices.q} onChange={(q) => onChange({ q })} />}
+      quick={
+        <QuickViews
+          label="Quick views"
+          views={TEAM_VIEWS.map((id) => ({
+            id,
+            label: VIEW_LABELS[id],
+            count: viewCounts?.[id],
+          }))}
+          active={choices.view}
+          onSelect={(id) => onChange({ view: id as TeamView })}
+        />
+      }
+      filters={filters}
+      onClearAll={() => onChange(NO_FILTERS)}
+    />
+  );
+}

@@ -12,7 +12,6 @@ import {
   executedRows,
   formatDay,
   isIdle,
-  meterPercent,
   parseDays,
   parseTab,
   dotIndexes,
@@ -24,11 +23,9 @@ import {
   scopeNote,
   share,
   sortWorkload,
-  sortWorkloadBy,
   toPercent,
   trendTotals,
   workloadRows,
-  workloadTotals,
 } from './report-format';
 import {
   makeCoverage,
@@ -112,35 +109,7 @@ describe('report formatting', () => {
     expect(coverageTotals(rows)).toEqual({ cases: 30, inScope: 15, executed: 12, neverRun: 15 });
   });
 
-  it('sorts the workload by a chosen column and keeps Unassigned last', () => {
-    const rows = makeWorkload();
-    const names = (key: Parameters<typeof sortWorkloadBy>[1]['key'], direction: 'asc' | 'desc') =>
-      sortWorkloadBy(rows, { key, direction }).map((r) => personName(r.user));
-    expect(names('person', 'desc')).toEqual(['Bob Lead', 'Alice Tester', 'Unassigned']);
-    expect(names('untested', 'asc')).toEqual(
-      sortWorkloadBy(rows, { key: 'untested', direction: 'asc' }).map((r) => personName(r.user)),
-    );
-    const byRuns = sortWorkloadBy(rows, { key: 'runCases', direction: 'desc' });
-    expect(byRuns.at(-1)!.user).toBeNull();
-    expect(byRuns[0]!.runCases).toBeGreaterThanOrEqual(byRuns[1]!.runCases);
-    const remaining = sortWorkloadBy(rows, { key: 'remaining', direction: 'asc' });
-    expect(remaining[0]!.remainingEstimateMinutes).toBeLessThanOrEqual(
-      remaining[1]!.remainingEstimateMinutes,
-    );
-  });
-
-  it('sorts by the runs a person holds, then by those not finished', () => {
-    const [free, bob, alice] = makeWorkload();
-    const ann = { ...bob!, user: userRef(4, 'Ann'), unfinishedRuns: 3 };
-    const names = (direction: 'asc' | 'desc') =>
-      sortWorkloadBy([free!, bob!, alice!, ann], { key: 'runs', direction }).map((r) =>
-        personName(r.user),
-      );
-    expect(names('desc')).toEqual(['Alice Tester', 'Ann', 'Bob Lead', 'Unassigned']);
-    expect(names('asc')).toEqual(['Bob Lead', 'Ann', 'Alice Tester', 'Unassigned']);
-  });
-
-  it('orders and sums the workload', () => {
+  it('orders the workload', () => {
     const rows = makeWorkload();
     expect(sortWorkload(rows).map((r) => personName(r.user))).toEqual([
       'Alice Tester',
@@ -163,18 +132,6 @@ describe('report formatting', () => {
       ]);
     expect(workloadRows(rows)[0]).toEqual({ person: 'Alice Tester', done: 10, ng: 2, untested: 8 });
     expect(workloadRows([{ ...rows[0]!, executed: 1, ng: 3 }])[0]!.done).toBe(0);
-    expect(workloadTotals(rows)).toEqual({
-      runCases: 35,
-      executed: 20,
-      ng: 2,
-      untested: 15,
-      executedLast7Days: 14,
-      remainingEstimateMinutes: 120,
-      unassigned: rows[0],
-    });
-    expect(workloadTotals(rows.slice(1)).unassigned).toBeUndefined();
-    expect(meterPercent(3, 12)).toBe(25);
-    expect(meterPercent(0, 0)).toBe(0);
   });
 
   it('sums the defect report', () => {

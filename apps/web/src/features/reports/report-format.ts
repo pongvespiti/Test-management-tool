@@ -185,35 +185,6 @@ export function sortWorkload(rows: readonly WorkloadRowDTO[]): WorkloadRowDTO[] 
   );
 }
 
-/** Columns of the workload table that can be sorted. */
-export type WorkloadSortKey = 'person' | 'runs' | 'runCases' | 'ng' | 'untested' | 'remaining';
-
-export interface WorkloadSort {
-  key: WorkloadSortKey;
-  direction: 'asc' | 'desc';
-}
-
-function workloadValue(row: WorkloadRowDTO, key: Exclude<WorkloadSortKey, 'person'>): number {
-  return key === 'remaining' ? row.remainingEstimateMinutes : row[key];
-}
-
-/** Sorted by one column; the "Unassigned" row stays last whichever way it is sorted. */
-export function sortWorkloadBy(
-  rows: readonly WorkloadRowDTO[],
-  { key, direction }: WorkloadSort,
-): WorkloadRowDTO[] {
-  const sign = direction === 'asc' ? 1 : -1;
-  return rows.toSorted((a, b) => {
-    if (!a.user !== !b.user) return a.user ? -1 : 1;
-    const by =
-      key === 'person'
-        ? personName(a.user).localeCompare(personName(b.user))
-        : workloadValue(a, key) - workloadValue(b, key) ||
-          (key === 'runs' ? a.unfinishedRuns - b.unfinishedRuns : 0);
-    return sign * by || personName(a.user).localeCompare(personName(b.user));
-  });
-}
-
 /** One stacked bar per person: executed (not NG), NG, untested. */
 export function workloadRows(rows: readonly WorkloadRowDTO[]) {
   return sortWorkload(rows).map((r) => ({
@@ -222,32 +193,6 @@ export function workloadRows(rows: readonly WorkloadRowDTO[]) {
     ng: r.ng,
     untested: r.untested,
   }));
-}
-
-export function workloadTotals(rows: readonly WorkloadRowDTO[]) {
-  const sum = (
-    key:
-      | 'runCases'
-      | 'executed'
-      | 'ng'
-      | 'untested'
-      | 'executedLast7Days'
-      | 'remainingEstimateMinutes',
-  ) => rows.reduce((total, r) => total + r[key], 0);
-  return {
-    runCases: sum('runCases'),
-    executed: sum('executed'),
-    ng: sum('ng'),
-    untested: sum('untested'),
-    executedLast7Days: sum('executedLast7Days'),
-    remainingEstimateMinutes: sum('remainingEstimateMinutes'),
-    unassigned: rows.find((r) => r.user === null),
-  };
-}
-
-/** Executed share of a person's run cases in percent (0 without run cases). */
-export function meterPercent(value: number, total: number): number {
-  return total === 0 ? 0 : (value / total) * 100;
 }
 
 // ------------------------------------------------------------------ defects

@@ -1,46 +1,37 @@
 'use client';
 
-import type { TopicRunDTO } from '@tmt/shared';
-import { Layers, SearchX, ShieldAlert } from 'lucide-react';
-import { useRef, useState } from 'react';
+import type { TeamRunDTO, TeamTopicsDTO } from '@tmt/shared';
+import { ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
+import { useCallback, useRef, useState } from 'react';
 import { EmptyState } from '@/components/common/empty-state';
-import { QueryState } from '@/components/common/error-alert';
-import { FilterBar, type FilterField } from '@/components/common/filter-bar';
+import { ErrorAlert } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
-import { SearchInput } from '@/components/common/list-controls';
-import { QuickViews } from '@/components/common/quick-views';
-import { ValueMenu } from '@/components/common/value-menu';
 import { Button } from '@/components/ui/button';
-import { Refreshing, SectionCard } from '@/features/reports/report-ui';
-import { WorkloadTable } from '@/features/reports/workload';
 import { isReleaseGone, ReleaseGone } from '@/features/topics/release-gone';
-import { TopicTree } from '@/features/topics/topic-tree';
-import { personName } from '@/features/reports/report-format';
 import { useUrlSearchParams } from '@/hooks/use-url-search-params';
-import { toId } from '@/lib/forms';
-import { pluralize } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { useWorkloadReport } from '@/services/reports';
-import { useTopics } from '@/services/topics';
+import { routes } from '@/lib/routes';
 import { useProject } from '@/providers/project-provider';
-import { isApiError } from '@/services/client';
+import { useTeamLoad, useTeamTopics } from '@/services/team';
 import { AssignRunDialog } from './assign-run-dialog';
-import { ReleaseChip } from './release-chip';
-import { TeamViewMenu } from './team-view-menu';
-import { NotHandedOutCard } from './not-handed-out-card';
-import { RunAction } from './run-action';
+import { ListEmpty } from './list-empty';
+import { ListFooter } from './list-footer';
+import { LoadTable } from './load-table';
+import { PeoplePanel } from './people-panel';
+import { ReleaseButtons } from './release-buttons';
+import { SkeletonRows } from './run-list';
+import { TeamBar } from './team-bar';
+import { TOUCH } from './team-grid';
+import { TeamList } from './team-list';
 import {
-  countTopicGroups,
-  filterTopicGroups,
-  handOutOf,
-  parseTeamQuick,
-  type TeamQuick,
-} from './team-model';
-
-const QUICK_VIEWS = [
-  { id: 'unassigned', label: 'Unassigned' },
-  { id: 'overdue', label: 'Overdue' },
-] as const satisfies readonly { id: TeamQuick; label: string }[];
+  isNarrowed,
+  parseTeamUrl,
+  teamQueryFilters,
+  withTeamChoices,
+  type TeamChoices,
+} from './team-url';
 
 /** Managers and leads: who holds which topic, how far they are, and who still needs one. */
 export function TeamPage() {
@@ -54,6 +45,11 @@ export function TeamPage() {
           icon={<ShieldAlert className="size-6" strokeWidth={1.6} />}
           title={t('Only managers and leads can open this page')}
           description={t('Ask a lead of the project to change your role if you need it.')}
+          action={
+            <Button asChild className={TOUCH}>
+              <Link href={routes.myWork(projectId)}>{t('Go to My work')}</Link>
+            </Button>
+          }
         />
       </>
     );
@@ -61,77 +57,64 @@ export function TeamPage() {
   return <Team projectId={projectId} projectName={project.name} />;
 }
 
+/** "70 more runs are in 1.1.6 · Show all releases". */
+function Outside({ data, onShowAll }: { data: TeamTopicsDTO; onShowAll: () => void }) {
+  const t = useT();
+  if (data.outside.runs === 0) return null;
+  const inReleases = data.outside.releases.map((r) => r.name);
+  const withoutRelease = typeof data.release === 'number' && data.runsWithoutRelease > 0;
+  const names = [...inReleases, ...(withoutRelease ? [t('No release')] : [])].join(', ');
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 px-4 pb-2 text-[13px] text-muted-foreground">
+      <span>
+        {t('{count} more runs are in {names}', {
+          count: formatNumber(data.outside.runs),
+          names,
+        })}
+      </span>
+      <Button variant="link" size="sm" className={`h-auto p-0 ${TOUCH}`} onClick={onShowAll}>
+        {t('Show all releases')}
+      </Button>
+    </p>
+  );
+}
+
 function Team({ projectId, projectName }: { projectId: number; projectName: string }) {
   const t = useT();
   const { can } = useProject();
   const [params, setParams] = useUrlSearchParams();
-  const releaseId = toId(params.get('release'));
-  const quick = parseTeamQuick(params.get('show'));
-  // Runs without a tester belong to nobody: they are those of the whole release.
-  const personId = quick === 'unassigned' ? null : toId(params.get('person'));
-  const query = useTopics(projectId, releaseId, personId);
-  const personGone = isApiError(query.error) && query.error.code === 'BAD_USER';
-  // The release, the total and what is not handed out do not depend on the person who is gone.
-  const everyone = useTopics(projectId, releaseId, null, {}, personGone);
-  const data = personGone ? everyone.data : query.data;
-  const workload = useWorkloadReport(projectId, { releaseId: data?.release?.id ?? releaseId });
-  const [text, setText] = useState('');
-  const [target, setTarget] = useState<TopicRunDTO | null>(null);
-  const topicsRef = useRef<HTMLDivElement>(null);
-  const canAssign = can('assignTopics');
+  const choices = parseTeamUrl(params);
+  const filters = teamQueryFilters(choices);
+  const narrowed = isNarrowed(choices);
+  const query = useTeamTopics(projectId, filters);
+  // What the menus offer does not depend on the filters in use.
+  const base = useTeamTopics(projectId, { release: choices.release });
+  const load = useTeamLoad(projectId, choices.release);
+  const [target, setTarget] = useState<TeamRunDTO | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const data = query.data;
+  const current = data?.release ?? load.data?.release ?? choices.release;
 
-  const pickRelease = (next: number | null) =>
-    setParams((prev) => {
-      const out = new URLSearchParams(prev);
-      if (next) out.set('release', String(next));
-      else out.delete('release');
-      return out;
+  const change = useCallback(
+    (next: Partial<TeamChoices>) => setParams((prev) => withTeamChoices(prev, next)),
+    [setParams],
+  );
+  const pickPerson = (person: number | undefined) =>
+    change({ person, ...(person && choices.view === 'noTester' && { view: 'all' as const }) });
+
+  const closeDialog = () => {
+    setTarget(null);
+    // The row of the run, and its button, may have left the list with the new tester.
+    window.setTimeout(() => {
+      if (document.activeElement === document.body) listRef.current?.focus();
     });
-
-  const show = (next: { person?: number | null; quick?: TeamQuick | null }) =>
-    setParams((prev) => {
-      const out = new URLSearchParams(prev);
-      if (next.person !== undefined) out.delete('person');
-      if (next.person) out.set('person', String(next.person));
-      if (next.quick !== undefined) out.delete('show');
-      if (next.quick) out.set('show', next.quick);
-      // The two exclude each other; the last choice wins.
-      if (next.quick === 'unassigned') out.delete('person');
-      else if (next.person && out.get('show') === 'unassigned') out.delete('show');
-      return out;
-    });
-
-  const people = (workload.data ?? []).flatMap((r) => (r.user ? [r.user] : []));
-  const picked = people.find((u) => u.id === personId) ?? data?.user ?? null;
-  const topics = data ? filterTopicGroups(data.topics, quick, text) : [];
-  const shown = countTopicGroups(topics);
-  const handOut = data ? handOutOf(data, text) : null;
-  const quickCounts: Partial<Record<TeamQuick, number>> = {
-    unassigned: handOut?.count ?? undefined,
   };
-  const filters: FilterField[] = [
-    {
-      id: 'person',
-      label: 'Person',
-      chip: personId === null ? null : picked ? personName(picked) : String(personId),
-      onRemove: () => show({ person: null }),
-      menu: (
-        <ValueMenu
-          name="Person"
-          single
-          options={people.map((u) => ({ value: String(u.id), label: personName(u) }))}
-          selected={personId === null ? [] : [String(personId)]}
-          onChange={([v]) => show({ person: v ? Number(v) : null })}
-        />
-      ),
-    },
-  ];
 
-  if (isReleaseGone(query.error)) {
+  if (isReleaseGone(query.error) || isReleaseGone(load.error)) {
     return (
       <>
         <PageHeader help="team" eyebrow={projectName} title="Team" />
-        <ReleaseGone onShowCurrent={() => pickRelease(null)} />
+        <ReleaseGone onShowCurrent={() => change({ release: undefined })} />
       </>
     );
   }
@@ -142,156 +125,108 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
         help="team"
         eyebrow={projectName}
         title="Team"
-        subtitle={t(
-          'Who tests which runs of a release, how far they are, and which runs still have no tester.',
-        )}
         actions={
-          data && data.releases.length > 0 ? (
-            <ReleaseChip releases={data.releases} current={data.release} onPick={pickRelease} />
+          data && current !== undefined ? (
+            <ReleaseButtons
+              data={data}
+              current={choices.release ?? current}
+              onPick={(release) => change({ release })}
+            />
           ) : undefined
         }
       />
-      <div className="flex flex-col gap-6">
-        <SectionCard
-          title={t('Load per person')}
-          subtitle={t('Open work in the release. Click a person to filter the topics below.')}
-        >
-          <QueryState query={workload}>
-            {workload.data && workload.data.length > 0 ? (
-              <WorkloadTable
-                rows={workload.data}
-                picked={personId}
-                onPick={(id) => show({ person: id })}
-                releaseId={data?.release?.id ?? releaseId}
-                openRuns={data?.openRuns ?? null}
+      {/* Not `overflow-hidden`: it would stop the column titles from staying in view. */}
+      <div className="rounded-xl border bg-card shadow-card">
+        <TeamBar
+          choices={choices}
+          base={base.data}
+          people={load.data?.rows ?? []}
+          viewCounts={data?.viewCounts}
+          onChange={change}
+        />
+        {data && <Outside data={data} onShowAll={() => change({ release: 'all' })} />}
+        <div className="grid xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div
+            ref={listRef}
+            tabIndex={-1}
+            role="region"
+            aria-label={t('Topics')}
+            className="@container min-w-0 scroll-mt-20 outline-none"
+          >
+            {query.isPending ? (
+              <SkeletonRows count={6} label={t('Loading the topics')} />
+            ) : query.isError ? (
+              <div className="p-3">
+                <ErrorAlert
+                  title="Could not load the topics"
+                  error={query.error}
+                  onRetry={() => void query.refetch()}
+                />
+              </div>
+            ) : data!.topics.length === 0 ? (
+              <ListEmpty
+                projectId={projectId}
+                data={data!}
+                choices={choices}
+                onChange={change}
               />
             ) : (
-              <p className="px-5 py-4 text-sm text-muted-foreground">
-                {t('No open work in this release.')}
-              </p>
+              <TeamList
+                projectId={projectId}
+                release={choices.release}
+                filters={filters}
+                narrowed={narrowed}
+                data={data!}
+                stale={query.isPlaceholderData}
+                onAssign={can('assignTopics') ? setTarget : undefined}
+              />
             )}
-          </QueryState>
-        </SectionCard>
-
-        {/* Takes the focus from a button that goes away when it changes the list. */}
-        <div ref={topicsRef} tabIndex={-1} className="scroll-mt-20 outline-none">
-          <SectionCard
-            title={t('Topics')}
-            subtitle={t(
-              'Topic › suite › run. Open a run for its sections. Hand a run to one person with its button.',
-            )}
-            flush
+            {data && <ListFooter projectId={projectId} data={data} />}
+          </div>
+          <aside
+            aria-label={t('Load per person')}
+            className="min-w-0 border-t xl:sticky xl:top-[61px] xl:max-h-[calc(100dvh-61px)] xl:self-start xl:overflow-y-auto xl:border-t-0 xl:border-l"
           >
-            <FilterBar
-              search={
-                <SearchInput
-                  value={text}
-                  onValueChange={setText}
-                  aria-label={t('Search suite, run or person')}
-                  placeholder={t('Search suite, run or person')}
-                  className="w-[260px]"
+            {load.isPending ? (
+              <SkeletonRows count={6} label={t('Loading the load per person')} />
+            ) : load.isError ? (
+              <div className="p-3">
+                <ErrorAlert
+                  title="Could not load the load per person"
+                  error={load.error}
+                  onRetry={() => void load.refetch()}
                 />
-              }
-              quick={
-                <QuickViews
-                  label="Quick filters"
-                  views={QUICK_VIEWS.map((v) => ({ ...v, count: quickCounts[v.id] }))}
-                  active={quick}
-                  onSelect={(id) => show({ quick: id === quick ? null : parseTeamQuick(id) })}
-                />
-              }
-              filters={filters}
-              view={
-                <div className="flex items-center gap-3">
-                  {data && !personGone && (
-                    <span className="text-[13px] whitespace-nowrap text-muted-foreground">
-                      {pluralize(shown.topics, 'topic')} · {pluralize(shown.runs, 'run')}
-                    </span>
-                  )}
-                  <TeamViewMenu grouping="topic-suite" />
-                </div>
-              }
-              onClearAll={() => {
-                setText('');
-                show({ person: null, quick: null });
-              }}
-            />
-            {personGone ? (
-              <EmptyState
-                compact
-                icon={<SearchX className="size-6" strokeWidth={1.6} />}
-                title={t('This person has no work in this project')}
-                description={t(
-                  'They are not a member, and no run or case is given to them any more.',
-                )}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      topicsRef.current?.focus();
-                      show({ person: null });
-                    }}
-                  >
-                    {t('Show everyone')}
-                  </Button>
+              </div>
+            ) : (
+              <PeoplePanel
+                projectId={projectId}
+                data={load.data}
+                choice={load.data.release}
+                person={choices.person}
+                noTesterView={choices.view === 'noTester'}
+                onPerson={pickPerson}
+                onNoTester={() =>
+                  change({
+                    person: undefined,
+                    view: choices.view === 'noTester' ? 'all' : 'noTester',
+                  })
                 }
               />
-            ) : (
-              <QueryState query={query}>
-                {data && (
-                  <Refreshing active={query.isFetching}>
-                    {topics.length === 0 ? (
-                      <EmptyState
-                        compact
-                        icon={<Layers className="size-6" strokeWidth={1.6} />}
-                        title={
-                          data.topics.length === 0 && data.user
-                            ? t('This person has no runs in this release')
-                            : data.topics.length === 0
-                              ? t('No runs in this release')
-                              : t('No topic matches the filter')
-                        }
-                        description={
-                          data.topics.length === 0 && !data.user
-                            ? t('Create runs under a plan of the release, then hand them out here.')
-                            : t('Change or clear the filters to see the topics again.')
-                        }
-                      />
-                    ) : (
-                      <div>
-                        <TopicTree
-                          projectId={projectId}
-                          topics={topics}
-                          userId={data.user?.id ?? null}
-                          action={
-                            canAssign
-                              ? (run) => <RunAction run={run} onAssign={() => setTarget(run)} />
-                              : undefined
-                          }
-                        />
-                      </div>
-                    )}
-                  </Refreshing>
-                )}
-              </QueryState>
             )}
-          </SectionCard>
+          </aside>
         </div>
-
-        {handOut && (
-          <NotHandedOutCard
-            handOut={handOut}
-            onShowRuns={() => {
-              topicsRef.current?.focus();
-              setText('');
-              show({ quick: 'unassigned' });
-            }}
+        {load.data && (
+          <LoadTable
+            projectId={projectId}
+            rows={load.data.rows}
+            total={load.data.total}
+            releaseId={typeof load.data.release === 'number' ? load.data.release : null}
+            person={choices.person}
+            onPerson={pickPerson}
           />
         )}
       </div>
-      {target && (
-        <AssignRunDialog projectId={projectId} run={target} onClose={() => setTarget(null)} />
-      )}
+      {target && <AssignRunDialog projectId={projectId} run={target} onClose={closeDialog} />}
     </>
   );
 }

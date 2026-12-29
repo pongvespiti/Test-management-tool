@@ -42,6 +42,7 @@ export function useAssignRun(projectId: number) {
     onSuccess: async (result) => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['topics', projectId] }),
+        qc.invalidateQueries({ queryKey: qk.team(projectId) }),
         qc.invalidateQueries({ queryKey: ['dashboard', projectId] }),
         qc.invalidateQueries({ queryKey: ['my-work', projectId] }),
         qc.invalidateQueries({ queryKey: qk.run(projectId, result.runId) }),

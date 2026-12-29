@@ -359,7 +359,7 @@ function WorkloadCard({ projectId, releaseId }: { projectId: number; releaseId: 
               description={t('No untested run cases in plans that are still open.')}
             />
           ) : (
-            <WorkloadTable rows={rows} releaseId={releaseId} compact />
+            <WorkloadTable rows={rows} releaseId={releaseId} />
           )}
         </ReportState>
       </div>
