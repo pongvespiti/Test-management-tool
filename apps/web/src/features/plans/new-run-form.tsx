@@ -30,7 +30,6 @@ import { useT, translateNow } from '@/lib/i18n';
 import { ApiError } from '@/services/client';
 import { useSectionTree, useSuites } from '@/services/library';
 import { useOptions } from '@/services/options';
-import { useMembers } from '@/services/projects';
 import { useInvalidateReports } from '@/services/reports';
 import { useCreateRun } from '@/services/runs';
 import { CaseSetField } from '@/features/case-sets/case-set-field';
@@ -56,6 +55,8 @@ import {
 import { MultiSelect } from '@/components/common/multi-select';
 import { nextFreeCode, sectionOptions, usedCodes } from './plan-utils';
 import { handleRunError } from './run-forms';
+import { useTesterChoices } from './use-tester-choices';
+import { useCloseGuard, type CloseRef } from '@/hooks/use-close-guard';
 import {
   newRunBody,
   newRunDefaults,
@@ -74,14 +75,23 @@ interface Props {
   /** Runs already in the plan (for a free run code). */
   existingRuns: RunDTO[];
   onDone: (run?: RunDTO) => void;
+  /** Lets the dialog around the form ask before typed work goes. */
+  closeRef?: CloseRef;
 }
 
 /** New run: suite, which cases (sections, priority, tags, review status), environment, tester. */
-export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone }: Props) {
+export function NewRunForm({
+  projectId,
+  planId,
+  releaseId,
+  existingRuns,
+  onDone,
+  closeRef,
+}: Props) {
   const t = useT();
   const { user } = useAuth();
   const suites = useSuites(projectId);
-  const members = useMembers(projectId);
+  const { people } = useTesterChoices(projectId);
   const tags = useTags(projectId);
   const statusChoices = useOptions().data?.runCaseStatuses ?? [];
   const create = useCreateRun(projectId);
@@ -141,15 +151,20 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
   }, [onlySuite, chooseSuite, getValues]);
 
   // Default tester = me, when I can execute in this project.
-  const meCanExecute = (members.data ?? []).some(
-    (m) => m.user.id === user?.id && m.role !== 'viewer',
-  );
+  const meCanExecute = people.some((u) => u.id === user?.id);
   const testerDefaulted = useRef(false);
   useEffect(() => {
     if (testerDefaulted.current || !meCanExecute || !user) return;
     testerDefaulted.current = true;
-    if (getValues('testerId') === null) setValue('testerId', user.id);
-  }, [meCanExecute, user, getValues, setValue]);
+    // A default, not something typed: closing right away asks nothing.
+    if (getValues('testerId') === null) form.resetField('testerId', { defaultValue: user.id });
+  }, [meCanExecute, user, getValues, form]);
+  const requestClose = useCloseGuard({
+    changed: form.formState.isDirty || unit.form.formState.isDirty,
+    saving: create.isPending,
+    onClose: () => onDone(),
+    closeRef,
+  });
 
   const createRun = async (values: NewRunValues, unitInput: RunUnitInput | null) => {
     setFormError(null);
@@ -209,7 +224,10 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
                   <ComboboxSelect
                     options={suiteList.map((s) => ({ value: String(s.id), label: s.name }))}
                     value={field.value}
-                    onChange={chooseSuite}
+                    onChange={(id) => {
+                      chooseSuite(id);
+                      field.onBlur();
+                    }}
                     placeholder={suites.isPending ? t('Loading suites…') : t('Choose a suite')}
                     emptyText={t('No suites')}
                   />
@@ -314,7 +332,9 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
               size="sm"
               aria-labelledby="run-priority-label"
               value={priorities}
-              onValueChange={(v) => setValue('priorities', v as CasePriority[])}
+              onValueChange={(v) =>
+                setValue('priorities', v as CasePriority[], { shouldDirty: true })
+              }
               className="flex-wrap gap-2"
             >
               {CASE_PRIORITIES.map((p) => (
@@ -372,7 +392,7 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
                         checked
                           ? [...caseStatuses, s]
                           : caseStatuses.filter((x: SelectableStatus) => x !== s),
-                        { shouldValidate: form.formState.isSubmitted },
+                        { shouldDirty: true, shouldValidate: form.formState.isSubmitted },
                       )
                     }
                   />
@@ -392,7 +412,10 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
         <EnvEditor
           value={environment}
           onChange={(rows) =>
-            setValue('environment', rows, { shouldValidate: form.formState.isSubmitted })
+            setValue('environment', rows, {
+              shouldDirty: true,
+              shouldValidate: form.formState.isSubmitted,
+            })
           }
           errorOf={(i, part) => errorAt(form.formState.errors, `environment.${i}.${part}`)}
           emptyText={
@@ -405,7 +428,8 @@ export function NewRunForm({ projectId, planId, releaseId, existingRuns, onDone 
         />
 
         <FormButtons
-          onCancel={() => onDone()}
+          sticky
+          onCancel={requestClose}
           submitLabel={
             sendsRequest ? t('Create test run and send for approval') : t('Create test run')
           }

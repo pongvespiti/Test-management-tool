@@ -34,9 +34,8 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useProject } from '@/providers/project-provider';
 import { AddCasesDialog } from './dialogs/add-cases-dialog';
-import { EditRunDialog } from './dialogs/edit-run-dialog';
 import { JunitImportDialog } from './dialogs/junit-import-dialog';
-import { RerunDialog } from './dialogs/rerun-dialog';
+import { RunPageForms } from './run-page-forms';
 import { DraftStore, draftsKey, oldDraftsKey, useDraftIds } from './drafts';
 import { useRunKeys } from './use-run-keys';
 import { RunBulkBar } from './run-bulk-bar';
@@ -630,9 +629,8 @@ function RunExecution({ run }: { run: RunDTO }) {
         </Sheet>
       )}
 
-      <EditRunDialog open={dialog === 'edit'} run={run} onClose={closeDialog} />
+      <RunPageForms run={run} open={dialog} onClose={closeDialog} />
       <AddCasesDialog open={dialog === 'add'} run={run} onClose={closeDialog} />
-      <RerunDialog open={dialog === 'rerun'} run={run} onClose={closeDialog} />
       <JunitImportDialog open={dialog === 'junit'} run={run} onClose={closeDialog} />
       <LogTimeDialog open={dialog === 'time'} run={run} onClose={closeDialog} />
       {canExecute && (

@@ -63,6 +63,7 @@ import { useProject } from '@/providers/project-provider';
 import { NewRunForm } from './new-run-form';
 import { planOutline } from './plan-outline';
 import { envSummary } from './plan-utils';
+import { RunDialog } from './run-dialog';
 import { DuplicateRunForm, EditRunForm, RerunForm } from './run-forms';
 
 const LOCKED = 'The plan is completed — reopen it to change runs';
@@ -246,14 +247,17 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         onClose={creator.close}
         title={t('New test run · {docNo}', { docNo: plan.docNo })}
       >
-        <NewRunForm
-          key={creator.key}
-          projectId={projectId}
-          planId={plan.id}
-          releaseId={plan.release?.id ?? null}
-          existingRuns={list}
-          onDone={creator.close}
-        />
+        {(closeRef) => (
+          <NewRunForm
+            closeRef={closeRef}
+            key={creator.key}
+            projectId={projectId}
+            planId={plan.id}
+            releaseId={plan.release?.id ?? null}
+            existingRuns={list}
+            onDone={creator.close}
+          />
+        )}
       </RunDialog>
       <RunDialog
         open={editor.opened}
@@ -264,14 +268,17 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
             : t('Edit test run')
         }
       >
-        {editor.target && (
-          <EditRunForm
-            key={editor.key}
-            projectId={projectId}
-            run={editor.target}
-            onDone={editor.close}
-          />
-        )}
+        {(closeRef) =>
+          editor.target && (
+            <EditRunForm
+              closeRef={closeRef}
+              key={editor.key}
+              projectId={projectId}
+              run={editor.target}
+              onDone={editor.close}
+            />
+          )
+        }
       </RunDialog>
       <RunDialog
         open={duplicator.opened}
@@ -282,15 +289,18 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
             : t('Duplicate test run')
         }
       >
-        {duplicator.target && (
-          <DuplicateRunForm
-            key={duplicator.key}
-            projectId={projectId}
-            run={duplicator.target}
-            planRuns={list}
-            onDone={duplicator.close}
-          />
-        )}
+        {(closeRef) =>
+          duplicator.target && (
+            <DuplicateRunForm
+              closeRef={closeRef}
+              key={duplicator.key}
+              projectId={projectId}
+              run={duplicator.target}
+              planRuns={list}
+              onDone={duplicator.close}
+            />
+          )
+        }
       </RunDialog>
       <RunDialog
         open={rerunner.opened}
@@ -298,47 +308,20 @@ export function PlanRunsCard({ plan, editable, canDelete, canWrite }: Props) {
         title={rerunner.target ? t('Re-run {code}', { code: rerunner.target.code }) : t('Re-run')}
         narrow
       >
-        {rerunner.target && (
-          <RerunForm
-            key={rerunner.key}
-            projectId={projectId}
-            run={rerunner.target}
-            planRuns={list}
-            onDone={rerunner.close}
-          />
-        )}
+        {(closeRef) =>
+          rerunner.target && (
+            <RerunForm
+              closeRef={closeRef}
+              key={rerunner.key}
+              projectId={projectId}
+              run={rerunner.target}
+              planRuns={list}
+              onDone={rerunner.close}
+            />
+          )
+        }
       </RunDialog>
     </SectionCard>
-  );
-}
-
-function RunDialog({
-  open,
-  onClose,
-  title,
-  narrow = false,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  /** 620px instead of 780px. */
-  narrow?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        className={narrow ? 'sm:max-w-[620px]' : 'sm:max-w-[780px]'}
-        onInteractOutside={(e) => e.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        {children}
-      </DialogContent>
-    </Dialog>
   );
 }
 

@@ -205,11 +205,18 @@ export interface RerunValues {
   refreshFromLibrary: boolean;
 }
 
+/** Picked when the form opens: those of NG and Blocked that the run has, else both. */
+export function defaultRerunStatuses(counts: StatusCounts): RerunStatus[] {
+  const usual: RerunStatus[] = ['ng', 'blocked'];
+  const found = usual.filter((s) => counts[s as 'ng' | 'blocked'] > 0);
+  return found.length ? found : usual;
+}
+
 export function rerunDefaults(run: RunDTO, planRuns: RunDTO[]): RerunValues {
   return {
     code: suggestRerunCode(run.code, usedCodes(planRuns)),
     scenario: run.scenario ?? '',
-    statuses: ['ng', 'blocked'],
+    statuses: defaultRerunStatuses(run.counts),
     copyEnvironment: true,
     environment: envRowsFromEntries(run.environment),
     testerId: run.tester?.id ?? null,

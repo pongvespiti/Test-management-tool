@@ -1,8 +1,16 @@
 'use client';
 
 import { TriangleAlert } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
-import type { Control, FieldPath, FieldValues } from 'react-hook-form';
+import type { UserRef } from '@tmt/shared';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
+import {
+  useFormContext,
+  useWatch,
+  type Control,
+  type FieldPath,
+  type FieldValues,
+  type PathValue,
+} from 'react-hook-form';
 import { BuildSelect } from '@/components/common/build-select';
 import { DateInput } from '@/components/common/date-input';
 import { UserSelect } from '@/components/common/user-select';
@@ -21,6 +29,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
+import { useTesterChoices } from './use-tester-choices';
 
 interface FieldProps<V extends FieldValues> {
   control: Control<V>;
@@ -96,13 +105,33 @@ export function TextareaField<V extends FieldValues>({
   );
 }
 
-/** Project member who tests the run. */
+/**
+ * Who tests the run, among the people the server lets be chosen. A value taken over from another
+ * run is emptied when the person may not be chosen (`current` keeps it: an unchanged tester stays).
+ */
 export function TesterField<V extends FieldValues>({
   control,
   name,
   projectId,
   label = 'Tester',
-}: Omit<FieldProps<V>, 'label'> & { projectId: number; label?: string }) {
+  current,
+}: Omit<FieldProps<V>, 'label'> & {
+  projectId: number;
+  label?: string;
+  /** The tester the run has now (Edit). */
+  current?: UserRef | null;
+}) {
+  const t = useT();
+  const { people, mayChangeOthers, isReady } = useTesterChoices(projectId);
+  const { resetField } = useFormContext<V>();
+  const value = useWatch({ control, name }) as number | null;
+  const editing = current !== undefined;
+  const notAllowed = !editing && isReady && value !== null && !people.some((u) => u.id === value);
+
+  useEffect(() => {
+    if (notAllowed) resetField(name, { defaultValue: null as PathValue<V, FieldPath<V>> });
+  }, [notAllowed, resetField, name]);
+
   return (
     <FormField
       control={control}
@@ -115,8 +144,14 @@ export function TesterField<V extends FieldValues>({
               projectId={projectId}
               value={(field.value as number | null) ?? null}
               onChange={field.onChange}
+              people={people}
+              current={current}
+              disabled={!isReady || (editing && !mayChangeOthers)}
             />
           </FormControl>
+          {editing && !mayChangeOthers && (
+            <FormDescription>{t('Only a lead or manager changes the tester')}</FormDescription>
+          )}
           <FormMessage />
         </FormItem>
       )}
@@ -131,6 +166,7 @@ export function BuildField<V extends FieldValues>({
   projectId,
   releaseId,
   label = 'Build',
+  description,
 }: Omit<FieldProps<V>, 'label'> & { projectId: number; releaseId: number | null; label?: string }) {
   return (
     <FormField
@@ -147,6 +183,7 @@ export function BuildField<V extends FieldValues>({
               onChange={field.onChange}
             />
           </FormControl>
+          {description && <FormDescription>{description}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}
@@ -221,15 +258,22 @@ export function FormButtons({
   submitLabel,
   loading,
   disabled,
+  sticky = false,
 }: {
   onCancel: () => void;
   submitLabel: string;
   loading: boolean;
   disabled?: boolean;
+  /** Stays in view while a long form scrolls inside its dialog. */
+  sticky?: boolean;
 }) {
   const t = useT();
   return (
-    <DialogFooter className="mt-1">
+    <DialogFooter
+      className={
+        sticky ? 'sticky -bottom-6 z-10 -mx-6 -mb-6 border-t bg-background px-6 py-3' : 'mt-1'
+      }
+    >
       <Button type="button" variant="outline" onClick={onCancel}>
         {t('Cancel')}
       </Button>

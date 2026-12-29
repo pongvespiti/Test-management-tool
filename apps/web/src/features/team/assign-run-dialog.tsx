@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { useT } from '@/lib/i18n';
 import { notifyError, notifySuccess } from '@/lib/notify';
+import { useAssignees } from '@/services/runs';
 import { useAssignRun } from '@/services/topics';
 
 /**
@@ -32,6 +33,7 @@ export function AssignRunDialog({
 }) {
   const t = useT();
   const assign = useAssignRun(projectId);
+  const assignees = useAssignees(projectId);
   const [testerId, setTesterId] = useState<number | null>(run.tester?.id ?? null);
   const [dueDate, setDueDate] = useState(run.dueDate ?? '');
 
@@ -85,7 +87,7 @@ export function AssignRunDialog({
               projectId={projectId}
               value={testerId}
               onChange={setTesterId}
-              roles={['tester', 'lead']}
+              people={assignees.data ?? []}
               current={run.tester}
               placeholder={run.tester ? t('No one (take the run back)') : t('No one yet')}
             />

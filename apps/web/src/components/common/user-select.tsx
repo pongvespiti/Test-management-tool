@@ -24,6 +24,7 @@ export function UserSelect({
   id,
   roles,
   current,
+  people: given,
   ...aria
 }: {
   projectId: number;
@@ -41,12 +42,14 @@ export function UserSelect({
   roles?: readonly ProjectRole[];
   /** Whom `value` names: still shown when they are no longer a member (or have another role). */
   current?: UserRef | null;
+  /** The only people to offer, when the server says who (instead of the project's members). */
+  people?: readonly UserRef[];
 }) {
   const t = useT();
   const members = useMembers(projectId);
-  const people: UserRef[] = (members.data ?? [])
-    .filter((m) => !roles || roles.includes(m.role))
-    .map((m) => m.user);
+  const people: UserRef[] = given
+    ? [...given]
+    : (members.data ?? []).filter((m) => !roles || roles.includes(m.role)).map((m) => m.user);
   if (current && current.id === value && !people.some((u) => u.id === value)) people.push(current);
   const options = people
     .map((u) => ({ value: String(u.id), label: `${u.displayName} (${u.username})` }))

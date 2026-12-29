@@ -4,9 +4,10 @@ import type { PlanDTO, RunDTO } from '@tmt/shared';
 import { useMemo, useState } from 'react';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { Spinner } from '@/components/common/error-alert';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { NewRunForm } from '@/features/plans/new-run-form';
+import { RunDialog } from '@/features/plans/run-dialog';
+import type { CloseRef } from '@/hooks/use-close-guard';
 import { useT } from '@/lib/i18n';
 import { useProject } from '@/providers/project-provider';
 import { usePlans } from '@/services/plans';
@@ -26,28 +27,19 @@ interface Props {
 export function NewRunDialog({ open, onClose, onCreated }: Props) {
   const t = useT();
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        className="sm:max-w-[780px]"
-        onInteractOutside={(e) => e.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>{t('New test run')}</DialogTitle>
-        </DialogHeader>
-        {open && <PlanThenForm onClose={onClose} onCreated={onCreated} />}
-      </DialogContent>
-    </Dialog>
+    <RunDialog open={open} onClose={onClose} title={t('New test run')}>
+      {(closeRef) => <PlanThenForm onClose={onClose} onCreated={onCreated} closeRef={closeRef} />}
+    </RunDialog>
   );
 }
 
-function PlanThenForm({
-  onClose,
-  onCreated,
-}: {
+interface FormProps {
   onClose: () => void;
   onCreated: (run: RunDTO) => void;
-}) {
+  closeRef: CloseRef;
+}
+
+function PlanThenForm({ onClose, onCreated, closeRef }: FormProps) {
   const t = useT();
   const { projectId } = useProject();
   const plans = usePlans(projectId);
@@ -84,20 +76,20 @@ function PlanThenForm({
           />
         )}
       </div>
-      {plan && <FormForPlan key={plan.id} plan={plan} onClose={onClose} onCreated={onCreated} />}
+      {plan && (
+        <FormForPlan
+          key={plan.id}
+          plan={plan}
+          onClose={onClose}
+          onCreated={onCreated}
+          closeRef={closeRef}
+        />
+      )}
     </div>
   );
 }
 
-function FormForPlan({
-  plan,
-  onClose,
-  onCreated,
-}: {
-  plan: PlanDTO;
-  onClose: () => void;
-  onCreated: (run: RunDTO) => void;
-}) {
+function FormForPlan({ plan, onClose, onCreated, closeRef }: FormProps & { plan: PlanDTO }) {
   const { projectId } = useProject();
   const runs = useRuns(projectId, plan.id);
   if (runs.isPending) {
@@ -109,6 +101,7 @@ function FormForPlan({
   }
   return (
     <NewRunForm
+      closeRef={closeRef}
       projectId={projectId}
       planId={plan.id}
       releaseId={plan.release?.id ?? null}

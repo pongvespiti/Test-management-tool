@@ -18,6 +18,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { errorAt, flatResolver } from '@/lib/form-errors';
 import { LabeledDivider } from '@/components/common/list-controls';
 import { translateNow, useT } from '@/lib/i18n';
+import { useCloseGuard, type CloseRef } from '@/hooks/use-close-guard';
 import { CopiedUnitLine } from '@/features/runs/unit/copied-unit-line';
 import { useRerun } from '@/services/automation';
 import { ApiError } from '@/services/client';
@@ -80,6 +81,8 @@ interface RunFormProps {
   /** All runs of the plan (free code suggestions). */
   planRuns: RunDTO[];
   onDone: () => void;
+  /** Lets the dialog around the form ask before typed work goes (`useFormClose`). */
+  closeRef?: CloseRef;
 }
 
 // ------------------------------------------------------------------ edit
@@ -87,7 +90,7 @@ interface RunFormProps {
 const editResolver = flatResolver<EditRunValues>(validateEditRun);
 
 /** Edit a run: code, scenario, tester, date, environment, judgement and notes. */
-export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'planRuns'>) {
+export function EditRunForm({ projectId, run, onDone, closeRef }: Omit<RunFormProps, 'planRuns'>) {
   const t = useT();
   const update = useUpdateRun(projectId);
   const invalidateReports = useInvalidateReports(projectId);
@@ -99,6 +102,12 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
   const judgement = useWatch({ control: form.control, name: 'judgement' });
   const environment = useWatch({ control: form.control, name: 'environment' });
   const suggested = run.suggestedJudgement;
+  const requestClose = useCloseGuard({
+    changed: form.formState.isDirty,
+    saving: update.isPending,
+    onClose: onDone,
+    closeRef,
+  });
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -138,7 +147,12 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
             placeholder={t('From the company system')}
             mono
           />
-          <TesterField control={form.control} name="testerId" projectId={projectId} />
+          <TesterField
+            control={form.control}
+            name="testerId"
+            projectId={projectId}
+            current={run.tester}
+          />
           <BuildField
             control={form.control}
             name="buildId"
@@ -179,7 +193,8 @@ export function EditRunForm({ projectId, run, onDone }: Omit<RunFormProps, 'plan
         />
         <TextareaField control={form.control} name="remark" label={t('Remark')} />
         <FormButtons
-          onCancel={onDone}
+          sticky
+          onCancel={requestClose}
           submitLabel={t('Save test run')}
           loading={update.isPending}
         />
@@ -225,7 +240,7 @@ function SuggestionLine({
 const duplicateResolver = flatResolver<DuplicateRunValues>(validateDuplicateRun);
 
 /** Same cases with fresh results — for the next configuration (another Test ID). */
-export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
+export function DuplicateRunForm({ projectId, run, planRuns, onDone, closeRef }: RunFormProps) {
   const t = useT();
   const duplicate = useDuplicateRun(projectId);
   const invalidateReports = useInvalidateReports(projectId);
@@ -235,6 +250,12 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
     resolver: duplicateResolver,
   });
   const environment = useWatch({ control: form.control, name: 'environment' });
+  const requestClose = useCloseGuard({
+    changed: form.formState.isDirty,
+    saving: duplicate.isPending,
+    onClose: onDone,
+    closeRef,
+  });
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -305,7 +326,8 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
         />
         <CopiedUnitLine projectId={projectId} runId={run.id} isCopied={true} />
         <FormButtons
-          onCancel={onDone}
+          sticky
+          onCancel={requestClose}
           submitLabel={t('Duplicate test run')}
           loading={duplicate.isPending}
         />
@@ -319,7 +341,17 @@ export function DuplicateRunForm({ projectId, run, planRuns, onDone }: RunFormPr
 const rerunResolver = flatResolver<RerunValues>(validateRerun);
 
 /** New run with the source run's cases whose current result is in the chosen statuses. */
-export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
+export function RerunForm({
+  projectId,
+  run,
+  planRuns,
+  onDone,
+  closeRef,
+  onCreated,
+}: RunFormProps & {
+  /** Where to go with the new run (the run page opens it). */
+  onCreated?: (run: RunDTO) => void;
+}) {
   const t = useT();
   const rerun = useRerun(projectId);
   const [formError, setFormError] = useState<string | null>(null);
@@ -332,6 +364,13 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
   const environment = useWatch({ control: form.control, name: 'environment' });
   const matching = rerunMatching(statuses, run.counts);
   const statusError = errorAt(form.formState.errors, 'statuses');
+  const buildId = useWatch({ control: form.control, name: 'buildId' });
+  const requestClose = useCloseGuard({
+    changed: form.formState.isDirty,
+    saving: rerun.isPending,
+    onClose: onDone,
+    closeRef,
+  });
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -344,6 +383,7 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
         }),
       );
       onDone();
+      onCreated?.(created);
     } catch (err) {
       const mapped = handleRunError(
         err,
@@ -429,6 +469,11 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
             projectId={projectId}
             releaseId={run.planReleaseId}
             label={t('Build to re-test')}
+            description={
+              run.build && buildId === run.build.id
+                ? translateNow('Same build as before: {build}', { build: run.build.name })
+                : undefined
+            }
           />
         </div>
         <div className="flex flex-col gap-3">
@@ -465,7 +510,8 @@ export function RerunForm({ projectId, run, planRuns, onDone }: RunFormProps) {
         )}
         <CopiedUnitLine projectId={projectId} runId={run.id} isCopied={copyEnvironment} />
         <FormButtons
-          onCancel={onDone}
+          sticky
+          onCancel={requestClose}
           submitLabel={t('Create re-run')}
           loading={rerun.isPending}
           disabled={matching === 0}

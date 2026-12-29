@@ -120,7 +120,7 @@ describe('saving a result that another person may have changed', () => {
       const rc = freshCase();
       const [a, b] = await Promise.all([
         put(anna, rc.id, { status: 'ok', lastResultId: null }),
-        put(bert, rc.id, { status: 'ng', lastResultId: null }),
+        put(bert, rc.id, { status: 'ng', actualResult: 'Stays off', lastResultId: null }),
       ]);
       expect([a.status, b.status].sort()).toEqual([200, 409]);
       expect(await history(rc.id)).toHaveLength(1);
