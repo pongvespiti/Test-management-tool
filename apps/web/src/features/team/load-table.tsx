@@ -41,7 +41,7 @@ function runsText({ runs }: TeamLoadNumbersDTO, t: TFunction): string {
 const COLUMNS: readonly Column[] = [
   { id: 'runs', label: 'Test runs', value: (r) => r.runs.all, text: runsText },
   { id: 'total', label: 'Run cases', value: (r) => r.cases.total },
-  { id: 'tested', label: 'Tested', value: (r) => r.cases.tested },
+  { id: 'tested', label: 'Tested|column', value: (r) => r.cases.tested },
   { id: 'ng', label: 'NG', value: (r) => r.cases.ng },
   { id: 'left', label: 'Cases left', value: (r) => r.left.cases },
   {

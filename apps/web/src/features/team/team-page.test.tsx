@@ -361,6 +361,14 @@ describe('TeamPage', () => {
     );
   });
 
+  it('offers Clear all for a view alone', async () => {
+    openUrl('/projects/3/team?view=overdue');
+    stubs();
+    const { user } = open();
+    await user.click(await screen.findByRole('button', { name: 'Clear all' }));
+    expect(urlParams()).toEqual({});
+  });
+
   it('clears search and view with Clear all, keeping the release', async () => {
     openUrl('/projects/3/team?release=5&view=overdue&q=a&person=5');
     stubs();

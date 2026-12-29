@@ -49,7 +49,7 @@ export function GroupRow({
     <div className={cn(TEAM_GRID, 'border-t', level === 'topic' ? 'bg-secondary' : 'bg-muted')}>
       <div
         className={cn(
-          'flex min-w-0 items-start gap-1 @xl:row-span-2 @3xl:row-span-1',
+          'flex w-full min-w-0 items-start gap-1 @xl:w-auto @xl:row-span-2 @3xl:row-span-1',
           level === 'suite' && 'pl-4',
         )}
       >

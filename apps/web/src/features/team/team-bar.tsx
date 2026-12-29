@@ -12,7 +12,7 @@ import { TOPIC_STATE_LABELS } from '@/features/topics/topic-state';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { formatShortDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { NO_FILTERS, type TeamChoices } from './team-url';
+import { isNarrowed, NO_FILTERS, type TeamChoices } from './team-url';
 
 const VIEWS: Record<TeamView, { label: string }> = {
   all: { label: 'All' },
@@ -43,7 +43,7 @@ function Search({ value, onChange }: { value: string; onChange: (q: string) => v
       }}
       aria-label={t('Search run, topic or person')}
       placeholder={t('Search run, topic or person')}
-      className="w-[240px] max-sm:w-full"
+      className="w-[270px] max-sm:w-full"
     />
   );
 }
@@ -179,6 +179,7 @@ export function TeamBar({
       }
       filters={filters}
       onClearAll={() => onChange(NO_FILTERS)}
+      clearable={isNarrowed(choices)}
     />
   );
 }

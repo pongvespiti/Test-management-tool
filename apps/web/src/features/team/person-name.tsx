@@ -27,7 +27,7 @@ export function PersonName({
 }) {
   const t = useT();
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
+    <span className="relative flex min-w-0 items-center gap-1.5">
       <UserAvatar user={user} size={24} />
       <button
         type="button"
@@ -46,7 +46,7 @@ export function PersonName({
         href={routes.myWork(projectId, { user: user.id, release: releaseId })}
         aria-label={t('Open the work of {name}', { name: user.displayName })}
         title={t("Open this person's waiting cases and day / week summary")}
-        className="flex-none rounded p-1 text-muted-foreground group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100 md:opacity-0"
+        className="flex-none rounded p-1 max-md:inline-flex max-md:size-10 max-md:items-center max-md:justify-center text-muted-foreground hover:text-foreground md:absolute md:right-0 md:bg-card md:opacity-0 md:group-hover/row:opacity-100 md:focus-visible:opacity-100"
       >
         <ExternalLink className="size-3.5" aria-hidden />
       </Link>

@@ -45,6 +45,7 @@ export function FilterBar({
   maxChips = 2,
   addable = true,
   chipsBelow = false,
+  clearable = false,
 }: {
   search: ReactNode;
   quick?: ReactNode;
@@ -60,6 +61,8 @@ export function FilterBar({
    */
   addable?: boolean;
   chipsBelow?: boolean;
+  /** Offers "Clear all" without a chip: a search or view that it also clears is on. */
+  clearable?: boolean;
 }) {
   const t = useT();
   const active = filters.filter((f) => f.chip !== null);
@@ -69,7 +72,7 @@ export function FilterBar({
   const chips = shown.map((f) => (
     <FilterChip key={f.id} field={f} wide={chipsBelow} onGone={() => addButton.current?.focus()} />
   ));
-  const clearAll = active.length > 0 && (
+  const clearAll = (clearable || active.length > 0) && (
     <Button
       size="sm"
       variant="ghost"

@@ -16,7 +16,7 @@ import { PersonName } from './person-name';
 import { TOUCH } from './team-grid';
 import { otherActiveLeft, sortPeople, type PeopleOrder } from './team-model';
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_64px_104px_48px] items-center gap-x-2 px-3';
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_52px_84px_44px] items-center gap-x-1.5 px-3';
 /** One shade per release, so that the parts of a bar can be told apart. */
 const PART_SHADES = ['bg-primary', 'bg-primary/60', 'bg-primary/35', 'bg-muted-foreground/50'];
 
@@ -44,7 +44,7 @@ function Left({
     .join(' · ');
   return (
     <span className="flex items-center gap-2" title={title}>
-      <span aria-hidden className="flex h-1.5 w-14 flex-none overflow-hidden rounded-full bg-muted">
+      <span aria-hidden className="flex h-1.5 w-9 flex-none overflow-hidden rounded-full bg-muted">
         {parts.map((p, i) => (
           <span
             key={p.releaseId ?? 'none'}

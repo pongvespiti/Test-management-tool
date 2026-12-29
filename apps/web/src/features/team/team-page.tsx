@@ -136,7 +136,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
         }
       />
       {/* Not `overflow-hidden`: it would stop the column titles from staying in view. */}
-      <div className="rounded-xl border bg-card shadow-card">
+      <div data-team-phone className="rounded-xl border bg-card shadow-card">
         <TeamBar
           choices={choices}
           base={base.data}

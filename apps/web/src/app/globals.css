@@ -131,9 +131,9 @@ body:has([data-run-bar]) [data-sonner-toaster][data-y-position='bottom'] {
   }
 }
 
-/* The run page on a phone: every target is 40 px or more, also in its menus and popovers. */
+/* The run page and the Team page on a phone: every target is 40 px or more, also in its menus and popovers. */
 @media (max-width: 767px) {
-  body:has([data-run-phone])
+  body:has([data-run-phone], [data-team-phone])
     :is(
       [data-slot='button'],
       button:not([role='checkbox'], [role='radio'], [role='switch'], [data-close-button]),
@@ -145,10 +145,10 @@ body:has([data-run-bar]) [data-sonner-toaster][data-y-position='bottom'] {
     min-width: 40px;
   }
   /* A switch or a round choice keeps its look; the area that takes the tap is larger. */
-  body:has([data-run-phone]) :is([role='switch'], [role='radio']) {
+  body:has([data-run-phone], [data-team-phone]) :is([role='switch'], [role='radio']) {
     position: relative;
   }
-  body:has([data-run-phone]) :is([role='switch'], [role='radio'])::after {
+  body:has([data-run-phone], [data-team-phone]) :is([role='switch'], [role='radio'])::after {
     content: '';
     position: absolute;
     inset: -12px;

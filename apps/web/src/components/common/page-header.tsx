@@ -94,7 +94,9 @@ export function PageHeader({
             </p>
           )}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+        {actions && (
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">{actions}</div>
+        )}
       </div>
     </header>
   );

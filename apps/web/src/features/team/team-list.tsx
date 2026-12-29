@@ -39,7 +39,7 @@ function ColumnTitles({ allOpen, onToggleAll }: { allOpen: boolean; onToggleAll:
       </span>
       <span className="hidden @xl:block">{t('Tester')}</span>
       <span className="hidden @xl:block">{t('Due date')}</span>
-      <span className="hidden @xl:block">{t('Tested')}</span>
+      <span className="hidden @xl:block">{t('Tested|column')}</span>
       <span className="hidden @3xl:block">{t('State')}</span>
     </div>
   );

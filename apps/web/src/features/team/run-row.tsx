@@ -57,7 +57,8 @@ function Due({ run }: { run: TeamRunDTO }) {
   return (
     <span className={cn(run.overdue && 'text-destructive')}>
       <span className="whitespace-nowrap">
-        {t('Due')} {formatShortDate(run.dueDate)}
+        <span className="@xl:hidden">{t('Due')} </span>
+        {formatShortDate(run.dueDate)}
       </span>
       {run.overdue && (
         <strong className="block font-semibold">
@@ -104,7 +105,7 @@ export function RunRow({
   return (
     <li className="border-t bg-card">
       <div className={TEAM_GRID}>
-        <div className="flex min-w-0 items-start gap-1 @xl:row-span-2 @3xl:row-span-1 @xl:pl-6">
+        <div className="flex w-full min-w-0 items-start gap-1 @xl:w-auto @xl:row-span-2 @3xl:row-span-1 @xl:pl-6">
           <ExpandToggle
             open={open}
             onClick={() => setOpen((v) => !v)}
@@ -117,7 +118,7 @@ export function RunRow({
             <div className="flex min-w-0 items-baseline gap-1.5 text-[13px]">
               <Link
                 href={routes.run(projectId, run.id)}
-                className="flex-none font-mono text-[12px] font-medium text-primary hover:underline"
+                className="flex-none font-mono text-[12px] font-medium text-primary hover:underline max-md:inline-flex max-md:min-h-10 max-md:items-center"
               >
                 {run.code}
               </Link>
