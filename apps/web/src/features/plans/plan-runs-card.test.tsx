@@ -297,7 +297,7 @@ describe('PlanRunsCard', () => {
     expect(api.find('POST', '/projects/3/runs/21/rerun')[0]!.body).toEqual({
       code: 'KR_01_R1',
       scenario: 'AP mode · iOS',
-      statuses: ['blocked', 'untested'],
+      statuses: ['untested'],
       copyEnvironment: true,
       testerId: 1,
       buildId: null,

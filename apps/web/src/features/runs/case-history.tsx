@@ -80,6 +80,7 @@ function HistoryItem({ item: h, rc }: { item: ResultHistoryDTO; rc: RunCaseDTO }
           </span>
         </span>
         <Badge variant="secondary">{RESULT_SOURCE_LABELS[h.source]}</Badge>
+        {h.undoneAt && <Badge variant="outline">{t('Undone')}</Badge>}
         {h.elapsedSec ? (
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <Clock className="size-3" aria-hidden />

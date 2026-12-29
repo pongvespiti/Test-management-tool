@@ -162,7 +162,6 @@ export const TH_FRAGMENTS: Readonly<Record<string, string>> = {
     '. ผลจะถูกบันทึกโดยระบุที่มาเป็น “JUnit import”',
   'No run case would change. Check the matching rule':
     'ไม่มีเคสในรอบทดสอบที่จะเปลี่ยน ตรวจกฎการจับคู่',
-  'will be in the re-run': 'จะอยู่ในรอบทดสอบซ้ำ',
   Elapsed: 'เวลาที่ใช้',
   'Keys:': 'ปุ่มลัด:',
   'OK ·': 'OK ·',

@@ -14,7 +14,6 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Replace the results of all {cases}': 'แทนผลทั้ง {cases}',
   'Actual result (the same for every case)': 'ผลที่เกิดจริง (ใช้ข้อความเดียวกันทุกเคส)',
   'This result is NG: write what was wrong first': 'ผลเป็น NG ให้เขียนสิ่งที่ผิดก่อน',
-  'This result is NG: write what was wrong before saving': 'ผลเป็น NG ให้เขียนสิ่งที่ผิดก่อนบันทึก',
   'Set {cases} to {status}': 'ตั้ง {cases} เป็น {status}',
   '{cases} skipped: already recorded.': 'ข้าม {cases} เพราะมีผลแล้ว',
   'Could not undo {displayId}': 'เลิกทำ {displayId} ไม่ได้',
@@ -114,16 +113,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Only ready cases are normally executed': 'ปกติจะทดสอบเฉพาะเคสที่เป็น Ready',
   'Add cases': 'เพิ่มเคส',
   'Add cases to {code}': 'เพิ่มเคสใน {code}',
-  'Run code, e.g. AFW_01_KR': 'รหัสรอบทดสอบ เช่น AFW_01_KR',
-  Scenario: 'สถานการณ์',
-  'No suggestion yet (untested or blocked cases)':
-    'ยังไม่มีคำแนะนำ (มีเคสที่ไม่ได้ทดสอบหรือถูกบล็อก)',
   'Judgement note': 'หมายเหตุผลตัดสิน',
-  'Conditions or reasons for the judgement': 'เงื่อนไขหรือเหตุผลของผลตัดสิน',
-  'Unit model, firmware, router, phone…': 'รุ่นยูนิต เฟิร์มแวร์ เราเตอร์ มือถือ…',
-  'No values yet.': 'ยังไม่มีค่า',
-  'Label, e.g. FW version': 'ป้าย เช่น เวอร์ชัน FW',
-  'Add value': 'เพิ่มค่า',
   'Edit run {code}': 'แก้ไขรอบทดสอบ {code}',
   // JUnit import
   Tests: 'การทดสอบ',
@@ -153,7 +143,6 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Upload JUnit results into {code}': 'อัปโหลดผล JUnit เข้า {code}',
   'Upload JUnit results…': 'อัปโหลดผล JUnit…',
   // Re-run dialog
-  'Cases with these current results': 'เคสที่มีผลปัจจุบันเหล่านี้',
   'The re-run is added to the same test plan and links back to {code}.':
     'รอบทดสอบซ้ำจะถูกเพิ่มในแผนการทดสอบเดียวกัน และเชื่อมกลับไปที่ {code}',
   'Re-run {code}': 'ทดสอบซ้ำ {code}',

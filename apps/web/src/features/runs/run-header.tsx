@@ -45,6 +45,7 @@ import { notifyError } from '@/lib/notify';
 import { routes } from '@/lib/routes';
 import { RESULT_BAR_ORDER, RESULT_TONES } from '@/lib/status';
 import { cn } from '@/lib/utils';
+import { HandBackButton } from './hand-back-button';
 import { useProject } from '@/providers/project-provider';
 import { runDue } from './due';
 import { statusLabelOf } from './run-cases';
@@ -177,6 +178,7 @@ export function RunHeader({ run, actions }: { run: RunDTO; actions: RunActions }
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            <HandBackButton run={run} />
             {actions.onEdit && (
               <Button variant="outline" onClick={actions.onEdit}>
                 <Pencil />

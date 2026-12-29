@@ -51,19 +51,21 @@ describe('run dialogs', () => {
     const code = within(dialog).getByLabelText('Test ID');
     await user.clear(code);
     await user.type(code, 'KR_02');
-    await user.click(within(dialog).getByRole('button', { name: 'Add value' }));
-    await user.type(within(dialog).getByLabelText('Environment label 3'), 'Phone');
-    await user.type(within(dialog).getByLabelText('Environment value 3'), 'Phone K9');
-    await user.click(within(dialog).getByRole('button', { name: 'Add value' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Remove environment value 1' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Add item' }));
+    await user.type(within(dialog).getByLabelText('Environment item 3'), 'Phone');
+    await user.type(within(dialog).getByLabelText('Value of Phone'), 'Phone K9');
+    await user.click(within(dialog).getByRole('button', { name: 'Add item' }));
+    await user.click(within(dialog).getAllByRole('button', { name: /^Remove / })[0]!);
+    await user.click(within(dialog).getByRole('button', { name: 'Save test run' }));
     expect(
-      await within(dialog).findByText('Another run of this plan uses this Test ID'),
+      await within(dialog).findByText('Another run in this plan uses this code'),
     ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save test run' }));
     await waitFor(() => expect(api.find('PATCH', '/projects/3/runs/7')).toHaveLength(2));
     expect(api.find('PATCH', '/projects/3/runs/7')[1]!.body).toEqual({
+      buildId: null,
       code: 'KR_02',
+      reportDocNo: '',
       scenario: 'Korea model',
       testerId: 1,
       testedDate: '2026-11-01',
@@ -85,9 +87,10 @@ describe('run dialogs', () => {
     await user.click(screen.getByRole('button', { name: 'Edit test run' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
     await user.clear(within(dialog).getByLabelText('Test ID'));
-    await user.clear(within(dialog).getByLabelText('Environment label 1'));
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(dialog).findAllByText('Required')).toHaveLength(2);
+    await user.clear(within(dialog).getByLabelText('Environment item 1'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save test run' }));
+    expect(await within(dialog).findByText('Required')).toBeInTheDocument();
+    expect(within(dialog).getByText('Name this item')).toBeInTheDocument();
     expect(api.find('PATCH', '/projects/3/runs/7')).toHaveLength(0);
   });
 
@@ -139,20 +142,24 @@ describe('run dialogs', () => {
       },
     });
     const dialog = await openMore(user, 'Re-run…');
-    expect(within(dialog).getByLabelText('Test ID of the re-run')).toHaveValue('KR_01_R2');
-    expect(within(dialog).getByRole('checkbox', { name: 'NG (1)' })).toBeChecked();
-    expect(within(dialog).getByText('1 case will be in the re-run')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Untested (2)' }));
-    expect(within(dialog).getByText('3 cases will be in the re-run')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('switch', { name: 'Keep case assignees' }));
+    expect(await within(dialog).findByLabelText('Test ID of the re-run')).toHaveValue('KR_01_R1');
+    expect(within(dialog).getByRole('button', { name: 'NG (1)' })).toHaveAttribute(
+      'data-state',
+      'on',
+    );
+    expect(within(dialog).getByText('1 case will be copied into the re-run.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Untested (2)' }));
+    expect(within(dialog).getByText('3 cases will be copied into the re-run.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('switch', { name: "Keep each case's assignee" }));
     await user.click(within(dialog).getByRole('button', { name: 'Create re-run' }));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/projects/3/runs/8'));
     expect(api.find('POST', '/projects/3/runs/7/rerun')[0]!.body).toEqual({
-      code: 'KR_01_R2',
+      code: 'KR_01_R1',
       scenario: 'Korea model',
       statuses: ['ng', 'untested'],
       copyEnvironment: true,
       testerId: 1,
+      buildId: null,
       keepAssignees: false,
       refreshFromLibrary: false,
     });
@@ -165,8 +172,12 @@ describe('run dialogs', () => {
       },
     });
     const dialog = await openMore(user, 'Re-run…');
-    await user.click(within(dialog).getByRole('button', { name: 'Create re-run' }));
-    expect(await within(dialog).findByText('No case has these results.')).toBeInTheDocument();
+    await user.click(await within(dialog).findByRole('button', { name: 'Create re-run' }));
+    expect(
+      await within(dialog).findByText(
+        'No case of this run currently has one of the chosen results.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('previews and applies a JUnit report', async () => {

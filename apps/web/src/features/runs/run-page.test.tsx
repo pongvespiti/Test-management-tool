@@ -212,8 +212,14 @@ describe('RunPage', () => {
 
   it('sets results in bulk, selects ranges and assigns cases', async () => {
     const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+      role: 'lead',
       handlers: {
-        'POST /projects/3/runs/7/results/bulk': { affected: 2, changed: [] },
+        'POST /projects/3/runs/7/results/bulk': {
+          affected: 2,
+          changed: [],
+          skipped: 0,
+          resultIds: [],
+        },
         'POST /projects/3/runs/7/assign': { affected: 3 },
       },
     });
@@ -222,7 +228,9 @@ describe('RunPage', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select UOT-002' }));
     expect(screen.getByText('2 cases selected')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Set result' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'OK O' }));
+    const asked = await screen.findByRole('dialog', { name: 'Set result' });
+    await user.click(within(asked).getByRole('button', { name: 'OK' }));
+    await user.click(within(asked).getByRole('button', { name: /^Set \d+ cases? to OK$/ }));
     await waitFor(() =>
       expect(api.find('POST', '/projects/3/runs/7/results/bulk')).toHaveLength(1),
     );
@@ -235,6 +243,7 @@ describe('RunPage', () => {
         { runCaseId: 102, lastResultId: null },
       ],
       status: 'ok',
+      scope: 'untested',
     });
     await waitFor(() => expect(screen.queryByText('2 cases selected')).not.toBeInTheDocument());
 
@@ -277,16 +286,19 @@ describe('RunPage', () => {
         'GET /projects/3/runs/7/cases': () =>
           changed ? [{ ...rc1, lastResultId: 9 }, rc2, rc3, rc4] : cases,
         'POST /projects/3/runs/7/results/bulk': () =>
-          answers.shift() ?? { affected: 2, changed: [] },
+          answers.shift() ?? { affected: 2, changed: [], skipped: 0, resultIds: [] },
       },
     });
     await screen.findByRole('heading', { name: 'Fan speed' });
     await user.click(screen.getByRole('checkbox', { name: 'Select UOT-001' }));
     await user.click(screen.getByRole('checkbox', { name: 'Select UOT-002' }));
     const bulk = () => api.find('POST', '/projects/3/runs/7/results/bulk');
+    await user.click(screen.getByRole('button', { name: 'Set result' }));
+    const asked = await screen.findByRole('dialog', { name: 'Set result' });
+    await user.click(within(asked).getByRole('button', { name: 'OK' }));
+    // A save that failed leaves the window open: pressing again is the retry.
     for (let press = 0; press <= refusals.length; press++) {
-      await user.click(screen.getByRole('button', { name: 'Set result' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'OK O' }));
+      await user.click(within(asked).getByRole('button', { name: /^Set \d+ cases? to OK$/ }));
       await waitFor(() => expect(bulk()).toHaveLength(press + 1));
       if (press > 0) continue;
       changed = true;
