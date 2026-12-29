@@ -75,13 +75,13 @@ function Due({ run }: { run: TeamRunDTO }) {
 }
 
 /** Why a run was left alone, in words. */
-export const OUTCOME_TEXT: Record<Mark['outcome'], string> = {
-  given: 'Just assigned',
-  tester_gone: 'The former tester left the project: no tester now',
-  not_found: 'This run no longer exists',
-  plan_locked: 'The plan has been completed',
-  done: 'Every case already has a result',
-  changed_by_other: 'Somebody else changed it first',
+export const OUTCOMES: Record<Mark['outcome'], { label: string }> = {
+  given: { label: 'Just assigned' },
+  tester_gone: { label: 'The former tester left the project: no tester now' },
+  not_found: { label: 'This run no longer exists' },
+  plan_locked: { label: 'The plan has been completed' },
+  done: { label: 'Every case already has a result' },
+  changed_by_other: { label: 'Somebody else changed it first' },
 };
 
 /** "Assign" or "Change", or why there is neither. */
@@ -210,7 +210,7 @@ export function RunRow({ projectId, run }: { projectId: number; run: TeamRunDTO 
           </span>
           {mark && (
             <span className={cn('text-[12px] font-semibold', !given && 'text-warning')}>
-              {t(OUTCOME_TEXT[mark.outcome])}
+              {t(OUTCOMES[mark.outcome].label)}
             </span>
           )}
           {mark?.undo ? (

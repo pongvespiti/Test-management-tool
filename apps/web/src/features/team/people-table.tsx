@@ -196,7 +196,7 @@ export function PeopleTable({
                     user={row.user}
                     releaseId={oneRelease}
                     picked={false}
-                    title="Open this person"
+                    title={t('Open this person')}
                     onPick={() => onOpen(row.user!.id)}
                   />
                 ) : (

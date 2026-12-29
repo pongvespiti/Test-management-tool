@@ -38,8 +38,6 @@ export const TH_TOASTS: Readonly<Record<string, string>> = {
   'Runs tidied': 'จัดระเบียบรอบทดสอบแล้ว',
   'Summary copied': 'คัดลอกสรุปแล้ว',
   'Paste it into your report.': 'วางลงในรายงานของคุณได้เลย',
-  'Run handed out': 'มอบหมายรอบทดสอบแล้ว',
-  'Run taken back': 'เอารอบทดสอบคืนแล้ว',
   'The plan was completed': 'แผนเสร็จสิ้นแล้ว',
   'Everyone in the project can use it.': 'ทุกคนในโปรเจกต์ใช้ได้',
   // Notices
@@ -117,7 +115,6 @@ export const TH_TOASTS: Readonly<Record<string, string>> = {
   'Could not download the Excel report': 'ดาวน์โหลดรายงาน Excel ไม่ได้',
   'Could not duplicate the run': 'ทำสำเนารอบทดสอบไม่ได้',
   'Could not export the summary report': 'ส่งออกรายงานสรุปไม่ได้',
-  'Could not hand out the run': 'มอบหมายรอบทดสอบไม่ได้',
   'Could not import the stand sheet': 'นำเข้าชีตสแตนด์ไม่ได้',
   'Could not link the cases': 'เชื่อมเคสไม่ได้',
   'Could not link the defect': 'เชื่อม defect ไม่ได้',

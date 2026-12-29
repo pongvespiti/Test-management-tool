@@ -3,7 +3,7 @@
 import type { UserRef } from '@tmt/shared';
 import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { OUTCOME_TEXT } from './run-row';
+import { OUTCOMES } from './run-row';
 import { succeeded } from './send';
 import type { Handouts, Mark } from './use-handouts';
 
@@ -17,7 +17,7 @@ export function useNoticeText(handouts: Handouts, people: ReadonlyMap<number, Us
   const given = latest.filter((m) => succeeded({ ...m, runId: m.pick.id }));
   const refused = latest.filter((m) => !given.includes(m));
   const lines = refused.map((m) => {
-    const why = t(OUTCOME_TEXT[m.outcome]);
+    const why = t(OUTCOMES[m.outcome].label);
     const now =
       m.outcome === 'changed_by_other' && m.testerId !== null
         ? ` (${t('now with {name}', { name: name(m.testerId) })})`

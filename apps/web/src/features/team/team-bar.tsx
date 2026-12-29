@@ -39,7 +39,6 @@ function Search({
   label: string;
   onChange: (q: string) => void;
 }) {
-  const t = useT();
   const [text, setText] = useState(value);
   const later = useDebouncedCallback(onChange, 250);
   // A change from outside (Clear all, Back) replaces what is in the box.
@@ -57,8 +56,8 @@ function Search({
         setText(next);
         later.run(next);
       }}
-      aria-label={t(label)}
-      placeholder={t(label)}
+      aria-label={label}
+      placeholder={label}
       className="w-[290px] max-sm:w-full"
     />
   );
@@ -88,10 +87,10 @@ const pick = (
   ),
 });
 
-const WHO: Record<PeopleFilter | 'all', string> = {
-  all: 'Everybody',
-  overdue: 'Has overdue work',
-  free: 'Nothing left',
+const WHO: Record<PeopleFilter | 'all', { label: string }> = {
+  all: { label: 'Everybody' },
+  overdue: { label: 'Has overdue work' },
+  free: { label: 'Nothing left' },
 };
 
 export function TeamBar({
@@ -200,7 +199,7 @@ export function TeamBar({
           <ViewSwitch byPeople={choices.by === 'people'} onChange={onSwitch} />
           <Search
             value={choices.q}
-            label={table ? 'Find person' : 'Search run, topic or person'}
+            label={table ? t('Find person') : t('Search run, topic or person')}
             onChange={(q) => onChange({ q })}
           />
         </>
@@ -211,7 +210,7 @@ export function TeamBar({
             label="Quick views"
             views={(['all', ...PEOPLE_FILTERS] as const).map((id) => ({
               id,
-              label: WHO[id],
+              ...WHO[id],
               count: whoCounts?.[id],
             }))}
             active={choices.who ?? 'all'}

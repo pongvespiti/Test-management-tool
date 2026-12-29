@@ -121,8 +121,6 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   // Team
   'Plan completed': 'แผนเสร็จแล้ว',
   'No one yet': 'ยังไม่มีใคร',
-  'Save due date': 'บันทึกกำหนดส่ง',
-  'Due date saved': 'บันทึกกำหนดส่งแล้ว',
   'This release is not in the project': 'ไม่พบรุ่นที่ปล่อยนี้ในโปรเจกต์',
   'It may have been deleted, or the link is from another project.':
     'อาจถูกลบไปแล้ว หรือลิงก์มาจากโปรเจกต์อื่น',
@@ -130,8 +128,6 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   '{runs} ({unfinished} not finished)': '{runs} (ยังไม่เสร็จ {unfinished})',
   'Assign {code}': 'มอบหมาย {code}',
   'Change|button': 'เปลี่ยน',
-  'Only this run changes. Results already recorded stay with it.':
-    'เปลี่ยนเฉพาะรอบทดสอบนี้ ผลที่บันทึกไว้แล้วยังอยู่กับรอบทดสอบนี้',
   'No one (take the run back)': 'ไม่มีใคร (เอารอบทดสอบคืน)',
   'Take back': 'เอาคืน',
   'Only managers and leads can open this page':

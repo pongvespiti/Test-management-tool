@@ -44,7 +44,7 @@ export function DueField({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="keep">{t('Keep')}</SelectItem>
+            <SelectItem value="keep">{t('Keep|due')}</SelectItem>
             <SelectItem value="date">{t('Set a date')}</SelectItem>
             <SelectItem value="clear">{t('No due date')}</SelectItem>
           </SelectContent>

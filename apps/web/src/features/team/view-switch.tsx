@@ -29,7 +29,7 @@ export function ViewSwitch({
       </ToggleGroupItem>
       <ToggleGroupItem value="people" className={`gap-1.5 px-3 ${TOUCH}`}>
         <Users aria-hidden />
-        {t('By person')}
+        {t('By person|view')}
       </ToggleGroupItem>
     </ToggleGroup>
   );
