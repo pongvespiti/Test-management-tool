@@ -1,6 +1,6 @@
 'use client';
 
-import { type BulkScope, type RunCaseDTO } from '@tmt/shared';
+import { type BulkScope, type ResultStatus, type RunCaseDTO } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
 import { ListChecks, Trash2, UserPlus, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
@@ -50,7 +50,15 @@ export function RunBulkBar({
   const outbox = useOutbox();
   const { entries } = useOutboxSnapshot();
   const offerUndo = useOfferBulkUndo(projectId, runId);
-  const [asking, setAsking] = useState(false);
+  /**
+   * The cases as they were when the window opened: the counts and what was "seen" stay, so that a
+   * retry is the same save and a result recorded meanwhile is not replaced unnoticed.
+   */
+  const [asking, setAsking] = useState<{
+    cases: { status: ResultStatus }[];
+    seen: ReturnType<typeof lastSeen>;
+    queued: number;
+  } | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignee, setAssignee] = useState<string | null>(null);
   const count = pluralize(ids.length, 'case');
@@ -78,7 +86,18 @@ export function RunBulkBar({
    */
   const unanswered = useRef<{ for: string; key: string; seen: ReturnType<typeof lastSeen> }>(null);
 
-  const setResult = async (choice: BulkChoice, seen = lastSeen(settable)) => {
+  /** The server refused the last save: it wrote nothing, so the next press looks again. */
+  const refused = useRef(false);
+  const ask = () => {
+    refused.current = false;
+    setAsking({
+      cases: settable.map((id) => ({ status: casesById.get(id)?.status ?? 'untested' })),
+      seen: lastSeen(settable),
+      queued: ids.length - settable.length,
+    });
+  };
+
+  const setResult = async (choice: BulkChoice, seen: ReturnType<typeof lastSeen>) => {
     const { status, scope, actualResult } = choice;
     const what = JSON.stringify([choice, seen.map((s) => s.runCaseId).toSorted()]);
     if (unanswered.current?.for !== what)
@@ -96,7 +115,7 @@ export function RunBulkBar({
         clientKey: save.key,
       });
       unanswered.current = null;
-      setAsking(false);
+      setAsking(null);
       if (res.affected > 0 || res.changed.length === 0) {
         const message = translateNow('{cases} set to {status}.', {
           cases: pluralize(res.affected, 'case'),
@@ -139,7 +158,10 @@ export function RunBulkBar({
       // A refused save wrote nothing, so the next press is a new one. A refused sign-in or right
       // (401, 403) says nothing about an earlier try that may have landed: its key is kept.
       const signIn = err instanceof ApiError && (err.status === 401 || err.status === 403);
-      if (failureKind(err) !== 'retry' && !signIn) unanswered.current = null;
+      if (failureKind(err) !== 'retry' && !signIn) {
+        unanswered.current = null;
+        refused.current = true;
+      }
       notifyError(err, 'Could not set the results');
     }
   };
@@ -201,12 +223,7 @@ export function RunBulkBar({
   return (
     <SelectionBar label={translateNow('{count} selected', { count })}>
       {canExecute && (
-        <Button
-          size="sm"
-          variant="outline"
-          loading={bulk.isPending}
-          onClick={() => setAsking(true)}
-        >
+        <Button size="sm" variant="outline" loading={bulk.isPending} onClick={ask}>
           <ListChecks />
 
           {t('Set result')}
@@ -214,11 +231,17 @@ export function RunBulkBar({
       )}
       {asking && (
         <BulkResultDialog
-          cases={settable.map((id) => casesById.get(id) ?? { status: 'untested' as const })}
-          queued={ids.length - settable.length}
+          cases={asking.cases}
+          queued={asking.queued}
           pending={bulk.isPending}
-          onSubmit={(choice) => void setResult(choice)}
-          onClose={() => setAsking(false)}
+          onSubmit={(choice) => {
+            const seen = refused.current
+              ? lastSeen(asking.seen.map((s) => s.runCaseId))
+              : asking.seen;
+            refused.current = false;
+            void setResult(choice, seen);
+          }}
+          onClose={() => setAsking(null)}
         />
       )}
       {canAssign && (
