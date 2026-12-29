@@ -118,3 +118,53 @@ describe('Outbox', () => {
     expect(box.get(102)?.state).toBe(state);
   });
 });
+
+describe('Outbox undo', () => {
+  afterEach(() => window.localStorage.clear());
+
+  const save = (box: Outbox, actual: string) =>
+    box.enqueue({
+      projectId: 3,
+      runId: 7,
+      runCaseId: 102,
+      displayId: 'UOT-002',
+      body: { status: 'ok', actualResult: actual },
+      draft: {
+        status: 'ok',
+        actualResult: actual,
+        remark: '',
+        elapsedSec: 0,
+        waitingSec: 0,
+        timerStartedAt: null,
+        stepResults: [],
+      },
+      seen: null,
+    });
+  const silent = () =>
+    new Outbox(1, {
+      send: () => new Promise(() => undefined),
+      undo: () => Promise.reject(new Error('not asked for')),
+      onSaved: () => undefined,
+      onSameAnswer: () => undefined,
+      onStale: () => undefined,
+      onUndone: () => undefined,
+      onUndoRefused: () => undefined,
+      sessionUserId: async () => 1,
+    });
+
+  it('removes a queued save that was never sent', () => {
+    const box = silent();
+    save(box, 'first');
+    save(box, 'second');
+    expect(box.undo(box.getSnapshot().offer!)).toBe('removed');
+    expect(box.get(102)?.saves.map((s) => s.body.actualResult)).toEqual(['first']);
+    expect(box.getSnapshot().offer).toBeNull();
+  });
+
+  it('keeps a save on its way, noted to be undone once answered', () => {
+    const box = silent();
+    save(box, 'only');
+    expect(box.undo(box.getSnapshot().offer!)).toBe('pending');
+    expect(box.get(102)?.saves[0]).toMatchObject({ tried: true, undo: true });
+  });
+});
