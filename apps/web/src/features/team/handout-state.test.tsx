@@ -159,14 +159,58 @@ describe('Team page: hand-out state', () => {
     expect(posts(api)).toHaveLength(2);
   });
 
-  it('reaches the second choice through the sheet on a phone', async () => {
+  it('offers the second choice in the bar on a phone', async () => {
     setWidth(390);
     server({ 'GET /projects/3/team/selection': selection([pickOf(held)]) });
     const { user } = open();
     await user.click(await topicBox());
+    await user.click(await screen.findByRole('button', { name: 'Include 1 run somebody has' }));
+    expect(screen.getByRole('button', { name: 'Choose person' })).toBeInTheDocument();
+  });
+
+  it('says in the bar on a phone that the count failed', async () => {
+    setWidth(390);
+    server({ 'GET /projects/3/team/selection': () => apiError(500, 'INTERNAL', 'x') });
+    const { user } = open();
+    await user.click(await topicBox());
+    expect(await screen.findByText('Could not count the runs')).toBeInTheDocument();
+  });
+
+  it('closes the panel after the free runs are given, and starts the next from Keep', async () => {
+    server();
+    const { user } = open();
+    await user.click(await topicBox());
+    const assign = await panel();
+    await user.click(within(assign).getByRole('combobox', { name: 'Due date' }));
+    await user.click(await screen.findByRole('option', { name: 'No due date' }));
+    await user.click(within(assign).getByRole('button', { name: 'Assign to Tom' }));
+    await screen.findByRole('button', { name: 'Undo all 1' });
+    expect(screen.queryByRole('region', { name: 'Assign runs' })).toBeNull();
+    await user.click(await topicBox());
+    await user.click(
+      within(await panel()).getByRole('button', { name: /^Include .* somebody has$/ }),
+    );
+    expect(screen.getByRole('combobox', { name: 'Due date' })).toHaveTextContent('Keep');
+  });
+
+  it('leaves no bar on a phone after the free runs are given', async () => {
+    setWidth(390);
+    server();
+    const { user } = open();
+    await user.click(await topicBox());
     await user.click(await screen.findByRole('button', { name: 'Choose person' }));
     const sheet = await screen.findByRole('dialog');
-    await user.click(within(sheet).getByRole('button', { name: 'Include 1 run somebody has' }));
-    expect(sheet).toHaveTextContent('Assign 1 run');
+    await user.click(within(sheet).getByRole('button', { name: 'Assign to Tom' }));
+    await screen.findByRole('button', { name: 'Undo all 1' });
+    expect(screen.queryByRole('button', { name: 'Choose person' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /somebody has$/ })).toBeNull();
+  });
+
+  it('ticks only the topic pressed when another differs in its capitals', async () => {
+    const other = { ...pickOf(free), id: 99, topic: 'REMOTE CONTROL' };
+    server({ 'GET /projects/3/team/selection': selection([pickOf(free), other]) });
+    const { user } = open();
+    await user.click(await topicBox());
+    expect(await panel()).toHaveTextContent('Assign 1 run');
   });
 });

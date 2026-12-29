@@ -343,6 +343,11 @@ export function TeamBoard({ projectId, projectName }: { projectId: number; proje
           <HandBar
             picks={picking ? ticks.picks : []}
             pending={picking}
+            offered={ticks.offered.length}
+            onInclude={ticks.includeOffered}
+            counting={ticks.counting}
+            failed={ticks.failed}
+            onCountAgain={ticks.recount}
             notice={noticeCard}
             open={actions.sheet}
             onOpenChange={actions.setSheet}

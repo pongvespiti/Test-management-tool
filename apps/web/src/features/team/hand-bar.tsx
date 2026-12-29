@@ -16,6 +16,11 @@ import { TOUCH } from './team-grid';
 export function HandBar({
   picks,
   pending,
+  offered,
+  onInclude,
+  counting,
+  failed,
+  onCountAgain,
   notice,
   open,
   onOpenChange,
@@ -26,6 +31,12 @@ export function HandBar({
   picks: readonly TeamPick[];
   /** There is something to choose or to say, also before a run is ticked. */
   pending: boolean;
+  /** Runs somebody has, of the groups ticked. */
+  offered: number;
+  onInclude: () => void;
+  counting: boolean;
+  failed: boolean;
+  onCountAgain: () => void;
   notice: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -42,17 +53,40 @@ export function HandBar({
       <div className="sticky bottom-0 z-10 rounded-b-xl border-t bg-card shadow-card empty:hidden">
         {notice}
         {pending && (
-          <div className="flex items-center justify-between gap-2 px-4 py-2.5">
-            <span className="text-[13px] font-medium">
-              {`${pluralize(runs, 'run')} · ${pluralize(cases, 'case')}`}
-            </span>
-            <Button className={TOUCH} onClick={() => onOpenChange(true)}>
-              {t('Choose person')}
-            </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+            {runs > 0 && (
+              <span className="text-[13px] font-medium">
+                {`${pluralize(runs, 'run')} · ${pluralize(cases, 'case')}`}
+              </span>
+            )}
+            {counting && (
+              <span className="animate-pulse text-[13px] text-muted-foreground">
+                {t('Counting')}
+              </span>
+            )}
+            {failed && (
+              <span className="flex flex-wrap items-center gap-2 text-[13px] text-destructive">
+                {t('Could not count the runs')}
+                <Button variant="outline" size="sm" className={TOUCH} onClick={onCountAgain}>
+                  {t('Try again')}
+                </Button>
+              </span>
+            )}
+            {runs > 0 ? (
+              <Button className={TOUCH} onClick={() => onOpenChange(true)}>
+                {t('Choose person')}
+              </Button>
+            ) : (
+              offered > 0 && (
+                <Button variant="outline" className={TOUCH} onClick={onInclude}>
+                  {t('Include {runs} somebody has', { runs: pluralize(offered, 'run') })}
+                </Button>
+              )
+            )}
           </div>
         )}
       </div>
-      <Sheet open={open && pending} onOpenChange={onOpenChange}>
+      <Sheet open={open && runs > 0} onOpenChange={onOpenChange}>
         <SheetContent
           side="bottom"
           aria-describedby={undefined}

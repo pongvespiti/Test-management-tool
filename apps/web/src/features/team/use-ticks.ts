@@ -28,15 +28,20 @@ const without = (map: Picks, ids: Iterable<number>): Picks => {
   return out;
 };
 
+const NOTHING = { ticked: new Map() as Picks, offer: new Map() as Picks };
+
 /**
  * The ticked runs. They stay through a change of view, search, filter or release; the ones the list
  * does not show are counted.
  */
 export function useTicks(projectId: number, filters: TeamQueryFilters, person: number | undefined) {
   const qc = useQueryClient();
-  const [ticked, setTicked] = useState<Picks>(new Map());
-  /** Runs somebody has, of the groups ticked: a second, explicit choice. */
-  const [offer, setOffer] = useState<Picks>(new Map());
+  /** `offer`: runs somebody has, of the groups ticked: a second, explicit choice. */
+  const [{ ticked, offer }, setChosen] = useState<{ ticked: Picks; offer: Picks }>(NOTHING);
+  const setTicked = (next: (map: Picks) => Picks) =>
+    setChosen((prev) => ({ ...prev, ticked: next(prev.ticked) }));
+  const setOffer = (next: (map: Picks) => Picks) =>
+    setChosen((prev) => ({ ...prev, offer: next(prev.offer) }));
   const [counting, setCounting] = useState<string | null>(null);
   const [failed, setFailed] = useState<TickScope | null>(null);
   // A later press or Clear makes an answer still on its way of no use.
@@ -65,8 +70,10 @@ export function useTicks(projectId: number, filters: TeamQueryFilters, person: n
     const mine = turn.current;
     setCounting(key);
     try {
-      const { runs } = await qc.fetchQuery(teamSelectionQuery(projectId, { ...filters, ...scope }));
+      const answer = await qc.fetchQuery(teamSelectionQuery(projectId, { ...filters, ...scope }));
       if (turn.current !== mine) return;
+      // The server takes "Foo" for "foo" too; the list keeps them as two topics.
+      const runs = answer.runs.filter((r) => inScope(r, scope));
       if (pressUnticks(runs, ticked, person)) {
         const ids = runs.map((r) => r.id);
         remove(ids);
@@ -105,20 +112,21 @@ export function useTicks(projectId: number, filters: TeamQueryFilters, person: n
       forget();
       remove(ids);
     },
-    /** After a hand-out: these runs are done with, ticked or offered. */
-    drop: (ids: readonly number[]) => {
-      remove(ids);
-      setOffer((map) => without(map, ids));
-    },
+    /** After a hand-out: these runs are done with. With the last tick the offer goes too. */
+    drop: (ids: readonly number[]) =>
+      setChosen((prev) => {
+        const left = without(prev.ticked, ids);
+        const over = ids.length > 0 && left.size === 0;
+        return { ticked: left, offer: over ? new Map() : without(prev.offer, ids) };
+      }),
     pressScope,
     includeOffered: () => {
       add(offered);
-      setOffer(new Map());
+      setOffer(() => new Map());
     },
     clear: () => {
       forget();
-      setTicked(new Map());
-      setOffer(new Map());
+      setChosen(NOTHING);
     },
   };
 }
