@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { mockRouter } from '@/test/mocks/next-navigation';
 import { apiError, makeSection, makeTree, paged } from '../cases/test-utils';
-import { renderRun, run, wideScreen } from './run-test-setup';
+import { renderRun, run, wideScreen, findCaseTab, panelTab } from './run-test-setup';
 import { installFakeXhr, makeDefect, makeDefectItem, makeRun } from './test-fixtures';
 
 async function openMore(user: ReturnType<typeof renderRun>['user'], item: string) {
@@ -234,7 +234,7 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
-    await user.click(screen.getByRole('tab', { name: /^Defects/ }));
+    await user.click(await findCaseTab(/^Defects/));
     await user.click(screen.getByRole('button', { name: 'Create defect from this result' }));
     const dialog = await screen.findByRole('dialog', { name: 'New defect from UOT-003' });
     expect(await within(dialog).findByRole('textbox', { name: 'Title' })).toHaveValue(
@@ -271,7 +271,7 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Fan speed' });
-    await user.click(screen.getByRole('tab', { name: /^Defects/ }));
+    await user.click(await findCaseTab(/^Defects/));
     expect(await screen.findByText('No linked defects.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create defect' }));
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));
@@ -307,6 +307,7 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(panelTab(/^Time/));
     await user.click(screen.getByRole('button', { name: 'Log time' }));
     const dialog = await screen.findByRole('dialog', { name: 'Log time' });
     // The run is known, so there is no run picker.
@@ -349,12 +350,12 @@ describe('run dialogs', () => {
       },
     });
     await screen.findByRole('heading', { name: 'Fan speed' });
-    const card = screen.getByRole('button', { name: /Time of this run/ });
+    await user.click(panelTab(/^Time/));
+    const card = screen.getByRole('heading', { name: 'Time of this run' }).parentElement!;
     expect(card).toHaveTextContent('27m');
     expect(card).toHaveTextContent('Hands-on 10m');
     expect(card).toHaveTextContent('Waiting 2m');
     expect(card).toHaveTextContent('Logged 15m');
-    await user.click(card);
     expect(await screen.findByText(/Alice Tester · Cable swap/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove time entry' }));
     await user.click(await screen.findByRole('button', { name: 'Remove' }));

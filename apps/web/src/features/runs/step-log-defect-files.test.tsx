@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { apiError, type ApiCall } from '../cases/test-utils';
-import { wideScreen } from './run-test-setup';
+import { wideScreen, findCaseTab } from './run-test-setup';
 import { evidence, elsewhere, ng, open, reference, video } from './step-log-defect-setup';
 import { makeAttachment, makeDefect } from './test-fixtures';
 
@@ -62,7 +62,7 @@ describe('Log defect from an NG step: form', () => {
 
   it('keeps the plain text box for a defect without a step', async () => {
     const view = open(ng());
-    await view.user.click(await screen.findByRole('tab', { name: /Defects/ }));
+    await view.user.click(await findCaseTab(/Defects/));
     await view.user.click(await screen.findByRole('button', { name: /Create defect/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByLabelText('Steps to reproduce').tagName).toBe('TEXTAREA');

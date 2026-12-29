@@ -79,7 +79,8 @@ function open(
     },
   });
 }
-const row = () => screen.findByRole('button', { name: /^Environment/ });
+/** The unit button of the strip: it opens the Unit tab of the left panel. */
+const row = () => screen.findByRole('button', { name: /^Unit/ });
 async function openBox(user: UserEvent) {
   await user.click(await row());
   return within(await screen.findByRole('group', { name: 'Unit tested' }));
@@ -108,19 +109,17 @@ afterEach(() => {
 });
 
 describe('the unit of a run, to read', () => {
-  it('leaves the closed row of a run without a unit as it was', async () => {
+  it('leaves the unit button of a run without a unit as it was', async () => {
     const { user } = open(makeUnit({ state: 'not_recorded' }));
-    expect(await row()).toHaveTextContent(/^Environment2 values$/);
+    expect(await row()).toHaveTextContent(/^Unit$/);
     const box = await openBox(user);
     expect(await box.findByText('No unit is recorded for this run.')).toBeInTheDocument();
     expect(box.getByRole('button', { name: 'Record the unit' })).toBeInTheDocument();
   });
 
-  it('says class, label and state in the closed row', async () => {
+  it('says class, label and state in the unit button', async () => {
     open(makeUnit());
-    await waitFor(async () =>
-      expect(await row()).toHaveTextContent(/^EnvironmentACU25XFinalKnown set2 values/),
-    );
+    await waitFor(async () => expect(await row()).toHaveTextContent(/^UnitACU25XFinalKnown set$/));
   });
 
   it.each<[string, Partial<RunUnitDTO> & Parameters<typeof makeUnit>[0], RegExp, string[]]>([
@@ -209,8 +208,6 @@ describe('the unit of a run, to read', () => {
   ])('%s: says so and offers only what can be done', async (_name, state, text, actions) => {
     const { user } = open(makeUnit(state));
     const box = await openBox(user);
-    // Open, the box says it; the row does not say it a second time.
-    expect(await row()).toHaveTextContent(/^Environment2 values$/);
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Unit tested' }).textContent).toMatch(text),
     );
@@ -289,8 +286,9 @@ describe('recording the unit of a run', () => {
       updatedAt: null,
       unit: { classId: 250, configurationId: 41, swIndoor: '' },
     });
-    expect(await screen.findByText('Known set')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Unit tested' })).toHaveFocus();
+    const group = screen.getByRole('group', { name: 'Unit tested' });
+    expect(await within(group).findByText('Known set')).toBeInTheDocument();
+    expect(group).toHaveFocus();
   });
 
   it('asks what happened to other IDs, and sends a request with the answers', async () => {
@@ -553,7 +551,7 @@ describe('the editor beside the rest of the run page', () => {
   it('asks before the page is left, and says the state in the row meanwhile', async () => {
     const { user } = open(makeUnit());
     await startTyping(user);
-    expect(await row()).toHaveTextContent(/^EnvironmentKnown set2 values$/);
+    expect(await row()).toHaveTextContent('Known set');
     clickAppLink();
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Leave this page?');
     await answer(user, 'Stay on page');

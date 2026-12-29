@@ -151,7 +151,8 @@ describe('safe saving of results', () => {
   it('never opens the question over the next case: it waits in the yellow line', async () => {
     const { user, sync } = await open(changed);
     await typeAndSave(user, 'Save & next');
-    expect(urlParams().case).toBe('103');
+    // The next case still to test (103 has its result).
+    expect(urlParams().case).toBe('104');
     sync();
     expect(await screen.findByText('1 result need your choice')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

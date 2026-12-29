@@ -155,7 +155,9 @@ describe('Steps table (normal case panel)', () => {
     expect(within(step(3)).getByText('OK')).toBeInTheDocument();
     expect(screen.getByText('Suggested result')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All steps judged' })).toBeDisabled();
-    expect(screen.getByText('Suggested')).toBeInTheDocument();
+    // The bar says which result the steps suggest and outlines its button.
+    expect(screen.getByText('Suggested result: NG')).toBeInTheDocument();
+    expect(document.querySelector('[data-suggested]')).toHaveTextContent('NG');
     await user.click(screen.getByRole('button', { name: /Undo/ }));
     expect(screen.getByText('1 of 3 steps judged')).toBeInTheDocument();
     expect(within(step(1)).getByText('NG')).toBeInTheDocument();

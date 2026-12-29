@@ -1,5 +1,6 @@
 /** Test setup of the run page (only `*.test.tsx` files import this module). */
 import { jest } from '@jest/globals';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { ProjectRole, RunCaseDTO, RunDTO } from '@tmt/shared';
 import type { AuthContextValue } from '@/providers/auth-provider';
 import { setNavigation } from '@/test/mocks/next-navigation';
@@ -135,3 +136,14 @@ export function renderRun(
   };
   return { ...utils, api, sync };
 }
+
+/** A tab of the case panel; the left side of the page has tabs of its own. */
+export async function findCaseTab(name: RegExp) {
+  return waitFor(() =>
+    within(document.querySelector<HTMLElement>('[data-run-panel]')!).getByRole('tab', { name }),
+  );
+}
+
+/** A tab of the left side of the page. */
+export const panelTab = (name: RegExp) =>
+  within(screen.getByRole('tablist', { name: 'Run panel' })).getByRole('tab', { name });

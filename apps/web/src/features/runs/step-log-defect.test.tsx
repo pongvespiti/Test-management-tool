@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { ApiCall } from '../cases/test-utils';
-import { renderRun, wideScreen } from './run-test-setup';
+import { renderRun, wideScreen, findCaseTab } from './run-test-setup';
 import { alice, makeAttachment, makeDetail } from './test-fixtures';
 import { evidence, ng, open } from './step-log-defect-setup';
 
@@ -89,7 +89,7 @@ describe('Log defect from an NG step', () => {
         ],
       }),
     );
-    await user.click(await screen.findByRole('tab', { name: /^Defects/ }));
+    await user.click(await findCaseTab(/^Defects/));
     await user.click(screen.getByRole('button', { name: 'Create defect from this result' }));
     expect(screen.queryByRole('dialog', { name: /New defect/ })).not.toBeInTheDocument();
     expect(
@@ -159,7 +159,7 @@ describe('Log defect from an NG step', () => {
 
   it('keeps the case-level "Create defect" working without a step', async () => {
     const { user, api } = open(ng());
-    await user.click(await screen.findByRole('tab', { name: /Defects/ }));
+    await user.click(await findCaseTab(/Defects/));
     await user.click(await screen.findByRole('button', { name: /Create defect/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByText(/Attachments \(/)).not.toBeInTheDocument();

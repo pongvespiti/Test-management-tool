@@ -601,7 +601,7 @@ function RunExecution({
       ref={setSlot}
       data-run-bar
       className={cn(
-        'min-w-0 border bg-card px-3 py-2 empty:hidden',
+        'min-w-0 border border-border bg-card px-3 py-2 empty:hidden',
         inline || url.caseId === null ? 'rounded-xl shadow-xs' : 'border-x-0 border-b-0',
         !inline && url.caseId === null && 'sticky bottom-0 z-[3]',
       )}

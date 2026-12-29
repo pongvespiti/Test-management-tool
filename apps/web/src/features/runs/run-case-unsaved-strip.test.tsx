@@ -6,7 +6,8 @@ import { makeDetail } from './test-fixtures';
 const PUT_102 = 'PUT /projects/3/run-cases/102/result';
 const STRIP_TEXT = 'Unsaved changes in the Result tab. Save them or go back to the Result tab.';
 
-const tab = (name: string | RegExp) => screen.getByRole('tab', { name });
+const tab = (name: string | RegExp) =>
+  within(document.querySelector<HTMLElement>('[data-run-panel]')!).getByRole('tab', { name });
 const strip = () => screen.queryByText(STRIP_TEXT);
 
 describe('Unsaved changes strip under the case tabs', () => {
