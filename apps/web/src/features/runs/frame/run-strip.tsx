@@ -113,7 +113,8 @@ export function RunStrip({
           </span>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      {/* The values wrap inside their own space, so the buttons stay on this line on a wide screen. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-[1200px]:flex-nowrap">
         <Button
           type="button"
           variant="outline"
@@ -123,7 +124,7 @@ export function RunStrip({
           onClick={() => onTab(tab === 'unit' ? 'cases' : 'unit')}
         >
           <MonitorSmartphone />
-          {t('Unit')}
+          {t('Unit|run')}
           {unit?.class && (
             <>
               <MonoId className="text-sm">{unit.reading?.classCode ?? unit.class.code}</MonoId>
@@ -132,24 +133,30 @@ export function RunStrip({
             </>
           )}
         </Button>
-        {values.map((e, i) => (
-          <span key={`${e.label}-${i}`} className="min-w-0 text-sm">
-            <span className="text-muted-foreground">{e.label}</span>{' '}
-            <strong className="[overflow-wrap:anywhere]">{e.value || '—'}</strong>
-          </span>
-        ))}
-        {more > 0 && (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-6 px-0"
-            onClick={() => onTab(tab === 'unit' ? 'cases' : 'unit')}
-          >
-            {t('+{count} more values', { count: more })}
-          </Button>
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4">
+          {values.map((e, i) => (
+            <span
+              key={`${e.label}-${i}`}
+              title={`${e.label}: ${e.value || '—'}`}
+              className="max-w-full truncate text-sm leading-5"
+            >
+              <span className="text-muted-foreground">{e.label}</span>{' '}
+              <strong>{e.value || '—'}</strong>
+            </span>
+          ))}
+          {more > 0 && (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-5 px-0"
+              onClick={() => onTab(tab === 'unit' ? 'cases' : 'unit')}
+            >
+              {t('+{count} more values', { count: more })}
+            </Button>
+          )}
+        </div>
+        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"

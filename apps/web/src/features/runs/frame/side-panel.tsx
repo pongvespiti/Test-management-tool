@@ -61,7 +61,7 @@ export function SidePanel({
           {t('Cases')} {caseCount}
         </TabsTrigger>
         <TabsTrigger value="unit" className={TRIGGER}>
-          {t('Unit')}
+          {t('Unit|run')}
         </TabsTrigger>
         <TabsTrigger value="time" className={TRIGGER}>
           {t('Time')}

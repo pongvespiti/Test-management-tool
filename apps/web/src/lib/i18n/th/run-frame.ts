@@ -29,5 +29,6 @@ export const TH_RUN_FRAME: Readonly<Record<string, string>> = {
   'Copy all values': 'คัดลอกทุกค่า',
   'Edit environment': 'แก้ไขสภาพแวดล้อม',
   '● marks the values shown at the top of the page.': '● คือค่าที่แสดงบนหัวหน้า',
+  'Unit|run': 'เครื่อง',
   Pinned: 'ตรึงไว้',
 };
