@@ -141,6 +141,16 @@ describe('AppConfig.fromEnv', () => {
     );
   });
 
+  it('reads the most runs one Team page assignment takes, within its bounds', () => {
+    expect(AppConfig.fromEnv(base).teamAssignMaxRuns).toBe(200);
+    expect(AppConfig.fromEnv({ ...base, TEAM_ASSIGN_MAX_RUNS: '2' }).teamAssignMaxRuns).toBe(2);
+    for (const value of ['0', '501']) {
+      expect(() => AppConfig.fromEnv({ ...base, TEAM_ASSIGN_MAX_RUNS: value })).toThrow(
+        'TEAM_ASSIGN_MAX_RUNS',
+      );
+    }
+  });
+
   it('reports every invalid variable in one error', () => {
     let message = '';
     try {

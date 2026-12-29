@@ -4,6 +4,7 @@ import {
   combinedTopicState,
   emptyCounts,
   isRunOpen,
+  runCanChangeHands,
   runNeedsTester,
   totalOf,
   type TeamFilters,
@@ -110,23 +111,31 @@ export function topicsOf(runs: readonly RunFacts[], matching: ReadonlySet<number
 }
 
 /**
- * `group`: the order of the topics, inside a sub topic open runs first (overdue, without a tester,
- * by due date), done runs last. `due`: nearest due date first, done runs last.
+ * `group`: the order of the topics, inside a sub topic the runs that can be handed out first
+ * (overdue, without a tester, by due date), then unfinished runs of completed plans, done runs
+ * last. `due`: nearest due date first, done runs last.
+ *
+ * `inScope`: every run of the release choice in suite order. The topics stand where `topicsOf` puts
+ * them for those, also when a filter leaves the first runs of a topic out.
  */
-export function sortRuns(runs: readonly RunFacts[], sort: TeamRunSort): RunFacts[] {
+export function sortRuns(
+  runs: readonly RunFacts[],
+  sort: TeamRunSort,
+  inScope: readonly RunFacts[],
+): RunFacts[] {
   const done = (r: RunFacts) => Number(r.state === 'done');
   const byDue = (a: RunFacts, b: RunFacts) =>
     (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.id - b.id;
   if (sort === 'due') return runs.toSorted((a, b) => done(a) - done(b) || byDue(a, b));
-  // Where each sub topic stands: as in `topicsOf`.
-  const order = [...groupBy(runs, (r) => r.topic).values()].flatMap((ofTopic) => [
+  const order = [...groupBy(inScope, (r) => r.topic).values()].flatMap((ofTopic) => [
     ...groupBy(ofTopic, (r) => r.suite.id).keys(),
   ]);
   const place = new Map(order.map((suiteId, index) => [suiteId, index]));
+  const rank = (r: RunFacts) => (runCanChangeHands(r) ? 0 : 1 + done(r));
   return runs.toSorted(
     (a, b) =>
       place.get(a.suite.id)! - place.get(b.suite.id)! ||
-      done(a) - done(b) ||
+      rank(a) - rank(b) ||
       Number(b.overdue) - Number(a.overdue) ||
       Number(runNeedsTester(b)) - Number(runNeedsTester(a)) ||
       byDue(a, b),

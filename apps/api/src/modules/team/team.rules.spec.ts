@@ -113,15 +113,30 @@ describe('order and groups', () => {
     const free = run({ dueDate: '2026-05-01' });
     const late = run({ testerId: 1, dueDate: '2026-03-01' });
     const all = [finished, undated, dated, free, late];
-    expect(sortRuns(all, 'group')).toEqual([late, free, dated, undated, finished]);
-    expect(sortRuns(all, 'due')).toEqual([late, dated, free, undated, finished]);
+    expect(sortRuns(all, 'group', all)).toEqual([late, free, dated, undated, finished]);
+    expect(sortRuns(all, 'due', all)).toEqual([late, dated, free, undated, finished]);
+  });
+
+  it('keeps the topic order when a filter leaves out the first runs of a topic', () => {
+    const a = run();
+    const b = run({ topic: 'Beta', suite: { id: 2, name: 'B', prefix: 'B', sortOrder: 2 } });
+    const c = run({ suite: { id: 3, name: 'C', prefix: 'C', sortOrder: 3 } });
+    expect(sortRuns([b, c], 'group', [a, b, c])).toEqual([c, b]);
+  });
+
+  it('puts the unfinished runs of completed plans after the runs that can be handed out', () => {
+    const locked = run({ planStatus: 'completed', dueDate: '2026-01-01' });
+    const open = run({ testerId: 1 });
+    const finished = run({}, done);
+    const all = [finished, locked, open];
+    expect(sortRuns(all, 'group', all)).toEqual([open, locked, finished]);
   });
 
   it('keeps the sub topics of a topic together and leaves out groups without a match', () => {
     const a = run();
     const b = run({ topic: 'Beta', suite: { id: 2, name: 'B', prefix: 'B', sortOrder: 2 } });
     const c = run({ suite: { id: 3, name: 'C', prefix: 'C', sortOrder: 3 } });
-    expect(sortRuns([a, b, c], 'group')).toEqual([a, c, b]);
+    expect(sortRuns([a, b, c], 'group', [a, b, c])).toEqual([a, c, b]);
     const topics = topicsOf([a, b, c], new Set([c.id]));
     expect(topics).toHaveLength(1);
     expect(topics[0]).toMatchObject({ topic: 'Power', runs: 2, matching: 1 });

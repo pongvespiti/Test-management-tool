@@ -94,7 +94,7 @@ export class TeamService {
       throw unprocessable('BAD_PAGE_SIZE', `Rows per page: ${listPageSizes.join(', ')}`);
     }
     const loaded = await this.load(ctx.id, q.release, now);
-    const found = sortRuns(this.matching(loaded, q), q.sort);
+    const found = sortRuns(this.matching(loaded, q), q.sort, loaded.inScope);
     const start = (q.page - 1) * pageSize;
     return {
       today: loaded.today,
@@ -113,7 +113,8 @@ export class TeamService {
   ): Promise<TeamSelectionDTO> {
     const loaded = await this.load(ctx.id, q.release, now);
     const { people, today } = loaded;
-    const found = sortRuns(this.matching(loaded, q).filter(runCanChangeHands), 'group');
+    const free = this.matching(loaded, q).filter(runCanChangeHands);
+    const found = sortRuns(free, 'group', loaded.inScope);
     return {
       today,
       runs: found.map((r) => ({

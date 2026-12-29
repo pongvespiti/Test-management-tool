@@ -355,6 +355,20 @@ describe('the reads', () => {
     expect(late.topics[0]!.suites.map((s) => s.suite.name)).toEqual(['Big']);
   });
 
+  it('lists the runs in the order of the topics, also under a filter', async () => {
+    for (const query of ['', `&buildId=999999`, '&noDue=true', `&person=${id.former}`]) {
+      const shown = await topics(query.replace('&', '?'));
+      const { items } = await teamRuns(query);
+      expect([...new Set(items.map((r) => r.topic))]).toEqual(shown.topics.map((g) => g.topic));
+    }
+    // BIG, the first suite of Power by runs, has a due date and is filtered out here.
+    expect((await teamRuns('&noDue=true')).items.map((r) => r.topic)).toEqual([
+      'Power',
+      'Power',
+      'Beta',
+    ]);
+  });
+
   it('applies the filters and takes % and _ literally', async () => {
     expect(codes(await teamRuns(`&person=${id.kim}`))).toEqual(['BIG']);
     expect(codes(await teamRuns('&q=power%20tom%20big'))).toEqual(['BIG']);
@@ -392,7 +406,7 @@ describe('rights (A11)', () => {
       .post(`${API}${P}/team/assign-runs`)
       .set('x-requested-with', 'tmt')
       .send({});
-    expect([401, 403]).toContain(post.status);
+    expect(post.status).toBe(401);
   });
 
   it('lets manager, lead and administrator in', async () => {
