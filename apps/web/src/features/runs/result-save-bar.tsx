@@ -207,7 +207,9 @@ export function ResultSaveBar({
   if (run && bar?.judging && !dirty) {
     return (
       <div className="flex flex-col gap-2">
-        <MessageLine messages={unsentMessages} />
+        <MessageLine messages={[...unsentMessages, ...bar.messages]} />
+        {/* The last result was just saved: that is still said beside the judgement. */}
+        <SaveState form={form} rc={rc} />
         <JudgeBar run={run} onEditCase={bar.onEditCase} />
       </div>
     );

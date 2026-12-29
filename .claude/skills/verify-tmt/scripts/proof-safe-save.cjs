@@ -51,7 +51,14 @@ const thaiKey = async (p, key, code, vk) => {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
   await cdp.detach();
 };
+/** A run with every case tested offers the judgement first; this brings the result buttons back. */
+const editResult = async (p) => {
+  const edit = p.getByRole('button', { name: 'แก้ผลเคสนี้' });
+  await p.locator('[id^="actual-"]').waitFor({ timeout: 30000 });
+  if (await edit.isVisible()) await edit.click();
+};
 const fill = async (p, status, text) => {
+  await editResult(p);
   await resultBtn(p, status).click();
   await actual(p).fill(text);
 };
