@@ -10,6 +10,7 @@ export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'Nobody has this run': 'รอบการทดสอบนี้ไม่มีผู้ทดสอบ',
   'This result is NG: write what was wrong before saving': 'ผลเป็น NG ให้เขียนสิ่งที่ผิดก่อนบันทึก',
   'This run is finished': 'รอบการทดสอบนี้เสร็จแล้ว',
+  'A run is listed twice': 'มีรอบการทดสอบซ้ำกันในรายการ',
   'Someone else changed this record first': 'มีคนอื่นแก้ข้อมูลนี้ก่อน',
   'A cell is changed twice': 'มีช่องเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว',
   'Technician accounts cannot open the product catalog': 'บัญชีช่างเปิดรายการผลิตภัณฑ์ไม่ได้',

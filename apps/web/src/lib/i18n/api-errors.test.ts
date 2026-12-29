@@ -140,3 +140,15 @@ describe('translateApiMessage', () => {
       expect(th(message)).not.toBe(message);
   });
 });
+
+describe('messages of the Team page', () => {
+  it('are said in Thai', () => {
+    for (const message of [
+      'A run is listed twice',
+      'One request takes at most 200 runs',
+      'Rows per page: 25, 50, 100',
+    ]) {
+      expect(translateApiMessage('th', message)).toMatch(/[\u0E00-\u0E7F]/);
+    }
+  });
+});

@@ -101,6 +101,8 @@ const NAMED: readonly [RegExp, (name: string, second: string) => string][] = [
   [/^Not a market of the model: (.+)$/, (n) => `ไม่ใช่ตลาดของรุ่นนี้: ${n}`],
   [/^At most (\d+) change points$/, (n) => `ใส่จุดเปลี่ยนได้ไม่เกิน ${n} จุด`],
   [/^"(.+)" is already used$/, (n) => `"${n}" ถูกใช้แล้ว`],
+  [/^One request takes at most (\d+) runs$/, (n) => `มอบได้ครั้งละไม่เกิน ${n} รอบการทดสอบ`],
+  [/^Rows per page: (.+)$/, (n) => `จำนวนแถวต่อหน้าที่เลือกได้: ${n}`],
   [/^(.+) is not held by anyone$/, (n) => `${n} ไม่มีใครถืออยู่`],
   [/^(.+) changed hands, look again$/, (n) => `${n} เปลี่ยนผู้ถือแล้ว ดูอีกครั้ง`],
 ];
