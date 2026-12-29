@@ -39,7 +39,11 @@ async function record(r: RunDTO, statuses: Record<string, string>) {
   for (const [title, status] of Object.entries(statuses)) {
     const c = cases.find((x) => x.title === title)!;
     expectBody(
-      await lead.post(`${P}/runs/${r.id}/results/bulk`, { runCaseIds: [c.id], status }),
+      await lead.post(`${P}/runs/${r.id}/results/bulk`, {
+        runCaseIds: [c.id],
+        status,
+        ...(status === 'ng' && { actualResult: 'Broken' }),
+      }),
       200,
     );
   }

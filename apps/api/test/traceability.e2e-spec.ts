@@ -57,7 +57,11 @@ beforeAll(async () => {
   const runCases = expectBody<RunCaseDTO[]>(await lead.get(`${P}/runs/${run.id}/cases`), 200);
   const first = runCases.find((r) => r.testCaseId === a.id)!;
   expectBody(
-    await lead.post(`${P}/runs/${run.id}/results/bulk`, { runCaseIds: [first.id], status: 'ng' }),
+    await lead.post(`${P}/runs/${run.id}/results/bulk`, {
+      runCaseIds: [first.id],
+      status: 'ng',
+      actualResult: 'Broken',
+    }),
     200,
   );
   await createDefect(t, projectId, { title: 'Does not start', runCaseId: first.id });

@@ -61,7 +61,11 @@ async function results(runId: number, byTitle: Record<string, string>): Promise<
   for (const [prefix, status] of Object.entries(byTitle)) {
     const ids = rcs.filter((rc) => rc.title.startsWith(prefix)).map((rc) => rc.id);
     expectBody(
-      await tester.post(`${P}/runs/${runId}/results/bulk`, { runCaseIds: ids, status }),
+      await tester.post(`${P}/runs/${runId}/results/bulk`, {
+        runCaseIds: ids,
+        status,
+        ...(status === 'ng' && { actualResult: 'Broken' }),
+      }),
       200,
     );
   }

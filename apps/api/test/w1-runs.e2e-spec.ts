@@ -240,7 +240,7 @@ describe('adding and removing run cases', () => {
     const other = await newRun(plan.id, 'REM2', { caseIds: [c.alpha!.id] });
     const rcs = await runCases(run.id);
     expect(rcs).toHaveLength(4);
-    expectBody(await setResult(tester, rcs[0]!.id, { status: 'ng' }), 200);
+    expectBody(await setResult(tester, rcs[0]!.id, { status: 'ng', actualResult: 'Broken' }), 200);
     const evidence = await addAttachment(t, projectId, 'run_case', rcs[0]!.id, 'log.txt', 'trace');
     expect(fs.existsSync(evidence.path)).toBe(true);
 
@@ -283,14 +283,14 @@ describe('assignment', () => {
     const ids = rcs.slice(0, 2).map((rc) => rc.id);
     expect(
       expectBody<{ affected: number }>(
-        await tester.post(`${P}/runs/${run.id}/assign`, { runCaseIds: ids, assigneeId: tester2Id }),
+        await lead.post(`${P}/runs/${run.id}/assign`, { runCaseIds: ids, assigneeId: tester2Id }),
         200,
       ).affected,
     ).toBe(2);
     let after = await runCases(run.id);
     expect(after.map((rc) => rc.assignee?.id ?? null)).toEqual([tester2Id, tester2Id, null]);
     expectBody(
-      await tester.post(`${P}/runs/${run.id}/assign`, { runCaseIds: [ids[0]], assigneeId: null }),
+      await lead.post(`${P}/runs/${run.id}/assign`, { runCaseIds: [ids[0]], assigneeId: null }),
       200,
     );
     after = await runCases(run.id);
@@ -298,7 +298,7 @@ describe('assignment', () => {
     expect(after[1]!.assignee).toMatchObject({ id: tester2Id, displayName: 'Tester Two' });
 
     for (const bad of [viewerId, outsiderId, inactiveId, 999999]) {
-      const res = await tester.post(`${P}/runs/${run.id}/assign`, {
+      const res = await lead.post(`${P}/runs/${run.id}/assign`, {
         runCaseIds: ids,
         assigneeId: bad,
       });
@@ -307,7 +307,7 @@ describe('assignment', () => {
     }
     expect(
       errorCode(
-        await tester.post(`${P}/runs/${run.id}/assign`, {
+        await lead.post(`${P}/runs/${run.id}/assign`, {
           runCaseIds: [999999],
           assigneeId: leadId,
         }),
@@ -428,6 +428,7 @@ describe('step results', () => {
         await tester.post(`${P}/runs/${run.id}/results/bulk`, {
           runCaseIds: [beta!.id],
           status: 'ng',
+          actualResult: 'Broken',
         })
       ).status,
     ).toBe(200);
@@ -449,11 +450,14 @@ describe('re-run and duplicate', () => {
       ],
     });
     srcCases = await runCases(source.id); // Alpha, Beta, Gamma
-    expectBody(await setResult(tester, srcCases[0]!.id, { status: 'ng' }), 200);
+    expectBody(
+      await setResult(tester, srcCases[0]!.id, { status: 'ng', actualResult: 'Broken' }),
+      200,
+    );
     expectBody(await setResult(tester, srcCases[1]!.id, { status: 'ok' }), 200);
     expectBody(await setResult(tester, srcCases[2]!.id, { status: 'blocked' }), 200);
     expectBody(
-      await tester.post(`${P}/runs/${source.id}/assign`, {
+      await lead.post(`${P}/runs/${source.id}/assign`, {
         runCaseIds: [srcCases[2]!.id],
         assigneeId: tester2Id,
       }),
@@ -463,7 +467,7 @@ describe('re-run and duplicate', () => {
 
   it('creates a run with the NG/Blocked cases of the source run', async () => {
     const rerun = expectBody<RunDTO>(
-      await tester.post(`${P}/runs/${source.id}/rerun`, { code: 'SRC (re-run)' }),
+      await lead.post(`${P}/runs/${source.id}/rerun`, { code: 'SRC (re-run)' }),
       201,
     );
     expect(rerun).toMatchObject({
@@ -546,7 +550,7 @@ describe('re-run and duplicate', () => {
     const extra = await createCase(t, suite, leadId, { title: 'Temporary' });
     const run = await newRun(plan.id, 'SNAPSRC', { caseIds: [kept1.id, extra.id] });
     for (const rc of await runCases(run.id)) {
-      expectBody(await setResult(tester, rc.id, { status: 'ng' }), 200);
+      expectBody(await setResult(tester, rc.id, { status: 'ng', actualResult: 'Broken' }), 200);
     }
     await t.prisma.db.testCase.update({
       where: { id: kept1.id },
@@ -604,13 +608,13 @@ describe('completed plans', () => {
     const plan = await newPlan();
     const run = await newRun(plan.id, 'LOCK');
     const rcs = await runCases(run.id);
-    expectBody(await setResult(tester, rcs[0]!.id, { status: 'ng' }), 200);
+    expectBody(await setResult(tester, rcs[0]!.id, { status: 'ng', actualResult: 'Broken' }), 200);
     expectBody(await tester.post(`${P}/plans/${plan.id}/complete`), 200);
     const attempts = [
       await tester.post(`${P}/runs/${run.id}/cases`, {}),
       await lead.post(`${P}/runs/${run.id}/cases/remove`, { runCaseIds: [rcs[1]!.id] }),
       await tester.post(`${P}/runs/${run.id}/rerun`, { code: 'LOCK2' }),
-      await tester.post(`${P}/runs/${run.id}/assign`, {
+      await lead.post(`${P}/runs/${run.id}/assign`, {
         runCaseIds: [rcs[0]!.id],
         assigneeId: testerId,
       }),
@@ -640,7 +644,7 @@ describe('run report', () => {
     });
     rcs = await runCases(run.id); // Alpha (A), Beta (A > A.1, steps), Gamma (B)
     expectBody(
-      await tester.post(`${P}/runs/${run.id}/assign`, {
+      await lead.post(`${P}/runs/${run.id}/assign`, {
         runCaseIds: [rcs[2]!.id],
         assigneeId: tester2Id,
       }),

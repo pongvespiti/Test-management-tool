@@ -85,7 +85,10 @@ describe('waiting time on results', () => {
     );
     expect(detail.history[0]!.waitingSec).toBe(300);
     // A later result without the field keeps it; null clears it.
-    const again = await tom.put(`${P}/run-cases/${cases[0]!.id}/result`, { status: 'ng' });
+    const again = await tom.put(`${P}/run-cases/${cases[0]!.id}/result`, {
+      status: 'ng',
+      actualResult: 'Broken',
+    });
     expect(expectBody<RunCaseDTO>(again, 200).waitingSec).toBe(300);
     const cleared = await tom.put(`${P}/run-cases/${cases[0]!.id}/result`, {
       status: 'ng',

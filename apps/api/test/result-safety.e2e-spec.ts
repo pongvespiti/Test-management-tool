@@ -90,7 +90,7 @@ describe('saving a result that another person may have changed', () => {
     const rc = freshCase();
     expect(rc.lastResultId).toBeNull();
     const saved = expectBody<SavedRunCaseDTO>(
-      await put(anna, rc.id, { status: 'ng', lastResultId: null }),
+      await put(anna, rc.id, { status: 'ng', actualResult: 'Broken', lastResultId: null }),
       200,
     );
     expect(saved.savedResultId).toBe(saved.lastResultId);
@@ -136,7 +136,11 @@ describe('saving a result that another person may have changed', () => {
     expect(await history(rc.id)).toHaveLength(1);
 
     // Somebody records after it: the retry still says "saved", and theirs stays the newest.
-    await put(bert, rc.id, { status: 'ng', lastResultId: first.savedResultId });
+    await put(bert, rc.id, {
+      status: 'ng',
+      actualResult: 'Broken',
+      lastResultId: first.savedResultId,
+    });
     const retry = expectBody<SavedRunCaseDTO>(await put(anna, rc.id, body), 200);
     expect(retry).toMatchObject({ savedResultId: first.savedResultId, status: 'ng' });
     expect(await history(rc.id)).toHaveLength(2);
@@ -157,7 +161,7 @@ describe('saving a result that another person may have changed', () => {
 
   it('takes an API token request without the new fields', async () => {
     const rc = freshCase();
-    await put(anna, rc.id, { status: 'ng' });
+    await put(anna, rc.id, { status: 'ng', actualResult: 'Broken' });
     const { token } = expectBody(await bert.post('/auth/tokens', { name: 'CI' }), 201);
     const res = await anon(t)
       .put(`${API}${P}/run-cases/${rc.id}/result`)
@@ -169,7 +173,7 @@ describe('saving a result that another person may have changed', () => {
 
   it('does not check when the field is left out (API tokens, imports)', async () => {
     const rc = freshCase();
-    await put(anna, rc.id, { status: 'ng' });
+    await put(anna, rc.id, { status: 'ng', actualResult: 'Broken' });
     expectBody(await put(bert, rc.id, { status: 'ok' }), 200);
     expect(await history(rc.id)).toHaveLength(2);
   });
@@ -184,7 +188,7 @@ describe('saving a result that another person may have changed', () => {
 
   it('leaves cases alone in bulk that changed since they were seen, and counts a retry once', async () => {
     const [seen, changed] = [freshCase(), freshCase()];
-    await put(anna, changed.id, { status: 'ng' });
+    await put(anna, changed.id, { status: 'ng', actualResult: 'Broken' });
     const body = {
       runCaseIds: [seen.id, changed.id],
       status: 'ok',
@@ -221,10 +225,12 @@ describe('saving a result that another person may have changed', () => {
       clientKey: 'key-bulk-retry-0002',
     };
     expectBody(await bert.post(url, body), 200);
-    await put(anna, rc.id, { status: 'ng' });
+    await put(anna, rc.id, { status: 'ng', actualResult: 'Broken' });
     expect(expectBody<BulkResultDTO>(await bert.post(url, body), 200)).toEqual({
       affected: 1,
       changed: [],
+      skipped: 0,
+      resultIds: [expect.any(Number)],
     });
     // Without `lastResults` (an API client) the retry records nothing either.
     const { lastResults: _seen, ...plain } = body;

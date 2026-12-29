@@ -87,7 +87,13 @@ beforeAll(async () => {
   );
   cases = expectBody<RunCaseDTO[]>(await tester.get(`${P}/runs/${run1.id}/cases`), 200);
   for (const [i, status] of (['ng', 'ng', 'ok'] as const).entries()) {
-    expectBody(await tester.put(`${P}/run-cases/${cases[i]!.id}/result`, { status }), 200);
+    expectBody(
+      await tester.put(`${P}/run-cases/${cases[i]!.id}/result`, {
+        status,
+        ...(status === 'ng' && { actualResult: 'Broken' }),
+      }),
+      200,
+    );
   }
 });
 afterAll(() => t.close());

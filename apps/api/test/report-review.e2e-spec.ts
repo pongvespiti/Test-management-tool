@@ -161,7 +161,10 @@ describe('approving test reports', () => {
     expectBody(await approve(manager, 'Unit operation'), 201);
     expectBody(await approve(manager, 'App install'), 201);
     const rc = await firstRunCase(raRun.id);
-    expectBody(await tester.put(`${P}/run-cases/${rc.id}/result`, { status: 'ng' }), 200);
+    expectBody(
+      await tester.put(`${P}/run-cases/${rc.id}/result`, { status: 'ng', actualResult: 'Broken' }),
+      200,
+    );
 
     const room = await reviewOf('Room AC');
     // All signatures are cleared.

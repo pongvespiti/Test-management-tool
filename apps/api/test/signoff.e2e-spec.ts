@@ -166,7 +166,10 @@ describe('Make → Check → Approve', () => {
 
   it('clears every signature when a linked result changes and tells all signers', async () => {
     const rc = expectBody<RunCaseDTO[]>(await viewer.get(`${P}/runs/${run.id}/cases`), 200)[0]!;
-    expectBody(await tester.put(`${P}/run-cases/${rc.id}/result`, { status: 'ng' }), 200);
+    expectBody(
+      await tester.put(`${P}/run-cases/${rc.id}/result`, { status: 'ng', actualResult: 'Broken' }),
+      200,
+    );
     for (const topic of ['@plan', 'Room AC']) {
       expect(await reviewOf(topic)).toMatchObject({
         status: 'draft',

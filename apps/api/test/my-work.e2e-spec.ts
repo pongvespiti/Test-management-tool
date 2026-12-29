@@ -129,7 +129,7 @@ describe('my work', () => {
   });
 
   it('moves a case to the person it is assigned to', async () => {
-    const give = await tom.post(`${P}/runs/${run.id}/assign`, {
+    const give = await lead.post(`${P}/runs/${run.id}/assign`, {
       runCaseIds: [cases[2]!.id],
       assigneeId: annId,
     });
@@ -155,6 +155,7 @@ describe('my work', () => {
         await tom.post(`${P}/runs/${run.id}/results/bulk`, {
           runCaseIds: [cases[1]!.id],
           status: 'ng',
+          actualResult: 'Broken',
         })
       ).status,
     ).toBe(200);

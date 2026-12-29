@@ -39,7 +39,11 @@ async function makeRun(
     i += n;
     if (ids.length === 0) continue;
     expectBody(
-      await lead.post(`${P}/runs/${run.id}/results/bulk`, { runCaseIds: ids, status }),
+      await lead.post(`${P}/runs/${run.id}/results/bulk`, {
+        runCaseIds: ids,
+        status,
+        ...(status === 'ng' && { actualResult: 'Broken' }),
+      }),
       200,
     );
   }

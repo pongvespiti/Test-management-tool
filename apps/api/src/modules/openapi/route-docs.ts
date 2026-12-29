@@ -845,6 +845,12 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     success: 200,
     response: 'RunGroupsDTO',
   },
+  'GET /api/v1/projects/{projectId}/runs/assignees': {
+    tag: 'Runs',
+    summary: 'Who may be given a run or a case',
+    success: 200,
+    response: 'UserRef[]',
+  },
   'GET /api/v1/projects/{projectId}/runs/{runId}': {
     tag: 'Runs',
     summary: 'Run details with counts and estimate',
@@ -949,8 +955,17 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'POST /api/v1/projects/{projectId}/runs/{runId}/assign': {
     tag: 'Runs',
     summary: 'Assign run cases (null = back to the run tester)',
+    notes: 'Open to managers and leads (`assignTopics`).',
     success: 200,
     response: '{ affected: number }',
+  },
+  'POST /api/v1/projects/{projectId}/runs/{runId}/hand-back': {
+    tag: 'Runs',
+    summary: 'Give a run back to nobody',
+    notes:
+      'A tester for their own run, or a manager or lead. Clears the case assignments of that tester in the run, keeps results, tells the project leads. Refused for a completed plan (409 PLAN_LOCKED), a finished run (409 RUN_FINISHED) and a run nobody has (409 RUN_HAS_NO_TESTER).',
+    success: 200,
+    response: 'RunDTO',
   },
   'GET /api/v1/projects/{projectId}/runs/{runId}/report': {
     tag: 'Runs',
@@ -990,8 +1005,18 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'POST /api/v1/projects/{projectId}/runs/{runId}/results/bulk': {
     tag: 'Results',
     summary: 'Set one result on many run cases',
+    notes:
+      '`scope: untested` leaves the cases that are not untested any more (`skipped`), decided under the row lock; `all` replaces every result. Omitted = every case, keeping actual results and step results. NG saved in the app needs `actualResult` (422 NG_NEEDS_TEXT). `resultIds` are the history entries, for undo.',
     success: 200,
-    response: '{ affected: number }',
+    response: 'BulkResultDTO',
+  },
+  'POST /api/v1/projects/{projectId}/runs/{runId}/results/undo': {
+    tag: 'Results',
+    summary: 'Take back own results',
+    notes:
+      'Each given history entry is taken back when it is still the newest of its case, was recorded by the caller and the plan is editable. The row is marked (`undoneAt`), never deleted, and the case shows the result before it. No age limit; asking again answers the same.',
+    success: 200,
+    response: 'UndoResultsDTO',
   },
   'GET /api/v1/projects/{projectId}/run-cases/{runCaseId}': {
     tag: 'Results',

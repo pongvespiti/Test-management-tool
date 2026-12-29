@@ -270,7 +270,7 @@ describe('test runs', () => {
     ).toBe('BAD_SUITE');
     expect(
       errorCode(
-        await tester.post(`${P}/plans/${plan.id}/runs`, {
+        await lead.post(`${P}/plans/${plan.id}/runs`, {
           suiteId: suite.id,
           code: 'E',
           testerId: 999999,

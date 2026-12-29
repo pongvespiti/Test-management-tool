@@ -176,6 +176,7 @@ describe('builds', () => {
       await tester.post(`${P}/runs/${run.id}/results/bulk`, {
         runCaseIds: [cases[0]!.id],
         status: 'ng',
+        actualResult: 'Broken',
       });
       const rerun = expectBody<RunDTO>(
         await tester.post(`${P}/runs/${run.id}/rerun`, { code: 'R1-re' }),
