@@ -771,7 +771,43 @@ scenarios.undoNoAnswer = async () => {
     now.status === 'untested' && now.history.length === 1 && !!now.history[0].undoneAt,
     `${now.status}, ${now.history.length} rows`,
   );
+  await d.go(p, url(code, id));
+  await settle(p, 1500);
+  const typed = await actual(p).inputValue();
+  check(
+    'undo before the answer: what was typed is still in the form',
+    typed === 'Undo before the answer',
+    JSON.stringify(typed),
+  );
   await s.close();
+};
+scenarios.undoOverColleague = async () => {
+  const a = await open('lead');
+  const b = await open('tester');
+  const p = a.page;
+  const [code, id] = ['RUN-5', 'AO-007'];
+  await d.go(b.page, `/projects/${project}/runs`);
+  await record(b.page, code, id, { status: 'ok', actualResult: 'Colleague first' });
+  await d.go(p, url(code, id));
+  await fill(p, /Blocked|บล็อก/, 'Mine on top');
+  await nextBtn(p).click();
+  await undoBtn(p).click({ timeout: 8000 });
+  await settle(p, 2000);
+  await actual(p).fill('Mine, changed');
+  await saveBtn(p).click();
+  await settle(p, 2000);
+  const now = await caseNow(p, code, id);
+  const kept = now.history.find((h) => h.actualResult === 'Colleague first');
+  check(
+    'undo over a colleague: saving again asks nothing, the colleague row stays below',
+    now.actualResult === 'Mine, changed' &&
+      !(await p.getByRole('dialog').isVisible()) &&
+      !!kept &&
+      !kept.undoneAt,
+    `${now.status} ${now.actualResult}`,
+  );
+  await a.close();
+  await b.close();
 };
 scenarios.bulkScope = async () => {
   const a = await open('lead');
