@@ -325,7 +325,7 @@ export function ResultSaveBar({
           </div>
         </>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
           <div className="flex items-center gap-1.5">
             {timer}
             {timed && (
@@ -338,7 +338,10 @@ export function ResultSaveBar({
                 <RotateCcw className="size-3.5" />
               </TipButton>
             )}
-            <SaveState form={form} rc={rc} />
+            {/* Two short lines, as in the drafts: one long line would push Save to a second row. */}
+            <div data-save-state className="max-w-22 leading-tight text-balance">
+              <SaveState form={form} rc={rc} />
+            </div>
           </div>
           <ResultButtons
             variant="bar"
