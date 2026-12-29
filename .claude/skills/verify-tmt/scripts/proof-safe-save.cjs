@@ -62,6 +62,16 @@ const login = async (p, username) => {
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 });
   await settle(p, 2500);
 };
+/** The window of "Set result": the result, "replace" when it has to be picked, and the confirm. */
+const bulkWindow = (p) => p.getByRole('dialog', { name: 'ตั้งผล' });
+const confirmBulk = (p) => bulkWindow(p).locator('button[type="submit"]').click();
+const openBulk = async (p, status) => {
+  await p.getByRole('button', { name: 'ตั้งผล' }).click();
+  await bulkWindow(p).getByRole('button', { name: status }).click();
+  const replace = bulkWindow(p).getByRole('radio', { name: /^แทนผล/ });
+  const onlyUntested = bulkWindow(p).getByRole('radio', { name: /^เฉพาะ/ });
+  if ((await replace.count()) && !(await onlyUntested.count())) await replace.click();
+};
 const scenarios = {};
 
 // 1. Thai keys and the messages of the save bar (run 9).
@@ -367,11 +377,8 @@ scenarios.bulk = async () => {
   for (const id of ['AO-001', 'AO-002'])
     await p.getByRole('checkbox', { name: `เลือก ${id}` }).click();
   await settle(p, 500);
-  await p.getByRole('button', { name: 'ตั้งผล' }).click();
-  await p
-    .getByRole('menuitem')
-    .filter({ hasText: /Blocked|บล็อก/i })
-    .click();
+  await openBulk(p, /Blocked|บล็อก/i);
+  await confirmBulk(p);
   const confirm = p.getByRole('alertdialog');
   for (let i = 0; i < 2; i++) {
     await confirm.waitFor({ timeout: 8000 });
@@ -478,11 +485,9 @@ const bulkRetry = async ({ run, first, second, reconnect }) => {
   });
   for (const id of [first, second]) await p.getByRole('checkbox', { name: `เลือก ${id}` }).click();
   const setBlocked = async () => {
-    await p.getByRole('button', { name: 'ตั้งผล' }).click();
-    await p
-      .getByRole('menuitem')
-      .filter({ hasText: /Blocked|บล็อก/i })
-      .click();
+    // A save without an answer leaves the window open: confirming again is the retry.
+    if (!(await bulkWindow(p).isVisible())) await openBulk(p, /Blocked|บล็อก/i);
+    await confirmBulk(p);
     await settle(p, 2000);
   };
   await setBlocked();
@@ -698,6 +703,108 @@ const useMine = async ({ run, touchStep }) => {
 scenarios.useMine = async () => {
   await useMine({ run: 'RUN-4', touchStep: false });
   await useMine({ run: 'RUN-6', touchStep: true });
+};
+// 12. Undo and the scope of a bulk result. Uses cases still untested when it runs.
+const untested = async (p, count) => {
+  for (const code of Object.keys(runs)) {
+    const cases = await d.api(p, 'GET', `/projects/${project}/runs/${runId(code)}/cases`);
+    const free = cases.filter((c) => c.status === 'untested').map((c) => c.displayId);
+    if (free.length >= count) return { code, ids: free.slice(0, count) };
+  }
+  throw new Error(`no run has ${count} untested cases left`);
+};
+const caseNow = async (p, code, displayId) => d.api(p, 'GET', casePath(code, displayId));
+const undoBtn = (p) => p.getByRole('button', { name: 'เลิกทำ', exact: true });
+
+scenarios.undo = async () => {
+  const s = await open('lead');
+  const p = s.page;
+  const { code, ids } = await untested(p, 1);
+  const [id] = ids;
+  await d.go(p, url(code, id));
+  await fill(p, 'OK', 'Undo me');
+  await nextBtn(p).click();
+  await undoBtn(p).click({ timeout: 8000 });
+  await settle(p, 2000);
+  let now = await caseNow(p, code, id);
+  check(
+    'undo: the result is taken back and the history keeps it, marked',
+    now.status === 'untested' && now.history.length === 1 && !!now.history[0].undoneAt,
+    `${now.status}, ${now.history.length} rows`,
+  );
+  check(
+    'undo: the case is open again with what was typed',
+    onCase(p, code, id) && (await actual(p).inputValue()) === 'Undo me',
+  );
+  await shot(p, '21-undone');
+  await saveBtn(p).click();
+  await settle(p, 2000);
+  now = await caseNow(p, code, id);
+  check(
+    'undo: saving again asks nothing and is written',
+    now.status === 'ok' && !(await p.getByRole('dialog').isVisible()),
+    now.status,
+  );
+  await s.close();
+};
+scenarios.undoNoAnswer = async () => {
+  const s = await open('lead');
+  const p = s.page;
+  const { code, ids } = await untested(p, 1);
+  const [id] = ids;
+  await d.go(p, url(code, id));
+  // The server saves; the browser never hears it.
+  await p.route(resultPath(code, id), async (r) => {
+    await r.fetch();
+    await r.abort();
+  });
+  await fill(p, 'OK', 'Undo before the answer');
+  await nextBtn(p).click();
+  await undoBtn(p).click({ timeout: 8000 });
+  await settle(p, 1000);
+  await p.unroute(resultPath(code, id));
+  await p.reload({ waitUntil: 'networkidle' });
+  await settle(p, 3000);
+  const now = await caseNow(p, code, id);
+  check(
+    'undo before the answer, after a reload: one history row, undone, case untested',
+    now.status === 'untested' && now.history.length === 1 && !!now.history[0].undoneAt,
+    `${now.status}, ${now.history.length} rows`,
+  );
+  await s.close();
+};
+scenarios.bulkScope = async () => {
+  const a = await open('lead');
+  const b = await open('tester');
+  const p = a.page;
+  await d.go(p, `/projects/${project}/runs`);
+  // Two cases of a run, put back to untested first.
+  const [code, mine, theirs] = ['RUN-5', 'AO-001', 'AO-003'];
+  for (const id of [mine, theirs]) await record(p, code, id, { status: 'untested' });
+  const ids = [mine, theirs];
+  await d.go(p, url(code, mine));
+  await d.go(b.page, `/projects/${project}/runs`);
+  await d.go(p, url(code, mine));
+  for (const id of ids) await p.getByRole('checkbox', { name: `เลือก ${id}` }).click();
+  await openBulk(p, /Blocked|บล็อก/i);
+  await record(b.page, code, theirs, { status: 'ok', actualResult: 'Colleague, meanwhile' });
+  await confirmBulk(p);
+  await line(p, /ข้าม/).waitFor({ timeout: 8000 });
+  await shot(p, '22-bulk-untested-only');
+  check(
+    'bulk, untested only: a result recorded meanwhile stays, the other is set',
+    (await caseNow(p, code, theirs)).status === 'ok' &&
+      (await caseNow(p, code, mine)).status === 'blocked',
+  );
+  await undoBtn(p).click();
+  await settle(p, 2000);
+  check(
+    'bulk undo: only the case it set goes back',
+    (await caseNow(p, code, mine)).status === 'untested' &&
+      (await caseNow(p, code, theirs)).status === 'ok',
+  );
+  await a.close();
+  await b.close();
 };
 (async () => {
   const s = await open('lead');
