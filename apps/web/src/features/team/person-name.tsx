@@ -40,7 +40,7 @@ export function PersonName({
           TOUCH,
         )}
       >
-        <CutText text={user.displayName} />
+        <CutText text={user.displayName} className="max-md:whitespace-normal" />
       </button>
       <Link
         href={routes.myWork(projectId, { user: user.id, release: releaseId })}

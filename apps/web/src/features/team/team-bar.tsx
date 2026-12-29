@@ -43,7 +43,7 @@ function Search({ value, onChange }: { value: string; onChange: (q: string) => v
       }}
       aria-label={t('Search run, topic or person')}
       placeholder={t('Search run, topic or person')}
-      className="w-[270px] max-sm:w-full"
+      className="w-[290px] max-sm:w-full"
     />
   );
 }
