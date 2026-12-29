@@ -187,7 +187,7 @@ function NoteRow({
             <span className="text-xs font-normal text-muted-foreground">{t('Optional')}</span>
           )}
         </label>
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 max-md:flex-wrap">
           <Textarea
             id={id}
             data-step-note={index}
@@ -195,7 +195,10 @@ function NoteRow({
             maxLength={10000}
             aria-invalid={empty}
             aria-required={ng}
-            className={cn('max-h-48 min-h-9 bg-card', empty && 'border-destructive')}
+            className={cn(
+              'max-h-48 min-h-9 bg-card max-md:basis-full',
+              empty && 'border-destructive',
+            )}
             value={result.actual}
             onChange={(e) => {
               setAsked(false);

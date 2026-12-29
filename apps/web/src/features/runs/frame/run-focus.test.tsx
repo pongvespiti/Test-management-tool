@@ -96,6 +96,17 @@ describe('the focus view', () => {
     expect(panel()).not.toHaveAttribute('inert');
   });
 
+  it('shows a folded list when the Cases tab is chosen', async () => {
+    const { user } = renderRun('/projects/3/runs/7?case=102&focus=1');
+    await open();
+    const panel = () => screen.getByRole('tablist', { name: 'Run panel' }).parentElement!;
+    await user.click(screen.getByRole('button', { name: 'Hide case list' }));
+    fireEvent.keyDown(document.body, { key: 'e', code: 'KeyE' });
+    await user.click(panelTab(/^Cases/));
+    expect(panel()).not.toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Hide case list' })).toBeInTheDocument();
+  });
+
   it('keeps one previous and next, in the head', async () => {
     renderRun('/projects/3/runs/7?case=102&focus=1');
     await open();

@@ -30,6 +30,7 @@ export function SidePanel({
   className,
   hidden = false,
   onClose,
+  onShowCases,
 }: {
   tab: SideTab;
   onTab: (tab: SideTab) => void;
@@ -44,6 +45,8 @@ export function SidePanel({
   hidden?: boolean;
   /** Set when the panel lies over the case (phone). */
   onClose?: () => void;
+  /** The person chose the Cases tab: a folded list is shown again. */
+  onShowCases?: () => void;
 }) {
   const t = useT();
   const panels = { unit, time, defects };
@@ -61,7 +64,10 @@ export function SidePanel({
   return (
     <Tabs
       value={tab}
-      onValueChange={(v) => onTab(v as SideTab)}
+      onValueChange={(v) => {
+        if (v === 'cases') onShowCases?.();
+        onTab(v as SideTab);
+      }}
       inert={hidden}
       className={cn(
         'min-h-0 min-w-0 gap-0 overflow-clip rounded-xl border bg-card',

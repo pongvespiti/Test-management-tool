@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { urlParams } from '../../cases/test-utils';
-import { phoneScreen, rc2, rc4, renderRun, savedRow } from '../run-test-setup';
+import { panelTab, phoneScreen, rc2, rc4, renderRun, savedRow } from '../run-test-setup';
 
 const bar = () => document.querySelector<HTMLElement>('[data-run-bar]')!;
 const head = () => document.querySelector<HTMLElement>('[data-phone-head]')!;
@@ -36,6 +36,16 @@ describe('the run page on a phone', () => {
     await user.click(within(head()).getByRole('button', { name: 'Case list' }));
     await user.click(screen.getByRole('button', { name: 'Close panel' }));
     expect(list()).toHaveAttribute('inert');
+  });
+
+  it('goes from another tab of the panel to the list', async () => {
+    const { user } = renderRun();
+    await open();
+    await user.click(within(head()).getByRole('button', { name: /more values/ }));
+    expect(list()).not.toHaveAttribute('inert');
+    await user.click(panelTab(/^Cases/));
+    expect(list()).not.toHaveAttribute('inert');
+    expect(panelTab(/^Cases/)).toHaveAttribute('aria-selected', 'true');
   });
 
   it('has the three daily results and the others in one menu, and saves', async () => {

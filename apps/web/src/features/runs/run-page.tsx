@@ -826,6 +826,7 @@ function RunExecution({
               tab={tab}
               onTab={changeTab}
               hidden={folded}
+              onShowCases={() => (phone ? setListOpen(true) : setListHidden(false))}
               // Phone: over the whole page under the app's header.
               className={
                 phone ? 'fixed inset-x-0 top-[61px] bottom-0 z-[46] rounded-none' : undefined
