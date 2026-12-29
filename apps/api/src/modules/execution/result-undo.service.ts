@@ -73,10 +73,15 @@ export class ResultUndoService {
       const outcomes = new Map<number, Outcome>();
       // Newest first, so that two own results of one case go back one after the other.
       const locked = await tx.runCaseResult.findMany({ where: asked, orderBy: { id: 'desc' } });
+      // Apart from the answer: another id of the same case must not hide what was written.
+      const written = new Set<number>();
       for (const row of locked) {
-        outcomes.set(row.runCaseId, await this.one(tx, me, row));
+        const outcome = await this.one(tx, me, row);
+        const wrote = outcome.kind === 'undone' && outcome.written;
+        if (wrote) written.add(row.runCaseId);
+        if (wrote || !written.has(row.runCaseId)) outcomes.set(row.runCaseId, outcome);
       }
-      await this.record(tx, ctx, me, { run, planId: plan.id }, outcomes);
+      await this.record(tx, ctx, me, { run, planId: plan.id }, [...written]);
       return this.answer(outcomes);
     }, BULK_TX);
   }
@@ -119,9 +124,8 @@ export class ResultUndoService {
     ctx: ProjectContext,
     me: AuthUser,
     { run, planId }: { run: { id: number; code: string }; planId: number },
-    outcomes: ReadonlyMap<number, Outcome>,
+    ids: readonly number[],
   ): Promise<void> {
-    const ids = [...outcomes].filter(([, o]) => o.kind === 'undone' && o.written).map(([id]) => id);
     if (ids.length === 0) return;
     await this.activity.log(tx, {
       projectId: ctx.id,

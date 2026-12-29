@@ -163,6 +163,19 @@ describe('RunsService', () => {
     });
   });
 
+  it('checks the tester rule against the run as it is under the lock', async () => {
+    // Read as the tester's own run, handed back before the write.
+    mock.db.testRun.findFirst.mockResolvedValue({
+      ...runRow({ testerId: 5 }),
+      plan: planRow(),
+    } as never);
+    mock.db.testRun.findUniqueOrThrow.mockResolvedValue({ testerId: null } as never);
+    await expect(
+      service.update({ ...ctx, role: 'tester' }, me, 3, { testerId: 5 }),
+    ).rejects.toMatchObject({ code: 'ONLY_LEAD_ASSIGNS' });
+    expect(mock.db.testRun.update).not.toHaveBeenCalled();
+  });
+
   it('deletes a run with the files of its run cases', async () => {
     mock.db.testRun.findFirst.mockResolvedValue({ ...runRow(), plan: planRow() } as never);
     mock.db.runCase.findMany.mockResolvedValue([{ id: 50 }] as never);

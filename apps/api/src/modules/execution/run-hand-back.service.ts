@@ -6,6 +6,7 @@ import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { notifyUsers } from '../notifications/notify.js';
 import { buildRunDTOs, getRunInProject, lockEditablePlan } from './execution.queries.js';
+import { markReviewsChanged } from './review-changes.js';
 
 /** A run goes back to nobody: its tester gives it up, or a lead or manager takes it away. */
 @Injectable()
@@ -46,6 +47,13 @@ export class RunHandBackService {
         action: 'handed_back',
         summary: `Handed back run ${run.code} in ${plan.docNo}`,
         data: { testerId: current.testerId },
+      });
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `Run ${run.code} handed back`,
+        runIds: [run.id],
       });
       await this.tellLeads(tx, ctx, me, r, plan.docNo);
       return r;

@@ -195,6 +195,25 @@ describe('undo', () => {
     const run = await newRun();
     expect((await undo(mona, run.id, [1])).status).toBe(403);
   });
+
+  it('keeps what it wrote when another id of the same case is skipped', async () => {
+    const run = await newRun();
+    const [rc] = await casesOf(run.id);
+    const theirs = expectBody<SavedRunCaseDTO>(await save(bert, rc!.id, { status: 'ok' }), 200);
+    const mine = expectBody<SavedRunCaseDTO>(await save(anna, rc!.id, { status: 'blocked' }), 200);
+    const answer = expectBody<UndoResultsDTO>(
+      await undo(anna, run.id, [theirs.savedResultId, mine.savedResultId]),
+      200,
+    );
+    expect(answer).toEqual({
+      undone: [{ runCaseId: rc!.id, lastResultId: theirs.savedResultId }],
+      skipped: [],
+    });
+    const logged = await t.prisma.db.activityLog.count({
+      where: { entityType: 'run', entityId: run.id, action: 'results_undone' },
+    });
+    expect(logged).toBe(1);
+  });
 });
 
 describe('bulk result', () => {
@@ -381,6 +400,23 @@ describe('hand back', () => {
       1,
     );
     expect(errorCode(await handBack(lead, run.id))).toBe('RUN_HAS_NO_TESTER');
+  });
+
+  it('sends a signed report back to review', async () => {
+    const run = await newRun({ testerId: ids.anna });
+    const review = await t.prisma.db.reportReview.create({
+      data: {
+        projectId,
+        planId: plan.id,
+        topic: '@plan',
+        topicKey: '@plan',
+        status: 'approved',
+      },
+    });
+    expectBody(await handBack(anna, run.id), 200);
+    const after = await t.prisma.db.reportReview.findUniqueOrThrow({ where: { id: review.id } });
+    expect(after.status).toBe('draft');
+    await t.prisma.db.reportReview.delete({ where: { id: review.id } });
   });
 
   it('is refused for a finished run and a completed plan; a manager may take a run back', async () => {

@@ -292,17 +292,23 @@ export class RunsService {
     const db = this.prisma.db;
     const { run, plan } = await getRunInProject(db, ctx.id, runId);
     assertPlanEditable(plan);
-    // The same tester is always fine, so that a run of a former member can still be edited.
-    if (input.testerId !== undefined && input.testerId !== run.testerId) {
-      if (!decidesForOthers(ctx)) {
-        throw forbidden('Only a lead can change the tester of a run', 'ONLY_LEAD_ASSIGNS');
-      }
-      if (input.testerId !== null) await assertAssignee(db, ctx.id, input.testerId);
-    }
     await assertBuildForPlan(db, ctx.id, plan, input.buildId);
     try {
       const updated = await db.$transaction(async (tx) => {
         await lockEditablePlan(tx, plan.id);
+        // Read under the lock: the run may have been handed back since it was first read.
+        const current = await tx.testRun.findUniqueOrThrow({
+          where: { id: run.id },
+          select: { testerId: true },
+        });
+        // The same tester is always fine, so that a run of a former member can still be edited.
+        const testerChanges = input.testerId !== undefined && input.testerId !== current.testerId;
+        if (testerChanges) {
+          if (!decidesForOthers(ctx)) {
+            throw forbidden('Only a lead can change the tester of a run', 'ONLY_LEAD_ASSIGNS');
+          }
+          if (input.testerId) await assertAssignee(tx, ctx.id, input.testerId);
+        }
         const environment =
           input.environment !== undefined
             ? envInput(await this.dimensions.canonicalize(tx, ctx.id, input.environment))
@@ -313,7 +319,7 @@ export class RunsService {
             ...(input.code !== undefined && { code: input.code }),
             ...(input.scenario !== undefined && { scenario: input.scenario }),
             ...(environment !== undefined && { environment }),
-            ...(input.testerId !== undefined && { testerId: input.testerId }),
+            ...(testerChanges && { testerId: input.testerId }),
             ...(input.buildId !== undefined && { buildId: input.buildId }),
             ...(input.testedDate !== undefined && {
               testedDate: parseDateOnly(input.testedDate),
@@ -342,7 +348,7 @@ export class RunsService {
           note: `Run ${r.code} edited`,
           runIds: [r.id],
         });
-        if (input.testerId !== undefined && input.testerId !== run.testerId) {
+        if (testerChanges) {
           await notifyUsers(
             tx,
             [
