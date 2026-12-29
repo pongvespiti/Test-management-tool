@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** Above the case: previous, "case n of m", next and the next untested one. */
-export interface PositionProps {
+interface PositionProps {
   /** Place of the case in the filtered list, from 0; -1 = not in it. */
   index: number;
   count: number;

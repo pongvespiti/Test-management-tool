@@ -2,6 +2,7 @@
 
 import { executedOf, formatPercent, passRateOf, totalOf, type RunDTO } from '@tmt/shared';
 import { Minimize2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { MonoId } from '@/components/common/mono-id';
 import { StackedProgress } from '@/components/common/stacked-progress';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +11,6 @@ import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/lib/i18n';
 import { RESULT_LABELS } from '@/lib/labels';
 import { statusLabelOf } from '../run-cases';
-import { PositionRow, type PositionProps } from './position-row';
 
 /** The head of the focus view: the run, its progress, moving between cases and the way out. */
 export function FocusHead({
@@ -21,8 +21,8 @@ export function FocusHead({
   onLeave,
 }: {
   run: RunDTO;
-  /** Null while no case is open. */
-  position: PositionProps | null;
+  /** The position row (previous, next); nothing while no case is open. */
+  position: ReactNode;
   listHidden: boolean;
   onToggleList: () => void;
   onLeave: () => void;
@@ -65,7 +65,7 @@ export function FocusHead({
           {formatPercent(passRateOf(counts))}
         </span>
       </div>
-      {position && <PositionRow {...position} bare />}
+      {position}
       <Button type="button" variant="outline" size="sm" onClick={onLeave}>
         <Minimize2 />
         {t('Leave full screen')}

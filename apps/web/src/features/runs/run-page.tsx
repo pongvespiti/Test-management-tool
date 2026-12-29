@@ -62,7 +62,7 @@ import {
 import { RunBarProvider, type RunBarContextValue } from './frame/bar-context';
 import type { BarMessage } from './frame/message-line';
 import { PageBar } from './frame/page-bar';
-import { PositionRow, type PositionProps } from './frame/position-row';
+import { PositionRow } from './frame/position-row';
 import { RunHead } from './frame/run-head';
 import { RunStrip } from './frame/run-strip';
 import { SidePanel, type SideTab } from './frame/side-panel';
@@ -652,17 +652,17 @@ function RunExecution({
     </div>
   );
   const caseIndex = url.caseId === null ? -1 : navOrder.indexOf(url.caseId);
-  const position: PositionProps | null =
-    navOrder.length > 0 && url.caseId !== null
-      ? {
-          index: caseIndex,
-          count: navOrder.length,
-          onPrevious: () => moveByHand(-1),
-          onNext: () => moveByHand(1),
-          onNextUntested: untestedByHand,
-        }
-      : null;
-  const positionRow = position && <PositionRow {...position} />;
+  // One element for the three places: in the focus head it is bare.
+  const positionRow = navOrder.length > 0 && url.caseId !== null && (
+    <PositionRow
+      index={caseIndex}
+      count={navOrder.length}
+      onPrevious={() => moveByHand(-1)}
+      onNext={() => moveByHand(1)}
+      onNextUntested={untestedByHand}
+      bare={focus}
+    />
+  );
   const folded = phone ? !listOpen && tab === 'cases' : focus && listHidden && tab === 'cases';
 
   const casePane = (
@@ -751,7 +751,7 @@ function RunExecution({
             ) : focus ? (
               <FocusHead
                 run={run}
-                position={position}
+                position={positionRow}
                 listHidden={listHidden}
                 onToggleList={() => {
                   if (!listHidden && tab !== 'cases') changeTab('cases', () => setListHidden(true));
