@@ -21,6 +21,7 @@ export const TH_RUNS: Readonly<Record<string, string>> = {
   'Something was recorded on top of it.': 'มีการบันทึกทับหลังจากนั้นแล้ว',
   'This result can no longer be undone here': 'เลิกทำผลนี้จากหน้านี้ไม่ได้แล้ว',
   '{displayId}: save undone': 'เลิกทำการบันทึก {displayId} แล้ว',
+  '{displayId}: undone once the server answers': '{displayId}: จะเลิกทำเมื่อเซิร์ฟเวอร์ตอบกลับ',
   '{displayId} saved': 'บันทึก {displayId} แล้ว',
   'Not undone, something was recorded on top: {cases}':
     'ไม่ได้เลิกทำ เพราะมีการบันทึกทับแล้ว: {cases}',

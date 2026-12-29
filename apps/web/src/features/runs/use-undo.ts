@@ -50,7 +50,11 @@ export function useUndoSave({
       if (step === 'sent' && taken.previous) restoreRunCaseRow(qc, projectId, taken.previous);
       store.set(taken.runCaseId, { ...taken.save.draft, seen: taken.save.seen });
       onRestored(taken.runCaseId);
-      notifySuccess(translateNow('{displayId}: save undone', { displayId: taken.displayId }));
+      // Done only when nothing was sent; else the outbox says so once the server has answered.
+      const said = { displayId: taken.displayId };
+      if (step === 'removed') notifySuccess(translateNow('{displayId}: save undone', said));
+      else if (step === 'pending')
+        notifyWarning(translateNow('{displayId}: undone once the server answers', said));
     },
     [outbox, qc, projectId, store, onRestored],
   );
