@@ -99,7 +99,9 @@ describe('undo does not lose typed text', () => {
     wideScreen();
     Element.prototype.setPointerCapture = () => undefined;
   });
-  afterEach(() => toast.dismiss());
+  afterEach(() => {
+    toast.dismiss();
+  });
 
   it('keeps what was typed on the case after the save that is then undone', async () => {
     const view = await open({ [PUT]: savedRow(rc2) });
