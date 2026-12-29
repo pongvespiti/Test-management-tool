@@ -110,3 +110,7 @@ export function newSaveKey(): string {
 /** The last save of an entry that is not being undone (what the case is going to show). */
 export const liveSave = (entry: Pick<UnsentResult, 'saves'>): PendingSave | undefined =>
   entry.saves.findLast((s) => !s.undo);
+
+/** An undo of this case waits for the server: what was typed is kept until it is done. */
+export const isUndoing = (entry: Pick<UnsentResult, 'saves'> | null): boolean =>
+  !!entry?.saves.some((s) => s.undo);

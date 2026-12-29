@@ -33,7 +33,7 @@ import { buildResultBody } from './result-body';
 import type { SetResultBody } from '@/services/runs';
 import { useRunTimer, useRunTimerState } from './run-timer';
 import { useOutbox, useUnsent } from './unsent/outbox-provider';
-import { liveSave, type UnsentResult } from './unsent/unsent-model';
+import { isUndoing, liveSave, type UnsentResult } from './unsent/unsent-model';
 
 export interface ResultFormHandle {
   /** The run case this form is for (keys are held until the form of the chosen case is here). */
@@ -216,9 +216,11 @@ export function useResultForm(
     return () => timer?.setRunning(false);
   }, [timer, running]);
 
+  // While an undo waits, typed text equal to the result being taken back is still a draft.
+  const undoing = isUndoing(unsent);
   useEffect(() => {
-    store.set(rcId, sameDraft(draft, base) ? null : draft);
-  }, [store, rcId, draft, base]);
+    store.set(rcId, !undoing && sameDraft(draft, base) ? null : draft);
+  }, [store, rcId, draft, base, undoing]);
 
   // Only time was counted so far: follow the row as it is now (a result of somebody else included).
   useEffect(() => {

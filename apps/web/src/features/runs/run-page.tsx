@@ -71,7 +71,7 @@ import { RunDefectsCard } from './run-defects-card';
 import { RunTimeCard } from './run-time-card';
 import { RunTimer, RunTimerContext } from './run-timer';
 import { isUnsent, useOutboxSnapshot } from './unsent/outbox-provider';
-import { liveSave } from './unsent/unsent-model';
+import { isUndoing, liveSave } from './unsent/unsent-model';
 import { useUndoSave } from './use-undo';
 import { ConflictHost } from './unsent/unsent-line';
 import { RunEnvironment } from './unit/run-environment';
@@ -399,8 +399,8 @@ function RunExecution({
   useEffect(() => {
     if (pruned.current || !casesQ.data) return;
     pruned.current = true;
-    store.prune(casesQ.data);
-  }, [casesQ.data, store]);
+    store.prune(casesQ.data, new Set(entries.filter(isUndoing).map((e) => e.runCaseId)));
+  }, [casesQ.data, store, entries]);
 
   // Leaving or reloading the page keeps the drafts, including the time of a running timer.
   useEffect(() => {

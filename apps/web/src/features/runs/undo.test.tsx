@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
-import { rc2, renderRun, run, savedRow, wideScreen } from './run-test-setup';
+import { cases, rc2, renderRun, run, savedRow, wideScreen } from './run-test-setup';
 
 const PUT = 'PUT /projects/3/run-cases/102/result';
 const UNDO = 'POST /projects/3/runs/7/results/undo';
@@ -14,12 +14,12 @@ const down = () =>
     headers: { 'content-type': 'application/json' },
   });
 
-async function open(handlers: Record<string, unknown>) {
+async function open(handlers: Record<string, unknown>, at = { id: 102, title: 'Fan speed' }) {
   render(<Toaster />);
-  const view = renderRun('/projects/3/runs/7?case=102', {
+  const view = renderRun(`/projects/3/runs/7?case=${at.id}`, {
     handlers: { [UNDO]: UNDONE, ...handlers },
   });
-  await screen.findByRole('heading', { name: 'Fan speed' });
+  await screen.findByRole('heading', { name: at.title });
   return view;
 }
 
@@ -85,6 +85,63 @@ describe('undo of Save and next', () => {
     const [first] = view.api.find('PUT', '/projects/3/run-cases/102/result');
     expect(sent!.body).toEqual(first!.body);
     expect(again.api.find('POST', '/projects/3/runs/7/results/undo')).toHaveLength(1);
+  });
+});
+
+describe('undo does not lose typed text', () => {
+  const DRAFTS = 'tmt:run-drafts:1:7';
+  const typed = () => window.localStorage.getItem(DRAFTS) ?? '';
+  /** The server has the result (the list shows it) although its answer never arrived. */
+  const landed = cases.map((c) =>
+    c.id === 102 ? { ...rc2, status: 'ok', actualResult: 'Runs', lastResultId: 1 } : c,
+  );
+  beforeEach(() => {
+    wideScreen();
+    Element.prototype.setPointerCapture = () => undefined;
+  });
+  afterEach(() => toast.dismiss());
+
+  it('keeps what was typed on the case after the save that is then undone', async () => {
+    const view = await open({ [PUT]: savedRow(rc2) });
+    await view.user.click(screen.getByRole('button', { name: 'OK' }));
+    await view.user.type(screen.getByLabelText('Actual result'), 'Runs');
+    await view.user.click(screen.getByRole('button', { name: /Save.*next/ }));
+    view.sync();
+    await screen.findByRole('button', { name: 'Undo' });
+    await view.user.click(screen.getByRole('row', { name: /UOT-002/ }));
+    view.sync();
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await view.user.type(screen.getByLabelText('Actual result'), ' and hums');
+    await view.user.click(screen.getByRole('button', { name: 'Undo' }));
+    view.sync();
+    await waitFor(() =>
+      expect(view.api.find('POST', '/projects/3/runs/7/results/undo')).toHaveLength(1),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Actual result')).toHaveValue('Runs and hums'),
+    );
+  });
+
+  it('keeps the text of a waiting undo when the page opens again on another case', async () => {
+    const view = await open({ [PUT]: down });
+    await saveAndUndo(view);
+    view.unmount();
+    await open(
+      { [PUT]: down, 'GET /projects/3/runs/7/cases': landed },
+      { id: 103, title: 'Wi-Fi pairing' },
+    );
+    expect(typed()).toContain('Runs');
+  });
+
+  it('keeps it when the page opens again on that case and another one is chosen', async () => {
+    const view = await open({ [PUT]: down });
+    await saveAndUndo(view);
+    view.unmount();
+    const again = await open({ [PUT]: down, 'GET /projects/3/runs/7/cases': landed });
+    await again.user.click(screen.getByRole('row', { name: /UOT-003/ }));
+    again.sync();
+    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    expect(typed()).toContain('Runs');
   });
 });
 

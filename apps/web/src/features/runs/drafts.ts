@@ -213,8 +213,11 @@ export class DraftStore {
     if (had !== this.drafts.has(id)) this.emit();
   }
 
-  /** Drops drafts of run cases that are gone, whose steps changed, or that equal the saved result. */
-  prune(cases: readonly RunCaseDTO[]): void {
+  /**
+   * Drops drafts of run cases that are gone, whose steps changed, or that equal the saved result.
+   * `keep`: cases with an undo on its way, whose saved result is about to be taken back.
+   */
+  prune(cases: readonly RunCaseDTO[], keep: ReadonlySet<number> = new Set()): void {
     const byId = new Map(cases.map((c) => [c.id, c]));
     const gone: number[] = [];
     for (const [id, d] of this.drafts) {
@@ -222,7 +225,7 @@ export class DraftStore {
       if (
         !rc ||
         d.stepResults.length !== rc.steps.length ||
-        sameDraft(pauseTimer(d), draftFromCase(rc))
+        (!keep.has(id) && sameDraft(pauseTimer(d), draftFromCase(rc)))
       ) {
         this.drafts.delete(id);
         gone.push(id);

@@ -48,7 +48,10 @@ export function useUndoSave({
       }
       // The row first: a draft equal to the undone result would not count as unsaved.
       if (step === 'sent' && taken.previous) restoreRunCaseRow(qc, projectId, taken.previous);
-      store.set(taken.runCaseId, { ...taken.save.draft, seen: taken.save.seen });
+      // Something typed on the case since that save is the newer text: it stays.
+      const since = store.get(taken.runCaseId);
+      const draft = since?.seen !== undefined ? since : taken.save.draft;
+      store.set(taken.runCaseId, { ...draft, seen: taken.save.seen });
       onRestored(taken.runCaseId);
       // Done only when nothing was sent; else the outbox says so once the server has answered.
       const said = { displayId: taken.displayId };
