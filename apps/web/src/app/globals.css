@@ -121,6 +121,16 @@
   }
 }
 
+/* The run page has its result bar at the foot: a message never covers Save and next. */
+body:has([data-run-bar]) [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: 11rem;
+}
+@media (max-width: 767px) {
+  body:has([data-run-bar]) [data-sonner-toaster][data-y-position='bottom'] {
+    bottom: 14rem;
+  }
+}
+
 /* The run page on a phone: every target is 40 px or more, also in its menus and popovers. */
 @media (max-width: 767px) {
   body:has([data-run-phone])

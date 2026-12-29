@@ -119,6 +119,37 @@ describe('Outbox', () => {
   });
 });
 
+describe('Outbox offer after a refused save', () => {
+  afterEach(() => window.localStorage.clear());
+
+  it.each([
+    [400, 'VALIDATION_ERROR', 'refused'],
+    [409, 'PLAN_LOCKED', 'closed'],
+  ])('is withdrawn after %s %s: nothing was written', async (status, code, state) => {
+    const box = new Outbox(1, {
+      send: () => Promise.reject(new ApiError(status, code, 'no')),
+      onSaved: () => undefined,
+      onSameAnswer: () => undefined,
+      onStale: () => undefined,
+      ...noUndo,
+      sessionUserId: async () => 1,
+    });
+    box.enqueue({
+      projectId: 3,
+      runId: 7,
+      runCaseId: 102,
+      displayId: 'UOT-002',
+      body: { status: 'ok' },
+      draft: draft('a'),
+      seen: null,
+    });
+    expect(box.getSnapshot().offer).not.toBeNull();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(box.get(102)?.state).toBe(state);
+    expect(box.getSnapshot().offer).toBeNull();
+  });
+});
+
 describe('Outbox undo', () => {
   afterEach(() => window.localStorage.clear());
 

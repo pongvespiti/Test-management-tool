@@ -461,6 +461,9 @@ export class Outbox {
     };
     const folded = { ...entry, saves: [last], draft: last.draft, failed: false };
     const message = err instanceof Error ? err.message : undefined;
+    // Refused or closed wrote nothing: its offer, which says the case was saved, goes.
+    if (kind !== 'conflict' && entry.saves.some((s) => s.key === this.offer?.key))
+      this.offer = null;
     if (kind !== 'conflict') {
       this.storage.put({ ...folded, state: kind, message });
       return;
