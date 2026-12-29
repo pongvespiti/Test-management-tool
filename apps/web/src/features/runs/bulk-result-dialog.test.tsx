@@ -1,13 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { RunCaseStatus } from '@tmt/shared';
+import type { ResultStatus } from '@tmt/shared';
 import { BulkResultDialog, type BulkChoice } from './bulk-result-dialog';
 
-const cases = (...groups: [number, RunCaseStatus][]) =>
+const cases = (...groups: [number, ResultStatus][]) =>
   groups.flatMap(([n, status]) => Array.from({ length: n }, () => ({ status })));
 
-function open(list: { status: RunCaseStatus }[], queued = 0) {
+function open(list: { status: ResultStatus }[], queued = 0) {
   const onSubmit = jest.fn<(choice: BulkChoice) => void>();
   render(
     <BulkResultDialog

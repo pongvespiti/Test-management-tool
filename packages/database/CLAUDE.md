@@ -48,3 +48,5 @@
 - Never put real customer data in seeds or fixtures; connection strings come from `.env`
   (never committed).
 - Tests: `pnpm --filter @tmt/database test`.
+
+- `20261231010000_result_undo`: `run_case_results.undone_at` (nullable). A row with it set was taken back with Undo: every reader of results for counts, last result, trend, compare, My work and report times skips it; history shows it.
