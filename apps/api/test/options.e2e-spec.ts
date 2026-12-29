@@ -56,6 +56,7 @@ describe('GET /options', () => {
         listPageSizes: [25, 50, 100],
         listDefaultPageSize: 25,
       },
+      team: { assignMaxRuns: 200 },
       notificationPollSeconds: 30,
       timer: { idleMinutes: 7, entryKinds: ['setup', 'other'] },
       resultRetrySeconds: 15,
