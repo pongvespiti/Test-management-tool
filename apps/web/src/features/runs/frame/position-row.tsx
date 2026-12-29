@@ -37,7 +37,9 @@ export function PositionRow({
     >
       <Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={onPrevious}>
         <ChevronLeft />
-        <span className="max-md:sr-only">{t('Previous case')}</span>
+        <span className={bare ? 'sr-only 2xl:not-sr-only' : 'max-md:sr-only'}>
+          {t('Previous case')}
+        </span>
         <Kbd aria-hidden className="max-md:hidden">
           K
         </Kbd>
@@ -54,7 +56,9 @@ export function PositionRow({
         disabled={index === count - 1}
         onClick={onNext}
       >
-        <span className="max-md:sr-only">{t('Next case')}</span>
+        <span className={bare ? 'sr-only 2xl:not-sr-only' : 'max-md:sr-only'}>
+          {t('Next case')}
+        </span>
         <ChevronRight />
         <Kbd aria-hidden className="max-md:hidden">
           J

@@ -31,7 +31,7 @@ Product catalog: **mockups v4.1 are drawn, checked and pushed (2026-12-22)** in 
 
 ## Resume here (2026-12-28)
 
-**Now building the redesigned run page** (`docs/mockups/drafts/redesign-2026-12/test-runs.md`; contract `docs/superpowers/plans/2026-12-29-run-page.md`, written and pushed 2026-12-29; parts A and B built 2026-12-29, next C: focus view and phone), after a browser recheck of safe saving (done, 49/49). Then Team, the Test runs list, Defect (retest counting waits for the owner), then the round 8 contract.
+**Now building the redesigned run page** (`docs/mockups/drafts/redesign-2026-12/test-runs.md`; contract `docs/superpowers/plans/2026-12-29-run-page.md`, written and pushed 2026-12-29; parts A, B and C (focus view and phone) built 2026-12-29; the owner's review of section 8 of the contract and of PENDING A38 is open), after a browser recheck of safe saving (done, 49/49). Then Team, the Test runs list, Defect (retest counting waits for the owner), then the round 8 contract.
 
 **Product catalog round 7 is done (2026-12-28): built (7a, 7b, 7c, API and web), reviewed, checked in a browser, final gate green.** Contract: `docs/superpowers/plans/2026-12-28-catalog-round-7.md`; rules in `apps/api/CLAUDE.md`, `apps/web/CLAUDE.md` and `packages/shared/CLAUDE.md`; known limits and decisions in PENDING B29. A deploy needs `pnpm db:deploy` (`20261230000000_catalog_run_unit_values`, `20261230010000_catalog_run_units`).
 

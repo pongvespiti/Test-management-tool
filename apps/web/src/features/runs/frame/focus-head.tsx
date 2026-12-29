@@ -34,7 +34,7 @@ export function FocusHead({
       data-focus-head
       className="flex max-h-[88px] min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border bg-card px-3 py-1.5"
     >
-      <div className="flex min-w-0 flex-1 basis-64 items-center gap-2">
+      <div className="flex min-w-96 flex-1 items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onToggleList}>
           {listHidden ? <PanelLeftOpen /> : <PanelLeftClose />}
           <span className="sr-only xl:not-sr-only">
