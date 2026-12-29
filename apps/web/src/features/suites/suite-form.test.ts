@@ -59,8 +59,18 @@ describe('suite form model', () => {
         },
       ],
       envTemplate: ['Indoor unit', 'FW version', 'Modbus master'],
+      envPins: [],
     });
     expect(toFormValues(makeSuite({ description: 'Desc' })).description).toBe('Desc');
+  });
+
+  it('carries the pinned labels from the suite to the body', () => {
+    const values = toFormValues(makeSuite({ envTemplate: ['OS', 'Phone'], envPins: ['Phone'] }));
+    expect(values.envTemplate).toEqual([
+      { label: 'OS', pinned: false },
+      { label: 'Phone', pinned: true },
+    ]);
+    expect(toSuiteBody(values).envPins).toEqual(['Phone']);
   });
 
   it('carries the GUI test switch from the suite to the body', () => {

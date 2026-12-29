@@ -52,6 +52,7 @@ import {
   MAX_SHARED_STEPS,
   NOTIFICATION_PAGE_SIZE,
   NOTIFICATION_PREVIEW_SIZE,
+  MAX_ENV_PINS,
   MAX_SUITE_FIELDS,
   MY_WORK_RANGES,
   MIN_CONTRAST,
@@ -118,6 +119,7 @@ export const testOptions = (): OptionsDTO => ({
   limits: {
     maxEnvRows: MAX_ENV_ROWS,
     maxSuiteFields: MAX_SUITE_FIELDS,
+    maxEnvPins: MAX_ENV_PINS,
     maxCaseSteps: MAX_CASE_STEPS,
     maxDefectCopyAttachments: MAX_DEFECT_COPY_ATTACHMENTS,
     maxSharedSteps: MAX_SHARED_STEPS,
@@ -244,6 +246,7 @@ export function makeSuite(overrides: Partial<SuiteDTO> = {}): SuiteDTO {
     envTemplate: [],
     defaultTemplate: 'text',
     isGuiTest: false,
+    envPins: [],
     caseCount: 2,
     sortOrder: 0,
     isArchived: false,

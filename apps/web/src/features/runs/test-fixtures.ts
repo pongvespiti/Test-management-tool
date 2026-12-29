@@ -41,6 +41,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
       topic: null,
       sortOrder: 1,
       isGuiTest: false,
+      envPins: [],
     },
     code: 'KR_01',
     scenario: 'Korea model',

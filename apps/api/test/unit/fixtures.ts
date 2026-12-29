@@ -118,6 +118,7 @@ export function suiteRow(overrides: Partial<Suite> = {}): Suite {
     topic: null,
     fieldDefs: [],
     envTemplate: [],
+    envPins: [],
     defaultTemplate: 'text',
     isGuiTest: false,
     nextSeq: 1,

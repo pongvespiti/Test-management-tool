@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, ArrowUp, ClipboardPaste, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ClipboardPaste, Pin, PinOff, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form';
 import { IconButton } from '@/components/common/icon-button';
@@ -32,7 +32,9 @@ export function EnvTemplateEditor({
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   const pasteId = useId();
-  const limit = useOptions().data?.limits.maxEnvRows;
+  const limits = useOptions().data?.limits;
+  const limit = limits?.maxEnvRows;
+  const pinned = rows.filter((r) => r.pinned).length;
   const full = limit === undefined || fields.length >= limit;
   const listError = errorAt(form.formState.errors, 'envTemplate');
 
@@ -51,8 +53,17 @@ export function EnvTemplateEditor({
           )}
         </p>
       )}
+      {fields.length > 0 && limits && (
+        <p className="text-xs text-muted-foreground">
+          {t('Pin up to {max} values to show them at the top of the run page. {count} pinned.', {
+            max: limits.maxEnvPins,
+            count: pinned,
+          })}
+        </p>
+      )}
       {fields.map((item, index) => {
         const name = rows[index]?.label || 'label';
+        const isPinned = rows[index]?.pinned === true;
         return (
           <div key={item.id} className="flex items-start gap-2">
             <span
@@ -79,6 +90,17 @@ export function EnvTemplateEditor({
             />
             {!readOnly && (
               <div className="mt-0.5 flex shrink-0 gap-0.5">
+                <IconButton
+                  type="button"
+                  label={t(isPinned ? 'Unpin {name}' : 'Pin {name}', { name })}
+                  aria-pressed={isPinned}
+                  disabled={!isPinned && (!limits || pinned >= limits.maxEnvPins)}
+                  onClick={() =>
+                    form.setValue(`envTemplate.${index}.pinned`, !isPinned, { shouldDirty: true })
+                  }
+                >
+                  {isPinned ? <Pin className="fill-current text-primary" /> : <PinOff />}
+                </IconButton>
                 <IconButton
                   type="button"
                   label={t('Move {name} up', { name })}

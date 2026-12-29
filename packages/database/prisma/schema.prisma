@@ -557,6 +557,8 @@ model Suite {
   fieldDefs       Json         @default("[]") @map("field_defs")
   /// `string[]` — environment labels a run fills in (device, firmware, …).
   envTemplate     Json         @default("[]") @map("env_template")
+  /// `string[]` — labels of `envTemplate` shown on the run page (empty = the first ones).
+  envPins         Json         @default("[]") @map("env_pins")
   /// Template new cases of the suite start with (each case can still change it).
   defaultTemplate CaseTemplate @default(text) @map("default_template")
   /// A GUI-test suite keeps the older run-page case panel; other suites get the normal view.

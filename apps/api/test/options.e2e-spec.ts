@@ -68,6 +68,7 @@ describe('GET /options', () => {
       limits: {
         maxEnvRows: 80,
         maxSuiteFields: 40,
+        maxEnvPins: 4,
         maxCaseSteps: 200,
         maxDefectCopyAttachments: 20,
         maxDefectTeams: 30,

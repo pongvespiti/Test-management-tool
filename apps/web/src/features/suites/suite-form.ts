@@ -24,6 +24,8 @@ export interface FieldRow {
 
 export interface EnvRow {
   label: string;
+  /** Shown at the head of the run page. */
+  pinned?: boolean;
 }
 
 export interface SuiteFormValues {
@@ -73,7 +75,10 @@ export function toFormValues(suite: SuiteDTO): SuiteFormValues {
     defaultTemplate: suite.defaultTemplate,
     isGuiTest: suite.isGuiTest,
     fieldDefs: suite.fieldDefs.map((d) => fieldRow(d)),
-    envTemplate: suite.envTemplate.map((label) => ({ label })),
+    envTemplate: suite.envTemplate.map((label) => ({
+      label,
+      pinned: suite.envPins.some((pin) => pin.toLowerCase() === label.toLowerCase()),
+    })),
   };
 }
 
@@ -102,6 +107,7 @@ export function toSuiteBody(values: SuiteFormValues) {
       showInTable: r.showInTable,
     })),
     envTemplate: values.envTemplate.map((r) => r.label.trim()),
+    envPins: values.envTemplate.flatMap((r) => (r.pinned && r.label.trim() ? r.label.trim() : [])),
   };
 }
 

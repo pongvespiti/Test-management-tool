@@ -260,6 +260,7 @@ export async function buildRunDTOs(
       topic: true,
       sortOrder: true,
       isGuiTest: true,
+      envPins: true,
     },
   });
   const suites = new Map(suiteRows.map((s) => [s.id, s]));

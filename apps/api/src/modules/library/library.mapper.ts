@@ -25,6 +25,10 @@ export function envTemplateOf(s: Pick<Suite, 'envTemplate'>): string[] {
   return Array.isArray(s.envTemplate) ? (s.envTemplate as unknown as string[]) : [];
 }
 
+export function envPinsOf(s: Pick<Suite, 'envPins'>): string[] {
+  return Array.isArray(s.envPins) ? (s.envPins as unknown as string[]) : [];
+}
+
 export function toSuiteDTO(s: Suite, caseCount: number): SuiteDTO {
   return {
     id: s.id,
@@ -35,6 +39,7 @@ export function toSuiteDTO(s: Suite, caseCount: number): SuiteDTO {
     topic: s.topic,
     fieldDefs: fieldDefsOf(s),
     envTemplate: envTemplateOf(s),
+    envPins: envPinsOf(s),
     defaultTemplate: s.defaultTemplate,
     isGuiTest: s.isGuiTest,
     caseCount,

@@ -43,6 +43,8 @@ export const MAX_DEFECT_STUCK_DAYS = 365;
 export const MAX_DEFECT_TEAM_MEMBERS = 50;
 /** Most custom fields one suite may define. */
 export const MAX_SUITE_FIELDS = 40;
+/** Environment values a suite can pin to the head of the run page. */
+export const MAX_ENV_PINS = 4;
 
 /** Most steps one test case, and one shared step, may have. */
 export const MAX_CASE_STEPS = 200;

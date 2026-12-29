@@ -65,6 +65,7 @@ describe('SuitesService', () => {
       envTemplate: ['FW'],
       defaultTemplate: 'steps',
       isGuiTest: true,
+      envPins: [],
     });
     expect(dto).toMatchObject({ id: 9, caseCount: 0 });
     expect(mock.db.suite.create.mock.calls[0]![0].data).toMatchObject({
@@ -74,6 +75,7 @@ describe('SuitesService', () => {
       envTemplate: ['FW'],
       defaultTemplate: 'steps',
       isGuiTest: true,
+      envPins: [],
       sortOrder: 5,
     });
     expect(activity.log.mock.calls[0]![1]).toMatchObject({
@@ -90,6 +92,7 @@ describe('SuitesService', () => {
         envTemplate: [],
         defaultTemplate: 'text',
         isGuiTest: false,
+        envPins: [],
       }),
     ).rejects.toMatchObject({ code: 'SUITE_PREFIX_TAKEN' });
   });
@@ -114,11 +117,22 @@ describe('SuitesService', () => {
         envTemplate: [],
         defaultTemplate: 'text',
         isGuiTest: false,
+        envPins: [],
       }),
     ).rejects.toMatchObject({
       code: 'SUITE_PREFIX_TAKEN',
       message: expect.stringContaining('DUP'),
     });
+  });
+
+  it('drops a pin whose label leaves the template', async () => {
+    mock.db.suite.findFirst.mockResolvedValue(
+      suiteRow({ envTemplate: ['OS', 'Phone'] as never, envPins: ['Phone', 'OS'] as never }),
+    );
+    mock.db.suite.update.mockResolvedValue(suiteRow());
+    mock.db.testCase.count.mockResolvedValue(0);
+    await service.update(ctx, me, 2, { envTemplate: ['Phone'] });
+    expect(mock.db.suite.update.mock.calls[0]![0].data).toMatchObject({ envPins: ['Phone'] });
   });
 
   it('strips removed custom fields from the cases when field definitions change', async () => {

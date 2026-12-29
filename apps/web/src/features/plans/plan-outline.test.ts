@@ -12,6 +12,7 @@ const suite = (id: number, name: string, topic: string | null, sortOrder: number
     topic,
     sortOrder,
     isGuiTest: false,
+    envPins: [],
   }) satisfies RunDTO['suite'];
 
 describe('planOutline', () => {

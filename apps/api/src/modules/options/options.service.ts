@@ -40,6 +40,7 @@ import {
   MAX_DEFECT_COPY_ATTACHMENTS,
   MAX_DEFECT_TEAMS,
   MAX_DEFECT_TEAM_MEMBERS,
+  MAX_ENV_PINS,
   MAX_ENV_ROWS,
   MAX_SHARED_STEPS,
   NOTIFICATION_PAGE_SIZE,
@@ -97,6 +98,7 @@ export class OptionsService {
       limits: {
         maxEnvRows: MAX_ENV_ROWS,
         maxSuiteFields: MAX_SUITE_FIELDS,
+        maxEnvPins: MAX_ENV_PINS,
         maxCaseSteps: MAX_CASE_STEPS,
         maxSharedSteps: MAX_SHARED_STEPS,
         maxDefectCopyAttachments: MAX_DEFECT_COPY_ATTACHMENTS,

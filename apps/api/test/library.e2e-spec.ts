@@ -190,6 +190,22 @@ describe('suites', () => {
     expect(log?.data).toEqual({ isGuiTest: true });
   });
 
+  it('keeps the pinned labels of a suite inside its template', async () => {
+    const suite = await newSuite('PINS', {
+      envTemplate: ['Adapter FW', 'Baud rate'],
+      envPins: ['baud rate', 'Gone'],
+    });
+    expect(suite.envPins).toEqual(['Baud rate']);
+    const pruned = await expectStatus<SuiteDTO>(
+      lead.patch(`${P}/suites/${suite.id}`, { envTemplate: ['Adapter FW'] }),
+      200,
+    );
+    expect(pruned.envPins).toEqual([]);
+    const five = { envPins: ['a', 'b', 'c', 'd', 'e'] };
+    expect((await lead.patch(`${P}/suites/${suite.id}`, five)).status).toBe(400);
+    expect((await tester.patch(`${P}/suites/${suite.id}`, { envPins: [] })).status).toBe(403);
+  });
+
   it('archives suites (hidden unless includeArchived) and deletes unused ones', async () => {
     const archived = await newSuite('ARCH');
     await expectStatus(lead.patch(`${P}/suites/${archived.id}`, { isArchived: true }), 200);

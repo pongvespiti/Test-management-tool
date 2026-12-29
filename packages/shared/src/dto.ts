@@ -208,6 +208,8 @@ export interface SuiteDTO {
   topic: string | null;
   fieldDefs: FieldDef[];
   envTemplate: string[];
+  /** Labels of `envTemplate` shown on the run page (empty = the first ones). */
+  envPins: string[];
   /** Template new cases of the suite start with (each case can still change it). */
   defaultTemplate: CaseTemplate;
   /** GUI-test suite: the Test run page keeps the older case panel for it. */
@@ -522,6 +524,8 @@ export interface RunDTO {
     sortOrder: number;
     /** GUI-test suite: the Test run page shows the older case panel. */
     isGuiTest: boolean;
+    /** The suite's pinned environment labels. */
+    envPins: string[];
   };
   code: string;
   scenario: string | null;
@@ -2883,6 +2887,7 @@ export interface OptionsDTO {
   limits: {
     maxEnvRows: number;
     maxSuiteFields: number;
+    maxEnvPins: number;
     maxCaseSteps: number;
     maxSharedSteps: number;
     maxDefectCopyAttachments: number;

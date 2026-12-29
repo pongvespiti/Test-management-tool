@@ -233,6 +233,11 @@ describe('SuitesSettingsPage', () => {
     expect(screen.getByLabelText('Environment label 2')).toHaveValue('FW version');
     expect(screen.queryByLabelText('Environment label 3')).not.toBeInTheDocument();
     expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pin FW version' }));
+    expect(screen.getByRole('button', { name: 'Unpin FW version' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await user.click(screen.getByRole('button', { name: 'Save suite' }));
     await waitFor(() => expect(screen.getByText('All changes saved.')).toBeInTheDocument());
     expect(api.find('PATCH', '/projects/3/suites/1')[0]!.body).toEqual({
@@ -253,6 +258,7 @@ describe('SuitesSettingsPage', () => {
         { key: 'test_id', label: 'Test ID', type: 'text', showInTable: true },
       ],
       envTemplate: ['Indoor unit', 'FW version'],
+      envPins: ['FW version'],
     });
   });
 

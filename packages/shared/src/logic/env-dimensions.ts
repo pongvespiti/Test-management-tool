@@ -239,6 +239,25 @@ export function renameInTemplate(
   return { labels: out, changed };
 }
 
+/** The pins that still name a template label, in the order given, spelled as the template does. */
+export function prunePins(pins: readonly string[], template: readonly string[]): string[] {
+  const byKey = new Map(template.map((l) => [envKey(l), l]));
+  return pins.flatMap((p) => byKey.get(envKey(p)) ?? []);
+}
+
+/**
+ * The environment values the head of the run page shows: those of the pinned labels the run has
+ * (a missing one is skipped), or the first `limit` values when the suite pins nothing.
+ */
+export function pinnedEnv<T extends { label: string }>(
+  entries: readonly T[],
+  pins: readonly string[],
+  limit: number,
+): T[] {
+  if (pins.length === 0) return entries.slice(0, limit);
+  return pins.flatMap((p) => entries.find((e) => envKey(e.label) === envKey(p)) ?? []);
+}
+
 /** A saved summary view (`rows`, `cols`, `filters` keyed by list label) after a rename. */
 export function renameInSummaryView<
   T extends { rows: string[]; cols: string[]; filters: Record<string, string[]> },

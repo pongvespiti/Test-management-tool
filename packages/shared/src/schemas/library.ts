@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { MAX_CASE_STEPS, MAX_ENV_ROWS, MAX_SHARED_STEPS, MAX_SUITE_FIELDS } from '../constants';
+import {
+  MAX_CASE_STEPS,
+  MAX_ENV_PINS,
+  MAX_ENV_ROWS,
+  MAX_SHARED_STEPS,
+  MAX_SUITE_FIELDS,
+} from '../constants';
 import {
   CASE_PRIORITIES,
   CASE_SORTS,
@@ -54,6 +60,13 @@ const envTemplateSchema = z
     message: 'Environment labels must be unique',
   });
 
+const envPinsSchema = z
+  .array(requiredLine(100))
+  .max(MAX_ENV_PINS)
+  .refine((labels) => new Set(labels.map((l) => l.toLowerCase())).size === labels.length, {
+    message: 'Pinned labels must be unique',
+  });
+
 export const createSuiteSchema = z.object({
   name: requiredLine(200),
   prefix: suitePrefixSchema,
@@ -62,6 +75,8 @@ export const createSuiteSchema = z.object({
   topic: optionalLine(200),
   fieldDefs: fieldDefsSchema.default([]),
   envTemplate: envTemplateSchema.default([]),
+  /** Template labels shown on the run page; empty = the first ones. */
+  envPins: envPinsSchema.default([]),
   /** Template new cases of the suite start with; `text` keeps the Excel-style default. */
   defaultTemplate: z.enum(CASE_TEMPLATES).default('text'),
   /** GUI-test suite: the Test run page keeps the older case panel for it. */
@@ -76,6 +91,7 @@ export const updateSuiteSchema = z.object({
   topic: optionalLine(200),
   fieldDefs: fieldDefsSchema.optional(),
   envTemplate: envTemplateSchema.optional(),
+  envPins: envPinsSchema.optional(),
   defaultTemplate: z.enum(CASE_TEMPLATES).optional(),
   isGuiTest: z.boolean().optional(),
   isArchived: z.boolean().optional(),

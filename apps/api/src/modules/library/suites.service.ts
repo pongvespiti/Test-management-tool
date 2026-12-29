@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@tmt/database';
-import type { CreateSuiteInput, SuiteDTO, UpdateSuiteInput } from '@tmt/shared';
+import {
+  prunePins,
+  type CreateSuiteInput,
+  type SuiteDTO,
+  type UpdateSuiteInput,
+} from '@tmt/shared';
 import { conflict } from '../../common/errors/app.exception.js';
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
@@ -8,7 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
 import { StorageService } from '../storage/storage.service.js';
-import { fieldDefsOf, toSuiteDTO } from './library.mapper.js';
+import { envPinsOf, envTemplateOf, fieldDefsOf, toSuiteDTO } from './library.mapper.js';
 import { SUITE_PREFIX_UNIQUE, suitePrefixTaken } from './library.errors.js';
 import { getSuite } from './library.queries.js';
 
@@ -60,6 +65,7 @@ export class SuitesService {
             topic: input.topic ?? null,
             fieldDefs: input.fieldDefs as Prisma.InputJsonValue,
             envTemplate: input.envTemplate,
+            envPins: prunePins(input.envPins, input.envTemplate),
             defaultTemplate: input.defaultTemplate,
             isGuiTest: input.isGuiTest,
             sortOrder: (agg._max.sortOrder ?? 0) + 1,
@@ -113,6 +119,13 @@ export class SuitesService {
               fieldDefs: input.fieldDefs as Prisma.InputJsonValue,
             }),
             ...(input.envTemplate !== undefined && { envTemplate: input.envTemplate }),
+            // A pin names a template label: one that left the template goes with it.
+            ...((input.envPins !== undefined || input.envTemplate !== undefined) && {
+              envPins: prunePins(
+                input.envPins ?? envPinsOf(suite),
+                input.envTemplate ?? envTemplateOf(suite),
+              ),
+            }),
             ...(input.defaultTemplate !== undefined && { defaultTemplate: input.defaultTemplate }),
             ...(input.isGuiTest !== undefined && { isGuiTest: input.isGuiTest }),
             ...(input.isArchived !== undefined && { isArchived: input.isArchived }),

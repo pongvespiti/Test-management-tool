@@ -31,7 +31,7 @@ import {
   type UserRef,
 } from '@tmt/shared';
 import { dateOnly, iso, refOf } from '../../common/users/user-refs.js';
-import { fieldDefsOf } from '../library/library.mapper.js';
+import { envPinsOf, fieldDefsOf } from '../library/library.mapper.js';
 
 /** Sum of case estimates of a run; remaining = untested run cases only. */
 export type RunEstimate = RunDTO['estimate'];
@@ -51,7 +51,7 @@ export function addRunTime(a: RunTimeDTO, b: RunTimeDTO): RunTimeDTO {
 /** Suite fields shown in a RunDTO. */
 export type RunSuite = Pick<
   Suite,
-  'id' | 'name' | 'prefix' | 'fieldDefs' | 'topic' | 'sortOrder' | 'isGuiTest'
+  'id' | 'name' | 'prefix' | 'fieldDefs' | 'topic' | 'sortOrder' | 'isGuiTest' | 'envPins'
 >;
 
 /** Environment entries of a run (`[{ label, value }]`). */
@@ -107,6 +107,7 @@ export function toRunDTO(
       topic: suite.topic,
       sortOrder: suite.sortOrder,
       isGuiTest: suite.isGuiTest,
+      envPins: envPinsOf(suite),
     },
     code: run.code,
     scenario: run.scenario,

@@ -101,6 +101,7 @@ export function makeRun(overrides: Partial<RunDTO> = {}): RunDTO {
       topic: 'System',
       sortOrder: 1,
       isGuiTest: false,
+      envPins: [],
     },
     code: 'KR_01',
     scenario: 'AP mode · iOS',

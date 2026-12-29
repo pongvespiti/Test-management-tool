@@ -244,13 +244,17 @@ export class DimensionsService {
       if (input.kind === 'list') {
         const suites = await tx.suite.findMany({
           where: { projectId: ctx.id },
-          select: { id: true, envTemplate: true },
+          select: { id: true, envTemplate: true, envPins: true },
         });
         for (const suite of suites) {
           const labels = Array.isArray(suite.envTemplate) ? (suite.envTemplate as string[]) : [];
           const out = renameInTemplate(labels, input);
           if (!out.changed) continue;
-          await tx.suite.update({ where: { id: suite.id }, data: { envTemplate: out.labels } });
+          const pins = Array.isArray(suite.envPins) ? (suite.envPins as string[]) : [];
+          await tx.suite.update({
+            where: { id: suite.id },
+            data: { envTemplate: out.labels, envPins: renameInTemplate(pins, input).labels },
+          });
           updatedSuites += 1;
         }
       }
