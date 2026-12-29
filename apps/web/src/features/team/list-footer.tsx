@@ -25,9 +25,7 @@ function SuitesWithoutRuns({
   return (
     <div>
       <p className="flex flex-wrap items-center gap-x-2">
-        <span>
-          {t('{count} sub topics have no runs', { count: formatNumber(suites.length) })}
-        </span>
+        <span>{t('{count} sub topics have no runs', { count: formatNumber(suites.length) })}</span>
         <Button
           variant="link"
           size="sm"

@@ -55,13 +55,10 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'Nothing is waiting for {name}': 'ไม่มีอะไรรอ {name} อยู่',
   'Defects {name} reported': 'defect ที่ {name} แจ้ง',
   'Topics of {name}': 'หัวข้อของ {name}',
-  'Search suite, run or person': 'ค้นหา suite รอบทดสอบ หรือคน',
   'Show only the topics of this person': 'แสดงเฉพาะหัวข้อของคนนี้',
   'Open the work of {name}': 'เปิดงานของ {name}',
   "Open this person's waiting cases and day / week summary":
     'เปิดเคสที่รออยู่และสรุปรายวัน / รายสัปดาห์ของคนนี้',
-  'Open work in the release. Click a person to filter the topics below.':
-    'งานที่ยังเปิดอยู่ในรุ่นที่ปล่อย คลิกชื่อคนเพื่อกรองหัวข้อด้านล่าง',
   'Change or clear the filters to see the topics again.':
     'เปลี่ยนหรือล้างตัวกรองเพื่อดูหัวข้ออีกครั้ง',
   'Filter cases': 'กรองเคส',
@@ -129,21 +126,8 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
   'This release is not in the project': 'ไม่พบรุ่นที่ปล่อยนี้ในโปรเจกต์',
   'It may have been deleted, or the link is from another project.':
     'อาจถูกลบไปแล้ว หรือลิงก์มาจากโปรเจกต์อื่น',
-  'This person has no runs in this release': 'คนนี้ไม่มีรอบทดสอบในรุ่นนี้',
-  'This person has no work in this project': 'คนนี้ไม่มีงานในโปรเจกต์นี้',
-  'They are not a member, and no run or case is given to them any more.':
-    'ไม่ได้เป็นสมาชิก และไม่มีรอบทดสอบหรือเคสที่มอบให้แล้ว',
-  'Show everyone': 'แสดงทุกคน',
-  'Show them': 'แสดงรายการ',
-  '{runs} without a tester': '{runs}ยังไม่มี Tester',
-  '{suites} without a run': '{suites}ยังไม่มีรอบทดสอบ',
   '{runs} (all finished)': '{runs} (เสร็จทั้งหมด)',
   '{runs} ({unfinished} not finished)': '{runs} (ยังไม่เสร็จ {unfinished})',
-  '{text}, test runs of {name}': '{text} รอบทดสอบของ {name}',
-  'Each run is counted once, also when two people share it':
-    'นับแต่ละรอบทดสอบครั้งเดียว แม้มีสองคนทำร่วมกัน',
-  'Runs of open plans that the person tests or has a case in. A shared run counts for each person.':
-    'รอบทดสอบในแผนที่ยังเปิดอยู่ ซึ่งคนนี้เป็น Tester หรือมีเคสอยู่ในนั้น รอบที่ทำร่วมกันนับให้ทุกคน',
   'Assign {code}': 'มอบหมาย {code}',
   'Change|button': 'เปลี่ยน',
   'Only this run changes. Results already recorded stay with it.':
@@ -154,24 +138,12 @@ export const TH_WORKSPACE: Readonly<Record<string, string>> = {
     'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
   'Ask a lead of the project to change your role if you need it.':
     'ขอให้หัวหน้าโปรเจกต์เปลี่ยนบทบาทของคุณหากจำเป็น',
-  'Who tests which runs of a release, how far they are, and which runs still have no tester.':
-    'ใครทดสอบรอบไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และรอบไหนยังไม่มี Tester',
   'Load per person': 'ภาระงานต่อคน',
-  'Topic › Suite': 'หัวข้อ › ชุดทดสอบ',
-  'Change release': 'เปลี่ยนรุ่นที่ปล่อย',
-  is: 'คือ',
   'Open work in the release.': 'งานที่ยังค้างในรุ่นที่ปล่อย',
-  'No open work in this release.': 'ไม่มีงานค้างในรุ่นนี้',
   Topics: 'หัวข้อ',
-  'Topic › suite › run. Open a run for its sections. Hand a run to one person with its button.':
-    'หัวข้อ › ชุดทดสอบ › รอบทดสอบ เปิดรอบทดสอบเพื่อดูหมวด มอบหมายรอบทดสอบให้คนหนึ่งด้วยปุ่มของรอบนั้น',
   'No runs in this release': 'ไม่มีรอบทดสอบในรุ่นนี้',
   'Create runs under a plan of the release, then hand them out here.':
     'สร้างรอบทดสอบใต้แผนของรุ่นที่ปล่อย แล้วมอบหมายที่นี่',
-  'Not handed out yet': 'ยังไม่ได้มอบหมาย',
-  'Runs without a tester, and suites that have no run in this release.':
-    'รอบทดสอบที่ยังไม่มี Tester และชุดทดสอบที่ยังไม่มีรอบทดสอบในรุ่นนี้',
   'Not handed out': 'ยังไม่ได้มอบหมาย',
-  '{name} · no run yet': '{name} · ยังไม่มีรอบทดสอบ',
   Assign: 'มอบหมาย',
 };

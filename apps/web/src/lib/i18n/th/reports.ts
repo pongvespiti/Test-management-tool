@@ -252,7 +252,6 @@ export const TH_REPORTS: Readonly<Record<string, string>> = {
     'ผลล่าสุดต่อเคสในรอบทดสอบเมื่อสิ้นสุดแต่ละวัน',
   'Sum of the estimates of the untested cases': 'ผลรวมเวลาโดยประมาณของเคสที่ยังไม่ทดสอบ',
   'Est. left': 'เวลาที่เหลือ',
-  'Est. remaining': 'เวลาที่เหลือโดยประมาณ',
   'Results recorded in the last 7 days': 'ผลที่บันทึกใน 7 วันที่ผ่านมา',
   '7 days': '7 วัน',
   'Last 7 days': '7 วันที่ผ่านมา',

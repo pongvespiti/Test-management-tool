@@ -158,18 +158,13 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
             ) : query.isError ? (
               <div className="p-3">
                 <ErrorAlert
-                  title="Could not load the topics"
+                  title={t('Could not load the topics')}
                   error={query.error}
                   onRetry={() => void query.refetch()}
                 />
               </div>
             ) : data!.topics.length === 0 ? (
-              <ListEmpty
-                projectId={projectId}
-                data={data!}
-                choices={choices}
-                onChange={change}
-              />
+              <ListEmpty projectId={projectId} data={data!} choices={choices} onChange={change} />
             ) : (
               <TeamList
                 projectId={projectId}
@@ -192,7 +187,7 @@ function Team({ projectId, projectName }: { projectId: number; projectName: stri
             ) : load.isError ? (
               <div className="p-3">
                 <ErrorAlert
-                  title="Could not load the load per person"
+                  title={t('Could not load the load per person')}
                   error={load.error}
                   onRetry={() => void load.refetch()}
                 />

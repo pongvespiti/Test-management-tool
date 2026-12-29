@@ -178,9 +178,7 @@ export function PeoplePanel({
               <span
                 className={cn(
                   'text-right',
-                  row.runs.overdue
-                    ? 'font-semibold text-destructive'
-                    : 'text-muted-foreground',
+                  row.runs.overdue ? 'font-semibold text-destructive' : 'text-muted-foreground',
                 )}
               >
                 {formatNumber(row.runs.overdue)}

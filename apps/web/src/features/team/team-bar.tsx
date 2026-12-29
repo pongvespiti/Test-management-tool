@@ -14,11 +14,11 @@ import { formatShortDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { NO_FILTERS, type TeamChoices } from './team-url';
 
-const VIEW_LABELS: Record<TeamView, string> = {
-  all: 'All',
-  noTester: 'No tester|team',
-  overdue: 'Overdue',
-  unfinished: 'Not finished',
+const VIEWS: Record<TeamView, { label: string }> = {
+  all: { label: 'All' },
+  noTester: { label: 'No tester|team' },
+  overdue: { label: 'Overdue' },
+  unfinished: { label: 'Not finished' },
 };
 
 /** Search box: what is typed shows at once, the address follows when typing pauses. */
@@ -27,10 +27,13 @@ function Search({ value, onChange }: { value: string; onChange: (q: string) => v
   const [text, setText] = useState(value);
   const later = useDebouncedCallback(onChange, 250);
   // A change from outside (Clear all, Back) replaces what is in the box.
-  useEffect(() => {
-    later.cancel();
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
     setText(value);
-  }, [value, later]);
+  }
+  // What was still waiting to be sent is from before that change.
+  useEffect(() => later.cancel(), [value, later]);
   return (
     <SearchInput
       value={text}
@@ -44,6 +47,30 @@ function Search({ value, onChange }: { value: string; onChange: (q: string) => v
     />
   );
 }
+
+/** A single-value filter from a list. */
+const pick = (
+  id: string,
+  label: string,
+  options: { value: string; label: string }[],
+  selected: string | undefined,
+  set: (value: string | undefined) => void,
+): FilterField => ({
+  id,
+  label,
+  chip:
+    selected === undefined ? null : (options.find((o) => o.value === selected)?.label ?? selected),
+  onRemove: () => set(undefined),
+  menu: (
+    <ValueMenu
+      name={label}
+      single
+      options={options}
+      selected={selected === undefined ? [] : [selected]}
+      onChange={([v]) => set(v)}
+    />
+  ),
+});
 
 export function TeamBar({
   choices,
@@ -65,32 +92,6 @@ export function TeamBar({
   const suites = topics
     .filter((g) => !choices.topic || g.topic === choices.topic)
     .flatMap((g) => g.suites.map((s) => s.suite));
-
-  /** A single-value filter from a list. */
-  const pick = (
-    id: string,
-    label: string,
-    options: { value: string; label: string }[],
-    selected: string | undefined,
-    set: (value: string | undefined) => void,
-  ): FilterField => ({
-    id,
-    label,
-    chip:
-      selected === undefined
-        ? null
-        : (options.find((o) => o.value === selected)?.label ?? selected),
-    onRemove: () => set(undefined),
-    menu: (
-      <ValueMenu
-        name={label}
-        single
-        options={options}
-        selected={selected === undefined ? [] : [selected]}
-        onChange={([v]) => set(v)}
-      />
-    ),
-  });
 
   const filters: FilterField[] = [
     pick(
@@ -169,7 +170,7 @@ export function TeamBar({
           label="Quick views"
           views={TEAM_VIEWS.map((id) => ({
             id,
-            label: VIEW_LABELS[id],
+            ...VIEWS[id],
             count: viewCounts?.[id],
           }))}
           active={choices.view}

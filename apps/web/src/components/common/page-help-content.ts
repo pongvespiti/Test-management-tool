@@ -513,20 +513,24 @@ export const HELP: Readonly<Record<HelpKey, Readonly<Record<Locale, HelpText>>>>
   team: {
     en: {
       about:
-        'Who tests which runs of a release, how far they are, and which runs still have no tester.',
+        'Who tests which runs, how far they are, how much work each person has left, and which runs still have no tester.',
       steps: [
-        'Pick a release; click a person in the load table to see only their runs. Their own cases and all cases of the run are counted side by side; state and overdue are those of the whole run. A run of a completed plan is never overdue.',
-        'Give a run without a tester to someone (Assign), or give it to another person (Change). Unassigned lists the runs that still need a tester; a finished run or a run of a completed plan is not among them.',
-        'Set a due date to remind the tester.',
+        'Choose what to see with the release buttons: every release being tested (with the runs of plans without a release), one release, or another one.',
+        'Narrow the list with the views (No tester, Overdue, Not finished), the search and + Filter. Open a topic, then a sub topic, to see its runs; done runs are folded at the end. The numbers on a topic row are those of the whole topic; “shown” says how many runs match.',
+        'Give a run without a tester to someone (Assign), or give it to another person (Change), and set a due date to remind the tester.',
+        'The People panel counts the cases left to test in plans that are not completed, for the person the case is given to, else the tester of the run. Open/all counts the runs the person tests; cases they only hold in runs of others are part of their cases left. +N is what they have left in the other releases being tested. Click a person to see their runs.',
+        'Load per person, all columns, under the list shows run cases, tested, NG, cases and time left and the results of the last 7 days; they include runs of completed plans, except what is left. Sub topics without runs are listed under the list too.',
       ],
       note: 'Only managers and leads can open this page.',
     },
     th: {
-      about: 'ใครทดสอบรอบไหนในรุ่นที่ปล่อย คืบหน้าแค่ไหน และรอบไหนยังไม่มี Tester',
+      about: 'ใครทดสอบรอบไหน คืบหน้าแค่ไหน แต่ละคนเหลืองานเท่าไร และรอบไหนยังไม่มี Tester',
       steps: [
-        'เลือกรุ่นที่ปล่อย คลิกชื่อคนในตารางภาระงานเพื่อดูเฉพาะรอบทดสอบของคนนั้น จะเห็นจำนวนเคสของเขาคู่กับทุกเคสของรอบ ส่วนสถานะและเลยกำหนดเป็นของทั้งรอบ รอบของแผนที่เสร็จแล้วไม่นับว่าเลยกำหนด',
-        'มอบรอบทดสอบที่ยังไม่มี Tester ให้ใครสักคน (มอบหมาย) หรือเปลี่ยนไปให้คนอื่น (เปลี่ยน) ตัวกรอง ยังไม่มีผู้รับผิดชอบ แสดงรอบที่ยังต้องหา Tester ไม่รวมรอบที่เสร็จแล้วหรืออยู่ในแผนที่เสร็จแล้ว',
-        'ตั้งกำหนดส่งเพื่อเตือน Tester',
+        'เลือกสิ่งที่จะดูด้วยปุ่มรุ่นที่ปล่อย ได้แก่ ทุกรุ่นที่กำลังทดสอบ (รวมรอบของแผนที่ไม่มีรุ่นที่ปล่อย) รุ่นเดียว หรือรุ่นอื่น',
+        'กรองรายการด้วยมุมมอง (ยังไม่มี Tester, เลยกำหนด, ยังไม่เสร็จ) ช่องค้นหา และ + ตัวกรอง เปิดหัวข้อแล้วเปิดหัวข้อย่อยเพื่อดูรอบทดสอบ รอบที่เสร็จแล้วพับไว้ท้ายสุด ตัวเลขบนแถวหัวข้อเป็นของทั้งหัวข้อ คำว่า ตรงตัวกรอง บอกจำนวนรอบที่ตรง',
+        'มอบรอบที่ยังไม่มี Tester ให้ใครสักคน (มอบหมาย) หรือเปลี่ยนไปให้คนอื่น (เปลี่ยน) และตั้งกำหนดส่งเพื่อเตือน Tester',
+        'แผงคนในทีมนับเคสที่ยังไม่ทดสอบในแผนที่ยังไม่เสร็จ ให้คนที่ได้รับมอบเคสนั้น ถ้าไม่มีก็ให้ Tester ของรอบ ค้าง/รวม นับรอบที่คนนั้นเป็น Tester ส่วนเคสที่ถือในรอบของคนอื่นรวมอยู่ในเคสที่เหลือ +N คือเคสที่เหลือในรุ่นอื่นที่กำลังทดสอบ คลิกชื่อเพื่อดูรอบของคนนั้น',
+        'ภาระงานต่อคน ทุกคอลัมน์ ใต้รายการ แสดงเคสในรอบ ที่ทดสอบแล้ว NG เคสและเวลาที่เหลือ และผล 7 วันล่าสุด รวมรอบของแผนที่เสร็จแล้วด้วย ยกเว้นส่วนที่เหลือ ใต้รายการมีหัวข้อย่อยที่ยังไม่มีรอบทดสอบด้วย',
       ],
       note: 'เฉพาะผู้จัดการและหัวหน้าทีมเท่านั้นที่เปิดหน้านี้ได้',
     },

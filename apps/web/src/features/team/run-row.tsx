@@ -5,7 +5,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CutText } from '@/components/common/cut-text';
 import { ExpandToggle } from '@/components/common/expand-toggle';
-import { countsSummary, StackedProgress, testedSummary } from '@/components/common/stacked-progress';
+import {
+  countsSummary,
+  StackedProgress,
+  testedSummary,
+} from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/features/collab/user-avatar';
 import { RunSections } from '@/features/topics/run-sections';
