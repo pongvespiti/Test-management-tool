@@ -146,6 +146,12 @@ export function UnitEditor({
       aria-busy={busy}
       aria-label={t('Environment: unit tested')}
       className="flex min-w-0 flex-col gap-4 outline-none"
+      onKeyDown={(e) => {
+        // One level of Esc: the editor, which asks when something was typed.
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        e.preventDefault();
+        requestClose();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         if (!busy && !conflict) void submit(seen.updatedAt);

@@ -37,6 +37,7 @@ interface Props {
   sections: SectionOption[];
   shown: number;
   total: number;
+  keepTextOnEscape?: boolean;
 }
 
 const PRIORITY_OPTIONS = CASE_PRIORITIES.map((p) => ({
@@ -55,6 +56,7 @@ export function RunCaseToolbar({
   sections,
   shown,
   total,
+  keepTextOnEscape = false,
 }: Props) {
   const t = useT();
   const [text, setText] = useState(filters.q);
@@ -132,7 +134,8 @@ export function RunCaseToolbar({
               commit.cancel();
               onChange({ q: text.trim() });
             }
-            if (e.key === 'Escape' && text) {
+            // In the focus view Esc only leaves the field: the text stays.
+            if (e.key === 'Escape' && text && !keepTextOnEscape) {
               e.stopPropagation();
               commit.cancel();
               setText('');

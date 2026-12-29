@@ -7,7 +7,7 @@ import { useUrlSearchParams } from '@/hooks/use-url-search-params';
 import type { AssigneeFilter, RunFilters } from './run-cases';
 
 /** Change of the run page state; omitted keys keep their value. */
-export type RunUrlPatch = Partial<RunFilters> & { caseId?: number | null };
+export type RunUrlPatch = Partial<RunFilters> & { caseId?: number | null; focus?: boolean };
 
 interface RawFilters {
   q: string | null;
@@ -68,6 +68,7 @@ export function applyRunPatch(prev: URLSearchParams, patch: RunUrlPatch): URLSea
     // A step number belongs to the case it was given with.
     next.delete('step');
   }
+  if ('focus' in patch) set('focus', patch.focus ? '1' : null);
   if ('q' in patch) set('q', patch.q?.trim());
   if ('status' in patch) set('status', patch.status?.join(','));
   if ('assignee' in patch) set('assignee', patch.assignee === null ? null : String(patch.assignee));
@@ -79,7 +80,7 @@ export function applyRunPatch(prev: URLSearchParams, patch: RunUrlPatch): URLSea
 
 /**
  * Run page state in the URL: `?case=<runCaseId>` (deep-linkable from defects, dashboards and
- * history), `&step=<n>` (1-based; `step` below is the 0-based index, or null) and the filters. All updates replace the history entry (moving through hundreds of cases
+ * history), `&step=<n>` (1-based; `step` below is the 0-based index, or null) the filters and `&focus=1`. All updates replace the history entry (moving through hundreds of cases
  * must not flood "back"). `filters` is stable while only the selected case changes.
  */
 export function useRunUrlState() {
@@ -98,6 +99,8 @@ export function useRunUrlState() {
     caseId: toId(params.get('case')),
     step: step === null ? null : step - 1,
     filters,
+    /** `focus=1`: the focus view (wide screens only). */
+    focus: params.get('focus') === '1',
     update,
   };
 }

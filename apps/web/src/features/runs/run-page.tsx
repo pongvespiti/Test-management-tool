@@ -39,6 +39,10 @@ import { JunitImportDialog } from './dialogs/junit-import-dialog';
 import { RunPageForms } from './run-page-forms';
 import { DraftStore, draftsKey, oldDraftsKey, useDraftIds } from './drafts';
 import { useRunKeys } from './use-run-keys';
+import { FocusHead } from './frame/focus-head';
+import { WIDE_QUERY } from './frame/screens';
+import { useCoverApp } from './frame/use-cover-app';
+import { isTextEntry } from '../collab/dom';
 import { RunBulkBar } from './run-bulk-bar';
 import { MissingRunCase } from './missing-run-case';
 import { RunCasePanel } from './run-case-panel';
@@ -57,7 +61,7 @@ import {
 import { RunBarProvider, type RunBarContextValue } from './frame/bar-context';
 import type { BarMessage } from './frame/message-line';
 import { PageBar } from './frame/page-bar';
-import { PositionRow } from './frame/position-row';
+import { PositionRow, type PositionProps } from './frame/position-row';
 import { RunHead } from './frame/run-head';
 import { RunStrip } from './frame/run-strip';
 import { SidePanel, type SideTab } from './frame/side-panel';
@@ -84,8 +88,6 @@ const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touc
 const NO_IDS: ReadonlySet<number> = new Set();
 /** Below this height of the list and the case the page scrolls (only a very low window). */
 const MIN_WORK = '18rem';
-/** Wide screens show the selected case next to the list; smaller ones in a drawer. */
-const INLINE_QUERY = '(min-width: 1200px)';
 /** The case panel never gets narrower than this when the divider is dragged (px). */
 const CASE_PANEL_MIN_PX = 480;
 type DialogKind = 'edit' | 'add' | 'rerun' | 'duplicate' | 'junit' | 'time';
@@ -184,7 +186,11 @@ function RunExecution({
   const options = useOptions();
   const idleMinutes = options.data?.timer.idleMinutes ?? 0;
   const draftIds = useDraftIds(store);
-  const inline = useMediaQuery(INLINE_QUERY);
+  const inline = useMediaQuery(WIDE_QUERY);
+  const focus = inline && url.focus;
+  /** The case list folded away in the focus view. */
+  const [listHidden, setListHidden] = useState(false);
+  useCoverApp(focus);
   const workRef = useRef<HTMLDivElement>(null);
   const workWidth = useElementWidth(workRef);
   const split = useSplitPercent({
@@ -433,6 +439,20 @@ function RunExecution({
     totalOf(run.counts) > 0 &&
     !queued;
   const judging = toJudge && !editingCase;
+  const [tab, setTab] = useState<SideTab>('cases');
+  /** The unit editor holds changes: leaving its tab asks first. */
+  const unitDirty = useRef(false);
+  const changeTab = (next: SideTab, then?: () => void) => {
+    if (next === tab) return then?.();
+    const go = () => {
+      unitDirty.current = false;
+      setTab(next);
+      then?.();
+    };
+    if (tab === 'unit' && unitDirty.current) askToClose(go);
+    else go();
+  };
+
   // Only going to another case brings the result keys back on a run that waits to be judged.
   const moveByHand = (delta: 1 | -1) => {
     const moved = move(delta);
@@ -447,6 +467,16 @@ function RunExecution({
     canExecute: canExecute && !judging,
     move: moveByHand,
     nextUntested: untestedByHand,
+    // One level per press: the field being typed in, the panel, the focus view.
+    onEscape: (target) => {
+      if (!focus) return false;
+      if (isTextEntry(target)) (target as HTMLElement).blur();
+      else if (tab !== 'cases') changeTab('cases');
+      else update({ focus: false });
+      return true;
+    },
+    onFocusKey: inline ? () => update({ focus: !focus }) : undefined,
+    onViewAll: focus ? () => changeTab(tab === 'unit' ? 'cases' : 'unit') : undefined,
   });
 
   // ------------------------------------------------------------------ render
@@ -460,20 +490,6 @@ function RunExecution({
   );
   const closeCase = useCallback(() => update({ caseId: null }), [update]);
   const closeDialog = () => setDialog(null);
-
-  const [tab, setTab] = useState<SideTab>('cases');
-  /** The unit editor holds changes: leaving its tab asks first. */
-  const unitDirty = useRef(false);
-  const changeTab = (next: SideTab, then?: () => void) => {
-    if (next === tab) return then?.();
-    const go = () => {
-      unitDirty.current = false;
-      setTab(next);
-      then?.();
-    };
-    if (tab === 'unit' && unitDirty.current) askToClose(go);
-    else go();
-  };
 
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const messages: BarMessage[] = [];
@@ -625,15 +641,18 @@ function RunExecution({
     </div>
   );
   const caseIndex = url.caseId === null ? -1 : navOrder.indexOf(url.caseId);
-  const positionRow = navOrder.length > 0 && url.caseId !== null && (
-    <PositionRow
-      index={caseIndex}
-      count={navOrder.length}
-      onPrevious={() => moveByHand(-1)}
-      onNext={() => moveByHand(1)}
-      onNextUntested={untestedByHand}
-    />
-  );
+  const position: PositionProps | null =
+    navOrder.length > 0 && url.caseId !== null
+      ? {
+          index: caseIndex,
+          count: navOrder.length,
+          onPrevious: () => moveByHand(-1),
+          onNext: () => moveByHand(1),
+          onNextUntested: untestedByHand,
+        }
+      : null;
+  const positionRow = position && <PositionRow {...position} />;
+  const folded = focus && listHidden && tab === 'cases';
 
   const casePane = (
     <>
@@ -647,6 +666,7 @@ function RunExecution({
           sections={sections}
           shown={filtered.length}
           total={cases.length}
+          keepTextOnEscape={focus}
         />
         {active && !visibleIds.has(active.id) && (
           <div
@@ -693,23 +713,42 @@ function RunExecution({
         <div
           data-run-frame
           style={{ '--run-min-work': MIN_WORK } as CSSProperties}
+          data-run-focus={focus || undefined}
           className={
             inline
-              ? 'fixed inset-x-0 top-[61px] bottom-0 z-[1] grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(var(--run-min-work),1fr)_auto] gap-2 overflow-y-auto overscroll-contain bg-background p-3 lg:left-60'
+              ? cn(
+                  'fixed inset-x-0 bottom-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(var(--run-min-work),1fr)_auto] gap-2 overflow-y-auto overscroll-contain bg-background p-3',
+                  // The focus view lies over the app's header and menu, under dialogs and menus.
+                  focus ? 'top-0 z-[45]' : 'top-[61px] z-[1] lg:left-60',
+                )
               : 'flex flex-col gap-3'
           }
         >
           <div className="flex min-w-0 flex-col gap-2">
-            <RunHead
-              run={run}
-              actions={{
-                onEdit: canWrite ? () => setDialog('edit') : undefined,
-                onAddCases: canWrite ? () => setDialog('add') : undefined,
-                onRerun: canWrite ? () => setDialog('rerun') : undefined,
-                onDuplicate: canWrite ? () => setDialog('duplicate') : undefined,
-                onJunit: canImport ? () => setDialog('junit') : undefined,
-              }}
-            />
+            {focus ? (
+              <FocusHead
+                run={run}
+                position={position}
+                listHidden={listHidden}
+                onToggleList={() => {
+                  if (!listHidden && tab !== 'cases') changeTab('cases', () => setListHidden(true));
+                  else setListHidden(!listHidden);
+                }}
+                onLeave={() => update({ focus: false })}
+              />
+            ) : (
+              <RunHead
+                run={run}
+                actions={{
+                  onEdit: canWrite ? () => setDialog('edit') : undefined,
+                  onAddCases: canWrite ? () => setDialog('add') : undefined,
+                  onRerun: canWrite ? () => setDialog('rerun') : undefined,
+                  onDuplicate: canWrite ? () => setDialog('duplicate') : undefined,
+                  onJunit: canImport ? () => setDialog('junit') : undefined,
+                  onFocus: inline ? () => update({ focus: true }) : undefined,
+                }}
+              />
+            )}
             {staleAt !== null && (
               <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-warning">
                 {t('Data from {time}', {
@@ -740,6 +779,7 @@ function RunExecution({
               }}
               tab={tab}
               onTab={changeTab}
+              variant={focus ? 'focus' : 'normal'}
             />
           </div>
 
@@ -752,11 +792,13 @@ function RunExecution({
               inline
                 ? 'grid-cols-[minmax(0,var(--run-list-fr,1fr))_var(--run-handle)_minmax(0,var(--run-case-fr,1fr))] grid-rows-[minmax(0,1fr)]'
                 : 'h-[70vh]',
+              folded && 'grid-cols-[0px_0px_minmax(0,1fr)]',
             )}
           >
             <SidePanel
               tab={tab}
               onTab={changeTab}
+              hidden={folded}
               caseCount={cases.length}
               defectCount={defects?.total}
               cases={
@@ -801,18 +843,19 @@ function RunExecution({
                 trackPx={split.trackPx}
                 onChange={split.setPercent}
                 onCommit={saveSplit}
+                className={cn(folded && 'invisible')}
               />
             )}
 
             {inline && (
               <div className="flex min-h-0 min-w-0 flex-col overflow-clip rounded-xl border bg-card">
-                {positionRow}
+                {!focus && positionRow}
                 {/* Keyed by the case: a new case starts scrolled to the top. */}
                 <section
                   key={url.caseId ?? 'none'}
                   aria-label={t('Selected case')}
                   data-run-panel
-                  className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5"
+                  className="@container/case relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5"
                 >
                   {detail}
                 </section>

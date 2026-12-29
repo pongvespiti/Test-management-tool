@@ -548,6 +548,15 @@ describe('the editor beside the rest of the run page', () => {
     expect(screen.getByRole('heading', { name: 'Fan speed' })).toBeInTheDocument();
   });
 
+  it('Esc in the editor is one level: it asks before typed IDs go', async () => {
+    const { user } = open(makeUnit());
+    await startTyping(user);
+    await user.keyboard('{Escape}');
+    expect(question()).toBeInTheDocument();
+    await answer(user, 'Keep editing');
+    expect(screen.getByRole('textbox', { name: 'SW indoor' })).toHaveValue('SW-9');
+  });
+
   it('asks before the page is left, and says the state in the row meanwhile', async () => {
     const { user } = open(makeUnit());
     await startTyping(user);

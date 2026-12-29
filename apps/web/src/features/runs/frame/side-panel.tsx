@@ -26,6 +26,7 @@ export function SidePanel({
   time,
   defects,
   className,
+  hidden = false,
 }: {
   tab: SideTab;
   onTab: (tab: SideTab) => void;
@@ -36,6 +37,8 @@ export function SidePanel({
   time: ReactNode;
   defects: ReactNode;
   className?: string;
+  /** Folded away (focus view, phone): stays mounted, takes no key and no pointer. */
+  hidden?: boolean;
 }) {
   const t = useT();
   const panels = { unit, time, defects };
@@ -54,7 +57,12 @@ export function SidePanel({
     <Tabs
       value={tab}
       onValueChange={(v) => onTab(v as SideTab)}
-      className={cn('min-h-0 min-w-0 gap-0 overflow-clip rounded-xl border bg-card', className)}
+      inert={hidden}
+      className={cn(
+        'min-h-0 min-w-0 gap-0 overflow-clip rounded-xl border bg-card',
+        hidden && 'invisible',
+        className,
+      )}
     >
       <TabsList
         data-run-side={tab !== 'cases' || undefined}

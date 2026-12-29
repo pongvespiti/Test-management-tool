@@ -9,6 +9,7 @@ import {
   FileChartColumn,
   FileCode,
   ListPlus,
+  Maximize2,
   Pencil,
   Repeat,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,6 +50,8 @@ export interface RunActions {
   onRerun?: () => void;
   onDuplicate?: () => void;
   onJunit?: () => void;
+  /** Wide screens: the focus view (F). */
+  onFocus?: () => void;
 }
 
 /** The head of the run page: where it is, what it is called, who and when, and its actions. */
@@ -93,6 +97,13 @@ export function RunHead({ run, actions }: { run: RunDTO; actions: RunActions }) 
       </Breadcrumb>
       <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-end gap-2 max-sm:col-start-1 max-sm:row-start-auto max-sm:justify-start">
         <HandBackButton run={run} />
+        {actions.onFocus && (
+          <Button type="button" variant="outline" size="sm" onClick={actions.onFocus}>
+            <Maximize2 />
+            {t('Full screen')}
+            <Kbd aria-hidden>F</Kbd>
+          </Button>
+        )}
         <Button asChild variant="outline" size="sm">
           <Link href={routes.runReport(projectId, run.id)} aria-label={t('Test run report')}>
             <FileChartColumn />

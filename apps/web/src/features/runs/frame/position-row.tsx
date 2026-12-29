@@ -4,25 +4,32 @@ import { ChevronLeft, ChevronRight, SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 /** Above the case: previous, "case n of m", next and the next untested one. */
-export function PositionRow({
-  index,
-  count,
-  onPrevious,
-  onNext,
-  onNextUntested,
-}: {
+export interface PositionProps {
   /** Place of the case in the filtered list, from 0; -1 = not in it. */
   index: number;
   count: number;
   onPrevious: () => void;
   onNext: () => void;
   onNextUntested: () => void;
+}
+
+export function PositionRow({
+  index,
+  count,
+  onPrevious,
+  onNext,
+  onNextUntested,
+  bare = false,
+}: PositionProps & {
+  /** Inside another line (the focus head): no padding or rule of its own. */
+  bare?: boolean;
 }) {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
+    <div className={cn('flex flex-wrap items-center gap-2', !bare && 'border-b px-3 py-1.5')}>
       <Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={onPrevious}>
         <ChevronLeft />
         {t('Previous case')}

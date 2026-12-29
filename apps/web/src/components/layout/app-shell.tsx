@@ -42,6 +42,7 @@ export function AppShell({
     <ManualUrlProvider url={manualUrl}>
       <div className="min-h-screen bg-background">
         <a
+          data-app-chrome
           href={`#${MAIN_ID}`}
           onClick={(e) => {
             e.preventDefault();
@@ -51,7 +52,10 @@ export function AppShell({
         >
           {t('Skip to main content')}
         </a>
-        <header className="no-print fixed inset-x-0 top-0 z-40 h-[61px] bg-card shadow-bar">
+        <header
+          data-app-chrome
+          className="no-print fixed inset-x-0 top-0 z-40 h-[61px] bg-card shadow-bar"
+        >
           <div className="flex h-full items-center gap-4 px-3 sm:px-6">
             <Button
               variant="ghost"
@@ -86,7 +90,10 @@ export function AppShell({
           </div>
         </header>
 
-        <aside className="no-print fixed top-[61px] bottom-0 left-0 z-30 hidden w-60 border-r bg-gradient-to-b from-sidebar to-sidebar-end lg:block">
+        <aside
+          data-app-chrome
+          className="no-print fixed top-[61px] bottom-0 left-0 z-30 hidden w-60 border-r bg-gradient-to-b from-sidebar to-sidebar-end lg:block"
+        >
           <AppSidebar />
         </aside>
 

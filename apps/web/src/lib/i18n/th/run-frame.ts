@@ -32,4 +32,9 @@ export const TH_RUN_FRAME: Readonly<Record<string, string>> = {
   '● marks the values shown at the top of the page.': '● คือค่าที่แสดงบนหัวหน้า',
   'Unit|run': 'เครื่อง',
   Pinned: 'ตรึงไว้',
+  'Full screen': 'เต็มจอ',
+  'Leave full screen': 'ออกจากเต็มจอ',
+  'Show case list': 'แสดงรายการเคส',
+  'Hide case list': 'ซ่อนรายการเคส',
+  'View all {count} values': 'ดูทั้ง {count} ค่า',
 };

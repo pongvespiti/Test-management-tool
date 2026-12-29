@@ -10,7 +10,8 @@ import { useRunCase } from '@/services/runs';
 
 export type CaseTab = 'result' | 'history' | 'defects' | 'runs' | 'comments';
 
-const LIST_CLASS = 'h-auto w-full justify-start gap-1 rounded-none border-b bg-transparent p-0';
+const LIST_CLASS =
+  'h-auto w-full flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-0';
 const TRIGGER_CLASS =
   '-mb-px h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-3 py-2 text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none';
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { CommentsPanel } from '../collab/comments-panel';
@@ -61,7 +62,9 @@ export function RunCaseWork({
     },
     formHandle,
   );
-  const { step: linkedStep } = useRunUrlState();
+  const { step: linkedStep, focus } = useRunUrlState();
+  // Focus view, case 1000 px or wider: the tabs stand beside the steps.
+  const beside = focus && rc.steps.length > 0;
   const flow = useStepFlow({
     initialStep: linkedStep,
     results: form.draft.stepResults,
@@ -98,61 +101,70 @@ export function RunCaseWork({
 
   return (
     <>
-      {rc.steps.length > 0 && (
-        <StepsTable
-          steps={rc.steps}
-          results={results}
-          editable={editable}
-          flow={flow}
-          suggestion={suggestion}
-          containerRef={stepsRef}
-          evidence={stepEvidence}
-          onNote={(i, actual) => flow.setNote(i, actual)}
-          onLogDefect={
-            editable && canDefects
-              ? (i) =>
-                  setLogging({
-                    prefill: stepDefectPrefill(rc, run, getDraft(), i),
-                    stepIndex: i,
-                  })
-              : undefined
-          }
-          onGoToResult={goToResult}
-        />
-      )}
-
-      <Tabs value={tab} onValueChange={(v) => setTab(v as CaseTab)} className="gap-4">
-        <CaseTabBar rc={rc} unsaved={editable && form.dirty} />
-        {editable && form.dirty && tab !== 'result' && (
-          <UnsavedStrip form={form} onGoToResult={() => setTab('result')} />
+      {/* Always the same two boxes: a change of view must not mount the tabs again. */}
+      <div
+        className={cn(
+          'flex flex-col gap-4',
+          beside &&
+            '@[1000px]/case:grid @[1000px]/case:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] @[1000px]/case:items-start',
         )}
-        {/* Kept mounted (and hidden by hand: Radix leaves a forced panel visible) so uploads in
-            progress survive a tab change. */}
-        <TabsContent value="result" forceMount hidden={tab !== 'result'}>
-          <div className="flex flex-col gap-4">
-            {editable ? <ResultFields form={form} rc={rc} /> : <ResultReadOnlyFields rc={rc} />}
-            <CaseEvidence rc={rc} canUpload={editable} tiles pasteToUpload={tab === 'result'} />
-          </div>
-        </TabsContent>
-        <TabsContent value="history">
-          <CaseHistory rc={rc} />
-        </TabsContent>
-        <TabsContent value="defects">
-          <CaseDefects rc={rc} run={run} canWrite={canDefects} getDraft={getDraft} />
-        </TabsContent>
-        <TabsContent value="runs">
-          <CaseOtherRuns rc={rc} />
-        </TabsContent>
-        <TabsContent value="comments">
-          <CommentsPanel
-            entityType="run_case"
-            entityId={rc.id}
-            canComment={canComment}
-            caseAuthorId={caseAuthorId}
-            sendStyle
+      >
+        {rc.steps.length > 0 && (
+          <StepsTable
+            steps={rc.steps}
+            results={results}
+            editable={editable}
+            flow={flow}
+            suggestion={suggestion}
+            containerRef={stepsRef}
+            evidence={stepEvidence}
+            onNote={(i, actual) => flow.setNote(i, actual)}
+            onLogDefect={
+              editable && canDefects
+                ? (i) =>
+                    setLogging({
+                      prefill: stepDefectPrefill(rc, run, getDraft(), i),
+                      stepIndex: i,
+                    })
+                : undefined
+            }
+            onGoToResult={goToResult}
           />
-        </TabsContent>
-      </Tabs>
+        )}
+
+        <Tabs value={tab} onValueChange={(v) => setTab(v as CaseTab)} className="min-w-0 gap-4">
+          <CaseTabBar rc={rc} unsaved={editable && form.dirty} />
+          {editable && form.dirty && tab !== 'result' && (
+            <UnsavedStrip form={form} onGoToResult={() => setTab('result')} />
+          )}
+          {/* Kept mounted (and hidden by hand: Radix leaves a forced panel visible) so uploads in
+            progress survive a tab change. */}
+          <TabsContent value="result" forceMount hidden={tab !== 'result'}>
+            <div className="flex flex-col gap-4">
+              {editable ? <ResultFields form={form} rc={rc} /> : <ResultReadOnlyFields rc={rc} />}
+              <CaseEvidence rc={rc} canUpload={editable} tiles pasteToUpload={tab === 'result'} />
+            </div>
+          </TabsContent>
+          <TabsContent value="history">
+            <CaseHistory rc={rc} />
+          </TabsContent>
+          <TabsContent value="defects">
+            <CaseDefects rc={rc} run={run} canWrite={canDefects} getDraft={getDraft} />
+          </TabsContent>
+          <TabsContent value="runs">
+            <CaseOtherRuns rc={rc} />
+          </TabsContent>
+          <TabsContent value="comments">
+            <CommentsPanel
+              entityType="run_case"
+              entityId={rc.id}
+              canComment={canComment}
+              caseAuthorId={caseAuthorId}
+              sendStyle
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
 
       {editable && (
         <InBar>

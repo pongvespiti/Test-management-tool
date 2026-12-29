@@ -23,6 +23,9 @@ export function useRunKeys({
   canExecute,
   move,
   nextUntested,
+  onEscape,
+  onFocusKey,
+  onViewAll,
 }: {
   /** The case chosen last (the URL, and so the panel, follows a moment later). */
   currentRef: RefObject<number | null>;
@@ -30,6 +33,12 @@ export function useRunKeys({
   move: (delta: 1 | -1) => boolean;
   /** U: open the next case still to test. */
   nextUntested: () => void;
+  /** Esc, after menus, dialogs and the unit editor have had it: true = used. */
+  onEscape?: (target: EventTarget | null) => boolean;
+  /** F: enter or leave the focus view. */
+  onFocusKey?: () => void;
+  /** E: all environment values (focus view). */
+  onViewAll?: () => void;
 }) {
   /** The form of the case on screen. */
   const formRef = useRef<ResultFormHandle | null>(null);
@@ -59,7 +68,19 @@ export function useRunKeys({
   );
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || e.isComposing) return;
-    if (isModalOpen() || isInDropdown(e.target) || isInUnitBox(e.target)) return;
+    if (isModalOpen() || isInDropdown(e.target)) return;
+    if (e.key === 'Escape') {
+      if (!e.repeat && onEscape?.(e.target)) e.preventDefault();
+      return;
+    }
+    if (isInUnitBox(e.target)) return;
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !isTextEntry(e.target);
+    const view = e.code === 'KeyF' ? onFocusKey : e.code === 'KeyE' ? onViewAll : undefined;
+    if (plain && view) {
+      e.preventDefault();
+      if (!e.repeat) view();
+      return;
+    }
     if (e.target instanceof Element && e.target.closest('[data-run-side]')) return;
     const caseId = currentRef.current;
     const form = formRef.current?.caseId === caseId ? formRef.current : null;
