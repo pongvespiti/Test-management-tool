@@ -149,14 +149,15 @@ export function PeopleTable({
   const titleOf = (row: TeamLoadNumbersDTO) =>
     row.left.byRelease.map((p) => `${nameOf(p.releaseId)}: ${formatNumber(p.cases)}`).join(' · ');
   const oneRelease = typeof data.release === 'number' ? data.release : null;
-  const head = (c: Column) => (
+  const head = (c: Column, asWritten = false) => (
     <SortableHead
       key={c.id}
       id={c.id}
       name={c.label}
       sort={sort}
       onSort={setSort}
-      className="px-2 text-right whitespace-normal"
+      // A release is named as it was written, not in the capitals of a title.
+      className={cn('px-2 text-right whitespace-normal', asWritten && 'normal-case!')}
     >
       {t(c.label)}
     </SortableHead>
@@ -176,11 +177,12 @@ export function PeopleTable({
             <SortableHead id="person" name="Person" sort={sort} onSort={setSort} className="pl-4">
               {t('Person')}
             </SortableHead>
-            {BEFORE.map(head)}
+            {BEFORE.map((c) => head(c))}
             <th className="px-2">
               <span className="sr-only">{t('Cases left by release')}</span>
             </th>
-            {[...releases, ...AFTER].map(head)}
+            {releases.map((c) => head(c, true))}
+            {AFTER.map((c) => head(c))}
           </TableRow>
         </TableHeader>
         <TableBody className="tabular-nums">
