@@ -41,7 +41,7 @@ export function RunCaseBody({
         key={rc.id}
         ref={formRef}
         rc={rc}
-        runId={run.id}
+        run={run}
         store={store}
         editable={editable}
         onNext={onNext}

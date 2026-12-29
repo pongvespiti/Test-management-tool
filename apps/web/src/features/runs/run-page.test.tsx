@@ -18,6 +18,10 @@ const caseRow = (id: string) => screen.getByRole('row', { name: new RegExp(id) }
  */
 const freezeClock = () => jest.spyOn(Date, 'now').mockReturnValue(Date.now());
 
+/** A tab of the left panel (the case panel has its own tabs). */
+const panelTab = (name: RegExp) =>
+  within(screen.getByRole('tablist', { name: 'Run panel' })).getByRole('tab', { name });
+
 describe('RunPage', () => {
   beforeEach(() => wideScreen());
   afterEach(() => {
@@ -79,6 +83,7 @@ describe('RunPage', () => {
     expect(urlParams().q).toBeUndefined();
     sync();
 
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
     await user.click(screen.getByRole('button', { name: 'Result: All' }));
     await user.click(await screen.findByRole('checkbox', { name: 'Untested' }));
     expect(urlParams().status).toBe('untested');
@@ -118,7 +123,8 @@ describe('RunPage', () => {
       remark: '',
       ...sent(),
     });
-    expect(urlParams().case).toBe('103');
+    // The next case still to test, not the next row (103 has its result).
+    expect(urlParams().case).toBe('104');
   });
 
   it('records step results, applies the suggested result and saves', async () => {
@@ -357,7 +363,7 @@ describe('RunPage', () => {
     expect(screen.getByText('Pairing fails')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save & next' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit test run' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+    expect(screen.getByText('Your role does not record results.')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /^Select/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create defect from this result' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'Add a comment' })).toBeNull();
@@ -518,9 +524,10 @@ describe('RunPage', () => {
     expect(screen.getByRole('button', { name: 'Start timer' })).toBeInTheDocument();
   });
 
-  it('pauses and resumes the timers of the whole run from the header', async () => {
+  it('pauses and resumes the timers of the whole run from the Time tab', async () => {
     const { user } = renderRun('/projects/3/runs/7?case=102');
     await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(panelTab(/^Time/));
     await user.click(screen.getByRole('button', { name: 'Pause all timers' }));
     expect(screen.getByRole('button', { name: 'Resume timers' })).toHaveAttribute(
       'aria-pressed',
@@ -535,12 +542,15 @@ describe('RunPage', () => {
   it('keeps a paused run paused when another untested case is opened', async () => {
     const { user, sync } = renderRun('/projects/3/runs/7?case=102');
     await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(panelTab(/^Time/));
     await user.click(screen.getByRole('button', { name: 'Pause all timers' }));
+    await user.click(panelTab(/^Cases/));
     await user.keyboard('jj');
     sync();
     await screen.findByRole('heading', { name: 'Timer schedule' });
-    expect(screen.getByRole('button', { name: 'Resume timers' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pause timer' })).toBeNull();
+    await user.click(panelTab(/^Time/));
+    expect(screen.getByRole('button', { name: 'Resume timers' })).toBeInTheDocument();
   });
 
   it('keeps what was typed when the server does not take it any more (plan completed)', async () => {
@@ -575,7 +585,7 @@ describe('RunPage', () => {
     expect(cases).toHaveLength(4);
   });
 
-  it('lists the defects of the run under a fold and counts the rest', async () => {
+  it('lists the defects of the run in their tab and counts the rest', async () => {
     const { user, api } = renderRun('/projects/3/runs/7?case=102', {
       handlers: {
         'GET /projects/3/defects': {
@@ -589,13 +599,11 @@ describe('RunPage', () => {
         },
       },
     });
-    const fold = await screen.findByRole('button', { name: /Defects of this run/ });
-    await waitFor(() => expect(fold).toHaveTextContent('3'));
+    await waitFor(() => expect(panelTab(/^Defects/)).toHaveTextContent('3'));
     expect(api.find('GET', '/projects/3/defects').at(-1)!.query.get('runId')).toBe('7');
-    expect(fold).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Fan does not start')).not.toBeInTheDocument();
 
-    await user.click(fold);
+    await user.click(panelTab(/^Defects/));
     expect(screen.getByRole('link', { name: 'BUG-12' })).toHaveAttribute(
       'href',
       '/projects/3/defects/12',
@@ -611,9 +619,9 @@ describe('RunPage', () => {
 
   it('says when no defect is linked to the run', async () => {
     const { user } = renderRun('/projects/3/runs/7?case=102');
-    const fold = await screen.findByRole('button', { name: /Defects of this run/ });
-    await waitFor(() => expect(fold).toHaveTextContent('None'));
-    await user.click(fold);
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(panelTab(/^Defects/));
+    await waitFor(() => expect(screen.getByText('None')).toBeInTheDocument());
     expect(screen.getByText('No defect is linked to a result of this run.')).toBeInTheDocument();
   });
 });

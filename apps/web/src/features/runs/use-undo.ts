@@ -3,17 +3,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { translateNow } from '@/lib/i18n';
-import { dismissNotice, notifyError, notifySuccess, notifyUndo, notifyWarning } from '@/lib/notify';
+import { notifyError, notifySuccess, notifyWarning } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { useOptions } from '@/services/options';
 import { refreshAfterUndo, restoreRunCaseRow, undoResults } from '@/services/runs';
 import type { DraftStore } from './drafts';
+import { useUndoOffer } from './frame/undo-offer';
 import type { UndoOffer } from './unsent/outbox';
 import { useOutbox, useOutboxSnapshot } from './unsent/outbox-provider';
-
-/** One toast each, so that only the last thing done is offered. */
-const SAVE_TOAST = 'undo-save';
-const BULK_TOAST = 'undo-bulk';
 
 /** How long the Undo button shows; 0 = no Undo (also until the options arrive). */
 const useUndoMillis = () => (useOptions().data?.resultUndoSeconds ?? 0) * 1000;
@@ -38,6 +35,9 @@ export function useUndoSave({
   const { offer } = useOutboxSnapshot();
   const millis = useUndoMillis();
   const shown = useRef<string | null>(null);
+  const bar = useUndoOffer();
+  const show = bar?.offer;
+  const clear = bar?.clear;
 
   const undo = useCallback(
     (taken: UndoOffer) => {
@@ -61,24 +61,23 @@ export function useUndoSave({
 
   useEffect(() => {
     if (!offer || offer.runId !== runId) {
-      if (shown.current !== null) dismissNotice(SAVE_TOAST);
+      if (shown.current !== null) clear?.('save');
       shown.current = null;
       return;
     }
     const left = offer.at + millis - Date.now();
     if (shown.current === offer.key || millis === 0 || left <= 0) return;
     shown.current = offer.key;
-    dismissNotice(BULK_TOAST);
-    notifyUndo(
-      SAVE_TOAST,
-      translateNow('{displayId} saved', { displayId: offer.displayId }),
-      () => undo(offer),
-      left,
-    );
-  }, [offer, runId, millis, undo]);
-
-  // Left the run: the button would act on a page that is gone.
-  useEffect(() => () => dismissNotice(SAVE_TOAST), []);
+    show?.({
+      kind: 'save',
+      message: translateNow('{displayId} saved', { displayId: offer.displayId }),
+      onUndo: () => {
+        clear?.('save');
+        undo(offer);
+      },
+      millis: left,
+    });
+  }, [offer, runId, millis, undo, show, clear]);
 }
 
 /**
@@ -89,9 +88,10 @@ export function useOfferBulkUndo(projectId: number, runId: number) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const millis = useUndoMillis();
+  const bar = useUndoOffer();
 
   return (resultIds: number[], message: string, description?: string): boolean => {
-    if (millis === 0 || resultIds.length === 0) return false;
+    if (!bar || millis === 0 || resultIds.length === 0) return false;
     const undo = async () => {
       try {
         const res = await undoResults(projectId, runId, { resultIds, savedBy: user?.id });
@@ -107,8 +107,15 @@ export function useOfferBulkUndo(projectId: number, runId: number) {
         notifyError(err, 'Could not undo the results');
       }
     };
-    dismissNotice(SAVE_TOAST);
-    notifyUndo(BULK_TOAST, message, () => void undo(), millis, description);
+    bar.offer({
+      kind: 'bulk',
+      message: description ? `${message} ${description}` : message,
+      onUndo: () => {
+        bar.clear('bulk');
+        void undo();
+      },
+      millis,
+    });
     return true;
   };
 }

@@ -10,7 +10,9 @@ const PUT_102 = 'PUT /projects/3/run-cases/102/result';
 /** `Date.now()` stays put so an elapsed second never ends up in a request body. */
 const freezeClock = () => jest.spyOn(Date, 'now').mockReturnValue(Date.now());
 
-const tab = (name: string | RegExp) => screen.getByRole('tab', { name });
+/** The tabs of the case panel: the left side of the page has its own. */
+const caseTabs = () => within(document.querySelector<HTMLElement>('[data-run-panel]')!);
+const tab = (name: string | RegExp) => caseTabs().getByRole('tab', { name });
 const selected = (name: string | RegExp) =>
   expect(tab(name)).toHaveAttribute('aria-selected', 'true');
 
@@ -206,7 +208,7 @@ describe('Run case tabs (normal view)', () => {
         'title',
         expect.stringMatching(/^Save and go to the next case \(Enter\)/),
       );
-      const bar = button.closest('.sticky')!;
+      const bar = button.closest('[data-run-bar]')!;
       expect(bar).toHaveClass('bg-card', 'border-border');
       expect(bar.className).not.toMatch(/bg-white|#e3e6ea/);
     });
@@ -384,6 +386,6 @@ describe('Run case tabs (normal view)', () => {
     expect(screen.queryByLabelText('Actual result')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save & next' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('unsaved-dot')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(caseTabs().getAllByRole('tab')).toHaveLength(5);
   });
 });

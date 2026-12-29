@@ -1,10 +1,18 @@
 'use client';
 
-import type { RunCaseDTO } from '@tmt/shared';
+import {
+  EXECUTED_STATUSES,
+  type ExecutedStatus,
+  type ResultStatus,
+  type RunCaseDTO,
+  type RunDTO,
+} from '@tmt/shared';
 import { pluralize } from '@/lib/format';
+import { RESULT_BAR_ORDER } from '@/lib/status';
 import { RESULT_LABELS } from '@/lib/labels';
 import { ArrowRight, Check, Ellipsis, Pause, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { ResultButtons } from '@/components/common/result-buttons';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -16,9 +24,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { elapsedNow, type ResultDraft } from './drafts';
+import { useRunBar } from './frame/bar-context';
+import { JudgeBar } from './frame/judge-bar';
+import { MessageLine, type BarMessage } from './frame/message-line';
 import { formatClock } from './time';
 import { useOutboxSnapshot } from './unsent/outbox-provider';
-import { UnsentLine } from './unsent/unsent-line';
+import { KeptDraft } from './unsent/kept-draft';
+import { useUnsentMessages } from './unsent/unsent-line';
 import type { ResultFormState } from './use-result-form';
 
 function TimerDisplay({ draft }: { draft: ResultDraft }) {
@@ -114,74 +126,96 @@ function SaveState({
   );
 }
 
-/** Enter is pressed from anywhere on the page: the answer must be seen, also below the window. */
-const bringIntoView = (el: HTMLElement | null) =>
-  (el?.closest('[data-run-panel]') ?? el)?.scrollIntoView?.({ block: 'nearest' });
+const isExecuted = (s: ResultStatus): s is ExecutedStatus =>
+  (EXECUTED_STATUSES as readonly string[]).includes(s);
+
+type BarForm = Pick<
+  ResultFormState,
+  'draft' | 'suggested' | 'effective' | 'needsResult' | 'unsent' | 'applyKept' | 'dropKept'
+>;
 
 /**
- * What the steps say about the case result, always in view: the suggestion that Enter would save,
- * a choice that differs from the steps, and steps not judged yet.
+ * What the form has to say, after what waits to be saved: no result chosen, what the steps say
+ * about the case result (the suggestion Enter would save, or a choice that differs, and steps not
+ * judged yet) and a kept draft.
  */
-function SuggestionLine({
-  form,
-}: {
-  form: Pick<ResultFormState, 'draft' | 'suggested' | 'effective' | 'needsResult'>;
-}) {
+function useFormMessages(form: BarForm): BarMessage[] {
   const t = useT();
   const { draft, suggested, effective, needsResult } = form;
+  const messages: BarMessage[] = [];
   if (needsResult) {
-    return (
-      <p ref={bringIntoView} role="alert" className="mb-2 text-sm font-semibold text-warning">
-        {t('Choose a result first, or press J to skip')}
-      </p>
-    );
+    messages.push({
+      key: 'no-result',
+      node: (
+        <p role="alert" className="text-sm font-semibold text-warning">
+          {t('Choose a result first, or press J to skip')}
+        </p>
+      ),
+    });
+  } else if (suggested) {
+    const steps = draft.stepResults;
+    const unjudged = steps.filter((s) => s.status === 'untested').length;
+    messages.push({
+      key: 'suggestion',
+      node: (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          {effective !== suggested ? (
+            <span>
+              {t('Step {n} is {step} but the case result is {result}', {
+                n: steps.findIndex((s) => s.status === suggested) + 1,
+                step: RESULT_LABELS[suggested],
+                result: effective === 'untested' ? '' : RESULT_LABELS[effective],
+              })}
+            </span>
+          ) : (
+            <span>{t('Suggested result: {status}', { status: RESULT_LABELS[suggested] })}</span>
+          )}
+          {unjudged > 0 && (
+            <span className="text-muted-foreground">
+              {t('{steps} not judged yet', { steps: pluralize(unjudged, 'step') })}
+            </span>
+          )}
+        </p>
+      ),
+    });
   }
-  if (!suggested) return null;
-  const steps = draft.stepResults;
-  const unjudged = steps.filter((s) => s.status === 'untested').length;
-  const differs = effective !== suggested;
-  return (
-    <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      {differs ? (
-        <span>
-          {t('Step {n} is {step} but the case result is {result}', {
-            n: steps.findIndex((s) => s.status === suggested) + 1,
-            step: RESULT_LABELS[suggested],
-            result: effective === 'untested' ? '' : RESULT_LABELS[effective],
-          })}
-        </span>
-      ) : (
-        <span>{t('Suggested result: {status}', { status: RESULT_LABELS[suggested] })}</span>
-      )}
-      {unjudged > 0 && (
-        <span className="text-muted-foreground">
-          {t('{steps} not judged yet', { steps: pluralize(unjudged, 'step') })}
-        </span>
-      )}
-    </p>
-  );
+  if (form.unsent?.kept) messages.push({ key: 'kept', node: <KeptDraft form={form} /> });
+  return messages;
 }
 
-/** Sticky bar under the result fields: timer, unsaved/saved note, "…" menu, Save, Save & next. */
+/**
+ * The bar of the open case, drawn in the foot of the page frame: the message line, then timer,
+ * save state, "…" menu, the six results, Save and Save and next. A run that waits to be judged
+ * shows the judgement instead, until this case is changed.
+ */
 export function ResultSaveBar({
   form,
   rc,
+  run,
 }: {
   form: ResultFormState;
   rc: Pick<RunCaseDTO, 'runId' | 'displayId' | 'status' | 'actualResult' | 'resultRemark'>;
+  run?: RunDTO;
 }) {
   const t = useT();
-  const { draft, running, dirty, saving, effective } = form;
+  const bar = useRunBar();
+  const { draft, running, dirty, saving, effective, suggested } = form;
+  const unsentMessages = useUnsentMessages(rc.runId);
+  const formMessages = useFormMessages(form);
   // The button names the result when it is the suggested one that would be saved.
   const offered = draft.status === 'untested' && effective !== 'untested' ? effective : null;
-  // The save bar stays visible while the result form is on screen.
-  return (
-    <div className="sticky bottom-0 z-[3] -mx-5 border-t border-border bg-card px-5 py-2.5">
-      <div className="flex flex-col gap-2 empty:hidden [&:not(:empty)]:mb-2">
-        <UnsentLine runId={rc.runId} />
+  if (run && bar?.judging && !dirty) {
+    return (
+      <div className="flex flex-col gap-2">
+        <MessageLine messages={unsentMessages} />
+        <JudgeBar run={run} onEditCase={bar.onEditCase} />
       </div>
-      <SuggestionLine form={form} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <MessageLine messages={[...unsentMessages, ...formMessages, ...(bar?.messages ?? [])]} />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex items-center gap-1.5">
           <TipButton
             label={running ? t('Pause timer') : t('Start timer')}
@@ -209,9 +243,17 @@ export function ResultSaveBar({
               <RotateCcw className="size-3.5" />
             </TipButton>
           )}
-        </div>
-        <div className="flex items-center gap-2">
           <SaveState form={form} rc={rc} />
+        </div>
+        <ResultButtons
+          variant="bar"
+          value={draft.status === 'untested' ? null : draft.status}
+          onChange={form.setStatus}
+          suggested={suggested && suggested !== draft.status ? suggested : null}
+          required={form.needsResult}
+          statuses={RESULT_BAR_ORDER.filter(isExecuted)}
+        />
+        <div className="ml-auto flex items-center gap-2">
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="outline" aria-label={t('More result actions')}>
@@ -249,11 +291,12 @@ export function ResultSaveBar({
             {offered
               ? t('Save as {status} and next', { status: RESULT_LABELS[offered] })
               : t('Save & next')}
-            {offered && (
-              <kbd className="rounded border border-primary-foreground/50 px-1 font-mono text-[11px]">
-                Enter
-              </kbd>
-            )}
+            <kbd
+              aria-hidden={!offered}
+              className="rounded border border-primary-foreground/50 px-1 font-mono text-[11px]"
+            >
+              Enter
+            </kbd>
             <ArrowRight />
           </Button>
         </div>

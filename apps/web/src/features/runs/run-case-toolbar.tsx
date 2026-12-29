@@ -9,7 +9,10 @@ import {
 } from '@tmt/shared';
 import { CASE_PRIORITY_LABELS, RESULT_LABELS } from '@/lib/labels';
 import { useMemo, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Plus } from 'lucide-react';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -89,100 +92,154 @@ export function RunCaseToolbar({
   );
   const active = hasFilters(filters);
 
+  const only = (status: ResultStatus | null) =>
+    status === null
+      ? filters.status.length === 0
+      : filters.status.length === 1 && filters.status[0] === status;
+  const quick: { status: ResultStatus | null; label: string; count: number }[] = [
+    { status: null, label: t('All'), count: total },
+    { status: 'untested', label: t('Untested'), count: counts.untested },
+    { status: 'ng', label: statusLabelOf('ng', RESULT_LABELS), count: counts.ng },
+    { status: 'blocked', label: statusLabelOf('blocked', RESULT_LABELS), count: counts.blocked },
+  ];
+  const chosen = [
+    filters.status.length > 0,
+    filters.assignee !== null,
+    filters.priority.length > 0,
+    filters.tag !== null,
+    filters.section !== null,
+  ].filter(Boolean).length;
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SearchInput
-        placeholder={t('Filter by id, code or title')}
-        aria-label={t('Filter cases by id, code or title')}
-        className="min-w-40 flex-[1_1_200px]"
-        value={text}
-        onValueChange={(value) => {
-          setText(value);
-          commit.run(value);
-        }}
-        onClear={() => {
-          commit.cancel();
-          setText('');
-          onChange({ q: '' });
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            commit.cancel();
-            onChange({ q: text.trim() });
-          }
-          if (e.key === 'Escape' && text) {
-            e.stopPropagation();
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <SearchInput
+          placeholder={t('Filter by id, code or title')}
+          aria-label={t('Filter cases by id, code or title')}
+          className="min-w-0 flex-1"
+          value={text}
+          onValueChange={(value) => {
+            setText(value);
+            commit.run(value);
+          }}
+          onClear={() => {
             commit.cancel();
             setText('');
             onChange({ q: '' });
-          }
-        }}
-      />
-      <CheckMenu<ResultStatus>
-        label={t('Result')}
-        options={statusOptions}
-        value={filters.status}
-        onChange={(status) => onChange({ status })}
-      />
-      <ComboboxSelect
-        aria-label={t('Filter by assignee')}
-        placeholder={t('Anyone')}
-        clearLabel={t('Anyone')}
-        options={assigneeOptions}
-        value={filters.assignee === null ? null : String(filters.assignee)}
-        onChange={(v) =>
-          onChange({ assignee: v === null ? null : v === 'me' || v === 'none' ? v : Number(v) })
-        }
-        className="w-[170px]"
-      />
-      <CheckMenu<CasePriority>
-        label={t('Priority')}
-        options={PRIORITY_OPTIONS}
-        value={filters.priority}
-        onChange={(priority) => onChange({ priority })}
-        className="w-[200px]"
-      />
-      {tags.length > 0 && (
-        <ComboboxSelect
-          aria-label={t('Filter by tag')}
-          placeholder={t('Any tag')}
-          clearLabel={t('Any tag')}
-          options={tagData}
-          value={filters.tag}
-          onChange={(tag) => onChange({ tag })}
-          className="w-[130px]"
-        />
-      )}
-      {sections.length > 0 && (
-        <ComboboxSelect
-          aria-label={t('Filter by section')}
-          placeholder={t('All sections')}
-          clearLabel={t('All sections')}
-          options={sectionData}
-          value={filters.section}
-          onChange={(section) => onChange({ section })}
-          className="w-[170px]"
-        />
-      )}
-      {active && (
-        <div className="ml-auto flex items-center gap-1">
-          <span aria-live="polite" className="text-xs whitespace-nowrap text-muted-foreground">
-            {formatNumber(shown)} {t('of')} {formatNumber(total)}
-          </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-6 px-2 text-xs"
-            onClick={() => {
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              commit.cancel();
+              onChange({ q: text.trim() });
+            }
+            if (e.key === 'Escape' && text) {
+              e.stopPropagation();
               commit.cancel();
               setText('');
-              onChange(NO_FILTERS);
-            }}
+              onChange({ q: '' });
+            }
+          }}
+        />
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="outline">
+              <Plus />
+              {t('Filter')}
+              {chosen > 0 && <Badge variant="secondary">{chosen}</Badge>}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-[min(280px,90vw)]">
+            <div className="flex flex-col items-stretch gap-2">
+              <CheckMenu<ResultStatus>
+                label={t('Result')}
+                options={statusOptions}
+                value={filters.status}
+                onChange={(status) => onChange({ status })}
+              />
+              <ComboboxSelect
+                aria-label={t('Filter by assignee')}
+                placeholder={t('Anyone')}
+                clearLabel={t('Anyone')}
+                options={assigneeOptions}
+                value={filters.assignee === null ? null : String(filters.assignee)}
+                onChange={(v) =>
+                  onChange({
+                    assignee: v === null ? null : v === 'me' || v === 'none' ? v : Number(v),
+                  })
+                }
+                className="w-full"
+              />
+              <CheckMenu<CasePriority>
+                label={t('Priority')}
+                options={PRIORITY_OPTIONS}
+                value={filters.priority}
+                onChange={(priority) => onChange({ priority })}
+                className="w-[230px]"
+              />
+              {tags.length > 0 && (
+                <ComboboxSelect
+                  aria-label={t('Filter by tag')}
+                  placeholder={t('Any tag')}
+                  clearLabel={t('Any tag')}
+                  options={tagData}
+                  value={filters.tag}
+                  onChange={(tag) => onChange({ tag })}
+                  className="w-full"
+                />
+              )}
+              {sections.length > 0 && (
+                <ComboboxSelect
+                  aria-label={t('Filter by section')}
+                  placeholder={t('All sections')}
+                  clearLabel={t('All sections')}
+                  options={sectionData}
+                  value={filters.section}
+                  onChange={(section) => onChange({ section })}
+                  className="w-full"
+                />
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+      <div
+        role="group"
+        aria-label={t('Quick filters')}
+        className="flex flex-wrap items-center gap-1"
+      >
+        {quick.map((q) => (
+          <Button
+            key={q.status ?? 'all'}
+            type="button"
+            size="sm"
+            variant={only(q.status) ? 'secondary' : 'ghost'}
+            aria-pressed={only(q.status)}
+            className="h-7 rounded-full px-2.5 text-xs"
+            onClick={() => onChange({ status: q.status === null ? [] : [q.status] })}
           >
-            {t('Clear')}
+            {q.label} <span className="text-muted-foreground">{q.count}</span>
           </Button>
-        </div>
-      )}
+        ))}
+        {active && (
+          <div className="ml-auto flex items-center gap-1">
+            <span aria-live="polite" className="text-xs whitespace-nowrap text-muted-foreground">
+              {formatNumber(shown)} {t('of')} {formatNumber(total)}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-2 text-xs"
+              onClick={() => {
+                commit.cancel();
+                setText('');
+                onChange(NO_FILTERS);
+              }}
+            >
+              {t('Clear')}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -178,3 +178,20 @@ export function assignableMembers(
     .map((m) => ({ value: String(m.user.id), label: m.user.displayName }))
     .toSorted((a, b) => a.label.localeCompare(b.label));
 }
+
+/**
+ * The next case still to test in the list on screen: after the current one, then from the top.
+ * The current case and cases with a result waiting to be saved are passed over. `position` is the
+ * place in the whole run, also of a case the filter hides.
+ */
+export function nextUntested(
+  order: readonly number[],
+  current: number | null,
+  isUntested: (id: number) => boolean,
+  position: ReadonlyMap<number, number>,
+): number | undefined {
+  const at = current === null ? -1 : (position.get(current) ?? -1);
+  const start = order.findIndex((id) => (position.get(id) ?? 0) > at);
+  const rotated = start < 0 ? order : [...order.slice(start), ...order.slice(0, start)];
+  return rotated.find((id) => id !== current && isUntested(id));
+}

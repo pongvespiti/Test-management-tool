@@ -264,12 +264,10 @@ describe('Run case panel (normal view)', () => {
     expect(screen.getByText(/^Evidence \(/)).toBeInTheDocument();
     expect(screen.queryByText(/^Linked defects \(/)).not.toBeInTheDocument();
     // The counts arrive with the case detail; the names are always there.
-    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/ \(\d+\)$/, ''))).toEqual([
-      'Result',
-      'History',
-      'Defects',
-      'Other runs',
-      'Comments',
-    ]);
+    expect(
+      within(document.querySelector<HTMLElement>('[data-run-panel]')!)
+        .getAllByRole('tab')
+        .map((t) => t.textContent?.replace(/ \(\d+\)$/, '')),
+    ).toEqual(['Result', 'History', 'Defects', 'Other runs', 'Comments']);
   });
 });

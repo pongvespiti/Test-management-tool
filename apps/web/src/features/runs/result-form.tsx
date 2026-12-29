@@ -1,8 +1,9 @@
 'use client';
 
-import type { RunCaseDTO } from '@tmt/shared';
+import type { RunCaseDTO, RunDTO } from '@tmt/shared';
 import type { Ref } from 'react';
 import type { DraftStore } from './drafts';
+import { InBar } from './frame/bar-context';
 import { ResultFields } from './result-fields';
 import { ResultReadOnly } from './result-readonly';
 import { ResultSaveBar } from './result-save-bar';
@@ -14,7 +15,7 @@ export type { ResultFormHandle } from './use-result-form';
 
 interface Props {
   rc: RunCaseDTO;
-  runId: number;
+  run: RunDTO;
   store: DraftStore;
   /** May record results (tester and plan not completed). */
   editable: boolean;
@@ -27,8 +28,8 @@ interface Props {
  * Result entry of one run case (the layout of GUI-test suites). The draft, timer and save live in
  * `useResultForm`; keyboard shortcuts of the page call the handle.
  */
-export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
-  const form = useResultForm({ rc, runId, store, editable, onNext }, ref);
+export function ResultForm({ rc, run, store, editable, onNext, ref }: Props) {
+  const form = useResultForm({ rc, runId: run.id, store, editable, onNext }, ref);
 
   if (!editable) return <ResultReadOnly rc={rc} draft={form.draft} />;
 
@@ -41,7 +42,9 @@ export function ResultForm({ rc, runId, store, editable, onNext, ref }: Props) {
         onChange={form.setStepResult}
       />
       <ResultFields form={form} rc={rc} />
-      <ResultSaveBar form={form} rc={rc} />
+      <InBar>
+        <ResultSaveBar form={form} rc={rc} run={run} />
+      </InBar>
     </div>
   );
 }

@@ -43,12 +43,13 @@ describe('keys of the run page with a Thai layout', () => {
     await waitFor(() => expect(api.find('PUT', PUT_102)).toHaveLength(1));
     expect(api.find('PUT', PUT_102)[0]!.body).toMatchObject({ status: 'ok' });
     sync();
-    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    // Save and next goes to the next untested case (103 has its result).
+    await screen.findByRole('heading', { name: 'Timer schedule' });
     thai('า', 'KeyK');
-    expect(urlParams().case).toBe('102');
+    expect(urlParams().case).toBe('103');
     sync();
     thai('่', 'KeyJ');
-    expect(urlParams().case).toBe('103');
+    expect(urlParams().case).toBe('104');
   });
 
   it('holds keys until the next case is on screen; a held key counts once', async () => {
@@ -63,9 +64,9 @@ describe('keys of the run page with a Thai layout', () => {
     await waitFor(() => expect(api.find('PUT', PUT_102)).toHaveLength(1));
     expect(api.find('PUT', PUT_102)[0]!.body).toMatchObject({ status: 'ok' });
     sync();
-    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    await screen.findByRole('heading', { name: 'Timer schedule' });
     await waitFor(() => expect(pressed('NG')).toBeInTheDocument());
-    expect(api.find('PUT', PUT_103)).toHaveLength(0);
+    expect(api.find('PUT', '/projects/3/run-cases/104/result')).toHaveLength(0);
   });
 
   it('uses one Enter that was pressed for the case that was on its way', async () => {

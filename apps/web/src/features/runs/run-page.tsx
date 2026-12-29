@@ -1,7 +1,7 @@
 'use client';
 
-import type { RunCaseDTO, RunDTO } from '@tmt/shared';
-import { ListPlus, MousePointerClick, SearchX } from 'lucide-react';
+import { totalOf, type RunCaseDTO, type RunDTO } from '@tmt/shared';
+import { Clock, ListPlus, MousePointerClick, SearchX } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -9,7 +9,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +17,8 @@ import { EmptyState } from '@/components/common/empty-state';
 import { ErrorAlert, Spinner } from '@/components/common/error-alert';
 import { MonoId } from '@/components/common/mono-id';
 import { PageHeader } from '@/components/common/page-header';
+import { askToClose } from '@/hooks/use-close-guard';
+import { useDefects } from '@/services/defects';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useElementWidth } from '@/hooks/use-element-width';
@@ -47,19 +48,28 @@ import {
   assignableMembers,
   groupBySection,
   makeMatcher,
+  nextUntested,
   NO_FILTERS,
   pathKey,
   sectionOptions,
   tagOptions,
 } from './run-cases';
+import { RunBarProvider, type RunBarContextValue } from './frame/bar-context';
+import type { BarMessage } from './frame/message-line';
+import { PageBar } from './frame/page-bar';
+import { PositionRow } from './frame/position-row';
+import { RunHead } from './frame/run-head';
+import { RunStrip } from './frame/run-strip';
+import { SidePanel, type SideTab } from './frame/side-panel';
+import { UndoOfferProvider } from './frame/undo-offer';
 import { RunDefectsCard } from './run-defects-card';
-import { RunHeader, RunSummary } from './run-header';
 import { RunTimeCard } from './run-time-card';
 import { RunTimer, RunTimerContext } from './run-timer';
 import { isUnsent, useOutboxSnapshot } from './unsent/outbox-provider';
 import { liveSave } from './unsent/unsent-model';
 import { useUndoSave } from './use-undo';
-import { UnsentLine } from './unsent/unsent-line';
+import { ConflictHost } from './unsent/unsent-line';
+import { RunEnvironment } from './unit/run-environment';
 import { AwayDialog, RunTimerButton } from './run-timer-ui';
 import { SplitResizer } from './split-resizer';
 import { useSaveSplitPercent } from './use-save-split-percent';
@@ -72,16 +82,13 @@ const IDLE_CHECK_MS = 10_000;
 /** Events that count as the person working on the page. */
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 const NO_IDS: ReadonlySet<number> = new Set();
-/** Smallest height of the list/detail work area (the page scrolls when the window is smaller). */
-const MIN_WORK_H = 520;
+/** Below this height of the list and the case the page scrolls (only a very low window). */
+const MIN_WORK = '18rem';
 /** Wide screens show the selected case next to the list; smaller ones in a drawer. */
 const INLINE_QUERY = '(min-width: 1200px)';
 /** The case panel never gets narrower than this when the divider is dragged (px). */
 const CASE_PANEL_MIN_PX = 480;
-/** Height of the list and detail cards (set from the window size, see below). */
-const WORK_H = 'h-[var(--run-work-h,560px)]';
-
-type DialogKind = 'edit' | 'add' | 'rerun' | 'junit' | 'time';
+type DialogKind = 'edit' | 'add' | 'rerun' | 'duplicate' | 'junit' | 'time';
 
 function Loading() {
   return (
@@ -109,7 +116,7 @@ function RunPageContent() {
   const run = useRun(projectId, runId);
   const { user } = useAuth();
 
-  if (runId === null || run.isError) {
+  if (runId === null || (run.isError && !run.data)) {
     return (
       <>
         <PageHeader
@@ -131,10 +138,26 @@ function RunPageContent() {
   }
   if (!run.data) return <Loading />;
   // Drafts belong to one person: a new sign-in starts the page afresh.
-  return <RunExecution key={`${user?.id}:${run.data.id}`} run={run.data} />;
+  const staleSince = run.isError ? run.dataUpdatedAt : null;
+  return (
+    <UndoOfferProvider key={`${user?.id}:${run.data.id}`}>
+      <ConflictHost runId={run.data.id}>
+        <RunExecution run={run.data} staleSince={staleSince} onReload={() => void run.refetch()} />
+      </ConflictHost>
+    </UndoOfferProvider>
+  );
 }
 
-function RunExecution({ run }: { run: RunDTO }) {
+function RunExecution({
+  run,
+  staleSince,
+  onReload,
+}: {
+  run: RunDTO;
+  /** When the shown data was read, if reading it again failed. */
+  staleSince: number | null;
+  onReload: () => void;
+}) {
   const t = useT();
   const { projectId, can } = useProject();
   const { user, me } = useAuth();
@@ -162,7 +185,6 @@ function RunExecution({ run }: { run: RunDTO }) {
   const idleMinutes = options.data?.timer.idleMinutes ?? 0;
   const draftIds = useDraftIds(store);
   const inline = useMediaQuery(INLINE_QUERY);
-  const headRef = useRef<HTMLDivElement>(null);
   const workRef = useRef<HTMLDivElement>(null);
   const workWidth = useElementWidth(workRef);
   const split = useSplitPercent({
@@ -186,6 +208,7 @@ function RunExecution({ run }: { run: RunDTO }) {
   const canImport = can('importAutomation') && !locked;
   const canAssign = can('assignTopics') && !locked;
   const canBulk = canExecute || canWrite || canAssign;
+  const defects = useDefects(projectId, { runId: run.id }).data;
 
   // ------------------------------------------------------------------ filtering & grouping
   const cases = casesQ.data ?? EMPTY;
@@ -309,8 +332,36 @@ function RunExecution({ run }: { run: RunDTO }) {
     return true;
   };
 
+  /** The filter the list had no untested case left in, with the number left in the run. */
+  const [noneLeft, setNoneLeft] = useState<{ key: string; count: number } | null>(null);
+  /** The person went to a case by hand: its result bar stays, also on a run to be judged. */
+  const [editingCase, setEditingCase] = useState(false);
+
+  const isToTest = (id: number) => casesById.get(id)?.status === 'untested' && !unsent.has(id);
+  /** Opens the next untested case of the filtered list; false when it has none left. */
+  const toNextUntested = (): boolean => {
+    const target = nextUntested(navOrder, currentRef.current, isToTest, fullPos);
+    if (target !== undefined) {
+      setNoneLeft(null);
+      select(target, 'nearest');
+      return true;
+    }
+    const current = currentRef.current;
+    const count = cases.filter((c) => c.id !== current && isToTest(c.id)).length;
+    if (count > 0) setNoneLeft({ key: filtersKey, count });
+    return false;
+  };
+
   const onNext = () => {
-    if (!move(1)) notifyInfo('That was the last case in the list.');
+    setEditingCase(false);
+    const step = () => {
+      if (!move(1)) notifyInfo('That was the last case in the list.');
+    };
+    // A filter without the untested cases (a retest of NG or blocked ones) is walked row by row.
+    if (filters.status.length > 0 && !filters.status.includes('untested')) return step();
+    const current = currentRef.current;
+    if (cases.some((c) => c.id !== current && isToTest(c.id))) toNextUntested();
+    else step();
   };
 
   // First visit on a wide screen: open the first untested case.
@@ -357,27 +408,6 @@ function RunExecution({ run }: { run: RunDTO }) {
     };
   }, [timer]);
 
-  // The list and the detail fill the window below the header (each scrolls on its own).
-  useLayoutEffect(() => {
-    const head = headRef.current;
-    const work = workRef.current;
-    if (!head || !work) return;
-    const calc = () => {
-      const top = work.getBoundingClientRect().top + window.scrollY;
-      // 48 px = bottom padding of the app's content area.
-      const height = Math.max(MIN_WORK_H, Math.floor(window.innerHeight - top - 48));
-      work.style.setProperty('--run-work-h', `${height}px`);
-    };
-    calc();
-    const ro = new ResizeObserver(calc);
-    ro.observe(head);
-    window.addEventListener('resize', calc);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', calc);
-    };
-  }, []);
-
   // ------------------------------------------------------------------ undo of the last save
   /** Rises when an undo gave a case its typed values back: the case panel reads them anew. */
   const [restored, setRestored] = useState(0);
@@ -391,13 +421,82 @@ function RunExecution({ run }: { run: RunDTO }) {
   useUndoSave({ projectId, runId: run.id, store, onRestored });
 
   // ------------------------------------------------------------------ keyboard shortcuts
-  const { formRef, attachForm } = useRunKeys({ currentRef, canExecute, move });
+  const queued = entries.some((e) => e.runId === run.id && (isUnsent(e) || e.state === 'refused'));
+  const toJudge =
+    canWrite &&
+    run.judgement === null &&
+    run.counts.untested === 0 &&
+    totalOf(run.counts) > 0 &&
+    !queued;
+  const judging = toJudge && !editingCase;
+  const moveByHand = (delta: 1 | -1) => {
+    setEditingCase(true);
+    return move(delta);
+  };
+  const { formRef, attachForm } = useRunKeys({
+    currentRef,
+    canExecute: canExecute && !judging,
+    move: moveByHand,
+    nextUntested: () => {
+      setEditingCase(true);
+      toNextUntested();
+    },
+  });
 
   // ------------------------------------------------------------------ render
   const getDraft = useCallback(() => formRef.current?.getDraft() ?? null, [formRef]);
-  const openCase = useCallback((id: number) => select(id, 'nearest'), [select]);
+  const openCase = useCallback(
+    (id: number) => {
+      setEditingCase(true);
+      select(id, 'nearest');
+    },
+    [select],
+  );
   const closeCase = useCallback(() => update({ caseId: null }), [update]);
   const closeDialog = () => setDialog(null);
+
+  const [tab, setTab] = useState<SideTab>('cases');
+  /** The unit editor holds changes: leaving its tab asks first. */
+  const unitDirty = useRef(false);
+  const changeTab = (next: SideTab) => {
+    if (next === tab) return;
+    const go = () => {
+      unitDirty.current = false;
+      setTab(next);
+    };
+    if (tab === 'unit' && unitDirty.current) askToClose(go);
+    else go();
+  };
+
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const messages: BarMessage[] = [];
+  if (noneLeft && noneLeft.key === filtersKey) {
+    messages.push({
+      key: 'none-left',
+      node: (
+        <p role="status" className="flex flex-wrap items-center gap-x-3 text-sm">
+          {t('No untested case in this filter · {count} more in the run', {
+            count: noneLeft.count,
+          })}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7"
+            onClick={() => update(NO_FILTERS)}
+          >
+            {t('Clear filters')}
+          </Button>
+        </p>
+      ),
+    });
+  }
+  const barValue: RunBarContextValue = {
+    slot,
+    judging,
+    messages,
+    onEditCase: () => setEditingCase(true),
+  };
 
   // Widths of the two panes and the divider (the list's share is unknown until the options arrive).
   const splitStyle = {
@@ -436,7 +535,7 @@ function RunExecution({ run }: { run: RunDTO }) {
   let listBody;
   if (casesQ.isPending)
     listBody = <p className="p-4 text-sm text-muted-foreground">{t('Loading cases…')}</p>;
-  else if (casesQ.isError)
+  else if (casesQ.isError && !casesQ.data)
     listBody = (
       <div className="p-4">
         <ErrorAlert error={casesQ.error} onRetry={() => void casesQ.refetch()} />
@@ -493,141 +592,257 @@ function RunExecution({ run }: { run: RunDTO }) {
       />
     );
 
-  return (
-    <RunTimerContext.Provider value={timer}>
-      <div ref={headRef}>
-        <RunHeader
+  const staleAt = staleSince ?? (casesQ.isError && casesQ.data ? casesQ.dataUpdatedAt : null);
+  const readOnly = locked ? 'completed' : can('execute') ? null : 'role';
+  // The panel of the open case brings its own bar; otherwise the page's bar is shown.
+  const panelHasBar = active !== null && canExecute;
+  const bar = (
+    <div
+      ref={setSlot}
+      data-run-bar
+      className={cn(
+        'min-w-0 border bg-card px-3 py-2 empty:hidden',
+        inline || url.caseId === null ? 'rounded-xl shadow-xs' : 'border-x-0 border-b-0',
+        !inline && url.caseId === null && 'sticky bottom-0 z-[3]',
+      )}
+    >
+      {!panelHasBar && (
+        <PageBar
           run={run}
-          actions={{
-            timer: canExecute ? <RunTimerButton timer={timer} /> : undefined,
-            onLogTime: canExecute ? () => setDialog('time') : undefined,
-            onEdit: canWrite ? () => setDialog('edit') : undefined,
-            onAddCases: canWrite ? () => setDialog('add') : undefined,
-            onRerun: canWrite ? () => setDialog('rerun') : undefined,
-            onJunit: canImport ? () => setDialog('junit') : undefined,
-          }}
+          readOnly={readOnly}
+          judging={judging}
+          messages={messages}
+          onEditCase={barValue.onEditCase}
         />
-        <RunSummary
-          run={run}
-          statusFilter={filters.status}
-          onStatusFilter={(status) => update({ status })}
-          canChangeUnit={canExecute}
-          onRerun={canWrite ? () => setDialog('rerun') : undefined}
-        />
-        {!canExecute && <UnsentLine runId={run.id} />}
-        <RunTimeCard run={run} />
-        <RunDefectsCard projectId={projectId} runId={run.id} />
-      </div>
+      )}
+    </div>
+  );
+  const caseIndex = url.caseId === null ? -1 : navOrder.indexOf(url.caseId);
+  const positionRow = navOrder.length > 0 && url.caseId !== null && (
+    <PositionRow
+      index={caseIndex}
+      count={navOrder.length}
+      onPrevious={() => moveByHand(-1)}
+      onNext={() => moveByHand(1)}
+      onNextUntested={() => {
+        setEditingCase(true);
+        toNextUntested();
+      }}
+    />
+  );
 
-      <div
-        ref={workRef}
-        style={splitStyle}
-        className={cn(
-          'grid grid-cols-[minmax(0,1fr)] items-start',
-          inline &&
-            'grid-cols-[minmax(0,var(--run-list-fr,1fr))_var(--run-handle)_minmax(0,var(--run-case-fr,1fr))]',
-        )}
-      >
-        <section
-          aria-label={t('Cases in this run')}
-          className={cn(
-            'flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-xs',
-            WORK_H,
-          )}
-        >
-          <div className="flex flex-none flex-col gap-2 border-b border-[#e3e6ea] p-3">
-            <RunCaseToolbar
-              filters={filters}
-              onChange={(patch) => update(patch)}
-              counts={run.counts}
-              assigneeOptions={assigneeOptions}
-              tags={tags}
-              sections={sections}
-              shown={filtered.length}
-              total={cases.length}
-            />
-            {active && !visibleIds.has(active.id) && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-[#f8f9fa] px-3 py-1.5"
-              >
-                <p className="text-sm">
-                  <MonoId>{active.displayId}</MonoId>{' '}
-                  {t('stays open but the filters hide it in the list.')}
-                </p>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-6 px-2 text-xs"
-                  onClick={() => {
-                    setScrollRequest({ id: active.id, mode: 'center' });
-                    update(NO_FILTERS);
-                  }}
-                >
-                  {t('Clear filters')}
-                </Button>
-              </div>
-            )}
-            {canBulk && selected.size > 0 && (
-              <RunBulkBar
-                runId={run.id}
-                ids={[...selected]}
-                casesById={casesById}
-                canExecute={canExecute}
-                canAssign={canAssign}
-                canRemove={canWrite}
-                onDone={clearSelection}
-              />
-            )}
+  const casePane = (
+    <>
+      <div className="flex flex-none flex-col gap-2 border-b p-3">
+        <RunCaseToolbar
+          filters={filters}
+          onChange={(patch) => update(patch)}
+          counts={run.counts}
+          assigneeOptions={assigneeOptions}
+          tags={tags}
+          sections={sections}
+          shown={filtered.length}
+          total={cases.length}
+        />
+        {active && !visibleIds.has(active.id) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted px-3 py-1.5"
+          >
+            <p className="text-sm">
+              <MonoId>{active.displayId}</MonoId>{' '}
+              {t('stays open but the filters hide it in the list.')}
+            </p>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-2 text-xs"
+              onClick={() => {
+                setScrollRequest({ id: active.id, mode: 'center' });
+                update(NO_FILTERS);
+              }}
+            >
+              {t('Clear filters')}
+            </Button>
           </div>
-          <div className="min-h-0 flex-1">{listBody}</div>
-        </section>
-
-        {inline && (
-          <SplitResizer
-            percent={split.percent}
-            bounds={split.bounds}
-            step={split.step}
-            trackPx={split.trackPx}
-            onChange={split.setPercent}
-            onCommit={saveSplit}
-            className={WORK_H}
+        )}
+        {canBulk && selected.size > 0 && (
+          <RunBulkBar
+            runId={run.id}
+            ids={[...selected]}
+            casesById={casesById}
+            canExecute={canExecute}
+            canAssign={canAssign}
+            canRemove={canWrite}
+            onDone={clearSelection}
           />
         )}
+      </div>
+      <div className="min-h-0 flex-1">{listBody}</div>
+    </>
+  );
 
-        {inline && (
-          // Keyed by the case: a new case starts scrolled to the top.
-          <section
-            key={url.caseId ?? 'none'}
-            aria-label={t('Selected case')}
-            data-run-panel
+  return (
+    <RunTimerContext.Provider value={timer}>
+      <RunBarProvider value={barValue}>
+        <div
+          data-run-frame
+          style={{ '--run-min-work': MIN_WORK } as CSSProperties}
+          className={
+            inline
+              ? 'fixed inset-x-0 top-[61px] bottom-0 z-[1] grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(var(--run-min-work),1fr)_auto] gap-2 overflow-y-auto overscroll-contain bg-background p-3 lg:left-60'
+              : 'flex flex-col gap-3'
+          }
+        >
+          <div className="flex min-w-0 flex-col gap-2">
+            <RunHead
+              run={run}
+              actions={{
+                onEdit: canWrite ? () => setDialog('edit') : undefined,
+                onAddCases: canWrite ? () => setDialog('add') : undefined,
+                onRerun: canWrite ? () => setDialog('rerun') : undefined,
+                onDuplicate: canWrite ? () => setDialog('duplicate') : undefined,
+                onJunit: canImport ? () => setDialog('junit') : undefined,
+              }}
+            />
+            {staleAt !== null && (
+              <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-warning">
+                {t('Data from {time}', {
+                  time: new Date(staleAt).toLocaleTimeString('en-GB', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+                })}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7"
+                  onClick={() => {
+                    onReload();
+                    void casesQ.refetch();
+                  }}
+                >
+                  {t('Try again')}
+                </Button>
+              </p>
+            )}
+            <RunStrip
+              run={run}
+              statusFilter={filters.status}
+              onStatusFilter={(status) => {
+                changeTab('cases');
+                update({ status });
+              }}
+              tab={tab}
+              onTab={changeTab}
+            />
+          </div>
+
+          <div
+            ref={workRef}
+            data-run-split
+            style={splitStyle}
             className={cn(
-              'min-w-0 overflow-y-auto rounded-xl border bg-card px-5 pt-5 shadow-xs',
-              WORK_H,
+              'grid min-h-0 grid-cols-[minmax(0,1fr)]',
+              inline
+                ? 'grid-cols-[minmax(0,var(--run-list-fr,1fr))_var(--run-handle)_minmax(0,var(--run-case-fr,1fr))] grid-rows-[minmax(0,1fr)]'
+                : 'h-[70vh]',
             )}
           >
-            {detail}
-            <div className="h-5" />
-          </section>
-        )}
-      </div>
+            <SidePanel
+              tab={tab}
+              onTab={changeTab}
+              caseCount={cases.length}
+              defectCount={defects?.total}
+              cases={
+                <section
+                  aria-label={t('Cases in this run')}
+                  className="flex min-h-0 flex-1 flex-col"
+                >
+                  {casePane}
+                </section>
+              }
+              unit={
+                <RunEnvironment
+                  run={run}
+                  canChangeUnit={canExecute}
+                  onRerun={canWrite ? () => setDialog('rerun') : undefined}
+                  onEdit={canWrite ? () => setDialog('edit') : undefined}
+                  dirtyRef={unitDirty}
+                />
+              }
+              time={
+                <div className="flex flex-col gap-3">
+                  {canExecute && (
+                    <div className="flex flex-wrap gap-2">
+                      <RunTimerButton timer={timer} />
+                      <Button type="button" variant="outline" onClick={() => setDialog('time')}>
+                        <Clock />
+                        {t('Log time')}
+                      </Button>
+                    </div>
+                  )}
+                  <RunTimeCard run={run} />
+                </div>
+              }
+              defects={<RunDefectsCard projectId={projectId} runId={run.id} />}
+            />
 
-      {!inline && (
-        <Sheet open={url.caseId !== null} onOpenChange={(o) => !o && closeCase()}>
-          <SheetContent
-            side="right"
-            data-page-shortcuts
-            className="w-full gap-0 overflow-y-auto px-5 pt-5 sm:max-w-[720px] [&>button:last-child]:hidden"
-          >
-            <SheetTitle className="sr-only">{t('Selected case')}</SheetTitle>
-            <SheetDescription className="sr-only">
-              {t('Record the result of the selected run case')}
-            </SheetDescription>
-            {detail}
-          </SheetContent>
-        </Sheet>
-      )}
+            {inline && (
+              <SplitResizer
+                percent={split.percent}
+                bounds={split.bounds}
+                step={split.step}
+                trackPx={split.trackPx}
+                onChange={split.setPercent}
+                onCommit={saveSplit}
+              />
+            )}
+
+            {inline && (
+              <div className="flex min-h-0 min-w-0 flex-col overflow-clip rounded-xl border bg-card">
+                {positionRow}
+                {/* Keyed by the case: a new case starts scrolled to the top. */}
+                <section
+                  key={url.caseId ?? 'none'}
+                  aria-label={t('Selected case')}
+                  data-run-panel
+                  className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5"
+                >
+                  {detail}
+                </section>
+              </div>
+            )}
+          </div>
+
+          {(inline || url.caseId === null) && bar}
+        </div>
+
+        {!inline && (
+          <Sheet open={url.caseId !== null} onOpenChange={(o) => !o && closeCase()}>
+            <SheetContent
+              side="right"
+              data-page-shortcuts
+              className="w-full gap-0 overflow-hidden p-0 sm:max-w-[720px] [&>button:last-child]:hidden"
+            >
+              <SheetTitle className="sr-only">{t('Selected case')}</SheetTitle>
+              <SheetDescription className="sr-only">
+                {t('Record the result of the selected run case')}
+              </SheetDescription>
+              {positionRow}
+              <div
+                data-run-panel
+                className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-5"
+              >
+                {detail}
+              </div>
+              {url.caseId !== null && bar}
+            </SheetContent>
+          </Sheet>
+        )}
+      </RunBarProvider>
 
       <RunPageForms run={run} open={dialog} onClose={closeDialog} />
       <AddCasesDialog open={dialog === 'add'} run={run} onClose={closeDialog} />

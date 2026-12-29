@@ -4,7 +4,7 @@ import type { RunDTO } from '@tmt/shared';
 import { useRouter } from 'next/navigation';
 import { Spinner } from '@/components/common/error-alert';
 import { RunDialog } from '@/features/plans/run-dialog';
-import { EditRunForm, RerunForm } from '@/features/plans/run-forms';
+import { DuplicateRunForm, EditRunForm, RerunForm } from '@/features/plans/run-forms';
 import type { CloseRef } from '@/hooks/use-close-guard';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
@@ -43,6 +43,13 @@ export function RunPageForms({
       >
         {(closeRef) => <RerunOfPage run={run} onClose={onClose} closeRef={closeRef} />}
       </RunDialog>
+      <RunDialog
+        open={open === 'duplicate'}
+        onClose={onClose}
+        title={t('Duplicate test run {code}', { code: run.code })}
+      >
+        {(closeRef) => <DuplicateOfPage run={run} onClose={onClose} closeRef={closeRef} />}
+      </RunDialog>
     </>
   );
 }
@@ -75,6 +82,36 @@ function RerunOfPage({
       onDone={onClose}
       closeRef={closeRef}
       onCreated={(created) => router.push(routes.run(projectId, created.id))}
+    />
+  );
+}
+
+function DuplicateOfPage({
+  run,
+  onClose,
+  closeRef,
+}: {
+  run: RunDTO;
+  onClose: () => void;
+  closeRef: CloseRef;
+}) {
+  const { projectId } = useProject();
+  // The free run code is suggested from the runs of the plan.
+  const runs = useRuns(projectId, run.planId);
+  if (runs.isPending) {
+    return (
+      <div className="flex justify-center py-6">
+        <Spinner />
+      </div>
+    );
+  }
+  return (
+    <DuplicateRunForm
+      projectId={projectId}
+      run={run}
+      planRuns={runs.data ?? [run]}
+      onDone={onClose}
+      closeRef={closeRef}
     />
   );
 }

@@ -24,6 +24,7 @@ export function ResultButtons({
   suggested = null,
   fill = false,
   required = false,
+  variant,
 }: {
   value: ResultStatus | null;
   onChange: (status: ExecutedStatus) => void;
@@ -37,6 +38,8 @@ export function ResultButtons({
   fill?: boolean;
   /** A result is asked for: every button is outlined until one is chosen. */
   required?: boolean;
+  /** `bar`: the buttons of the run page bar, each with its key beside the name. */
+  variant?: 'bar';
 }) {
   const t = useT();
   return (
@@ -44,6 +47,7 @@ export function ResultButtons({
       role="group"
       aria-label={t('Result')}
       className={cn(fill ? 'grid grid-cols-6 gap-1.5' : 'flex flex-wrap gap-2')}
+      data-variant={variant}
     >
       {statuses.map((s) => {
         const tone = RESULT_TONES[s];
@@ -63,6 +67,7 @@ export function ResultButtons({
               'inline-flex items-center justify-center gap-2 rounded-lg border font-bold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55',
               compact ? 'h-8 min-w-16 px-2 text-[13px]' : 'h-11 min-w-24 px-3 text-sm',
               fill && 'min-w-0 gap-1 px-0.5 text-xs whitespace-nowrap',
+              variant === 'bar' && 'h-10 min-w-0 gap-1.5 px-2.5 text-[13px] whitespace-nowrap',
             )}
             style={{
               background: selected ? tone.solid : tone.bg,
@@ -70,14 +75,14 @@ export function ResultButtons({
               borderColor: selected ? tone.solid : 'transparent',
             }}
           >
-            {!compact && fill && (
+            {!compact && (fill || variant === 'bar') && (
               <span
                 aria-hidden
                 className={cn('size-2 shrink-0 rounded-full', selected && 'bg-primary-foreground')}
                 style={selected ? undefined : { background: tone.solid }}
               />
             )}
-            {!compact && !fill && (
+            {!compact && !fill && !variant && (
               <span
                 aria-hidden
                 className="inline-flex size-[18px] items-center justify-center rounded font-mono text-[11px] font-semibold"
@@ -90,6 +95,14 @@ export function ResultButtons({
               </span>
             )}
             {RESULT_LABELS[s]}
+            {variant === 'bar' && (
+              <kbd
+                aria-hidden
+                className="rounded border border-current/30 px-1 font-mono text-[10px] font-semibold opacity-80"
+              >
+                {RESULT_SHORTCUTS[s]}
+              </kbd>
+            )}
           </button>
         );
       })}

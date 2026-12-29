@@ -7,6 +7,7 @@ import { CaseDefects } from './case-defects';
 import { CaseEvidence } from './case-evidence';
 import { useStepEvidence } from './use-step-evidence';
 import { CaseHistory, CaseOtherRuns } from './case-history';
+import { InBar } from './frame/bar-context';
 import { CaseTabBar, type CaseTab } from './case-tabs';
 import { ResultFields } from './result-fields';
 import { ResultReadOnlyFields } from './result-readonly';
@@ -77,7 +78,7 @@ export function RunCaseWork({
   const suggestion = form.suggested !== form.draft.status ? form.suggested : null;
   const goToResult = () => {
     setTab('result');
-    document.getElementById(`result-label-${rc.id}`)?.scrollIntoView?.({ block: 'center' });
+    document.getElementById(`actual-${rc.id}`)?.scrollIntoView?.({ block: 'center' });
   };
 
   useImperativeHandle(formRef, () => ({
@@ -129,11 +130,7 @@ export function RunCaseWork({
             progress survive a tab change. */}
         <TabsContent value="result" forceMount hidden={tab !== 'result'}>
           <div className="flex flex-col gap-4">
-            {editable ? (
-              <ResultFields form={form} rc={rc} suggestionStyle="highlight" />
-            ) : (
-              <ResultReadOnlyFields rc={rc} />
-            )}
+            {editable ? <ResultFields form={form} rc={rc} /> : <ResultReadOnlyFields rc={rc} />}
             <CaseEvidence rc={rc} canUpload={editable} tiles pasteToUpload={tab === 'result'} />
           </div>
         </TabsContent>
@@ -157,7 +154,11 @@ export function RunCaseWork({
         </TabsContent>
       </Tabs>
 
-      {editable && <ResultSaveBar form={form} rc={rc} />}
+      {editable && (
+        <InBar>
+          <ResultSaveBar form={form} rc={rc} run={run} />
+        </InBar>
+      )}
       <CreateDefectDialog rc={rc} run={run} start={logging} onClose={() => setLogging(null)} />
     </>
   );

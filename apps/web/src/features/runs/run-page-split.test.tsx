@@ -13,8 +13,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-const lists = () =>
-  document.querySelector('section[aria-label="Cases in this run"]')!.parentElement!;
+const lists = () => document.querySelector<HTMLElement>('[data-run-split]')!;
 /** jsdom has no PointerEvent, so a mouse event of the pointer type carries the position. */
 const pointer = (type: string, clientX: number) =>
   fireEvent(handle(), new MouseEvent(type, { clientX, bubbles: true }));

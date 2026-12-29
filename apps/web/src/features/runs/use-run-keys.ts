@@ -22,11 +22,14 @@ export function useRunKeys({
   currentRef,
   canExecute,
   move,
+  nextUntested,
 }: {
   /** The case chosen last (the URL, and so the panel, follows a moment later). */
   currentRef: RefObject<number | null>;
   canExecute: boolean;
   move: (delta: 1 | -1) => boolean;
+  /** U: open the next case still to test. */
+  nextUntested: () => void;
 }) {
   /** The form of the case on screen. */
   const formRef = useRef<ResultFormHandle | null>(null);
@@ -57,6 +60,7 @@ export function useRunKeys({
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || e.isComposing) return;
     if (isModalOpen() || isInDropdown(e.target) || isInUnitBox(e.target)) return;
+    if (e.target instanceof Element && e.target.closest('[data-run-side]')) return;
     const caseId = currentRef.current;
     const form = formRef.current?.caseId === caseId ? formRef.current : null;
     /** Keeps a key for the case that is on its way; a held-down key counts once. */
@@ -75,11 +79,19 @@ export function useRunKeys({
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') return save();
     if (isTextEntry(e.target)) return;
     // Steps table keys (1 / 2 / 3, Shift+1, arrows, Ctrl+Z) go first when the case has steps.
-    if (form?.stepKey?.(e)) {
+    if (canExecute && form?.stepKey?.(e)) {
       e.preventDefault();
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyU' && !e.shiftKey) {
+      e.preventDefault();
+      // An Enter is waiting for this case: moving on now would lose a save that looks done.
+      if (e.repeat || (held.current?.enter && held.current.caseId === caseId && !form)) return;
+      nextUntested();
+      if (held.current && held.current.caseId !== currentRef.current) held.current = null;
+      return;
+    }
     const down = e.code === 'KeyJ' || e.key === 'ArrowDown';
     const up = e.code === 'KeyK' || e.key === 'ArrowUp';
     // An Enter is waiting for this case: moving on now would lose a save that looks done.
