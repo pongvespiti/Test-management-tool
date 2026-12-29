@@ -13,7 +13,8 @@ import { createPrismaMock, type PrismaMock } from '../../../test/unit/prisma-moc
 import type { ActivityService } from '../activity/activity.service.js';
 import type { RunUnitsService } from '../run-units/run-units.service.js';
 import type { StorageService } from '../storage/storage.service.js';
-import { assertAssignee, RunChangesService, runCasesOfRun } from './run-changes.service.js';
+import { assertAssignee } from './assignees.js';
+import { RunChangesService, runCasesOfRun } from './run-changes.service.js';
 
 const user = (isActive: boolean, isAdmin: boolean, role?: string) => ({
   isActive,

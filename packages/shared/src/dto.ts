@@ -623,6 +623,8 @@ export interface RunCaseDTO {
   attachmentCount: number;
   /** Id of the newest history entry (null = nothing was ever recorded). Sent back when saving. */
   lastResultId: number | null;
+  /** When the row last changed (an undo leaves a newer row with an older `lastResultId`). */
+  updatedAt: string;
 }
 
 /** Answer of a save: the run case as it is now and the history entry this save made. */
@@ -647,6 +649,17 @@ export interface BulkChangedCase {
 export interface BulkResultDTO {
   affected: number;
   changed: BulkChangedCase[];
+  /** Cases left alone under scope `untested` because they are not untested any more. */
+  skipped: number;
+  /** The history entries made (also of an earlier try of the same save): what Undo takes back. */
+  resultIds: number[];
+}
+
+export interface UndoResultsDTO {
+  /** Cases whose result is taken back; `lastResultId` = the newest one left (null = none). */
+  undone: { runCaseId: number; lastResultId: number | null }[];
+  /** Cases left as they are: something was recorded on top, or the result is not the caller's. */
+  skipped: { runCaseId: number; displayId: string }[];
 }
 
 export interface ResultHistoryDTO {
@@ -660,6 +673,8 @@ export interface ResultHistoryDTO {
   source: ResultSource;
   executedBy: UserRef | null;
   executedAt: string;
+  /** Set when the person took the result back; it counts nowhere. */
+  undoneAt: string | null;
 }
 
 export interface DefectRef {
@@ -2854,6 +2869,8 @@ export interface OptionsDTO {
   notificationPollSeconds: number;
   /** How often a result that could not be saved is sent again. */
   resultRetrySeconds: number;
+  /** How long "Undo" is offered after Save and next and a bulk result (0 = not offered). */
+  resultUndoSeconds: number;
   /** Case timer: minutes without activity before it pauses (0 = never) and the kinds of logged time. */
   timer: { idleMinutes: number; entryKinds: TimeEntryKind[] };
   /** Address people reach the tool at (PUBLIC_URL); QR stickers point there. Null = use the address in the browser. */

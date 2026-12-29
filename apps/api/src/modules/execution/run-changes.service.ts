@@ -16,7 +16,6 @@ import {
 import { forbidden, unprocessable } from '../../common/errors/app.exception.js';
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
-import { assertActiveUser } from '../../common/users/user-refs.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { purgeCollab } from '../collab/attachments.queries.js';
@@ -25,6 +24,13 @@ import { loadSharedStepLookup } from '../library/library.queries.js';
 import { loadSectionTree } from '../library/section-tree.js';
 import { RunUnitsService } from '../run-units/run-units.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import {
+  assertAssignee,
+  assertNewTester,
+  decidesForOthers,
+  inheritedTester,
+  isAssignable,
+} from './assignees.js';
 import { envInput, envOf } from './execution.mapper.js';
 import {
   assertBuildForPlan,
@@ -65,25 +71,6 @@ export async function runCasesOfRun(
     });
   }
   return rows;
-}
-
-/** An assignee must be an active tester or lead of the project, or an administrator. */
-export async function assertAssignee(db: Db, projectId: number, userId: number): Promise<void> {
-  const u = await db.user.findUnique({
-    where: { id: userId },
-    select: {
-      isActive: true,
-      isAdmin: true,
-      memberships: { where: { projectId }, select: { role: true } },
-    },
-  });
-  const role = u?.memberships[0]?.role;
-  if (!u || !u.isActive || !(u.isAdmin || role === 'tester' || role === 'lead')) {
-    throw unprocessable(
-      'UNKNOWN_USER',
-      'The assignee must be an active tester or lead of this project',
-    );
-  }
 }
 
 @Injectable()
@@ -208,7 +195,7 @@ export class RunChangesService {
     const db = this.prisma.db;
     const { run: source, plan } = await getRunInProject(db, ctx.id, runId);
     assertPlanEditable(plan);
-    await assertActiveUser(db, input.testerId);
+    await assertNewTester(db, ctx, me, input.testerId);
     await assertBuildForPlan(db, ctx.id, plan, input.buildId);
     const picked = await db.runCase.findMany({
       where: {
@@ -249,6 +236,11 @@ export class RunChangesService {
       (input.copyEnvironment
         ? envOf(source)
         : envTemplateOf(suite).map((label) => ({ label, value: '' })));
+    const testerId =
+      input.testerId !== undefined
+        ? input.testerId
+        : await inheritedTester(db, ctx, me, source.testerId);
+    const assignees = await this.keptAssignees(ctx, me, input.keepAssignees ? picked : []);
     try {
       const created = await db.$transaction(async (tx) => {
         await lockEditablePlan(tx, plan.id);
@@ -260,7 +252,7 @@ export class RunChangesService {
             code: input.code,
             scenario: input.scenario !== undefined ? input.scenario : source.scenario,
             environment: envInput(environment),
-            testerId: input.testerId !== undefined ? input.testerId : source.testerId,
+            testerId,
             buildId: input.buildId !== undefined ? input.buildId : source.buildId,
             sortOrder: await nextRunSortOrder(tx, plan.id),
             sourceRunId: source.id,
@@ -273,7 +265,7 @@ export class RunChangesService {
           snapshots.map((s, i) => ({
             ...s,
             sortOrder: i + 1,
-            assigneeId: input.keepAssignees ? picked[i]!.assigneeId : null,
+            assigneeId: assignees.get(picked[i]!.assigneeId ?? -1) ?? null,
           })),
         );
         await touchPlan(tx, plan.id);
@@ -305,6 +297,20 @@ export class RunChangesService {
       if (isUniqueViolation(e, RUN_CODE_KEY)) throw runCodeTaken(input.code);
       throw e;
     }
+  }
+
+  /** The source assignees a re-run keeps: a tester keeps only their own cases. */
+  private async keptAssignees(
+    ctx: ProjectContext,
+    me: AuthUser,
+    cases: readonly Pick<RunCase, 'assigneeId'>[],
+  ): Promise<Map<number, number>> {
+    const kept = new Map<number, number>();
+    for (const id of new Set(cases.map((c) => c.assigneeId))) {
+      if (id === null || (id !== me.id && !decidesForOthers(ctx))) continue;
+      if (await isAssignable(this.prisma.db, ctx.id, id)) kept.set(id, id);
+    }
+    return kept;
   }
 
   /** Assigns run cases (null = back to the run's tester). */

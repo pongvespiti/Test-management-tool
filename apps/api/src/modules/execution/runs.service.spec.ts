@@ -189,6 +189,11 @@ describe('RunsService', () => {
       plan: planRow(),
     } as never);
     mock.db.testRun.create.mockResolvedValue(runRow({ id: 31, code: 'DUP' }));
+    mock.db.user.findUnique.mockResolvedValue({
+      isActive: true,
+      isAdmin: false,
+      memberships: [{ role: 'tester' }],
+    } as never);
     await service.duplicate(ctx, me, 3, { code: 'DUP', scenario: null });
     expect(mock.db.testRun.create.mock.calls[0]![0].data).toMatchObject({
       code: 'DUP',

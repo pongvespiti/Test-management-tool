@@ -27,6 +27,9 @@ container is created).
 field has no last day of its own; the web reads it from `GET /options`. The other optional settings are
 described in `.env.example`.
 
+`RESULT_UNDO_SECONDS` (default 10, 3–60, 0 = off) sets how long the "Undo" button is offered after a
+result was saved; the web reads it from `GET /options`. The server itself accepts an undo at any age.
+
 Services: `db` (PostgreSQL 16) → `migrate` (one-shot `prisma migrate deploy`) → `api` → `web`.
 Data lives in the volumes `db-data` (database) and `tmt-data` (uploads, templates, generated
 secret). Web is published on `WEB_PORT` (default 3000). The API is published on

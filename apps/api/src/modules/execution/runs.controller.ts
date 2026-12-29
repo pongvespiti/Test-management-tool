@@ -39,6 +39,7 @@ import {
   type RunGroupsDTO,
   type RunReportDTO,
   type UpdateRunInput,
+  type UserRef,
 } from '@tmt/shared';
 import type { Response } from 'express';
 import { CATALOG_NOT_FOUND } from '../catalog/catalog.errors.js';
@@ -49,10 +50,17 @@ import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
 import { XLSX_MIME, xlsxDownload } from './http-files.js';
 import { ResultsService } from './results.service.js';
 import { RunChangesService } from './run-changes.service.js';
+import { RunHandBackService } from './run-hand-back.service.js';
 import { RunReportService } from './run-report.service.js';
 import { RunsService } from './runs.service.js';
 
-const RUN_WRITE_ERRORS = ['RUN_NOT_FOUND', 'PLAN_LOCKED', 'RUN_CODE_TAKEN', 'UNKNOWN_USER'];
+const RUN_WRITE_ERRORS = [
+  'RUN_NOT_FOUND',
+  'PLAN_LOCKED',
+  'RUN_CODE_TAKEN',
+  'UNKNOWN_USER',
+  'ONLY_LEAD_ASSIGNS',
+];
 
 @ApiTags('Runs')
 @Controller('projects/:projectId')
@@ -62,6 +70,7 @@ export class RunsController {
     private readonly changes: RunChangesService,
     private readonly results: ResultsService,
     private readonly reports: RunReportService,
+    private readonly handBacks: RunHandBackService,
   ) {}
 
   @Get('plans/:planId/runs')
@@ -86,6 +95,7 @@ export class RunsController {
     'BAD_CASE_SET',
     'NO_CASES',
     'UNKNOWN_USER',
+    'ONLY_LEAD_ASSIGNS',
     CATALOG_NOT_FOUND.class,
     CATALOG_ERRORS.classRetired,
     RUN_UNIT_ERRORS.answerRequired,
@@ -128,6 +138,13 @@ export class RunsController {
     @Query({ schema: listRunGroupsQuerySchema }) q: ListRunGroupsQuery,
   ): Promise<RunGroupsDTO> {
     return this.runs.groups(ctx.id, q);
+  }
+
+  /** Who may be given a run or a case: active testers, leads and administrators. */
+  @Get('runs/assignees')
+  @ProjectPermission('read')
+  assignees(@CurrentProject() ctx: ProjectContext): Promise<UserRef[]> {
+    return this.runs.assignees(ctx.id);
   }
 
   @Get('runs/:runId')
@@ -211,7 +228,7 @@ export class RunsController {
 
   @Post('runs/:runId/rerun')
   @ProjectPermission('writePlans')
-  @ApiErrorCodes('RUN_NOT_FOUND', 'PLAN_LOCKED', 'RUN_CODE_TAKEN', 'NO_CASES', 'UNKNOWN_USER')
+  @ApiErrorCodes(...RUN_WRITE_ERRORS, 'NO_CASES')
   rerun(
     @CurrentProject() ctx: ProjectContext,
     @CurrentUser() me: AuthUser,
@@ -221,9 +238,10 @@ export class RunsController {
     return this.changes.rerun(ctx, me, runId, body);
   }
 
+  /** Give cases of a run to people: managers and leads. */
   @Post('runs/:runId/assign')
   @HttpCode(200)
-  @ProjectPermission('writePlans')
+  @ProjectPermission('assignTopics')
   @ApiErrorCodes('RUN_NOT_FOUND', 'PLAN_LOCKED', 'UNKNOWN_USER', 'BAD_RUN_CASE')
   assign(
     @CurrentProject() ctx: ProjectContext,
@@ -232,6 +250,28 @@ export class RunsController {
     @Body({ schema: assignRunCasesSchema }) body: AssignRunCasesInput,
   ): Promise<{ affected: number }> {
     return this.changes.assign(ctx, me, runId, body);
+  }
+
+  /**
+   * The run goes back to nobody and the case assignments of its tester are cleared; results stay.
+   * A tester only for their own run. Refused for a finished run (a judgement, or nothing untested).
+   */
+  @Post('runs/:runId/hand-back')
+  @HttpCode(200)
+  @ProjectPermission('handBackRuns')
+  @ApiErrorCodes(
+    'RUN_NOT_FOUND',
+    'PLAN_LOCKED',
+    'NOT_YOUR_RUN',
+    'RUN_FINISHED',
+    'RUN_HAS_NO_TESTER',
+  )
+  handBack(
+    @CurrentProject() ctx: ProjectContext,
+    @CurrentUser() me: AuthUser,
+    @Param('runId', ID) runId: number,
+  ): Promise<RunDTO> {
+    return this.handBacks.handBack(ctx, me, runId);
   }
 
   @Get('runs/:runId/report')

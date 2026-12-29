@@ -178,7 +178,7 @@ export async function buildRunReport(db: Db, opts: RunReportOptions): Promise<Ru
   const { byRunCase, distinct } = groupRunDefects(links);
   const { counts, sections, actualDurationSec } = summarizeRunCases(rcs);
   const bounds = await db.runCaseResult.aggregate({
-    where: { runCase: { runId: run.id }, status: { not: 'untested' } },
+    where: { runCase: { runId: run.id }, status: { not: 'untested' }, undoneAt: null },
     _min: { executedAt: true },
     _max: { executedAt: true },
   });

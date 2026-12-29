@@ -55,6 +55,8 @@ export const ROLE_SETS = {
   manageBuilds: ['tester', 'manager', 'lead'],
   viewTeam: ['manager', 'lead'],
   assignTopics: ['manager', 'lead'],
+  /** Give a run back to nobody. A tester only their own run (checked by the service). */
+  handBackRuns: ['tester', 'manager', 'lead'],
   /** Report texts and test plan rows (not results). */
   editReports: ['manager', 'tester', 'lead'],
   /** Make box: the tester (or a lead who prepared it). Admins act as lead. */

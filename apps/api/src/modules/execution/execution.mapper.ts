@@ -171,6 +171,7 @@ export function toRunCaseDTO(
     defectCount,
     attachmentCount,
     lastResultId,
+    updatedAt: rc.updatedAt.toISOString(),
   };
 }
 
@@ -189,6 +190,7 @@ export function toResultHistoryDTO(
     source: h.source,
     executedBy: refOf(users, h.executedById),
     executedAt: h.executedAt.toISOString(),
+    undoneAt: iso(h.undoneAt),
   };
 }
 

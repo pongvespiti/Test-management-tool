@@ -209,11 +209,19 @@ describe('ResultsService', () => {
   it('sets results in bulk for run cases of the run only', async () => {
     mock.db.testRun.findFirst.mockResolvedValue({ ...runRow(), plan: planRow() } as never);
     mock.db.runCase.updateManyAndReturn.mockResolvedValue([]);
-    expect(await service.bulk(ctx, me, 3, { runCaseIds: [50], status: 'ok' })).toEqual({
+    mock.db.runCase.findMany.mockResolvedValue([runCaseRow({ id: 50 })]);
+    mock.db.runCaseResult.createManyAndReturn.mockResolvedValue([
+      { id: 901 },
+      { id: 902 },
+    ] as never);
+    expect(await service.bulk(ctx, me, 3, { runCaseIds: [50], status: 'ok' }, 'ui')).toEqual({
       affected: 0,
       changed: [],
+      skipped: 0,
+      resultIds: [],
     });
     expect(activity.log).not.toHaveBeenCalled();
+    mock.db.runCase.findMany.mockResolvedValue([runCaseRow({ id: 50 }), runCaseRow({ id: 51 })]);
     mock.db.runCase.updateManyAndReturn.mockResolvedValue([
       { id: 50, actualResult: 'a', resultRemark: null, elapsedSec: 5, stepResults: null },
       {
@@ -224,14 +232,14 @@ describe('ResultsService', () => {
         stepResults: [{ status: 'ok', actual: '' }],
       },
     ] as never);
-    expect(await service.bulk(ctx, me, 3, { runCaseIds: [50, 51, 99], status: 'ok_cond' })).toEqual(
-      { affected: 2, changed: [] },
-    );
+    expect(
+      await service.bulk(ctx, me, 3, { runCaseIds: [50, 51, 99], status: 'ok_cond' }, 'ui'),
+    ).toEqual({ affected: 2, changed: [], skipped: 0, resultIds: [901, 902] });
     expect(mock.db.runCase.updateManyAndReturn.mock.calls[1]![0]!.where).toEqual({
       runId: 3,
-      id: { in: [50, 51, 99] },
+      id: { in: [50, 51] },
     });
-    expect(mock.db.runCaseResult.createMany.mock.calls[0]![0]!.data).toEqual([
+    expect(mock.db.runCaseResult.createManyAndReturn.mock.calls[0]![0]!.data).toEqual([
       expect.objectContaining({
         runCaseId: 50,
         status: 'ok_cond',
@@ -248,6 +256,60 @@ describe('ResultsService', () => {
       action: 'results_bulk',
       summary: 'Set 2 result(s) to OK w/ cond. in run KR_01',
     });
+  });
+
+  describe('bulk scope and NG text', () => {
+    const cases = [runCaseRow({ id: 50 }), runCaseRow({ id: 51, status: 'ng' })];
+    const written = () => mock.db.runCase.updateManyAndReturn.mock.calls.map((c) => c[0]!);
+
+    beforeEach(() => {
+      mock.db.testRun.findFirst.mockResolvedValue({ ...runRow(), plan: planRow() } as never);
+      mock.db.runCase.findMany.mockResolvedValue(cases);
+      mock.db.runCase.updateManyAndReturn.mockResolvedValue([]);
+      mock.db.user.findMany.mockResolvedValue([]);
+      mock.db.runCaseResult.findMany.mockResolvedValue([]);
+    });
+
+    const bulk = (input: Record<string, unknown>, source: 'ui' | 'api' = 'ui') =>
+      service.bulk(ctx, me, 3, { runCaseIds: [50, 51], status: 'ok', ...input }, source);
+
+    it('leaves cases that are not untested any more and counts them', async () => {
+      await expect(bulk({ scope: 'untested' })).resolves.toMatchObject({ skipped: 1 });
+      expect(written()).toHaveLength(1);
+      expect(written()[0]!.where).toEqual({ runId: 3, id: { in: [50] } });
+    });
+
+    it('under scope all empties the actual result and steps of a case that had a result', async () => {
+      await bulk({ scope: 'all', actualResult: 'Checked' });
+      expect(written()[1]!.where).toEqual({ runId: 3, id: { in: [51] } });
+      expect(written()[1]!.data).toMatchObject({
+        actualResult: 'Checked',
+        stepResults: Prisma.DbNull,
+      });
+      expect(written()[0]!.data).not.toHaveProperty('stepResults');
+    });
+
+    it('without a scope keeps actual results and steps', async () => {
+      await bulk({});
+      expect(written()).toHaveLength(1);
+      expect(written()[0]!.data).not.toHaveProperty('actualResult');
+      expect(written()[0]!.data).not.toHaveProperty('stepResults');
+    });
+
+    it('refuses NG without text from the app only', async () => {
+      await expect(bulk({ status: 'ng', actualResult: '  ' })).rejects.toMatchObject({
+        code: 'NG_NEEDS_TEXT',
+      });
+      await expect(bulk({ status: 'ng' }, 'api')).resolves.toBeDefined();
+    });
+  });
+
+  it('refuses a single NG without text from the app', async () => {
+    withRunCase(runCaseRow({ actualResult: null, stepResults: null }));
+    await expect(service.setResult(ctx, me, 50, { status: 'ng' }, 'ui')).rejects.toMatchObject({
+      code: 'NG_NEEDS_TEXT',
+    });
+    expect(mock.db.runCase.update).not.toHaveBeenCalled();
   });
 
   it('returns the run case detail with history, files, defects and other runs', async () => {

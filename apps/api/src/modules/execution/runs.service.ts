@@ -11,12 +11,13 @@ import type {
   RunDTO,
   RunGroupsDTO,
   UpdateRunInput,
+  UserRef,
 } from '@tmt/shared';
-import { conflict, unprocessable } from '../../common/errors/app.exception.js';
+import { conflict, forbidden, unprocessable } from '../../common/errors/app.exception.js';
 import { pageWindow, paged } from '../../common/http/pagination.js';
 import { isUniqueViolation } from '../../common/errors/prisma-errors.js';
 import type { AuthUser, ProjectContext } from '../../common/types/auth.js';
-import { assertActiveUser, parseDateOnly } from '../../common/users/user-refs.js';
+import { parseDateOnly } from '../../common/users/user-refs.js';
 import { PrismaService, type Db } from '../../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { DimensionsService } from '../dimensions/dimensions.service.js';
@@ -26,6 +27,13 @@ import { purgeCollab } from '../collab/attachments.queries.js';
 import { envTemplateOf } from '../library/library.mapper.js';
 import { RunUnitsService } from '../run-units/run-units.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import {
+  assertAssignee,
+  assertNewTester,
+  assignablePeople,
+  decidesForOthers,
+  inheritedTester,
+} from './assignees.js';
 import { envInput, envOf } from './execution.mapper.js';
 import {
   assertBuildForPlan,
@@ -173,6 +181,10 @@ export class RunsService {
     ) as unknown as RunFacetsDTO;
   }
 
+  assignees(projectId: number): Promise<UserRef[]> {
+    return assignablePeople(this.prisma.db, projectId);
+  }
+
   async get(projectId: number, runId: number): Promise<RunDTO> {
     const { run, plan } = await getRunInProject(this.prisma.db, projectId, runId);
     return this.dto(run, plan);
@@ -193,7 +205,7 @@ export class RunsService {
     assertPlanEditable(plan);
     const suite = await db.suite.findFirst({ where: { id: input.suiteId, projectId: ctx.id } });
     if (!suite) throw unprocessable('BAD_SUITE', 'The suite does not belong to this project');
-    await assertActiveUser(db, input.testerId);
+    await assertNewTester(db, ctx, me, input.testerId);
     await assertBuildForPlan(db, ctx.id, plan, input.buildId);
     const snapshot = await snapshotCases(db, suite, input);
     if (snapshot.length === 0) {
@@ -280,7 +292,13 @@ export class RunsService {
     const db = this.prisma.db;
     const { run, plan } = await getRunInProject(db, ctx.id, runId);
     assertPlanEditable(plan);
-    await assertActiveUser(db, input.testerId);
+    // The same tester is always fine, so that a run of a former member can still be edited.
+    if (input.testerId !== undefined && input.testerId !== run.testerId) {
+      if (!decidesForOthers(ctx)) {
+        throw forbidden('Only a lead can change the tester of a run', 'ONLY_LEAD_ASSIGNS');
+      }
+      if (input.testerId !== null) await assertAssignee(db, ctx.id, input.testerId);
+    }
     await assertBuildForPlan(db, ctx.id, plan, input.buildId);
     try {
       const updated = await db.$transaction(async (tx) => {
@@ -403,8 +421,12 @@ export class RunsService {
     const db = this.prisma.db;
     const { run, plan } = await getRunInProject(db, ctx.id, runId);
     assertPlanEditable(plan);
-    await assertActiveUser(db, input.testerId);
+    await assertNewTester(db, ctx, me, input.testerId);
     await assertBuildForPlan(db, ctx.id, plan, input.buildId);
+    const testerId =
+      input.testerId !== undefined
+        ? input.testerId
+        : await inheritedTester(db, ctx, me, run.testerId);
     try {
       const created = await db.$transaction(async (tx) => {
         await lockEditablePlan(tx, plan.id);
@@ -423,7 +445,7 @@ export class RunsService {
             reportDocNo:
               input.reportDocNo !== undefined ? (input.reportDocNo ?? '') : run.reportDocNo,
             environment: envInput(listed),
-            testerId: input.testerId !== undefined ? input.testerId : run.testerId,
+            testerId,
             buildId: input.buildId !== undefined ? input.buildId : run.buildId,
             sortOrder: await nextRunSortOrder(tx, plan.id),
             createdById: me.id,

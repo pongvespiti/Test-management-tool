@@ -25,6 +25,10 @@ export const MESSAGES = T({
     th: 'คุณได้รับมอบหมายรอบ {code} · {suite}',
   },
   run_assigned_plain: { en: 'Run {code} was given to you', th: 'คุณได้รับมอบหมายรอบ {code}' },
+  run_handed_back: {
+    en: '{actor} handed back run {code} · {suite}',
+    th: '{actor} ส่งคืนรอบการทดสอบ {code} · {suite}',
+  },
   runs_handed_one: {
     en: '1 run handed to you in {release}',
     th: 'คุณได้รับมอบหมาย 1 รอบใน {release}',

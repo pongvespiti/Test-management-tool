@@ -229,6 +229,10 @@ export const JUNIT_SKIPPED_AS = ['nt', 'na', 'blocked'] as const;
 export type JunitSkippedAs = (typeof JUNIT_SKIPPED_AS)[number];
 
 /** Statuses a re-run can carry over from its source run. */
+/** Which of the selected cases a bulk result replaces (see `bulkResultSchema.scope`). */
+export const BULK_SCOPES = ['untested', 'all'] as const;
+export type BulkScope = (typeof BULK_SCOPES)[number];
+
 export const RERUN_STATUSES = ['ng', 'blocked', 'ok_cond', 'nt', 'untested'] as const;
 export type RerunStatus = (typeof RERUN_STATUSES)[number];
 

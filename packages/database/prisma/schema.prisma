@@ -1128,6 +1128,8 @@ model RunCaseResult {
   waitingSec   Int?         @map("waiting_sec")
   /// Made up by the client for one save, so that a retry after a lost answer records nothing twice.
   clientKey    String?      @unique @map("client_key")
+  /// Set when the person took the result back (Undo): the row stays, and counts nowhere.
+  undoneAt     DateTime?    @map("undone_at") @db.Timestamptz(6)
 
   runCase    RunCase @relation(fields: [runCaseId], references: [id], onDelete: Cascade)
   executedBy User?   @relation(fields: [executedById], references: [id], onDelete: SetNull)

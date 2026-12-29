@@ -5,7 +5,9 @@ import { PlansController } from './plans.controller.js';
 import { PlansService } from './plans.service.js';
 import { ResultsController } from './results.controller.js';
 import { ResultsService } from './results.service.js';
+import { ResultUndoService } from './result-undo.service.js';
 import { RunChangesService } from './run-changes.service.js';
+import { RunHandBackService } from './run-hand-back.service.js';
 import { RunReportService } from './run-report.service.js';
 import { ReviewsController } from './reviews.controller.js';
 import { ReviewsService } from './reviews.service.js';
@@ -36,6 +38,8 @@ import { TopicSummaryService } from './topic-summary.service.js';
     RunsService,
     RunChangesService,
     ResultsService,
+    ResultUndoService,
+    RunHandBackService,
     TimeEntriesService,
     RunReportService,
     TopicSummaryService,

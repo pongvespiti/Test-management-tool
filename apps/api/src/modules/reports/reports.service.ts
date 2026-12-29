@@ -121,7 +121,7 @@ export class ReportsService {
       JOIN run_cases rc ON rc.id = res.run_case_id
       JOIN test_runs r ON r.id = rc.run_id
       JOIN test_plans p ON p.id = r.plan_id
-      WHERE ${planScopeSql(scope)}
+      WHERE ${planScopeSql(scope)} AND res.undone_at IS NULL
       ORDER BY res.executed_at, res.id`;
     return trendReportFromDays(runCases, results, dayRange(localDate(now, tz), q.days), tz);
   }

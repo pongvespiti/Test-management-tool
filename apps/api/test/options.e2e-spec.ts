@@ -59,6 +59,7 @@ describe('GET /options', () => {
       notificationPollSeconds: 30,
       timer: { idleMinutes: 7, entryKinds: ['setup', 'other'] },
       resultRetrySeconds: 15,
+      resultUndoSeconds: 10,
       publicUrl: 'https://tmt.example.com',
       myWorkRanges: ['day', 'week', 'month'],
       runCaseStatuses: ['ready', 'in_review', 'draft'],

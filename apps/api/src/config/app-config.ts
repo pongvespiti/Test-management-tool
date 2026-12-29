@@ -36,6 +36,7 @@ export class AppConfig {
   readonly tokenDefaultExpiryDays!: number;
   readonly notificationPollSeconds!: number;
   readonly resultRetrySeconds!: number;
+  readonly resultUndoSeconds!: number;
   readonly listPageSizes!: number[];
   readonly listDefaultPageSize!: number;
   readonly reminderSweepMinutes!: number;
@@ -93,6 +94,7 @@ export class AppConfig {
       tokenDefaultExpiryDays: e.TOKEN_DEFAULT_EXPIRY_DAYS,
       notificationPollSeconds: e.NOTIFICATION_POLL_SECONDS,
       resultRetrySeconds: e.RESULT_RETRY_SECONDS,
+      resultUndoSeconds: e.RESULT_UNDO_SECONDS,
       listPageSizes: e.LIST_PAGE_SIZES,
       listDefaultPageSize: e.LIST_DEFAULT_PAGE_SIZE,
       reminderSweepMinutes: e.REMINDER_SWEEP_MINUTES,

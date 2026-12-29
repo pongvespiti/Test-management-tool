@@ -120,6 +120,12 @@ export const envSchema = z
     NOTIFICATION_POLL_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
     /** How often the web sends a result again that could not be saved, in seconds. */
     RESULT_RETRY_SECONDS: z.coerce.number().int().min(5).max(600).default(15),
+    /** How long "Undo" is offered after a result was saved, in seconds (0 = not offered). */
+    RESULT_UNDO_SECONDS: z.coerce
+      .number()
+      .int()
+      .refine((v) => v === 0 || (v >= 3 && v <= 60), 'Use 0 (off) or 3 to 60 seconds')
+      .default(10),
     /** "Rows per page" choices of the big lists and the one used by default (must be in the list). */
     LIST_PAGE_SIZES: optional(rowCounts(MAX_PAGE_SIZE)).transform((v) => v ?? [25, 50, 100]),
     LIST_DEFAULT_PAGE_SIZE: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(25),

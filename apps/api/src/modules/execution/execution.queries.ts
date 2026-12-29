@@ -337,7 +337,7 @@ export async function loadRunCaseDTOs(
 export async function lastResultIds(db: Db, runCaseIds: number[]): Promise<Map<number, number>> {
   const rows = await db.runCaseResult.groupBy({
     by: ['runCaseId'],
-    where: { runCaseId: { in: runCaseIds } },
+    where: { runCaseId: { in: runCaseIds }, undoneAt: null },
     _max: { id: true },
   });
   return new Map(rows.flatMap((r) => (r._max.id === null ? [] : [[r.runCaseId, r._max.id]])));

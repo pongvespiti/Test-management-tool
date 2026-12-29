@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MAX_DEFECT_COPY_ATTACHMENTS, MAX_ENV_ROWS, MAX_LIBRARY_NOTE } from '../constants';
 import {
+  BULK_SCOPES,
   CASE_PRIORITIES,
   COMMENT_ENTITY_TYPES,
   DEFECT_PRIORITIES,
@@ -267,6 +268,15 @@ export const bulkResultSchema = z.object({
   runCaseIds: z.array(idSchema).min(1).max(2000),
   status: z.enum(EXECUTED_STATUSES),
   /**
+   * `untested`: only the cases that are still untested (decided by the server under the row lock),
+   * the others are counted as skipped. `all`: replace the result of every case; a case that had a
+   * result gets the shared text (or none) as its actual result and loses its step results. Omitted:
+   * every case, keeping actual results and step results (API tokens).
+   */
+  scope: z.enum(BULK_SCOPES).optional(),
+  /** One text for every case that is set; required for NG saved in the app (422 NG_NEEDS_TEXT). */
+  actualResult: optionalText(20000),
+  /**
    * What the person saw per case (see `setResultSchema.lastResultId`). A case with a newer result
    * is left as it is and named in the answer. Cases not listed are not checked.
    */
@@ -279,6 +289,15 @@ export const bulkResultSchema = z.object({
   savedBy: idSchema.optional(),
 });
 export type BulkResultInput = z.infer<typeof bulkResultSchema>;
+
+/** `POST …/runs/:runId/results/undo`: takes back own results that are still the newest of their case. */
+export const undoResultsSchema = z.object({
+  /** History entries to undo (`savedResultId` of a save, `resultIds` of a bulk result). */
+  resultIds: z.array(idSchema).min(1).max(2000),
+  /** See `setResultSchema.savedBy`. */
+  savedBy: idSchema.optional(),
+});
+export type UndoResultsInput = z.infer<typeof undoResultsSchema>;
 
 export const matrixQuerySchema = z.object({
   groupBy: z.enum(MATRIX_GROUP_BY).default('summary'),

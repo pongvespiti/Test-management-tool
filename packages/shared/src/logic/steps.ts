@@ -101,3 +101,16 @@ export function ngStepsWithoutNote(
   });
   return out;
 }
+
+/**
+ * True when an NG result says nowhere what was wrong: no actual result and no NG step with a note.
+ * A person saving in the app must write one of the two (422 NG_NEEDS_TEXT).
+ */
+export function ngNeedsText(result: {
+  status: ResultStatus;
+  actualResult?: string | null;
+  stepResults?: readonly { status: ResultStatus; actual?: string }[] | null;
+}): boolean {
+  if (result.status !== 'ng' || (result.actualResult ?? '').trim() !== '') return false;
+  return !(result.stepResults ?? []).some((s) => s.status === 'ng' && !isNgStepWithoutNote(s));
+}

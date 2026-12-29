@@ -87,6 +87,7 @@ export class OptionsService {
       },
       notificationPollSeconds: this.config.notificationPollSeconds,
       resultRetrySeconds: this.config.resultRetrySeconds,
+      resultUndoSeconds: this.config.resultUndoSeconds,
       timer: { idleMinutes: this.config.timerIdleMinutes, entryKinds: [...TIME_ENTRY_KINDS] },
       publicUrl: this.config.publicUrl,
       myWorkRanges: [...MY_WORK_RANGES],

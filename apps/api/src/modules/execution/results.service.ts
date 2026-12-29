@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { RunCase } from '@tmt/database';
 import {
+  ngNeedsText,
   ngStepsWithoutNote,
   normalizeText,
   RESULT_LABELS,
@@ -99,6 +100,12 @@ export function assertNgStepNotes(input: SetResultInput): void {
   );
 }
 
+/** An NG result saved in the app says what was wrong: a text, or an NG step with a note. */
+export function assertNgText(result: Parameters<typeof ngNeedsText>[0]): void {
+  if (!ngNeedsText(result)) return;
+  throw unprocessable('NG_NEEDS_TEXT', 'This result is NG: write what was wrong before saving');
+}
+
 /** The key one row of a bulk save is stored under (the column is unique). */
 const bulkKey = (clientKey: string, runCaseId: number) => `${clientKey}:${runCaseId}`;
 
@@ -122,31 +129,38 @@ async function replayOf(
 }
 
 /**
- * The cases an earlier try of the same bulk save wrote, also when somebody recorded on top since:
- * a retry neither records them again nor reports them as changed. Like `replayOf`, a key can only
- * be repeated by the person who used it.
+ * The cases an earlier try of the same bulk save wrote (with the history entry made), also when
+ * somebody recorded on top since: a retry neither records them again nor reports them as changed.
+ * Like `replayOf`, a key can only be repeated by the person who used it.
  */
 async function bulkReplaysOf(
   db: Db,
   userId: number,
   clientKey: string | undefined,
   cases: readonly { id: number }[],
-): Promise<Set<number>> {
-  if (clientKey === undefined) return new Set();
+): Promise<Map<number, number>> {
+  if (clientKey === undefined) return new Map();
   const found = await db.runCaseResult.findMany({
     where: { clientKey: { in: cases.map((c) => bulkKey(clientKey, c.id)) } },
-    select: { runCaseId: true, executedById: true },
+    select: { id: true, runCaseId: true, executedById: true },
   });
   if (found.some((e) => e.executedById !== userId)) {
     throw unprocessable('CLIENT_KEY_REUSED', 'This save key was already used for another result');
   }
-  return new Set(found.map((e) => e.runCaseId));
+  return new Map(found.map((e) => [e.runCaseId, e.id]));
+}
+
+/** What a bulk result does to one case that it writes. */
+interface BulkTarget {
+  id: number;
+  /** The result it had goes: actual result replaced (or emptied) and step results cleared. */
+  replaces: boolean;
 }
 
 /** 409 RESULT_CHANGED when the newest result of the case is not the one the sender saw. */
 async function assertSeen(db: Db, runCaseId: number, seen: number | null): Promise<void> {
   const latest = await db.runCaseResult.findFirst({
-    where: { runCaseId },
+    where: { runCaseId, undoneAt: null },
     orderBy: { id: 'desc' },
   });
   if ((latest?.id ?? null) === seen) return;
@@ -254,6 +268,7 @@ export class ResultsService {
       if (input.lastResultId !== undefined) await assertSeen(tx, rc.id, input.lastResultId);
       const current = (await tx.runCase.findUnique({ where: { id: rc.id } })) ?? rc;
       const next = nextResultValues(current, input);
+      if (source === 'ui') assertNgText({ status: input.status, ...next });
       const now = new Date();
       const executed = input.status !== 'untested';
       await tx.runCase.update({
@@ -308,13 +323,15 @@ export class ResultsService {
 
   /**
    * Sets one result on many run cases of the run (ids of other runs are ignored). A case recorded
-   * since the sender saw it (`lastResults`) is left alone and named in the answer.
+   * since the sender saw it (`lastResults`) is left alone and named in the answer; under scope
+   * `untested` a case that is not untested any more is left alone and counted.
    */
   async bulk(
     ctx: ProjectContext,
     me: AuthUser,
     runId: number,
     input: BulkResultInput,
+    source: Extract<ResultSource, 'ui' | 'api'>,
   ): Promise<BulkResultDTO> {
     if (input.savedBy !== undefined && input.savedBy !== me.id) {
       throw forbidden('This result was typed by somebody else', 'SIGNED_IN_AS_OTHER');
@@ -326,19 +343,75 @@ export class ResultsService {
     if (plan.status === 'completed') {
       const asked = input.runCaseIds.map((id) => ({ id }));
       const landed = await bulkReplaysOf(db, me.id, input.clientKey, asked);
-      if (landed.size > 0) return { affected: landed.size, changed: [] };
+      if (landed.size > 0) {
+        return { affected: landed.size, changed: [], skipped: 0, resultIds: [...landed.values()] };
+      }
     }
     assertPlanEditable(plan);
+    const text = normalizeText(input.actualResult);
+    if (source === 'ui') assertNgText({ status: input.status, actualResult: text });
     return db.$transaction(async (tx) => {
       await lockEditablePlan(tx, plan.id);
       // Row locks in id order: the same order for everyone, so two writers cannot deadlock.
       await tx.$queryRaw`SELECT id FROM run_cases WHERE run_id = ${run.id} AND id = ANY(${input.runCaseIds}::int[]) ORDER BY id FOR UPDATE`;
-      const { ids, done, changed } = await this.sortBulk(tx, me, run.id, input);
-      if (ids.length === 0) return { affected: done, changed };
-      const now = new Date();
-      const updated = await tx.runCase.updateManyAndReturn({
-        where: { runId: run.id, id: { in: ids } },
-        data: { status: input.status, executedById: me.id, executedAt: now },
+      const { targets, replayed, changed, skipped } = await this.sortBulk(tx, me, run.id, input);
+      const earlier = { changed, skipped, resultIds: [...replayed.values()] };
+      if (targets.length === 0) return { affected: replayed.size, ...earlier };
+      const updated = await this.writeBulk(tx, me, run.id, targets, input, text);
+      if (updated.length === 0) return { affected: replayed.size, ...earlier };
+      await markPlanInProgress(tx, plan.id);
+      await this.activity.log(tx, {
+        projectId: ctx.id,
+        userId: me.id,
+        entityType: 'run',
+        entityId: run.id,
+        action: 'results_bulk',
+        summary: `Set ${updated.length} result(s) to ${RESULT_LABELS[input.status]} in run ${run.code}`,
+        data: { status: input.status, runCaseIds: targets.map((u) => u.id) },
+      });
+      await markReviewsChanged(tx, {
+        projectId: ctx.id,
+        planId: plan.id,
+        actorId: me.id,
+        note: `${run.code}: ${updated.length} result(s) → ${RESULT_LABELS[input.status]}`,
+        runIds: [run.id],
+      });
+      return {
+        affected: updated.length + replayed.size,
+        changed,
+        skipped,
+        resultIds: [...replayed.values(), ...updated],
+      };
+    }, BULK_TX);
+  }
+
+  /** Writes the rows and their history entries; returns the ids of the entries. */
+  private async writeBulk(
+    tx: Db,
+    me: AuthUser,
+    runId: number,
+    targets: readonly BulkTarget[],
+    input: BulkResultInput,
+    text: string | null,
+  ): Promise<number[]> {
+    const now = new Date();
+    const base = { status: input.status, executedById: me.id, executedAt: now };
+    const groups = [
+      {
+        ids: targets.filter((t) => !t.replaces).map((t) => t.id),
+        data: { ...base, ...(text !== null && { actualResult: text }) },
+      },
+      {
+        ids: targets.filter((t) => t.replaces).map((t) => t.id),
+        data: { ...base, actualResult: text, stepResults: stepResultsInput(null) },
+      },
+    ];
+    const entries: number[] = [];
+    for (const group of groups) {
+      if (group.ids.length === 0) continue;
+      const rows = await tx.runCase.updateManyAndReturn({
+        where: { runId, id: { in: group.ids } },
+        data: group.data,
         select: {
           id: true,
           actualResult: true,
@@ -348,10 +421,9 @@ export class ResultsService {
           stepResults: true,
         },
       });
-      if (updated.length === 0) return { affected: done, changed };
-      for (let i = 0; i < updated.length; i += HISTORY_CHUNK) {
-        await tx.runCaseResult.createMany({
-          data: updated.slice(i, i + HISTORY_CHUNK).map((u) => ({
+      for (let i = 0; i < rows.length; i += HISTORY_CHUNK) {
+        const created = await tx.runCaseResult.createManyAndReturn({
+          data: rows.slice(i, i + HISTORY_CHUNK).map((u) => ({
             runCaseId: u.id,
             status: input.status,
             actualResult: u.actualResult,
@@ -364,66 +436,51 @@ export class ResultsService {
             waitingSec: u.waitingSec,
             clientKey: input.clientKey ? bulkKey(input.clientKey, u.id) : null,
           })),
+          select: { id: true },
         });
+        entries.push(...created.map((c) => c.id));
       }
-      await markPlanInProgress(tx, plan.id);
-      await this.activity.log(tx, {
-        projectId: ctx.id,
-        userId: me.id,
-        entityType: 'run',
-        entityId: run.id,
-        action: 'results_bulk',
-        summary: `Set ${updated.length} result(s) to ${RESULT_LABELS[input.status]} in run ${run.code}`,
-        data: { status: input.status, runCaseIds: updated.map((u) => u.id) },
-      });
-      await markReviewsChanged(tx, {
-        projectId: ctx.id,
-        planId: plan.id,
-        actorId: me.id,
-        note: `${run.code}: ${updated.length} result(s) → ${RESULT_LABELS[input.status]}`,
-        runIds: [run.id],
-      });
-      return { affected: updated.length + done, changed };
-    }, BULK_TX);
+    }
+    return entries;
   }
 
-  /** Which cases of a bulk save to write, were written by an earlier try, or changed meanwhile. */
-  private async sortBulk(
-    tx: Db,
-    me: AuthUser,
-    runId: number,
-    input: BulkResultInput,
-  ): Promise<{ ids: number[]; done: number; changed: BulkChangedCase[] }> {
-    if (!input.lastResults && !input.clientKey)
-      return { ids: input.runCaseIds, done: 0, changed: [] };
+  /** Which cases of a bulk save to write, were written by an earlier try, or are left alone. */
+  private async sortBulk(tx: Db, me: AuthUser, runId: number, input: BulkResultInput) {
     const cases = await tx.runCase.findMany({
       where: { runId, id: { in: input.runCaseIds } },
       select: { id: true, displayId: true, status: true, executedById: true },
     });
-    const last = await lastResultIds(
-      tx,
-      cases.map((c) => c.id),
-    );
     const replayed = await bulkReplaysOf(tx, me.id, input.clientKey, cases);
+    const fresh = cases.filter((c) => !replayed.has(c.id));
+    const untestedOnly = input.scope === 'untested';
+    const open = untestedOnly ? fresh.filter((c) => c.status === 'untested') : fresh;
+    const last = input.lastResults
+      ? await lastResultIds(
+          tx,
+          open.map((c) => c.id),
+        )
+      : new Map<number, number>();
     const seen = new Map((input.lastResults ?? []).map((r) => [r.runCaseId, r.lastResultId]));
-    const stale = cases.filter(
-      (c) => !replayed.has(c.id) && seen.has(c.id) && seen.get(c.id) !== (last.get(c.id) ?? null),
-    );
+    const stale = open.filter((c) => seen.has(c.id) && seen.get(c.id) !== (last.get(c.id) ?? null));
     const users = await loadUserRefs(
       tx,
       stale.map((c) => c.executedById),
     );
     const staleIds = new Set(stale.map((c) => c.id));
-    return {
-      ids: cases.filter((c) => !replayed.has(c.id) && !staleIds.has(c.id)).map((c) => c.id),
-      done: replayed.size,
-      changed: stale.map((c) => ({
-        runCaseId: c.id,
-        displayId: c.displayId,
-        status: c.status,
-        lastResultId: last.get(c.id) ?? null,
-        executedBy: refOf(users, c.executedById),
-      })),
-    };
+    // One transaction wrote the earlier try, so nothing more is written on a retry of it.
+    const targets: BulkTarget[] =
+      replayed.size > 0
+        ? []
+        : open
+            .filter((c) => !staleIds.has(c.id))
+            .map((c) => ({ id: c.id, replaces: input.scope === 'all' && c.status !== 'untested' }));
+    const changed: BulkChangedCase[] = stale.map((c) => ({
+      runCaseId: c.id,
+      displayId: c.displayId,
+      status: c.status,
+      lastResultId: last.get(c.id) ?? null,
+      executedBy: refOf(users, c.executedById),
+    }));
+    return { targets, replayed, changed, skipped: fresh.length - open.length };
   }
 }

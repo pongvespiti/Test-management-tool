@@ -188,6 +188,7 @@ export class MyWorkService {
       WHERE p.project_id = ${projectId}
         AND rcr.executed_by_id = ${userId}
         AND rcr.status <> 'untested'
+        AND rcr.undone_at IS NULL
         AND rcr.executed_at >= ${start.toISOString()}::timestamptz
         AND rcr.executed_at < ${end.toISOString()}::timestamptz
       ORDER BY rcr.executed_at, rcr.id`;

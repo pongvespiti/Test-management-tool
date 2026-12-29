@@ -158,6 +158,7 @@ describe('run report helpers', () => {
     expect(db.runCaseResult.aggregate.mock.calls[0]![0]!.where).toEqual({
       runCase: { runId: 3 },
       status: { not: 'untested' },
+      undoneAt: null,
     });
   });
 });

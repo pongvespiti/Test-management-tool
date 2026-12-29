@@ -30,7 +30,7 @@ import {
   getRunInProject,
   lockEditablePlan,
 } from '../execution/execution.queries.js';
-import { assertAssignee } from '../execution/run-changes.service.js';
+import { assertAssignee } from '../execution/assignees.js';
 import { localDate } from '../reports/report-dates.js';
 import { planScopeSql } from '../reports/reports.service.js';
 import { loadOpenRuns } from '../reports/run-load.js';
