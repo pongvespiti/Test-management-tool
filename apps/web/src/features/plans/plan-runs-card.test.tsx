@@ -137,6 +137,46 @@ describe('PlanRunsCard', () => {
     expect(api.find('PATCH', '/projects/3/runs/21')[0]!.body).toMatchObject({ buildId: 7 });
   });
 
+  it('closes an untouched New run without a question, and asks once something was typed', async () => {
+    stubRuns({ 'GET /projects/3/builds': [makeBuild()] });
+    const { user } = renderCard();
+    const open = async () => {
+      await user.click(await screen.findByRole('button', { name: 'New test run' }));
+      const dialog = await screen.findByRole('dialog', { name: 'New test run · 26TR-TEAM-10-001' });
+      // The only suite and the default tester are filled in by the form itself.
+      await waitFor(() =>
+        expect(within(dialog).getByRole('textbox', { name: 'Test ID' })).toHaveValue('UOT_01'),
+      );
+      await waitFor(() =>
+        expect(within(dialog).getByRole('combobox', { name: 'Tester' })).toHaveTextContent('Alice'),
+      );
+      return dialog;
+    };
+    await open();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    const dialog = await open();
+    await user.type(within(dialog).getByRole('textbox', { name: 'Test ID' }), 'X');
+    await user.keyboard('{Escape}');
+    // Answered, so that the question does not stay for the next test.
+    await user.click(await screen.findByRole('button', { name: 'Close without saving' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('asks before closing a Re-run with typed work', async () => {
+    stubRuns({ 'GET /projects/3/builds': [makeBuild()] });
+    const { user } = renderCard('lead');
+    await openRunAction(user, 'Re-run NG / blocked…');
+    const dialog = await screen.findByRole('dialog', { name: 'Re-run KR_01' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Test ID of the re-run' }), 'X');
+    await user.keyboard('{Escape}');
+    // Answered, so that the question does not stay for the next test.
+    await user.click(await screen.findByRole('button', { name: 'Close without saving' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('creates a run from the only suite with the chosen filters', async () => {
     let attempts = 0;
     const api = stubRuns({

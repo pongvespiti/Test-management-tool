@@ -156,9 +156,9 @@ export function NewRunForm({
   useEffect(() => {
     if (testerDefaulted.current || !meCanExecute || !user) return;
     testerDefaulted.current = true;
-    // A default, not something typed: closing right away asks nothing.
-    if (getValues('testerId') === null) form.resetField('testerId', { defaultValue: user.id });
-  }, [meCanExecute, user, getValues, form]);
+    // A default, not something typed: `setValue` leaves the form clean, so closing asks nothing.
+    if (getValues('testerId') === null) setValue('testerId', user.id);
+  }, [meCanExecute, user, getValues, setValue]);
   const requestClose = useCloseGuard({
     changed: form.formState.isDirty || unit.form.formState.isDirty,
     saving: create.isPending,
@@ -226,7 +226,8 @@ export function NewRunForm({
                     value={field.value}
                     onChange={(id) => {
                       chooseSuite(id);
-                      field.onBlur();
+                      // Picked by hand (unlike the only suite of a project): typed work.
+                      setValue('suiteId', id, { shouldDirty: true });
                     }}
                     placeholder={suites.isPending ? t('Loading suites…') : t('Choose a suite')}
                     emptyText={t('No suites')}

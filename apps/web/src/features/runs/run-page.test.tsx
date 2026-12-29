@@ -317,6 +317,19 @@ describe('RunPage', () => {
     } else expect(last).toEqual(first);
   });
 
+  it.each([
+    ['manager', ['Assign'], ['Set result', 'Remove']],
+    ['tester', ['Set result', 'Remove'], ['Assign']],
+  ] as const)('offers a %s only their part of the selection bar', async (role, shown, hidden) => {
+    const { user } = renderRun('/projects/3/runs/7?case=102', { role });
+    await screen.findByRole('heading', { name: 'Fan speed' });
+    await user.click(screen.getByRole('checkbox', { name: 'Select UOT-001' }));
+    for (const name of shown) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    for (const name of hidden) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
   it('removes selected cases after a confirmation', async () => {
     const { user, api } = renderRun('/projects/3/runs/7?case=102', {
       role: 'lead',

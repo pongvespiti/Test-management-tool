@@ -2,6 +2,10 @@
 export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'A chosen size does not exist': 'ไม่มีคลาส (ขนาด) ที่เลือก',
   'Only a lead can give a run to somebody else': 'เฉพาะ lead เท่านั้นที่มอบรอบการทดสอบให้คนอื่นได้',
+  'Only a lead can change the tester of a run':
+    'เฉพาะ lead เท่านั้นที่เปลี่ยนผู้ทดสอบของรอบการทดสอบได้',
+  'The assignee must be an active tester or lead of this project':
+    'ผู้รับมอบต้องเป็นผู้ทดสอบหรือ lead ที่ยังใช้งานอยู่ของโปรเจกต์นี้',
   'This run was given to somebody else': 'รอบการทดสอบนี้มอบให้คนอื่นแล้ว',
   'Nobody has this run': 'รอบการทดสอบนี้ไม่มีผู้ทดสอบ',
   'This result is NG: write what was wrong before saving': 'ผลเป็น NG ให้เขียนสิ่งที่ผิดก่อนบันทึก',
