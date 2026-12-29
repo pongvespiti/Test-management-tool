@@ -360,6 +360,7 @@ async function seedProjectContent(
       await call('POST', `${projectPath}/runs/${run.id}/results/bulk`, {
         runCaseIds: [runCase.id],
         status,
+        ...(status === 'ng' && { actualResult: 'The expected result did not happen' }),
       });
       if (status === 'ng' && firstNg === null) firstNg = runCase.id;
       if (status === 'ng') ngRunCases.push(runCase.id);
