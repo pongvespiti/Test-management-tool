@@ -8,39 +8,58 @@ import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useTeamRuns, type TeamQueryFilters } from '@/services/team';
 import { GroupRow } from './group-row';
-import { loadedRuns, RunRows, RunsStatus, type AssignHandler, type RunsQuery } from './run-list';
+import { useHand } from './hand-context';
+import { loadedRuns, RunRows, RunsStatus, type RunsQuery } from './run-list';
 import { SuiteRuns } from './suite-runs';
 import { TEAM_GRID, TOUCH } from './team-grid';
+import { ScopeBox } from './tick-box';
 import { toggled, useTeamOpen, type OpenState } from './use-team-open';
 
 interface ListProps {
   projectId: number;
   data: TeamTopicsDTO;
-  onAssign: AssignHandler;
 }
 
 /** The column titles stay under the app header while the list scrolls. */
-function ColumnTitles({ allOpen, onToggleAll }: { allOpen: boolean; onToggleAll: () => void }) {
+export function ColumnTitles({
+  allOpen,
+  onToggleAll,
+}: {
+  allOpen: boolean;
+  onToggleAll?: () => void;
+}) {
   const t = useT();
   return (
     <div
+      role="row"
       className={`${TEAM_GRID} sticky top-[61px] z-[2] border-t border-b bg-muted text-[12px] font-semibold text-muted-foreground`}
     >
-      <span className="flex flex-wrap items-center gap-2">
+      <span role="columnheader" className="flex flex-wrap items-center gap-2">
+        <ScopeBox scope={{}} label={t('Tick every run shown')} />
         {t('Topic › Sub topic › Run')}
-        <Button
-          variant="link"
-          size="sm"
-          className={`h-auto p-0 text-[12px] ${TOUCH}`}
-          onClick={onToggleAll}
-        >
-          {allOpen ? t('Fold all') : t('Open all')}
-        </Button>
+        {onToggleAll && (
+          <Button
+            variant="link"
+            size="sm"
+            className={`h-auto p-0 text-[12px] ${TOUCH}`}
+            onClick={onToggleAll}
+          >
+            {allOpen ? t('Fold all') : t('Open all')}
+          </Button>
+        )}
       </span>
-      <span className="hidden @xl:block">{t('Tester')}</span>
-      <span className="hidden @xl:block">{t('Due date')}</span>
-      <span className="hidden @xl:block">{t('Tested|column')}</span>
-      <span className="hidden @3xl:block">{t('State')}</span>
+      <span role="columnheader" className="hidden @xl:block">
+        {t('Tester')}
+      </span>
+      <span role="columnheader" className="hidden @xl:block">
+        {t('Due date')}
+      </span>
+      <span role="columnheader" className="hidden @xl:block">
+        {t('Tested|column')}
+      </span>
+      <span role="columnheader" className="hidden @3xl:block">
+        {t('State')}
+      </span>
     </div>
   );
 }
@@ -52,7 +71,6 @@ function FoldedList({
   data,
   open,
   change,
-  onAssign,
 }: ListProps & {
   release: TeamReleaseChoice | undefined;
   open: OpenState;
@@ -61,9 +79,10 @@ function FoldedList({
   return data.topics.map((topic) => {
     const topicOpen = open.topics.includes(topic.topic);
     return (
-      <section key={topic.topic} aria-label={topic.topic}>
+      <section key={topic.topic} role="rowgroup" aria-label={topic.topic}>
         <GroupRow
           level="topic"
+          scope={{ topic: topic.topic }}
           name={topic.topic}
           group={topic}
           narrowed={false}
@@ -78,6 +97,7 @@ function FoldedList({
               <div key={id}>
                 <GroupRow
                   level="suite"
+                  scope={{ topic: topic.topic, suiteId: id }}
                   name={name}
                   extra={<MonoId>{prefix}</MonoId>}
                   group={suite}
@@ -92,7 +112,6 @@ function FoldedList({
                     suite={suite}
                     doneOpen={open.done.includes(id)}
                     onToggleDone={() => change((prev) => ({ done: toggled(prev.done, id) }))}
-                    onAssign={onAssign}
                   />
                 )}
               </div>
@@ -110,21 +129,26 @@ function NarrowedList({
   runs,
   closed,
   onToggle,
-  onAssign,
 }: ListProps & { runs: RunsQuery; closed: string[]; onToggle: (topic: string) => void }) {
   const t = useT();
+  const { handouts } = useHand();
   const loaded = loadedRuns(runs);
-  const runsOf = (topic: TeamTopicDTO) => loaded.filter((r) => r.topic === topic.topic);
+  const runsOf = (topic: TeamTopicDTO) =>
+    handouts.shown(
+      loaded.filter((r) => r.topic === topic.topic),
+      (r) => r.topic === topic.topic,
+    );
   return (
     <>
       {data.topics.map((topic) => {
         const open = !closed.includes(topic.topic);
         const mine = runsOf(topic);
-        const missing = topic.matching - mine.length;
+        const missing = topic.matching - loaded.filter((r) => r.topic === topic.topic).length;
         return (
-          <section key={topic.topic} aria-label={topic.topic}>
+          <section key={topic.topic} role="rowgroup" aria-label={topic.topic}>
             <GroupRow
               level="topic"
+              scope={{ topic: topic.topic }}
               name={topic.topic}
               group={topic}
               narrowed
@@ -137,7 +161,6 @@ function NarrowedList({
                   projectId={projectId}
                   runs={mine}
                   label={t('Runs of {name}', { name: topic.topic })}
-                  onAssign={onAssign}
                 />
                 {runs.hasNextPage && missing > 0 && (
                   <p className="border-t px-4 py-2 text-[12px] text-muted-foreground @xl:pl-14">
@@ -161,7 +184,6 @@ export function TeamList({
   narrowed,
   data,
   stale,
-  onAssign,
 }: ListProps & {
   release: TeamReleaseChoice | undefined;
   filters: TeamQueryFilters;
@@ -193,7 +215,6 @@ export function TeamList({
             runs={runs}
             closed={open.closed}
             onToggle={(topic) => change((prev) => ({ closed: toggled(prev.closed, topic) }))}
-            onAssign={onAssign}
           />
         ) : (
           <FoldedList
@@ -202,7 +223,6 @@ export function TeamList({
             data={data}
             open={open}
             change={change}
-            onAssign={onAssign}
           />
         )}
       </Refreshing>

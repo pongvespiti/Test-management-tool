@@ -1,6 +1,7 @@
 'use client';
 
 import { runCanChangeHands, type ResultStatus, type TeamRunDTO } from '@tmt/shared';
+import { Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { CutText } from '@/components/common/cut-text';
@@ -11,6 +12,7 @@ import {
   testedSummary,
 } from '@/components/common/stacked-progress';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { UserAvatar } from '@/features/collab/user-avatar';
 import { RunSections } from '@/features/topics/run-sections';
 import { TopicStatePill } from '@/features/topics/topic-state';
@@ -18,7 +20,10 @@ import { formatNumber, formatShortDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { STATE_CELL, TEAM_GRID, TOUCH, TOUCH_SQUARE } from './team-grid';
+import { useHand } from './hand-context';
+import { canTick } from './picks';
+import { STATE_CELL, TEAM_GRID, TICK, TOUCH, TOUCH_SQUARE } from './team-grid';
+import type { Mark } from './use-handouts';
 
 /** Executed / total with its bar. */
 export function Tested({ counts, total }: { counts: Record<ResultStatus, number>; total: number }) {
@@ -69,9 +74,20 @@ function Due({ run }: { run: TeamRunDTO }) {
   );
 }
 
+/** Why a run was left alone, in words. */
+export const OUTCOME_TEXT: Record<Mark['outcome'], string> = {
+  given: 'Just assigned',
+  tester_gone: 'The former tester left the project: no tester now',
+  not_found: 'This run no longer exists',
+  plan_locked: 'The plan has been completed',
+  done: 'Every case already has a result',
+  changed_by_other: 'Somebody else changed it first',
+};
+
 /** "Assign" or "Change", or why there is neither. */
-function HandOut({ run, onAssign }: { run: TeamRunDTO; onAssign: (run: TeamRunDTO) => void }) {
+function HandOut({ run }: { run: TeamRunDTO }) {
   const t = useT();
+  const { assignRow } = useHand();
   // A finished run is not handed out again: its state says enough.
   if (run.state === 'done') return null;
   if (!runCanChangeHands(run)) {
@@ -83,30 +99,83 @@ function HandOut({ run, onAssign }: { run: TeamRunDTO; onAssign: (run: TeamRunDT
       variant="outline"
       className={cn('w-fit', TOUCH)}
       aria-label={t(run.tester ? 'Change {code}' : 'Assign {code}', { code: run.code })}
-      onClick={() => onAssign(run)}
+      onClick={() => assignRow(run)}
     >
       {run.tester ? t('Change|button') : t('Assign')}
     </Button>
   );
 }
 
-export function RunRow({
-  projectId,
-  run,
-  onAssign,
-}: {
-  projectId: number;
-  run: TeamRunDTO;
-  /** Undefined = the person may not assign. */
-  onAssign?: (run: TeamRunDTO) => void;
-}) {
+/** The tester's name opens the person. */
+function Tester({ run }: { run: TeamRunDTO }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const { openPerson } = useHand();
+  if (!run.tester) {
+    return <span className="font-medium text-warning">{t('No tester|team')}</span>;
+  }
+  const { id, displayName } = run.tester;
   return (
-    <li className="border-t bg-card">
-      <div className={TEAM_GRID}>
-        <div className="flex w-full min-w-0 items-start gap-1 @xl:w-auto @xl:row-span-2 @3xl:row-span-1 @xl:pl-6">
+    <>
+      <UserAvatar user={run.tester} size={22} />
+      <button
+        type="button"
+        className={cn(
+          'min-w-0 rounded text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
+          TOUCH,
+        )}
+        aria-label={t('Open the runs of {name}', { name: displayName })}
+        onClick={() => openPerson(id)}
+      >
+        <CutText text={displayName} />
+      </button>
+    </>
+  );
+}
+
+export function RunRow({ projectId, run }: { projectId: number; run: TeamRunDTO }) {
+  const t = useT();
+  const { canAssign, ticks, handouts, tickRow } = useHand();
+  const [open, setOpen] = useState(false);
+  const mark = handouts.marks.get(run.id);
+  const given = mark !== undefined && (mark.outcome === 'given' || mark.outcome === 'tester_gone');
+  const ticked = ticks.ticked.has(run.id);
+  const tickable = canAssign && canTick(run);
+  return (
+    <li
+      role="row"
+      aria-level={3}
+      aria-expanded={open}
+      aria-selected={ticked}
+      data-row
+      data-free={!run.tester && tickable ? true : undefined}
+      className={cn(
+        'border-t bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+        ticked && 'bg-accent',
+        mark && (given ? 'bg-success/10' : 'bg-warning/10'),
+      )}
+    >
+      <div role="gridcell" className={TEAM_GRID}>
+        <div className="flex w-full min-w-0 items-start gap-1 @xl:w-auto @xl:row-span-2 @3xl:row-span-1 @xl:pl-2">
+          {canAssign && (
+            <span className="flex w-5 flex-none justify-center">
+              {tickable && (
+                <Checkbox
+                  data-tick
+                  data-tick-run={run.id}
+                  className={TICK}
+                  checked={ticked}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    tickRow(run, !ticked, e.shiftKey);
+                  }}
+                  aria-label={t('Tick {code} of {doc}', { code: run.code, doc: run.planDocNo })}
+                  title={t('Space ticks, G goes to Find person')}
+                />
+              )}
+            </span>
+          )}
           <ExpandToggle
+            data-fold
             open={open}
             onClick={() => setOpen((v) => !v)}
             label={t(open ? 'Hide sections of {code}' : 'Show sections of {code}', {
@@ -135,18 +204,30 @@ export function RunRow({
             <CutText text={run.planDocNo} className="font-mono text-[11px] text-muted-foreground" />
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="flex min-w-0 items-center gap-2 text-[13px]">
-            {run.tester ? (
-              <>
-                <UserAvatar user={run.tester} size={22} />
-                <CutText text={run.tester.displayName} />
-              </>
-            ) : (
-              <span className="font-medium text-warning">{t('No tester|team')}</span>
-            )}
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <span className="flex min-w-0 max-w-full items-center gap-2 text-[13px]">
+            <Tester run={run} />
           </span>
-          {onAssign && <HandOut run={run} onAssign={onAssign} />}
+          {mark && (
+            <span className={cn('text-[12px] font-semibold', !given && 'text-warning')}>
+              {t(OUTCOME_TEXT[mark.outcome])}
+            </span>
+          )}
+          {mark?.undo ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className={cn('w-fit', TOUCH)}
+              disabled={handouts.progress !== null}
+              aria-label={t('Undo {code}', { code: run.code })}
+              onClick={() => void handouts.undo([run.id])}
+            >
+              <Undo2 aria-hidden />
+              {t('Undo')}
+            </Button>
+          ) : (
+            canAssign && <HandOut run={run} />
+          )}
         </div>
         <span className="text-[12px]">
           <Due run={run} />
@@ -160,7 +241,7 @@ export function RunRow({
         </span>
       </div>
       {open && (
-        <div className="border-t bg-muted/20 px-4 pb-2 @xl:pl-14">
+        <div role="gridcell" className="border-t bg-muted/20 px-4 pb-2 @xl:pl-14">
           <RunSections projectId={projectId} run={run} userId={null} person={null} />
         </div>
       )}

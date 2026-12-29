@@ -15,7 +15,14 @@ export interface TeamChoices {
   buildId?: number;
   dueBefore?: string;
   noDue?: boolean;
+  /** By person instead of by topic; with `person` it is the opened person. */
+  by?: 'people';
+  /** Which people the table of By person shows. */
+  who?: PeopleFilter;
 }
+
+export const PEOPLE_FILTERS = ['overdue', 'free'] as const;
+export type PeopleFilter = (typeof PEOPLE_FILTERS)[number];
 
 /** Name in the address of each choice. */
 const PARAMS = {
@@ -29,6 +36,8 @@ const PARAMS = {
   buildId: 'build',
   dueBefore: 'due',
   noDue: 'nodue',
+  by: 'by',
+  who: 'who',
 } as const satisfies Record<keyof TeamChoices, string>;
 
 const FILTER_KEYS = [
@@ -73,6 +82,8 @@ export function parseTeamUrl(params: URLSearchParams): TeamChoices {
     buildId: toId(get('buildId')) ?? undefined,
     dueBefore: due && DATE.test(due) && !Number.isNaN(Date.parse(due)) ? due : undefined,
     noDue: get('noDue') === 'true' || undefined,
+    by: oneOf<'people'>(get('by'), ['people']),
+    who: oneOf<PeopleFilter>(get('who'), PEOPLE_FILTERS),
   };
 }
 
@@ -96,8 +107,13 @@ export function withTeamChoices(
 export const NO_FILTERS: Partial<TeamChoices> = {
   view: 'all',
   q: '',
+  who: undefined,
   ...Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])),
 };
+
+/** By person with nobody opened: the table of everybody. */
+export const isPeopleTable = (c: TeamChoices): boolean =>
+  c.by === 'people' && c.person === undefined;
 
 /** A view, search or filter is on: the list shows the matching runs under their topics. */
 export function isNarrowed(c: TeamChoices): boolean {
@@ -106,7 +122,9 @@ export function isNarrowed(c: TeamChoices): boolean {
 
 /** The same choices as the query of the reads. */
 export function teamQueryFilters(c: TeamChoices): TeamQueryFilters {
-  const { view, q, ...rest } = c;
+  const { view, q, by: _by, who: _who, ...rest } = c;
+  // In the table the search is over names, which the reads of the runs do not take part in.
+  if (isPeopleTable(c)) return { release: c.release };
   return {
     ...rest,
     ...(view !== 'all' && { view }),

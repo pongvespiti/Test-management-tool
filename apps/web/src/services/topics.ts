@@ -1,5 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AssignRunInput, AssignRunResultDTO, TopicsDTO } from '@tmt/shared';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { TopicsDTO } from '@tmt/shared';
 import { api } from './client';
 import { qk } from './keys';
 
@@ -30,26 +30,5 @@ export function useTopics(
     placeholderData: keepPreviousData,
     staleTime: 0,
     refetchOnMount: 'always',
-  });
-}
-
-/** Gives one run to a person (or takes it back) and may move its due date (managers and leads). */
-export function useAssignRun(projectId: number) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: AssignRunInput) =>
-      api.post<AssignRunResultDTO>(`/projects/${projectId}/topics/assign-run`, body),
-    onSuccess: async (result) => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ['topics', projectId] }),
-        qc.invalidateQueries({ queryKey: qk.team(projectId) }),
-        qc.invalidateQueries({ queryKey: ['dashboard', projectId] }),
-        qc.invalidateQueries({ queryKey: ['my-work', projectId] }),
-        qc.invalidateQueries({ queryKey: qk.run(projectId, result.runId) }),
-        qc.invalidateQueries({ queryKey: qk.plans(projectId) }),
-        qc.invalidateQueries({ queryKey: qk.runs(projectId) }),
-        qc.invalidateQueries({ queryKey: qk.reports(projectId) }),
-      ]);
-    },
   });
 }

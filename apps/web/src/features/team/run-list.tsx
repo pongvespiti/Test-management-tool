@@ -9,7 +9,6 @@ import { RunRow } from './run-row';
 import { TOUCH } from './team-grid';
 
 export type RunsQuery = ReturnType<typeof useTeamRuns>;
-export type AssignHandler = ((run: TeamRunDTO) => void) | undefined;
 
 export const loadedRuns = (query: RunsQuery): TeamRunDTO[] =>
   query.data?.pages.flatMap((p) => p.items) ?? [];
@@ -61,18 +60,16 @@ export function RunRows({
   projectId,
   runs,
   label,
-  onAssign,
 }: {
   projectId: number;
   runs: readonly TeamRunDTO[];
   /** Accessible name of the list. */
   label: string;
-  onAssign: AssignHandler;
 }) {
   return (
-    <ul aria-label={label}>
+    <ul role="rowgroup" aria-label={label}>
       {runs.map((run) => (
-        <RunRow key={run.id} projectId={projectId} run={run} onAssign={onAssign} />
+        <RunRow key={run.id} projectId={projectId} run={run} />
       ))}
     </ul>
   );

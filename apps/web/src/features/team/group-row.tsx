@@ -12,6 +12,8 @@ import { ORANGE, RED } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { Tested } from './run-row';
 import { STATE_CELL, TEAM_GRID, TOUCH_SQUARE } from './team-grid';
+import type { TickScope } from './picks';
+import { ScopeBox } from './tick-box';
 
 /**
  * A topic or sub topic row. The numbers are those of the whole group in the release shown,
@@ -25,8 +27,11 @@ export function GroupRow({
   narrowed,
   open,
   onToggle,
+  scope,
 }: {
   level: 'topic' | 'suite';
+  /** What its box ticks. */
+  scope: TickScope;
   name: string;
   /** After the name (the suite's prefix). */
   extra?: ReactNode;
@@ -46,14 +51,27 @@ export function GroupRow({
         ? 'Hide runs of {topic}'
         : 'Show runs of {topic}';
   return (
-    <div className={cn(TEAM_GRID, 'border-t', level === 'topic' ? 'bg-secondary' : 'bg-muted')}>
+    <div
+      role="row"
+      aria-level={level === 'topic' ? 1 : 2}
+      aria-expanded={open}
+      data-row
+      className={cn(
+        TEAM_GRID,
+        'border-t outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+        level === 'topic' ? 'bg-secondary' : 'bg-muted',
+      )}
+    >
       <div
+        role="gridcell"
         className={cn(
           'flex w-full min-w-0 items-start gap-1 @xl:w-auto @xl:row-span-2 @3xl:row-span-1',
           level === 'suite' && 'pl-4',
         )}
       >
+        <ScopeBox scope={scope} label={t('Tick the runs of {name}', { name })} />
         <ExpandToggle
+          data-fold
           open={open}
           onClick={onToggle}
           label={t(toggle, { topic: name })}
@@ -75,22 +93,24 @@ export function GroupRow({
           </p>
         </div>
       </div>
-      <span className="flex">
+      <span role="gridcell" className="flex">
         {group.noTester > 0 && (
           <StatusPill tone={ORANGE}>
             {t('No tester {count}', { count: formatNumber(group.noTester) })}
           </StatusPill>
         )}
       </span>
-      <span className="flex">
+      <span role="gridcell" className="flex">
         {group.overdue > 0 && (
           <StatusPill tone={RED}>
             {t('{count} overdue', { count: formatNumber(group.overdue) })}
           </StatusPill>
         )}
       </span>
-      <Tested counts={group.counts} total={group.total} />
-      <span className={STATE_CELL}>
+      <span role="gridcell">
+        <Tested counts={group.counts} total={group.total} />
+      </span>
+      <span role="gridcell" className={STATE_CELL}>
         <TopicStatePill state={group.state} />
       </span>
     </div>

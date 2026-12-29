@@ -161,6 +161,8 @@ export const qk = {
   team: (projectId: number) => ['team', projectId] as const,
   teamTopics: (projectId: number, params: object) => ['team', projectId, 'topics', params] as const,
   teamRuns: (projectId: number, params: object) => ['team', projectId, 'runs', params] as const,
+  teamSelection: (projectId: number, params: object) =>
+    ['team', projectId, 'selection', params] as const,
   teamLoad: (projectId: number, release: string | number | null) =>
     ['team', projectId, 'load', release] as const,
   myWork: (projectId: number, range: string, date: string | null, userId: number | null = null) =>

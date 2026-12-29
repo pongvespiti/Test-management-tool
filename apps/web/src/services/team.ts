@@ -1,9 +1,18 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type {
+  TeamAssignRunsDTO,
+  TeamAssignRunsInput,
   TeamLoadDTO,
   TeamReleaseChoice,
   TeamRunSort,
   TeamRunsDTO,
+  TeamSelectionDTO,
   TeamTopicsDTO,
   TeamView,
   TopicState,
@@ -69,4 +78,42 @@ export function useTeamLoad(projectId: number, release: TeamReleaseChoice | unde
     placeholderData: keepPreviousData,
     ...FRESH,
   });
+}
+
+/** Every run of the filters that can be handed out: what a tick of a group stands for. */
+export const teamSelectionQuery = (projectId: number, filters: TeamQueryFilters) => ({
+  queryKey: qk.teamSelection(projectId, filters),
+  queryFn: () =>
+    api.get<TeamSelectionDTO>(`/projects/${projectId}/team/selection`, filters as QueryParams),
+  ...FRESH,
+});
+
+export function useTeamSelection(projectId: number, filters: TeamQueryFilters, enabled: boolean) {
+  return useQuery({ ...teamSelectionQuery(projectId, filters), enabled });
+}
+
+/** One request of a hand-out. It fails at once without a network, so that it can be sent again. */
+export function useAssignRuns(projectId: number) {
+  return useMutation({
+    mutationFn: (body: TeamAssignRunsInput) =>
+      api.post<TeamAssignRunsDTO>(`/projects/${projectId}/team/assign-runs`, body),
+    networkMode: 'always',
+  });
+}
+
+/** Everything that shows who has a run is read again; called once after the last request. */
+export function useRefreshAfterHandout(projectId: number) {
+  const qc = useQueryClient();
+  return async () => {
+    const keys = [
+      qk.team(projectId),
+      ['topics', projectId],
+      ['dashboard', projectId],
+      ['my-work', projectId],
+      qk.plans(projectId),
+      qk.runs(projectId),
+      qk.reports(projectId),
+    ];
+    await Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey })));
+  };
 }

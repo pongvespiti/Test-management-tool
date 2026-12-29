@@ -12,3 +12,7 @@ export const STATE_CELL = '@xl:col-start-4 @3xl:col-start-5 @3xl:row-start-1';
 /** Targets on a phone are 40 px high. */
 export const TOUCH = 'max-md:min-h-10';
 export const TOUCH_SQUARE = 'max-md:size-10';
+
+/** A tick box; on a phone the area that takes the tap is 40 px. */
+export const TICK =
+  'mt-0.5 flex-none max-md:relative max-md:size-5 max-md:after:absolute max-md:after:-inset-2.5';

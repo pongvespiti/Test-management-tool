@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { apiError, followUrl, mockApi, openUrl, urlParams } from '@/features/cases/test-utils';
 import { makeProject, renderWithProviders } from '@/test/render';
 import { TeamPage } from './team-page';
+import { setWidth } from './test-screen';
 import {
   makeGroup,
   makeTeamLoad,
@@ -44,11 +45,12 @@ const open = (role: 'manager' | 'lead' | 'tester' = 'lead') =>
 async function openSubTopic(user: ReturnType<typeof open>['user']) {
   await user.click(await screen.findByRole('button', { name: 'Show suites of Remote control' }));
   await user.click(screen.getByRole('button', { name: 'Show runs of Adapter Model A' }));
-  return screen.findByRole('list', { name: 'Runs of Adapter Model A' });
+  return screen.findByRole('rowgroup', { name: 'Runs of Adapter Model A' });
 }
 
 describe('TeamPage', () => {
   beforeEach(() => {
+    setWidth(1440);
     openUrl('/projects/3/team');
     sessionStorage.clear();
   });
@@ -71,7 +73,7 @@ describe('TeamPage', () => {
     ).toBeInTheDocument();
     expect(runCalls(api)).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Show runs of Adapter Model A' }));
-    const list = await screen.findByRole('list', { name: 'Runs of Adapter Model A' });
+    const list = await screen.findByRole('rowgroup', { name: 'Runs of Adapter Model A' });
     expect(await within(list).findByRole('link', { name: 'KR_02' })).toHaveAttribute(
       'href',
       '/projects/3/runs/8',
@@ -100,7 +102,7 @@ describe('TeamPage', () => {
   it('shows the numbers of the server on the topic row, the views and the people', async () => {
     stubs();
     open();
-    const topic = await screen.findByRole('region', { name: 'Remote control' });
+    const topic = await screen.findByRole('rowgroup', { name: 'Remote control' });
     expect(topic).toHaveTextContent('3 runs · 1 done');
     expect(topic).toHaveTextContent('No tester 1');
     expect(topic).toHaveTextContent('3 / 6');
@@ -134,78 +136,15 @@ describe('TeamPage', () => {
     });
     const { user } = open();
     expect(await screen.findByText('3 days late')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Remote control' })).toHaveTextContent('30 overdue');
+    expect(screen.getByRole('rowgroup', { name: 'Remote control' })).toHaveTextContent(
+      '30 overdue',
+    );
     expect(screen.getByText('29 more runs further down the list')).toBeInTheDocument();
     expect(runCalls(api)).toHaveLength(1);
     expect(runCalls(api)[0]!.query.get('sort')).toBe('group');
     await user.click(screen.getByRole('button', { name: 'Show more' }));
     await waitFor(() => expect(runCalls(api)).toHaveLength(2));
     expect(runCalls(api)[1]!.query.get('page')).toBe('2');
-  });
-
-  it('assigns one run, and the button names the run', async () => {
-    const api = stubs({
-      'POST /projects/3/topics/assign-run': { runId: 8, testerId: 5, dueDate: '2026-11-20' },
-    });
-    const { user } = open();
-    await openSubTopic(user);
-    await user.click(await screen.findByRole('button', { name: 'Assign KR_02' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: 'Assign' })).toBeDisabled();
-    await user.click(within(dialog).getByRole('combobox', { name: 'Person' }));
-    await user.click(await screen.findByRole('option', { name: 'Tom (tom)' }));
-    const before = api.find('GET', '/projects/3/team/load').length;
-    await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
-    await waitFor(() => expect(api.find('POST', '/projects/3/topics/assign-run')).toHaveLength(1));
-    expect(api.find('POST', '/projects/3/topics/assign-run')[0]!.body).toEqual({
-      runId: 8,
-      testerId: 5,
-    });
-    await waitFor(() =>
-      expect(api.find('GET', '/projects/3/team/load').length).toBeGreaterThan(before),
-    );
-  });
-
-  it('puts the focus on the list when the assigned run leaves it', async () => {
-    openUrl('/projects/3/team?view=noTester');
-    let given = false;
-    stubs({
-      'GET /projects/3/team/runs': () => makeTeamRuns(given ? [] : [free]),
-      'POST /projects/3/topics/assign-run': () => {
-        given = true;
-        return { runId: 8, testerId: 5, dueDate: null };
-      },
-    });
-    const { user } = open();
-    await user.click(await screen.findByRole('button', { name: 'Assign KR_02' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('combobox', { name: 'Person' }));
-    await user.click(await screen.findByRole('option', { name: 'Tom (tom)' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Topics' })).toHaveFocus());
-  });
-
-  it('saves only the due date, and takes a run back', async () => {
-    const api = stubs({
-      'POST /projects/3/topics/assign-run': { runId: 7, testerId: null, dueDate: null },
-    });
-    const { user } = open();
-    await openSubTopic(user);
-    await user.click(await screen.findByRole('button', { name: 'Change KR_01' }));
-    let dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Clear date' }));
-    expect(within(dialog).getByRole('button', { name: 'Save due date' })).toBeEnabled();
-    await user.click(within(dialog).getByRole('combobox', { name: 'Person' }));
-    await user.click(await screen.findByRole('option', { name: 'No one (take the run back)' }));
-    dialog = screen.getByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Take back' }));
-    await waitFor(() =>
-      expect(api.find('POST', '/projects/3/topics/assign-run')[0]?.body).toEqual({
-        runId: 7,
-        testerId: null,
-        dueDate: '',
-      }),
-    );
   });
 
   it('says "Plan completed" where a button could only fail', async () => {
@@ -216,7 +155,7 @@ describe('TeamPage', () => {
       ]),
     });
     open();
-    const list = await screen.findByRole('list', { name: 'Runs of Remote control' });
+    const list = await screen.findByRole('rowgroup', { name: 'Runs of Remote control' });
     expect(await within(list).findByText('Plan completed')).toBeInTheDocument();
     expect(within(list).queryByRole('button', { name: /^(Assign|Change)/ })).toBeNull();
   });
@@ -294,7 +233,7 @@ describe('TeamPage', () => {
     });
     const { user } = open();
     expect(await screen.findByText('Could not load the load per person')).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Remote control' })).toBeInTheDocument();
+    expect(await screen.findByRole('rowgroup', { name: 'Remote control' })).toBeInTheDocument();
     fail = false;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('list', { name: 'People' })).toBeInTheDocument();
@@ -327,37 +266,6 @@ describe('TeamPage', () => {
     expect(within(list).getByRole('link', { name: 'Go to Test plans' })).toHaveAttribute(
       'href',
       '/projects/3/plans',
-    );
-  });
-
-  it('keeps every column of the load table, sorted by its titles, with a total', async () => {
-    stubs();
-    const { user } = open();
-    await user.click(await screen.findByRole('button', { name: 'Load per person, all columns' }));
-    const table = screen.getByRole('table');
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .map((h) => h.textContent),
-    ).toEqual([
-      'Person',
-      'Test runs',
-      'Run cases',
-      'Tested',
-      'NG',
-      'Cases left',
-      'Time left',
-      'Last 7 days',
-    ]);
-    const names = () =>
-      within(table)
-        .getAllByRole('button', { name: /^(Tom|Ann)$/ })
-        .map((b) => b.textContent);
-    expect(names()).toEqual(['Ann', 'Tom']);
-    await user.click(within(table).getByRole('button', { name: 'Sort by cases left' }));
-    expect(names()).toEqual(['Tom', 'Ann']);
-    expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent(
-      'Total2 (1 not finished)421122h2',
     );
   });
 

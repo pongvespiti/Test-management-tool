@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useTeamRuns } from '@/services/team';
-import { loadedRuns, RunRows, RunsStatus, type AssignHandler } from './run-list';
+import { useHand } from './hand-context';
+import { loadedRuns, RunRows, RunsStatus } from './run-list';
 import { TOUCH } from './team-grid';
 
 /**
@@ -18,16 +19,15 @@ export function SuiteRuns({
   suite,
   doneOpen,
   onToggleDone,
-  onAssign,
 }: {
   projectId: number;
   release: TeamReleaseChoice | undefined;
   suite: TeamSuiteDTO;
   doneOpen: boolean;
   onToggleDone: () => void;
-  onAssign: AssignHandler;
 }) {
   const t = useT();
+  const { handouts } = useHand();
   const { id: suiteId, name } = suite.suite;
   const unfinished = suite.runs > suite.done;
   const open = useTeamRuns(projectId, { release, suiteId, view: 'unfinished' }, unfinished);
@@ -38,9 +38,8 @@ export function SuiteRuns({
         <>
           <RunRows
             projectId={projectId}
-            runs={loadedRuns(open)}
+            runs={handouts.shown(loadedRuns(open), (r) => r.suite.id === suiteId)}
             label={t('Runs of {name}', { name })}
-            onAssign={onAssign}
           />
           <RunsStatus query={open} />
         </>
@@ -64,7 +63,6 @@ export function SuiteRuns({
             projectId={projectId}
             runs={loadedRuns(done)}
             label={t('Done runs of {name}', { name })}
-            onAssign={onAssign}
           />
           <RunsStatus query={done} />
         </>

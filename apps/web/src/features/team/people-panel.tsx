@@ -18,7 +18,12 @@ import { otherActiveLeft, sortPeople, type PeopleOrder } from './team-model';
 
 const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_52px_84px_44px] items-center gap-x-1.5 px-3';
 /** One shade per release, so that the parts of a bar can be told apart. */
-const PART_SHADES = ['bg-primary', 'bg-primary/60', 'bg-primary/35', 'bg-muted-foreground/50'];
+export const PART_SHADES = [
+  'bg-primary',
+  'bg-primary/60',
+  'bg-primary/35',
+  'bg-muted-foreground/50',
+];
 
 /** Cases left as a bar (parts per release) with the number. */
 function Left({

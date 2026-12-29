@@ -16,6 +16,7 @@ export function PersonName({
   user,
   releaseId,
   picked,
+  title = 'Show only the topics of this person',
   onPick,
 }: {
   projectId: number;
@@ -23,6 +24,8 @@ export function PersonName({
   /** My work shows one release: passed on only when one is shown here. */
   releaseId: number | null;
   picked: boolean;
+  /** What a click on the name does. */
+  title?: string;
   onPick: () => void;
 }) {
   const t = useT();
@@ -33,7 +36,7 @@ export function PersonName({
         type="button"
         aria-pressed={picked}
         onClick={onPick}
-        title={t('Show only the topics of this person')}
+        title={t(title)}
         className={cn(
           'min-w-0 rounded px-1 text-left text-[13px] font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
           picked && 'bg-accent text-accent-foreground',

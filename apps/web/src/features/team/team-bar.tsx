@@ -12,7 +12,15 @@ import { TOPIC_STATE_LABELS } from '@/features/topics/topic-state';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
 import { formatShortDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { isNarrowed, NO_FILTERS, type TeamChoices } from './team-url';
+import {
+  isNarrowed,
+  isPeopleTable,
+  NO_FILTERS,
+  PEOPLE_FILTERS,
+  type PeopleFilter,
+  type TeamChoices,
+} from './team-url';
+import { ViewSwitch } from './view-switch';
 
 const VIEWS: Record<TeamView, { label: string }> = {
   all: { label: 'All' },
@@ -22,7 +30,15 @@ const VIEWS: Record<TeamView, { label: string }> = {
 };
 
 /** Search box: what is typed shows at once, the address follows when typing pauses. */
-function Search({ value, onChange }: { value: string; onChange: (q: string) => void }) {
+function Search({
+  value,
+  label,
+  onChange,
+}: {
+  value: string;
+  label: string;
+  onChange: (q: string) => void;
+}) {
   const t = useT();
   const [text, setText] = useState(value);
   const later = useDebouncedCallback(onChange, 250);
@@ -41,8 +57,8 @@ function Search({ value, onChange }: { value: string; onChange: (q: string) => v
         setText(next);
         later.run(next);
       }}
-      aria-label={t('Search run, topic or person')}
-      placeholder={t('Search run, topic or person')}
+      aria-label={t(label)}
+      placeholder={t(label)}
       className="w-[290px] max-sm:w-full"
     />
   );
@@ -72,19 +88,30 @@ const pick = (
   ),
 });
 
+const WHO: Record<PeopleFilter | 'all', string> = {
+  all: 'Everybody',
+  overdue: 'Has overdue work',
+  free: 'Nothing left',
+};
+
 export function TeamBar({
   choices,
   base,
   people,
   viewCounts,
+  whoCounts,
   onChange,
+  onSwitch,
 }: {
   choices: TeamChoices;
   /** The answer without filters: what the menus offer. */
   base: TeamTopicsDTO | undefined;
   people: readonly TeamLoadRowDTO[];
   viewCounts: Record<TeamView, number> | undefined;
+  /** How many people each view of the table of By person has. */
+  whoCounts: Record<PeopleFilter | 'all', number> | undefined;
   onChange: (change: Partial<TeamChoices>) => void;
+  onSwitch: (byPeople: boolean) => void;
 }) {
   const t = useT();
   const users = people.flatMap((r) => (r.user ? [r.user] : []));
@@ -162,24 +189,56 @@ export function TeamBar({
     },
   ];
 
+  const table = isPeopleTable(choices);
+  const person = choices.by === 'people' && !table;
+  const views = TEAM_VIEWS.filter((id) => !person || id !== 'noTester');
+
   return (
     <FilterBar
-      search={<Search value={choices.q} onChange={(q) => onChange({ q })} />}
-      quick={
-        <QuickViews
-          label="Quick views"
-          views={TEAM_VIEWS.map((id) => ({
-            id,
-            ...VIEWS[id],
-            count: viewCounts?.[id],
-          }))}
-          active={choices.view}
-          onSelect={(id) => onChange({ view: id as TeamView })}
-        />
+      search={
+        <>
+          <ViewSwitch byPeople={choices.by === 'people'} onChange={onSwitch} />
+          <Search
+            value={choices.q}
+            label={table ? 'Find person' : 'Search run, topic or person'}
+            onChange={(q) => onChange({ q })}
+          />
+        </>
       }
-      filters={filters}
-      onClearAll={() => onChange(NO_FILTERS)}
-      clearable={isNarrowed(choices)}
+      quick={
+        table ? (
+          <QuickViews
+            label="Quick views"
+            views={(['all', ...PEOPLE_FILTERS] as const).map((id) => ({
+              id,
+              label: WHO[id],
+              count: whoCounts?.[id],
+            }))}
+            active={choices.who ?? 'all'}
+            onSelect={(id) => onChange({ who: id === 'all' ? undefined : (id as PeopleFilter) })}
+          />
+        ) : (
+          <QuickViews
+            label="Quick views"
+            views={views.map((id) => ({ id, ...VIEWS[id], count: viewCounts?.[id] }))}
+            active={choices.view}
+            onSelect={(id) => onChange({ view: id as TeamView })}
+          />
+        )
+      }
+      // The opened person and the table have their own narrowing: the filters are of By topic.
+      filters={choices.by === 'people' ? [] : filters}
+      addable={choices.by !== 'people'}
+      onClearAll={() =>
+        onChange(person ? { view: 'all', q: '' } : table ? { q: '', who: undefined } : NO_FILTERS)
+      }
+      clearable={
+        person
+          ? choices.view !== 'all' || choices.q !== ''
+          : table
+            ? choices.q !== '' || choices.who !== undefined
+            : isNarrowed(choices)
+      }
     />
   );
 }
