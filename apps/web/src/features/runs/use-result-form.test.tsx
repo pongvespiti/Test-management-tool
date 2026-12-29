@@ -245,6 +245,7 @@ describe('useResultForm', () => {
       const { result } = setup({ rc: stepCase });
       act(() => result.current.setStatus('ng'));
       act(() => result.current.setStepResult(0, { status: 'ok' }));
+      act(() => result.current.update({ actualResult: 'Stays off' }));
       act(() => result.current.save(false));
       await waitFor(() =>
         expect(api.find('PUT', '/projects/3/run-cases/104/result')).toHaveLength(1),

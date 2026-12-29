@@ -15,6 +15,7 @@ function stubRuns(extra: Record<string, unknown> = {}) {
     'GET /projects/3/suites/1/sections': makeTree(),
     'GET /projects/3/tags': [{ tag: 'smoke', count: 3 }],
     'GET /projects/3/members': [member(1, 'Alice Tester', 'tester')],
+    'GET /projects/3/runs/assignees': [member(1, 'Alice Tester', 'tester').user],
     ...extra,
   });
 }

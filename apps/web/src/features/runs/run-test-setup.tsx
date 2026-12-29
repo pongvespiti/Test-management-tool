@@ -72,6 +72,7 @@ export function runHandlers(overrides: Record<string, unknown> = {}, runDto: Run
     'GET /projects/3/runs/7/cases': cases,
     'GET /projects/3/runs/7/configuration': makeUnit({ state: 'not_recorded' }),
     'GET /projects/3/members': members,
+    'GET /projects/3/runs/assignees': members.filter((m) => m.role !== 'viewer').map((m) => m.user),
     'GET /projects/3/integrations': { jira: null },
     'GET /projects/3/comments': [],
     'GET /projects/3/attachments': [],

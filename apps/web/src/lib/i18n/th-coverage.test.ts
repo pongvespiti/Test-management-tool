@@ -199,7 +199,6 @@ describe('Thai wording', () => {
     );
     // Words of the menu and labels are also looked up by their value (`t(label)`), so only report
     // texts that look like page copy; the list stays small.
-    fs.writeFileSync('/tmp/claude-0/s/552009818166/scratchpad/stale.txt', stale.join('\n'));
     expect(stale.length).toBeLessThan(400);
   });
 });

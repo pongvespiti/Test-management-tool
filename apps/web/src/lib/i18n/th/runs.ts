@@ -2,6 +2,38 @@
 export const TH_RUNS: Readonly<Record<string, string>> = {
   // Steps table (normal case panel)
   Suggested: 'แนะนำ',
+  // Undo, one result for many cases, tester choices, hand back
+  'Only a lead or manager changes the tester': 'เปลี่ยนผู้ทดสอบได้เฉพาะ lead หรือผู้จัดการ',
+  'Same build as before: {build}': 'Build เดิม {build}',
+  '{cases} selected': 'เลือกไว้ {cases}',
+  '{cases} left out: a result still waits to be saved on this computer.':
+    'เว้น {cases} ไว้ เพราะยังมีผลรอบันทึกอยู่ในเครื่องนี้',
+  'All selected cases are untested.': 'เคสที่เลือกยังไม่ทดสอบทั้งหมด',
+  'Which cases': 'เคสที่จะตั้งผล',
+  'Only the {cases} not tested yet': 'เฉพาะ {cases} ที่ยังไม่ทดสอบ',
+  'Replace the results of all {cases}': 'แทนผลทั้ง {cases}',
+  'Actual result (the same for every case)': 'ผลที่เกิดจริง (ใช้ข้อความเดียวกันทุกเคส)',
+  'This result is NG: write what was wrong first': 'ผลเป็น NG ให้เขียนสิ่งที่ผิดก่อน',
+  'This result is NG: write what was wrong before saving': 'ผลเป็น NG ให้เขียนสิ่งที่ผิดก่อนบันทึก',
+  'Set {cases} to {status}': 'ตั้ง {cases} เป็น {status}',
+  '{cases} skipped: already recorded.': 'ข้าม {cases} เพราะมีผลแล้ว',
+  'Could not undo {displayId}': 'เลิกทำ {displayId} ไม่ได้',
+  'Could not undo the results': 'เลิกทำผลไม่ได้',
+  'Something was recorded on top of it.': 'มีการบันทึกทับหลังจากนั้นแล้ว',
+  'This result can no longer be undone here': 'เลิกทำผลนี้จากหน้านี้ไม่ได้แล้ว',
+  '{displayId}: save undone': 'เลิกทำการบันทึก {displayId} แล้ว',
+  '{displayId} saved': 'บันทึก {displayId} แล้ว',
+  'Not undone, something was recorded on top: {cases}':
+    'ไม่ได้เลิกทำ เพราะมีการบันทึกทับแล้ว: {cases}',
+  'Results undone': 'เลิกทำผลแล้ว',
+  'Undo|result': 'เลิกทำ',
+  Undone: 'เลิกทำแล้ว',
+  'Hand back run': 'ส่งคืนรอบ',
+  'Hand back {code}?': 'ส่งคืนรอบการทดสอบ {code} หรือไม่?',
+  'The run has no tester afterwards. Results and drafts stay.':
+    'หลังจากนี้รอบการทดสอบจะไม่มีผู้ทดสอบ ผลและร่างยังอยู่',
+  'Run {code} handed back.': 'ส่งคืนรอบการทดสอบ {code} แล้ว',
+  'Could not hand back the run': 'ส่งคืนรอบการทดสอบไม่ได้',
   'What was different?': 'ต่างจากที่คาดไว้อย่างไร?',
   'Required for NG': 'บังคับเมื่อ NG',
   Optional: 'ไม่บังคับ',

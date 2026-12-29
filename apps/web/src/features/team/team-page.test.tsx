@@ -91,6 +91,7 @@ describe('TeamPage', () => {
     const api = stubs({
       'POST /projects/3/topics/assign-run': { runId: 8, testerId: 5, dueDate: '2026-11-05' },
       'GET /projects/3/members': members,
+      'GET /projects/3/runs/assignees': members.map((m) => m.user),
     });
     const { user } = renderWithProviders(<TeamPage />, {
       project: makeProject({ myRole: 'lead' }),
@@ -115,6 +116,7 @@ describe('TeamPage', () => {
     const api = stubs({
       'POST /projects/3/topics/assign-run': { runId: 8, testerId: null, dueDate: null },
       'GET /projects/3/members': members,
+      'GET /projects/3/runs/assignees': members.map((m) => m.user),
     });
     const { user } = renderWithProviders(<TeamPage />, {
       project: makeProject({ myRole: 'lead' }),
@@ -132,7 +134,10 @@ describe('TeamPage', () => {
   });
 
   it('saves nothing when nothing changed, and only the date when only the date did', async () => {
-    stubs({ 'GET /projects/3/members': members });
+    stubs({
+      'GET /projects/3/members': members,
+      'GET /projects/3/runs/assignees': members.map((m) => m.user),
+    });
     const { user } = renderWithProviders(<TeamPage />, {
       project: makeProject({ myRole: 'lead' }),
     });

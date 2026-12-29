@@ -1,6 +1,10 @@
 /** Thai wording of the fixed messages the API sends in its error envelope. */
 export const TH_API_ERRORS: Readonly<Record<string, string>> = {
   'A chosen size does not exist': 'ไม่มีคลาส (ขนาด) ที่เลือก',
+  'Only a lead can give a run to somebody else': 'เฉพาะ lead เท่านั้นที่มอบรอบการทดสอบให้คนอื่นได้',
+  'This run was given to somebody else': 'รอบการทดสอบนี้มอบให้คนอื่นแล้ว',
+  'Nobody has this run': 'รอบการทดสอบนี้ไม่มีผู้ทดสอบ',
+  'This run is finished': 'รอบการทดสอบนี้เสร็จแล้ว',
   'Someone else changed this record first': 'มีคนอื่นแก้ข้อมูลนี้ก่อน',
   'A cell is changed twice': 'มีช่องเดียวกันถูกแก้ซ้ำในการบันทึกครั้งเดียว',
   'Technician accounts cannot open the product catalog': 'บัญชีช่างเปิดรายการผลิตภัณฑ์ไม่ได้',
