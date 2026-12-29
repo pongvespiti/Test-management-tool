@@ -13,7 +13,7 @@ export const TH_UNSENT: Readonly<Record<string, string>> = {
   'Save as {status} and next': 'บันทึกเป็น {status} และถัดไป',
   'Saving {displayId}…': 'กำลังบันทึก {displayId}…',
   'Saved {displayId} at {time}': 'บันทึก {displayId} แล้ว {time}',
-  '{results} need your choice': '{results} ต้องให้คุณเลือก',
+  'Choose which result to keep: {results}': '{results} ต้องให้คุณเลือก',
   Choose: 'เลือก',
   'cannot be saved. What you typed is still on this computer.':
     'บันทึกไม่ได้ ผลที่พิมพ์ไว้ยังอยู่ในเครื่องนี้',

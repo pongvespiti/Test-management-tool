@@ -154,7 +154,7 @@ describe('safe saving of results', () => {
     // The next case still to test (103 has its result).
     expect(urlParams().case).toBe('104');
     sync();
-    expect(await screen.findByText('1 result need your choice')).toBeInTheDocument();
+    expect(await screen.findByText('Choose which result to keep: 1 result')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Choose' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();

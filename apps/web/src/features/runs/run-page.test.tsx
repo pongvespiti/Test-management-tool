@@ -112,7 +112,9 @@ describe('RunPage', () => {
     await user.keyboard('n');
     expect(screen.getByRole('button', { name: 'NG', pressed: true })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Actual result'), 'Fan stays off');
-    expect(screen.getByText('Unsaved changes', { selector: '[role=status]' })).toBeInTheDocument();
+    const state = screen.getByText('Unsaved changes', { selector: '[role=status]' });
+    // Narrow beside the timer: a long line would push Save to a second row of the bar.
+    expect(state.closest('[data-save-state]')).toHaveClass('max-w-22');
     await user.keyboard('{Control>}{Enter}{/Control}');
     await waitFor(() =>
       expect(api.find('PUT', '/projects/3/run-cases/102/result')).toHaveLength(1),

@@ -127,7 +127,7 @@ body:has([data-run-bar]) [data-sonner-toaster][data-y-position='bottom'] {
 }
 @media (max-width: 767px) {
   body:has([data-run-bar]) [data-sonner-toaster][data-y-position='bottom'] {
-    bottom: 14rem;
+    bottom: 16rem;
   }
 }
 

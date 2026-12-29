@@ -86,7 +86,9 @@ export function useUnsentMessages(runId: number): BarMessage[] {
         <div role="alert" className={LINE}>
           <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
           <span className="min-w-0 flex-1 font-semibold">
-            {t('{results} need your choice', { results: pluralize(conflicts.length, 'result') })}
+            {t('Choose which result to keep: {results}', {
+              results: pluralize(conflicts.length, 'result'),
+            })}
           </span>
           <Button
             type="button"
