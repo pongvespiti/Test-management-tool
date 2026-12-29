@@ -1,6 +1,7 @@
-import { MAX_ENV_PINS } from '../constants';
-import { createSuiteSchema, updateSuiteSchema } from '../schemas/library';
-import { pinnedEnv, prunePins } from './env-dimensions';
+import { describe, expect, it } from '@jest/globals';
+import { MAX_ENV_PINS } from '../src/constants';
+import { createSuiteSchema, updateSuiteSchema } from '../src/schemas/library';
+import { pinnedEnv, prunePins } from '../src/logic/env-dimensions';
 
 const env = ['Unit model', 'OS version', 'Adapter', 'Phone', 'Router'].map((label) => ({ label }));
 const labels = (list: { label: string }[]) => list.map((e) => e.label);
