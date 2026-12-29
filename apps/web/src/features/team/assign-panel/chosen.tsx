@@ -1,18 +1,18 @@
 'use client';
 
-import { formatMinutes } from '@tmt/shared';
 import { ClearButton } from '@/components/common/clear-button';
 import { CutText } from '@/components/common/cut-text';
 import { formatNumber, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { TeamPick } from '../picks';
 import { summarize } from '../preview';
+import { workTime } from '../work-time';
 
 /** What is ticked: how much, where from, what is late and what stays with others. */
 export function Summary({ picks }: { picks: readonly TeamPick[] }) {
   const t = useT();
   const sum = summarize(picks);
-  const time = formatMinutes(sum.minutes);
+  const time = workTime(sum.minutes);
   const from = [
     ...(sum.noTester ? [t('{count} without a tester', { count: formatNumber(sum.noTester) })] : []),
     ...(sum.givers.length > 3

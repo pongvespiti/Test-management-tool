@@ -58,7 +58,7 @@ function Search({
       }}
       aria-label={label}
       placeholder={label}
-      className="w-[290px] max-sm:w-full"
+      className="w-[260px] max-sm:w-full"
     />
   );
 }

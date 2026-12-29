@@ -223,7 +223,7 @@ export function RunRow({ projectId, run }: { projectId: number; run: TeamRunDTO 
               onClick={() => void handouts.undo([run.id])}
             >
               <Undo2 aria-hidden />
-              {t('Undo')}
+              {t('Undo|result')}
             </Button>
           ) : (
             canAssign && <HandOut run={run} />

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  formatMinutes,
   type TeamLoadDTO,
   type TeamLoadRowDTO,
   type TeamRunDTO,
@@ -21,6 +20,7 @@ import { loadedRuns, RunRows, RunsStatus } from './run-list';
 import { sortPeople } from './team-model';
 import { ColumnTitles } from './team-list';
 import { TOUCH, TOUCH_SQUARE } from './team-grid';
+import { workTime } from './work-time';
 
 function Figure({ value, label, alarm }: { value: string; label: string; alarm?: boolean }) {
   return (
@@ -54,7 +54,7 @@ function Figures({ row, releases }: { row: TeamLoadRowDTO; releases: TeamLoadDTO
         value={t('{cases} left', { cases: pluralize(row.left.cases, 'case') })}
         label={perRelease}
       />
-      <Figure value={formatMinutes(row.left.minutes) || '—'} label={t('Time left')} />
+      <Figure value={workTime(row.left.minutes) || '—'} label={t('Time left')} />
       <Figure value={formatNumber(row.cases.recent)} label={t('Tested in 7 days')} />
       {row.inOthers.runs > 0 && (
         <Figure
@@ -159,7 +159,7 @@ export function PersonView({
     <div>
       <div className="flex flex-col gap-3 border-t px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" className={TOUCH} onClick={onBack}>
+          <Button data-back variant="ghost" size="sm" className={TOUCH} onClick={onBack}>
             <ArrowLeft aria-hidden />
             {t('Everybody')}
           </Button>

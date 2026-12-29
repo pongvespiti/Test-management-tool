@@ -1,7 +1,7 @@
 'use client';
 
 import type { UserRef } from '@tmt/shared';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ErrorAlert } from '@/components/common/error-alert';
 import { PageHeader } from '@/components/common/page-header';
 import { isReleaseGone, ReleaseGone } from '@/features/topics/release-gone';
@@ -42,6 +42,7 @@ import {
 } from './team-url';
 import { useHandActions } from './use-hand-actions';
 import { useHandouts } from './use-handouts';
+import { usePersonFocus } from './use-person-focus';
 import { useTicks } from './use-ticks';
 import { useTreeKeys } from './use-tree-keys';
 
@@ -95,7 +96,12 @@ export function TeamBoard({ projectId, projectName }: { projectId: number; proje
   // Opening a person is a step Back returns from.
   const go = (next: Partial<TeamChoices>) =>
     setParams((prev) => withTeamChoices(prev, { ...NO_FILTERS, ...next }), { push: true });
-  const openPerson = (person: number) => go({ by: 'people', person });
+  const [lastPerson, setLastPerson] = useState<number>();
+  const openPerson = (person: number) => {
+    setLastPerson(person);
+    go({ by: 'people', person });
+  };
+  usePersonFocus(listRef, { last: lastPerson, opened, table });
   const pickPerson = (person: number | undefined) => {
     if (byPeople) {
       if (person !== undefined) openPerson(person);
@@ -142,6 +148,7 @@ export function TeamBoard({ projectId, projectName }: { projectId: number; proje
       picks={ticks.picks}
       loads={load.data?.rows}
       people={assignees.data ?? []}
+      onLoadAgain={load.isError ? () => void load.refetch() : undefined}
       choice={load.data?.release ?? 'all'}
       activeIds={activeIds}
       today={today}

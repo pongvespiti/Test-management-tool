@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { TeamAssignRunsInput } from '@tmt/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { followUrl, openUrl, urlParams } from '@/features/cases/test-utils';
+import { apiError, followUrl, openUrl, urlParams } from '@/features/cases/test-utils';
 import { TeamPage } from './team-page';
 import { ann, tom } from './test-fixtures';
 import { setWidth } from './test-screen';
@@ -260,5 +260,46 @@ describe('Team page: handing out', () => {
     // One person's view: the title ticks only the runs that person tests.
     await user.click(await title());
     expect(await panel()).toHaveTextContent('Assign 1 run');
+  });
+
+  it('says so in the panel when the loads fail, and still assigns', async () => {
+    server({
+      'GET /projects/3/team/load': () => {
+        return apiError(500, 'INTERNAL', 'Down');
+      },
+    });
+    const { user } = open();
+    await user.click(await title());
+    const assign = await panel();
+    expect(
+      await within(assign).findByText(
+        'You can still assign, without before and after',
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
+    expect(within(assign).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('keeps the focus on the page when a person is opened and left', async () => {
+    openUrl('/projects/3/team?by=people');
+    server();
+    const { user, rerender } = open();
+    const table = await screen.findByRole('table', { name: 'Load per person' });
+    await user.click(within(table).getByRole('button', { name: 'Tom' }));
+    followUrl();
+    rerender(<TeamPage />);
+    const back = await screen.findByRole('button', { name: 'Everybody' });
+    await waitFor(() => expect(back).toHaveFocus());
+    await user.click(back);
+    followUrl();
+    rerender(<TeamPage />);
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('table', { name: 'Load per person' })).getByRole('button', {
+          name: 'Tom',
+        }),
+      ).toHaveFocus(),
+    );
   });
 });

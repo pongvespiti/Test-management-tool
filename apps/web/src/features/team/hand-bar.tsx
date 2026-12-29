@@ -90,7 +90,7 @@ export function HandBar({
         <SheetContent
           side="bottom"
           aria-describedby={undefined}
-          className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-2xl pt-10"
+          className="max-h-[88dvh] gap-0 overflow-y-auto rounded-t-2xl pt-1 **:data-sheet-head:pr-10"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             findRef.current?.focus();

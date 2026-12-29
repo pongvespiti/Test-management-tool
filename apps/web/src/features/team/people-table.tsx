@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  formatMinutes,
-  type TeamLoadDTO,
-  type TeamLoadNumbersDTO,
-  type TeamLoadRowDTO,
-} from '@tmt/shared';
+import { type TeamLoadDTO, type TeamLoadNumbersDTO, type TeamLoadRowDTO } from '@tmt/shared';
 import { useState } from 'react';
 import { CutText } from '@/components/common/cut-text';
 import { SortableHead, type ColumnSort } from '@/components/common/sortable-head';
@@ -23,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { PART_SHADES } from './people-panel';
 import { PersonName } from './person-name';
 import type { PeopleFilter } from './team-url';
+import { workTime } from './work-time';
 
 /** The releases get columns of their own up to this many; above, only the bar. */
 const RELEASE_COLUMNS = 3;
@@ -55,7 +51,7 @@ const AFTER: readonly Column[] = [
     id: 'time',
     label: 'Time left',
     value: (r) => r.left.minutes,
-    text: (r) => formatMinutes(r.left.minutes) || '—',
+    text: (r) => workTime(r.left.minutes) || '—',
   },
   { id: 'ng', label: 'NG', value: (r) => r.cases.ng, alarm: true },
   { id: 'recent', label: 'Last 7 days', value: (r) => r.cases.recent },
@@ -189,6 +185,7 @@ export function PeopleTable({
           {rows.map((row) => (
             <TableRow
               key={row.user?.id ?? 'none'}
+              data-person={row.user?.id}
               className={cn('group/row', !row.user && 'bg-warning/10')}
             >
               <TableCell className="max-w-[200px] pl-4">

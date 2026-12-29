@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  formatMinutes,
-  type TeamLoadDTO,
-  type TeamLoadRowDTO,
-  type TeamReleaseChoice,
-} from '@tmt/shared';
+import { type TeamLoadDTO, type TeamLoadRowDTO, type TeamReleaseChoice } from '@tmt/shared';
 import { ArrowUpDown } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { PersonName } from './person-name';
 import { TOUCH } from './team-grid';
 import { otherActiveLeft, sortPeople, type PeopleOrder } from './team-model';
+import { workTime } from './work-time';
 
 const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_52px_84px_44px] items-center gap-x-1.5 px-3';
 /** One shade per release, so that the parts of a bar can be told apart. */
@@ -43,7 +39,7 @@ function Left({
   const parts = row.left.byRelease;
   const title = [
     ...parts.map((p) => `${nameOf(p.releaseId)}: ${formatNumber(p.cases)}`),
-    formatMinutes(row.left.minutes),
+    workTime(row.left.minutes),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -92,7 +88,7 @@ export function PeoplePanel({
   const rows = sortPeople(data.rows, order, extra);
   const most = Math.max(...rows.map((r) => r.left.cases), 0);
   const oneRelease = typeof choice === 'number' ? choice : null;
-  const time = formatMinutes(data.total.left.minutes);
+  const time = workTime(data.total.left.minutes);
   return (
     <>
       <div className="flex items-center gap-2 px-3 py-2">

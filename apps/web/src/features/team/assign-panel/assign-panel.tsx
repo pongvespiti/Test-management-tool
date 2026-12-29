@@ -8,6 +8,7 @@ import type { TeamLoadRowDTO, TeamReleaseChoice, UserRef } from '@tmt/shared';
 import { useState, type KeyboardEvent, type Ref } from 'react';
 import { SearchInput } from '@/components/common/list-controls';
 import { Button } from '@/components/ui/button';
+import { UserAvatar } from '@/features/collab/user-avatar';
 import { formatNumber, pluralize } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,8 @@ export interface AssignPanelProps {
   loads: readonly TeamLoadRowDTO[] | undefined;
   /** Who may be given runs, for the list without loads. */
   people: readonly UserRef[];
+  /** Set when the loads failed: asks for them again. */
+  onLoadAgain?: () => void;
   choice: TeamReleaseChoice;
   activeIds: ReadonlySet<number>;
   today: string;
@@ -100,7 +103,7 @@ export function AssignPanel(props: AssignPanelProps) {
       }}
     >
       <div className="flex flex-col gap-2 p-3">
-        <div className="flex items-center gap-2">
+        <div data-sheet-head className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">
             {t('Assign {runs}', { runs: pluralize(picks.length, 'run') })}
           </h2>
@@ -166,6 +169,17 @@ export function AssignPanel(props: AssignPanelProps) {
           onOnlyDate={() => onAssign('keep', due)}
         />
       </div>
+      {props.onLoadAgain && (
+        <div className="flex flex-col items-start gap-1 border-t bg-warning/10 px-3 py-2">
+          <p className="font-medium text-destructive">{t('Could not load the load per person')}</p>
+          <p className="text-muted-foreground">
+            {t('You can still assign, without before and after')}
+          </p>
+          <Button variant="outline" size="sm" className={TOUCH} onClick={props.onLoadAgain}>
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
       <p className="flex justify-between border-y bg-muted px-3 py-1.5 text-[12px] text-muted-foreground">
         <span>{t('Person')}</span>
         {loads && <span>{t('Cases left: now → after')}</span>}
@@ -202,7 +216,10 @@ export function AssignPanel(props: AssignPanelProps) {
             aria-label={u.displayName}
             className={cn('flex items-center gap-2 px-3 py-2', u.id === active && 'bg-accent')}
           >
-            <span className="min-w-0 flex-1 break-words font-medium">{u.displayName}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <UserAvatar user={u} size={24} />
+              <span className="min-w-0 break-words font-medium">{u.displayName}</span>
+            </span>
             <Button
               size="sm"
               variant="outline"

@@ -85,6 +85,7 @@ export const TH_TEAM: Readonly<Record<string, string>> = {
   'Space ticks, G goes to Find person': 'Space เลือก, G ไปที่ค้นหาคน',
   'Choose person': 'เลือกคน',
   'Ctrl+Z (Cmd+Z) also undoes': 'กด Ctrl+Z (Cmd+Z) เพื่อเลิกทำได้ด้วย',
+  'You can still assign, without before and after': 'ยังมอบหมายได้ แต่ไม่เห็นตัวเลขก่อนและหลัง',
   'Undo all {count}': 'เลิกทำทั้ง {count} รอบ',
   'Undo {code}': 'เลิกทำ {code}',
   'Nothing to change': 'ไม่มีอะไรต้องเปลี่ยน',
