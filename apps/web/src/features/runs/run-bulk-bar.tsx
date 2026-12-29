@@ -1,37 +1,25 @@
 'use client';
 
-import {
-  EXECUTED_STATUSES,
-  RESULT_SHORTCUTS,
-  type ExecutedStatus,
-  type RunCaseDTO,
-} from '@tmt/shared';
+import { type BulkScope, type RunCaseDTO } from '@tmt/shared';
 import { RESULT_LABELS } from '@/lib/labels';
-import { ChevronDown, Trash2, UserPlus, X } from 'lucide-react';
+import { ListChecks, Trash2, UserPlus, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { confirmAction } from '@/components/common/confirm-host';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { translateNow, useT } from '@/lib/i18n';
 import { useAuth } from '@/providers/auth-provider';
 import { useAssignRunCases, useRemoveRunCases } from '@/services/automation';
 import { ApiError } from '@/services/client';
-import { useMembers } from '@/services/projects';
-import { useBulkResults } from '@/services/runs';
+import { useAssignees, useBulkResults } from '@/services/runs';
 import { pluralize } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
-import { RESULT_TONES } from '@/lib/status';
 import { useProject } from '@/providers/project-provider';
 import { ComboboxSelect } from '@/components/common/combobox-select';
 import { SelectionBar } from '@/components/common/list-controls';
-import { assignableMembers } from './run-cases';
+import { BulkResultDialog, type BulkChoice } from './bulk-result-dialog';
+import { isUnsent, useOutbox, useOutboxSnapshot } from './unsent/outbox-provider';
+import { useOfferBulkUndo } from './use-undo';
 import { failureKind, newSaveKey } from './unsent/unsent-model';
 
 /** Actions on the selected run cases: set a result, assign, remove from the run. */
@@ -40,14 +28,16 @@ export function RunBulkBar({
   ids,
   casesById,
   canExecute,
-  canWrite,
+  canAssign,
+  canRemove,
   onDone,
 }: {
   runId: number;
   ids: number[];
   casesById: ReadonlyMap<number, RunCaseDTO>;
   canExecute: boolean;
-  canWrite: boolean;
+  canAssign: boolean;
+  canRemove: boolean;
   onDone: () => void;
 }) {
   const t = useT();
@@ -56,19 +46,29 @@ export function RunBulkBar({
   const bulk = useBulkResults(projectId);
   const assign = useAssignRunCases(projectId);
   const remove = useRemoveRunCases(projectId);
-  const members = useMembers(projectId);
+  const assignees = useAssignees(projectId);
+  const outbox = useOutbox();
+  const { entries } = useOutboxSnapshot();
+  const offerUndo = useOfferBulkUndo(projectId, runId);
+  const [asking, setAsking] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignee, setAssignee] = useState<string | null>(null);
   const count = pluralize(ids.length, 'case');
   const executed = ids.filter((id) => (casesById.get(id)?.status ?? 'untested') !== 'untested');
 
-  // Only testers and leads can be assignees (viewers are refused with UNKNOWN_USER).
+  /** Cases that still have a result of this computer to send are not touched. */
+  const waiting = new Set(
+    entries.filter((e) => e.runId === runId && isUnsent(e)).map((e) => e.runCaseId),
+  );
+  const settable = ids.filter((id) => !waiting.has(id));
+
+  // Who the server lets be given a case.
   const assigneeOptions = useMemo(
     () => [
       { value: 'none', label: 'Run tester (clear assignee)' },
-      ...assignableMembers(members.data ?? []),
+      ...(assignees.data ?? []).map((u) => ({ value: String(u.id), label: u.displayName })),
     ],
-    [members.data],
+    [assignees.data],
   );
 
   /**
@@ -78,8 +78,9 @@ export function RunBulkBar({
    */
   const unanswered = useRef<{ for: string; key: string; seen: ReturnType<typeof lastSeen> }>(null);
 
-  const setResult = async (status: ExecutedStatus, seen = lastSeen(ids)) => {
-    const what = JSON.stringify([status, seen.map((s) => s.runCaseId).toSorted()]);
+  const setResult = async (choice: BulkChoice, seen = lastSeen(settable)) => {
+    const { status, scope, actualResult } = choice;
+    const what = JSON.stringify([choice, seen.map((s) => s.runCaseId).toSorted()]);
     if (unanswered.current?.for !== what)
       unanswered.current = { for: what, key: newSaveKey(), seen };
     const save = unanswered.current;
@@ -88,18 +89,28 @@ export function RunBulkBar({
         runId,
         runCaseIds: save.seen.map((s) => s.runCaseId),
         status,
+        scope,
+        ...(actualResult && { actualResult }),
         lastResults: save.seen,
         savedBy: user?.id,
         clientKey: save.key,
       });
       unanswered.current = null;
+      setAsking(false);
       if (res.affected > 0 || res.changed.length === 0) {
-        notifySuccess(
-          translateNow('{cases} set to {status}.', {
-            cases: pluralize(res.affected, 'case'),
-            status: translateNow(RESULT_LABELS[status]),
-          }),
-        );
+        const message = translateNow('{cases} set to {status}.', {
+          cases: pluralize(res.affected, 'case'),
+          status: translateNow(RESULT_LABELS[status]),
+        });
+        const skipped =
+          res.skipped > 0
+            ? translateNow('{cases} skipped: already recorded.', {
+                cases: pluralize(res.skipped, 'case'),
+              })
+            : undefined;
+        // Only the last thing done is offered to be taken back.
+        outbox.clearOffer();
+        if (!offerUndo(res.resultIds, message, skipped)) notifySuccess(message, skipped);
       }
       // Somebody recorded some of them meanwhile: theirs stay unless replaced on purpose.
       if (res.changed.length > 0) {
@@ -118,7 +129,7 @@ export function RunBulkBar({
           danger: true,
           onConfirm: () =>
             setResult(
-              status,
+              { ...choice, scope: 'all' satisfies BulkScope },
               res.changed.map((c) => ({ runCaseId: c.runCaseId, lastResultId: c.lastResultId })),
             ),
         });
@@ -190,31 +201,27 @@ export function RunBulkBar({
   return (
     <SelectionBar label={translateNow('{count} selected', { count })}>
       {canExecute && (
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" loading={bulk.isPending}>
-              {t('Set result')}
-              <ChevronDown />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {EXECUTED_STATUSES.map((s) => (
-              <DropdownMenuItem key={s} onSelect={() => void setResult(s)}>
-                <span
-                  aria-hidden
-                  className="inline-block size-2.5 rounded-[3px]"
-                  style={{ background: RESULT_TONES[s].bar }}
-                />
-                {RESULT_LABELS[s]}
-                <DropdownMenuShortcut className="font-mono">
-                  {RESULT_SHORTCUTS[s]}
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button
+          size="sm"
+          variant="outline"
+          loading={bulk.isPending}
+          onClick={() => setAsking(true)}
+        >
+          <ListChecks />
+
+          {t('Set result')}
+        </Button>
       )}
-      {canWrite && (
+      {asking && (
+        <BulkResultDialog
+          cases={settable.map((id) => casesById.get(id) ?? { status: 'untested' as const })}
+          queued={ids.length - settable.length}
+          pending={bulk.isPending}
+          onSubmit={(choice) => void setResult(choice)}
+          onClose={() => setAsking(false)}
+        />
+      )}
+      {canAssign && (
         <Popover open={assignOpen} onOpenChange={setAssignOpen}>
           <PopoverTrigger asChild>
             <Button size="sm" variant="outline">
@@ -250,7 +257,7 @@ export function RunBulkBar({
           </PopoverContent>
         </Popover>
       )}
-      {canWrite && (
+      {canRemove && (
         <Button
           size="sm"
           variant="outline"

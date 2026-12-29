@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ngNeedsText,
   suggestStatusFromSteps,
   type ExecutedStatus,
   type ResultStatus,
@@ -32,7 +33,7 @@ import { buildResultBody } from './result-body';
 import type { SetResultBody } from '@/services/runs';
 import { useRunTimer, useRunTimerState } from './run-timer';
 import { useOutbox, useUnsent } from './unsent/outbox-provider';
-import type { UnsentResult } from './unsent/unsent-model';
+import { liveSave, type UnsentResult } from './unsent/unsent-model';
 
 export interface ResultFormHandle {
   /** The run case this form is for (keys are held until the form of the chosen case is here). */
@@ -66,6 +67,8 @@ export interface UseResultFormOptions {
   requireNgNote?: boolean;
   /** Called with the first NG step that has no note when a save was refused. */
   onMissingNote?: (stepIndex: number) => void;
+  /** A save was refused because an NG result has no text: bring the field into view. */
+  onMissingText?: () => void;
 }
 
 /** The case result the draft's step results suggest. */
@@ -84,6 +87,8 @@ export interface ResultFormState {
   effective: ResultStatus;
   /** Save and next was pressed with no result: the buttons ask for one. */
   needsResult: boolean;
+  /** Rises when a save was refused because an NG result has no text. */
+  textAsked: number;
   /** Something other than a running timer differs from the saved values. */
   dirty: boolean;
   saving: boolean;
@@ -126,6 +131,7 @@ export function useResultForm(
     onNext,
     requireNgNote = false,
     onMissingNote,
+    onMissingText,
   }: UseResultFormOptions,
   ref?: Ref<ResultFormHandle>,
 ): ResultFormState {
@@ -135,7 +141,7 @@ export function useResultForm(
   // What was saved but not yet answered shows as the case's values, so it is not lost from view.
   const pending =
     unsent && (unsent.state === 'waiting' || unsent.state === 'auth')
-      ? unsent.saves.at(-1)?.draft
+      ? liveSave(unsent)?.draft
       : undefined;
   const pendingJson = pending ? JSON.stringify(pending) : null;
   const base = useMemo<ResultDraft>(() => {
@@ -147,6 +153,8 @@ export function useResultForm(
   const [edit, setEdit] = useState<ResultDraft | null>(() => store.get(rc.id));
   const draft = edit ?? base;
   const [asked, setAsked] = useState(false);
+  /** Counts the saves refused for a missing NG text: each one puts the cursor in the field. */
+  const [textAsked, setTextAsked] = useState(0);
   const suggested = suggestionOf(draft);
   const effective = draft.status !== 'untested' ? draft.status : (suggested ?? 'untested');
   const draftRef = useRef(draft);
@@ -305,6 +313,12 @@ export function useResultForm(
       return;
     }
     if (!next && !changed && d.status === 'untested') return;
+    if (ngNeedsText(d)) {
+      notifyWarning(translateNow('This result is NG: write what was wrong first'));
+      setTextAsked((n) => n + 1);
+      onMissingText?.();
+      return;
+    }
     send(d, buildResultBody(d, b, stepCount), !next);
     if (next) onNext();
   };
@@ -321,6 +335,7 @@ export function useResultForm(
       body,
       draft: values,
       seen: seen !== undefined ? seen : rc.lastResultId,
+      previous: rc,
     });
     if (!kept) {
       notifyWarning(
@@ -405,6 +420,7 @@ export function useResultForm(
     suggested,
     effective,
     needsResult: asked && effective === 'untested',
+    textAsked,
     saving,
     unsent,
     applyKept,

@@ -58,6 +58,8 @@ import { RunHeader, RunSummary } from './run-header';
 import { RunTimeCard } from './run-time-card';
 import { RunTimer, RunTimerContext } from './run-timer';
 import { isUnsent, useOutboxSnapshot } from './unsent/outbox-provider';
+import { liveSave } from './unsent/unsent-model';
+import { useUndoSave } from './use-undo';
 import { UnsentLine } from './unsent/unsent-line';
 import { AwayDialog, RunTimerButton } from './run-timer-ui';
 import { SplitResizer } from './split-resizer';
@@ -150,8 +152,9 @@ function RunExecution({ run }: { run: RunDTO }) {
     () =>
       new Map(
         entries
-          .filter((e) => e.runId === run.id && isUnsent(e))
-          .map((e) => [e.runCaseId, e.draft.status]),
+          // A save that is being undone is not what the case will show.
+          .filter((e) => e.runId === run.id && isUnsent(e) && (!e.saves.length || liveSave(e)))
+          .map((e) => [e.runCaseId, (liveSave(e) ?? e).draft.status]),
       ),
     [entries, run.id],
   );
@@ -182,7 +185,8 @@ function RunExecution({ run }: { run: RunDTO }) {
   const canExecute = can('execute') && !locked;
   const canWrite = can('writePlans') && !locked;
   const canImport = can('importAutomation') && !locked;
-  const canBulk = canExecute || canWrite;
+  const canAssign = can('assignTopics') && !locked;
+  const canBulk = canExecute || canWrite || canAssign;
 
   // ------------------------------------------------------------------ filtering & grouping
   const cases = casesQ.data ?? EMPTY;
@@ -375,6 +379,18 @@ function RunExecution({ run }: { run: RunDTO }) {
     };
   }, []);
 
+  // ------------------------------------------------------------------ undo of the last save
+  /** Rises when an undo gave a case its typed values back: the case panel reads them anew. */
+  const [restored, setRestored] = useState(0);
+  const onRestored = useCallback(
+    (runCaseId: number) => {
+      update({ caseId: runCaseId });
+      setRestored((n) => n + 1);
+    },
+    [update],
+  );
+  useUndoSave({ projectId, runId: run.id, store, onRestored });
+
   // ------------------------------------------------------------------ keyboard shortcuts
   const { formRef, attachForm } = useRunKeys({ currentRef, canExecute, move });
 
@@ -394,7 +410,7 @@ function RunExecution({ run }: { run: RunDTO }) {
 
   const detail = active ? (
     <RunCasePanel
-      key={active.id}
+      key={`${active.id}:${restored}`}
       rc={active}
       run={run}
       store={store}
@@ -560,7 +576,8 @@ function RunExecution({ run }: { run: RunDTO }) {
                 ids={[...selected]}
                 casesById={casesById}
                 canExecute={canExecute}
-                canWrite={canWrite}
+                canAssign={canAssign}
+                canRemove={canWrite}
                 onDone={clearSelection}
               />
             )}

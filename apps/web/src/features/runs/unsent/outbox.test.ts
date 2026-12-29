@@ -15,12 +15,19 @@ const draft = (actualResult: string): ResultDraft => ({
   stepResults: [],
 });
 
+const noUndo = {
+  undo: () => Promise.reject(new Error('not asked for')),
+  onUndone: () => undefined,
+  onUndoRefused: () => undefined,
+};
+
 const outbox = () =>
   new Outbox(1, {
     send: () => new Promise(() => undefined),
     onSaved: () => undefined,
     onSameAnswer: () => undefined,
     onStale: () => undefined,
+    ...noUndo,
     sessionUserId: async () => 1,
   });
 
@@ -75,6 +82,8 @@ describe('Outbox', () => {
       onSaved: () => undefined,
       onSameAnswer: () => undefined,
       onStale: () => undefined,
+      ...noUndo,
+      ...noUndo,
       sessionUserId: async () => sessionUserId,
     });
 

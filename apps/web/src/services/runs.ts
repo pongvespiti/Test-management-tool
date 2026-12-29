@@ -20,7 +20,10 @@ import type {
   RunGroupsDTO,
   SavedRunCaseDTO,
   setResultSchema,
+  UndoResultsDTO,
+  undoResultsSchema,
   updateRunSchema,
+  UserRef,
 } from '@tmt/shared';
 import { api } from './client';
 import { qk } from './keys';
@@ -30,6 +33,7 @@ export type UpdateRunBody = z.input<typeof updateRunSchema>;
 export type DuplicateRunBody = z.input<typeof duplicateRunSchema>;
 export type SetResultBody = z.input<typeof setResultSchema>;
 export type BulkResultBody = z.input<typeof bulkResultSchema>;
+export type UndoResultsBody = z.input<typeof undoResultsSchema>;
 
 /** Results change counts everywhere: runs, plans (counts/matrix), dashboard, reports. */
 function useInvalidateExecution(projectId: number) {
@@ -260,7 +264,8 @@ function refreshRow(qc: QueryClient, projectId: number, detail: RunCaseDetailDTO
   } = detail;
   const key = qk.runCases(projectId, row.runId);
   const old = qc.getQueryData<RunCaseDTO[]>(key)?.find((x) => x.id === row.id);
-  if (!old || (row.lastResultId ?? 0) <= (old.lastResultId ?? 0)) return;
+  // By the time of the row, not the newest result: an undo lowers that.
+  if (!old || row.updatedAt <= old.updatedAt) return;
   qc.setQueryData<RunCaseDTO[]>(key, (list) => list?.map((x) => (x.id === row.id ? row : x)));
   void qc.invalidateQueries({ queryKey: qk.run(projectId, row.runId), exact: true });
 }
@@ -301,6 +306,63 @@ export function useBulkResults(projectId: number) {
       invalidate();
       // Waited for: a save made before the rows are new again would meet this person's own bulk.
       return qc.invalidateQueries({ queryKey: qk.runCasesAll(projectId) });
+    },
+  });
+}
+
+/** Takes own results back (see `POST …/results/undo`). */
+export function undoResults(
+  projectId: number,
+  runId: number,
+  body: UndoResultsBody,
+): Promise<UndoResultsDTO> {
+  return api.post<UndoResultsDTO>(`/projects/${projectId}/runs/${runId}/results/undo`, body);
+}
+
+/**
+ * After an undo, or before the rows it restores are read again: what counts results is stale, and
+ * reads still on their way must not put the undone result back.
+ */
+export async function refreshAfterUndo(
+  qc: QueryClient,
+  projectId: number,
+  runId: number,
+): Promise<void> {
+  await qc.cancelQueries({ queryKey: qk.runCasesAll(projectId) });
+  void qc.invalidateQueries({ queryKey: qk.runs(projectId) });
+  void qc.invalidateQueries({ queryKey: qk.plans(projectId) });
+  void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
+  void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
+  await qc.invalidateQueries({ queryKey: qk.runCasesAll(projectId) });
+}
+
+/** Shows a run case as it was before an undone save, ahead of the server's answer. */
+export function restoreRunCaseRow(qc: QueryClient, projectId: number, row: RunCaseDTO): void {
+  void qc.cancelQueries({ queryKey: qk.runCases(projectId, row.runId) });
+  void qc.cancelQueries({ queryKey: qk.runCase(projectId, row.id) });
+  qc.setQueryData<RunCaseDTO[]>(qk.runCases(projectId, row.runId), (list) =>
+    list?.map((x) => (x.id === row.id ? row : x)),
+  );
+}
+
+/** Who may be given a run or a case (the server's own rule). */
+export function useAssignees(projectId: number) {
+  return useQuery({
+    queryKey: qk.assignees(projectId),
+    queryFn: () => api.get<UserRef[]>(`/projects/${projectId}/runs/assignees`),
+  });
+}
+
+export function useHandBackRun(projectId: number) {
+  const invalidate = useInvalidateExecution(projectId);
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (runId: number) =>
+      api.post<RunDTO>(`/projects/${projectId}/runs/${runId}/hand-back`, {}),
+    onSuccess: (run) => {
+      qc.setQueryData(qk.run(projectId, run.id), run);
+      invalidate();
+      return qc.invalidateQueries({ queryKey: qk.runCases(projectId, run.id) });
     },
   });
 }

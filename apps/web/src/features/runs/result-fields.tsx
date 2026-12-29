@@ -7,6 +7,7 @@ import {
   type RunCaseDTO,
 } from '@tmt/shared';
 import { Sparkles } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { ResultBadge } from '@/components/common/badges';
 import { KeptDraft } from './unsent/kept-draft';
 import { ResultButtons } from '@/components/common/result-buttons';
@@ -39,6 +40,7 @@ export function ResultFields({
     | 'setStatus'
     | 'suggested'
     | 'needsResult'
+    | 'textAsked'
     | 'unsent'
     | 'applyKept'
     | 'dropKept'
@@ -54,6 +56,11 @@ export function ResultFields({
   const { draft, update, setStatus } = form;
   const rcId = rc.id;
   const suggestion = form.suggested;
+  const actualRef = useRef<HTMLTextAreaElement>(null);
+  const { textAsked } = form;
+  useEffect(() => {
+    if (textAsked > 0) actualRef.current?.focus();
+  }, [textAsked]);
 
   const highlighted =
     suggestionStyle === 'highlight' && suggestion && suggestion !== draft.status
@@ -110,6 +117,7 @@ export function ResultFields({
           {t('Actual result')}
         </label>
         <Textarea
+          ref={actualRef}
           id={`actual-${rcId}`}
           rows={2}
           maxLength={20000}

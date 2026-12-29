@@ -79,6 +79,12 @@ export class UnsentStorage {
     storageSet(`${DONE_PREFIX}${this.userId}`, JSON.stringify(list));
   }
 
+  /** A save was undone: nothing leads to its result any more. */
+  forget(runCaseId: number, to: number): void {
+    const list = this.doneList().filter(([id, , became]) => id !== runCaseId || became !== to);
+    storageSet(`${DONE_PREFIX}${this.userId}`, JSON.stringify(list));
+  }
+
   /** What a person who saw `seen` has really seen, counting their own saves since. */
   seenAfterOwnSaves(runCaseId: number, seen: number | null): number | null {
     let current = seen;

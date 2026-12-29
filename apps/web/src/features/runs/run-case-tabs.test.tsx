@@ -36,6 +36,7 @@ describe('Run case tabs (normal view)', () => {
               source: 'ui',
               executedBy: bob,
               executedAt: '2026-11-01T04:00:00.000Z',
+              undoneAt: null,
             },
           ],
           defects: [

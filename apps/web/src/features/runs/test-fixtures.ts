@@ -97,6 +97,7 @@ export function makeRunCase(overrides: Partial<RunCaseDTO> = {}): RunCaseDTO {
     resultRemark: null,
     executedBy: null,
     executedAt: null,
+    updatedAt: T0,
     elapsedSec: null,
     waitingSec: null,
     stepResults: null,

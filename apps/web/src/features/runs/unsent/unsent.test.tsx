@@ -24,6 +24,7 @@ const theirs: ResultHistoryDTO & { clientKey: string | null } = {
   source: 'ui',
   executedBy: bob,
   executedAt: '2026-01-02T10:00:00.000Z',
+  undoneAt: null,
   clientKey: null,
 };
 const changed = () => failure(409, 'RESULT_CHANGED', { result: theirs });

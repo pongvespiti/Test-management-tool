@@ -56,6 +56,7 @@ export function RunCaseWork({
       onNext,
       requireNgNote: true,
       onMissingNote: (index) => flowRef.current?.showMissingNote(index),
+      onMissingText: () => setTab('result'),
     },
     formHandle,
   );

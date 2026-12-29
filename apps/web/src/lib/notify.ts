@@ -34,3 +34,26 @@ export function notifySuccess(message: string, description?: string): void {
 export function notifyWarning(message: string): void {
   toast.warning(message, { duration: 5000 });
 }
+
+/**
+ * A done action that can be taken back for a short time. One toast per `id`: only the last is
+ * offered. `message` and `description` are already translated.
+ */
+export function notifyUndo(
+  id: string,
+  message: string,
+  onUndo: () => void,
+  duration: number,
+  description?: string,
+): void {
+  toast.success(message, {
+    id,
+    description,
+    duration,
+    action: { label: translateNow('Undo|result'), onClick: onUndo },
+  });
+}
+
+export function dismissNotice(id: string): void {
+  toast.dismiss(id);
+}

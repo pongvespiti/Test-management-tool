@@ -99,6 +99,7 @@ export const qk = {
   runUnits: ['run-unit'] as const,
   runUnit: (projectId: number, runId: number) => ['run-unit', projectId, runId] as const,
   timeEntries: (projectId: number, runId: number) => ['time-entries', projectId, runId] as const,
+  assignees: (projectId: number) => ['assignees', projectId] as const,
   runCases: (projectId: number, runId: number) => ['runs', projectId, runId, 'cases'] as const,
   runCase: (projectId: number, runCaseId: number) => ['run-case', projectId, runCaseId] as const,
   runCasesAll: (projectId: number) => ['run-case', projectId] as const,

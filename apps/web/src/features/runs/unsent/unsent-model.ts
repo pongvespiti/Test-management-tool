@@ -29,6 +29,10 @@ export interface PendingSave {
   /** The newest result the person had seen (null = none). */
   seen: number | null;
   draft: ResultDraft;
+  /** Sent at least once: the server may have it even without an answer. */
+  tried?: boolean;
+  /** Undo was pressed: take the result back as soon as the server has answered the save. */
+  undo?: boolean;
 }
 
 export type TheirResult = ResultConflictDetails['result'];
@@ -102,3 +106,7 @@ export function newSaveKey(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** The last save of an entry that is not being undone (what the case is going to show). */
+export const liveSave = (entry: Pick<UnsentResult, 'saves'>): PendingSave | undefined =>
+  entry.saves.findLast((s) => !s.undo);

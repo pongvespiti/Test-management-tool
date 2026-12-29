@@ -414,6 +414,7 @@ describe('RunPage', () => {
               source: 'junit',
               executedBy: bob,
               executedAt: '2026-11-01T04:00:00.000Z',
+              undoneAt: null,
             },
           ],
           otherRuns: [
