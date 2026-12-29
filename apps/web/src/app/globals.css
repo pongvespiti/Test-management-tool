@@ -126,7 +126,7 @@
   body:has([data-run-phone])
     :is(
       [data-slot='button'],
-      button:not([role='checkbox'], [data-close-button]),
+      button:not([role='checkbox'], [role='radio'], [role='switch'], [data-close-button]),
       [role='menuitem'],
       [role='tab'],
       input:not([type='checkbox'], [type='file'], [type='radio'])
