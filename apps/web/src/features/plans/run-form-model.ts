@@ -128,12 +128,16 @@ export function editRunDefaults(run: RunDTO): EditRunValues {
   };
 }
 
-export function editRunBody(v: EditRunValues) {
+/**
+ * `openedWith`: the tester the form was opened with. An unchanged one is not sent, so that a form
+ * left open does not put back a tester who has handed the run back meanwhile.
+ */
+export function editRunBody(v: EditRunValues, openedWith?: number | null) {
   return {
     code: v.code,
     scenario: v.scenario,
     reportDocNo: v.reportDocNo,
-    testerId: v.testerId,
+    ...(v.testerId !== openedWith && { testerId: v.testerId }),
     buildId: v.buildId,
     testedDate: v.testedDate ?? '',
     dueDate: v.dueDate ?? '',

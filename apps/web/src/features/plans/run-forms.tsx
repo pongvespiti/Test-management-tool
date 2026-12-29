@@ -95,6 +95,7 @@ export function EditRunForm({ projectId, run, onDone, closeRef }: Omit<RunFormPr
   const update = useUpdateRun(projectId);
   const invalidateReports = useInvalidateReports(projectId);
   const [formError, setFormError] = useState<string | null>(null);
+  const [openedWith] = useState(() => editRunDefaults(run).testerId);
   const form = useForm<EditRunValues>({
     defaultValues: editRunDefaults(run),
     resolver: editResolver,
@@ -112,7 +113,7 @@ export function EditRunForm({ projectId, run, onDone, closeRef }: Omit<RunFormPr
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     try {
-      const saved = await update.mutateAsync({ runId: run.id, ...editRunBody(values) });
+      const saved = await update.mutateAsync({ runId: run.id, ...editRunBody(values, openedWith) });
       invalidateReports();
       notifySuccess(translateNow('Run {code} saved.', { code: saved.code }));
       onDone();

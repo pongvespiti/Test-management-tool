@@ -28,8 +28,8 @@ export interface OutboxEvents {
   onStale: (entry: UnsentResult) => void;
   /** Takes a saved result back. */
   undo: (entry: UnsentResult, resultId: number) => Promise<UndoResultsDTO>;
-  /** An undo that waited for the server is done. */
-  onUndone: (entry: UnsentResult) => void;
+  /** An undo that waited for the server is done. Ends when the restored row has been read. */
+  onUndone: (entry: UnsentResult) => Promise<void> | void;
   /** The result stays: something was recorded on top, or the server refuses the undo. */
   onUndoRefused: (entry: UnsentResult, err: unknown) => void;
   /** Who the session belongs to now. */
@@ -390,12 +390,16 @@ export class Outbox {
       return this.events.onUndoRefused(entry, err);
     }
     const undone = answer.undone.find((u) => u.runCaseId === runCaseId);
+    if (!undone) {
+      const kept = this.storage.get(runCaseId);
+      if (kept?.saves[0]?.key !== key) return;
+      this.accept(runCaseId, key, saved);
+      return this.events.onUndoRefused(kept, null);
+    }
+    // The entry stays until the restored row is read: until then typed text is still a draft.
+    await this.events.onUndone(entry);
     const now = this.storage.get(runCaseId);
     if (now?.saves[0]?.key !== key) return;
-    if (!undone) {
-      this.accept(runCaseId, key, saved);
-      return this.events.onUndoRefused(now, null);
-    }
     this.storage.forget(runCaseId, saved.savedResultId);
     this.lastSaved = null;
     const [, next, ...rest] = now.saves;
@@ -403,7 +407,6 @@ export class Outbox {
       const saves = [{ ...next, seen: undone.lastResultId }, ...rest];
       this.storage.put({ ...now, state: 'waiting', failed: false, saves });
     } else this.drop(now, key);
-    this.events.onUndone(now);
   }
 
   private accept(runCaseId: number, key: string, saved: SavedRunCaseDTO): void {

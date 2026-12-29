@@ -325,11 +325,14 @@ export function undoResults(
  */
 export async function refreshAfterUndo(qc: QueryClient, projectId: number): Promise<void> {
   await qc.cancelQueries({ queryKey: qk.runCasesAll(projectId) });
-  void qc.invalidateQueries({ queryKey: qk.runs(projectId) });
   void qc.invalidateQueries({ queryKey: qk.plans(projectId) });
   void qc.invalidateQueries({ queryKey: ['dashboard', projectId] });
   void qc.invalidateQueries({ queryKey: qk.reports(projectId) });
-  await qc.invalidateQueries({ queryKey: qk.runCasesAll(projectId) });
+  // The lists of the runs hold the rows: done only when those are read again too.
+  await Promise.all([
+    qc.invalidateQueries({ queryKey: qk.runs(projectId) }),
+    qc.invalidateQueries({ queryKey: qk.runCasesAll(projectId) }),
+  ]);
 }
 
 /** Shows a run case as it was before an undone save, ahead of the server's answer. */

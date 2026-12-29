@@ -16,7 +16,7 @@ export const eventsFor = (qc: QueryClient): OutboxEvents => ({
     undoResults(entry.projectId, entry.runId, { resultIds: [resultId], savedBy: entry.userId }),
   onUndone: (entry) => {
     notifyInfo(translateNow('{displayId}: save undone', { displayId: entry.displayId }));
-    void refreshAfterUndo(qc, entry.projectId);
+    return refreshAfterUndo(qc, entry.projectId);
   },
   onUndoRefused: (entry, err) => {
     const title = translateNow('Could not undo {displayId}', { displayId: entry.displayId });

@@ -8,9 +8,10 @@ import { useAuth } from '@/providers/auth-provider';
 import { useOptions } from '@/services/options';
 import { refreshAfterUndo, restoreRunCaseRow, undoResults } from '@/services/runs';
 import type { DraftStore } from './drafts';
-import { useUndoOffer } from './frame/undo-offer';
+import { useUndoOffer, type UndoOffered } from './frame/undo-offer';
 import type { UndoOffer } from './unsent/outbox';
 import { useOutbox, useOutboxSnapshot } from './unsent/outbox-provider';
+import { failureKind } from './unsent/unsent-model';
 
 /** How long the Undo button shows; 0 = no Undo (also until the options arrive). */
 const useUndoMillis = () => (useOptions().data?.resultUndoSeconds ?? 0) * 1000;
@@ -108,9 +109,12 @@ export function useOfferBulkUndo(projectId: number, runId: number) {
         } else notifySuccess(translateNow('Results undone'));
       } catch (err) {
         notifyError(err, 'Could not undo the results');
+        // No answer (or a new sign-in needed): the button stays, asking twice does no harm.
+        const kind = failureKind(err);
+        if (kind === 'retry' || kind === 'auth') bar.offerAgain(offered);
       }
     };
-    bar.offer({
+    const offered: UndoOffered = {
       kind: 'bulk',
       message: description ? `${message} ${description}` : message,
       onUndo: () => {
@@ -118,7 +122,8 @@ export function useOfferBulkUndo(projectId: number, runId: number) {
         void undo();
       },
       millis,
-    });
+    };
+    bar.offer(offered);
     return true;
   };
 }

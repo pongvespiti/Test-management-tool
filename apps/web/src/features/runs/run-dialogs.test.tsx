@@ -67,7 +67,6 @@ describe('run dialogs', () => {
       code: 'KR_02',
       reportDocNo: '',
       scenario: 'Korea model',
-      testerId: 1,
       testedDate: '2026-11-01',
       dueDate: '',
       judgement: null,
@@ -80,6 +79,24 @@ describe('run dialogs', () => {
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  // A form left open must not put back a tester who has handed the run back meanwhile.
+  it.each(['lead', 'tester'] as const)(
+    'leaves the tester out of the save when the %s did not change it',
+    async (role) => {
+      const { user, api } = renderRun('/projects/3/runs/7?case=102', {
+        role,
+        handlers: { 'PATCH /projects/3/runs/7': makeRun() },
+      });
+      await screen.findByRole('heading', { name: 'Fan speed' });
+      await user.click(screen.getByRole('button', { name: 'Edit test run' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit run KR_01' });
+      await user.type(within(dialog).getByLabelText('Scenario / configuration'), ' B');
+      await user.click(within(dialog).getByRole('button', { name: 'Save test run' }));
+      await waitFor(() => expect(api.find('PATCH', '/projects/3/runs/7')).toHaveLength(1));
+      expect(api.find('PATCH', '/projects/3/runs/7')[0]!.body).not.toHaveProperty('testerId');
+    },
+  );
 
   it('validates the run form', async () => {
     const { user, api } = renderRun();

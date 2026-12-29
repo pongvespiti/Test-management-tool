@@ -150,6 +150,9 @@ describe('edit, duplicate and re-run models', () => {
       judgement: 'pass',
       environment: run.environment,
     });
+    expect(editRunBody(values, null)).not.toHaveProperty('testerId');
+    expect(editRunBody({ ...values, testerId: 2 }, null)).toMatchObject({ testerId: 2 });
+    expect(editRunBody(values, 2)).toMatchObject({ testerId: null });
     expect(validateEditRun({ ...values, code: ' ' })).toEqual({ code: 'Required' });
     expect(validateEditRun(editRunDefaults(makeRun()))).toEqual({});
   });

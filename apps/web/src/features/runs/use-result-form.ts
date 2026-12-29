@@ -171,13 +171,20 @@ export function useResultForm(
     baseRef.current = base;
   });
 
+  const undoing = isUndoing(unsent);
+  const undoingRef = useRef(undoing);
+  useLayoutEffect(() => {
+    undoingRef.current = undoing;
+  });
+
   useEffect(() => {
     return () => {
       // Leaving the case: stop the timer, keep what was entered as a draft.
       const d = draftRef.current;
       if (d.timerStartedAt !== null) {
         const settled = settleDraft(d, baseRef.current);
-        store.set(rcId, sameDraft(settled, baseRef.current) ? null : settled);
+        const same = !undoingRef.current && sameDraft(settled, baseRef.current);
+        store.set(rcId, same ? null : settled);
       }
     };
   }, [store, rcId]);
@@ -217,7 +224,6 @@ export function useResultForm(
   }, [timer, running]);
 
   // While an undo waits, typed text equal to the result being taken back is still a draft.
-  const undoing = isUndoing(unsent);
   useEffect(() => {
     store.set(rcId, !undoing && sameDraft(draft, base) ? null : draft);
   }, [store, rcId, draft, base, undoing]);

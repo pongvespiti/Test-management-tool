@@ -145,6 +145,73 @@ describe('undo does not lose typed text', () => {
     await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
     expect(typed()).toContain('Runs');
   });
+
+  it('keeps it when a running timer is left behind while the undo waits', async () => {
+    const view = await open({ [PUT]: down });
+    await saveAndUndo(view);
+    view.unmount();
+    const again = await open({ [PUT]: down, 'GET /projects/3/runs/7/cases': landed });
+    await again.user.click(screen.getByRole('button', { name: 'Start timer' }));
+    await again.user.click(screen.getByRole('row', { name: /UOT-003/ }));
+    again.sync();
+    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    expect(typed()).toContain('Runs');
+  });
+
+  it('keeps it when the case is left before the restored row has been read', async () => {
+    const view = await open({ [PUT]: down });
+    await saveAndUndo(view);
+    view.unmount();
+    // The server has undone, but reading the cases again takes a while.
+    let reads = 0;
+    let arrive: (value: unknown) => void = () => undefined;
+    const slow = new Promise((resolve) => (arrive = resolve));
+    let reach: (value: unknown) => void = () => undefined;
+    const reached = new Promise((resolve) => (reach = resolve));
+    const again = await open({
+      [PUT]: async (c: never) => (await reached, savedRow(rc2)(c)),
+      'GET /projects/3/runs/7/cases': () => (++reads === 1 ? landed : slow),
+    });
+    reach(null);
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    await again.user.click(screen.getByRole('row', { name: /UOT-003/ }));
+    again.sync();
+    await screen.findByRole('heading', { name: 'Wi-Fi pairing' });
+    expect(typed()).toContain('Runs');
+    arrive(cases);
+    await waitFor(() => expect(window.localStorage.getItem(ENTRY)).toBeNull());
+    expect(typed()).toContain('Runs');
+  });
+});
+
+describe('undo of a bulk result', () => {
+  const BULK = 'POST /projects/3/runs/7/results/bulk';
+  beforeEach(() => {
+    wideScreen();
+    Element.prototype.setPointerCapture = () => undefined;
+  });
+  afterEach(() => {
+    toast.dismiss();
+  });
+
+  it('keeps the button when the server could not be reached, and undoes on the next press', async () => {
+    let online = false;
+    const { user, api } = await open({
+      [BULK]: { affected: 1, changed: [], skipped: 0, resultIds: [9] },
+      [UNDO]: () => (online ? UNDONE : down()),
+    });
+    await user.click(screen.getByRole('checkbox', { name: 'Select UOT-002' }));
+    await user.click(screen.getByRole('button', { name: 'Set result' }));
+    const asked = await screen.findByRole('dialog', { name: 'Set result' });
+    await user.click(within(asked).getByRole('button', { name: 'OK' }));
+    await user.click(within(asked).getByRole('button', { name: /^Set \d+ cases? to OK$/ }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(api.find('POST', UNDO.slice(5))).toHaveLength(1));
+    online = true;
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(api.find('POST', UNDO.slice(5))).toHaveLength(2));
+    expect(api.find('POST', UNDO.slice(5))[1]!.body).toEqual({ resultIds: [9], savedBy: 1 });
+  });
 });
 
 describe('hand back', () => {

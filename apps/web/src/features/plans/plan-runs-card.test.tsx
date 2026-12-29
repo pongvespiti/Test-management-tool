@@ -277,7 +277,6 @@ describe('PlanRunsCard', () => {
       code: 'KR_01',
       scenario: 'AP mode · iOS',
       reportDocNo: '',
-      testerId: 1,
       buildId: null,
       testedDate: '2026-10-02',
       dueDate: '',
